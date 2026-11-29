@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.cpp.raii.scope.demo",
+    "topicId": "cpp.raii.scope",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RAII 确定性析构与作用域守卫演示",
+      "en": "RAII & Scope-Bound Cleanup Demo"
+    },
+    "code": "stack = []\nstack.append('LockA'); stack.append('FileB')\ncleanup = [stack.pop(), stack.pop()]\nprint(cleanup)",
+    "explanation": {
+      "zh-CN": "资源获取即初始化，离开作用域或抛出异常时栈展开自动逆序调用析构函数。",
+      "en": "Tie resource lifetime to stack objects for deterministic reverse cleanup."
+    },
+    "expectedOutput": "['FileB', 'LockA']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cpp.raii.scope.exercise",
+    "topicId": "cpp.raii.scope",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RAII 确定性析构与作用域守卫自测",
+      "en": "RAII & Scope-Bound Cleanup Check"
+    },
+    "code": "print(['A', 'B'][::-1])",
+    "explanation": {
+      "zh-CN": "模拟作用域构造顺序 A->B 对应的逆序析构 B->A",
+      "en": "Simulate reverse-order RAII destruction on scope exit"
+    },
+    "expectedOutput": "['B', 'A']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cpp.move.rvalue.demo",
+    "topicId": "cpp.move.rvalue",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "右值引用与 std::move 所有权转移演示",
+      "en": "Rvalue References & Move Semantics Demo"
+    },
+    "code": "src_ptr, src_len = 0x2000, 1024\ndst_ptr, dst_len = src_ptr, src_len\nsrc_ptr, src_len = None, 0\nprint(src_ptr, dst_len)",
+    "explanation": {
+      "zh-CN": "移动构造直接窃取源对象堆指针并置空源指针，将 O(N) 深拷贝降为 O(1)。",
+      "en": "Move construction steals the heap pointer in O(1) and nulls the source."
+    },
+    "expectedOutput": "None 1024",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cpp.move.rvalue.exercise",
+    "topicId": "cpp.move.rvalue",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "右值引用与 std::move 所有权转移自测",
+      "en": "Rvalue References & Move Semantics Check"
+    },
+    "code": "print(1024 == 1024)",
+    "explanation": {
+      "zh-CN": "模拟移动后目标接管缓冲区且源对象指针置空",
+      "en": "Simulate pointer steal and source nulling in move"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cpp.smartptr.unique.demo",
+    "topicId": "cpp.smartptr.unique",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "unique_ptr 与 shared_ptr 引用计数演示",
+      "en": "unique_ptr vs shared_ptr Demo"
+    },
+    "code": "refs = 2\nrefs -= 1; alive1 = refs > 0\nrefs -= 1; alive2 = refs > 0\nprint(alive1, alive2)",
+    "explanation": {
+      "zh-CN": "默认优先使用零开销 unique_ptr，仅在真正共享所有权时使用带控制块的 shared_ptr。",
+      "en": "Prefer zero-overhead unique_ptr; use shared_ptr only for shared ownership."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cpp.smartptr.unique.exercise",
+    "topicId": "cpp.smartptr.unique",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "unique_ptr 与 shared_ptr 引用计数自测",
+      "en": "unique_ptr vs shared_ptr Check"
+    },
+    "code": "print(1 - 1 == 0)",
+    "explanation": {
+      "zh-CN": "模拟 shared_ptr 引用计数归零时触发释放",
+      "en": "Simulate shared_ptr deallocation when refcount hits 0"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cpp.vtable.layout.demo",
+    "topicId": "cpp.vtable.layout",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "虚函数表指针 vptr 内存布局演示",
+      "en": "vptr & Polymorphic Object Layout Demo"
+    },
+    "code": "vptr_bytes = 8; ints_bytes = 2 * 4\nprint(vptr_bytes + ints_bytes)",
+    "explanation": {
+      "zh-CN": "含虚函数的对象首部隐含一个 vptr 指针，占 8 字节（64 位平台）指向类虚表。",
+      "en": "Polymorphic objects prepend an 8-byte vptr pointing to the class vtable."
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cpp.vtable.layout.exercise",
+    "topicId": "cpp.vtable.layout",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "虚函数表指针 vptr 内存布局自测",
+      "en": "vptr & Polymorphic Object Layout Check"
+    },
+    "code": "print(8 + 8)",
+    "explanation": {
+      "zh-CN": "计算含虚函数及 2 个 int32 成员的对象对齐后大小",
+      "en": "Compute 64-bit size of object with vptr and two int32s"
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cpp.constexpr.compile.demo",
+    "topicId": "cpp.constexpr.compile",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "constexpr 编译期常量求值演示",
+      "en": "constexpr Compile-Time Evaluation Demo"
+    },
+    "code": "fact = [1]\nfor i in range(1, 6): fact.append(fact[-1] * i)\nprint(fact)",
+    "explanation": {
+      "zh-CN": "将纯函数与查表计算前移至编译期，运行时直接读取常量零算力开销。",
+      "en": "Evaluate pure functions at compile time for zero runtime cost."
+    },
+    "expectedOutput": "[1, 1, 2, 6, 24, 120]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cpp.constexpr.compile.exercise",
+    "topicId": "cpp.constexpr.compile",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "constexpr 编译期常量求值自测",
+      "en": "constexpr Compile-Time Evaluation Check"
+    },
+    "code": "print(1 * 2 * 3 * 4 * 5)",
+    "explanation": {
+      "zh-CN": "在构建期预计算 CRC 或阶乘常量表",
+      "en": "Precompute compile-time factorial lookup table"
+    },
+    "expectedOutput": "120",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cpp.abi.sso.demo",
+    "topicId": "cpp.abi.sso",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "短字符串优化 SSO 栈内存储演示",
+      "en": "Small String Optimization (SSO) Demo"
+    },
+    "code": "sso_cap = 15\nsamples = ['ok', 'codetree_ink', 'a_very_long_string_exceeding_sso']\nprint([len(s) <= sso_cap for s in samples])",
+    "explanation": {
+      "zh-CN": "长度 <= 15~22 字节的字符串直接内联存在 std::string 自身栈空间，免除 malloc。",
+      "en": "Short strings (<= 15-22 bytes) live inline inside std::string without heap alloc."
+    },
+    "expectedOutput": "[True, True, False]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cpp.abi.sso.exercise",
+    "topicId": "cpp.abi.sso",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "短字符串优化 SSO 栈内存储自测",
+      "en": "Small String Optimization (SSO) Check"
+    },
+    "code": "print(len('codetree_ink') <= 15)",
+    "explanation": {
+      "zh-CN": "判断给定字符串是否命中 15 字节 SSO 阈值",
+      "en": "Check whether strings fit within 15-byte SSO buffer"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

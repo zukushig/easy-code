@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.os.process.pcb.demo",
+    "topicId": "os.process.pcb",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PCB 状态迁移示例",
+      "en": "PCB State Transition"
+    },
+    "code": "pcb = {'pid': 101, 'state': 'READY'}\npcb['state'] = 'RUNNING'\npcb['state'] = 'BLOCKED'\nprint(pcb['pid'], pcb['state'])",
+    "explanation": {
+      "zh-CN": "展示就绪到运行再到阻塞的状态更新。",
+      "en": "Demonstrates READY -> RUNNING -> BLOCKED."
+    },
+    "expectedOutput": "101 BLOCKED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.os.process.pcb.exercise",
+    "topicId": "os.process.pcb",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "打印完整进程生命周期",
+      "en": "Print Process Lifecycle"
+    },
+    "code": "states = ['NEW', 'READY', 'RUNNING', 'TERMINATED']\nprint(' -> '.join(states))",
+    "explanation": {
+      "zh-CN": "输出标准四态流转序列。",
+      "en": "Outputs standard lifecycle sequence."
+    },
+    "expectedOutput": "NEW -> READY -> RUNNING -> TERMINATED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.os.thread.model.demo",
+    "topicId": "os.thread.model",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "线程共享列表状态",
+      "en": "Thread Shared State"
+    },
+    "code": "import threading\nshared = []\nt = threading.Thread(target=lambda: shared.append('ok'))\nt.start(); t.join()\nprint(shared)",
+    "explanation": {
+      "zh-CN": "子线程写入共享列表并等待 join 完成。",
+      "en": "Worker thread appends to shared list."
+    },
+    "expectedOutput": "['ok']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.os.thread.model.exercise",
+    "topicId": "os.thread.model",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "互斥锁保护共享计数",
+      "en": "Mutex Protected Counter"
+    },
+    "code": "import threading\nlock = threading.Lock()\ncount = 0\nwith lock:\n    count += 5\nprint(count)",
+    "explanation": {
+      "zh-CN": "使用 Lock 保护临界区更新。",
+      "en": "Uses Lock around critical section."
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.os.cpu.scheduling.demo",
+    "topicId": "os.cpu.scheduling",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "量子为 2 的轮转调度",
+      "en": "RR Scheduler with Quantum 2"
+    },
+    "code": "from collections import deque\nq = deque([('A', 5), ('B', 3)])\nlog = []\nwhile q:\n    name, rem = q.popleft()\n    run = min(2, rem)\n    log.append(f'{name}:{run}')\n    if rem - run > 0: q.append((name, rem - run))\nprint(' '.join(log))",
+    "explanation": {
+      "zh-CN": "任务 A、B 轮流执行 2 单位时间片。",
+      "en": "Tasks A and B alternate in slices of 2."
+    },
+    "expectedOutput": "A:2 B:2 A:2 B:1 A:1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.os.cpu.scheduling.exercise",
+    "topicId": "os.cpu.scheduling",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "短作业优先（SJF）排序",
+      "en": "Shortest Job First Order"
+    },
+    "code": "jobs = [('J1', 6), ('J2', 2), ('J3', 4)]\nsjf = [j[0] for j in sorted(jobs, key=lambda x: x[1])]\nprint(sjf)",
+    "explanation": {
+      "zh-CN": "按执行时长升序排列降低平均等待时间。",
+      "en": "Orders jobs by burst length."
+    },
+    "expectedOutput": "['J2', 'J3', 'J1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.os.deadlock.coffman.demo",
+    "topicId": "os.deadlock.coffman",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "统一加锁顺序防死锁",
+      "en": "Canonical Lock Ordering"
+    },
+    "code": "locks = ['db', 'cache']\norder = sorted(locks)\nprint('acquire order:', ' -> '.join(order))",
+    "explanation": {
+      "zh-CN": "所有线程按字典序获取锁即可避免环路。",
+      "en": "Acquiring locks in sorted order prevents cycles."
+    },
+    "expectedOutput": "acquire order: cache -> db",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.os.deadlock.coffman.exercise",
+    "topicId": "os.deadlock.coffman",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检测双节点等待环",
+      "en": "Detect 2-Task Wait Cycle"
+    },
+    "code": "graph = {'T1': 'R2', 'T2': 'R1'}\nheld = {'R1': 'T1', 'R2': 'T2'}\nprint(held[graph['T1']] == 'T2')",
+    "explanation": {
+      "zh-CN": "验证 T1 等 R2（T2 持有）形成循环等待。",
+      "en": "Checks circular wait between T1 and T2."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.os.virtual.memory.demo",
+    "topicId": "os.virtual.memory",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "容量为 2 的 LRU 缺页模拟",
+      "en": "LRU Paging Simulation"
+    },
+    "code": "from collections import OrderedDict\ncache, faults = OrderedDict(), 0\nfor p in [1, 2, 1, 3, 2]:\n    if p not in cache:\n        faults += 1\n        if len(cache) == 2: cache.popitem(last=False)\n    else:\n        cache.move_to_end(p)\n    cache[p] = True\nprint(faults, list(cache.keys()))",
+    "explanation": {
+      "zh-CN": "输出总缺页次数与最终驻留页。",
+      "en": "Prints page fault count and resident pages."
+    },
+    "expectedOutput": "4 [3, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.os.virtual.memory.exercise",
+    "topicId": "os.virtual.memory",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算页号与页内偏移",
+      "en": "Page Number & Offset"
+    },
+    "code": "page_size = 4096\naddr = 9000\nprint(addr // page_size, addr % page_size)",
+    "explanation": {
+      "zh-CN": "4KB 页大小下拆分虚拟地址。",
+      "en": "Splits virtual address into page and offset."
+    },
+    "expectedOutput": "2 808",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.os.ipc.pipes-shm.demo",
+    "topicId": "os.ipc.pipes-shm",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "有界消息队列收发",
+      "en": "Bounded Queue IPC"
+    },
+    "code": "from queue import Queue\nq = Queue(maxsize=2)\nq.put('msg1'); q.put('msg2')\nprint(q.full(), q.get(), q.get())",
+    "explanation": {
+      "zh-CN": "验证队列满状态与 FIFO 消费顺序。",
+      "en": "Checks full state and FIFO delivery."
+    },
+    "expectedOutput": "True msg1 msg2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.os.ipc.pipes-shm.exercise",
+    "topicId": "os.ipc.pipes-shm",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "管道 JSON 消息编解码",
+      "en": "Pipe JSON Framing"
+    },
+    "code": "import json\npayload = json.dumps({'op': 'sync', 'v': 2})\nprint(json.loads(payload)['op'])",
+    "explanation": {
+      "zh-CN": "序列化跨进程结构化指令。",
+      "en": "Serializes structured IPC payload."
+    },
+    "expectedOutput": "sync",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

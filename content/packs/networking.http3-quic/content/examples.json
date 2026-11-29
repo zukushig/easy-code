@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.quic.cid.routing.demo",
+    "topicId": "quic.cid.routing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "QUIC 连接 ID 与四元组解耦演示",
+      "en": "QUIC Connection ID Routing Demo"
+    },
+    "code": "sessions = {'cid-9f': {'user': 'inky', 'ip': '10.0.0.2'}}\npkt = {'cid': 'cid-9f', 'src_ip': '172.16.1.8'}\nsessions[pkt['cid']]['ip'] = pkt['src_ip']\nprint(sessions['cid-9f']['user'], sessions['cid-9f']['ip'])",
+    "explanation": {
+      "zh-CN": "QUIC 用 Connection ID 标识连接，即使客户端从 Wi-Fi 切到 5G 仍可继续传输。",
+      "en": "QUIC identifies sessions by Connection ID rather than 4-tuple."
+    },
+    "expectedOutput": "inky 172.16.1.8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quic.cid.routing.exercise",
+    "topicId": "quic.cid.routing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "QUIC 连接 ID 与四元组解耦自测",
+      "en": "QUIC Connection ID Routing Check"
+    },
+    "code": "cids = ['cid-1', 'cid-2']\nprint('cid-2' in cids)",
+    "explanation": {
+      "zh-CN": "模拟客户端 IP 变化后仍命中同一连接上下文",
+      "en": "Route packet by CID after client IP change"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quic.zero.rtt.demo",
+    "topicId": "quic.zero.rtt",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "0-RTT 会话票据重放窗口校验演示",
+      "en": "0-RTT Ticket & Replay Window Demo"
+    },
+    "code": "seen = set()\ndef accept_0rtt(nonce, method, age_sec):\n    if method not in ('GET', 'HEAD') or age_sec > 10 or nonce in seen:\n        return False\n    seen.add(nonce)\n    return True\nprint(accept_0rtt('n1', 'GET', 2), accept_0rtt('n1', 'GET', 3), accept_0rtt('n2', 'POST', 1))",
+    "explanation": {
+      "zh-CN": "0-RTT 允许首包携带幂等请求数据，但必须防重放并限制非幂等操作。",
+      "en": "0-RTT sends early data in first flight with replay-window checks."
+    },
+    "expectedOutput": "True False False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quic.zero.rtt.exercise",
+    "topicId": "quic.zero.rtt",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "0-RTT 会话票据重放窗口校验自测",
+      "en": "0-RTT Ticket & Replay Window Check"
+    },
+    "code": "print('GET' in ('GET', 'HEAD'))",
+    "explanation": {
+      "zh-CN": "实现基于时间戳窗口与已见票据集合的 0-RTT 校验",
+      "en": "Validate 0-RTT early data against replay window"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quic.stream.hol.demo",
+    "topicId": "quic.stream.hol",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "独立流复用消除传输层队头阻塞演示",
+      "en": "Independent Streams Eliminate HOL Blocking Demo"
+    },
+    "code": "streams = {0: {0: 'a', 2: 'c'}, 4: {0: 'x', 1: 'y'}}\nready = {sid: ''.join(chunks[i] for i in sorted(chunks)) for sid, chunks in streams.items() if list(sorted(chunks)) == list(range(len(chunks)))}\nprint(ready)",
+    "explanation": {
+      "zh-CN": "单条流丢包只暂停该流重组，其余已完整到达的流可立即交付应用层。",
+      "en": "Packet loss on one QUIC stream does not stall other ready streams."
+    },
+    "expectedOutput": "{4: 'xy'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quic.stream.hol.exercise",
+    "topicId": "quic.stream.hol",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "独立流复用消除传输层队头阻塞自测",
+      "en": "Independent Streams Eliminate HOL Blocking Check"
+    },
+    "code": "chunks = {0: 'ok', 1: '!'}\nprint(list(sorted(chunks)) == [0, 1])",
+    "explanation": {
+      "zh-CN": "模拟流 0 丢包时流 4 仍可立即交付",
+      "en": "Deliver stream 4 even while stream 0 waits for retransmit"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quic.qpack.static.demo",
+    "topicId": "quic.qpack.static",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "QPACK 静态表头部压缩编码演示",
+      "en": "QPACK Static Table Header Encoding Demo"
+    },
+    "code": "STATIC = {':method:GET': 17, ':scheme:https': 23, ':path:/': 1}\nhdrs = [':method:GET', ':scheme:https', ':path:/']\nencoded = [STATIC[h] for h in hdrs]\nprint(encoded)",
+    "explanation": {
+      "zh-CN": "HTTP/3 使用 QPACK 静态索引表代替明文高频头部字符串，显著减小首包体积。",
+      "en": "QPACK maps common HTTP headers to compact static table indices."
+    },
+    "expectedOutput": "[17, 23, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quic.qpack.static.exercise",
+    "topicId": "quic.qpack.static",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "QPACK 静态表头部压缩编码自测",
+      "en": "QPACK Static Table Header Encoding Check"
+    },
+    "code": "rev = {17: ':method:GET', 1: ':path:/'}\nprint(rev[17], rev[1])",
+    "explanation": {
+      "zh-CN": "实现简化的 QPACK 静态表索引编解码",
+      "en": "Encode/decode HTTP headers via QPACK static indices"
+    },
+    "expectedOutput": ":method:GET :path:/",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quic.cc.aimd.demo",
+    "topicId": "quic.cc.aimd",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "拥塞窗口 AIMD 演进模拟演示",
+      "en": "Congestion Window AIMD Simulation Demo"
+    },
+    "code": "cwnd = 10\nfor ev in ['ack', 'ack', 'loss', 'ack']:\n    cwnd = cwnd + 1 if ev == 'ack' else max(2, cwnd // 2)\nprint(cwnd)",
+    "explanation": {
+      "zh-CN": "确认无丢包时窗口线性增长，发生丢包时窗口乘性减半以快速退让带宽。",
+      "en": "Additive increase on ACK and multiplicative decrease on loss."
+    },
+    "expectedOutput": "7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quic.cc.aimd.exercise",
+    "topicId": "quic.cc.aimd",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "拥塞窗口 AIMD 演进模拟自测",
+      "en": "Congestion Window AIMD Simulation Check"
+    },
+    "code": "print(max(2, 12 // 2) + 1)",
+    "explanation": {
+      "zh-CN": "模拟 4 个 RTT 周期内的 cwnd 变化",
+      "en": "Simulate cwnd across ACK and loss events"
+    },
+    "expectedOutput": "7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quic.migration.challenge.demo",
+    "topicId": "quic.migration.challenge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "连接迁移 PATH_CHALLENGE 路径验证演示",
+      "en": "Connection Migration PATH_CHALLENGE Demo"
+    },
+    "code": "pending = {'172.16.1.8': 'tok-77a'}\ndef on_response(addr, token):\n    return pending.get(addr) == token\nprint(on_response('172.16.1.8', 'tok-77a'), on_response('172.16.1.8', 'bad'))",
+    "explanation": {
+      "zh-CN": "服务端向新地址发送随机挑战字节，收到匹配的 PATH_RESPONSE 后才切换发送路径。",
+      "en": "Verify peer reachability on new address with PATH_CHALLENGE/RESPONSE."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quic.migration.challenge.exercise",
+    "topicId": "quic.migration.challenge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "连接迁移 PATH_CHALLENGE 路径验证自测",
+      "en": "Connection Migration PATH_CHALLENGE Check"
+    },
+    "code": "print('tok-77a' == 'tok-77a')",
+    "explanation": {
+      "zh-CN": "校验新网络路径的挑战响应令牌",
+      "en": "Verify PATH_RESPONSE token before switching path"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

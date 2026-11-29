@@ -1,0 +1,176 @@
+[
+  {
+    "id": "lora.rank.params",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "LoRA 低秩分解可训练参数量缩减",
+      "en": "LoRA Low-Rank Parameter Savings"
+    },
+    "summary": {
+      "zh-CN": "冻结 d x d 原权重，仅训练 A (d x r) 与 B (r x d) 两个低秩矩阵，参数降至 2*d*r。",
+      "en": "Freeze d x d weights and train low-rank A(d x r) + B(r x d) adapters."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 d=4096, r=16 时 LoRA 相对全量微调的参数占比",
+        "en": "Compute LoRA parameter count vs full d=4096 matrix at rank=16"
+      }
+    ],
+    "termIds": [
+      "term.lora-rank"
+    ],
+    "exampleIds": [
+      "ex.lora.rank.params.demo"
+    ],
+    "exerciseIds": [
+      "ex.lora.rank.params.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "quant.int8.sym",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "INT8 对称量化缩放因子与反量化误差",
+      "en": "INT8 Symmetric Quantization Scale"
+    },
+    "summary": {
+      "zh-CN": "取绝对最大值除以 127 作为缩放因子 scale，量化取整后截断到 [-127, 127]。",
+      "en": "Scale = max(|w|) / 127; quantize via round(w / scale) clamped to [-127, 127]."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对权重 [0.5, -1.0, 0.25] 执行 INT8 对称量化与反量化",
+        "en": "Quantize and dequantize weights symmetrically in INT8"
+      }
+    ],
+    "termIds": [
+      "term.quant-int8"
+    ],
+    "exampleIds": [
+      "ex.quant.int8.sym.demo"
+    ],
+    "exerciseIds": [
+      "ex.quant.int8.sym.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "quant.int4.asym",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "INT4 非对称零点量化映射",
+      "en": "INT4 Asymmetric Zero-Point Quantization"
+    },
+    "summary": {
+      "zh-CN": "非对称分布利用 [min, max] 映射到无符号 [0, 15]，减少单侧偏斜带来的精度浪费。",
+      "en": "Map [w_min, w_max] onto [0, 15] with zero-point offset for skewed weights."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将区间 [-0.5, 1.0] 量化到 4-bit 无符号整数 [0, 15]",
+        "en": "Asymmetrically quantize [-0.5, 1.0] to 4-bit [0, 15]"
+      }
+    ],
+    "termIds": [
+      "term.quant-int4"
+    ],
+    "exampleIds": [
+      "ex.quant.int4.asym.demo"
+    ],
+    "exerciseIds": [
+      "ex.quant.int4.asym.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "train.grad.accum",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "梯度累积等效全局 Batch Size 计算",
+      "en": "Gradient Accumulation Effective Batch"
+    },
+    "summary": {
+      "zh-CN": "在显存有限时分 k 个微批次累加归一化梯度再执行一次优化器步进。",
+      "en": "Accumulate k micro-batches of scaled gradients before optimizer step."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算微批 4、累积步 8、2 卡并行时的等效全局 Batch Size",
+        "en": "Compute effective global batch size across micro-batches and GPUs"
+      }
+    ],
+    "termIds": [
+      "term.train-gradaccum"
+    ],
+    "exampleIds": [
+      "ex.train.grad.accum.demo"
+    ],
+    "exerciseIds": [
+      "ex.train.grad.accum.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "train.cosine.lr",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Cosine 学习率余弦退火调度",
+      "en": "Cosine Annealing Learning Rate"
+    },
+    "summary": {
+      "zh-CN": "学习率沿余弦曲线从初始峰平滑衰减到最小底值，避免末尾震荡。",
+      "en": "Smoothly decay learning rate along a cosine curve to eta_min."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算总步数 10 步走到第 5 步时的余弦退火学习率",
+        "en": "Compute cosine-annealed learning rate at midpoint step 5/10"
+      }
+    ],
+    "termIds": [
+      "term.train-cosinelr"
+    ],
+    "exampleIds": [
+      "ex.train.cosine.lr.demo"
+    ],
+    "exerciseIds": [
+      "ex.train.cosine.lr.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "train.loss.scaling",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "FP16 混合精度动态 Loss Scaling 防下溢",
+      "en": "FP16 Dynamic Loss Scaling"
+    },
+    "summary": {
+      "zh-CN": "反向传播前将 Loss 放大 2^k 倍使微小梯度脱离 FP16 下溢区，更新前再除回。",
+      "en": "Multiply loss by scale before backward to avoid FP16 gradient underflow."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证梯度放大后再缩回的数值等价性及溢出降级",
+        "en": "Verify scaled gradient unscaling and overflow backoff"
+      }
+    ],
+    "termIds": [
+      "term.train-lossscale"
+    ],
+    "exampleIds": [
+      "ex.train.loss.scaling.demo"
+    ],
+    "exerciseIds": [
+      "ex.train.loss.scaling.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

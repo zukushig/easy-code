@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.mq.ack.atleastonce.demo",
+    "topicId": "mq.ack.atleastonce",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "首次处理失败后重投成功",
+      "en": "Redeliver After Failed Attempt"
+    },
+    "code": "queue = [('m1', 0)]; done = []\nwhile queue:\n    mid, tries = queue.pop(0)\n    ok = tries >= 1\n    if ok: done.append((mid, tries))\n    else: queue.append((mid, tries + 1))\nprint(done)",
+    "explanation": {
+      "zh-CN": "tries=0 未 ACK 重新入队，第二次处理成功。",
+      "en": "Retries unacknowledged message and succeeds."
+    },
+    "expectedOutput": "[('m1', 1)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mq.ack.atleastonce.exercise",
+    "topicId": "mq.ack.atleastonce",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检查消息是否已确认",
+      "en": "Check Message ACK Status"
+    },
+    "code": "ack_set = {'m1', 'm2'}\nprint('m3' in ack_set)",
+    "explanation": {
+      "zh-CN": "未确认消息需保留待重投。",
+      "en": "Unacked messages remain eligible for retry."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mq.dlq.poison.demo",
+    "topicId": "mq.dlq.poison",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "超限消息隔离至死信队列",
+      "en": "Isolate Poison Message to DLQ"
+    },
+    "code": "msgs = [('good', 1), ('poison', 4)]; max_r = 3\nmain, dlq = [], []\nfor mid, fails in msgs:\n    (dlq if fails > max_r else main).append(mid)\nprint(main, dlq)",
+    "explanation": {
+      "zh-CN": "poison 超过 3 次失败后转入 dlq。",
+      "en": "Moves poison message into dlq."
+    },
+    "expectedOutput": "['good'] ['poison']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mq.dlq.poison.exercise",
+    "topicId": "mq.dlq.poison",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "监控死信队列积压告警",
+      "en": "Monitor DLQ Depth"
+    },
+    "code": "dlq = ['bad_json']\nprint(len(dlq))",
+    "explanation": {
+      "zh-CN": "DLQ 非空时触发人工排查。",
+      "en": "Alerts operators when DLQ is non-empty."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mq.partition.hash.demo",
+    "topicId": "mq.partition.hash",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SHA-256 稳定分区路由",
+      "en": "Deterministic Partition Routing"
+    },
+    "code": "import hashlib\ndef part(key, n=4):\n    return int(hashlib.sha256(key.encode()).hexdigest(), 16) % n\nprint(part('user-42') == part('user-42'), part('user-42'))",
+    "explanation": {
+      "zh-CN": "同一 key 始终命中同一分区且跨进程一致。",
+      "en": "Same key always maps to the same partition."
+    },
+    "expectedOutput": "True 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mq.partition.hash.exercise",
+    "topicId": "mq.partition.hash",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "分区索引范围校验",
+      "en": "Verify Partition Range"
+    },
+    "code": "n_parts = 8\nprint(hash('k') % n_parts in range(n_parts))",
+    "explanation": {
+      "zh-CN": "模运算结果落在 [0, n_parts) 内。",
+      "en": "Modulo stays within partition bounds."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mq.outbox.pattern.demo",
+    "topicId": "mq.outbox.pattern",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "扫描未投递 Outbox 事件并标记完成",
+      "en": "Relay Pending Outbox Events"
+    },
+    "code": "outbox = [{'id': 1, 'sent': False}, {'id': 2, 'sent': True}]\npending = [e['id'] for e in outbox if not e['sent']]\nfor e in outbox: e['sent'] = True\nprint(pending, all(e['sent'] for e in outbox))",
+    "explanation": {
+      "zh-CN": "确保业务落盘与事件发布原子绑定。",
+      "en": "Guarantees DB write and event publish stay atomic."
+    },
+    "expectedOutput": "[1] True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mq.outbox.pattern.exercise",
+    "topicId": "mq.outbox.pattern",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "按自增序号有序中继",
+      "en": "Ordered Outbox Sequence"
+    },
+    "code": "event = {'aggregate': 'order', 'seq': 10}\nprint(event['seq'])",
+    "explanation": {
+      "zh-CN": "中继器按 seq 递增顺序投递。",
+      "en": "Relay processes outbox rows in sequence order."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mq.backpressure.drop.demo",
+    "topicId": "mq.backpressure.drop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "maxlen=3 自动淘汰最旧元素",
+      "en": "Drop-Oldest Bounded Deque"
+    },
+    "code": "from collections import deque\nq = deque(maxlen=3)\nfor i in range(5): q.append(i)\nprint(list(q))",
+    "explanation": {
+      "zh-CN": "仅保留最新 3 条 [2, 3, 4]，内存恒定。",
+      "en": "Retains newest 3 items [2, 3, 4] in constant memory."
+    },
+    "expectedOutput": "[2, 3, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mq.backpressure.drop.exercise",
+    "topicId": "mq.backpressure.drop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "满队列显式拒绝新入队",
+      "en": "Explicit Reject on Full Queue"
+    },
+    "code": "q, cap = [1, 2, 3], 3\nprint('REJECT_429' if len(q) >= cap else 'ACCEPT')",
+    "explanation": {
+      "zh-CN": "向上游返回 429 触发退避。",
+      "en": "Returns 429 to signal producer backoff."
+    },
+    "expectedOutput": "REJECT_429",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mq.compaction.log.demo",
+    "topicId": "mq.compaction.log",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "按键压缩保留 k1 最新值 2",
+      "en": "Compact Log to Latest Per Key"
+    },
+    "code": "log = [('k1', 1), ('k2', 10), ('k1', 2)]\ncompacted = dict(log)\nprint(compacted)",
+    "explanation": {
+      "zh-CN": "旧值 ('k1', 1) 被新值 ('k1', 2) 取代。",
+      "en": "Latest ('k1', 2) supersedes ('k1', 1)."
+    },
+    "expectedOutput": "{'k1': 2, 'k2': 10}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mq.compaction.log.exercise",
+    "topicId": "mq.compaction.log",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算日志压缩空间节省率",
+      "en": "Compaction Space Savings"
+    },
+    "code": "raw_len, compact_len = 1000, 120\nprint(round(1 - compact_len / raw_len, 2))",
+    "explanation": {
+      "zh-CN": "高频更新键可节省 88% 存储。",
+      "en": "Saves 88% storage on hot-key updates."
+    },
+    "expectedOutput": "0.88",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

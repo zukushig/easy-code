@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.perf.bigo.asymptotic.demo",
+    "topicId": "perf.bigo.asymptotic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "O(N) 单遍集合查重",
+      "en": "O(N) Single-Pass Deduplication"
+    },
+    "code": "seen = set(); dups = []\nfor x in [3, 1, 4, 1, 5, 3]:\n    if x in seen: dups.append(x)\n    seen.add(x)\nprint(dups)",
+    "explanation": {
+      "zh-CN": "线性扫描一次即可检出重复项。",
+      "en": "Finds duplicates in a single O(N) pass."
+    },
+    "expectedOutput": "[1, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.perf.bigo.asymptotic.exercise",
+    "topicId": "perf.bigo.asymptotic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "O(1) 哈希集合成员判断",
+      "en": "O(1) Set Membership"
+    },
+    "code": "s = set(range(1000))\nprint(999 in s)",
+    "explanation": {
+      "zh-CN": "大集合查找保持常数时间。",
+      "en": "Constant-time membership check."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.perf.cache.lfu-lru.demo",
+    "topicId": "perf.cache.lfu-lru",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "统计 lru_cache 命中与未命中",
+      "en": "Measure lru_cache Hits/Misses"
+    },
+    "code": "from functools import lru_cache\n@lru_cache(maxsize=2)\ndef sq(x): return x * x\nfor v in [2, 3, 2, 2]: sq(v)\ninfo = sq.cache_info()\nprint(info.hits, info.misses)",
+    "explanation": {
+      "zh-CN": "后两次查 2 直接命中缓存。",
+      "en": "Later lookups for 2 hit cache."
+    },
+    "expectedOutput": "2 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.perf.cache.lfu-lru.exercise",
+    "topicId": "perf.cache.lfu-lru",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算缓存命中百分比",
+      "en": "Compute Hit Rate Percentage"
+    },
+    "code": "hits, total = 9, 10\nprint(f'{hits/total:.0%}')",
+    "explanation": {
+      "zh-CN": "9/10 输出 90%。",
+      "en": "Formats 90% hit rate."
+    },
+    "expectedOutput": "90%",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.perf.bloom.filter.demo",
+    "topicId": "perf.bloom.filter",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "整数位掩码布隆过滤器",
+      "en": "Bitmask Bloom Filter"
+    },
+    "code": "m = 32; bits = 0\ndef hashes(s): return (sum(ord(c) for c in s) % m, (len(s)*7 + ord(s[0])) % m)\nfor k in ['cat', 'ink']:\n    for h in hashes(k): bits |= 1 << h\ndef maybe_in(s): return all((bits >> h) & 1 for h in hashes(s))\nprint(maybe_in('ink'), maybe_in('zzz'))",
+    "explanation": {
+      "zh-CN": "已插入的 'ink' 返回 True，未插入的 'zzz' 被拦截。",
+      "en": "Detects 'ink' and rejects 'zzz'."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.perf.bloom.filter.exercise",
+    "topicId": "perf.bloom.filter",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "位掩码读写测试",
+      "en": "Bitmask Set/Test"
+    },
+    "code": "mask = (1 << 3) | (1 << 7)\nprint(bool(mask & (1 << 3)), bool(mask & (1 << 2)))",
+    "explanation": {
+      "zh-CN": "检查第 3 位为 1、第 2 位为 0。",
+      "en": "Tests bit 3 set and bit 2 clear."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.perf.ratelimit.token-bucket.demo",
+    "topicId": "perf.ratelimit.token-bucket",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "1.5 秒补充后消费 3 令牌",
+      "en": "Refill & Consume Token Bucket"
+    },
+    "code": "cap, rate, tokens = 5.0, 2.0, 1.0\ntokens = min(cap, tokens + 1.5 * rate)\nallowed = tokens >= 3.0\nif allowed: tokens -= 3.0\nprint(allowed, tokens)",
+    "explanation": {
+      "zh-CN": "1.0 + 1.5*2 = 4.0 令牌，放行 3 个后剩 1.0。",
+      "en": "Refills to 4.0, consumes 3.0, leaves 1.0."
+    },
+    "expectedOutput": "True 1.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.perf.ratelimit.token-bucket.exercise",
+    "topicId": "perf.ratelimit.token-bucket",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "桶容量封顶截断",
+      "en": "Cap Burst Tokens"
+    },
+    "code": "print(min(10, 8 + 5))",
+    "explanation": {
+      "zh-CN": "令牌总数不超过桶上限。",
+      "en": "Caps accumulated tokens at capacity."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.perf.batching.coalesce.demo",
+    "topicId": "perf.batching.coalesce",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "按批大小 3 切分 7 条写入",
+      "en": "Chunk 7 Writes into Batches of 3"
+    },
+    "code": "items = list(range(7)); bs = 3\nbatches = [items[i:i+bs] for i in range(0, len(items), bs)]\nprint(len(batches), batches)",
+    "explanation": {
+      "zh-CN": "7 次写入合并为 3 批次。",
+      "en": "Reduces 7 calls into 3 batches."
+    },
+    "expectedOutput": "3 [[0, 1, 2], [3, 4, 5], [6]]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.perf.batching.coalesce.exercise",
+    "topicId": "perf.batching.coalesce",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算所需总批次数",
+      "en": "Compute Batch Count"
+    },
+    "code": "import math\nprint(math.ceil(100 / 32))",
+    "explanation": {
+      "zh-CN": "向上取整得 4 批。",
+      "en": "Ceil(100/32) = 4 batches."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.perf.zerocopy.memoryview.demo",
+    "topicId": "perf.zerocopy.memoryview",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "memoryview 原地零拷贝改写",
+      "en": "In-Place memoryview Slice"
+    },
+    "code": "buf = bytearray(b'hello-ink')\nmv = memoryview(buf)\nmv[6:9] = b'CAT'\nprint(buf.decode())",
+    "explanation": {
+      "zh-CN": "直接修改底层 bytearray 而不分配新缓冲。",
+      "en": "Modifies underlying buffer without copying."
+    },
+    "expectedOutput": "hello-CAT",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.perf.zerocopy.memoryview.exercise",
+    "topicId": "perf.zerocopy.memoryview",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "读取只读字节视图片段",
+      "en": "Read Buffer View Slice"
+    },
+    "code": "mv = memoryview(b'abcdef')\nprint(bytes(mv[1:4]).decode())",
+    "explanation": {
+      "zh-CN": "切片视图仅指向原内存区间。",
+      "en": "Slice view references original memory."
+    },
+    "expectedOutput": "bcd",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

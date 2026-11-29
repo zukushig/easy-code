@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.rpc.deadline.propagate.demo",
+    "topicId": "rpc.deadline.propagate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "逐跳扣减剩余超时预算",
+      "en": "Hop Deadline Deduction"
+    },
+    "code": "def next_budget(budget_ms, elapsed_ms):\n    rem = budget_ms - elapsed_ms\n    return rem if rem > 0 else 'DEADLINE_EXCEEDED'\nprint(next_budget(500, 120), next_budget(500, 520))",
+    "explanation": {
+      "zh-CN": "剩余 380ms 放行，负预算直接返回 DEADLINE_EXCEEDED。",
+      "en": "Forwards 380ms; aborts when budget <= 0."
+    },
+    "expectedOutput": "380 DEADLINE_EXCEEDED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rpc.deadline.propagate.exercise",
+    "topicId": "rpc.deadline.propagate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "取父预算与本地上限最小值",
+      "en": "Min of Parent and Local Cap"
+    },
+    "code": "local_cap, parent_rem = 1000, 250\nprint(min(local_cap, parent_rem))",
+    "explanation": {
+      "zh-CN": "绝不放大上游传入的剩余预算。",
+      "en": "Never extend upstream deadline."
+    },
+    "expectedOutput": "250",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rpc.retry.hedging.demo",
+    "topicId": "rpc.retry.hedging",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "8% 重试符合 <=10% 预算并取最快响应",
+      "en": "8% Retry Budget & Fastest Win"
+    },
+    "code": "total_reqs, retries = 100, 8\nbudget_pct = retries / total_reqs\nprint(budget_pct <= 0.10, round(min(220, 45), 1))",
+    "explanation": {
+      "zh-CN": "限制重试放大系数同时大幅降低长尾。",
+      "en": "Caps amplification while cutting tail latency."
+    },
+    "expectedOutput": "True 45",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rpc.retry.hedging.exercise",
+    "topicId": "rpc.retry.hedging",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "仅幂等读操作允许对冲",
+      "en": "Hedge Only Idempotent Reads"
+    },
+    "code": "is_idempotent = True\nprint('ALLOW_HEDGE' if is_idempotent else 'FORBID_HEDGE')",
+    "explanation": {
+      "zh-CN": "非幂等写操作禁止自动对冲。",
+      "en": "Never hedge non-idempotent mutations."
+    },
+    "expectedOutput": "ALLOW_HEDGE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rpc.stream.backpressure.demo",
+    "topicId": "rpc.stream.backpressure",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "流控窗口耗尽暂停与更新恢复",
+      "en": "Flow Window Pause & Resume"
+    },
+    "code": "win = 65536\nwin -= 40000\ncan_send_30k = win >= 30000\nwin += 32768\nprint(can_send_30k, win >= 30000)",
+    "explanation": {
+      "zh-CN": "窗口不足 30KB 时暂停，收到更新后恢复发送。",
+      "en": "Pauses at 25536 and resumes after update."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rpc.stream.backpressure.exercise",
+    "topicId": "rpc.stream.backpressure",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算窗口可容纳的数据帧数",
+      "en": "Frames Fitting in Window"
+    },
+    "code": "win = 1024; chunk = 256\nprint(win // chunk)",
+    "explanation": {
+      "zh-CN": "最多连续发送 4 帧。",
+      "en": "Allows 4 frames before update."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rpc.status.codes.demo",
+    "topicId": "rpc.status.codes",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "精准区分可重试与不可重试状态码",
+      "en": "Retryable vs Terminal Status Codes"
+    },
+    "code": "retryable = {'UNAVAILABLE', 'RESOURCE_EXHAUSTED'}\nprint('UNAVAILABLE' in retryable, 'INVALID_ARGUMENT' in retryable)",
+    "explanation": {
+      "zh-CN": "仅对临时故障退避重试。",
+      "en": "Retries only transient status codes."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rpc.status.codes.exercise",
+    "topicId": "rpc.status.codes",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "映射数字码 14 为 UNAVAILABLE",
+      "en": "Map Code 14 to UNAVAILABLE"
+    },
+    "code": "codes = {0: 'OK', 3: 'INVALID_ARGUMENT', 14: 'UNAVAILABLE'}\nprint(codes[14])",
+    "explanation": {
+      "zh-CN": "对应标准 gRPC 枚举值。",
+      "en": "Matches canonical gRPC status table."
+    },
+    "expectedOutput": "UNAVAILABLE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rpc.health.probe.demo",
+    "topicId": "rpc.health.probe",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "优雅摘流状态迁移",
+      "en": "Graceful Drain Transition"
+    },
+    "code": "svc = {'status': 'SERVING', 'inflight': 2}\nsvc['status'] = 'NOT_SERVING'\nsvc['inflight'] = 0\nprint(svc['status'], svc['inflight'] == 0)",
+    "explanation": {
+      "zh-CN": "先标记 NOT_SERVING，待 inflight 归零再退出。",
+      "en": "Marks NOT_SERVING and waits for inflight=0."
+    },
+    "expectedOutput": "NOT_SERVING True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rpc.health.probe.exercise",
+    "topicId": "rpc.health.probe",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "按子服务名汇总健康状态",
+      "en": "Aggregate Service Health"
+    },
+    "code": "services = {'': 'SERVING', 'sync.v1': 'SERVING'}\nprint(all(v == 'SERVING' for v in services.values()))",
+    "explanation": {
+      "zh-CN": "支持全服与单服务粒度探针。",
+      "en": "Supports global and per-service probes."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rpc.interceptor.chain.demo",
+    "topicId": "rpc.interceptor.chain",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "洋葱拦截器进出顺序追踪",
+      "en": "Onion Interceptor Trace"
+    },
+    "code": "trace = []\ndef with_log(nxt):\n    def call(req):\n        trace.append('log_in'); r = nxt(req); trace.append('log_out'); return r\n    return call\ndef with_auth(nxt):\n    def call(req):\n        trace.append('auth_in'); r = nxt(req); trace.append('auth_out'); return r\n    return call\nhandler = with_log(with_auth(lambda r: 'OK:' + r))\nprint(handler('ping'), trace)",
+    "explanation": {
+      "zh-CN": "进入 log->auth，返回 auth->log。",
+      "en": "Enters log->auth and exits auth->log."
+    },
+    "expectedOutput": "OK:ping ['log_in', 'auth_in', 'auth_out', 'log_out']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rpc.interceptor.chain.exercise",
+    "topicId": "rpc.interceptor.chain",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "拦截器声明顺序",
+      "en": "Interceptor Pipeline Order"
+    },
+    "code": "layers = ['metrics', 'auth', 'handler']\nprint(' -> '.join(layers))",
+    "explanation": {
+      "zh-CN": "外层指标统计涵盖内层鉴权耗时。",
+      "en": "Outer metrics wrap inner auth latency."
+    },
+    "expectedOutput": "metrics -> auth -> handler",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

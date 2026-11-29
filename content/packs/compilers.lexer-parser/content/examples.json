@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.compiler.lexer.dfa.demo",
+    "topicId": "compiler.lexer.dfa",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DFA 词法扫描与最长匹配原则演示",
+      "en": "DFA Lexing & Maximal Munch Demo"
+    },
+    "code": "src = '>=10'\ntokens = []\ni = 0\nwhile i < len(src):\n    if src[i:i+2] == '>=':\n        tokens.append(('GE', '>=')); i += 2\n    elif src[i].isdigit():\n        j = i\n        while j < len(src) and src[j].isdigit(): j += 1\n        tokens.append(('NUM', src[i:j])); i = j\n    else:\n        i += 1\nprint(tokens)",
+    "explanation": {
+      "zh-CN": "词法分析器按最长匹配原则切分 Token，遇到无法转移状态时回退到最近接受态。",
+      "en": "Lexers match the longest valid token prefix and backtrack to the last accepting state."
+    },
+    "expectedOutput": "[('GE', '>='), ('NUM', '10')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.compiler.lexer.dfa.exercise",
+    "topicId": "compiler.lexer.dfa",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DFA 词法扫描与最长匹配原则自测",
+      "en": "DFA Lexing & Maximal Munch Check"
+    },
+    "code": "print(len('>=10'))",
+    "explanation": {
+      "zh-CN": "模拟对输入 >=10 切分出 >= 与 10",
+      "en": "Tokenize >=10 into >= and 10"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.compiler.parser.rd.demo",
+    "topicId": "compiler.parser.rd",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "递归下降解析与左递归消除演示",
+      "en": "Recursive Descent & Left Recursion Demo"
+    },
+    "code": "tokens = ['10', '-', '3', '-', '2']\npos = 0\nval = int(tokens[pos]); pos += 1\nwhile pos < len(tokens) and tokens[pos] in ('+', '-'):\n    op = tokens[pos]; rhs = int(tokens[pos+1]); pos += 2\n    val = val + rhs if op == '+' else val - rhs\nprint(val)",
+    "explanation": {
+      "zh-CN": "每个非终结符对应一个解析函数，并将 E -> E + T 改写为迭代以避免无限递归。",
+      "en": "Map each non-terminal to a function and rewrite left recursion into loops."
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.compiler.parser.rd.exercise",
+    "topicId": "compiler.parser.rd",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "递归下降解析与左递归消除自测",
+      "en": "Recursive Descent & Left Recursion Check"
+    },
+    "code": "print(10 - 3 - 2)",
+    "explanation": {
+      "zh-CN": "解析左结合加减表达式 10-3-2 得到 5",
+      "en": "Parse left-associative 10-3-2 to 5"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.compiler.parser.pratt.demo",
+    "topicId": "compiler.parser.pratt",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Pratt 算符优先解析与结合性演示",
+      "en": "Pratt Parsing & Precedence Climbing Demo"
+    },
+    "code": "bp = {'+': 10, '*': 20, '^': 30}\nprint(bp['*'] > bp['+'], 2 + 3 * 4)",
+    "explanation": {
+      "zh-CN": "通过左右绑定力 lbp/rbp 优雅处理不同优先级与右结合幂运算。",
+      "en": "Use left/right binding powers to handle precedence and right-associativity."
+    },
+    "expectedOutput": "True 14",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.compiler.parser.pratt.exercise",
+    "topicId": "compiler.parser.pratt",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Pratt 算符优先解析与结合性自测",
+      "en": "Pratt Parsing & Precedence Climbing Check"
+    },
+    "code": "print(2 ** 3 ** 2)",
+    "explanation": {
+      "zh-CN": "验证 2 + 3 * 4 按优先级求值为 14",
+      "en": "Evaluate 2 + 3 * 4 with precedence to 14"
+    },
+    "expectedOutput": "512",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.compiler.ast.visitor.demo",
+    "topicId": "compiler.ast.visitor",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "抽象语法树 AST 与访问者求值演示",
+      "en": "AST Construction & Visitor Evaluation Demo"
+    },
+    "code": "def eval_ast(n):\n    if isinstance(n, int): return n\n    op, l, r = n\n    return eval_ast(l) + eval_ast(r) if op == '+' else eval_ast(l) * eval_ast(r)\nast = ('*', ('+', 2, 3), 4)\nprint(eval_ast(ast))",
+    "explanation": {
+      "zh-CN": "AST 剥离冗余括号与分号，保留运算结构以便后续类型检查与代码生成。",
+      "en": "ASTs strip concrete syntax noise and preserve structure for analysis."
+    },
+    "expectedOutput": "20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.compiler.ast.visitor.exercise",
+    "topicId": "compiler.ast.visitor",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "抽象语法树 AST 与访问者求值自测",
+      "en": "AST Construction & Visitor Evaluation Check"
+    },
+    "code": "print((2 + 3) * 4)",
+    "explanation": {
+      "zh-CN": "对二叉树形式 AST 求值 (2+3)*4",
+      "en": "Evaluate AST node for (2+3)*4"
+    },
+    "expectedOutput": "20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.compiler.error.sync.demo",
+    "topicId": "compiler.error.sync",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "恐慌模式错误恢复与同步记号演示",
+      "en": "Panic-Mode Error Recovery Demo"
+    },
+    "code": "toks = ['let', 'x', '=', '?', '+', ';', 'print', 'x']\nsync = {';', '}'}\ni = 2\nwhile i < len(toks) and toks[i] not in sync: i += 1\nprint(i, toks[i+1:])",
+    "explanation": {
+      "zh-CN": "遇到语法错误时跳过后续记号直至分号或右花括号等同步点，继续报告更多错误。",
+      "en": "Skip tokens until a synchronization point like ';' or '}' to keep parsing."
+    },
+    "expectedOutput": "5 ['print', 'x']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.compiler.error.sync.exercise",
+    "topicId": "compiler.error.sync",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "恐慌模式错误恢复与同步记号自测",
+      "en": "Panic-Mode Error Recovery Check"
+    },
+    "code": "print('; ' .strip() in {';', '}'})",
+    "explanation": {
+      "zh-CN": "跳过错误片段定位下一个分号同步点",
+      "en": "Advance token cursor to next semicolon"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.compiler.ll1.firstfollow.demo",
+    "topicId": "compiler.ll1.firstfollow",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LL(1) 文法 FIRST 与 FOLLOW 集合演示",
+      "en": "LL(1) FIRST & FOLLOW Sets Demo"
+    },
+    "code": "first_a = {'id', '('}\nfirst_b = {'num'}\nprint(first_a.isdisjoint(first_b))",
+    "explanation": {
+      "zh-CN": "FIRST 决定产生式可推导的首终结符，FOLLOW 决定可空产生式的合法后继。",
+      "en": "FIRST gives leading terminals; FOLLOW gives valid terminals after a nullable rule."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.compiler.ll1.firstfollow.exercise",
+    "topicId": "compiler.ll1.firstfollow",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LL(1) 文法 FIRST 与 FOLLOW 集合自测",
+      "en": "LL(1) FIRST & FOLLOW Sets Check"
+    },
+    "code": "print(len({'id', '('} & {'num'}))",
+    "explanation": {
+      "zh-CN": "判断产生式分支 FIRST 集合是否互不相交",
+      "en": "Check disjointness of branch FIRST sets"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.bt.subsets.power.demo",
+    "topicId": "bt.subsets.power",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "回溯枚举 3 元集合全部 8 个子集",
+      "en": "Enumerate 8 Subsets of [1, 2, 3]"
+    },
+    "code": "nums = [1, 2, 3]; res = []\ndef dfs(i, path):\n    if i == len(nums): res.append(path[:]); return\n    dfs(i + 1, path)\n    path.append(nums[i]); dfs(i + 1, path); path.pop()\ndfs(0, [])\nprint(len(res), res[:3])",
+    "explanation": {
+      "zh-CN": "递归后 path.pop() 恢复现场。",
+      "en": "Restores path with pop() after recursion."
+    },
+    "expectedOutput": "8 [[], [3], [2]]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.subsets.power.exercise",
+    "topicId": "bt.subsets.power",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "N 元集合幂集总数为 2^N",
+      "en": "Power Set Size 2^N"
+    },
+    "code": "n = 4\nprint(1 << n)",
+    "explanation": {
+      "zh-CN": "指数级搜索空间需配合剪枝。",
+      "en": "Exponential space motivates pruning."
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.permutations.used.demo",
+    "topicId": "bt.permutations.used",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "回溯求 3 元素全排列",
+      "en": "Backtracking Permutations"
+    },
+    "code": "nums = [1, 2, 3]; res = []; used = set()\ndef perm(path):\n    if len(path) == len(nums): res.append(path[:]); return\n    for x in nums:\n        if x not in used:\n            used.add(x); path.append(x); perm(path); path.pop(); used.remove(x)\nperm([])\nprint(len(res), res[0], res[-1])",
+    "explanation": {
+      "zh-CN": "共 3! = 6 种排列。",
+      "en": "Generates all 3! = 6 permutations."
+    },
+    "expectedOutput": "6 [1, 2, 3] [3, 2, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.permutations.used.exercise",
+    "topicId": "bt.permutations.used",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "4 元素排列总数 4! = 24",
+      "en": "4! = 24 Permutations"
+    },
+    "code": "import math\nprint(math.factorial(4))",
+    "explanation": {
+      "zh-CN": "阶乘增长极快。",
+      "en": "Factorial growth scales rapidly."
+    },
+    "expectedOutput": "24",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.nqueens.diag.demo",
+    "topicId": "bt.nqueens.diag",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "求解 4 皇后共有 2 种合法解",
+      "en": "4-Queens Solution Count"
+    },
+    "code": "n = 4; cols, d1, d2 = set(), set(), set()\ndef solve(r):\n    if r == n: return 1\n    tot = 0\n    for c in range(n):\n        if c in cols or (r-c) in d1 or (r+c) in d2: continue\n        cols.add(c); d1.add(r-c); d2.add(r+c)\n        tot += solve(r + 1)\n        cols.remove(c); d1.remove(r-c); d2.remove(r+c)\n    return tot\nprint(solve(0))",
+    "explanation": {
+      "zh-CN": "用集合 O(1) 拦截同行列斜线冲突。",
+      "en": "Uses O(1) sets to prune invalid columns."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.nqueens.diag.exercise",
+    "topicId": "bt.nqueens.diag",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算格点 (2, 1) 两条对角线键",
+      "en": "Diagonal Keys for (2, 1)"
+    },
+    "code": "r, c = 2, 1\nprint(r - c, r + c)",
+    "explanation": {
+      "zh-CN": "主对角线键为 1，副对角线键为 3。",
+      "en": "Main diagonal key 1, anti-diagonal key 3."
+    },
+    "expectedOutput": "1 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.pruning.bound.demo",
+    "topicId": "bt.pruning.bound",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "升序排序后超界即 break 剪枝",
+      "en": "Pruned Combination Sum for 7"
+    },
+    "code": "cands = sorted([7, 3, 2, 6]); target = 7; res = []\ndef dfs(start, rem, path):\n    if rem == 0: res.append(path[:]); return\n    for i in range(start, len(cands)):\n        if cands[i] > rem: break\n        path.append(cands[i]); dfs(i, rem - cands[i], path); path.pop()\ndfs(0, target, [])\nprint(res)",
+    "explanation": {
+      "zh-CN": "找到 [[2,2,3], [7]]，跳过所有超限分支。",
+      "en": "Finds [[2,2,3], [7]] while pruning branches > rem."
+    },
+    "expectedOutput": "[[2, 2, 3], [7]]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.pruning.bound.exercise",
+    "topicId": "bt.pruning.bound",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "过滤超过剩余目标的候选项",
+      "en": "Filter Candidates <= Remaining"
+    },
+    "code": "cands = [2, 3, 6, 7]; rem = 4\nprint([x for x in cands if x <= rem])",
+    "explanation": {
+      "zh-CN": "6 与 7 无需展开递归。",
+      "en": "Skips 6 and 7 immediately."
+    },
+    "expectedOutput": "[2, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.wordsearch.grid.demo",
+    "topicId": "bt.wordsearch.grid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "二维网格搜词 'INK' 返回 True",
+      "en": "Find 'INK' in 2D Char Grid"
+    },
+    "code": "g = [['I','N','X'], ['A','K','Y']]; word = 'INK'\ndef exist():\n    R, C = len(g), len(g[0])\n    def dfs(r, c, k):\n        if k == len(word): return True\n        if not (0 <= r < R and 0 <= c < C) or g[r][c] != word[k]: return False\n        ch = g[r][c]; g[r][c] = '#'\n        ok = any(dfs(r+dr, c+dc, k+1) for dr, dc in ((1,0),(-1,0),(0,1),(0,-1)))\n        g[r][c] = ch; return ok\n    return any(dfs(r, c, 0) for r in range(R) for c in range(C))\nprint(exist())",
+    "explanation": {
+      "zh-CN": "原地 '#' 标记省去额外 visited 二维数组。",
+      "en": "In-place '#' mark avoids extra visited grid."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.wordsearch.grid.exercise",
+    "topicId": "bt.wordsearch.grid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "四邻域方向偏移向量",
+      "en": "4-Directional Grid Offsets"
+    },
+    "code": "dirs = [(1,0), (-1,0), (0,1), (0,-1)]\nprint(len(dirs))",
+    "explanation": {
+      "zh-CN": "上下左右四个标准步进向量。",
+      "en": "Standard up/down/left/right delta vectors."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.sudoku.constraint.demo",
+    "topicId": "bt.sudoku.constraint",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "位掩码 O(1) 求出可用候选数字",
+      "en": "Bitmask Available Candidates"
+    },
+    "code": "row_m = 0b000001110  # used 2,3,4\ncol_m = 0b000100000  # used 6\nused = row_m | col_m\navail = [d for d in range(1, 10) if not ((used >> d) & 1)]\nprint(avail)",
+    "explanation": {
+      "zh-CN": "剔除已用的 2,3,4,6 后直接给出合法候选集。",
+      "en": "Excludes 2,3,4,6 and lists remaining digits."
+    },
+    "expectedOutput": "[4, 6, 7, 8, 9]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.sudoku.constraint.exercise",
+    "topicId": "bt.sudoku.constraint",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "位掩码 O(1) 检查数字占用",
+      "en": "O(1) Bitmask Digit Check"
+    },
+    "code": "mask = (1 << 5) | (1 << 9)\nprint(bool(mask & (1 << 5)), bool(mask & (1 << 1)))",
+    "explanation": {
+      "zh-CN": "数字 5 已占用、1 可用。",
+      "en": "Digit 5 is taken; digit 1 is free."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

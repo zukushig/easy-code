@@ -1,0 +1,176 @@
+[
+  {
+    "id": "tee.tpm.pcr",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "TPM PCR 链式不可逆度量扩展",
+      "en": "TPM PCR Extend Chain"
+    },
+    "summary": {
+      "zh-CN": "PCR_new = H(PCR_old || measurement)，启动阶段只能扩展不可覆盖，忠实记录启动链。",
+      "en": "PCR_new = H(PCR_old || measurement) creates an append-only boot integrity chain."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟对全零初始 PCR 依次扩展 bootloader 与 kernel 哈希",
+        "en": "Simulate two-step SHA-256 PCR extend chain"
+      }
+    ],
+    "termIds": [
+      "term.tee-pcr"
+    ],
+    "exampleIds": [
+      "ex.tee.tpm.pcr.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.tpm.pcr.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tee.attestation.remote",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "远程证明 Remote Attestation 校验",
+      "en": "Remote Attestation Verification"
+    },
+    "summary": {
+      "zh-CN": "飞地将代码度量值与服务端随机 Nonce 一起由硬件私钥签名，证明运行在正版 TEE 中。",
+      "en": "Hardware signs enclave measurement + server nonce to prove genuine TEE."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验证明报告中的代码度量与挑战 Nonce 均匹配预期",
+        "en": "Verify attestation quote matches expected measurement and nonce"
+      }
+    ],
+    "termIds": [
+      "term.tee-attestation"
+    ],
+    "exampleIds": [
+      "ex.tee.attestation.remote.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.attestation.remote.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tee.enclave.isolation",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "机密计算飞地内存加密边界",
+      "en": "Confidential Enclave Memory Encryption"
+    },
+    "summary": {
+      "zh-CN": "飞地内存页由 CPU 内存控制器透明加密，宿主机 OS 与 Hypervisor 仅能读到密文。",
+      "en": "CPU memory controller encrypts enclave pages so host OS sees only ciphertext."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证高特权宿主机内核态读取飞地页时仅获密文标志",
+        "en": "Verify host OS access to enclave memory returns encrypted view"
+      }
+    ],
+    "termIds": [
+      "term.tee-enclave"
+    ],
+    "exampleIds": [
+      "ex.tee.enclave.isolation.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.enclave.isolation.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tee.rollback.monotonic",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "单调递增计数器防状态回滚攻击",
+      "en": "Monotonic Counter Rollback Defense"
+    },
+    "summary": {
+      "zh-CN": "持久化密钥或密封数据需绑定硬件单调计数器，拒绝加载版本号小于当前值的旧快照。",
+      "en": "Bind sealed state to hardware monotonic counter to reject stale snapshot replays."
+    },
+    "objectives": [
+      {
+        "zh-CN": "拦截版本号 4 小于硬件当前计数器 5 的回滚加载请求",
+        "en": "Reject sealed state with version 4 when hardware counter is 5"
+      }
+    ],
+    "termIds": [
+      "term.tee-rollback"
+    ],
+    "exampleIds": [
+      "ex.tee.rollback.monotonic.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.rollback.monotonic.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tee.keystore.nonexport",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Android Keystore 硬件不可导出密钥",
+      "en": "Hardware-Backed Non-Exportable Keys"
+    },
+    "summary": {
+      "zh-CN": "密钥在 StrongBox/TEE 内部生成且永不离开安全芯片，应用仅传入明文/密文请求加解密。",
+      "en": "Keys generated inside TEE/StrongBox never leave hardware; app invokes crypto ops."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验密钥属性包含 nonExportable 且存储在 StrongBox",
+        "en": "Verify key policy enforces StrongBox non-exportable storage"
+      }
+    ],
+    "termIds": [
+      "term.tee-keystore"
+    ],
+    "exampleIds": [
+      "ex.tee.keystore.nonexport.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.keystore.nonexport.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tee.sidechannel.consttime",
+    "domain": "security",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "恒定时间比较防御计时侧信道",
+      "en": "Constant-Time Comparison"
+    },
+    "summary": {
+      "zh-CN": "普通 == 会在首个不匹配字节提前返回，泄露耗时差；恒定时间比较需遍历全部字节。",
+      "en": "Short-circuit == leaks byte positions via timing; XOR all bytes in constant time."
+    },
+    "objectives": [
+      {
+        "zh-CN": "使用 hmac.compare_digest / 全字节异或累积实现恒定时间比对",
+        "en": "Implement constant-time byte comparison via XOR accumulation"
+      }
+    ],
+    "termIds": [
+      "term.tee-constant-time"
+    ],
+    "exampleIds": [
+      "ex.tee.sidechannel.consttime.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.sidechannel.consttime.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.bt.perm.all.demo",
+    "topicId": "bt.perm.all",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "全排列状态标记与现场恢复回溯演示",
+      "en": "Permutations with Used Flags Demo"
+    },
+    "code": "nums = [1, 2, 3]; res = []; used = [False]*3\ndef dfs(path):\n    if len(path) == 3: res.append(list(path)); return\n    for i in range(3):\n        if not used[i]:\n            used[i] = True; path.append(nums[i]); dfs(path); path.pop(); used[i] = False\ndfs([])\nprint(len(res), res[0], res[-1])",
+    "explanation": {
+      "zh-CN": "每层尝试未使用的元素加入路径，递归返回后弹出元素并清除标记。",
+      "en": "Pick unused item, recurse, then pop and unmark to restore state."
+    },
+    "expectedOutput": "6 [1, 2, 3] [3, 2, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.perm.all.exercise",
+    "topicId": "bt.perm.all",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "全排列状态标记与现场恢复回溯自测",
+      "en": "Permutations with Used Flags Check"
+    },
+    "code": "print(1 * 2 * 3)",
+    "explanation": {
+      "zh-CN": "生成 [1, 2, 3] 的全部 6 种排列",
+      "en": "Generate all 6 permutations of [1, 2, 3]"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.comb.dedup.demo",
+    "topicId": "bt.comb.dedup",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "排序同层去重组合总和剪枝演示",
+      "en": "Sorted Same-Level Dedup Comb Sum Demo"
+    },
+    "code": "nums = [1, 1, 2, 5]; res = []\ndef dfs(st, rem, path):\n    if rem == 0: res.append(list(path)); return\n    for i in range(st, len(nums)):\n        if i > st and nums[i] == nums[i-1]: continue\n        if nums[i] > rem: break\n        path.append(nums[i]); dfs(i + 1, rem - nums[i], path); path.pop()\ndfs(0, 3, [])\nprint(res)",
+    "explanation": {
+      "zh-CN": "先排序，若 i > start 且 nums[i] == nums[i-1] 则同层跳过；若余量 < 0 提前剪枝。",
+      "en": "Sort first; skip i > start when nums[i]==nums[i-1]; prune if rem < 0."
+    },
+    "expectedOutput": "[[1, 2]]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.comb.dedup.exercise",
+    "topicId": "bt.comb.dedup",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "排序同层去重组合总和剪枝自测",
+      "en": "Sorted Same-Level Dedup Comb Sum Check"
+    },
+    "code": "print(1 + 2 == 3)",
+    "explanation": {
+      "zh-CN": "在 [1, 1, 2, 5] 中找出和为 3 的不重复组合",
+      "en": "Find unique combinations summing to 3 in [1, 1, 2, 5]"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.nqueens.mask.demo",
+    "topicId": "bt.nqueens.mask",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "N 皇后列与对角线位掩码 O(1) 判冲突演示",
+      "en": "N-Queens Bitmask Conflict Pruning Demo"
+    },
+    "code": "n = 4; full = (1 << n) - 1; ans = 0\ndef dfs(c, d1, d2):\n    global ans\n    if c == full: ans += 1; return\n    avail = full & ~(c | d1 | d2)\n    while avail:\n        bit = avail & -avail; avail -= bit\n        dfs(c | bit, (d1 | bit) << 1, (d2 | bit) >> 1)\ndfs(0, 0, 0)\nprint(ans)",
+    "explanation": {
+      "zh-CN": "用三个整型掩码 cols、diag1、diag2 记录被占位置，位运算直接取出可用列。",
+      "en": "Track occupied columns and diagonals in 3 bitmasks for O(1) checks."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.nqueens.mask.exercise",
+    "topicId": "bt.nqueens.mask",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "N 皇后列与对角线位掩码 O(1) 判冲突自测",
+      "en": "N-Queens Bitmask Conflict Pruning Check"
+    },
+    "code": "print((1 << 4) - 1)",
+    "explanation": {
+      "zh-CN": "用位掩码回溯统计 4 皇后的合法解总数",
+      "en": "Count valid 4-Queens placements using bitmasks"
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.sudoku.box.demo",
+    "topicId": "bt.sudoku.box",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "数独 3x3 宫格索引与可行性检查演示",
+      "en": "Sudoku 3x3 Box Constraint Check Demo"
+    },
+    "code": "r, c = 4, 7\nbox = (r // 3) * 3 + (c // 3)\nused_row, used_col, used_box = {1, 2}, {3, 4}, {5, 6}\ncands = [d for d in range(1, 10) if d not in (used_row | used_col | used_box)]\nprint(box, cands)",
+    "explanation": {
+      "zh-CN": "坐标 (r, c) 所属 3x3 宫格编号为 (r // 3) * 3 + (c // 3)。",
+      "en": "Map cell (r, c) to 3x3 box index (r // 3) * 3 + (c // 3)."
+    },
+    "expectedOutput": "5 [7, 8, 9]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.sudoku.box.exercise",
+    "topicId": "bt.sudoku.box",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "数独 3x3 宫格索引与可行性检查自测",
+      "en": "Sudoku 3x3 Box Constraint Check Check"
+    },
+    "code": "print((4 // 3) * 3 + (7 // 3))",
+    "explanation": {
+      "zh-CN": "计算数独格子 (4, 7) 所属宫格编号并验证候选数合法性",
+      "en": "Compute 3x3 box index for (4, 7) and check candidate validity"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.word.grid.demo",
+    "topicId": "bt.word.grid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "二维字符网格 DFS 标记回溯搜索单词演示",
+      "en": "2D Grid DFS Word Search Demo"
+    },
+    "code": "g = [['A','B','C'], ['S','F','E']]; w = 'ABCE'\ndef dfs(r, c, k):\n    if k == len(w): return True\n    if not (0 <= r < 2 and 0 <= c < 3) or g[r][c] != w[k]: return False\n    tmp, g[r][c] = g[r][c], '#'\n    ok = any(dfs(r+dr, c+dc, k+1) for dr, dc in [(1,0),(-1,0),(0,1),(0,-1)])\n    g[r][c] = tmp; return ok\nprint(dfs(0, 0, 0))",
+    "explanation": {
+      "zh-CN": "匹配当前字符后临时将格子置 '#' 防止回头复用，四方向探测后还原原字符。",
+      "en": "Temporarily mark visited cell '#' before 4-way DFS then restore character."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.word.grid.exercise",
+    "topicId": "bt.word.grid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "二维字符网格 DFS 标记回溯搜索单词自测",
+      "en": "2D Grid DFS Word Search Check"
+    },
+    "code": "print(len('ABCE'))",
+    "explanation": {
+      "zh-CN": "在 2x3 网格中搜索单词 'ABCCED' 的局部片段 'ABCE'",
+      "en": "Search word 'ABCE' in a 2x3 grid via backtracking"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.subsets.tree.demo",
+    "topicId": "bt.subsets.tree",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "子集树递归与字典序枚举演示",
+      "en": "Subset Tree Generation Demo"
+    },
+    "code": "nums = [1, 2]; res = []\ndef dfs(st, path):\n    res.append(list(path))\n    for i in range(st, len(nums)):\n        path.append(nums[i]); dfs(i + 1, path); path.pop()\ndfs(0, [])\nprint(res)",
+    "explanation": {
+      "zh-CN": "每个递归节点即为一个合法子集，从 start 向后枚举下一选中下标天然避免重复。",
+      "en": "Collect path at every recursion node; advance start index to avoid dups."
+    },
+    "expectedOutput": "[[], [1], [1, 2], [2]]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bt.subsets.tree.exercise",
+    "topicId": "bt.subsets.tree",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "子集树递归与字典序枚举自测",
+      "en": "Subset Tree Generation Check"
+    },
+    "code": "print(1 << 2)",
+    "explanation": {
+      "zh-CN": "生成 [1, 2] 的全部 4 个子集",
+      "en": "Generate all 4 subsets of [1, 2]"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

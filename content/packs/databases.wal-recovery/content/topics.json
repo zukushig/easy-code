@@ -1,0 +1,176 @@
+[
+  {
+    "id": "db.wal.lsn",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "LSN 与 Write-Ahead Logging 黄金法则",
+      "en": "LSN & WAL Golden Rule"
+    },
+    "summary": {
+      "zh-CN": "修改数据页落盘前，对应 WAL 日志及其 pageLSN 必须先持久化到磁盘。",
+      "en": "Log records up to pageLSN must be flushed to disk before dirty pages."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验脏页 pageLSN 不超过已刷盘 flushedLSN",
+        "en": "Verify pageLSN <= flushedLSN before page flush"
+      }
+    ],
+    "termIds": [
+      "term.db-wal-lsn"
+    ],
+    "exampleIds": [
+      "ex.db.wal.lsn.demo"
+    ],
+    "exerciseIds": [
+      "ex.db.wal.lsn.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "db.wal.checkpoint",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "模糊检查点 Fuzzy Checkpoint 机制",
+      "en": "Fuzzy Checkpoint"
+    },
+    "summary": {
+      "zh-CN": "无需冻结全库事务，仅记录活跃事务表 ATT 与脏页表 DPT 快照以缩短恢复起点。",
+      "en": "Record ATT and DPT snapshots without stalling transactions to bound recovery."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算脏页表最小 recLSN 作为 Redo 起点",
+        "en": "Find minimum recLSN in DPT as Redo start"
+      }
+    ],
+    "termIds": [
+      "term.db-fuzzy-checkpoint"
+    ],
+    "exampleIds": [
+      "ex.db.wal.checkpoint.demo"
+    ],
+    "exerciseIds": [
+      "ex.db.wal.checkpoint.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "db.aries.analysis",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "ARIES 分析阶段与状态重建",
+      "en": "ARIES Analysis Phase"
+    },
+    "summary": {
+      "zh-CN": "从最近检查点正向扫描 WAL，识别崩溃时未提交的败者事务与脏页集合。",
+      "en": "Scan forward from last checkpoint to identify loser transactions and dirty pages."
+    },
+    "objectives": [
+      {
+        "zh-CN": "从日志流筛选出未提交的败者事务",
+        "en": "Identify uncommitted loser transactions from WAL"
+      }
+    ],
+    "termIds": [
+      "term.db-aries-analysis"
+    ],
+    "exampleIds": [
+      "ex.db.aries.analysis.demo"
+    ],
+    "exerciseIds": [
+      "ex.db.aries.analysis.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "db.aries.redo",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "ARIES 重做阶段与历史重演",
+      "en": "ARIES Redo (Repeating History)"
+    },
+    "summary": {
+      "zh-CN": "重做阶段重演所有未落盘修改（含败者事务），仅当页 pageLSN < 记录 LSN 时重放。",
+      "en": "Replay all missing updates including losers whenever pageLSN < record LSN."
+    },
+    "objectives": [
+      {
+        "zh-CN": "跳过 pageLSN 已覆盖的日志记录避免重复写入",
+        "en": "Skip redo when pageLSN >= record LSN"
+      }
+    ],
+    "termIds": [
+      "term.db-aries-redo"
+    ],
+    "exampleIds": [
+      "ex.db.aries.redo.demo"
+    ],
+    "exerciseIds": [
+      "ex.db.aries.redo.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "db.aries.undo",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "ARIES 撤销阶段与补偿日志 CLR",
+      "en": "ARIES Undo & Compensation Log Records"
+    },
+    "summary": {
+      "zh-CN": "逆序撤销败者事务并写入 CLR，借助 UndoNextLSN 防止重复撤销引发死循环。",
+      "en": "Undo loser writes in reverse and write CLRs with UndoNextLSN for crash-safe rollback."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按 prevLSN 链表逆序生成回滚操作序列",
+        "en": "Traverse prevLSN chain in reverse for undo"
+      }
+    ],
+    "termIds": [
+      "term.db-aries-clr"
+    ],
+    "exampleIds": [
+      "ex.db.aries.undo.demo"
+    ],
+    "exerciseIds": [
+      "ex.db.aries.undo.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "db.wal.groupcommit",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "组提交 Group Commit 与 fsync 批处理",
+      "en": "Group Commit & fsync Batching"
+    },
+    "summary": {
+      "zh-CN": "将短时间窗口内多个事务的提交日志合并为单次 fsync，大幅提升提交吞吐。",
+      "en": "Coalesce multiple concurrent commits into one fsync syscall."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 8 个事务合并为 1 次 fsync 后的系统调用降幅",
+        "en": "Compute fsync reduction for batch size 8"
+      }
+    ],
+    "termIds": [
+      "term.db-group-commit"
+    ],
+    "exampleIds": [
+      "ex.db.wal.groupcommit.demo"
+    ],
+    "exerciseIds": [
+      "ex.db.wal.groupcommit.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

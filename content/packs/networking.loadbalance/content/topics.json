@@ -1,0 +1,176 @@
+[
+  {
+    "id": "lb.roundrobin.weighted",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "平滑加权轮询（Smooth WRR）",
+      "en": "Smooth Weighted Round-Robin"
+    },
+    "summary": {
+      "zh-CN": "Nginx 平滑加权轮询每次将当前权重加上固定权重、选出最大者并减去总权重，避免突发全压到同一台机器。",
+      "en": "Smooth WRR adds static weight each step, picks max current_weight, and subtracts total_weight."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现 3 节点权重 [5, 1, 1] 的平滑加权调度",
+        "en": "Implement smooth WRR for weights [5, 1, 1]"
+      }
+    ],
+    "termIds": [
+      "term.lb-wrr"
+    ],
+    "exampleIds": [
+      "ex.lb.roundrobin.weighted.demo"
+    ],
+    "exerciseIds": [
+      "ex.lb.roundrobin.weighted.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lb.least.connections",
+    "domain": "networking",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "最少活跃连接数（Least Connections）",
+      "en": "Least Connections Routing"
+    },
+    "summary": {
+      "zh-CN": "当请求耗时差异较大时，把新请求发给当前在途连接数最少的后端能有效防止慢节点积压。",
+      "en": "Routing to the backend with fewest active connections prevents slow nodes from piling up."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能从活跃连接映射中选出负载最低的健康节点",
+        "en": "Pick healthy backend with fewest active connections"
+      }
+    ],
+    "termIds": [
+      "term.lb-lc"
+    ],
+    "exampleIds": [
+      "ex.lb.least.connections.demo"
+    ],
+    "exerciseIds": [
+      "ex.lb.least.connections.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lb.ewma.latency",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "EWMA 指数加权移动平均延迟",
+      "en": "EWMA Latency-Aware Balancing"
+    },
+    "summary": {
+      "zh-CN": "EWMA 用 `alpha * sample + (1 - alpha) * prev` 平滑追踪近期响应延迟，快速避开突然变慢的节点。",
+      "en": "EWMA tracks recent latency via alpha*sample + (1-alpha)*prev to steer away from slow nodes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能计算 EWMA 延迟更新值并选出最低预测延迟节点",
+        "en": "Update EWMA latency and pick fastest node"
+      }
+    ],
+    "termIds": [
+      "term.lb-ewma"
+    ],
+    "exampleIds": [
+      "ex.lb.ewma.latency.demo"
+    ],
+    "exerciseIds": [
+      "ex.lb.ewma.latency.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lb.health.passive",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "被动异常摘除（Outlier Ejection）",
+      "en": "Passive Outlier Ejection"
+    },
+    "summary": {
+      "zh-CN": "相比定时主动探针，被动摘除直接统计真实流量中的连续 5xx 失败，瞬间将故障节点临时隔离。",
+      "en": "Passive outlier detection ejects backends after consecutive 5xx errors on live traffic."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现连续 3 次 5xx 触发临时隔离的摘除器",
+        "en": "Eject backend after 3 consecutive 5xx responses"
+      }
+    ],
+    "termIds": [
+      "term.lb-eject"
+    ],
+    "exampleIds": [
+      "ex.lb.health.passive.demo"
+    ],
+    "exerciseIds": [
+      "ex.lb.health.passive.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lb.reverse.proxy",
+    "domain": "networking",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "反向代理与 X-Forwarded-For 链",
+      "en": "Reverse Proxy & X-Forwarded-For"
+    },
+    "summary": {
+      "zh-CN": "经多层反向代理后，后端看到的源 IP 是上一跳代理；需从可信代理剥离最右侧条目还原真实客户端 IP。",
+      "en": "Behind trusted proxies, strip known proxy hops from X-Forwarded-For to recover client IP."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能从 X-Forwarded-For 列表安全提取真实客户端 IP",
+        "en": "Extract real client IP stripping trusted proxies"
+      }
+    ],
+    "termIds": [
+      "term.lb-xff"
+    ],
+    "exampleIds": [
+      "ex.lb.reverse.proxy.demo"
+    ],
+    "exerciseIds": [
+      "ex.lb.reverse.proxy.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lb.ratelimit.sliding",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "滑动时间窗口精确限流",
+      "en": "Sliding-Window Log Rate Limiter"
+    },
+    "summary": {
+      "zh-CN": "固定分钟窗口在跨分钟边界可能出现 2 倍突发；滑动窗口只统计 `[now - W, now]` 内的时间戳数量。",
+      "en": "Sliding-window logs count timestamps inside [now - W, now] to prevent boundary bursts."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能用 deque 实现淘汰过期时间戳的滑动窗口限流",
+        "en": "Implement sliding-window rate check with deque"
+      }
+    ],
+    "termIds": [
+      "term.lb-rl"
+    ],
+    "exampleIds": [
+      "ex.lb.ratelimit.sliding.demo"
+    ],
+    "exerciseIds": [
+      "ex.lb.ratelimit.sliding.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

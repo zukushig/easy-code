@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.cache.aside.pattern.demo",
+    "topicId": "cache.aside.pattern",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "首次 MISS 回填，二次 HIT 命中",
+      "en": "First MISS Backfills, Second HITs"
+    },
+    "code": "cache, db = {}, {'u1': 'Inky'}\ndef get_user(k):\n    if k in cache: return ('HIT', cache[k])\n    cache[k] = db[k]; return ('MISS', cache[k])\nprint(get_user('u1'), get_user('u1'))",
+    "explanation": {
+      "zh-CN": "第二次调用直接命中内存缓存。",
+      "en": "Second call hits populated cache."
+    },
+    "expectedOutput": "('MISS', 'Inky') ('HIT', 'Inky')",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.aside.pattern.exercise",
+    "topicId": "cache.aside.pattern",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "读取带过期时间的缓存条目",
+      "en": "Read TTL Cache Entry"
+    },
+    "code": "cache = {'k': ('val', 120)}\nprint(cache['k'][0])",
+    "explanation": {
+      "zh-CN": "提取缓存值并检查过期时间戳。",
+      "en": "Extracts cached value with expiry."
+    },
+    "expectedOutput": "val",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.penetration.null.demo",
+    "topicId": "cache.penetration.null",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "空值哨兵拦截重复不存在查询",
+      "en": "Null Sentinel Stops Penetration"
+    },
+    "code": "NULL = object(); cache, db = {}, {'ok': 1}\ndef fetch(k):\n    if k in cache: return None if cache[k] is NULL else cache[k]\n    val = db.get(k, NULL)\n    cache[k] = val\n    return None if val is NULL else val\nprint(fetch('bad'), 'bad' in cache)",
+    "explanation": {
+      "zh-CN": "查询 'bad' 后缓存记录 NULL 哨兵，下次不再查库。",
+      "en": "Caches NULL sentinel so repeated 'bad' skips DB."
+    },
+    "expectedOutput": "None True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.penetration.null.exercise",
+    "topicId": "cache.penetration.null",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "空哨兵采用较短 TTL",
+      "en": "Short TTL for Null Sentinel"
+    },
+    "code": "ttl_null = 30; ttl_normal = 3600\nprint(ttl_null < ttl_normal)",
+    "explanation": {
+      "zh-CN": "避免长期占用空间或延迟感知新数据。",
+      "en": "Short TTL limits memory and staleness."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.avalanche.jitter.demo",
+    "topicId": "cache.avalanche.jitter",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "基础 300s 叠加 0..60s 抖动",
+      "en": "Base 300s + 0..60s Jitter"
+    },
+    "code": "import random\nrng = random.Random(42); base = 300\nttls = [base + rng.randint(0, 60) for _ in range(5)]\nprint(len(set(ttls)) > 1, min(ttls) >= 300)",
+    "explanation": {
+      "zh-CN": "分散过期时间避免同一秒集体回源。",
+      "en": "Spreads expiration across a 60s window."
+    },
+    "expectedOutput": "True True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.avalanche.jitter.exercise",
+    "topicId": "cache.avalanche.jitter",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算最终写入 TTL",
+      "en": "Compute Jittered TTL"
+    },
+    "code": "base = 600; jitter = 45\nprint(base + jitter)",
+    "explanation": {
+      "zh-CN": "写入 Redis 时使用 base + jitter。",
+      "en": "Writes base + jitter to cache."
+    },
+    "expectedOutput": "645",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.consistency.del.demo",
+    "topicId": "cache.consistency.del",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "更新数据库并删除旧缓存",
+      "en": "Update DB & Delete Cache Key"
+    },
+    "code": "db = {'p1': 'v1'}; cache = {'p1': 'v1'}\ndb['p1'] = 'v2'\ncache.pop('p1', None)\nprint(db['p1'], 'p1' in cache)",
+    "explanation": {
+      "zh-CN": "删除后下次读取自动加载最新 v2。",
+      "en": "Next read cleanly reloads v2 from DB."
+    },
+    "expectedOutput": "v2 False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.consistency.del.exercise",
+    "topicId": "cache.consistency.del",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "幂等删除不存在缓存键",
+      "en": "Idempotent Cache Delete"
+    },
+    "code": "cache = {'a': 1, 'b': 2}\ncache.pop('c', None)\nprint(len(cache))",
+    "explanation": {
+      "zh-CN": "pop(k, None) 避免 KeyError。",
+      "en": "Safe delete with default None."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.cdn.stale-revalidate.demo",
+    "topicId": "cache.cdn.stale-revalidate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CDN 三态缓存决策",
+      "en": "CDN Fresh / SWR / Miss States"
+    },
+    "code": "def cdn_state(age, max_age=60, swr=30):\n    if age <= max_age: return 'FRESH_HIT'\n    if age <= max_age + swr: return 'STALE_SERVE_AND_REFRESH'\n    return 'BLOCKING_MISS'\nprint(cdn_state(40), cdn_state(75), cdn_state(100))",
+    "explanation": {
+      "zh-CN": "75s 处于宽限期内，秒回旧版并后台异步更新。",
+      "en": "At 75s serves stale instantly and refreshes async."
+    },
+    "expectedOutput": "FRESH_HIT STALE_SERVE_AND_REFRESH BLOCKING_MISS",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.cdn.stale-revalidate.exercise",
+    "topicId": "cache.cdn.stale-revalidate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "构造 SWR Cache-Control 响应头",
+      "en": "Build SWR Cache-Control Header"
+    },
+    "code": "hdr = 'public, max-age=60, stale-while-revalidate=30'\nprint('stale-while-revalidate' in hdr)",
+    "explanation": {
+      "zh-CN": "静态知识包清单非常适合 SWR。",
+      "en": "Ideal for static pack manifests."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.consistent.hash.demo",
+    "topicId": "cache.consistent.hash",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "二分定位哈希环顺时针节点",
+      "en": "Clockwise Ring Lookup"
+    },
+    "code": "from bisect import bisect_right\nring = [(10, 'n1'), (40, 'n2'), (80, 'n3')]\npos = [p for p, _ in ring]\ndef route(h):\n    i = bisect_right(pos, h) % len(ring)\n    return ring[i][1]\nprint(route(25), route(90))",
+    "explanation": {
+      "zh-CN": "25 落到 n2，90 回绕环首落到 n1。",
+      "en": "25 maps to n2; 90 wraps around to n1."
+    },
+    "expectedOutput": "n2 n1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.consistent.hash.exercise",
+    "topicId": "cache.consistent.hash",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "对比普通取模扩缩容抖动",
+      "en": "Modulo Remapping Churn"
+    },
+    "code": "n = 3; old_rem = 10 % n; new_rem = 10 % (n + 1)\nprint(old_rem != new_rem)",
+    "explanation": {
+      "zh-CN": "节点数从 3 变 4 时普通取模大量键迁移。",
+      "en": "Simple modulo remaps most keys on resize."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

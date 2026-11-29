@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.dns.iterative.walk.demo",
+    "topicId": "dns.iterative.walk",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DNS 根-顶级域-权威迭代解析演示",
+      "en": "Iterative Root-TLD-Auth Walk Demo"
+    },
+    "code": "root = {'dev': 'tld-dev'}\ntld = {'inkweave.dev': 'auth-1'}\nauth = {'api.inkweave.dev': '203.0.113.10'}\nhost = 'api.inkweave.dev'\nstep1 = root[host.split('.')[-1]]\nstep2 = tld['.'.join(host.split('.')[-2:])]\nprint(step1, step2, auth[host])",
+    "explanation": {
+      "zh-CN": "递归解析器依次向根、TLD 与权威服务器查询直至获取最终 A 记录。",
+      "en": "Resolver queries root, TLD, then authoritative server for A record."
+    },
+    "expectedOutput": "tld-dev auth-1 203.0.113.10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dns.iterative.walk.exercise",
+    "topicId": "dns.iterative.walk",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DNS 根-顶级域-权威迭代解析自测",
+      "en": "Iterative Root-TLD-Auth Walk Check"
+    },
+    "code": "print('api.inkweave.dev'.split('.')[-1])",
+    "explanation": {
+      "zh-CN": "模拟三级域名授权委托查找",
+      "en": "Simulate three-step DNS delegation walk"
+    },
+    "expectedOutput": "dev",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dns.ttl.cache.demo",
+    "topicId": "dns.ttl.cache",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DNS 本地缓存 TTL 过期判定演示",
+      "en": "DNS Cache TTL Expiration Demo"
+    },
+    "code": "rec = {'ip': '198.51.100.7', 'at': 1000, 'ttl': 60}\ndef hit(now): return rec['ip'] if now < rec['at'] + rec['ttl'] else 'MISS'\nprint(hit(1045), hit(1070))",
+    "explanation": {
+      "zh-CN": "仅当当前时间小于写入时间加 TTL 时命中缓存，否则回源刷新。",
+      "en": "Serve cached record while now < inserted_at + ttl."
+    },
+    "expectedOutput": "198.51.100.7 MISS",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dns.ttl.cache.exercise",
+    "topicId": "dns.ttl.cache",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DNS 本地缓存 TTL 过期判定自测",
+      "en": "DNS Cache TTL Expiration Check"
+    },
+    "code": "print(1045 < 1000 + 60)",
+    "explanation": {
+      "zh-CN": "判断两批时间点下 DNS 缓存是否有效",
+      "en": "Check DNS cache validity at two timestamps"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dns.cname.loop.demo",
+    "topicId": "dns.cname.loop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CNAME 别名链展开与环路保护演示",
+      "en": "CNAME Chain & Loop Guard Demo"
+    },
+    "code": "cname = {'a.x': 'b.x', 'b.x': 'c.x', 'loop1': 'loop2', 'loop2': 'loop1'}\ndef resolve(name):\n    seen = set()\n    while name in cname:\n        if name in seen: return 'LOOP'\n        seen.add(name); name = cname[name]\n    return name\nprint(resolve('a.x'), resolve('loop1'))",
+    "explanation": {
+      "zh-CN": "限制最大跳数并记录已访问别名，防止配置循环导致解析死循环。",
+      "en": "Cap hop count and track visited names to block CNAME loops."
+    },
+    "expectedOutput": "c.x LOOP",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dns.cname.loop.exercise",
+    "topicId": "dns.cname.loop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CNAME 别名链展开与环路保护自测",
+      "en": "CNAME Chain & Loop Guard Check"
+    },
+    "code": "print('a' in {'a', 'b'})",
+    "explanation": {
+      "zh-CN": "展开 CNAME 链并在检测到环路时中止",
+      "en": "Resolve CNAME chain and abort on cycle"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cdn.anycast.pop.demo",
+    "topicId": "cdn.anycast.pop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Anycast 最近边缘 POP 选路演示",
+      "en": "Anycast Nearest Edge POP Selection Demo"
+    },
+    "code": "pops = [('NRT', 12), ('SJC', 105), ('SIN', 68)]\nprint(min(pops, key=lambda x: x[1])[0])",
+    "explanation": {
+      "zh-CN": "同 IP 宣告至多个边缘节点，按 RTT 延迟路由到距离用户最近的 POP。",
+      "en": "Route shared Anycast IP to the lowest-RTT edge POP."
+    },
+    "expectedOutput": "NRT",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cdn.anycast.pop.exercise",
+    "topicId": "cdn.anycast.pop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Anycast 最近边缘 POP 选路自测",
+      "en": "Anycast Nearest Edge POP Selection Check"
+    },
+    "code": "print(min([12, 105, 68]))",
+    "explanation": {
+      "zh-CN": "根据测量 RTT 选择最优边缘节点",
+      "en": "Pick lowest-RTT CDN POP from measurements"
+    },
+    "expectedOutput": "12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cdn.hash.ring.demo",
+    "topicId": "cdn.hash.ring",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "边缘缓存一致性哈希回源映射演示",
+      "en": "Consistent Hashing for Edge Shards Demo"
+    },
+    "code": "import bisect\nring = [(10, 'edge-A'), (45, 'edge-B'), (80, 'edge-C')]\npos = bisect.bisect_left([x[0] for x in ring], 50) % len(ring)\nprint(ring[pos][1])",
+    "explanation": {
+      "zh-CN": "在有序哈希环上顺时针查找首个大于等于 key 哈希的节点，增减节点仅影响局部键。",
+      "en": "Walk clockwise on sorted hash ring to locate responsible edge cache."
+    },
+    "expectedOutput": "edge-C",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cdn.hash.ring.exercise",
+    "topicId": "cdn.hash.ring",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "边缘缓存一致性哈希回源映射自测",
+      "en": "Consistent Hashing for Edge Shards Check"
+    },
+    "code": "import bisect\nprint(bisect.bisect_left([10, 45, 80], 90) % 3)",
+    "explanation": {
+      "zh-CN": "用 bisect 在哈希环上定位请求归属节点",
+      "en": "Locate target edge node on sorted hash ring via bisect"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cdn.cache.control.demo",
+    "topicId": "cdn.cache.control",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Cache-Control 边缘命中与 ETag 协商演示",
+      "en": "Cache-Control & ETag Revalidation Demo"
+    },
+    "code": "def decide(cc, age, max_age, etag_match):\n    if 'no-store' in cc: return 'BYPASS'\n    if age <= max_age: return 'HIT'\n    return '304_REVALIDATED' if etag_match else 'MISS'\nprint(decide('public', 20, 60, False), decide('public', 90, 60, True), decide('no-store', 0, 0, False))",
+    "explanation": {
+      "zh-CN": "no-store 直接回源；过期资源携带 If-None-Match 命中 304 可省去正文传输。",
+      "en": "Bypass cache on no-store; use ETag 304 when stale."
+    },
+    "expectedOutput": "HIT 304_REVALIDATED BYPASS",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cdn.cache.control.exercise",
+    "topicId": "cdn.cache.control",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Cache-Control 边缘命中与 ETag 协商自测",
+      "en": "Cache-Control & ETag Revalidation Check"
+    },
+    "code": "print('no-store' in 'private, no-store')",
+    "explanation": {
+      "zh-CN": "判定响应头对应的 CDN 缓存决策",
+      "en": "Determine CDN cache action from headers"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

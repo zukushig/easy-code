@@ -4,7 +4,7 @@
 
 本规范把 `CT-000-04` 的 CI（持续集成）任务落实为可提交、可静态校验的 GitHub Actions 配置，核心目标是**减少每次变更消耗的运行器时间，同时保持既有发布门禁不降级**。
 
-现状：项目处于产品与架构规划阶段，仓库内只有文档、脚本与工作流配置，没有 Android 源码、Gradle Wrapper（Gradle 包装器）和 `gradlew`。因此所有 Android 构建类作业在源码落地前自动跳过，文档与工作流校验始终运行。
+现状：项目处于产品与架构规划阶段，仓库内只有文档、脚本、工作流配置与内容/设计资产，没有 Android 源码、Gradle Wrapper（Gradle 包装器）和 `gradlew`。因此所有 Android 构建类作业在源码落地前自动跳过，文档与工作流校验始终运行。
 
 效率结论来自可比测量。本文件给出的时间、命中率和运行器分钟数是**优化目标**，未在本环境实测，真实数值以 GitHub Actions 运行记录为准。
 
@@ -27,7 +27,7 @@
 
 | 工作流 | 触发 | 运行内容 | 运行器策略 |
 | --- | --- | --- | --- |
-| `ci.yml` | PR、push main、手动 | 文档合集、时效性、工作流结构、策略文本、路径标签 | 常驻快速检查，单 `verify` + 条件 `label` |
+| `ci.yml` | PR、push main、手动 | 文档合集、时效性、工作流结构、策略文本、内容契约、路径标签 | 常驻快速检查，单 `verify` + 条件 `label` |
 | `android.yml` | PR/push 且源码或 Gradle 文件变更、手动 | 静态检查、JVM 单测、Debug 制品 | 两个作业并行，可取消旧运行 |
 | `nightly.yml` | 每日定时、手动 | 全量校验、干净构建、报告 | 低频全量，报告保留 3 天 |
 | `release.yml` | `v*` 标签、手动 | 发布前门禁、Release 制品、哈希清单 | 不取消在途运行，人工环境审批 |
@@ -132,13 +132,17 @@
 ```text
 python3 scripts/validate_workflows.py --self-test
 python3 scripts/validate_workflows.py
+python3 scripts/validate_design.py --self-test
+python3 scripts/validate_design.py
 python3 scripts/merge_docs.py
 python3 scripts/merge_docs.py --check
+python3 scripts/validate_content.py --self-test
+python3 scripts/validate_content.py
 ```
 
-校验器覆盖：YAML 可解析、触发器、`permissions`、`concurrency`、作业超时、`needs` 引用、本地动作路径、脚本引用、路径过滤、复合动作 `shell`、labeler 规则、PR 模板、CODEOWNERS 占位、约束文本逃逸措辞，以及正反例自测。
+工作流校验器覆盖：YAML 可解析、触发器、`permissions`、`concurrency`、作业超时、`needs` 引用、本地动作路径、脚本引用、路径过滤、复合动作 `shell`、labeler 规则、PR 模板、CODEOWNERS 占位、约束文本逃逸措辞，以及正反例自测。视觉校验器覆盖图标渐变、轮廓同源、单色镂空、云图层级、PNG 尺寸、规范页可访问性关键规则和更新条例必备字段。内容校验器覆盖清单契约、结构、引用一致性、前置环、哈希与路径安全，含正反例自测。
 
-单文件合集包含按原样收录的工程文件附录，附录里的工具源码含约束文本正则与测试夹具字面量。两个校验器都对生成合集只扫描正文区，附录按工程文件对待；`merge_docs.py` 另行逐字比对附录文件清单、标题和全文，因此附录不参与正文约束计数、也不会成为绕过约束的通道。源文件变更后先运行生成命令，再运行 `--check`，顺序颠倒会因为合集未重生成而失败。
+单文件合集包含按原样收录的工程文件与设计源码附录，附录里的工具源码含约束文本正则与测试夹具字面量。正文相关的两个校验器都对生成合集只扫描正文区，附录按工程文件对待；`merge_docs.py` 另行逐字比对附录文件清单、标题和全文，因此附录不参与正文约束计数、也不会成为绕过约束的通道。源文件变更后先运行生成命令，再运行 `--check`，顺序颠倒会因为合集未重生成而失败。
 
 上线前动作：
 

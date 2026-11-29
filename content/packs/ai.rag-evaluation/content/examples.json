@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.rag.hybrid.bm25-vec.demo",
+    "topicId": "rag.hybrid.bm25-vec",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "0.4*BM25 + 0.6*Vec 混合排序",
+      "en": "Weighted Hybrid Score Sort"
+    },
+    "code": "bm25 = {'d1': 0.9, 'd2': 0.2}; vec = {'d1': 0.4, 'd2': 0.95}\na = 0.4\nfused = {k: round(a * bm25[k] + (1 - a) * vec[k], 3) for k in bm25}\nprint(sorted(fused.items(), key=lambda x: -x[1]))",
+    "explanation": {
+      "zh-CN": "综合词法与语义双路优势排序。",
+      "en": "Ranks documents by combined hybrid score."
+    },
+    "expectedOutput": "[('d2', 0.65), ('d1', 0.6)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rag.hybrid.bm25-vec.exercise",
+    "topicId": "rag.hybrid.bm25-vec",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Max 归一化消除量纲差异",
+      "en": "Normalize Scores to [0, 1]"
+    },
+    "code": "s = [10, 20, 40]\nmx = max(s)\nprint([round(x / mx, 2) for x in s])",
+    "explanation": {
+      "zh-CN": "融合前需先将不同打分量纲统一。",
+      "en": "Normalizes heterogeneous score scales first."
+    },
+    "expectedOutput": "[0.25, 0.5, 1.0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rag.rerank.cross.demo",
+    "topicId": "rag.rerank.cross",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "精排选取 Top-2 高相关片段",
+      "en": "Select Top-2 Reranked Passages"
+    },
+    "code": "cands = [('p1', 0.42), ('p2', 0.91), ('p3', 0.77), ('p4', 0.15)]\ntop2 = [pid for pid, _ in sorted(cands, key=lambda x: -x[1])[:2]]\nprint(top2)",
+    "explanation": {
+      "zh-CN": "过滤低分噪声片段节省提示词预算。",
+      "en": "Keeps top 2 passages and drops noise."
+    },
+    "expectedOutput": "['p2', 'p3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rag.rerank.cross.exercise",
+    "topicId": "rag.rerank.cross",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "漏斗形两阶段召回配比",
+      "en": "Funnel Recall-to-Rerank Ratio"
+    },
+    "code": "recall_k, rerank_k = 50, 5\nprint(rerank_k < recall_k)",
+    "explanation": {
+      "zh-CN": "粗排宽进，精排严出。",
+      "en": "Wide initial recall narrowed by reranker."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rag.citation.grounding.demo",
+    "topicId": "rag.citation.grounding",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "核验声明与引用片段 S1 一致",
+      "en": "Verify Claim Against Cited S1"
+    },
+    "code": "sources = {'S1': 'Room uses WAL mode by default.'}\nclaim, ref = 'WAL mode', 'S1'\nprint(ref in sources and claim in sources[ref])",
+    "explanation": {
+      "zh-CN": "确认引用编号存在且原文包含对应事实。",
+      "en": "Confirms S1 exists and supports the claim."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rag.citation.grounding.exercise",
+    "topicId": "rag.citation.grounding",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检出幻觉捏造的引用编号 S9",
+      "en": "Catch Fabricated Citation ID"
+    },
+    "code": "valid_ids = {'S1', 'S2'}\ncited = {'S1', 'S9'}\nprint(sorted(cited - valid_ids))",
+    "explanation": {
+      "zh-CN": "差集立即暴露不存在的引用。",
+      "en": "Set difference catches non-existent S9."
+    },
+    "expectedOutput": "['S9']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rag.faithfulness.check.demo",
+    "topicId": "rag.faithfulness.check",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "检出脱离原文的幻觉数字 99",
+      "en": "Flag Unsupported Number 99"
+    },
+    "code": "import re\nctx = 'Pack has 6 topics and 12 examples.'\nans = 'Pack has 6 topics and 99 examples.'\nnums = lambda s: set(re.findall(r'\\d+', s))\nunsupported = sorted(nums(ans) - nums(ctx))\nprint(unsupported)",
+    "explanation": {
+      "zh-CN": "99 未在原文出现，触发忠实度告警。",
+      "en": "99 is absent from context and flagged."
+    },
+    "expectedOutput": "['99']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rag.faithfulness.check.exercise",
+    "topicId": "rag.faithfulness.check",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "数字集合完全被原文覆盖",
+      "en": "All Numbers Grounded in Context"
+    },
+    "code": "ans_nums, ctx_nums = {'6', '12'}, {'6', '12'}\nprint(ans_nums <= ctx_nums)",
+    "explanation": {
+      "zh-CN": "子集校验通过。",
+      "en": "Subset check passes."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rag.context.dedup.demo",
+    "topicId": "rag.context.dedup",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "保序剔除大小写重复片段",
+      "en": "Order-Preserving Chunk Dedup"
+    },
+    "code": "chunks = ['  WAL mode ', 'wal mode', 'B-Tree split']\nseen, unique = set(), []\nfor c in chunks:\n    key = c.strip().lower()\n    if key not in seen: seen.add(key); unique.append(c.strip())\nprint(unique)",
+    "explanation": {
+      "zh-CN": "去重后留出空间容纳更多独立证据。",
+      "en": "Frees prompt budget for distinct evidence."
+    },
+    "expectedOutput": "['WAL mode', 'B-Tree split']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rag.context.dedup.exercise",
+    "topicId": "rag.context.dedup",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "去重节省的 Token 预算",
+      "en": "Token Budget Saved by Dedup"
+    },
+    "code": "tokens = [100, 100, 100]\nprint(sum(tokens[:2]))",
+    "explanation": {
+      "zh-CN": "减少冗余输入同时降低延迟。",
+      "en": "Cuts redundant tokens and latency."
+    },
+    "expectedOutput": "200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rag.eval.mrr-ndcg.demo",
+    "topicId": "rag.eval.mrr-ndcg",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算三条查询的 MRR@3 = 0.5",
+      "en": "Compute MRR@3 Across 3 Queries"
+    },
+    "code": "queries = [(['d1', 'd2', 'd3'], 'd1'), (['d4', 'd1', 'd2'], 'd1'), (['d5', 'd6', 'd7'], 'd1')]\nrr = [1 / (res.index(gold) + 1) if gold in res else 0.0 for res, gold in queries]\nprint(round(sum(rr) / len(rr), 2))",
+    "explanation": {
+      "zh-CN": "(1.0 + 0.5 + 0.0) / 3 = 0.5。",
+      "en": "(1.0 + 0.5 + 0.0) / 3 = 0.5."
+    },
+    "expectedOutput": "0.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rag.eval.mrr-ndcg.exercise",
+    "topicId": "rag.eval.mrr-ndcg",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "第 2 名倒数排名得分",
+      "en": "Rank-2 Reciprocal Score"
+    },
+    "code": "rank = 2\nprint(1 / rank)",
+    "explanation": {
+      "zh-CN": "排名越靠前得分越接近 1.0。",
+      "en": "Higher rank yields score closer to 1.0."
+    },
+    "expectedOutput": "0.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

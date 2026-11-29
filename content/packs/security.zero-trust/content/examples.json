@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.zt.never.trust-verify.demo",
+    "topicId": "zt.never.trust-verify",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "内网请求设备不合规仍被拒绝",
+      "en": "Deny Non-Compliant Device Even on LAN"
+    },
+    "code": "def allow(auth_ok, device_compliant, risk_low):\n    return auth_ok and device_compliant and risk_low\nprint(allow(True, True, True), allow(True, False, True))",
+    "explanation": {
+      "zh-CN": "任意维度不达标均拒绝访问。",
+      "en": "Requires identity, posture, and low risk together."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zt.never.trust-verify.exercise",
+    "topicId": "zt.never.trust-verify",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "VPN 位置不替代身份令牌校验",
+      "en": "Network Location Never Replaces Auth"
+    },
+    "code": "in_vpn = True; token_valid = False\nprint(in_vpn and token_valid)",
+    "explanation": {
+      "zh-CN": "彻底消除基于 IP 段的隐式放行。",
+      "en": "Eliminates implicit IP-based trust."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zt.mtls.identity.demo",
+    "topicId": "zt.mtls.identity",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "校验 mTLS 服务 SPIFFE 身份",
+      "en": "Verify mTLS SPIFFE Identity"
+    },
+    "code": "cert = {'issuer': 'ink-ca', 'spiffe': 'spiffe://inkweave/sync-worker'}\nallowed = {'spiffe://inkweave/sync-worker'}\nprint(cert['issuer'] == 'ink-ca' and cert['spiffe'] in allowed)",
+    "explanation": {
+      "zh-CN": "精确识别调用方工作负载身份。",
+      "en": "Authenticates caller workload identity."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zt.mtls.identity.exercise",
+    "topicId": "zt.mtls.identity",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "短期证书自动轮换限制泄露窗口",
+      "en": "Short-Lived Cert Rotation"
+    },
+    "code": "ttl_hours = 24\nprint(ttl_hours <= 24)",
+    "explanation": {
+      "zh-CN": "24 小时内自动轮换无需人工吊销。",
+      "en": "Short TTL limits blast radius on leak."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zt.jit.elevation.demo",
+    "topicId": "zt.jit.elevation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "工单限时权限到期自动失效",
+      "en": "Time-Boxed JIT Grant Expiry"
+    },
+    "code": "grant = {'ticket': 'INC-42', 'exp': 1800}\ncan_admin = lambda now: bool(grant['ticket']) and now < grant['exp']\nprint(can_admin(1200), can_admin(2000))",
+    "explanation": {
+      "zh-CN": "1200s 内有效，2000s 自动失效收回。",
+      "en": "Active at 1200s; auto-revoked at 2000s."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zt.jit.elevation.exercise",
+    "topicId": "zt.jit.elevation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "零常驻生产管理员目标",
+      "en": "Zero Standing Admin Goal"
+    },
+    "code": "standing_admins = 0\nprint(standing_admins == 0)",
+    "explanation": {
+      "zh-CN": "大幅降低凭证被盗后的横向提权风险。",
+      "en": "Eliminates standing admin compromise risk."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zt.policy.opa.demo",
+    "topicId": "zt.policy.opa",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "统一策略引擎裁决生产发布权限",
+      "en": "Policy-as-Code Decision"
+    },
+    "code": "def eval_policy(req):\n    if req['env'] == 'prod' and req['role'] != 'curator': return False\n    return req['action'] in {'read', 'publish'}\nprint(eval_policy({'env': 'prod', 'role': 'reader', 'action': 'read'}), eval_policy({'env': 'prod', 'role': 'curator', 'action': 'publish'}))",
+    "explanation": {
+      "zh-CN": "规则集中维护且可直接纳入单元测试。",
+      "en": "Centralized rules directly unit-testable."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zt.policy.opa.exercise",
+    "topicId": "zt.policy.opa",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "坚持默认拒绝（Default Deny）",
+      "en": "Default-Deny Baseline"
+    },
+    "code": "default_allow = False\nprint(not default_allow)",
+    "explanation": {
+      "zh-CN": "未显式允许的请求一律拦截。",
+      "en": "Blocks any unmatched request by default."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zt.microseg.egress.demo",
+    "topicId": "zt.microseg.egress",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "拦截未授权外联与横向探测",
+      "en": "Enforce Egress Allowlist Tuple"
+    },
+    "code": "allowlist = {('api', 'db', 5432), ('sync', 'cdn', 443)}\nprint(('api', 'db', 5432) in allowlist, ('api', 'evil', 443) in allowlist)",
+    "explanation": {
+      "zh-CN": "仅放行显式声明的 (源, 目的, 端口) 三元组。",
+      "en": "Permits only declared (src, dst, port) flows."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zt.microseg.egress.exercise",
+    "topicId": "zt.microseg.egress",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "封禁非必要管理端口横向访问",
+      "en": "Block Lateral Admin Ports"
+    },
+    "code": "blocked_ports = {22, 23}\nprint(22 in blocked_ports)",
+    "explanation": {
+      "zh-CN": "缩小攻击者横向移动面。",
+      "en": "Shrinks lateral movement surface."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zt.audit.immutable.demo",
+    "topicId": "zt.audit.immutable",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "构建前后首尾相连的审计哈希链",
+      "en": "Build Hash-Chained Audit Trail"
+    },
+    "code": "import hashlib\nprev = '0'*64; chain = []\nfor ev in ['login:u1', 'jit:INC-42']:\n    h = hashlib.sha256((prev + '|' + ev).encode()).hexdigest()[:12]\n    chain.append((ev, prev[:6], h)); prev = h\nprint(len(chain), chain[1][1] == chain[0][2][:6])",
+    "explanation": {
+      "zh-CN": "第二条记录精确锚定第一条摘要。",
+      "en": "Second entry commits to first entry's hash."
+    },
+    "expectedOutput": "2 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zt.audit.immutable.exercise",
+    "topicId": "zt.audit.immutable",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "审计链断链立即告警",
+      "en": "Alert on Broken Audit Chain"
+    },
+    "code": "tampered = True\nprint('ALERT_INTEGRITY' if tampered else 'OK')",
+    "explanation": {
+      "zh-CN": "保障取证日志不可抵赖。",
+      "en": "Guarantees forensic log integrity."
+    },
+    "expectedOutput": "ALERT_INTEGRITY",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

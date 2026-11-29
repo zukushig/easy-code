@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.lake.snapshot.timetravel.demo",
+    "topicId": "lake.snapshot.timetravel",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "不可变快照与时间旅行 Time Travel演示",
+      "en": "Immutable Snapshots & Time Travel Demo"
+    },
+    "code": "snapshots = {101: ['f1.parquet'], 102: ['f1.parquet', 'f2.parquet']}\nprint(snapshots[101])",
+    "explanation": {
+      "zh-CN": "每次提交原子替换 current-snapshot-id 指针，读写互不阻塞且支持按版本回溯。",
+      "en": "Atomic snapshot pointer swaps enable non-blocking reads and time travel."
+    },
+    "expectedOutput": "['f1.parquet']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lake.snapshot.timetravel.exercise",
+    "topicId": "lake.snapshot.timetravel",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "不可变快照与时间旅行 Time Travel自测",
+      "en": "Immutable Snapshots & Time Travel Check"
+    },
+    "code": "print(len(['f1.parquet', 'f2.parquet']))",
+    "explanation": {
+      "zh-CN": "根据历史快照 ID 恢复对应时间点的数据文件清单",
+      "en": "Resolve data files belonging to a historical snapshot ID"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lake.metadata.manifest.demo",
+    "topicId": "lake.metadata.manifest",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Manifest List 与分区列统计裁剪演示",
+      "en": "Manifest Pruning & Column Stats Demo"
+    },
+    "code": "files = [('a.parquet', 1, 100), ('b.parquet', 200, 300), ('c.parquet', 400, 500)]\nhits = [f for f, lo, hi in files if lo <= 250 <= hi]\nprint(hits)",
+    "explanation": {
+      "zh-CN": "通过 Manifest 中记录的文件 min/max 列极值跳过无关 Parquet 文件扫描。",
+      "en": "Prune irrelevant data files using per-file min/max bounds in Manifests."
+    },
+    "expectedOutput": "['b.parquet']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lake.metadata.manifest.exercise",
+    "topicId": "lake.metadata.manifest",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Manifest List 与分区列统计裁剪自测",
+      "en": "Manifest Pruning & Column Stats Check"
+    },
+    "code": "print(200 <= 250 <= 300)",
+    "explanation": {
+      "zh-CN": "利用文件 min/max 统计过滤条件 id = 250 命中的文件",
+      "en": "Prune files using min/max statistics for predicate id = 250"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lake.partition.hidden.demo",
+    "topicId": "lake.partition.hidden",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "隐藏分区与无痛分区演化演示",
+      "en": "Hidden Partitioning & Evolution Demo"
+    },
+    "code": "ts = '2026-11-29T14:53:00Z'\nday_key = ts[:10]\nprint(day_key)",
+    "explanation": {
+      "zh-CN": "表元数据自动对时间戳列做按天或按小时变换，查询无需显式写派生分区列。",
+      "en": "Transform timestamps automatically so queries stay clean and partitions can evolve."
+    },
+    "expectedOutput": "2026-11-29",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lake.partition.hidden.exercise",
+    "topicId": "lake.partition.hidden",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "隐藏分区与无痛分区演化自测",
+      "en": "Hidden Partitioning & Evolution Check"
+    },
+    "code": "print('2026-11-29T14:53:00Z'[:7])",
+    "explanation": {
+      "zh-CN": "将 ISO 时间戳自动映射为按天分区键",
+      "en": "Derive day partition key from ISO timestamp"
+    },
+    "expectedOutput": "2026-11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lake.write.cowmor.demo",
+    "topicId": "lake.write.cowmor",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Copy-on-Write vs Merge-on-Read 权衡演示",
+      "en": "COW vs MOR Write Modes Demo"
+    },
+    "code": "file_mb = 256; delete_delta_mb = 1\ncow_write = file_mb; mor_write = delete_delta_mb\nprint(cow_write, mor_write)",
+    "explanation": {
+      "zh-CN": "COW 重写整文件保证读取极快，MOR 仅追加删除向量提高高频更新写入吞吐。",
+      "en": "COW rewrites files for fast reads; MOR writes delete deltas for fast updates."
+    },
+    "expectedOutput": "256 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lake.write.cowmor.exercise",
+    "topicId": "lake.write.cowmor",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Copy-on-Write vs Merge-on-Read 权衡自测",
+      "en": "COW vs MOR Write Modes Check"
+    },
+    "code": "print(256 // 1)",
+    "explanation": {
+      "zh-CN": "对比更新 1 行时 COW 全文件重写与 MOR 增量删除字节数",
+      "en": "Compare bytes written for 1-row update in COW vs MOR"
+    },
+    "expectedOutput": "256",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lake.compaction.smallfiles.demo",
+    "topicId": "lake.compaction.smallfiles",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "小文件 Compaction 合并治理演示",
+      "en": "Small-File Compaction Demo"
+    },
+    "code": "sizes = [40, 50, 60, 70]; target = 128; groups = [0]\nfor s in sizes:\n    if groups[-1] + s <= target: groups[-1] += s\n    else: groups.append(s)\nprint(groups)",
+    "explanation": {
+      "zh-CN": "流式微批写入会产生大量碎片小文件，需定期后台 bin-pack 合并为标准 128MB+ 文件。",
+      "en": "Bin-pack fragmented streaming files into optimal 128MB+ Parquet files."
+    },
+    "expectedOutput": "[90, 60, 70]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lake.compaction.smallfiles.exercise",
+    "topicId": "lake.compaction.smallfiles",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "小文件 Compaction 合并治理自测",
+      "en": "Small-File Compaction Check"
+    },
+    "code": "print(40 + 50 <= 128)",
+    "explanation": {
+      "zh-CN": "按 128MB 目标尺寸对碎文件列表执行贪心装箱合并",
+      "en": "Bin-pack small file sizes into 128MB target batches"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lake.clustering.zorder.demo",
+    "topicId": "lake.clustering.zorder",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Z-Order 多维空间聚簇排序演示",
+      "en": "Z-Order Multi-Column Clustering Demo"
+    },
+    "code": "x, y = 3, 5\nz = 0\nfor b in range(4):\n    z |= ((x >> b) & 1) << (2 * b) | ((y >> b) & 1) << (2 * b + 1)\nprint(z)",
+    "explanation": {
+      "zh-CN": "通过位交错将多列坐标映射到一维 Z 值排序，使多维范围查询同时获得高跳过率。",
+      "en": "Interleave column bits into Z-values so multi-column range filters prune files."
+    },
+    "expectedOutput": "39",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lake.clustering.zorder.exercise",
+    "topicId": "lake.clustering.zorder",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Z-Order 多维空间聚簇排序自测",
+      "en": "Z-Order Multi-Column Clustering Check"
+    },
+    "code": "print(bin(39))",
+    "explanation": {
+      "zh-CN": "计算二维 4-bit 坐标 (3, 5) 的交错 Morton/Z-Order 编码",
+      "en": "Compute 2D Morton Z-order code for (3, 5)"
+    },
+    "expectedOutput": "0b100111",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

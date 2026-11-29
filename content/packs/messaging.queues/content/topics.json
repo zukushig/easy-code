@@ -1,0 +1,176 @@
+[
+  {
+    "id": "mq.ack.atleastonce",
+    "domain": "architecture",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "ACK 确认与至少一次投递",
+      "en": "ACKs & At-Least-Once Delivery"
+    },
+    "summary": {
+      "zh-CN": "消费者处理成功后再发送 ACK；若超时未确认则重新投递，配合下游幂等键避免重复副作用。",
+      "en": "Acknowledge only after processing completes; combine redelivery with idempotency."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能模拟未 ACK 消息的重入队投递",
+        "en": "Simulate redelivery when ACK is missing"
+      }
+    ],
+    "termIds": [
+      "term.mq-ack"
+    ],
+    "exampleIds": [
+      "ex.mq.ack.atleastonce.demo"
+    ],
+    "exerciseIds": [
+      "ex.mq.ack.atleastonce.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "mq.dlq.poison",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "死信队列（DLQ）隔离毒丸消息",
+      "en": "Dead-Letter Queue (DLQ)"
+    },
+    "summary": {
+      "zh-CN": "格式损坏或必现异常的毒丸消息若无限重试会阻塞整条队列，超过最大重试次数后应移入 DLQ。",
+      "en": "Route poison messages to a DLQ after max retries so healthy messages keep flowing."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现按 max_retries 将毒丸分流到 DLQ",
+        "en": "Route poison messages to DLQ after max retries"
+      }
+    ],
+    "termIds": [
+      "term.mq-dlq"
+    ],
+    "exampleIds": [
+      "ex.mq.dlq.poison.demo"
+    ],
+    "exerciseIds": [
+      "ex.mq.dlq.poison.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "mq.partition.hash",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "分区键哈希保证局部有序",
+      "en": "Partition Key Hashing for Order"
+    },
+    "summary": {
+      "zh-CN": "跨分区无法保证全局严格顺序，但将同一实体 ID（如 userId）哈希到同一分区即可保证单实体有序。",
+      "en": "Hashing entity keys to fixed partitions guarantees per-entity FIFO ordering."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能用稳定哈希将同一订单 ID 路由到固定分区",
+        "en": "Route entity events to deterministic partition"
+      }
+    ],
+    "termIds": [
+      "term.mq-part"
+    ],
+    "exampleIds": [
+      "ex.mq.partition.hash.demo"
+    ],
+    "exerciseIds": [
+      "ex.mq.partition.hash.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "mq.outbox.pattern",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "事务发件箱（Transactional Outbox）",
+      "en": "Transactional Outbox Pattern"
+    },
+    "summary": {
+      "zh-CN": "不要在数据库事务提交后直接发 MQ（可能双写不一致）；应在同一本地事务写业务表与 outbox 表再异步中继。",
+      "en": "Write domain state and an outbox row in one DB transaction, then relay events asynchronously."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能模拟本地事务写 outbox 与中继清理流程",
+        "en": "Simulate transactional outbox write and relay"
+      }
+    ],
+    "termIds": [
+      "term.mq-outbox"
+    ],
+    "exampleIds": [
+      "ex.mq.outbox.pattern.demo"
+    ],
+    "exerciseIds": [
+      "ex.mq.outbox.pattern.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "mq.backpressure.drop",
+    "domain": "architecture",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "有界队列与背压丢弃策略",
+      "en": "Bounded Queues & Backpressure"
+    },
+    "summary": {
+      "zh-CN": "无界队列在消费变慢时会耗尽内存 OOM；有界队列满时可选择阻塞生产者、拒绝新请求或丢弃最旧数据。",
+      "en": "Unbounded queues cause OOM; bounded queues apply backpressure via block, reject, or drop-oldest."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能用 deque(maxlen=N) 实现丢弃最旧样本的实时流",
+        "en": "Implement drop-oldest bounded queue with deque"
+      }
+    ],
+    "termIds": [
+      "term.mq-bp"
+    ],
+    "exampleIds": [
+      "ex.mq.backpressure.drop.demo"
+    ],
+    "exerciseIds": [
+      "ex.mq.backpressure.drop.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "mq.compaction.log",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "日志压缩（Log Compaction）保留最新状态",
+      "en": "Log Compaction by Key"
+    },
+    "summary": {
+      "zh-CN": "事件日志只需保留每个键的最新值时，压缩器从头扫描并用新值覆盖旧记录，大幅瘦身存储。",
+      "en": "Log compaction retains only the latest record per key while preserving relative order."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能对键值事件流执行按键压缩仅保留最新状态",
+        "en": "Compact key-value log keeping latest values"
+      }
+    ],
+    "termIds": [
+      "term.mq-compact"
+    ],
+    "exampleIds": [
+      "ex.mq.compaction.log.demo"
+    ],
+    "exerciseIds": [
+      "ex.mq.compaction.log.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

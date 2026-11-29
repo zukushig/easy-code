@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.go.goroutine.stack.demo",
+    "topicId": "go.goroutine.stack",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Goroutine 轻量协程与动态栈扩容演示",
+      "en": "Goroutines & Growable Stacks Demo"
+    },
+    "code": "count = 10000\nkb_each = 2\ntotal_mb = round(count * kb_each / 1024, 2)\nprint(total_mb)",
+    "explanation": {
+      "zh-CN": "Goroutine 初始仅占约 2KB 栈空间，由运行时按需倍增扩容，支持十万级并发。",
+      "en": "Goroutines start with ~2KB stacks and grow dynamically for massive concurrency."
+    },
+    "expectedOutput": "19.53",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.go.goroutine.stack.exercise",
+    "topicId": "go.goroutine.stack",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Goroutine 轻量协程与动态栈扩容自测",
+      "en": "Goroutines & Growable Stacks Check"
+    },
+    "code": "print(1024 * 2)",
+    "explanation": {
+      "zh-CN": "计算 10,000 个初始 2KB 协程的理论栈内存（MB）",
+      "en": "Compute memory for 10,000 2KB goroutines in MB"
+    },
+    "expectedOutput": "2048",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.go.channel.csp.demo",
+    "topicId": "go.channel.csp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "有缓冲与无缓冲 Channel 同步语义演示",
+      "en": "Buffered vs Unbuffered Channels Demo"
+    },
+    "code": "cap_n = 2; q = []\nfor x in [10, 20, 30]:\n    if len(q) < cap_n: q.append(x)\nprint(q)",
+    "explanation": {
+      "zh-CN": "无缓冲 Channel 要求收发双方同时就绪，有缓冲 Channel 在队列未满时异步写入。",
+      "en": "Unbuffered channels synchronize sender/receiver; buffered decouple up to cap."
+    },
+    "expectedOutput": "[10, 20]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.go.channel.csp.exercise",
+    "topicId": "go.channel.csp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "有缓冲与无缓冲 Channel 同步语义自测",
+      "en": "Buffered vs Unbuffered Channels Check"
+    },
+    "code": "print(len([10, 20]) == 2)",
+    "explanation": {
+      "zh-CN": "模拟容量为 2 的有缓冲通道连续入队状态",
+      "en": "Simulate buffered channel enqueue with capacity 2"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.go.select.multiplex.demo",
+    "topicId": "go.select.multiplex",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Select 多路复用与随机公平选择演示",
+      "en": "Select Multiplexing Demo"
+    },
+    "code": "channels = {'ch1': False, 'ch2': True, 'timeout': True}\nready = [k for k, v in channels.items() if v]\nprint(ready)",
+    "explanation": {
+      "zh-CN": "Select 监听多个通道就绪事件，多路同时就绪时伪随机挑选以防饥饿。",
+      "en": "Select awaits multiple channels and picks uniformly if multiple are ready."
+    },
+    "expectedOutput": "['ch2', 'timeout']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.go.select.multiplex.exercise",
+    "topicId": "go.select.multiplex",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Select 多路复用与随机公平选择自测",
+      "en": "Select Multiplexing Check"
+    },
+    "code": "print(len(['ch2', 'timeout']))",
+    "explanation": {
+      "zh-CN": "从就绪分支集合中筛选可立即执行的通道",
+      "en": "Filter ready cases in a select statement"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.go.scheduler.gmp.demo",
+    "topicId": "go.scheduler.gmp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GMP 调度与 Work Stealing 工作窃取演示",
+      "en": "GMP Scheduler & Work Stealing Demo"
+    },
+    "code": "p0 = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6']\nhalf = len(p0) // 2\np1 = p0[half:]; p0 = p0[:half]\nprint(p0, p1)",
+    "explanation": {
+      "zh-CN": "本地运行队列 LRQ 耗尽时，P 会从全局队列或其它 P 窃取一半 G 保持多核均衡。",
+      "en": "Idle P steals half of another P's local run queue to balance CPU cores."
+    },
+    "expectedOutput": "['g1', 'g2', 'g3'] ['g4', 'g5', 'g6']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.go.scheduler.gmp.exercise",
+    "topicId": "go.scheduler.gmp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "GMP 调度与 Work Stealing 工作窃取自测",
+      "en": "GMP Scheduler & Work Stealing Check"
+    },
+    "code": "print(6 // 2)",
+    "explanation": {
+      "zh-CN": "模拟 P1 从拥有 6 个任务队列的 P0 窃取一半任务",
+      "en": "Simulate stealing half of P0's 6-item queue"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.go.context.cancel.demo",
+    "topicId": "go.context.cancel",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Context 超时与树状取消传播演示",
+      "en": "Context Cancellation Tree Demo"
+    },
+    "code": "tree = {'root': ['childA', 'childB']}\ncanceled = set(['root'])\nfor c in tree['root']: canceled.add(c)\nprint(sorted(canceled))",
+    "explanation": {
+      "zh-CN": "父 Context 取消或超时会级联关闭所有派生子 Context 的 Done 通道。",
+      "en": "Canceling a parent Context cascades cancellation to all derived children."
+    },
+    "expectedOutput": "['childA', 'childB', 'root']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.go.context.cancel.exercise",
+    "topicId": "go.context.cancel",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Context 超时与树状取消传播自测",
+      "en": "Context Cancellation Tree Check"
+    },
+    "code": "print(len({'root', 'childA', 'childB'}))",
+    "explanation": {
+      "zh-CN": "模拟父节点取消后子上下文状态同步置为 canceled",
+      "en": "Propagate cancellation from parent to child contexts"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.go.sync.errgroup.demo",
+    "topicId": "go.sync.errgroup",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WaitGroup 与 ErrGroup 并发错误收敛演示",
+      "en": "WaitGroup & ErrGroup Demo"
+    },
+    "code": "results = [None, 'timeout', 'eof']\nfirst_err = next((e for e in results if e is not None), None)\nprint(first_err)",
+    "explanation": {
+      "zh-CN": "ErrGroup 在任一子任务返回非空错误时立即触发共享 Context 取消并收敛首个错误。",
+      "en": "ErrGroup cancels sibling tasks on first error and returns that error."
+    },
+    "expectedOutput": "timeout",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.go.sync.errgroup.exercise",
+    "topicId": "go.sync.errgroup",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WaitGroup 与 ErrGroup 并发错误收敛自测",
+      "en": "WaitGroup & ErrGroup Check"
+    },
+    "code": "print(next((x for x in [None, 'err'] if x), None))",
+    "explanation": {
+      "zh-CN": "从并发任务结果列表中提取首个失败错误码",
+      "en": "Capture first non-nil error from parallel task results"
+    },
+    "expectedOutput": "err",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

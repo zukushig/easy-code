@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.iot.rtos.rms.demo",
+    "topicId": "iot.rtos.rms",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RMS 速率单调调度可调度性判定演示",
+      "en": "Rate Monotonic Scheduling (RMS) Demo"
+    },
+    "code": "tasks = [(2, 10), (5, 20)]  # (exec_ms, period_ms)\nu = sum(c / t for c, t in tasks)\nbound = 2 * (2 ** 0.5 - 1)\nprint(round(u, 3), u <= bound)",
+    "explanation": {
+      "zh-CN": "周期越短的任务优先级越高；若总 CPU 利用率 <= n*(2^(1/n)-1)，必可满足截止期。",
+      "en": "Shorter-period tasks get higher priority; U <= n*(2^(1/n)-1) guarantees deadlines."
+    },
+    "expectedOutput": "0.45 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.iot.rtos.rms.exercise",
+    "topicId": "iot.rtos.rms",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RMS 速率单调调度可调度性判定自测",
+      "en": "Rate Monotonic Scheduling (RMS) Check"
+    },
+    "code": "print(2 / 10 + 5 / 20)",
+    "explanation": {
+      "zh-CN": "判定 2 个周期任务的 CPU 利用率之和是否低于 0.828 上界",
+      "en": "Check 2-task CPU utilization against RMS 0.828 bound"
+    },
+    "expectedOutput": "0.45",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.iot.rtos.priorityinv.demo",
+    "topicId": "iot.rtos.priorityinv",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "优先级反转与优先级继承协议演示",
+      "en": "Priority Inversion & Inheritance Demo"
+    },
+    "code": "holder_prio = 2; waiter_prio = 10\neffective_prio = max(holder_prio, waiter_prio)\nprint(effective_prio)",
+    "explanation": {
+      "zh-CN": "当高优先级任务等待低优先级任务持有的互斥锁时，临时提升锁持有者优先级。",
+      "en": "Temporarily boost lock-holder priority to match waiting high-priority task."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.iot.rtos.priorityinv.exercise",
+    "topicId": "iot.rtos.priorityinv",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "优先级反转与优先级继承协议自测",
+      "en": "Priority Inversion & Inheritance Check"
+    },
+    "code": "print(max(2, 10))",
+    "explanation": {
+      "zh-CN": "模拟优先级继承将低优先级持有者临时提升至高优先级 10",
+      "en": "Simulate priority inheritance boosting holder to 10"
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.iot.mqtt.qos.demo",
+    "topicId": "iot.mqtt.qos",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MQTT QoS 0/1/2 投递语义与报文数演示",
+      "en": "MQTT QoS 0 / 1 / 2 Semantics Demo"
+    },
+    "code": "qos_packets = {0: 1, 1: 2, 2: 4}\nprint([qos_packets[q] for q in (0, 1, 2)])",
+    "explanation": {
+      "zh-CN": "QoS 0 最多一次（1 报文），QoS 1 至少一次（2 报文），QoS 2 恰好一次（4 报文握手）。",
+      "en": "QoS 0 (1 msg), QoS 1 (2-way PUBACK), QoS 2 (4-way PUBREC/REL/COMP)."
+    },
+    "expectedOutput": "[1, 2, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.iot.mqtt.qos.exercise",
+    "topicId": "iot.mqtt.qos",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MQTT QoS 0/1/2 投递语义与报文数自测",
+      "en": "MQTT QoS 0 / 1 / 2 Semantics Check"
+    },
+    "code": "print(4 > 2 > 1)",
+    "explanation": {
+      "zh-CN": "输出 QoS 0/1/2 对应的单次发布控制报文往返总数",
+      "en": "Map MQTT QoS levels to total control packet count"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.iot.mqtt.topic.demo",
+    "topicId": "iot.mqtt.topic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MQTT 主题通配符 + 与 # 匹配演示",
+      "en": "MQTT Topic Wildcards (+ and #) Demo"
+    },
+    "code": "pat = 'sensors/+/temp'.split('/')\ntopics = ['sensors/room1/temp', 'sensors/room1/hum', 'sensors/a/b/temp']\nhits = [t for t in topics if len(t.split('/')) == len(pat) and all(p in ('+', s) for p, s in zip(pat, t.split('/')))]\nprint(hits)",
+    "explanation": {
+      "zh-CN": "单层通配符 + 匹配恰好一级目录，多层通配符 # 仅可置于末尾匹配零或多级。",
+      "en": "'+' matches a single topic level; trailing '#' matches zero or more levels."
+    },
+    "expectedOutput": "['sensors/room1/temp']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.iot.mqtt.topic.exercise",
+    "topicId": "iot.mqtt.topic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MQTT 主题通配符 + 与 # 匹配自测",
+      "en": "MQTT Topic Wildcards (+ and #) Check"
+    },
+    "code": "print(len('sensors/room1/temp'.split('/')))",
+    "explanation": {
+      "zh-CN": "实现 sensors/+/temp 对设备主题路径的匹配校验",
+      "en": "Match sensors/+/temp against device topic strings"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.iot.bus.i2cspi.demo",
+    "topicId": "iot.bus.i2cspi",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "I2C 总线寻址与 SPI 速率对比演示",
+      "en": "I2C Addressing vs SPI Throughput Demo"
+    },
+    "code": "total_7bit = 2 ** 7\nreserved = 16\nprint(total_7bit - reserved)",
+    "explanation": {
+      "zh-CN": "I2C 仅用 2 线通过 7-bit 地址挂载多从机，SPI 用 4 线全双工可跑数十 MHz。",
+      "en": "I2C uses 2 wires with 7-bit addresses; SPI uses 4 wires for full-duplex MHz speed."
+    },
+    "expectedOutput": "112",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.iot.bus.i2cspi.exercise",
+    "topicId": "iot.bus.i2cspi",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "I2C 总线寻址与 SPI 速率对比自测",
+      "en": "I2C Addressing vs SPI Throughput Check"
+    },
+    "code": "print(128 - 16)",
+    "explanation": {
+      "zh-CN": "计算 7-bit I2C 地址空间去除保留地址后的可用设备上限",
+      "en": "Compute usable 7-bit I2C addresses excluding 16 reserved"
+    },
+    "expectedOutput": "112",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.iot.power.dutycycle.demo",
+    "topicId": "iot.power.dutycycle",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "低功耗占空比 Duty Cycle 与电池续航演示",
+      "en": "Duty Cycle & Battery Life Demo"
+    },
+    "code": "i_active_ma = 20.0; i_sleep_ma = 0.01; duty = 0.005\ni_avg = i_active_ma * duty + i_sleep_ma * (1 - duty)\ndays = round(2000 / i_avg / 24, 1)\nprint(round(i_avg, 4), days)",
+    "explanation": {
+      "zh-CN": "传感器每分钟仅唤醒数毫秒采样发包，其余时间深度睡眠可将平均电流压至微安级。",
+      "en": "Deep-sleep between brief wakeups cuts average current to microamps."
+    },
+    "expectedOutput": "0.11 757.9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.iot.power.dutycycle.exercise",
+    "topicId": "iot.power.dutycycle",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "低功耗占空比 Duty Cycle 与电池续航自测",
+      "en": "Duty Cycle & Battery Life Check"
+    },
+    "code": "print(round(20.0 * 0.005, 3))",
+    "explanation": {
+      "zh-CN": "根据活跃/睡眠电流与占空比计算 2000mAh 电池理论续航天数",
+      "en": "Estimate battery life in days for 2000mAh cell"
+    },
+    "expectedOutput": "0.1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

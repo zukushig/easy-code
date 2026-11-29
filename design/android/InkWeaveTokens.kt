@@ -1,0 +1,49 @@
+// 由 scripts/export_android_tokens.py 从 design/tokens.json 自动生成，请勿手工修改。
+package ink.inkweave.codetree.core.designsystem
+
+object InkWeaveTokens {
+    const val DOCUMENT_VERSION = "v0.72.0"
+    const val BRAND_NAME = "玄猫格致 InkWeave"
+
+    object LightColor {
+        val Background = 0xFFF5F5F7
+        val Surface = 0xFFFFFFFF
+        val SurfaceSecondary = 0xFFECECEF
+        val TextPrimary = 0xFF1D1D1F
+        val TextSecondary = 0xFF636366
+        val Border = 0xFFD2D2D7
+        val Focus = 0xFF0A84FF
+    }
+
+    object DarkColor {
+        val Background = 0xFF0B0B0D
+        val Surface = 0xFF1C1C1E
+        val SurfaceSecondary = 0xFF2C2C2E
+        val TextPrimary = 0xFFF5F5F7
+        val TextSecondary = 0xFFAEAEB2
+        val Border = 0xFF48484A
+        val Focus = 0xFF64D2FF
+    }
+
+    object Motion {
+        const val MICRO_MS = 160
+        const val STANDARD_MS = 320
+        const val NODE_STAGGER_MS = 40
+        const val EXPANSION_MAX_MS = 480
+        const val REDUCED_MOTION_MS = 120
+        const val SPLASH_TOTAL_MS = 680
+        const val SPRING_STIFFNESS = 320f
+        const val SPRING_DAMPING = 0.85f
+    }
+
+    object Cloud {
+        const val MIN_TOUCH_DP = 48
+        const val DEFAULT_VISIBLE_LIMIT = 19
+        const val DEFAULT_PRIMARY_LIMIT = 6
+        const val DEFAULT_SECONDARY_LIMIT = 12
+        const val PRIMARY_RADIUS_FACTOR = 0.26f
+        const val SECONDARY_RADIUS_FACTOR = 0.43f
+        const val MIN_ZOOM = 0.65f
+        const val MAX_ZOOM = 2.5f
+    }
+}

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.net.tcp.statemachine.demo",
+    "topicId": "net.tcp.statemachine",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "模拟客户端三次握手状态迁移",
+      "en": "Client Handshake Transitions"
+    },
+    "code": "trans = {('CLOSED', 'SEND_SYN'): 'SYN_SENT', ('SYN_SENT', 'RECV_SYN_ACK'): 'ESTABLISHED'}\nst = 'CLOSED'\nfor ev in ['SEND_SYN', 'RECV_SYN_ACK']: st = trans[(st, ev)]\nprint(st)",
+    "explanation": {
+      "zh-CN": "收到 SYN-ACK 后进入 ESTABLISHED。",
+      "en": "Enters ESTABLISHED after SYN-ACK."
+    },
+    "expectedOutput": "ESTABLISHED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.statemachine.exercise",
+    "topicId": "net.tcp.statemachine",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算确认号 ACK = SEQ + 1",
+      "en": "Compute ACK = SEQ + 1"
+    },
+    "code": "seq = 100\nack = seq + 1\nprint(ack)",
+    "explanation": {
+      "zh-CN": "SYN 消耗 1 个序号。",
+      "en": "SYN consumes one sequence number."
+    },
+    "expectedOutput": "101",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.udp.datagram.demo",
+    "topicId": "net.udp.datagram",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算 1500 MTU 下 UDP 安全载荷上限",
+      "en": "Safe UDP Payload Under 1500 MTU"
+    },
+    "code": "mtu = 1500; ip_udp_hdr = 28\nmax_payload = mtu - ip_udp_hdr\npkt = b'dns-query'\nprint(len(pkt) <= max_payload, max_payload)",
+    "explanation": {
+      "zh-CN": "扣除 20B IP 与 8B UDP 头，上限为 1472 字节。",
+      "en": "1500 - 28 = 1472 bytes max payload."
+    },
+    "expectedOutput": "True 1472",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.udp.datagram.exercise",
+    "topicId": "net.udp.datagram",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "UDP 每次 recv 保持独立边界",
+      "en": "Independent Datagram Boundaries"
+    },
+    "code": "msgs = [b'a', b'bb']\nprint([len(m) for m in msgs])",
+    "explanation": {
+      "zh-CN": "不会像 TCP 字节流那样粘连两条消息。",
+      "en": "Unlike TCP, datagrams never coalesce."
+    },
+    "expectedOutput": "[1, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.dns.ttl-cache.demo",
+    "topicId": "net.dns.ttl-cache",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DNS TTL 命中与过期失效",
+      "en": "DNS Cache Hit vs Expiry"
+    },
+    "code": "cache = {'inkweave.ink': ('198.51.100.1', 1060)}\ndef lookup(host, now):\n    ip, exp = cache.get(host, (None, 0))\n    return ip if now < exp else 'EXPIRED'\nprint(lookup('inkweave.ink', 1050), lookup('inkweave.ink', 1070))",
+    "explanation": {
+      "zh-CN": "1050 命中缓存，1070 超过 1060 到期失效。",
+      "en": "Hits at 1050 and expires at 1070."
+    },
+    "expectedOutput": "198.51.100.1 EXPIRED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.dns.ttl-cache.exercise",
+    "topicId": "net.dns.ttl-cache",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "客户端夹紧合理 TTL 区间",
+      "en": "Clamp DNS TTL Bounds"
+    },
+    "code": "ttl = max(30, min(300, 120))\nprint(ttl)",
+    "explanation": {
+      "zh-CN": "防止过小或过长 TTL 影响刷新。",
+      "en": "Clamps TTL within safe bounds."
+    },
+    "expectedOutput": "120",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tls.alpn.demo",
+    "topicId": "net.tls.alpn",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ALPN 优先协商 HTTP/2",
+      "en": "ALPN Select h2"
+    },
+    "code": "client_prefs = ['h2', 'http/1.1']\nserver_supported = {'http/1.1', 'h2'}\nchosen = next((p for p in client_prefs if p in server_supported), None)\nprint(chosen)",
+    "explanation": {
+      "zh-CN": "双方均支持 h2 时优先升级至多路复用 h2。",
+      "en": "Selects h2 when supported by both sides."
+    },
+    "expectedOutput": "h2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tls.alpn.exercise",
+    "topicId": "net.tls.alpn",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检查 HTTP/2 支持",
+      "en": "Check h2 Support"
+    },
+    "code": "print('h2' in {'h2', 'http/1.1'})",
+    "explanation": {
+      "zh-CN": "确认服务端支持多路复用。",
+      "en": "Checks multiplexed h2 support."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.keepalive.pool.demo",
+    "topicId": "net.keepalive.pool",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "从连接池借出并归还 sock-1",
+      "en": "Borrow & Return Pooled Socket"
+    },
+    "code": "pool = {('api.ink', 443): ['sock-1']}\nkey = ('api.ink', 443)\nsock = pool[key].pop() if pool.get(key) else 'new-sock'\npool[key].append(sock)\nprint(sock, len(pool[key]))",
+    "explanation": {
+      "zh-CN": "复用已有长连接避免新建握手。",
+      "en": "Reuses sock-1 without opening a new socket."
+    },
+    "expectedOutput": "sock-1 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.keepalive.pool.exercise",
+    "topicId": "net.keepalive.pool",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "裁剪超出上限的空闲连接",
+      "en": "Evict Excess Idle Connections"
+    },
+    "code": "max_idle = 5\ncurrent = [1, 2, 3, 4, 5, 6]\nprint(current[-max_idle:])",
+    "explanation": {
+      "zh-CN": "保留最近活跃的 5 条长连接。",
+      "en": "Keeps 5 most recent idle sockets."
+    },
+    "expectedOutput": "[2, 3, 4, 5, 6]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.timeout.connect-read.demo",
+    "topicId": "net.timeout.connect-read",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "校验最坏重试总耗时满足 SLA",
+      "en": "Check Worst-Case Retry Budget"
+    },
+    "code": "connect_s, read_s, attempts = 2.0, 5.0, 2\nworst_s = attempts * (connect_s + read_s)\nsla_s = 15.0\nprint(worst_s, worst_s <= sla_s)",
+    "explanation": {
+      "zh-CN": "2 次尝试最坏 14.0s <= 15.0s SLA。",
+      "en": "2 attempts take <=14s within 15s SLA."
+    },
+    "expectedOutput": "14.0 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.timeout.connect-read.exercise",
+    "topicId": "net.timeout.connect-read",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "连接超时应明显短于读取超时",
+      "en": "Connect < Read Timeout"
+    },
+    "code": "timeout = (3.0, 10.0)\nprint(timeout[0] < timeout[1])",
+    "explanation": {
+      "zh-CN": "快速失败不可达主机，给响应留足读取时间。",
+      "en": "Fail fast on unreachable hosts."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

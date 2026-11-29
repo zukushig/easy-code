@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.di.constructor.inject.demo",
+    "topicId": "di.constructor.inject",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "通过构造器传入 Repo 实例",
+      "en": "Inject Repo via Constructor"
+    },
+    "code": "class Repo: pass\nclass Service:\n    def __init__(self, repo): self.repo = repo\nsvc = Service(Repo())\nprint(isinstance(svc.repo, Repo))",
+    "explanation": {
+      "zh-CN": "Service 不再耦合 Repo 的创建细节。",
+      "en": "Decouples Service from creating Repo."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.di.constructor.inject.exercise",
+    "topicId": "di.constructor.inject",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "显式列出类所需依赖数",
+      "en": "Explicit Dependency Count"
+    },
+    "code": "deps = ['TopicDao', 'SyncTransport']\nprint(len(deps))",
+    "explanation": {
+      "zh-CN": "依赖过多暗示该类职责过重应拆分。",
+      "en": "Many constructor deps signal SRP split."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.di.interface.bind.demo",
+    "topicId": "di.interface.bind",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "容器解析 FeedTransport 具体实现",
+      "en": "Resolve Bound Implementation"
+    },
+    "code": "bindings = {'FeedTransport': lambda: 'HttpTransport', 'Vault': lambda: 'KeystoreVault'}\nprint(bindings['FeedTransport']())",
+    "explanation": {
+      "zh-CN": "切换实现只需改绑定配置，业务零改动。",
+      "en": "Swap implementations in DI config without touching callers."
+    },
+    "expectedOutput": "HttpTransport",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.di.interface.bind.exercise",
+    "topicId": "di.interface.bind",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "按环境绑定不同实现",
+      "en": "Environment-Specific Binding"
+    },
+    "code": "impls = {'prod': 'Http', 'test': 'Stub'}\nprint(impls['test'])",
+    "explanation": {
+      "zh-CN": "测试环境无缝绑定内存桩。",
+      "en": "Tests bind in-memory stub cleanly."
+    },
+    "expectedOutput": "Stub",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.di.singleton.scope.demo",
+    "topicId": "di.singleton.scope",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Singleton 复用同一对象，Unscoped 每次新建",
+      "en": "Singleton Reuse vs Transient New"
+    },
+    "code": "singletons = {}\ndef provide(name, scoped, factory):\n    if not scoped: return factory()\n    if name not in singletons: singletons[name] = factory()\n    return singletons[name]\ndb1 = provide('db', True, lambda: object())\ndb2 = provide('db', True, lambda: object())\nh1 = provide('helper', False, lambda: object())\nh2 = provide('helper', False, lambda: object())\nprint(db1 is db2, h1 is h2)",
+    "explanation": {
+      "zh-CN": "db1 is db2 为 True，h1 is h2 为 False。",
+      "en": "db1 is db2 (True); h1 is h2 (False)."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.di.singleton.scope.exercise",
+    "topicId": "di.singleton.scope",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Hilt 三级常见组件作用域",
+      "en": "Hilt Component Hierarchy"
+    },
+    "code": "scopes = ['SingletonComponent', 'ViewModelComponent', 'ActivityComponent']\nprint(len(scopes))",
+    "explanation": {
+      "zh-CN": "作用域越窄内存释放越及时。",
+      "en": "Narrower scopes free memory sooner."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.di.module.boundary.demo",
+    "topicId": "di.module.boundary",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "架构门禁校验无横向特性依赖",
+      "en": "Enforce Zero Feature-to-Feature Deps"
+    },
+    "code": "edges = [('app', 'feature:learn'), ('feature:learn', 'core:model'), ('feature:packs', 'core:common')]\nbad = [(s, t) for s, t in edges if s.startswith('feature:') and t.startswith('feature:')]\nprint(len(bad) == 0)",
+    "explanation": {
+      "zh-CN": "保持清晰的 DAG 分层与快速并行编译。",
+      "en": "Preserves clean DAG layers and fast parallel builds."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.di.module.boundary.exercise",
+    "topicId": "di.module.boundary",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单向三层依赖方向",
+      "en": "Unidirectional 3-Layer Graph"
+    },
+    "code": "layers = ['app', 'feature', 'core']\nprint(layers[0] + ' -> ' + layers[1] + ' -> ' + layers[2])",
+    "explanation": {
+      "zh-CN": "底层 core 永远不反向依赖上层 feature。",
+      "en": "Core modules never depend upward on features."
+    },
+    "expectedOutput": "app -> feature -> core",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.di.fake.override.demo",
+    "topicId": "di.fake.override",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "测试仅替换网络传输为 FakeOffline",
+      "en": "Override Transport with FakeOffline"
+    },
+    "code": "prod = {'transport': 'OkHttp', 'db': 'RoomDisk'}\ntest_override = {'transport': 'FakeOffline'}\neffective = {**prod, **test_override}\nprint(effective)",
+    "explanation": {
+      "zh-CN": "保留真实 Room 逻辑同时隔离外部网络。",
+      "en": "Keeps Room real while isolating network."
+    },
+    "expectedOutput": "{'transport': 'FakeOffline', 'db': 'RoomDisk'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.di.fake.override.exercise",
+    "topicId": "di.fake.override",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "测试构建切换替身实现",
+      "en": "Select Fake in Test Build"
+    },
+    "code": "is_test = True\nprint('Fake' if is_test else 'Real')",
+    "explanation": {
+      "zh-CN": "杜绝单测误发真实网络请求。",
+      "en": "Prevents unit tests from hitting live network."
+    },
+    "expectedOutput": "Fake",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.di.cycle.prevent.demo",
+    "topicId": "di.cycle.prevent",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "检测 A <-> B 互为依赖环",
+      "en": "Detect A <-> B Dependency Cycle"
+    },
+    "code": "g = {'A': ['B'], 'B': ['A']}\nhas_2_cycle = any(u in g.get(v, []) for u, vs in g.items() for v in vs)\nprint(has_2_cycle)",
+    "explanation": {
+      "zh-CN": "抽出共同依赖 C 让 A->C、B->C 即可解环。",
+      "en": "Extract shared C so A->C and B->C are acyclic."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.di.cycle.prevent.exercise",
+    "topicId": "di.cycle.prevent",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "抽出底层模块消除环路",
+      "en": "Extract Shared Leaf Module C"
+    },
+    "code": "dag = {'A': ['C'], 'B': ['C'], 'C': []}\nprint(len(dag['C']) == 0)",
+    "explanation": {
+      "zh-CN": "满足无环有向图 DAG 约束。",
+      "en": "Restores acyclic DAG property."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

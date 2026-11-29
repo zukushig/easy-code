@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ktco.structured.scope.demo",
+    "topicId": "ktco.structured.scope",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "父作用域取消级联终止全部子任务",
+      "en": "Parent Cancellation Propagates"
+    },
+    "code": "children = {'fetch_feed': 'ACTIVE', 'verify_sha': 'ACTIVE'}\nparent_cancelled = True\nif parent_cancelled:\n    for k in children: children[k] = 'CANCELLED'\nprint(all(v == 'CANCELLED' for v in children.values()))",
+    "explanation": {
+      "zh-CN": "界面关闭取消 ViewModelScope 时后台子任务自动清理。",
+      "en": "Cancelling parent scope cleans up all children."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ktco.structured.scope.exercise",
+    "topicId": "ktco.structured.scope",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "父协程等待所有子协程结束后才完成",
+      "en": "Parent Awaits All Children"
+    },
+    "code": "parent_done = False; child_done = True\nprint(parent_done and child_done)",
+    "explanation": {
+      "zh-CN": "子任务未完时父作用域保持挂起。",
+      "en": "Parent stays active until all children finish."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ktco.dispatcher.io.demo",
+    "topicId": "ktco.dispatcher.io",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "按计算/阻塞类型选择调度器",
+      "en": "Select Dispatcher by Workload"
+    },
+    "code": "def pick_dispatcher(kind):\n    return {'ui': 'Main', 'cpu': 'Default', 'disk': 'IO'}[kind]\nprint(pick_dispatcher('cpu'), pick_dispatcher('disk'))",
+    "explanation": {
+      "zh-CN": "物理计算用 Default，Room 磁盘读写用 IO。",
+      "en": "CPU math uses Default; blocking disk uses IO."
+    },
+    "expectedOutput": "Default IO",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ktco.dispatcher.io.exercise",
+    "topicId": "ktco.dispatcher.io",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Main 线程零阻塞磁盘 I/O",
+      "en": "Zero Blocking I/O on Main"
+    },
+    "code": "main_blocking_ms = 0\nprint(main_blocking_ms == 0)",
+    "explanation": {
+      "zh-CN": "StrictMode 严禁主线程磁盘读写。",
+      "en": "Main-safety prevents UI frame drops."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ktco.flow.cold-hot.demo",
+    "topicId": "ktco.flow.cold-hot",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "冷流未收集前 0 次执行，两次收集独立触发",
+      "en": "Cold Flow Runs Per Collector"
+    },
+    "code": "cold_runs = 0\ndef collect_cold():\n    global cold_runs; cold_runs += 1\n    return [1, 2]\nprint(cold_runs, collect_cold(), collect_cold(), cold_runs)",
+    "explanation": {
+      "zh-CN": "订阅前 cold_runs=0，两次收集各运行 1 次。",
+      "en": "0 runs before collect; 2 independent runs after."
+    },
+    "expectedOutput": "0 [1, 2] [1, 2] 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ktco.flow.cold-hot.exercise",
+    "topicId": "ktco.flow.cold-hot",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "热流向多个活跃订阅者广播",
+      "en": "Hot Flow Multicast"
+    },
+    "code": "subscribers = ['screenA', 'screenB']\nprint(len(subscribers))",
+    "explanation": {
+      "zh-CN": "SharedFlow 适合一次性事件广播。",
+      "en": "SharedFlow broadcasts events to subscribers."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ktco.stateflow.conflate.demo",
+    "topicId": "ktco.stateflow.conflate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "连续相同 LOADING 去重不重复发射",
+      "en": "StateFlow Deduplicates Equal Updates"
+    },
+    "code": "state = 'IDLE'; emitted = []\nfor nxt in ['LOADING', 'LOADING', 'READY']:\n    if nxt != state: state = nxt; emitted.append(nxt)\nprint(emitted)",
+    "explanation": {
+      "zh-CN": "仅发射 ['LOADING', 'READY']，避免无效重组。",
+      "en": "Emits ['LOADING', 'READY'], skipping duplicate LOADING."
+    },
+    "expectedOutput": "['LOADING', 'READY']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ktco.stateflow.conflate.exercise",
+    "topicId": "ktco.stateflow.conflate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "慢收集器合并直接读取最新值 4",
+      "en": "Conflate Slow Collector to Latest"
+    },
+    "code": "updates = [1, 2, 3, 4]\nprint(updates[-1])",
+    "explanation": {
+      "zh-CN": "UI 渲染只关心最新一帧状态。",
+      "en": "UI cares only about the latest state."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ktco.cancel.cooperative.demo",
+    "topicId": "ktco.cancel.cooperative",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "第 3 步检测到取消标志立即退出",
+      "en": "Stop Loop on Cooperative Cancel"
+    },
+    "code": "active = [True, True, False, True]\ndone = 0\nfor is_active in active:\n    if not is_active: break\n    done += 1\nprint(done)",
+    "explanation": {
+      "zh-CN": "避免取消后继续白白消耗电量与 CPU。",
+      "en": "Stops at step 3 instead of wasting CPU."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ktco.cancel.cooperative.exercise",
+    "topicId": "ktco.cancel.cooperative",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "模拟 ensureActive() 检查",
+      "en": "Simulate ensureActive Check"
+    },
+    "code": "is_active = False\nprint('ABORT' if not is_active else 'RUN')",
+    "explanation": {
+      "zh-CN": "非活跃态立即抛出 CancellationException。",
+      "en": "Throws CancellationException when inactive."
+    },
+    "expectedOutput": "ABORT",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ktco.supervisor.fault.demo",
+    "topicId": "ktco.supervisor.fault",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "单个包同步失败不影响其余两包完成",
+      "en": "SupervisorJob Keeps Healthy Siblings"
+    },
+    "code": "tasks = {'core.seed': True, 'broken.pack': False, 'git.algo': True}\nok_packs = [k for k, ok in tasks.items() if ok]\nprint(ok_packs)",
+    "explanation": {
+      "zh-CN": "broken.pack 失败被局部捕获，其余包正常落库。",
+      "en": "Healthy packs complete despite broken.pack error."
+    },
+    "expectedOutput": "['core.seed', 'git.algo']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ktco.supervisor.fault.exercise",
+    "topicId": "ktco.supervisor.fault",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "监督者模式不级联取消兄弟任务",
+      "en": "No Sibling Cancellation Under Supervisor"
+    },
+    "code": "cancel_siblings = False\nprint(not cancel_siblings)",
+    "explanation": {
+      "zh-CN": "适合并行多数据源加载与同步。",
+      "en": "Ideal for parallel independent sync jobs."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

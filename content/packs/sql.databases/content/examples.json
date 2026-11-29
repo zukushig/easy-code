@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sql.tables.demo",
+    "topicId": "sql.tables-keys",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SQLite 建表与主键插入",
+      "en": "SQLite Create Table & Insert"
+    },
+    "code": "import sqlite3\nc = sqlite3.connect(':memory:')\nc.execute('CREATE TABLE topics (id TEXT PRIMARY KEY, mins INT NOT NULL)')\nc.execute(\"INSERT INTO topics VALUES ('fn', 15)\")\nprint(c.execute('SELECT id, mins FROM topics').fetchone())",
+    "explanation": {
+      "zh-CN": "用内存 SQLite 建表并读取一条记录。",
+      "en": "Creates an in-memory SQLite table and fetches one row."
+    },
+    "expectedOutput": "('fn', 15)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sql.tables.exercise",
+    "topicId": "sql.tables-keys",
+    "language": "sql",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：添加默认值约束",
+      "en": "Exercise: Default Column Value"
+    },
+    "code": "CREATE TABLE notes (id INTEGER PRIMARY KEY, done INTEGER NOT NULL DEFAULT 0);",
+    "explanation": {
+      "zh-CN": "未指定 done 时自动写入 0。",
+      "en": "Defaults done to 0 when omitted."
+    },
+    "expectedOutput": "Table created",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sql.select.demo",
+    "topicId": "sql.select-where",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WHERE 过滤与 ORDER BY 排序",
+      "en": "Filter with WHERE and Sort"
+    },
+    "code": "import sqlite3\nc = sqlite3.connect(':memory:')\nc.execute('CREATE TABLE t (id TEXT, mins INT)')\nc.executemany('INSERT INTO t VALUES (?, ?)', [('a', 20), ('b', 10), ('c', 15)])\nrows = c.execute('SELECT id FROM t WHERE mins <= 15 ORDER BY mins ASC').fetchall()\nprint([r[0] for r in rows])",
+    "explanation": {
+      "zh-CN": "筛选耗时 <=15 分钟的节点并按升序排列。",
+      "en": "Filters topics <= 15 mins and sorts ascending."
+    },
+    "expectedOutput": "['b', 'c']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sql.select.exercise",
+    "topicId": "sql.select-where",
+    "language": "sql",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：LIMIT 取前 2 条",
+      "en": "Exercise: Top 2 with LIMIT"
+    },
+    "code": "SELECT id, mins FROM t ORDER BY mins DESC LIMIT 2;",
+    "explanation": {
+      "zh-CN": "按耗时降序只取前两条。",
+      "en": "Returns the two longest topics."
+    },
+    "expectedOutput": "2 rows",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sql.join.demo",
+    "topicId": "sql.join-relations",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "INNER JOIN 拼接节点与分类",
+      "en": "INNER JOIN Topics & Domains"
+    },
+    "code": "import sqlite3\nc = sqlite3.connect(':memory:')\nc.execute('CREATE TABLE t (id TEXT, did INT)')\nc.execute('CREATE TABLE d (did INT, name TEXT)')\nc.execute(\"INSERT INTO d VALUES (1, 'Python')\")\nc.execute(\"INSERT INTO t VALUES ('fn', 1)\")\nprint(c.execute('SELECT t.id, d.name FROM t INNER JOIN d ON t.did = d.did').fetchone())",
+    "explanation": {
+      "zh-CN": "通过 did 把节点表与分类名拼在一起。",
+      "en": "Joins topic and domain tables on did."
+    },
+    "expectedOutput": "('fn', 'Python')",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sql.join.exercise",
+    "topicId": "sql.join-relations",
+    "language": "sql",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：LEFT JOIN 保留未分类节点",
+      "en": "Exercise: LEFT JOIN"
+    },
+    "code": "SELECT t.id, d.name FROM t LEFT JOIN d ON t.did = d.did;",
+    "explanation": {
+      "zh-CN": "即使 d 表没有匹配行，t.id 仍会保留。",
+      "en": "Keeps all rows from t even when d has no match."
+    },
+    "expectedOutput": "All left rows",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sql.group.demo",
+    "topicId": "sql.group-aggregate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GROUP BY 统计各域节点数",
+      "en": "Count Topics per Domain"
+    },
+    "code": "import sqlite3\nc = sqlite3.connect(':memory:')\nc.execute('CREATE TABLE t (domain TEXT)')\nc.executemany('INSERT INTO t VALUES (?)', [('py',), ('py',), ('js',)])\nprint(dict(c.execute('SELECT domain, COUNT(*) FROM t GROUP BY domain').fetchall()))",
+    "explanation": {
+      "zh-CN": "按 domain 分桶计数。",
+      "en": "Counts rows grouped by domain."
+    },
+    "expectedOutput": "{'js': 1, 'py': 2}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sql.group.exercise",
+    "topicId": "sql.group-aggregate",
+    "language": "sql",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：HAVING 过滤分组结果",
+      "en": "Exercise: Filter Groups with HAVING"
+    },
+    "code": "SELECT domain, COUNT(*) AS cnt FROM t GROUP BY domain HAVING cnt >= 2;",
+    "explanation": {
+      "zh-CN": "WHERE 在分组前过滤行，HAVING 在分组后过滤组。",
+      "en": "WHERE filters rows before grouping; HAVING filters groups after."
+    },
+    "expectedOutput": "py | 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sql.index.demo",
+    "topicId": "sql.indexes-fts",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "创建索引并用 EXPLAIN 验证",
+      "en": "Create Index & Inspect Plan"
+    },
+    "code": "import sqlite3\nc = sqlite3.connect(':memory:')\nc.execute('CREATE TABLE terms (id TEXT, word TEXT)')\nc.execute('CREATE INDEX idx_word ON terms(word)')\nplan = c.execute(\"EXPLAIN QUERY PLAN SELECT * FROM terms WHERE word='closure'\").fetchone()\nprint('INDEX' in str(plan))",
+    "explanation": {
+      "zh-CN": "查询计划命中 idx_word 索引而非全表扫描。",
+      "en": "Query plan uses idx_word instead of a full table scan."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sql.index.exercise",
+    "topicId": "sql.indexes-fts",
+    "language": "sql",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：创建 FTS5 全文表",
+      "en": "Exercise: FTS5 Virtual Table"
+    },
+    "code": "CREATE VIRTUAL TABLE terms_fts USING fts5(term, definition);",
+    "explanation": {
+      "zh-CN": "FTS5 为中英词典提供毫秒级前缀与全文检索。",
+      "en": "FTS5 powers fast prefix and full-text dictionary search."
+    },
+    "expectedOutput": "Virtual table created",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sql.tx.demo",
+    "topicId": "sql.transactions-acid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "事务失败自动 ROLLBACK 回滚",
+      "en": "Automatic ROLLBACK on Failure"
+    },
+    "code": "import sqlite3\nc = sqlite3.connect(':memory:')\nc.execute('CREATE TABLE snap (ver TEXT)')\nc.execute(\"INSERT INTO snap VALUES ('v0.1')\")\nc.commit()\ntry:\n    c.execute(\"UPDATE snap SET ver='broken'\")\n    raise RuntimeError('sha256 mismatch')\nexcept RuntimeError:\n    c.rollback()\nprint(c.execute('SELECT ver FROM snap').fetchone()[0])",
+    "explanation": {
+      "zh-CN": "校验失败调用 rollback()，数据库安全保留 v0.1。",
+      "en": "On verification failure, rollback() preserves v0.1 cleanly."
+    },
+    "expectedOutput": "v0.1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sql.tx.exercise",
+    "topicId": "sql.transactions-acid",
+    "language": "sql",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：显式事务提交",
+      "en": "Exercise: Explicit Transaction"
+    },
+    "code": "BEGIN TRANSACTION;\nUPDATE snap SET ver = 'v0.2';\nCOMMIT;",
+    "explanation": {
+      "zh-CN": "多条写入放在同一事务内保证原子性。",
+      "en": "Wrap multiple writes in one transaction for atomicity."
+    },
+    "expectedOutput": "Committed",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

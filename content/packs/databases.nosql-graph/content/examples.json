@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.nosql.widecol.partition.demo",
+    "topicId": "nosql.widecol.partition",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "聚簇倒序直取最近 2 条事件",
+      "en": "Slice Latest 2 Events by Clustering Key"
+    },
+    "code": "rows = [('u1', 100, 'ev1'), ('u1', 300, 'ev3'), ('u1', 200, 'ev2')]\nlatest2 = [ev for _, ts, ev in sorted(rows, key=lambda r: -r[1])[:2]]\nprint(latest2)",
+    "explanation": {
+      "zh-CN": "无需全表排序，磁盘顺序读取前两条。",
+      "en": "Reads newest 2 entries sequentially."
+    },
+    "expectedOutput": "['ev3', 'ev2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.nosql.widecol.partition.exercise",
+    "topicId": "nosql.widecol.partition",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "复合分区键防单分区无限膨胀",
+      "en": "Composite Partition Key Bucketing"
+    },
+    "code": "pk = ('tenant_a', '2026-11')\nprint('_'.join(pk))",
+    "explanation": {
+      "zh-CN": "按月分桶防止热点分区过大。",
+      "en": "Monthly buckets bound partition growth."
+    },
+    "expectedOutput": "tenant_a_2026-11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.nosql.doc.embed-ref.demo",
+    "topicId": "nosql.doc.embed-ref",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "按子项上限选择内嵌或引用",
+      "en": "Choose Embed vs Reference"
+    },
+    "code": "def strategy(max_children, co_read):\n    return 'EMBED' if co_read and max_children <= 100 else 'REFERENCE'\nprint(strategy(5, True), strategy(50000, False))",
+    "explanation": {
+      "zh-CN": "5 条订单明细内嵌，5 万条评论拆表引用。",
+      "en": "Embeds 5 order lines; references 50k comments."
+    },
+    "expectedOutput": "EMBED REFERENCE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.nosql.doc.embed-ref.exercise",
+    "topicId": "nosql.doc.embed-ref",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "文档内嵌轻量标签数组",
+      "en": "Embedded Bounded Tag Array"
+    },
+    "code": "doc = {'id': 't1', 'tags': ['py', 'algo']}\nprint(len(doc['tags']))",
+    "explanation": {
+      "zh-CN": "单次查询完整返回主题与标签。",
+      "en": "Single read fetches topic and tags."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.nosql.graph.adj.demo",
+    "topicId": "nosql.graph.adj",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "两跳关联知识节点推荐",
+      "en": "2-Hop Graph Recommendation"
+    },
+    "code": "adj = {'Inky': {'BTree', 'WAL'}, 'BTree': {'LSM', 'WAL'}, 'WAL': {'MVCC'}, 'LSM': set(), 'MVCC': set()}\nhop1 = adj['Inky']\nhop2 = {n for u in hop1 for n in adj[u]} - hop1 - {'Inky'}\nprint(sorted(hop2))",
+    "explanation": {
+      "zh-CN": "从 Inky 出发推荐两跳邻接节点 LSM 与 MVCC。",
+      "en": "Recommends 2-hop neighbors LSM and MVCC."
+    },
+    "expectedOutput": "['LSM', 'MVCC']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.nosql.graph.adj.exercise",
+    "topicId": "nosql.graph.adj",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "统计节点局部出度",
+      "en": "Count Local Out-Degree"
+    },
+    "code": "deg = len({'a', 'b', 'c'})\nprint(deg)",
+    "explanation": {
+      "zh-CN": "遍历代价只与局部度数相关而与全图规模无关。",
+      "en": "Traversal scales with local degree, not graph size."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.nosql.ttl.timeseries.demo",
+    "topicId": "nosql.ttl.timeseries",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "淘汰过期时间桶 100 并求均值",
+      "en": "Expire Old Time Bucket 100"
+    },
+    "code": "buckets = {100: [12, 18], 101: [20]}\nnow_bucket, ttl_buckets = 102, 1\nactive = {b: sum(v)/len(v) for b, v in buckets.items() if b >= now_bucket - ttl_buckets}\nprint(active)",
+    "explanation": {
+      "zh-CN": "仅保留有效桶 101 均值 20.0。",
+      "en": "Drops bucket 100 and keeps 101 mean 20.0."
+    },
+    "expectedOutput": "{101: 20.0}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.nosql.ttl.timeseries.exercise",
+    "topicId": "nosql.ttl.timeseries",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "秒级时间戳映射小时桶编号",
+      "en": "Map Epoch Seconds to Hour Bucket"
+    },
+    "code": "ts = 3665\nprint(ts // 3600)",
+    "explanation": {
+      "zh-CN": "整除 3600 归入对应小时桶。",
+      "en": "Integer division assigns hour bucket."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.nosql.crdt.gcounter.demo",
+    "topicId": "nosql.crdt.gcounter",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "G-Counter 副本合并得总计 12",
+      "en": "G-Counter Replica Merge"
+    },
+    "code": "r1 = {'A': 5, 'B': 2}\nr2 = {'A': 3, 'B': 7}\nmerged = {k: max(r1[k], r2[k]) for k in r1}\nprint(merged, sum(merged.values()))",
+    "explanation": {
+      "zh-CN": "逐键取 max 得 {A:5, B:7}，总计 12。",
+      "en": "Element-wise max gives {A:5, B:7}, total 12."
+    },
+    "expectedOutput": "{'A': 5, 'B': 7} 12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.nosql.crdt.gcounter.exercise",
+    "topicId": "nosql.crdt.gcounter",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "验证合并满足幂等律",
+      "en": "Verify Merge Idempotency"
+    },
+    "code": "a = {'n1': 4}; b = {'n1': 4}\nprint(max(a['n1'], b['n1']) == 4)",
+    "explanation": {
+      "zh-CN": "重复同步同一状态不会重复计数。",
+      "en": "Duplicate merges never double-count."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.nosql.lsm.bloom.demo",
+    "topicId": "nosql.lsm.bloom",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "布隆预检跳过 2 个无关 SSTable",
+      "en": "Skip 2 Unrelated SSTables"
+    },
+    "code": "ssts = [{'bloom': {'k1', 'k2'}}, {'bloom': {'k3'}}, {'bloom': {'k4'}}]\nquery = 'k3'\ndisk_reads = sum(1 for s in ssts if query in s['bloom'])\nprint(disk_reads, len(ssts) - disk_reads)",
+    "explanation": {
+      "zh-CN": "仅对可能命中的 1 个文件发起磁盘 I/O。",
+      "en": "Issues disk I/O for only 1 matching SSTable."
+    },
+    "expectedOutput": "1 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.nosql.lsm.bloom.exercise",
+    "topicId": "nosql.lsm.bloom",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "1% 误报率即可拦截 99% 无效读",
+      "en": "1% FPR Skips 99% Misses"
+    },
+    "code": "fpr = 0.01\nprint(round(1 - fpr, 2))",
+    "explanation": {
+      "zh-CN": "极小内存换取巨大 I/O 削减。",
+      "en": "Tiny RAM cost yields huge disk I/O savings."
+    },
+    "expectedOutput": "0.99",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

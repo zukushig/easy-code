@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.dk.img.demo",
+    "topicId": "docker.image-container",
+    "language": "bash",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "以只读模式运行轻量容器",
+      "en": "Run Ephemeral Container"
+    },
+    "code": "docker run --rm --read-only alpine:3.20 echo 'InkWeave'",
+    "explanation": {
+      "zh-CN": "--rm 退出即清理，--read-only 保护根文件系统。",
+      "en": "--rm cleans up on exit; --read-only locks rootfs."
+    },
+    "expectedOutput": "InkWeave",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dk.img.exercise",
+    "topicId": "docker.image-container",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：校验镜像摘要格式",
+      "en": "Exercise: Validate Image Digest"
+    },
+    "code": "ref = 'sha256:' + 'a' * 64\nprint(ref.startswith('sha256:') and len(ref) == 71)",
+    "explanation": {
+      "zh-CN": "固定摘要比 latest 标签更可复现。",
+      "en": "Pinning digests is reproducible unlike :latest."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dk.file.demo",
+    "topicId": "docker.dockerfile",
+    "language": "dockerfile",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "缓存友好的 Python 镜像",
+      "en": "Cache-Friendly Dockerfile"
+    },
+    "code": "FROM python:3.11-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .",
+    "explanation": {
+      "zh-CN": "先复制依赖清单安装，改业务代码时不重装依赖。",
+      "en": "Install dependencies before copying app code."
+    },
+    "expectedOutput": "Successfully tagged",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dk.file.exercise",
+    "topicId": "docker.dockerfile",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：模拟分层缓存命中",
+      "en": "Exercise: Layer Cache Simulation"
+    },
+    "code": "layers = ['base', 'deps', 'src']\nchanged = 'src'\nprint(layers.index(changed))",
+    "explanation": {
+      "zh-CN": "仅第 2 层及之后失效，前两层直接复用缓存。",
+      "en": "Only layers from changed index onward rebuild."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dk.vol.demo",
+    "topicId": "docker.volumes-mounts",
+    "language": "bash",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "以只读方式挂载配置目录",
+      "en": "Mount Read-Only Volume"
+    },
+    "code": "docker run --rm -v ./content:/data:ro python:3.11-slim ls /data",
+    "explanation": {
+      "zh-CN": ":ro 防止容器误改宿主机内容目录。",
+      "en": ":ro prevents container writes to host content."
+    },
+    "expectedOutput": "seed packs",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dk.vol.exercise",
+    "topicId": "docker.volumes-mounts",
+    "language": "bash",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：创建命名持久化卷",
+      "en": "Exercise: Named Volume"
+    },
+    "code": "docker volume create inkweave_data",
+    "explanation": {
+      "zh-CN": "命名卷可在容器升级后继续保留。",
+      "en": "Named volumes persist across container upgrades."
+    },
+    "expectedOutput": "inkweave_data",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dk.net.demo",
+    "topicId": "docker.networking-ports",
+    "language": "bash",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "仅绑定本地回环端口",
+      "en": "Loopback-Only Port Binding"
+    },
+    "code": "docker run -p 127.0.0.1:8765:8765 inkweave-preview",
+    "explanation": {
+      "zh-CN": "限制仅本机 127.0.0.1 可访问，保护局域网安全。",
+      "en": "Restricts access to local loopback 127.0.0.1."
+    },
+    "expectedOutput": "127.0.0.1:8765",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dk.net.exercise",
+    "topicId": "docker.networking-ports",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：校验回环绑定地址",
+      "en": "Exercise: Check Loopback Host"
+    },
+    "code": "host = '127.0.0.1'\nprint(host in ('127.0.0.1', 'localhost'))",
+    "explanation": {
+      "zh-CN": "避免使用 0.0.0.0 暴露开发预览服务。",
+      "en": "Avoid binding dev previews to 0.0.0.0."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dk.user.demo",
+    "topicId": "docker.nonroot-sandbox",
+    "language": "dockerfile",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "切换到非特权用户",
+      "en": "Switch to Non-Root User"
+    },
+    "code": "RUN useradd -m appuser\nUSER appuser",
+    "explanation": {
+      "zh-CN": "进程以普通用户运行，降低逃逸影响面。",
+      "en": "Drops root privileges before running app."
+    },
+    "expectedOutput": "appuser",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dk.user.exercise",
+    "topicId": "docker.nonroot-sandbox",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：检查非零 UID",
+      "en": "Exercise: Non-Zero UID Check"
+    },
+    "code": "uid = 1000\nprint(uid != 0)",
+    "explanation": {
+      "zh-CN": "UID 0 为 root，沙箱服务应要求 uid != 0。",
+      "en": "UID 0 is root; sandboxed services require uid != 0."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dk.comp.demo",
+    "topicId": "docker.compose-stacks",
+    "language": "yaml",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "带健康检查的服务定义",
+      "en": "Compose Service with Healthcheck"
+    },
+    "code": "services:\n  feed:\n    image: nginx:alpine\n    ports: ['127.0.0.1:8765:80']",
+    "explanation": {
+      "zh-CN": "一键托管静态知识包与 live-feed.json。",
+      "en": "Serves static knowledge packs and live-feed.json."
+    },
+    "expectedOutput": "Started feed",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dk.comp.exercise",
+    "topicId": "docker.compose-stacks",
+    "language": "bash",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：后台启动并检查状态",
+      "en": "Exercise: Up and Status"
+    },
+    "code": "docker compose up -d && docker compose ps",
+    "explanation": {
+      "zh-CN": "-d 后台运行并用 ps 确认健康状态。",
+      "en": "Start detached and verify status."
+    },
+    "expectedOutput": "Up (healthy)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

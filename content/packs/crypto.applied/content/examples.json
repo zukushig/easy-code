@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.crypto.hash.sha256.demo",
+    "topicId": "crypto.hash.sha256",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "雪崩效应与定长输出",
+      "en": "Avalanche & Fixed Length"
+    },
+    "code": "import hashlib\nh1 = hashlib.sha256(b'inkweave').hexdigest()[:12]\nh2 = hashlib.sha256(b'Inkweave').hexdigest()[:12]\nprint(h1 != h2, len(hashlib.sha256(b'x').hexdigest()))",
+    "explanation": {
+      "zh-CN": "仅改首字母大小写即得完全不同摘要，长度恒为 64 十六进制字符。",
+      "en": "Single-bit change flips digest; output is always 64 hex chars."
+    },
+    "expectedOutput": "True 64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crypto.hash.sha256.exercise",
+    "topicId": "crypto.hash.sha256",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算短前缀指纹",
+      "en": "Short Hex Fingerprint"
+    },
+    "code": "import hashlib\nprint(hashlib.sha256(b'codetree').hexdigest()[:8])",
+    "explanation": {
+      "zh-CN": "输出前 8 位十六进制摘要。",
+      "en": "Prints 8-char hex prefix."
+    },
+    "expectedOutput": "c065578d",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crypto.hmac.auth.demo",
+    "topicId": "crypto.hmac.auth",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "HMAC 签名与常量时间验签",
+      "en": "HMAC Sign & Constant Compare"
+    },
+    "code": "import hmac, hashlib\nkey, msg = b'secret-k', b'pack=v1'\ntag = hmac.new(key, msg, hashlib.sha256).digest()\nprint(hmac.compare_digest(tag, hmac.new(key, msg, hashlib.sha256).digest()))",
+    "explanation": {
+      "zh-CN": "使用 hmac.compare_digest 避免逐字节提前返回。",
+      "en": "Avoids early-exit timing leaks."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crypto.hmac.auth.exercise",
+    "topicId": "crypto.hmac.auth",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "常量时间比较不等摘要",
+      "en": "Constant-Time Mismatch"
+    },
+    "code": "import hmac\nprint(hmac.compare_digest(b'abc', b'abd'))",
+    "explanation": {
+      "zh-CN": "返回 False 且耗时与匹配位置无关。",
+      "en": "Returns False in constant time."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crypto.aead.symmetric.demo",
+    "topicId": "crypto.aead.symmetric",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "生成 96-bit 唯一 Nonce",
+      "en": "Generate 96-bit Nonces"
+    },
+    "code": "import secrets\nnonces = {secrets.token_bytes(12) for _ in range(5)}\nprint(len(nonces), len(next(iter(nonces))))",
+    "explanation": {
+      "zh-CN": "12 字节随机 Nonce 用于 GCM/ChaCha20。",
+      "en": "12-byte random nonces for AEAD."
+    },
+    "expectedOutput": "5 12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crypto.aead.symmetric.exercise",
+    "topicId": "crypto.aead.symmetric",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "生成 128-bit 随机令牌",
+      "en": "128-bit Random Token"
+    },
+    "code": "import secrets\nprint(len(secrets.token_hex(16)))",
+    "explanation": {
+      "zh-CN": "16 字节转 hex 为 32 字符。",
+      "en": "16 bytes equals 32 hex chars."
+    },
+    "expectedOutput": "32",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crypto.asymmetric.ed25519.demo",
+    "topicId": "crypto.asymmetric.ed25519",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "双公钥平滑轮换集合",
+      "en": "Dual Key Rotation Set"
+    },
+    "code": "pinned_keys = {'2026-main': 'ed25519:pub_a', '2026-next': 'ed25519:pub_b'}\nprint('2026-main' in pinned_keys, len(pinned_keys))",
+    "explanation": {
+      "zh-CN": "预置主备双公钥支持无缝密钥轮换。",
+      "en": "Supports zero-downtime key rotation."
+    },
+    "expectedOutput": "True 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crypto.asymmetric.ed25519.exercise",
+    "topicId": "crypto.asymmetric.ed25519",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "签名头声明密钥 ID",
+      "en": "Signature Key ID Header"
+    },
+    "code": "header = {'alg': 'Ed25519', 'kid': '2026-main'}\nprint(header['alg'])",
+    "explanation": {
+      "zh-CN": "指定验签算法与公钥编号。",
+      "en": "Identifies signing algorithm and key ID."
+    },
+    "expectedOutput": "Ed25519",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crypto.kdf.pbkdf2.demo",
+    "topicId": "crypto.kdf.pbkdf2",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PBKDF2-HMAC-SHA256 派生",
+      "en": "PBKDF2 Key Derivation"
+    },
+    "code": "import hashlib\ndk = hashlib.pbkdf2_hmac('sha256', b'pass123', b'salt-01', 10000, dklen=16)\nprint(len(dk), dk == hashlib.pbkdf2_hmac('sha256', b'pass123', b'salt-02', 10000, dklen=16))",
+    "explanation": {
+      "zh-CN": "不同盐值即使口令相同也产生完全不同密钥。",
+      "en": "Different salts yield distinct keys."
+    },
+    "expectedOutput": "16 False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crypto.kdf.pbkdf2.exercise",
+    "topicId": "crypto.kdf.pbkdf2",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "派生 256-bit 对称密钥",
+      "en": "Derive 256-bit Key"
+    },
+    "code": "import hashlib\nprint(len(hashlib.pbkdf2_hmac('sha256', b'pw', b's', 1000, dklen=32)))",
+    "explanation": {
+      "zh-CN": "dklen=32 输出 32 字节密钥。",
+      "en": "Produces 32-byte symmetric key."
+    },
+    "expectedOutput": "32",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crypto.tls.handshake.demo",
+    "topicId": "crypto.tls.handshake",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "证书 SAN 域名匹配",
+      "en": "Certificate SAN Match"
+    },
+    "code": "san = {'api.inkweave.ink', '*.inkweave.ink'}\nhost = 'api.inkweave.ink'\nprint(host in san)",
+    "explanation": {
+      "zh-CN": "确认目标主机名位于证书 SAN 列表。",
+      "en": "Confirms hostname matches cert SAN."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crypto.tls.handshake.exercise",
+    "topicId": "crypto.tls.handshake",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检查现代 TLS 版本支持",
+      "en": "Check Modern TLS Version"
+    },
+    "code": "tls_versions = ['TLSv1.2', 'TLSv1.3']\nprint('TLSv1.3' in tls_versions)",
+    "explanation": {
+      "zh-CN": "仅允许 TLS 1.2 及以上协议。",
+      "en": "Requires TLS 1.2+."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

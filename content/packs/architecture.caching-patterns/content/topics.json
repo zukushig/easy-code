@@ -1,0 +1,176 @@
+[
+  {
+    "id": "cache.aside.pattern",
+    "domain": "architecture",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Cache-Aside 旁路缓存先改库再删缓存",
+      "en": "Cache-Aside Read & Invalidate"
+    },
+    "summary": {
+      "zh-CN": "读未命中时回源并回填缓存；更新时先写数据库再删除缓存键避免长期脏读。",
+      "en": "Populate cache on miss; update DB then delete cache key on write."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 Cache-Aside 读穿透回填与写后失效",
+        "en": "Simulate Cache-Aside miss fill and post-write invalidation"
+      }
+    ],
+    "termIds": [
+      "term.cache-aside"
+    ],
+    "exampleIds": [
+      "ex.cache.aside.pattern.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.aside.pattern.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cache.write.through",
+    "domain": "architecture",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Write-Through 同步直写与 Write-Behind 延迟批写",
+      "en": "Write-Through vs Write-Behind"
+    },
+    "summary": {
+      "zh-CN": "Write-Through 同步更新缓存和存储保证强一致；Write-Behind 先写缓存异步刷盘换取极高吞吐。",
+      "en": "Write-Through updates cache+DB synchronously; Write-Behind batches DB flushes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 Write-Behind 脏队列合并同键多次写入后批量落盘",
+        "en": "Coalesce dirty keys in Write-Behind buffer before batch flush"
+      }
+    ],
+    "termIds": [
+      "term.cache-writethrough"
+    ],
+    "exampleIds": [
+      "ex.cache.write.through.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.write.through.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cache.penetration.bloom",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "布隆与空值缓存防缓存穿透",
+      "en": "Preventing Cache Penetration"
+    },
+    "summary": {
+      "zh-CN": "恶意查询大量不存在的 ID 时，先由布隆过滤器或短 TTL 空对象拦截，保护数据库。",
+      "en": "Block nonexistent-key floods with Bloom filter or short-TTL null sentinel."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用空值占位哨兵拦截不存在键的二次回源",
+        "en": "Use null sentinel in cache to stop repeated DB misses"
+      }
+    ],
+    "termIds": [
+      "term.cache-penetration"
+    ],
+    "exampleIds": [
+      "ex.cache.penetration.bloom.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.penetration.bloom.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cache.breakdown.mutex",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "单飞互斥锁防热点 Key 缓存击穿",
+      "en": "Singleflight Mutex vs Hot-Key Breakdown"
+    },
+    "summary": {
+      "zh-CN": "热点键过期瞬间并发请求通过 Singleflight 合并为一次回源查库，其余共享结果。",
+      "en": "Coalesce concurrent misses on expired hot key into one DB load."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 5 个并发查询共享同一次 Singleflight 回源加载",
+        "en": "Coalesce 5 concurrent hot-key misses into 1 DB query"
+      }
+    ],
+    "termIds": [
+      "term.cache-singleflight"
+    ],
+    "exampleIds": [
+      "ex.cache.breakdown.mutex.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.breakdown.mutex.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cache.avalanche.jitter",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "随机 TTL 抖动防止批量过期雪崩",
+      "en": "Random TTL Jitter vs Cache Avalanche"
+    },
+    "summary": {
+      "zh-CN": "在基础过期时间上叠加随机抖动偏移，打散大量缓存键同时失效导致的流量尖峰。",
+      "en": "Add jitter offset to base TTL so keys do not expire simultaneously."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证加抖动后的 TTL 落在合理分散区间内",
+        "en": "Verify jittered TTLs spread across [base, base+jitter]"
+      }
+    ],
+    "termIds": [
+      "term.cache-avalanche"
+    ],
+    "exampleIds": [
+      "ex.cache.avalanche.jitter.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.avalanche.jitter.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cache.shard.hotkey",
+    "domain": "architecture",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "热点键加盐多副本分片分散单节点压力",
+      "en": "Hot-Key Salted Shard Spreading"
+    },
+    "summary": {
+      "zh-CN": "将超高 QPS 热点键拆分为 key#0..key#k 分布到不同分片，读请求随机挑选副本。",
+      "en": "Split ultra-hot key into salted replicas across multiple cache shards."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将热点键拆分为 3 个带盐子键并路由到不同分片",
+        "en": "Spread salted hot-key replicas across 3 shards"
+      }
+    ],
+    "termIds": [
+      "term.cache-hotkey"
+    ],
+    "exampleIds": [
+      "ex.cache.shard.hotkey.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.shard.hotkey.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

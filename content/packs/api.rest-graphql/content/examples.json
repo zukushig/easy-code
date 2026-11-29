@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.api.cursor.pagination.demo",
+    "topicId": "api.cursor.pagination",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "游标分页与 hasMore 判定",
+      "en": "Cursor Page & hasMore Probe"
+    },
+    "code": "rows = [10, 20, 30, 40, 50]\ncursor, limit = 20, 2\npage = [r for r in rows if r > cursor][:limit + 1]\nhas_more = len(page) > limit\nitems = page[:limit]\nprint(items, has_more, items[-1])",
+    "explanation": {
+      "zh-CN": "多取 1 条判断是否有下一页，返回 [30, 40] 与 True。",
+      "en": "Fetches limit+1 to detect hasMore=True."
+    },
+    "expectedOutput": "[30, 40] True 40",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.api.cursor.pagination.exercise",
+    "topicId": "api.cursor.pagination",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "不透明游标编码",
+      "en": "Opaque Cursor Encoding"
+    },
+    "code": "import base64\ncur = base64.urlsafe_b64encode(b'id:40').decode()\nprint(base64.urlsafe_b64decode(cur).decode())",
+    "explanation": {
+      "zh-CN": "Base64 封装内部游标避免客户端耦合表结构。",
+      "en": "Encodes cursor opaquely for clients."
+    },
+    "expectedOutput": "id:40",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.api.etag.conditional.demo",
+    "topicId": "api.etag.conditional",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ETag 命中返回 304",
+      "en": "Conditional 304 Response"
+    },
+    "code": "def get_feed(client_etag, server_etag):\n    if client_etag == server_etag: return (304, None)\n    return (200, {'etag': server_etag})\nprint(get_feed('e1', 'e1'), get_feed('e1', 'e2'))",
+    "explanation": {
+      "zh-CN": "指纹一致免传输正文，变更时返回 200 新数据。",
+      "en": "Returns 304 on match and 200 on change."
+    },
+    "expectedOutput": "(304, None) (200, {'etag': 'e2'})",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.api.etag.conditional.exercise",
+    "topicId": "api.etag.conditional",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "规范化解析带引号 ETag",
+      "en": "Normalize Quoted ETag"
+    },
+    "code": "hdr = {'If-None-Match': '\"v2\"'}\nprint(hdr['If-None-Match'].strip('\"'))",
+    "explanation": {
+      "zh-CN": "比对前去除 HTTP ETag 外层双引号。",
+      "en": "Strips HTTP quotes before comparison."
+    },
+    "expectedOutput": "v2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.api.webhook.hmac.demo",
+    "topicId": "api.webhook.hmac",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "时间戳防重放 + HMAC 验签",
+      "en": "Timestamp + HMAC Webhook Verify"
+    },
+    "code": "import hmac, hashlib\nsecret, ts, body = b'whsec', 1000, b'{\"ev\":\"ok\"}'\nsig = hmac.new(secret, f'{ts}.'.encode() + body, hashlib.sha256).hexdigest()\nfresh = abs(1050 - ts) <= 300\nprint(fresh and hmac.compare_digest(sig, hmac.new(secret, b'1000.' + body, hashlib.sha256).hexdigest()))",
+    "explanation": {
+      "zh-CN": "50 秒偏差在 300 秒窗口内且签名一致。",
+      "en": "50s skew passes 300s window and HMAC matches."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.api.webhook.hmac.exercise",
+    "topicId": "api.webhook.hmac",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "拦截过期重放请求",
+      "en": "Reject Stale Replay"
+    },
+    "code": "now, msg_ts = 2000, 1000\nprint(abs(now - msg_ts) <= 300)",
+    "explanation": {
+      "zh-CN": "相差 1000 秒超出允许窗口，返回 False。",
+      "en": "Rejects 1000s stale timestamp."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.api.versioning.uri.demo",
+    "topicId": "api.versioning.uri",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "v1 端点注入 Sunset 通知",
+      "en": "Inject Sunset Header on v1"
+    },
+    "code": "def handle(ver):\n    if ver == 'v1': return {'headers': {'Deprecation': 'true', 'Sunset': '2027-01-01'}}\n    return {'headers': {}}\nprint(handle('v1')['headers']['Sunset'])",
+    "explanation": {
+      "zh-CN": "提前通知调用方迁移至 v2。",
+      "en": "Signals clients to migrate before sunset."
+    },
+    "expectedOutput": "2027-01-01",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.api.versioning.uri.exercise",
+    "topicId": "api.versioning.uri",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "校验客户端请求版本",
+      "en": "Validate Supported API Version"
+    },
+    "code": "supported = {'v1', 'v2'}\nprint('v2' in supported)",
+    "explanation": {
+      "zh-CN": "确认版本在支持矩阵内。",
+      "en": "Checks version against support set."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.api.problem.rfc9457.demo",
+    "topicId": "api.problem.rfc9457",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "生成 412 标准错误载荷",
+      "en": "412 Problem Details Payload"
+    },
+    "code": "err = {'type': 'https://inkweave.ink/probs/etag-mismatch', 'title': 'Precondition Failed', 'status': 412, 'detail': 'ETag expired'}\nprint(err['status'], err['title'])",
+    "explanation": {
+      "zh-CN": "包含可定位的 type URI 与状态码。",
+      "en": "Includes type URI and HTTP status."
+    },
+    "expectedOutput": "412 Precondition Failed",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.api.problem.rfc9457.exercise",
+    "topicId": "api.problem.rfc9457",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "区分 4xx 客户端与 5xx 服务端错误",
+      "en": "Classify 4xx vs 5xx"
+    },
+    "code": "status = 429\nprint(400 <= status < 500)",
+    "explanation": {
+      "zh-CN": "429 限流属于客户端可退避重试错误。",
+      "en": "429 is a client-side rate-limit status."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.api.batch.nplus1.demo",
+    "topicId": "api.batch.nplus1",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "去重批量加载 4 次请求变 1 次",
+      "en": "Batched DataLoader Fetch"
+    },
+    "code": "db = {1: 'Inky', 2: 'Mochi'}\nreq_ids = [1, 2, 1, 1]\nunique_keys = sorted(set(req_ids))\nbatch_map = {k: db[k] for k in unique_keys}\nprint(len(unique_keys), [batch_map[i] for i in req_ids])",
+    "explanation": {
+      "zh-CN": "4 个请求键去重后仅查 2 个唯一键。",
+      "en": "Deduplicates 4 lookups to 2 keys."
+    },
+    "expectedOutput": "2 ['Inky', 'Mochi', 'Inky', 'Inky']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.api.batch.nplus1.exercise",
+    "topicId": "api.batch.nplus1",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "统计批处理去重后键数",
+      "en": "Count Unique Batch Keys"
+    },
+    "code": "keys = [10, 20, 10]\nprint(len(set(keys)))",
+    "explanation": {
+      "zh-CN": "去重避免重复查库。",
+      "en": "Deduplication prevents redundant fetches."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sched.cfs.vruntime.demo",
+    "topicId": "sched.cfs.vruntime",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CFS 虚拟运行时间 vruntime 选拔演示",
+      "en": "CFS Virtual Runtime Selection Demo"
+    },
+    "code": "tasks = {'p1': [10.0, 1024], 'p2': [12.0, 2048]}\ntasks['p1'][0] += 4.0 * (1024 / tasks['p1'][1])\nprint(min(tasks, key=lambda k: tasks[k][0]))",
+    "explanation": {
+      "zh-CN": "每次优先调度红黑树中 vruntime 最小的进程；高权重进程 vruntime 增长更慢。",
+      "en": "Always pick task with smallest vruntime; higher weight grows vruntime slower."
+    },
+    "expectedOutput": "p2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sched.cfs.vruntime.exercise",
+    "topicId": "sched.cfs.vruntime",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CFS 虚拟运行时间 vruntime 选拔自测",
+      "en": "CFS Virtual Runtime Selection Check"
+    },
+    "code": "print(4.0 * (1024 / 2048))",
+    "explanation": {
+      "zh-CN": "根据实际运行时间与权重计算两个任务的 vruntime 并选出下一个任务",
+      "en": "Update vruntime by weight and pick next CFS task"
+    },
+    "expectedOutput": "2.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sched.rr.quantum.demo",
+    "topicId": "sched.rr.quantum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "时间片轮转 Round-Robin 队列周转演示",
+      "en": "Round-Robin Time Quantum Demo"
+    },
+    "code": "from collections import deque\nq = deque([('A', 3), ('B', 1), ('C', 4)]); done = []\nwhile q:\n    name, rem = q.popleft()\n    if rem <= 2: done.append(name)\n    else: q.append((name, rem - 2))\nprint(done)",
+    "explanation": {
+      "zh-CN": "每个就绪任务运行至多一个时间片 quantum，未完成则重新放回就绪队列尾部。",
+      "en": "Run each ready task up to quantum ms and requeue remainder at tail."
+    },
+    "expectedOutput": "['B', 'A', 'C']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sched.rr.quantum.exercise",
+    "topicId": "sched.rr.quantum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "时间片轮转 Round-Robin 队列周转自测",
+      "en": "Round-Robin Time Quantum Check"
+    },
+    "code": "print(3 - 2 <= 2)",
+    "explanation": {
+      "zh-CN": "用 deque 模拟 3 个任务在 quantum=2 下的完成顺序",
+      "en": "Simulate RR completion order for 3 tasks with quantum=2"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sched.mlfq.demote.demo",
+    "topicId": "sched.mlfq.demote",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "多级反馈队列 MLFQ 用尽时间片降级演示",
+      "en": "MLFQ Time-Slice Demotion Demo"
+    },
+    "code": "level = 0; max_level = 2\nfor used_full_slice in [True, True, True]:\n    if used_full_slice and level < max_level: level += 1\nprint(level)",
+    "explanation": {
+      "zh-CN": "新任务从最高优先级队列 Q0 启动，用尽整片时间片则降级到更低优先级队列。",
+      "en": "Start new tasks in Q0; demote to lower queue if full quantum is consumed."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sched.mlfq.demote.exercise",
+    "topicId": "sched.mlfq.demote",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "多级反馈队列 MLFQ 用尽时间片降级自测",
+      "en": "MLFQ Time-Slice Demotion Check"
+    },
+    "code": "print(min(2, 0 + 3))",
+    "explanation": {
+      "zh-CN": "模拟 CPU 密集型任务从 Q0 逐级降入 Q2",
+      "en": "Demote CPU-bound task from Q0 down to Q2 across quanta"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sched.pip.inheritance.demo",
+    "topicId": "sched.pip.inheritance",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "优先级继承 PIP 解除优先级反转演示",
+      "en": "Priority Inheritance Protocol (PIP) Demo"
+    },
+    "code": "prio = {'low': 1, 'med': 5, 'high': 9}\nholder, waiter = 'low', 'high'\neff_holder = max(prio[holder], prio[waiter])\nprint(eff_holder > prio['med'], eff_holder)",
+    "explanation": {
+      "zh-CN": "高优先级任务阻塞在低优先级持锁任务上时，临时将持锁者提升至高优先级。",
+      "en": "Temporarily boost lock holder priority to blocked waiter's priority."
+    },
+    "expectedOutput": "True 9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sched.pip.inheritance.exercise",
+    "topicId": "sched.pip.inheritance",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "优先级继承 PIP 解除优先级反转自测",
+      "en": "Priority Inheritance Protocol (PIP) Check"
+    },
+    "code": "print(max(1, 9))",
+    "explanation": {
+      "zh-CN": "模拟优先级继承提升低优先级持锁者的有效优先级",
+      "en": "Boost lock holder effective priority when high-priority waiter blocks"
+    },
+    "expectedOutput": "9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sched.load.balance.demo",
+    "topicId": "sched.load.balance",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "多核运行队列负载不均迁移演示",
+      "en": "Multi-Core Runqueue Load Balancing Demo"
+    },
+    "code": "cpu0, cpu1 = 7, 1\navg = (cpu0 + cpu1) // 2\nmigrated = cpu0 - avg\nprint(migrated, cpu0 - migrated, cpu1 + migrated)",
+    "explanation": {
+      "zh-CN": "空闲或轻载 CPU 从最繁忙运行队列窃取等待任务，消除核间算力闲置。",
+      "en": "Migrate queued tasks from busiest CPU runqueue to idlest CPU."
+    },
+    "expectedOutput": "3 4 4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sched.load.balance.exercise",
+    "topicId": "sched.load.balance",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "多核运行队列负载不均迁移自测",
+      "en": "Multi-Core Runqueue Load Balancing Check"
+    },
+    "code": "print((7 + 1) // 2)",
+    "explanation": {
+      "zh-CN": "计算 2 核之间迁移多少任务达到均衡",
+      "en": "Compute task count to migrate between 2 CPUs to balance load"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sched.edf.realtime.demo",
+    "topicId": "sched.edf.realtime",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "EDF 最早截止期优先实时调度演示",
+      "en": "Earliest Deadline First (EDF) Demo"
+    },
+    "code": "tasks = [('t1', 1, 4, 10), ('t2', 2, 5, 8)]\nutil = sum(c / p for _, c, p, _ in tasks)\norder = [t[0] for t in sorted(tasks, key=lambda x: x[3])]\nprint(order, util <= 1.0)",
+    "explanation": {
+      "zh-CN": "始终选择绝对截止时间最近的实时任务运行，单核可调度性利用率上限达 100%。",
+      "en": "Always run task with earliest absolute deadline; 100% schedulable bound."
+    },
+    "expectedOutput": "['t2', 't1'] True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sched.edf.realtime.exercise",
+    "topicId": "sched.edf.realtime",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "EDF 最早截止期优先实时调度自测",
+      "en": "Earliest Deadline First (EDF) Check"
+    },
+    "code": "print(round(1/4 + 2/5, 2))",
+    "explanation": {
+      "zh-CN": "按绝对截止期排序并核验总 CPU 利用率 <= 1.0",
+      "en": "Sort tasks by deadline and verify total utilization <= 1.0"
+    },
+    "expectedOutput": "0.65",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fs.inode.hardlink.demo",
+    "topicId": "fs.inode.hardlink",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "os.link 验证同一 inode 与 nlink=2",
+      "en": "Hard Link Shares Inode"
+    },
+    "code": "import os, tempfile\nwith tempfile.TemporaryDirectory() as d:\n    a = os.path.join(d, 'a.txt'); b = os.path.join(d, 'b.txt')\n    open(a, 'w').write('ink')\n    os.link(a, b)\n    print(os.stat(a).st_ino == os.stat(b).st_ino, os.stat(a).st_nlink)",
+    "explanation": {
+      "zh-CN": "a 与 b 拥有相同 inode 号，链接计数为 2。",
+      "en": "Both paths share st_ino with st_nlink=2."
+    },
+    "expectedOutput": "True 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fs.inode.hardlink.exercise",
+    "topicId": "fs.inode.hardlink",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "删除一个硬链接数据仍保留",
+      "en": "Data Survives Single Unlink"
+    },
+    "code": "nlink = 2; nlink -= 1\nprint(nlink > 0)",
+    "explanation": {
+      "zh-CN": "仅当 nlink 与打开句柄均归零才回收数据块。",
+      "en": "Blocks free only when nlink and open fds hit 0."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fs.mmap.paging.demo",
+    "topicId": "fs.mmap.paging",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "mmap 只读切片读取 INKWEAVE",
+      "en": "Read-Only mmap Slice"
+    },
+    "code": "import mmap, os, tempfile\nwith tempfile.TemporaryDirectory() as d:\n    p = os.path.join(d, 'idx.bin')\n    open(p, 'wb').write(b'HEADER-INKWEAVE')\n    with open(p, 'rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:\n        print(mm[7:15].decode())",
+    "explanation": {
+      "zh-CN": "像操作字节数组一样直接按偏移切片。",
+      "en": "Slices file content directly by offset."
+    },
+    "expectedOutput": "INKWEAVE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fs.mmap.paging.exercise",
+    "topicId": "fs.mmap.paging",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "校验 mmap 偏移页对齐",
+      "en": "Verify Page-Aligned Offset"
+    },
+    "code": "page = 4096; offset = 8192\nprint(offset % page == 0)",
+    "explanation": {
+      "zh-CN": "mmap 映射偏移通常需为系统页大小整数倍。",
+      "en": "mmap offsets must be page-aligned."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fs.flock.advisory.demo",
+    "topicId": "fs.flock.advisory",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "非阻塞排他文件锁 LOCK_EX",
+      "en": "Non-Blocking Exclusive flock"
+    },
+    "code": "import fcntl, os, tempfile\nwith tempfile.TemporaryDirectory() as d:\n    p = os.path.join(d, 'repo.lock')\n    with open(p, 'w') as f:\n        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)\n        f.write('locked')\n        fcntl.flock(f, fcntl.LOCK_UN)\n    print(open(p).read())",
+    "explanation": {
+      "zh-CN": "加锁写入后显式释放锁。",
+      "en": "Acquires LOCK_EX, writes, and unlocks."
+    },
+    "expectedOutput": "locked",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fs.flock.advisory.exercise",
+    "topicId": "fs.flock.advisory",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "区分共享读锁与排他写锁",
+      "en": "Shared vs Exclusive Lock Modes"
+    },
+    "code": "modes = {'SHARED': 'LOCK_SH', 'EXCLUSIVE': 'LOCK_EX'}\nprint(modes['SHARED'])",
+    "explanation": {
+      "zh-CN": "多读者可共存 LOCK_SH，写者独占 LOCK_EX。",
+      "en": "Multiple readers share LOCK_SH; writers take LOCK_EX."
+    },
+    "expectedOutput": "LOCK_SH",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fs.fsync.durability.demo",
+    "topicId": "fs.fsync.durability",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "flush + os.fsync 保证 WAL 落盘",
+      "en": "Flush & fsync WAL Entry"
+    },
+    "code": "import os, tempfile\nwith tempfile.TemporaryDirectory() as d:\n    p = os.path.join(d, 'wal.log')\n    with open(p, 'wb') as f:\n        f.write(b'commit-1'); f.flush(); os.fsync(f.fileno())\n    print(os.path.getsize(p))",
+    "explanation": {
+      "zh-CN": "确保写入内容已同步到持久介质。",
+      "en": "Guarantees 8 bytes are flushed to disk."
+    },
+    "expectedOutput": "8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fs.fsync.durability.exercise",
+    "topicId": "fs.fsync.durability",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "写入经过的三层缓冲路径",
+      "en": "Three-Layer Write Path"
+    },
+    "code": "layers = ['app_buf', 'os_page_cache', 'disk']\nprint(' -> '.join(layers))",
+    "explanation": {
+      "zh-CN": "flush 清空应用缓冲，fsync 刷空内核页缓存。",
+      "en": "flush clears app buffer; fsync clears OS cache."
+    },
+    "expectedOutput": "app_buf -> os_page_cache -> disk",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fs.sparse.hole.demo",
+    "topicId": "fs.sparse.hole",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "稀疏块映射节省物理空间",
+      "en": "Sparse Block Map Savings"
+    },
+    "code": "blocks = {0: b'head', 100: b'tail'}\nlogical_size = (max(blocks) + 1) * 4096\nallocated = len(blocks) * 4096\nprint(allocated < logical_size, allocated, logical_size)",
+    "explanation": {
+      "zh-CN": "仅实际写入的 2 个块占用 8KB。",
+      "en": "Only 2 written blocks occupy 8KB."
+    },
+    "expectedOutput": "True 8192 413696",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fs.sparse.hole.exercise",
+    "topicId": "fs.sparse.hole",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算逻辑偏移所在块号与块内偏移",
+      "en": "Block Index & Intra-Block Offset"
+    },
+    "code": "offset, blk = 10000, 4096\nprint(divmod(offset, blk))",
+    "explanation": {
+      "zh-CN": "divmod 直接得出块号 2 与偏移 1808。",
+      "en": "divmod yields block 2, offset 1808."
+    },
+    "expectedOutput": "(2, 1808)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fs.checksum.tree.demo",
+    "topicId": "fs.checksum.tree",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "4 分片归并计算 Merkle 根",
+      "en": "4-Chunk Merkle Root Digest"
+    },
+    "code": "import hashlib\nh = lambda b: hashlib.sha256(b).hexdigest()[:8]\nleaves = [h(c) for c in [b'c0', b'c1', b'c2', b'c3']]\np0, p1 = h((leaves[0]+leaves[1]).encode()), h((leaves[2]+leaves[3]).encode())\nroot = h((p0 + p1).encode())\nprint(len(root), root == h((p0 + p1).encode()))",
+    "explanation": {
+      "zh-CN": "任意分片变动都会改变唯一根哈希。",
+      "en": "Any chunk edit alters the root digest."
+    },
+    "expectedOutput": "8 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fs.checksum.tree.exercise",
+    "topicId": "fs.checksum.tree",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "1024 块 Merkle 证明路径长度",
+      "en": "Merkle Proof Depth for 1024 Chunks"
+    },
+    "code": "chunks = 1024\nimport math\nprint(int(math.log2(chunks)))",
+    "explanation": {
+      "zh-CN": "仅需 10 个兄弟哈希即可验证单块真伪。",
+      "en": "Requires only 10 sibling hashes to verify."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

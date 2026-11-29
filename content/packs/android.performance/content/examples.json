@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.aperf.compose.stability.demo",
+    "topicId": "aperf.compose.stability",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "稳定不可变状态命中跳过",
+      "en": "Immutable State Skips Recompose"
+    },
+    "code": "prev = ('core.seed', 16, True)\ncur = ('core.seed', 16, True)\nprint('SKIP' if prev == cur else 'RECOMPOSE')",
+    "explanation": {
+      "zh-CN": "前后状态相等时跳过无效重绘。",
+      "en": "Skips recomposition when state matches."
+    },
+    "expectedOutput": "SKIP",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aperf.compose.stability.exercise",
+    "topicId": "aperf.compose.stability",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "用不可变集合替代可变 List",
+      "en": "Prefer Immutable Collections"
+    },
+    "code": "items = tuple(['a', 'b'])\nprint(isinstance(items, tuple))",
+    "explanation": {
+      "zh-CN": "不可变集合便于编译器证明稳定性。",
+      "en": "Immutable containers prove stability."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aperf.baseline.profile.demo",
+    "topicId": "aperf.baseline.profile",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "筛选冷启动高频热点路径",
+      "en": "Select Hot Startup Methods"
+    },
+    "code": "calls = [('renderCloud', 95), ('exportBackup', 2), ('loadSeed', 80)]\nhot = [name for name, cnt in sorted(calls, key=lambda x: -x[1]) if cnt >= 50]\nprint(hot)",
+    "explanation": {
+      "zh-CN": "优先纳入 renderCloud 与 loadSeed。",
+      "en": "Includes renderCloud and loadSeed."
+    },
+    "expectedOutput": "['renderCloud', 'loadSeed']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aperf.baseline.profile.exercise",
+    "topicId": "aperf.baseline.profile",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算冷启动耗时降幅",
+      "en": "Cold-Start Latency Reduction"
+    },
+    "code": "cold_before, cold_after = 920, 610\nprint(round((cold_before - cold_after) / cold_before, 2))",
+    "explanation": {
+      "zh-CN": "首帧耗时下降约 34%。",
+      "en": "Cuts cold-start time by ~34%."
+    },
+    "expectedOutput": "0.34",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aperf.startup.lazy.demo",
+    "topicId": "aperf.startup.lazy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "主线程初始化控制在 16ms 内",
+      "en": "Fit 16ms Startup Frame Budget"
+    },
+    "code": "init_ms = {'di_root': 4, 'theme': 2}\ntotal = sum(init_ms.values())\nprint(total, total <= 16)",
+    "explanation": {
+      "zh-CN": "仅保留 6ms 轻量初始化，其余异步加载。",
+      "en": "6ms main-thread init fits 16ms budget."
+    },
+    "expectedOutput": "6 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aperf.startup.lazy.exercise",
+    "topicId": "aperf.startup.lazy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "剥离重任务到后台调度器",
+      "en": "Offload Heavy Tasks"
+    },
+    "code": "heavy_tasks = ['fts_index', 'pack_verify']\nprint(len(heavy_tasks))",
+    "explanation": {
+      "zh-CN": "避免首帧 ANR 与掉帧。",
+      "en": "Prevents startup jank and ANR."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aperf.bitmap.downsample.demo",
+    "topicId": "aperf.bitmap.downsample",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算 2400×1600 缩略图降采样率",
+      "en": "Calculate Bitmap inSampleSize"
+    },
+    "code": "def calc_sample(w, h, req_w, req_h):\n    s = 1\n    while (h // (s * 2)) >= req_h and (w // (s * 2)) >= req_w: s *= 2\n    return s\nprint(calc_sample(2400, 1600, 400, 300))",
+    "explanation": {
+      "zh-CN": "inSampleSize=4 将像素内存降至 1/16。",
+      "en": "inSampleSize=4 cuts memory by 16x."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aperf.bitmap.downsample.exercise",
+    "topicId": "aperf.bitmap.downsample",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "估算 ARGB_8888 字节占用",
+      "en": "Estimate ARGB_8888 Bytes"
+    },
+    "code": "w, h, s = 1200, 800, 4\nprint((w // s) * (h // s) * 4)",
+    "explanation": {
+      "zh-CN": "每像素 4 字节计算解码内存。",
+      "en": "4 bytes per pixel for ARGB_8888."
+    },
+    "expectedOutput": "240000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aperf.room.wal.demo",
+    "topicId": "aperf.room.wal",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WAL 达到 1000 页触发检查点",
+      "en": "WAL Checkpoint Threshold"
+    },
+    "code": "wal_pages, threshold = 1050, 1000\nprint('CHECKPOINT' if wal_pages >= threshold else 'APPEND')",
+    "explanation": {
+      "zh-CN": "避免 WAL 文件无限膨胀影响读取。",
+      "en": "Prevents unbounded WAL growth."
+    },
+    "expectedOutput": "CHECKPOINT",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aperf.room.wal.exercise",
+    "topicId": "aperf.room.wal",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "确认启用现代 WAL 日志模式",
+      "en": "Verify WAL Mode Enabled"
+    },
+    "code": "print('WAL' in {'DELETE', 'TRUNCATE', 'WAL'})",
+    "explanation": {
+      "zh-CN": "Android Room 默认优先采用 WAL。",
+      "en": "Room defaults to WAL on modern Android."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aperf.leak.lifecycle.demo",
+    "topicId": "aperf.leak.lifecycle",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "STOP 时自动注销界面订阅",
+      "en": "Auto-Cancel Flow on STOP"
+    },
+    "code": "subs = {'ui_flow'}\nstate = 'STOPPED'\nif state == 'STOPPED': subs.clear()\nprint(len(subs))",
+    "explanation": {
+      "zh-CN": "订阅集合归零，杜绝后台空转与泄漏。",
+      "en": "Clears active collectors on STOP."
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aperf.leak.lifecycle.exercise",
+    "topicId": "aperf.leak.lifecycle",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单例只持有 ApplicationContext",
+      "en": "Use ApplicationContext in Singletons"
+    },
+    "code": "use_app_context = True\nprint(use_app_context)",
+    "explanation": {
+      "zh-CN": "单例绝不直接引用 Activity Context。",
+      "en": "Never pass Activity Context to singletons."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

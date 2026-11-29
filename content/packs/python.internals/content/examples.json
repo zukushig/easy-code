@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.pyint.descriptor.protocol.demo",
+    "topicId": "pyint.descriptor.protocol",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "自定义正整数校验描述符",
+      "en": "Positive Integer Descriptor"
+    },
+    "code": "class Positive:\n    def __set_name__(self, owner, name): self.name = '_' + name\n    def __get__(self, obj, owner): return getattr(obj, self.name)\n    def __set__(self, obj, val):\n        if val <= 0: raise ValueError('must > 0')\n        setattr(obj, self.name, val)\nclass Topic: minutes = Positive()\nt = Topic(); t.minutes = 15\nprint(t.minutes)",
+    "explanation": {
+      "zh-CN": "通过 __set_name__ 自动绑定存储槽名。",
+      "en": "Uses __set_name__ to bind private storage."
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pyint.descriptor.protocol.exercise",
+    "topicId": "pyint.descriptor.protocol",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "@property 是内置只读描述符",
+      "en": "Builtin @property Descriptor"
+    },
+    "code": "class Demo:\n    @property\n    def tag(self): return 'ink'\nprint(Demo().tag)",
+    "explanation": {
+      "zh-CN": "property is a builtin descriptor.",
+      "en": "property is a builtin descriptor."
+    },
+    "expectedOutput": "ink",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pyint.context.manager.demo",
+    "topicId": "pyint.context.manager",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "yield 前置获取，finally 确定释放",
+      "en": "@contextmanager Enter & Exit"
+    },
+    "code": "from contextlib import contextmanager\nlog = []\n@contextmanager\ndef guard():\n    log.append('enter')\n    try: yield 'res'\n    finally: log.append('exit')\nwith guard() as r: log.append(r)\nprint(log)",
+    "explanation": {
+      "zh-CN": "输出 ['enter', 'res', 'exit']。",
+      "en": "Outputs ['enter', 'res', 'exit']."
+    },
+    "expectedOutput": "['enter', 'res', 'exit']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pyint.context.manager.exercise",
+    "topicId": "pyint.context.manager",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "类式 __enter__/__exit__ 协议",
+      "en": "Class-Based Context Protocol"
+    },
+    "code": "class Ctx:\n    def __enter__(self): return 42\n    def __exit__(self, *a): return False\nwith Ctx() as v: print(v)",
+    "explanation": {
+      "zh-CN": "返回 False 不吞掉内部异常。",
+      "en": "Returning False propagates exceptions."
+    },
+    "expectedOutput": "42",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pyint.mro.c3.demo",
+    "topicId": "pyint.mro.c3",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "菱形继承 D(B, C) 的 MRO 序列",
+      "en": "Diamond Inheritance MRO"
+    },
+    "code": "class A: pass\nclass B(A): pass\nclass C(A): pass\nclass D(B, C): pass\nprint([cls.__name__ for cls in D.__mro__[:4]])",
+    "explanation": {
+      "zh-CN": "顺序为 D -> B -> C -> A -> object。",
+      "en": "Resolves D -> B -> C -> A."
+    },
+    "expectedOutput": "['D', 'B', 'C', 'A']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pyint.mro.c3.exercise",
+    "topicId": "pyint.mro.c3",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "super() 协作式方法链",
+      "en": "Cooperative super() Call"
+    },
+    "code": "class X:\n    def f(self): return 'X'\nclass Y(X):\n    def f(self): return 'Y+' + super().f()\nprint(Y().f())",
+    "explanation": {
+      "zh-CN": "Y().f() 委托给 MRO 下一位。",
+      "en": "Delegates cleanly along MRO."
+    },
+    "expectedOutput": "Y+X",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pyint.generator.send.demo",
+    "topicId": "pyint.generator.send",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "next 预激后通过 send 双向累加",
+      "en": "Prime & Send to Running Sum"
+    },
+    "code": "def running_sum():\n    total = 0\n    while True:\n        x = yield total\n        total += x\ng = running_sum(); next(g)\nprint(g.send(10), g.send(25))",
+    "explanation": {
+      "zh-CN": "首次 next(g) 停在 yield，后续 send 返回 10 与 35。",
+      "en": "Primes with next(), then sends 10 and 25."
+    },
+    "expectedOutput": "10 35",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pyint.generator.send.exercise",
+    "topicId": "pyint.generator.send",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "惰性生成器表达式",
+      "en": "Lazy Generator Expression"
+    },
+    "code": "gen = (x * x for x in range(4))\nprint(list(gen))",
+    "explanation": {
+      "zh-CN": "按需逐个求值不占整表内存。",
+      "en": "Evaluates lazily without full list allocation."
+    },
+    "expectedOutput": "[0, 1, 4, 9]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pyint.dataclass.frozen.demo",
+    "topicId": "pyint.dataclass.frozen",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "frozen+slots 值对象自动去重",
+      "en": "Hashable Frozen Dataclass Set"
+    },
+    "code": "from dataclasses import dataclass\n@dataclass(frozen=True, slots=True)\nclass NodeId:\n    pack: str; topic: str\ns = {NodeId('core', 'py.list'), NodeId('core', 'py.list')}\nprint(len(s), next(iter(s)).topic)",
+    "explanation": {
+      "zh-CN": "相同字段值的两个实例自动哈希去重为 1 项。",
+      "en": "Identical frozen instances deduplicate in a set."
+    },
+    "expectedOutput": "1 py.list",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pyint.dataclass.frozen.exercise",
+    "topicId": "pyint.dataclass.frozen",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "dataclasses.replace 不可变更新",
+      "en": "Immutable Update via replace()"
+    },
+    "code": "from dataclasses import replace, dataclass\n@dataclass(frozen=True)\nclass Cfg: v: int\nc1 = Cfg(1); c2 = replace(c1, v=2)\nprint(c1.v, c2.v)",
+    "explanation": {
+      "zh-CN": "生成修改字段后的新副本。",
+      "en": "Creates updated copy without mutating original."
+    },
+    "expectedOutput": "1 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pyint.gc.weakvalue.demo",
+    "topicId": "pyint.gc.weakvalue",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "外部引用释放后缓存自动清空",
+      "en": "Auto-Evict on Last Strong Ref Drop"
+    },
+    "code": "import weakref\nclass Pack: pass\ncache = weakref.WeakValueDictionary()\np = Pack(); cache['seed'] = p\nn1 = len(cache)\ndel p\nprint(n1, len(cache))",
+    "explanation": {
+      "zh-CN": "del p 后缓存长度自动从 1 变为 0。",
+      "en": "Cache length drops from 1 to 0 after del p."
+    },
+    "expectedOutput": "1 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pyint.gc.weakvalue.exercise",
+    "topicId": "pyint.gc.weakvalue",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "标准库 weakref 弱引用容器",
+      "en": "Stdlib WeakValueDictionary"
+    },
+    "code": "import weakref\nprint(hasattr(weakref, 'WeakValueDictionary'))",
+    "explanation": {
+      "zh-CN": "适合构建零泄漏内存对象缓存。",
+      "en": "Ideal for leak-free in-memory object caches."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

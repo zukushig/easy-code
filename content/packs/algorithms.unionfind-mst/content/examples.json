@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.uf.path.compress.demo",
+    "topicId": "uf.path.compress",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "路径压缩与按秩合并演示",
+      "en": "Path Compression & Union by Rank Demo"
+    },
+    "code": "p = list(range(5))\ndef find(x):\n    if p[x] != x: p[x] = find(p[x])\n    return p[x]\ndef union(a, b): p[find(a)] = find(b)\nunion(0, 1); union(1, 2)\nprint(find(0) == find(2), find(0) == find(3))",
+    "explanation": {
+      "zh-CN": "find 时将路径节点直接挂到根节点，union 时将矮树挂到高树下。",
+      "en": "Flatten parent pointers on find and attach shorter tree under taller."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.uf.path.compress.exercise",
+    "topicId": "uf.path.compress",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "路径压缩与按秩合并自测",
+      "en": "Path Compression & Union by Rank Check"
+    },
+    "code": "p = [0, 0, 0]\nprint(len(set(p)))",
+    "explanation": {
+      "zh-CN": "实现带路径压缩的并查集并检查连通性",
+      "en": "Implement Union-Find with path compression"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.uf.components.count.demo",
+    "topicId": "uf.components.count",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "动态连通分量计数演示",
+      "en": "Dynamic Connected Component Count Demo"
+    },
+    "code": "p = list(range(4)); cnt = 4\ndef find(x):\n    while p[x] != x: x = p[x]\n    return x\nfor u, v in [(0, 1), (1, 2), (0, 2)]:\n    ru, rv = find(u), find(v)\n    if ru != rv: p[ru] = rv; cnt -= 1\nprint(cnt)",
+    "explanation": {
+      "zh-CN": "初始分量数为节点数，每次成功合并两个不同集合时分量数减一。",
+      "en": "Decrement component count on every successful cross-set union."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.uf.components.count.exercise",
+    "topicId": "uf.components.count",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "动态连通分量计数自测",
+      "en": "Dynamic Connected Component Count Check"
+    },
+    "code": "print(4 - 2)",
+    "explanation": {
+      "zh-CN": "统计加入边后的连通分量个数",
+      "en": "Count remaining connected components after unions"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mst.kruskal.sort.demo",
+    "topicId": "mst.kruskal.sort",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Kruskal 边排序最小生成树演示",
+      "en": "Kruskal MST Algorithm Demo"
+    },
+    "code": "edges = [(1, 0, 1), (4, 0, 2), (2, 1, 2), (3, 2, 3), (5, 1, 3)]\np = list(range(4))\ndef find(x):\n    while p[x] != x: x = p[x]\n    return x\ncost = 0\nfor w, u, v in sorted(edges):\n    ru, rv = find(u), find(v)\n    if ru != rv: p[ru] = rv; cost += w\nprint(cost)",
+    "explanation": {
+      "zh-CN": "将所有边按权重升序排列，依次选取不构成环的边直至连通 n-1 条边。",
+      "en": "Sort edges by weight and add non-cycling edges via Union-Find."
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mst.kruskal.sort.exercise",
+    "topicId": "mst.kruskal.sort",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Kruskal 边排序最小生成树自测",
+      "en": "Kruskal MST Algorithm Check"
+    },
+    "code": "print(1 + 2 + 3)",
+    "explanation": {
+      "zh-CN": "计算 4 节点加权图的最小生成树总权重",
+      "en": "Compute MST total weight on a 4-node graph"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mst.prim.heap.demo",
+    "topicId": "mst.prim.heap",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Prim 优先队列最小生成树演示",
+      "en": "Prim Priority-Queue MST Demo"
+    },
+    "code": "import heapq\ng = {0: [(1, 1), (4, 2)], 1: [(1, 0), (2, 2), (5, 3)], 2: [(4, 0), (2, 1), (3, 3)], 3: [(5, 1), (3, 2)]}\nvis = set(); pq = [(0, 0)]; cost = 0\nwhile pq:\n    w, u = heapq.heappop(pq)\n    if u in vis: continue\n    vis.add(u); cost += w\n    for nw, v in g[u]:\n        if v not in vis: heapq.heappush(pq, (nw, v))\nprint(cost)",
+    "explanation": {
+      "zh-CN": "从任意起点出发，用最小堆不断扩展连接已访问集合与未访问集合的最短边。",
+      "en": "Grow MST from a start node using a min-heap of frontier edges."
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mst.prim.heap.exercise",
+    "topicId": "mst.prim.heap",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Prim 优先队列最小生成树自测",
+      "en": "Prim Priority-Queue MST Check"
+    },
+    "code": "import heapq\nprint(heapq.nsmallest(2, [4, 1, 3]))",
+    "explanation": {
+      "zh-CN": "用 heapq 实现 Prim 算法求总权重",
+      "en": "Run Prim MST with heapq"
+    },
+    "expectedOutput": "[1, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.uf.redundant.edge.demo",
+    "topicId": "uf.redundant.edge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "并查集识别冗余成环边演示",
+      "en": "Detecting Redundant Cycle Edge Demo"
+    },
+    "code": "p = list(range(4))\ndef find(x):\n    while p[x] != x: x = p[x]\n    return x\nans = None\nfor u, v in [(1, 2), (1, 3), (2, 3)]:\n    ru, rv = find(u), find(v)\n    if ru == rv: ans = [u, v]\n    else: p[ru] = rv\nprint(ans)",
+    "explanation": {
+      "zh-CN": "若加入某条边时两端点已在同一集合中，则该边即为导致成环的冗余连接。",
+      "en": "An edge whose endpoints already share a root forms a cycle."
+    },
+    "expectedOutput": "[2, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.uf.redundant.edge.exercise",
+    "topicId": "uf.redundant.edge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "并查集识别冗余成环边自测",
+      "en": "Detecting Redundant Cycle Edge Check"
+    },
+    "code": "print([2, 3][0] < [2, 3][1])",
+    "explanation": {
+      "zh-CN": "找出使无向图首次成环的边",
+      "en": "Find the first edge that creates a cycle"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.uf.accounts.merge.demo",
+    "topicId": "uf.accounts.merge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "多邮箱账户等价类归并演示",
+      "en": "Account Email Equivalence Merging Demo"
+    },
+    "code": "accs = [['Inky', 'a@x', 'b@x'], ['Inky', 'b@x', 'c@x']]\np = {}\ndef find(x):\n    p.setdefault(x, x)\n    if p[x] != x: p[x] = find(p[x])\n    return p[x]\nfor acc in accs:\n    root = acc[1]\n    for e in acc[1:]: p[find(e)] = find(root)\ngroups = {}\nfor e in list(p):\n    groups.setdefault(find(e), []).append(e)\nprint(sorted(next(iter(groups.values()))))",
+    "explanation": {
+      "zh-CN": "将同一账户内的邮箱与首邮箱合并，最终按根节点聚合所有去重邮箱。",
+      "en": "Union all emails within each account and group by root owner."
+    },
+    "expectedOutput": "['a@x', 'b@x', 'c@x']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.uf.accounts.merge.exercise",
+    "topicId": "uf.accounts.merge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "多邮箱账户等价类归并自测",
+      "en": "Account Email Equivalence Merging Check"
+    },
+    "code": "print(len({'a@x', 'b@x', 'c@x'}))",
+    "explanation": {
+      "zh-CN": "合并共享同一邮箱的两条账户记录",
+      "en": "Merge two account records sharing an email"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

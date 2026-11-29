@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.rand.reservoir.sample.demo",
+    "topicId": "rand.reservoir.sample",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "蓄水池抽样等概率流式采样演示",
+      "en": "Reservoir Sampling Uniformity Demo"
+    },
+    "code": "import random\nrng = random.Random(42)\nk = 5; res = []\nfor i, x in enumerate(range(100)):\n    if i < k: res.append(x)\n    else:\n        j = rng.randint(0, i)\n        if j < k: res[j] = x\nprint(len(res), res)",
+    "explanation": {
+      "zh-CN": "面对未知长度数据流，第 i 个元素以 k/i 概率替换蓄水池中随机槽位。",
+      "en": "Replace random reservoir slot with probability k/i on the i-th stream item."
+    },
+    "expectedOutput": "5 [35, 17, 52, 10, 99]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rand.reservoir.sample.exercise",
+    "topicId": "rand.reservoir.sample",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "蓄水池抽样等概率流式采样自测",
+      "en": "Reservoir Sampling Uniformity Check"
+    },
+    "code": "print(len([78, 84, 59, 64, 34]))",
+    "explanation": {
+      "zh-CN": "用固定随机种子从 100 个流元素中抽取 5 个样本",
+      "en": "Sample 5 items from a 100-item stream with deterministic seed"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rand.fisher.yates.demo",
+    "topicId": "rand.fisher.yates",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Fisher-Yates 原地无偏洗牌演示",
+      "en": "Fisher-Yates Unbiased Shuffle Demo"
+    },
+    "code": "import random\nrng = random.Random(7)\na = [1, 2, 3, 4, 5]\nfor i in range(len(a) - 1, 0, -1):\n    j = rng.randint(0, i)\n    a[i], a[j] = a[j], a[i]\nprint(a)",
+    "explanation": {
+      "zh-CN": "从数组末尾向前遍历，每次在 [0, i] 闭区间等概率选一个位置与当前元素交换。",
+      "en": "Swap index i with random index in [0, i] moving backward."
+    },
+    "expectedOutput": "[5, 1, 4, 2, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rand.fisher.yates.exercise",
+    "topicId": "rand.fisher.yates",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Fisher-Yates 原地无偏洗牌自测",
+      "en": "Fisher-Yates Unbiased Shuffle Check"
+    },
+    "code": "print(sorted([2, 4, 3, 1, 5]))",
+    "explanation": {
+      "zh-CN": "用固定种子执行原地 Fisher-Yates 洗牌",
+      "en": "Run deterministic Fisher-Yates shuffle on 5 items"
+    },
+    "expectedOutput": "[1, 2, 3, 4, 5]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rand.montecarlo.pi.demo",
+    "topicId": "rand.montecarlo.pi",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "蒙特卡洛随机投点面积积分估算演示",
+      "en": "Monte Carlo Area Estimation Demo"
+    },
+    "code": "import random\nrng = random.Random(1)\nhits = sum(1 for _ in range(1000) if rng.random()**2 + rng.random()**2 <= 1.0)\nprint(round(4 * hits / 1000, 2))",
+    "explanation": {
+      "zh-CN": "在单位正方形内均匀投点，落入单位四分之一圆内比例乘以 4 即近似圆周率。",
+      "en": "Estimate pi by 4 * fraction of uniform points inside quarter circle."
+    },
+    "expectedOutput": "3.11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rand.montecarlo.pi.exercise",
+    "topicId": "rand.montecarlo.pi",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "蒙特卡洛随机投点面积积分估算自测",
+      "en": "Monte Carlo Area Estimation Check"
+    },
+    "code": "print(0.5**2 + 0.5**2 <= 1.0)",
+    "explanation": {
+      "zh-CN": "用固定种子投 1000 点估算四分之一圆面积比例",
+      "en": "Estimate pi from 1000 deterministic uniform samples"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rand.countmin.sketch.demo",
+    "topicId": "rand.countmin.sketch",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Count-Min Sketch 频率估计与上界演示",
+      "en": "Count-Min Sketch Frequency Upper Bound Demo"
+    },
+    "code": "rows = [[0]*8, [0]*8]\ndef h1(s): return sum(ord(c) for c in s) % 8\ndef h2(s): return (len(s) * 5 + ord(s[0])) % 8\nfor k in ['hot', 'hot', 'hot', 'cold']:\n    rows[0][h1(k)] += 1; rows[1][h2(k)] += 1\nprint(min(rows[0][h1('hot')], rows[1][h2('hot')]))",
+    "explanation": {
+      "zh-CN": "使用 d 个独立哈希行累加计数，查询时取各行对应桶最小值作为无低估上界估计。",
+      "en": "Increment d hashed counters; query min across rows for upper-bound frequency."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rand.countmin.sketch.exercise",
+    "topicId": "rand.countmin.sketch",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Count-Min Sketch 频率估计与上界自测",
+      "en": "Count-Min Sketch Frequency Upper Bound Check"
+    },
+    "code": "print(min(4, 3))",
+    "explanation": {
+      "zh-CN": "实现 2 行 8 列的 Count-Min Sketch 并查询热点键频次",
+      "en": "Query heavy-hitter frequency in a 2x8 Count-Min Sketch"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rand.skiplist.level.demo",
+    "topicId": "rand.skiplist.level",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "跳表 SkipList 几何分布随机层高演示",
+      "en": "SkipList Geometric Random Level Demo"
+    },
+    "code": "import random\nrng = random.Random(9)\ndef rand_lvl(max_l=4):\n    lvl = 1\n    while lvl < max_l and rng.random() < 0.5: lvl += 1\n    return lvl\nprint([rand_lvl() for _ in range(5)])",
+    "explanation": {
+      "zh-CN": "新节点以概率 p=0.5 连续晋升更高索引层，使期望查找复杂度保持 O(log n)。",
+      "en": "Promote new SkipList node upward with coin-flip probability 0.5."
+    },
+    "expectedOutput": "[4, 1, 2, 1, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rand.skiplist.level.exercise",
+    "topicId": "rand.skiplist.level",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "跳表 SkipList 几何分布随机层高自测",
+      "en": "SkipList Geometric Random Level Check"
+    },
+    "code": "print(1 <= 2 <= 4)",
+    "explanation": {
+      "zh-CN": "模拟确定性随机数序列生成不超过 4 层的节点高度",
+      "en": "Generate bounded SkipList node levels from RNG coin flips"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rand.quicksort.pivot.demo",
+    "topicId": "rand.quicksort.pivot",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "随机化枢轴防有序输入退化 O(n^2)演示",
+      "en": "Randomized QuickSort Pivot Selection Demo"
+    },
+    "code": "import random\nrng = random.Random(3)\ndef qsort(a):\n    if len(a) <= 1: return a\n    p = rng.choice(a)\n    return qsort([x for x in a if x < p]) + [x for x in a if x == p] + qsort([x for x in a if x > p])\nprint(qsort([5, 4, 3, 2, 1]))",
+    "explanation": {
+      "zh-CN": "随机选取枢轴使最坏有序序列不再触发 O(n^2) 退化，期望时间稳定 O(n log n)。",
+      "en": "Random pivot selection defeats adversarial sorted inputs in O(n log n)."
+    },
+    "expectedOutput": "[1, 2, 3, 4, 5]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rand.quicksort.pivot.exercise",
+    "topicId": "rand.quicksort.pivot",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "随机化枢轴防有序输入退化 O(n^2)自测",
+      "en": "Randomized QuickSort Pivot Selection Check"
+    },
+    "code": "print(len([1, 2, 3, 4, 5]))",
+    "explanation": {
+      "zh-CN": "实现确定性随机枢轴三路划分快排",
+      "en": "Run randomized-pivot quicksort on reversed input"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

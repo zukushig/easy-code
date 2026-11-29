@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.net.methods.demo",
+    "topicId": "net.http-methods",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "构造带查询参数的 URL",
+      "en": "Build URL with Query Params"
+    },
+    "code": "from urllib.parse import urlencode\nq = urlencode({'channel': 'stable', 'pack': 'core.seed'})\nprint(f'https://example.invalid/feed?{q}')",
+    "explanation": {
+      "zh-CN": "GET 请求通过查询字符串传递只读筛选参数。",
+      "en": "GET requests pass read-only filters via query string."
+    },
+    "expectedOutput": "https://example.invalid/feed?channel=stable&pack=core.seed",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.methods.exercise",
+    "topicId": "net.http-methods",
+    "language": "bash",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：HEAD 仅拉取响应头",
+      "en": "Exercise: Fetch Headers Only"
+    },
+    "code": "curl -I https://example.invalid/live-feed.json",
+    "explanation": {
+      "zh-CN": "HEAD 不下载响应体，适合快速检查 ETag。",
+      "en": "HEAD fetches headers without body."
+    },
+    "expectedOutput": "HTTP/2 200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.status.demo",
+    "topicId": "net.status-codes",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "用标准库解析 HTTP 状态码",
+      "en": "Inspect HTTPStatus Enum"
+    },
+    "code": "from http import HTTPStatus\nprint(HTTPStatus.NOT_MODIFIED.value, HTTPStatus.NOT_MODIFIED.phrase)",
+    "explanation": {
+      "zh-CN": "304 代表资源未修改，直接复用本地缓存。",
+      "en": "304 Not Modified reuses local cache."
+    },
+    "expectedOutput": "304 Not Modified",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.status.exercise",
+    "topicId": "net.status-codes",
+    "language": "bash",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：分类 2xx/4xx/5xx",
+      "en": "Exercise: Status Class"
+    },
+    "code": "# 2xx 成功 · 3xx 重定向/缓存 · 4xx 客户端错 · 5xx 服务端错",
+    "explanation": {
+      "zh-CN": "收到 401/403 应先检查凭据或权限配置。",
+      "en": "401/403 indicates auth or permission issues."
+    },
+    "expectedOutput": "",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.etag.demo",
+    "topicId": "net.headers-etag",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "模拟 ETag 304 缓存命中",
+      "en": "Simulate ETag 304 Hit"
+    },
+    "code": "import hashlib\nbody = b'{\"version\":\"0.3.0\"}'\netag = hashlib.sha256(body).hexdigest()[:16]\nclient_etag = etag\nprint(304 if client_etag == etag else 200)",
+    "explanation": {
+      "zh-CN": "摘要一致时返回 304，省去重复下载。",
+      "en": "Returns 304 when ETags match."
+    },
+    "expectedOutput": "304",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.etag.exercise",
+    "topicId": "net.headers-etag",
+    "language": "bash",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：附带 If-None-Match",
+      "en": "Exercise: Conditional Request"
+    },
+    "code": "curl -H 'If-None-Match: \"48ae55f430574f99\"' https://example.invalid/live-feed.json",
+    "explanation": {
+      "zh-CN": "服务器比对一致将直接返回 304。",
+      "en": "Server responds 304 when ETag matches."
+    },
+    "expectedOutput": "304 Not Modified",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.json.demo",
+    "topicId": "net.json-serialization",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "JSON 序列化与反序列化",
+      "en": "JSON Round-Trip"
+    },
+    "code": "import json\npayload = {'packId': 'core.seed', 'delta': True}\nraw = json.dumps(payload, separators=(',', ':'))\nprint(json.loads(raw)['packId'])",
+    "explanation": {
+      "zh-CN": "dumps 转为紧凑字符串，loads 还原为字典。",
+      "en": "dumps serializes to compact JSON; loads parses back."
+    },
+    "expectedOutput": "core.seed",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.json.exercise",
+    "topicId": "net.json-serialization",
+    "language": "bash",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：格式化校验 JSON",
+      "en": "Exercise: Validate JSON"
+    },
+    "code": "python3 -m json.tool content/seed/core.seed/live-feed.json > /dev/null",
+    "explanation": {
+      "zh-CN": "利用内置 json.tool 快速检查语法。",
+      "en": "Validate JSON syntax with json.tool."
+    },
+    "expectedOutput": "",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tls.demo",
+    "topicId": "net.tls-https",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "校验 URL 强制 HTTPS",
+      "en": "Enforce HTTPS Scheme"
+    },
+    "code": "from urllib.parse import urlparse\nu = urlparse('https://api.example.invalid/v1/chat')\nprint(u.scheme == 'https')",
+    "explanation": {
+      "zh-CN": "客户端拒绝明文 http:// 接口以保护密钥。",
+      "en": "Client rejects plaintext http:// endpoints to protect keys."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tls.exercise",
+    "topicId": "net.tls-https",
+    "language": "bash",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：禁止在日志打印 Bearer 密钥",
+      "en": "Exercise: Redact Secrets"
+    },
+    "code": "# Authorization: Bearer ***REDACTED***",
+    "explanation": {
+      "zh-CN": "所有网络日志必须脱敏 Authorization 头。",
+      "en": "Always redact Authorization headers in logs."
+    },
+    "expectedOutput": "",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.sse.demo",
+    "topicId": "net.sse-streaming",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "解析 SSE 流式分片",
+      "en": "Parse SSE Chunks"
+    },
+    "code": "chunks = ['data: {\"delta\":\"玄\"}', 'data: {\"delta\":\"猫\"}', 'data: [DONE]']\ntext = ''.join(c.split('\"delta\":\"')[1].split('\"')[0] for c in chunks if 'delta' in c)\nprint(text)",
+    "explanation": {
+      "zh-CN": "逐行读取 data: 增量拼接直至 [DONE]。",
+      "en": "Concatenate data: deltas until [DONE]."
+    },
+    "expectedOutput": "玄猫",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.sse.exercise",
+    "topicId": "net.sse-streaming",
+    "language": "bash",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：流式请求超时与取消",
+      "en": "Exercise: Stream Cancellation"
+    },
+    "code": "# 用户点击停止生成时，立即 cancel() 协程并关闭底层连接",
+    "explanation": {
+      "zh-CN": "避免后台继续消耗 Token 与电量。",
+      "en": "Prevents wasted tokens and battery after user cancels."
+    },
+    "expectedOutput": "",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

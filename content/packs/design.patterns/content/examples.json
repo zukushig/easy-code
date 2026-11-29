@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.pat.strategy.policy.demo",
+    "topicId": "pat.strategy.policy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "折扣策略字典注入",
+      "en": "Discount Strategy Dispatch"
+    },
+    "code": "policies = {'vip': lambda p: p * 0.8, 'std': lambda p: p}\ndef checkout(price, tier): return policies[tier](price)\nprint(int(checkout(100, 'vip')), checkout(100, 'std'))",
+    "explanation": {
+      "zh-CN": "新增会员等级只需注册映射项，无需改动 checkout。",
+      "en": "Extends tiers without modifying checkout."
+    },
+    "expectedOutput": "80 100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pat.strategy.policy.exercise",
+    "topicId": "pat.strategy.policy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "格式化策略函数",
+      "en": "Formatter Strategy"
+    },
+    "code": "fmt = lambda s: s.strip().upper()\nprint(fmt('  ink '))",
+    "explanation": {
+      "zh-CN": "以高阶函数传递文本规整策略。",
+      "en": "Passes text normalization policy."
+    },
+    "expectedOutput": "INK",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pat.observer.pubsub.demo",
+    "topicId": "pat.observer.pubsub",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "轻量事件订阅通知",
+      "en": "Lightweight Event Broadcast"
+    },
+    "code": "subs, events = [], []\nsubs.append(lambda e: events.append(e.upper()))\nfor fn in subs: fn('pack_updated')\nprint(events)",
+    "explanation": {
+      "zh-CN": "事件触发后自动回调所有订阅者。",
+      "en": "Invokes all registered listeners on event."
+    },
+    "expectedOutput": "['PACK_UPDATED']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pat.observer.pubsub.exercise",
+    "topicId": "pat.observer.pubsub",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "按主题分发事件",
+      "en": "Topic-Scoped Dispatch"
+    },
+    "code": "listeners = {'sync': [lambda x: x + 1]}\nprint([f(10) for f in listeners['sync']])",
+    "explanation": {
+      "zh-CN": "仅唤醒订阅了 sync 主题的处理器。",
+      "en": "Notifies only matching topic listeners."
+    },
+    "expectedOutput": "[11]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pat.decorator.wrap.demo",
+    "topicId": "pat.decorator.wrap",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "保留原函数名的追踪装饰器",
+      "en": "Trace Decorator with wraps"
+    },
+    "code": "from functools import wraps\ndef trace(fn):\n    @wraps(fn)\n    def inner(*a): return f'[{fn.__name__}]={fn(*a)}'\n    return inner\n@trace\ndef add(a, b): return a + b\nprint(add(2, 3), add.__name__)",
+    "explanation": {
+      "zh-CN": "@wraps 保留 add.__name__ 便于调试。",
+      "en": "@wraps preserves original function name."
+    },
+    "expectedOutput": "[add]=5 add",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pat.decorator.wrap.exercise",
+    "topicId": "pat.decorator.wrap",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "高阶函数组合包装",
+      "en": "Callable Wrapper Composition"
+    },
+    "code": "wrap = lambda f: (lambda x: f(x) * 2)\nf = wrap(lambda x: x + 1)\nprint(f(4))",
+    "explanation": {
+      "zh-CN": "(4+1)*2 = 10。",
+      "en": "Evaluates wrapped pipeline to 10."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pat.factory.registry.demo",
+    "topicId": "pat.factory.registry",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "按格式标识创建解析器",
+      "en": "Format Registry Factory"
+    },
+    "code": "registry = {'json': lambda s: f'JSON:{s}', 'yaml': lambda s: f'YAML:{s}'}\ndef parse(kind, raw): return registry[kind](raw)\nprint(parse('json', 'ok'))",
+    "explanation": {
+      "zh-CN": "扩展新格式只需向 registry 注册新构造器。",
+      "en": "New formats register without modifying parse()."
+    },
+    "expectedOutput": "JSON:ok",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pat.factory.registry.exercise",
+    "topicId": "pat.factory.registry",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "类型构造器查表调用",
+      "en": "Constructor Lookup"
+    },
+    "code": "reg = {'a': int, 'b': str}\nprint(reg['a']('42') + 8)",
+    "explanation": {
+      "zh-CN": "通过映射表动态实例化 int。",
+      "en": "Instantiates int dynamically from map."
+    },
+    "expectedOutput": "50",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pat.adapter.bridge.demo",
+    "topicId": "pat.adapter.bridge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "字段契约适配器",
+      "en": "Payload Schema Adapter"
+    },
+    "code": "legacy = {'user_name': 'inky', 'score_val': 95}\ndef adapt(row): return {'name': row['user_name'], 'xp': row['score_val']}\nprint(adapt(legacy))",
+    "explanation": {
+      "zh-CN": "将旧字段无痛映射为新模型契约。",
+      "en": "Translates legacy fields cleanly."
+    },
+    "expectedOutput": "{'name': 'inky', 'xp': 95}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pat.adapter.bridge.exercise",
+    "topicId": "pat.adapter.bridge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "元组转字典适配",
+      "en": "Tuple-to-Dict Adapter"
+    },
+    "code": "v1 = ('t1', 1)\nprint({'id': v1[0], 'ver': v1[1]})",
+    "explanation": {
+      "zh-CN": "包装旧版位置元组为具名结构。",
+      "en": "Wraps positional tuple as named dict."
+    },
+    "expectedOutput": "{'id': 't1', 'ver': 1}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pat.command.undo.demo",
+    "topicId": "pat.command.undo",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "闭包撤销栈示例",
+      "en": "Closure Undo Stack"
+    },
+    "code": "buf, hist = [], []\ndef do_add(x): buf.append(x); hist.append(lambda: buf.pop())\ndo_add('A'); do_add('B'); hist.pop()()\nprint(buf)",
+    "explanation": {
+      "zh-CN": "添加 A、B 后撤销一次回到 ['A']。",
+      "en": "Undoing B restores ['A']."
+    },
+    "expectedOutput": "['A']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.pat.command.undo.exercise",
+    "topicId": "pat.command.undo",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LIFO 弹出最近命令",
+      "en": "LIFO Command Pop"
+    },
+    "code": "undo_stack = ['op1', 'op2']\nprint(undo_stack.pop(), undo_stack)",
+    "explanation": {
+      "zh-CN": "撤销栈遵循后进先出。",
+      "en": "Undo stack follows LIFO order."
+    },
+    "expectedOutput": "op2 ['op1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

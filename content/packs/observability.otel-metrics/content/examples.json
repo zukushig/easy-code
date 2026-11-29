@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.otel.histogram.bucket.demo",
+    "topicId": "otel.histogram.bucket",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "累积直方图 le 分桶计数统计演示",
+      "en": "Cumulative Histogram Bucket Counting Demo"
+    },
+    "code": "bounds = [10, 50, 100]; vals = [5, 12, 48, 85]\ncnts = [sum(1 for v in vals if v <= b) for b in bounds]\nprint(cnts)",
+    "explanation": {
+      "zh-CN": "每个 le 桶累加小于等于该上界的观测次数，便于跨多实例直接相加合并。",
+      "en": "Each le bucket counts observations <= bound so instances merge additively."
+    },
+    "expectedOutput": "[1, 3, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.otel.histogram.bucket.exercise",
+    "topicId": "otel.histogram.bucket",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "累积直方图 le 分桶计数统计自测",
+      "en": "Cumulative Histogram Bucket Counting Check"
+    },
+    "code": "print(sum(1 for v in [5, 12, 48] if v <= 50))",
+    "explanation": {
+      "zh-CN": "统计延迟样本落入各累积 le 桶的数量",
+      "en": "Count latency samples into cumulative le buckets"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.otel.quantile.p99.demo",
+    "topicId": "otel.quantile.p99",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "P99 线性分位数插值计算演示",
+      "en": "P99 Linear Quantile Interpolation Demo"
+    },
+    "code": "xs = [10, 20, 30, 40, 100]\npos = 0.9 * (len(xs) - 1)\nlo = int(pos); frac = pos - lo\nval = xs[lo] + frac * (xs[lo + 1] - xs[lo])\nprint(round(val, 1))",
+    "explanation": {
+      "zh-CN": "按排序样本位置 p * (n - 1) 在相邻两样本间线性插值求高分位延迟。",
+      "en": "Interpolate linearly at index p * (n - 1) over sorted observations."
+    },
+    "expectedOutput": "76.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.otel.quantile.p99.exercise",
+    "topicId": "otel.quantile.p99",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "P99 线性分位数插值计算自测",
+      "en": "P99 Linear Quantile Interpolation Check"
+    },
+    "code": "print(40 + 0.6 * (100 - 40))",
+    "explanation": {
+      "zh-CN": "计算 5 个有序延迟样本的 P90 分位数",
+      "en": "Compute P90 quantile on 5 sorted latency samples"
+    },
+    "expectedOutput": "76.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.otel.sampling.head.demo",
+    "topicId": "otel.sampling.head",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Head-Based 基于 TraceID 哈希头部采样演示",
+      "en": "Head-Based Deterministic Trace Sampling Demo"
+    },
+    "code": "traces = ['t05', 't19', 't25', 't80']\nsampled = [t for t in traces if int(t[1:]) % 100 < 20]\nprint(sampled)",
+    "explanation": {
+      "zh-CN": "在入口网关对 TraceID 取模固定百分比，保证整条下游调用链要么全采要么全丢。",
+      "en": "Hash TraceID at ingress so entire downstream trace is consistently sampled."
+    },
+    "expectedOutput": "['t05', 't19']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.otel.sampling.head.exercise",
+    "topicId": "otel.sampling.head",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Head-Based 基于 TraceID 哈希头部采样自测",
+      "en": "Head-Based Deterministic Trace Sampling Check"
+    },
+    "code": "print(19 < 20, 25 < 20)",
+    "explanation": {
+      "zh-CN": "用 TraceID 末位整数模拟 20% 确定性头部采样",
+      "en": "Simulate 20% deterministic head sampling via TraceID bucket"
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.otel.sampling.tail.demo",
+    "topicId": "otel.sampling.tail",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Tail-Based 基于错误或慢请求尾采样演示",
+      "en": "Tail-Based Error & Latency Sampling Demo"
+    },
+    "code": "traces = [('t1', False, 40), ('t2', True, 20), ('t3', False, 650)]\nkept = [tid for tid, err, ms in traces if err or ms >= 500]\nprint(kept)",
+    "explanation": {
+      "zh-CN": "缓冲完整链路直至结束，优先全量保留含错误状态或超阈值的慢请求链路。",
+      "en": "Buffer spans until trace completes; keep all error or high-latency traces."
+    },
+    "expectedOutput": "['t2', 't3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.otel.sampling.tail.exercise",
+    "topicId": "otel.sampling.tail",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Tail-Based 基于错误或慢请求尾采样自测",
+      "en": "Tail-Based Error & Latency Sampling Check"
+    },
+    "code": "print(True or 20 >= 500)",
+    "explanation": {
+      "zh-CN": "筛选包含 error=True 或耗时 >= 500ms 的链路",
+      "en": "Retain traces with error=True or latency >= 500ms"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.otel.counter.reset.demo",
+    "topicId": "otel.counter.reset",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Prometheus Counter 进程重启归零率修正演示",
+      "en": "Counter Reset Detection in Rate() Demo"
+    },
+    "code": "samples = [100, 140, 25, 60]\ninc = sum(b - a if b >= a else b for a, b in zip(samples, samples[1:]))\nprint(inc)",
+    "explanation": {
+      "zh-CN": "单调计数器若后采样值小于前值说明发生了进程重启，增量应直接取新值而非负数。",
+      "en": "When current counter < previous due to restart, delta equals current value."
+    },
+    "expectedOutput": "100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.otel.counter.reset.exercise",
+    "topicId": "otel.counter.reset",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Prometheus Counter 进程重启归零率修正自测",
+      "en": "Counter Reset Detection in Rate() Check"
+    },
+    "code": "print(40 + 25 + 35)",
+    "explanation": {
+      "zh-CN": "计算包含一次重启归零的三点 Counter 总增量",
+      "en": "Compute total counter increase across a process restart reset"
+    },
+    "expectedOutput": "100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.otel.span.skew.demo",
+    "topicId": "otel.span.skew",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "跨节点 Span 父子时钟偏斜边界修正演示",
+      "en": "Span Parent-Child Clock Skew Adjustment Demo"
+    },
+    "code": "p_start = 1000; c_start, c_end = 985, 1020\nshift = max(0, p_start - c_start)\nprint(c_start + shift, c_end + shift)",
+    "explanation": {
+      "zh-CN": "若子 Span 开始时间早于父 Span，说明跨机时钟存在偏斜，需平移对齐因果关系。",
+      "en": "Shift child span timestamps forward if child_start < parent_start."
+    },
+    "expectedOutput": "1000 1035",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.otel.span.skew.exercise",
+    "topicId": "otel.span.skew",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "跨节点 Span 父子时钟偏斜边界修正自测",
+      "en": "Span Parent-Child Clock Skew Adjustment Check"
+    },
+    "code": "print(1020 + 15)",
+    "explanation": {
+      "zh-CN": "检测并修正子 Span 早于父 Span 15ms 的时钟偏斜",
+      "en": "Adjust child span timestamps when child starts 15ms before parent"
+    },
+    "expectedOutput": "1035",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

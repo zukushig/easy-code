@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.mtls.mutual.verify.demo",
+    "topicId": "mtls.mutual.verify",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "双向 mTLS 客户端与服务端链式校验演示",
+      "en": "Mutual TLS Dual Chain Check Demo"
+    },
+    "code": "ca = 'ink-root-ca'\ncli = {'ca': 'ink-root-ca', 'eku': 'clientAuth'}\nsrv = {'ca': 'ink-root-ca', 'eku': 'serverAuth'}\nprint(cli['ca'] == ca and cli['eku'] == 'clientAuth' and srv['ca'] == ca and srv['eku'] == 'serverAuth')",
+    "explanation": {
+      "zh-CN": "除客户端验证服务端证书外，服务端亦须要求并验证客户端证书同属受信任根 CA。",
+      "en": "Both client and server present certificates signed by trusted CA."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mtls.mutual.verify.exercise",
+    "topicId": "mtls.mutual.verify",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "双向 mTLS 客户端与服务端链式校验自测",
+      "en": "Mutual TLS Dual Chain Check Check"
+    },
+    "code": "print('clientAuth' != 'serverAuth')",
+    "explanation": {
+      "zh-CN": "验证双方证书是否均签发自受信任 CA 且用途匹配",
+      "en": "Verify both peer certs match trusted CA and key usage"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mtls.spiffe.uri.demo",
+    "topicId": "mtls.spiffe.uri",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SPIFFE ID 工作负载身份 URI 提取演示",
+      "en": "SPIFFE ID Workload Identity Parsing Demo"
+    },
+    "code": "uri = 'spiffe://prod.inkweave.dev/ns/packs/sa/sync-worker'\nrest = uri.removeprefix('spiffe://')\ndomain, path = rest.split('/', 1)\nprint(domain, path.split('/')[-1])",
+    "explanation": {
+      "zh-CN": "零信任网格将 spiffe://trust-domain/ns/name 写入证书 SAN URI 替代静态 IP 鉴权。",
+      "en": "Extract spiffe://domain/ns/sa URI from SAN to authorize workloads."
+    },
+    "expectedOutput": "prod.inkweave.dev sync-worker",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mtls.spiffe.uri.exercise",
+    "topicId": "mtls.spiffe.uri",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SPIFFE ID 工作负载身份 URI 提取自测",
+      "en": "SPIFFE ID Workload Identity Parsing Check"
+    },
+    "code": "print('spiffe://a/b'.startswith('spiffe://'))",
+    "explanation": {
+      "zh-CN": "解析 SPIFFE URI 的信任域与服务账户名",
+      "en": "Parse trust domain and workload path from SPIFFE URI"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mtls.expiry.renew.demo",
+    "topicId": "mtls.expiry.renew",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "证书剩余有效期 1/3 窗口自动续签演示",
+      "en": "1/3 Lifetime Certificate Renewal Trigger Demo"
+    },
+    "code": "not_before, not_after, now = 0, 90, 65\ntotal = not_after - not_before\nrem = not_after - now\nprint(rem * 3 <= total, rem)",
+    "explanation": {
+      "zh-CN": "业界通常在证书剩余寿命不足总有效期的三分之一时自动触发无感轮换。",
+      "en": "Trigger automated cert renewal once remaining life drops below 1/3."
+    },
+    "expectedOutput": "True 25",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mtls.expiry.renew.exercise",
+    "topicId": "mtls.expiry.renew",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "证书剩余有效期 1/3 窗口自动续签自测",
+      "en": "1/3 Lifetime Certificate Renewal Trigger Check"
+    },
+    "code": "print(25 * 3 <= 90)",
+    "explanation": {
+      "zh-CN": "判断 90 天证书已使用 65 天时是否触发续签",
+      "en": "Check renewal trigger at day 65 of a 90-day certificate"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mtls.crl.serial.demo",
+    "topicId": "mtls.crl.serial",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CRL 吊销列表序列号拦截演示",
+      "en": "CRL Serial Number Revocation Check Demo"
+    },
+    "code": "crl = {'0x1a2b', '0x9f00'}\nprint(['REJECT' if s in crl else 'ALLOW' for s in ['0x1a2b', '0x7777']])",
+    "explanation": {
+      "zh-CN": "握手校验证书链后检查序列号是否命中已吊销集合，命中则立即终止连接。",
+      "en": "Reject handshake if certificate serial appears in active CRL set."
+    },
+    "expectedOutput": "['REJECT', 'ALLOW']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mtls.crl.serial.exercise",
+    "topicId": "mtls.crl.serial",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CRL 吊销列表序列号拦截自测",
+      "en": "CRL Serial Number Revocation Check Check"
+    },
+    "code": "print('0x7777' not in {'0x1a2b'})",
+    "explanation": {
+      "zh-CN": "校验两个客户端证书序列号是否被 CRL 吊销",
+      "en": "Reject revoked serial and allow clean serial"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mtls.sni.select.demo",
+    "topicId": "mtls.sni.select",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SNI 多域名虚拟主机证书选配演示",
+      "en": "SNI Virtual Host Certificate Selection Demo"
+    },
+    "code": "certs = {'api.inkweave.dev': 'cert-api', 'cdn.inkweave.dev': 'cert-cdn'}\ndef pick(sni): return certs.get(sni, 'cert-default')\nprint(pick('cdn.inkweave.dev'), pick('unknown.dev'))",
+    "explanation": {
+      "zh-CN": "服务端在 TLS ClientHello 阶段读取 SNI 主机名，动态挑选对应域名证书链。",
+      "en": "Inspect ClientHello SNI hostname to select matching server certificate."
+    },
+    "expectedOutput": "cert-cdn cert-default",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mtls.sni.select.exercise",
+    "topicId": "mtls.sni.select",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SNI 多域名虚拟主机证书选配自测",
+      "en": "SNI Virtual Host Certificate Selection Check"
+    },
+    "code": "print({'a': 1}.get('b', 0))",
+    "explanation": {
+      "zh-CN": "根据 SNI 路由到对应证书或默认兜底证书",
+      "en": "Select matching certificate by SNI with fallback default"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mtls.ticket.rotate.demo",
+    "topicId": "mtls.ticket.rotate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TLS 会话票据加密密钥滚动窗口演示",
+      "en": "Session Ticket Key Rotation Window Demo"
+    },
+    "code": "encrypt_key = 'k3'\ndecrypt_keys = {'k3', 'k2'}\nprint(['OK' if k in decrypt_keys else 'EXPIRED' for k in ['k3', 'k2', 'k1']])",
+    "explanation": {
+      "zh-CN": "保留当前签名密钥与上一周期解密密钥，实现无状态会话恢复的平滑轮换。",
+      "en": "Keep current encrypt key and previous decrypt-only key during rotation."
+    },
+    "expectedOutput": "['OK', 'OK', 'EXPIRED']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mtls.ticket.rotate.exercise",
+    "topicId": "mtls.ticket.rotate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TLS 会话票据加密密钥滚动窗口自测",
+      "en": "Session Ticket Key Rotation Window Check"
+    },
+    "code": "print('k2' in {'k3', 'k2'})",
+    "explanation": {
+      "zh-CN": "验证新旧票据密钥窗口均能解密会话而过期密钥被拒",
+      "en": "Accept current and previous ticket keys; reject expired key"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

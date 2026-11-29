@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.anim.spring.stiffness.demo",
+    "topicId": "anim.spring.stiffness",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "30 帧 16ms 步进弹簧逼近 100",
+      "en": "30-Frame Spring Simulation"
+    },
+    "code": "pos, vel, target = 0.0, 0.0, 100.0\nstiff, damp, dt = 120.0, 18.0, 0.016\nfor _ in range(30):\n    acc = stiff * (target - pos) - damp * vel\n    vel += acc * dt; pos += vel * dt\nprint(pos > 90.0, round(pos, 1))",
+    "explanation": {
+      "zh-CN": "无突变平滑逼近目标位置。",
+      "en": "Smoothly approaches target 100 without snaps."
+    },
+    "expectedOutput": "True 100.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.anim.spring.stiffness.exercise",
+    "topicId": "anim.spring.stiffness",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "临界阻尼比 1.0 无过冲回弹",
+      "en": "Critically Damped Ratio 1.0"
+    },
+    "code": "ratio = 1.0\nprint('CRITICALLY_DAMPED' if ratio == 1.0 else 'BOUNCY')",
+    "explanation": {
+      "zh-CN": "知识云卡片展开宜用无回弹临界阻尼。",
+      "en": "Use dampingRatio=1.0 for crisp non-bouncy cards."
+    },
+    "expectedOutput": "CRITICALLY_DAMPED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.anim.state.transition.demo",
+    "topicId": "anim.state.transition",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "状态映射目标缩放与透明度",
+      "en": "Map Expanded State to Scale/Alpha"
+    },
+    "code": "def targets(expanded):\n    return (1.05, 1.0) if expanded else (1.0, 0.7)\nprint(targets(False), targets(True))",
+    "explanation": {
+      "zh-CN": "逻辑简洁且无手动动画状态机泄漏。",
+      "en": "Clean state-to-target mapping."
+    },
+    "expectedOutput": "(1.0, 0.7) (1.05, 1.0)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.anim.state.transition.exercise",
+    "topicId": "anim.state.transition",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "线性插值计算中间帧",
+      "en": "Linear Interpolation (lerp)"
+    },
+    "code": "lerp = lambda a, b, t: a + (b - a) * t\nprint(lerp(0.0, 100.0, 0.25))",
+    "explanation": {
+      "zh-CN": "t=0.25 处插值为 25.0。",
+      "en": "Interpolates to 25.0 at t=0.25."
+    },
+    "expectedOutput": "25.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.anim.gesture.drag-pan.demo",
+    "topicId": "anim.gesture.drag-pan",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "夹紧缩放上限 2.5x 与平移 300px",
+      "en": "Clamp Zoom 2.5x & Pan 300px"
+    },
+    "code": "def apply_pan_zoom(scale, zoom_mul, ox, dx, max_off=300.0):\n    s = max(0.5, min(2.5, scale * zoom_mul))\n    nx = max(-max_off, min(max_off, ox + dx))\n    return round(s, 2), nx\nprint(apply_pan_zoom(2.0, 2.0, 250.0, 100.0))",
+    "explanation": {
+      "zh-CN": "防止过度放大或拖出画布边界。",
+      "en": "Caps scale at 2.5 and offset at 300."
+    },
+    "expectedOutput": "(2.5, 300.0)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.anim.gesture.drag-pan.exercise",
+    "topicId": "anim.gesture.drag-pan",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "最小缩放倍率下限保护",
+      "en": "Minimum Zoom Floor Guard"
+    },
+    "code": "clamp = lambda v, lo, hi: max(lo, min(hi, v))\nprint(clamp(0.2, 0.5, 2.5))",
+    "explanation": {
+      "zh-CN": "低于 0.5 倍时锁定为 0.5。",
+      "en": "Floors zoom scale at 0.5x."
+    },
+    "expectedOutput": "0.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.anim.derived.state.demo",
+    "topicId": "anim.derived.state",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "6 次滚动仅触发 3 次阈值状态切换",
+      "en": "6 Scroll Ticks -> 3 Distinct Emissions"
+    },
+    "code": "offsets = [0, 40, 120, 240, 260, 180]\nprev = None; recomposes = 0\nfor y in offsets:\n    show_fab = y > 200\n    if show_fab != prev: recomposes += 1; prev = show_fab\nprint(recomposes)",
+    "explanation": {
+      "zh-CN": "屏蔽同一布尔区间内的冗余重绘。",
+      "en": "Suppresses recompositions within same boolean state."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.anim.derived.state.exercise",
+    "topicId": "anim.derived.state",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "判断是否已离顶滚动",
+      "en": "Check Scrolled Past Top"
+    },
+    "code": "scroll_idx = 5\nprint(scroll_idx > 0)",
+    "explanation": {
+      "zh-CN": "仅当布尔结果翻转时刷新顶栏阴影。",
+      "en": "Updates top bar elevation only on state flip."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.anim.remember.updated.demo",
+    "topicId": "anim.remember.updated",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "副作用通过引用盒读取最新 v2 回调",
+      "en": "Invoke Latest Callback via Holder"
+    },
+    "code": "holder = [lambda: 'v1']\nholder[0] = lambda: 'v2'\nprint(holder[0]())",
+    "explanation": {
+      "zh-CN": "不重启计时器也能执行最新逻辑。",
+      "en": "Reads updated v2 without restarting effect."
+    },
+    "expectedOutput": "v2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.anim.remember.updated.exercise",
+    "topicId": "anim.remember.updated",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "用业务键控制 LaunchedEffect 重启粒度",
+      "en": "Keyed Effect Restart"
+    },
+    "code": "key = 'topic_A'\nprint(key == 'topic_A')",
+    "explanation": {
+      "zh-CN": "仅在 topicId 切换时重启引导动画。",
+      "en": "Restarts effect only when topicId changes."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.anim.canvas.drawscope.demo",
+    "topicId": "anim.canvas.drawscope",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "屏幕点击逆变换为世界坐标 (100, 50)",
+      "en": "Screen Tap to World Coordinates"
+    },
+    "code": "def screen_to_world(sx, sy, pan_x, pan_y, scale):\n    return ((sx - pan_x) / scale, (sy - pan_y) / scale)\nprint(screen_to_world(250.0, 150.0, 50.0, 50.0, 2.0))",
+    "explanation": {
+      "zh-CN": "缩放平移下准确命中知识云节点。",
+      "en": "Accurately hit-tests nodes under pan and zoom."
+    },
+    "expectedOutput": "(100.0, 50.0)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.anim.canvas.drawscope.exercise",
+    "topicId": "anim.canvas.drawscope",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "圆形节点点击命中检测",
+      "en": "Circular Node Hit Test"
+    },
+    "code": "dx, dy = 3.0, 4.0\nprint((dx*dx + dy*dy) ** 0.5 <= 24.0)",
+    "explanation": {
+      "zh-CN": "距离小于节点半径即判定选中。",
+      "en": "Selects node when distance <= radius."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

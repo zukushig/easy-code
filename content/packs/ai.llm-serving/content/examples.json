@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.llmsrv.kvcache.paged.demo",
+    "topicId": "llmsrv.kvcache.paged",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "38 Token 仅占用 3 块（余 10 槽）",
+      "en": "38 Tokens Use 3x16 KV Blocks"
+    },
+    "code": "import math\ntokens, block_size = 38, 16\nblocks = math.ceil(tokens / block_size)\nwaste = blocks * block_size - tokens\nprint(blocks, waste)",
+    "explanation": {
+      "zh-CN": "最多只浪费最后一个未满块，大幅提升并发路数。",
+      "en": "Bounds internal waste to <1 block."
+    },
+    "expectedOutput": "3 10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.llmsrv.kvcache.paged.exercise",
+    "topicId": "llmsrv.kvcache.paged",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "从空闲块池动态分配逻辑块",
+      "en": "Allocate Blocks from Free Pool"
+    },
+    "code": "free_blocks = [0, 1, 2, 3]\nalloc = [free_blocks.pop(), free_blocks.pop()]\nprint(len(alloc), len(free_blocks))",
+    "explanation": {
+      "zh-CN": "物理块无需连续，逻辑页表映射即可。",
+      "en": "Physical blocks need not be contiguous."
+    },
+    "expectedOutput": "2 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.llmsrv.continuous.batch.demo",
+    "topicId": "llmsrv.continuous.batch",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "r1 完成后立即补入等待队列 r3",
+      "en": "Refill Slot Immediately After r1 Ends"
+    },
+    "code": "active = {'r1': 1, 'r2': 3}; waiting = ['r3']\nactive = {k: rem - 1 for k, rem in active.items() if rem - 1 > 0}\nif len(active) < 2 and waiting: active[waiting.pop(0)] = 4\nprint(active)",
+    "explanation": {
+      "zh-CN": "GPU 算力利用率保持满载。",
+      "en": "Keeps GPU batch slots saturated."
+    },
+    "expectedOutput": "{'r2': 2, 'r3': 4}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.llmsrv.continuous.batch.exercise",
+    "topicId": "llmsrv.continuous.batch",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算当前可立即补入的空闲槽位数",
+      "en": "Available Batch Slots"
+    },
+    "code": "batch_cap, cur = 8, 5\nprint(batch_cap - cur)",
+    "explanation": {
+      "zh-CN": "无需等待其余 5 条长请求结束。",
+      "en": "No need to wait for remaining 5 requests."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.llmsrv.speculative.decode.demo",
+    "topicId": "llmsrv.speculative.decode",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "单步验证接受前 3 个匹配词元",
+      "en": "Accept Matching Prefix of 3 Tokens"
+    },
+    "code": "draft = ['def', 'add', '(', 'x', ')']\ntarget = ['def', 'add', '(', 'a', ')']\naccepted = 0\nfor d, t in zip(draft, target):\n    if d != t: break\n    accepted += 1\nprint(accepted, draft[:accepted])",
+    "explanation": {
+      "zh-CN": "第 4 个词元分歧截断，已通过的前 3 个一次生效。",
+      "en": "Diverges at token 4; accepts first 3 tokens at once."
+    },
+    "expectedOutput": "3 ['def', 'add', '(']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.llmsrv.speculative.decode.exercise",
+    "topicId": "llmsrv.speculative.decode",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "含大模型修正词元共推进 4 步",
+      "en": "Total Progress Including Target Fix"
+    },
+    "code": "accepted = 3\nprint(accepted + 1)",
+    "explanation": {
+      "zh-CN": "最坏也能保底产出 1 个目标词元。",
+      "en": "Guarantees at least 1 valid token per step."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.llmsrv.quant.int8.demo",
+    "topicId": "llmsrv.quant.int8",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "INT8 对称量化与反量化校验",
+      "en": "Symmetric INT8 Roundtrip Error"
+    },
+    "code": "w = [0.5, -1.0, 0.25]\nscale = max(abs(x) for x in w) / 127.0\nq = [round(x / scale) for x in w]\ndeq = [round(i * scale, 3) for i in q]\nprint(q, max(abs(a - b) for a, b in zip(w, deq)) < 0.01)",
+    "explanation": {
+      "zh-CN": "反量化最大误差小于 0.01，显存带宽减半。",
+      "en": "Dequantized error < 0.01 at half the memory."
+    },
+    "expectedOutput": "[64, -127, 32] True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.llmsrv.quant.int8.exercise",
+    "topicId": "llmsrv.quant.int8",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "INT8 权重量化显存减半",
+      "en": "INT8 Halves Weight VRAM"
+    },
+    "code": "fp16_gb = 14\nprint(fp16_gb // 2)",
+    "explanation": {
+      "zh-CN": "7B 模型权重从 14GB 降至 7GB。",
+      "en": "7B weights drop from 14GB to 7GB."
+    },
+    "expectedOutput": "7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.llmsrv.sse.stream.demo",
+    "topicId": "llmsrv.sse.stream",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "解析 SSE 帧流并在 [DONE] 终止",
+      "en": "Parse SSE Frames Until [DONE]"
+    },
+    "code": "raw = [': keepalive', 'data: {\"delta\":\"Ink\"}', 'data: {\"delta\":\"Weave\"}', 'data: [DONE]']\ntoks = []\nfor ln in raw:\n    if ln.startswith('data: '):\n        p = ln[6:]\n        if p == '[DONE]': break\n        toks.append(p)\nprint(len(toks))",
+    "explanation": {
+      "zh-CN": "跳过 `: keepalive` 注释，提取 2 个增量帧。",
+      "en": "Skips keepalive comment and extracts 2 frames."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.llmsrv.sse.stream.exercise",
+    "topicId": "llmsrv.sse.stream",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "流式输出显著优化感知首字延迟",
+      "en": "Streaming Cuts Perceived TTFT"
+    },
+    "code": "ttft_ms, total_ms = 180, 2400\nprint(ttft_ms < total_ms)",
+    "explanation": {
+      "zh-CN": "用户 180ms 即可看到首字响应。",
+      "en": "Users see first token at 180ms instead of 2.4s."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.llmsrv.prefix.cache.demo",
+    "topicId": "llmsrv.prefix.cache",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "命中 4 个共享系统前缀词元",
+      "en": "Shared 4-Token System Prefix Hit"
+    },
+    "code": "sys_prompt = ['<sys>', 'rule1', 'rule2', 'rule3']\nu1 = sys_prompt + ['q1']\nu2 = sys_prompt + ['q2']\nshared = 0\nfor a, b in zip(u1, u2):\n    if a != b: break\n    shared += 1\nprint(shared)",
+    "explanation": {
+      "zh-CN": "u2 跳过前 4 词元的 Prefill 矩阵计算。",
+      "en": "u2 reuses KV blocks for first 4 tokens."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.llmsrv.prefix.cache.exercise",
+    "topicId": "llmsrv.prefix.cache",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算实际仍需计算的后缀词元数",
+      "en": "Uncached Suffix Tokens"
+    },
+    "code": "prefill_tokens, cached = 2000, 1600\nprint(prefill_tokens - cached)",
+    "explanation": {
+      "zh-CN": "Prefill 计算量直降 80%。",
+      "en": "Cuts prefill compute by 80%."
+    },
+    "expectedOutput": "400",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

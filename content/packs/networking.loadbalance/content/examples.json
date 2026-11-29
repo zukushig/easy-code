@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.lb.roundrobin.weighted.demo",
+    "topicId": "lb.roundrobin.weighted",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Nginx 平滑加权序列 AABACAA",
+      "en": "Smooth WRR Sequence AABACAA"
+    },
+    "code": "w = {'A': 5, 'B': 1, 'C': 1}; cur = {k: 0 for k in w}; tot = sum(w.values()); seq = []\nfor _ in range(7):\n    for k in cur: cur[k] += w[k]\n    best = max(cur, key=cur.get); cur[best] -= tot; seq.append(best)\nprint(''.join(seq))",
+    "explanation": {
+      "zh-CN": "7 次中 A 占 5 次且均匀分散而非连续 5 次。",
+      "en": "A gets 5 of 7 picks spread smoothly."
+    },
+    "expectedOutput": "AABACAA",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.roundrobin.weighted.exercise",
+    "topicId": "lb.roundrobin.weighted",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算节点理论流量占比",
+      "en": "Compute Target Traffic Share"
+    },
+    "code": "weights = {'A': 3, 'B': 1}\nprint(weights['A'] / sum(weights.values()))",
+    "explanation": {
+      "zh-CN": "A 节点分担 75% 请求。",
+      "en": "Node A receives 75% of requests."
+    },
+    "expectedOutput": "0.75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.least.connections.demo",
+    "topicId": "lb.least.connections",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "路由到在途连接最少的 n2",
+      "en": "Route to Least-Loaded n2"
+    },
+    "code": "inflight = {'n1': 12, 'n2': 3, 'n3': 7}\ntarget = min(inflight, key=inflight.get)\nprint(target)",
+    "explanation": {
+      "zh-CN": "n2 仅 3 个活跃连接，优先承接。",
+      "en": "Selects n2 with 3 active connections."
+    },
+    "expectedOutput": "n2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.least.connections.exercise",
+    "topicId": "lb.least.connections",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "元祖列表最小连接选择",
+      "en": "Select Min Connection Tuple"
+    },
+    "code": "nodes = [('n1', 5), ('n2', 2)]\nprint(min(nodes, key=lambda x: x[1])[0])",
+    "explanation": {
+      "zh-CN": "选出连接数最小的 n2。",
+      "en": "Picks n2 with fewest connections."
+    },
+    "expectedOutput": "n2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.ewma.latency.demo",
+    "topicId": "lb.ewma.latency",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "连续慢样本拉升 EWMA 估值",
+      "en": "EWMA Reacts to Latency Spike"
+    },
+    "code": "ewma, alpha = 20.0, 0.3\nfor sample in [50.0, 50.0]:\n    ewma = alpha * sample + (1 - alpha) * ewma\nprint(round(ewma, 2))",
+    "explanation": {
+      "zh-CN": "延迟估值平滑升至 34.7ms。",
+      "en": "Smoothly updates estimate to 34.7ms."
+    },
+    "expectedOutput": "35.3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.ewma.latency.exercise",
+    "topicId": "lb.ewma.latency",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单步 EWMA 计算",
+      "en": "Single-Step EWMA Update"
+    },
+    "code": "alpha = 0.2\nprint(round(alpha * 100 + (1 - alpha) * 10, 1))",
+    "explanation": {
+      "zh-CN": "alpha 越大对最新抖动越敏感。",
+      "en": "Higher alpha reacts faster to spikes."
+    },
+    "expectedOutput": "28.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.health.passive.demo",
+    "topicId": "lb.health.passive",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "连续 3 次 5xx 自动摘除实例",
+      "en": "Eject After 3 Consecutive 5xx"
+    },
+    "code": "fails = 0; ejected = False\nfor code in [200, 502, 503, 500]:\n    fails = 0 if code < 500 else fails + 1\n    if fails >= 3: ejected = True\nprint(ejected, fails)",
+    "explanation": {
+      "zh-CN": "200 重置计数，随后三次 5xx 触发摘除。",
+      "en": "200 resets count; three 5xx errors trigger ejection."
+    },
+    "expectedOutput": "True 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.health.passive.exercise",
+    "topicId": "lb.health.passive",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "过滤已被隔离节点",
+      "en": "Filter Ejected Backends"
+    },
+    "code": "healthy = ['n1', 'n2']\nejected = {'n2'}\nprint([n for n in healthy if n not in ejected])",
+    "explanation": {
+      "zh-CN": "仅向未隔离的健康实例派发流量。",
+      "en": "Routes only to non-ejected backends."
+    },
+    "expectedOutput": "['n1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.reverse.proxy.demo",
+    "topicId": "lb.reverse.proxy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "从右向左剥离可信内网代理还原 1.2.3.4",
+      "en": "Strip Trusted Proxies Right-to-Left"
+    },
+    "code": "xff = ['1.2.3.4', '10.0.0.1', '10.0.0.2']\ntrusted = {'10.0.0.1', '10.0.0.2'}\nreal_ip = next((ip for ip in reversed(xff) if ip not in trusted), None)\nprint(real_ip)",
+    "explanation": {
+      "zh-CN": "从右向左跳过可信代理，防客户端伪造左侧头。",
+      "en": "Right-to-left scan prevents spoofed left headers."
+    },
+    "expectedOutput": "1.2.3.4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.reverse.proxy.exercise",
+    "topicId": "lb.reverse.proxy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "拆分并清洗 XFF 列表",
+      "en": "Parse XFF Header List"
+    },
+    "code": "hdr = '203.0.113.5, 10.0.0.1'\nprint([p.strip() for p in hdr.split(',')])",
+    "explanation": {
+      "zh-CN": "去除逗号前后空白字符。",
+      "en": "Trims whitespace around proxy IPs."
+    },
+    "expectedOutput": "['203.0.113.5', '10.0.0.1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.ratelimit.sliding.demo",
+    "topicId": "lb.ratelimit.sliding",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "10 秒窗口最多 2 次请求限流",
+      "en": "Sliding Window Limit 2 per 10s"
+    },
+    "code": "from collections import deque\nwin, limit = 10, 2; q = deque()\nresults = []\nfor ts in [1, 5, 8, 12]:\n    while q and q[0] <= ts - win: q.popleft()\n    if len(q) < limit: q.append(ts); results.append('OK')\n    else: results.append('429')\nprint(results)",
+    "explanation": {
+      "zh-CN": "时刻 8 触发 429，时刻 12 淘汰 1 后恢复 OK。",
+      "en": "Rejects at t=8 with 429; allows at t=12 after t=1 expires."
+    },
+    "expectedOutput": "['OK', 'OK', '429', 'OK']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.ratelimit.sliding.exercise",
+    "topicId": "lb.ratelimit.sliding",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "保留窗口内有效时间戳",
+      "en": "Retain In-Window Timestamps"
+    },
+    "code": "q = [10, 15, 20]; now, win = 25, 10\nprint([t for t in q if t > now - win])",
+    "explanation": {
+      "zh-CN": "剔除 10s 以前的陈旧请求记录。",
+      "en": "Drops timestamps older than 10s."
+    },
+    "expectedOutput": "[20]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

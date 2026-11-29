@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.col.parquet.prune.demo",
+    "topicId": "col.parquet.prune",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Parquet 列裁剪与行组投影下推演示",
+      "en": "Parquet Column Projection Pushdown Demo"
+    },
+    "code": "col_bytes = {'id': 100, 'ts': 200, 'payload': 5000, 'region': 120}\nneeded = ['region']\nprint(sum(col_bytes[c] for c in needed), sum(col_bytes.values()))",
+    "explanation": {
+      "zh-CN": "查询仅读取所需列对应的 Column Chunk，完全跳过无关列的磁盘 I/O 与解压。",
+      "en": "Read only referenced Column Chunks, skipping unused columns on disk."
+    },
+    "expectedOutput": "120 5420",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.parquet.prune.exercise",
+    "topicId": "col.parquet.prune",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Parquet 列裁剪与行组投影下推自测",
+      "en": "Parquet Column Projection Pushdown Check"
+    },
+    "code": "print(5420 - 120)",
+    "explanation": {
+      "zh-CN": "模拟只读取 4 列宽表中 1 列时的 I/O 字节缩减",
+      "en": "Compute I/O saved by projecting 1 column out of 4"
+    },
+    "expectedOutput": "5300",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.zonemap.minmax.demo",
+    "topicId": "col.zonemap.minmax",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ZoneMap Min-Max 统计跳过行组演示",
+      "en": "ZoneMap Min-Max Row Group Skipping Demo"
+    },
+    "code": "row_groups = [('rg0', 1, 100), ('rg1', 101, 300), ('rg2', 301, 500)]\nkept = [rg for rg, lo, hi in row_groups if lo <= 250 <= hi]\nprint(kept)",
+    "explanation": {
+      "zh-CN": "每个行组记录列最小值与最大值，若查询条件与 [min, max] 无交集则整块跳过。",
+      "en": "Skip entire row group when query predicate falls outside [min, max]."
+    },
+    "expectedOutput": "['rg1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.zonemap.minmax.exercise",
+    "topicId": "col.zonemap.minmax",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ZoneMap Min-Max 统计跳过行组自测",
+      "en": "ZoneMap Min-Max Row Group Skipping Check"
+    },
+    "code": "print(101 <= 250 <= 300)",
+    "explanation": {
+      "zh-CN": "用 Min-Max 元数据过滤不需要扫描的行组",
+      "en": "Filter out row groups whose [min, max] excludes target 250"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.dict.encode.demo",
+    "topicId": "col.dict.encode",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "字典编码压缩低基数字符串列演示",
+      "en": "Dictionary Encoding for Low-Cardinality Demo"
+    },
+    "code": "vals = ['Tokyo', 'Osaka', 'Tokyo', 'Tokyo']\ndict_vals = sorted(set(vals))\ncode_map = {v: i for i, v in enumerate(dict_vals)}\nencoded = [code_map[v] for v in vals]\nprint(dict_vals, encoded)",
+    "explanation": {
+      "zh-CN": "将重复字符串映射为紧凑整数 ID 列表，大幅降低内存带宽与存储体积。",
+      "en": "Map repeated strings to compact integer codes."
+    },
+    "expectedOutput": "['Osaka', 'Tokyo'] [1, 0, 1, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.dict.encode.exercise",
+    "topicId": "col.dict.encode",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "字典编码压缩低基数字符串列自测",
+      "en": "Dictionary Encoding for Low-Cardinality Check"
+    },
+    "code": "print(len({'Tokyo', 'Osaka'}))",
+    "explanation": {
+      "zh-CN": "对城市名列构建字典表与编码整数序列",
+      "en": "Build dictionary and integer code array for city names"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.bitmap.filter.demo",
+    "topicId": "col.bitmap.filter",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "向量化执行位图选择向量过滤演示",
+      "en": "Vectorized Selection Vector Filtering Demo"
+    },
+    "code": "batch = [12, 85, 49, 50, 99]\nsel = [i for i, v in enumerate(batch) if v >= 50]\nprint(sel, [batch[i] for i in sel])",
+    "explanation": {
+      "zh-CN": "算子按固定批大小（如 2048 行）生成通过谓词的紧凑下标数组，减少分支预测失败。",
+      "en": "Generate dense selection indices per batch to avoid branch mispredictions."
+    },
+    "expectedOutput": "[1, 3, 4] [85, 50, 99]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.bitmap.filter.exercise",
+    "topicId": "col.bitmap.filter",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "向量化执行位图选择向量过滤自测",
+      "en": "Vectorized Selection Vector Filtering Check"
+    },
+    "code": "print(sum(1 for v in [12, 85, 49, 50, 99] if v >= 50))",
+    "explanation": {
+      "zh-CN": "为批次数组生成满足 x >= 50 的选择向量",
+      "en": "Build selection vector for elements >= 50 in batch"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.hash.join.demo",
+    "topicId": "col.hash.join",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Hash Join 小表构建与大表探测选侧演示",
+      "en": "Hash Join Build-Side Selection Demo"
+    },
+    "code": "left = [(1, 'Inky'), (2, 'Mochi')]\nright = [(1, 95), (1, 88), (2, 70), (3, 60)]\nht = {k: v for k, v in left}\njoined = [(k, ht[k], sc) for k, sc in right if k in ht]\nprint(len(joined), joined[0])",
+    "explanation": {
+      "zh-CN": "始终选择基数更小的一侧构建内存哈希表，用大表流式探测以最小化内存峰值。",
+      "en": "Build hash table on smaller relation and stream-probe with larger side."
+    },
+    "expectedOutput": "3 (1, 'Inky', 95)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.hash.join.exercise",
+    "topicId": "col.hash.join",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Hash Join 小表构建与大表探测选侧自测",
+      "en": "Hash Join Build-Side Selection Check"
+    },
+    "code": "print(len([(1, 'Inky'), (2, 'Mochi')]) < 4)",
+    "explanation": {
+      "zh-CN": "自动选择较小物化表作为 build 侧并完成连接",
+      "en": "Select smaller table for hash build and join matching keys"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.batch.agg.demo",
+    "topicId": "col.batch.agg",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "列式批量分组合并聚合演示",
+      "en": "Vectorized Batch Group-By Aggregation Demo"
+    },
+    "code": "keys = ['A', 'B', 'A', 'B', 'A']\nvals = [10, 20, 30, 5, 15]\nagg = {}\nfor k, v in zip(keys, vals): agg[k] = agg.get(k, 0) + v\nprint(sorted(agg.items()))",
+    "explanation": {
+      "zh-CN": "在紧凑连续列数组上按分组键批量累加 sum 与 count，提升 CPU 缓存命中率。",
+      "en": "Accumulate sum and count over contiguous column arrays per group."
+    },
+    "expectedOutput": "[('A', 55), ('B', 25)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.batch.agg.exercise",
+    "topicId": "col.batch.agg",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "列式批量分组合并聚合自测",
+      "en": "Vectorized Batch Group-By Aggregation Check"
+    },
+    "code": "print(10 + 30 + 15)",
+    "explanation": {
+      "zh-CN": "对键列与值列执行向量化分组求和",
+      "en": "Compute vectorized group-by sum over columnar arrays"
+    },
+    "expectedOutput": "55",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

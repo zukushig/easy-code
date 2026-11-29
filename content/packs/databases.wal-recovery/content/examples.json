@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.db.wal.lsn.demo",
+    "topicId": "db.wal.lsn",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LSN 与 Write-Ahead Logging 黄金法则演示",
+      "en": "LSN & WAL Golden Rule Demo"
+    },
+    "code": "flushed_lsn = 104\npage_lsn = 102\ncan_flush_page = page_lsn <= flushed_lsn\nprint(can_flush_page)",
+    "explanation": {
+      "zh-CN": "修改数据页落盘前，对应 WAL 日志及其 pageLSN 必须先持久化到磁盘。",
+      "en": "Log records up to pageLSN must be flushed to disk before dirty pages."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.db.wal.lsn.exercise",
+    "topicId": "db.wal.lsn",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LSN 与 Write-Ahead Logging 黄金法则自测",
+      "en": "LSN & WAL Golden Rule Check"
+    },
+    "code": "print(105 <= 104)",
+    "explanation": {
+      "zh-CN": "校验脏页 pageLSN 不超过已刷盘 flushedLSN",
+      "en": "Verify pageLSN <= flushedLSN before page flush"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.db.wal.checkpoint.demo",
+    "topicId": "db.wal.checkpoint",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "模糊检查点 Fuzzy Checkpoint 机制演示",
+      "en": "Fuzzy Checkpoint Demo"
+    },
+    "code": "dpt = {'P1': 42, 'P3': 18, 'P7': 55}\nredo_start_lsn = min(dpt.values())\nprint(redo_start_lsn)",
+    "explanation": {
+      "zh-CN": "无需冻结全库事务，仅记录活跃事务表 ATT 与脏页表 DPT 快照以缩短恢复起点。",
+      "en": "Record ATT and DPT snapshots without stalling transactions to bound recovery."
+    },
+    "expectedOutput": "18",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.db.wal.checkpoint.exercise",
+    "topicId": "db.wal.checkpoint",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "模糊检查点 Fuzzy Checkpoint 机制自测",
+      "en": "Fuzzy Checkpoint Check"
+    },
+    "code": "print(min([42, 18, 55]))",
+    "explanation": {
+      "zh-CN": "计算脏页表最小 recLSN 作为 Redo 起点",
+      "en": "Find minimum recLSN in DPT as Redo start"
+    },
+    "expectedOutput": "18",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.db.aries.analysis.demo",
+    "topicId": "db.aries.analysis",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ARIES 分析阶段与状态重建演示",
+      "en": "ARIES Analysis Phase Demo"
+    },
+    "code": "wal = [('T1','BEGIN'), ('T2','BEGIN'), ('T1','COMMIT'), ('T2','WRITE')]\nactive = set()\nfor tx, op in wal:\n    if op == 'BEGIN': active.add(tx)\n    elif op == 'COMMIT': active.discard(tx)\nprint(sorted(active))",
+    "explanation": {
+      "zh-CN": "从最近检查点正向扫描 WAL，识别崩溃时未提交的败者事务与脏页集合。",
+      "en": "Scan forward from last checkpoint to identify loser transactions and dirty pages."
+    },
+    "expectedOutput": "['T2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.db.aries.analysis.exercise",
+    "topicId": "db.aries.analysis",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ARIES 分析阶段与状态重建自测",
+      "en": "ARIES Analysis Phase Check"
+    },
+    "code": "print(sorted({'T1', 'T2'} - {'T1'}))",
+    "explanation": {
+      "zh-CN": "从日志流筛选出未提交的败者事务",
+      "en": "Identify uncommitted loser transactions from WAL"
+    },
+    "expectedOutput": "['T2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.db.aries.redo.demo",
+    "topicId": "db.aries.redo",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ARIES 重做阶段与历史重演演示",
+      "en": "ARIES Redo (Repeating History) Demo"
+    },
+    "code": "page_lsn = 50\nrecords = [(40, 'v1'), (50, 'v2'), (60, 'v3')]\napplied = [lsn for lsn, _ in records if page_lsn < lsn]\nprint(applied)",
+    "explanation": {
+      "zh-CN": "重做阶段重演所有未落盘修改（含败者事务），仅当页 pageLSN < 记录 LSN 时重放。",
+      "en": "Replay all missing updates including losers whenever pageLSN < record LSN."
+    },
+    "expectedOutput": "[60]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.db.aries.redo.exercise",
+    "topicId": "db.aries.redo",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ARIES 重做阶段与历史重演自测",
+      "en": "ARIES Redo (Repeating History) Check"
+    },
+    "code": "print(50 < 60)",
+    "explanation": {
+      "zh-CN": "跳过 pageLSN 已覆盖的日志记录避免重复写入",
+      "en": "Skip redo when pageLSN >= record LSN"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.db.aries.undo.demo",
+    "topicId": "db.aries.undo",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ARIES 撤销阶段与补偿日志 CLR演示",
+      "en": "ARIES Undo & Compensation Log Records Demo"
+    },
+    "code": "undo_chain = {30: ('x=1', 20), 20: ('y=2', 0)}\ncur = 30; steps = []\nwhile cur:\n    op, prev = undo_chain[cur]\n    steps.append((cur, op)); cur = prev\nprint(steps)",
+    "explanation": {
+      "zh-CN": "逆序撤销败者事务并写入 CLR，借助 UndoNextLSN 防止重复撤销引发死循环。",
+      "en": "Undo loser writes in reverse and write CLRs with UndoNextLSN for crash-safe rollback."
+    },
+    "expectedOutput": "[(30, 'x=1'), (20, 'y=2')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.db.aries.undo.exercise",
+    "topicId": "db.aries.undo",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ARIES 撤销阶段与补偿日志 CLR自测",
+      "en": "ARIES Undo & Compensation Log Records Check"
+    },
+    "code": "print(len([30, 20]))",
+    "explanation": {
+      "zh-CN": "按 prevLSN 链表逆序生成回滚操作序列",
+      "en": "Traverse prevLSN chain in reverse for undo"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.db.wal.groupcommit.demo",
+    "topicId": "db.wal.groupcommit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "组提交 Group Commit 与 fsync 批处理演示",
+      "en": "Group Commit & fsync Batching Demo"
+    },
+    "code": "txs = 8\nnaive_fsync = txs\ngroup_fsync = 1\nprint(naive_fsync // group_fsync)",
+    "explanation": {
+      "zh-CN": "将短时间窗口内多个事务的提交日志合并为单次 fsync，大幅提升提交吞吐。",
+      "en": "Coalesce multiple concurrent commits into one fsync syscall."
+    },
+    "expectedOutput": "8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.db.wal.groupcommit.exercise",
+    "topicId": "db.wal.groupcommit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "组提交 Group Commit 与 fsync 批处理自测",
+      "en": "Group Commit & fsync Batching Check"
+    },
+    "code": "print(100 // 10)",
+    "explanation": {
+      "zh-CN": "计算 8 个事务合并为 1 次 fsync 后的系统调用降幅",
+      "en": "Compute fsync reduction for batch size 8"
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

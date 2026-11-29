@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.bmdp.submask.enum.demo",
+    "topicId": "bmdp.submask.enum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "位掩码非空子集降序枚举演示",
+      "en": "Submask Enumeration Trick Demo"
+    },
+    "code": "mask = 0b101\nsub = mask; res = []\nwhile sub:\n    res.append(bin(sub))\n    sub = (sub - 1) & mask\nprint(res)",
+    "explanation": {
+      "zh-CN": "利用 sub = (sub - 1) & mask 可严格只遍历 mask 的所有非空子集。",
+      "en": "Iterate sub = (sub - 1) & mask to visit only valid submasks."
+    },
+    "expectedOutput": "['0b101', '0b100', '0b1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bmdp.submask.enum.exercise",
+    "topicId": "bmdp.submask.enum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "位掩码非空子集降序枚举自测",
+      "en": "Submask Enumeration Trick Check"
+    },
+    "code": "print((0b101 - 1) & 0b101)",
+    "explanation": {
+      "zh-CN": "枚举掩码 0b101 的全部非空子集",
+      "en": "Enumerate all non-empty submasks of 0b101"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bmdp.tsp.shortest.demo",
+    "topicId": "bmdp.tsp.shortest",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "旅行商问题 TSP 状压最短哈密顿路演示",
+      "en": "TSP Shortest Hamiltonian Path Demo"
+    },
+    "code": "w = [[0,1,4,5],[1,0,2,6],[4,2,0,3],[5,6,3,0]]\nn = 4; INF = 10**9\ndp = [[INF]*n for _ in range(1<<n)]\ndp[1][0] = 0\nfor m in range(1<<n):\n    for u in range(n):\n        if dp[m][u] == INF: continue\n        for v in range(n):\n            if not (m & (1<<v)):\n                dp[m|(1<<v)][v] = min(dp[m|(1<<v)][v], dp[m][u] + w[u][v])\nprint(min(dp[(1<<n)-1]))",
+    "explanation": {
+      "zh-CN": "dp[mask][u] 表示已访问集合为 mask 且当前停在 u 的最小路程。",
+      "en": "dp[mask][u] stores min cost visiting mask ending at vertex u."
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bmdp.tsp.shortest.exercise",
+    "topicId": "bmdp.tsp.shortest",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "旅行商问题 TSP 状压最短哈密顿路自测",
+      "en": "TSP Shortest Hamiltonian Path Check"
+    },
+    "code": "print(1 + 2 + 3)",
+    "explanation": {
+      "zh-CN": "求解 4 节点完全图从 0 出发的最短路径",
+      "en": "Solve 4-node TSP path starting at vertex 0"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bmdp.set.cover.demo",
+    "topicId": "bmdp.set.cover",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "最小集合覆盖状压 DP演示",
+      "en": "Minimum Set Cover via Bitmask DP Demo"
+    },
+    "code": "reqs = [0b011, 0b101, 0b110, 0b001]\nINF = 99; dp = [INF] * 8; dp[0] = 0\nfor r in reqs:\n    for m in range(7, -1, -1):\n        dp[m | r] = min(dp[m | r], dp[m] + 1)\nprint(dp[7])",
+    "explanation": {
+      "zh-CN": "每选择一个候选子集即按位或合并已覆盖元素，求覆盖全集的最少子集数。",
+      "en": "OR candidate masks into covered state to minimize chosen sets."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bmdp.set.cover.exercise",
+    "topicId": "bmdp.set.cover",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "最小集合覆盖状压 DP自测",
+      "en": "Minimum Set Cover via Bitmask DP Check"
+    },
+    "code": "print(0b011 | 0b101)",
+    "explanation": {
+      "zh-CN": "求覆盖 3 个元素全集的最少子集个数",
+      "en": "Find minimum subsets covering 3-element universe"
+    },
+    "expectedOutput": "7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bmdp.bipartite.match.demo",
+    "topicId": "bmdp.bipartite.match",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "小规模二分图最大权匹配状压演示",
+      "en": "Bitmask Bipartite Matching Demo"
+    },
+    "code": "score = [[4,1,2],[2,5,1],[3,2,6]]\ndp = [-1] * 8; dp[0] = 0\nfor m in range(8):\n    i = bin(m).count('1')\n    if i >= 3 or dp[m] < 0: continue\n    for j in range(3):\n        if not (m & (1<<j)):\n            dp[m|(1<<j)] = max(dp[m|(1<<j)], dp[m] + score[i][j])\nprint(dp[7])",
+    "explanation": {
+      "zh-CN": "用 popcount(mask) 表示当前待匹配的左侧节点下标，枚举右侧空闲位配对。",
+      "en": "Use popcount(mask) as left index and pair with unset right bits."
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bmdp.bipartite.match.exercise",
+    "topicId": "bmdp.bipartite.match",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "小规模二分图最大权匹配状压自测",
+      "en": "Bitmask Bipartite Matching Check"
+    },
+    "code": "print(4 + 5 + 6)",
+    "explanation": {
+      "zh-CN": "计算 3x3 偏好矩阵的最大匹配总分",
+      "en": "Compute max-weight matching on a 3x3 matrix"
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bmdp.grid.tiling.demo",
+    "topicId": "bmdp.grid.tiling",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "相邻不冲突状态合法性位运算校验演示",
+      "en": "Adjacent Non-Conflict Bitmask Check Demo"
+    },
+    "code": "valid = [m for m in range(16) if (m & (m << 1)) == 0]\nprint(len(valid))",
+    "explanation": {
+      "zh-CN": "用 (mask & (mask << 1)) == 0 快速判断行内是否存在相邻两个 1。",
+      "en": "Check (mask & (mask << 1)) == 0 for no adjacent set bits."
+    },
+    "expectedOutput": "8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bmdp.grid.tiling.exercise",
+    "topicId": "bmdp.grid.tiling",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "相邻不冲突状态合法性位运算校验自测",
+      "en": "Adjacent Non-Conflict Bitmask Check Check"
+    },
+    "code": "print((0b1010 & (0b1010 << 1)) == 0)",
+    "explanation": {
+      "zh-CN": "统计 4 位二进制中无相邻 1 的合法状态数",
+      "en": "Count 4-bit masks with no adjacent 1s"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bmdp.sos.sum.demo",
+    "topicId": "bmdp.sos.sum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SOS DP 高维前缀和子集累加演示",
+      "en": "Sum over Subsets (SOS) DP Demo"
+    },
+    "code": "f = [1, 2, 3, 4]\nfor bit in range(2):\n    for m in range(4):\n        if m & (1 << bit): f[m] += f[m ^ (1 << bit)]\nprint(f)",
+    "explanation": {
+      "zh-CN": "按维度逐位累加子集值，在 O(n * 2^n) 内求出所有掩码的子集和。",
+      "en": "Accumulate bit by bit in O(n * 2^n) to compute all subset sums."
+    },
+    "expectedOutput": "[1, 3, 4, 10]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bmdp.sos.sum.exercise",
+    "topicId": "bmdp.sos.sum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SOS DP 高维前缀和子集累加自测",
+      "en": "Sum over Subsets (SOS) DP Check"
+    },
+    "code": "print(sum([1, 2, 3, 4]))",
+    "explanation": {
+      "zh-CN": "用 SOS DP 计算 2 位掩码每个状态的子集总和",
+      "en": "Compute SOS DP sums for 2-bit masks"
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

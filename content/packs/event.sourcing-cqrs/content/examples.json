@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.es.append.log.demo",
+    "topicId": "es.append.log",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "折叠交易事件计算余额 85",
+      "en": "Fold Balance from Event Log"
+    },
+    "code": "events = [('DEPOSIT', 100), ('WITHDRAW', 35), ('DEPOSIT', 20)]\nbal = sum(amt if op == 'DEPOSIT' else -amt for op, amt in events)\nprint(bal)",
+    "explanation": {
+      "zh-CN": "完整保留每笔审计轨迹且可随时重放。",
+      "en": "Preserves full audit trail and replayability."
+    },
+    "expectedOutput": "85",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.es.append.log.exercise",
+    "topicId": "es.append.log",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "事件日志仅支持尾部追加",
+      "en": "Append-Only Event Log"
+    },
+    "code": "log = ['E1', 'E2']\nlog.append('E3')\nprint(len(log))",
+    "explanation": {
+      "zh-CN": "永不原地修改历史事件。",
+      "en": "Historical events are never mutated."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.es.projection.readmodel.demo",
+    "topicId": "es.projection.readmodel",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "事件流物化领域统计视图",
+      "en": "Project Domain Completion View"
+    },
+    "code": "from collections import Counter\nevents = [('DONE', 'python'), ('DONE', 'algo'), ('DONE', 'python')]\nview = Counter(dom for _, dom in events)\nprint(dict(view))",
+    "explanation": {
+      "zh-CN": "查询统计直接读物化字典，O(1) 返回。",
+      "en": "Reads materialized counts in O(1)."
+    },
+    "expectedOutput": "{'python': 2, 'algo': 1}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.es.projection.readmodel.exercise",
+    "topicId": "es.projection.readmodel",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "增量更新物化投影",
+      "en": "Incremental Projection Update"
+    },
+    "code": "view = {'python': 2}\nview['python'] += 1\nprint(view['python'])",
+    "explanation": {
+      "zh-CN": "新事件到达只需增量累加。",
+      "en": "Applies new events incrementally."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.es.snapshot.replay.demo",
+    "topicId": "es.snapshot.replay",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "从版本 2 快照起增量重放",
+      "en": "Snapshot v2 + Delta Replay"
+    },
+    "code": "snap = {'ver': 2, 'xp': 120}\nevents = [(1, 50), (2, 70), (3, 30), (4, 10)]\nxp = snap['xp'] + sum(d for v, d in events if v > snap['ver'])\nprint(xp)",
+    "explanation": {
+      "zh-CN": "跳过版本 1、2，仅重放 3、4 得 160。",
+      "en": "Skips v1-v2 and replays v3-v4 to get 160."
+    },
+    "expectedOutput": "160",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.es.snapshot.replay.exercise",
+    "topicId": "es.snapshot.replay",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "每 50 个事件触发一次快照",
+      "en": "Snapshot Every 50 Events"
+    },
+    "code": "ver = 100\nprint(ver % 50 == 0)",
+    "explanation": {
+      "zh-CN": "按固定步长生成检查点。",
+      "en": "Checkpoints at fixed version intervals."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.es.cqrs.split.demo",
+    "topicId": "es.cqrs.split",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "命令写端更新驱动只读视图",
+      "en": "Command Updates Read View"
+    },
+    "code": "write_store, read_view = [], {'count': 0}\ndef handle_cmd(title):\n    write_store.append(title)\n    read_view['count'] = len(write_store)\nhandle_cmd('PackA'); handle_cmd('PackB')\nprint(read_view['count'])",
+    "explanation": {
+      "zh-CN": "写端专注业务不变量，读端专注极速查询。",
+      "en": "Write model enforces invariants; read model serves queries."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.es.cqrs.split.exercise",
+    "topicId": "es.cqrs.split",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "只读查询绝不产生副作用",
+      "en": "Queries Have No Side Effects"
+    },
+    "code": "is_mutating = False\nprint('QUERY' if not is_mutating else 'COMMAND')",
+    "explanation": {
+      "zh-CN": "遵循命令-查询分离原则。",
+      "en": "Enforces side-effect-free queries."
+    },
+    "expectedOutput": "QUERY",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.es.saga.compensate.demo",
+    "topicId": "es.saga.compensate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "第 3 步失败后逆序补偿前两步",
+      "en": "Reverse Saga Compensation"
+    },
+    "code": "log = []\ncomp = [lambda: log.append('refund'), lambda: log.append('release_seat')]\nfor fn in reversed(comp): fn()\nprint(log)",
+    "explanation": {
+      "zh-CN": "先释放座位再退款，保证状态最终一致。",
+      "en": "Releases seat then refunds in reverse order."
+    },
+    "expectedOutput": "['release_seat', 'refund']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.es.saga.compensate.exercise",
+    "topicId": "es.saga.compensate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算需补偿的已完成步骤逆序",
+      "en": "Reverse Completed Steps"
+    },
+    "code": "steps = ['reserve', 'charge', 'ship']\nprint(list(reversed(steps[:2])))",
+    "explanation": {
+      "zh-CN": "仅补偿已成功执行的步骤。",
+      "en": "Compensates only completed prior steps."
+    },
+    "expectedOutput": "['charge', 'reserve']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.es.idempotent.seq.demo",
+    "topicId": "es.idempotent.seq",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "版本号不匹配返回 409 冲突",
+      "en": "Version Check Rejects Stale Write"
+    },
+    "code": "cur_ver = 3\ndef append_ev(expected):\n    if expected != cur_ver: return 'CONFLICT_409'\n    return 'OK_V4'\nprint(append_ev(3), append_ev(2))",
+    "explanation": {
+      "zh-CN": "过时版本 2 被拦截，当前版本 3 写入成功。",
+      "en": "Accepts expected=3 and rejects stale expected=2."
+    },
+    "expectedOutput": "OK_V4 CONFLICT_409",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.es.idempotent.seq.exercise",
+    "topicId": "es.idempotent.seq",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "每次成功追加事件版本号加 1",
+      "en": "Increment Version on Append"
+    },
+    "code": "ver = 3\nver += 1\nprint(ver)",
+    "explanation": {
+      "zh-CN": "版本单调递增标识状态代次。",
+      "en": "Monotonic version tracks state generation."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

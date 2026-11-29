@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.mem.refcount.basic.demo",
+    "topicId": "mem.refcount.basic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "观测别名引用计数增减",
+      "en": "Observe Refcount Delta"
+    },
+    "code": "import sys\na = [1, 2, 3]\nc1 = sys.getrefcount(a)\nb = a\nc2 = sys.getrefcount(a)\ndel b\nc3 = sys.getrefcount(a)\nprint(c2 - c1, c2 - c3)",
+    "explanation": {
+      "zh-CN": "绑定 b 时计数 +1，del b 后恢复 -1。",
+      "en": "Binding b adds 1; del b subtracts 1."
+    },
+    "expectedOutput": "1 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mem.refcount.basic.exercise",
+    "topicId": "mem.refcount.basic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "临时实参自身占 1 次引用",
+      "en": "Temporary Argument Refcount"
+    },
+    "code": "import sys\nx = object()\nprint(sys.getrefcount(x) >= 2)",
+    "explanation": {
+      "zh-CN": "传参调用 getrefcount 本身也会增加 1 次临时引用。",
+      "en": "Passing x as arg adds one temporary ref."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mem.cycle.weakref.demo",
+    "topicId": "mem.cycle.weakref",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "del 后弱引用自动失效",
+      "en": "Weakref Clears After del"
+    },
+    "code": "import weakref\nclass Node: pass\nparent = Node()\nw = weakref.ref(parent)\nalive_before = w() is not None\ndel parent\nalive_after = w() is not None\nprint(alive_before, alive_after)",
+    "explanation": {
+      "zh-CN": "删除唯一强引用后 weakref 自动返回 None。",
+      "en": "Returns None once last strong ref is deleted."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mem.cycle.weakref.exercise",
+    "topicId": "mem.cycle.weakref",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "弱引用解引用访问原对象",
+      "en": "Dereference Weakref"
+    },
+    "code": "import weakref\nclass Box: pass\nb = Box()\nprint(weakref.ref(b)() is b)",
+    "explanation": {
+      "zh-CN": "对象存活时调用 w() 返回原实例。",
+      "en": "Calling w() returns live instance."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mem.pool.arena.demo",
+    "topicId": "mem.pool.arena",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "清空后归还缓冲池",
+      "en": "Reset & Return Pooled Buffer"
+    },
+    "code": "pool = [[0, 0] for _ in range(2)]\nbuf = pool.pop(); buf[0] = 99\nbuf[:] = [0, 0]; pool.append(buf)\nprint(len(pool), pool[-1])",
+    "explanation": {
+      "zh-CN": "归还前清零脏数据防止跨请求泄漏。",
+      "en": "Resets buffer before returning to pool."
+    },
+    "expectedOutput": "2 [0, 0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mem.pool.arena.exercise",
+    "topicId": "mem.pool.arena",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "从池中借出可用实例",
+      "en": "Borrow from Pool"
+    },
+    "code": "pool = ['c1', 'c2']\nitem = pool.pop()\nprint(item, len(pool))",
+    "explanation": {
+      "zh-CN": "LIFO 弹出最近热对象，缓存局部性更佳。",
+      "en": "LIFO pop improves CPU cache locality."
+    },
+    "expectedOutput": "c2 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mem.intern.strings.demo",
+    "topicId": "mem.intern.strings",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "sys.intern 共享唯一实例",
+      "en": "Shared Instance via sys.intern"
+    },
+    "code": "import sys\ns1 = sys.intern(''.join(['ink', 'weave']))\ns2 = sys.intern('ink' + 'weave')\nprint(s1 is s2)",
+    "explanation": {
+      "zh-CN": "动态拼接的两个字符串经 intern 后指向同一对象。",
+      "en": "Dynamically built strings share exact identity."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mem.intern.strings.exercise",
+    "topicId": "mem.intern.strings",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "短字面量自动驻留",
+      "en": "Literal Auto-Interning"
+    },
+    "code": "a = 'ok'; b = 'ok'\nprint(a == b, a is b)",
+    "explanation": {
+      "zh-CN": "值相等用 ==，身份比较仅作优化理解。",
+      "en": "Use == for value equality."
+    },
+    "expectedOutput": "True True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mem.slots.footprint.demo",
+    "topicId": "mem.slots.footprint",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "__slots__ 实例无 __dict__",
+      "en": "__slots__ Omits __dict__"
+    },
+    "code": "class Point:\n    __slots__ = ('x', 'y')\n    def __init__(self, x, y): self.x, self.y = x, y\np = Point(1, 2)\nprint(hasattr(p, '__dict__'), p.x + p.y)",
+    "explanation": {
+      "zh-CN": "hasattr(p, '__dict__') 为 False，适合百万级节点对象。",
+      "en": "No __dict__ allocated, ideal for large node counts."
+    },
+    "expectedOutput": "False 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mem.slots.footprint.exercise",
+    "topicId": "mem.slots.footprint",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "普通实例默认含 __dict__",
+      "en": "Default Instance Has __dict__"
+    },
+    "code": "class Plain:\n    def __init__(self, x): self.x = x\nprint(hasattr(Plain(1), '__dict__'))",
+    "explanation": {
+      "zh-CN": "支持动态属性但代价是额外哈希表内存。",
+      "en": "Allows dynamic attributes at extra memory cost."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mem.leak.closure.demo",
+    "topicId": "mem.leak.closure",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "默认参数提前绑定当前值",
+      "en": "Early Bind via Default Arg"
+    },
+    "code": "fns = [lambda i=idx: i * 10 for idx in range(3)]\nprint([f() for f in fns])",
+    "explanation": {
+      "zh-CN": "正确输出 [0, 10, 20] 而非 [20, 20, 20]。",
+      "en": "Outputs [0, 10, 20] instead of [20, 20, 20]."
+    },
+    "expectedOutput": "[0, 10, 20]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mem.leak.closure.exercise",
+    "topicId": "mem.leak.closure",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "只保留摘要避免闭包滞留大列表",
+      "en": "Avoid Retaining Large Objects"
+    },
+    "code": "big = list(range(1000))\nsummary = len(big)\ndel big\nprint(summary)",
+    "explanation": {
+      "zh-CN": "及时释放不再需要的大对象引用。",
+      "en": "Drop large references once summarized."
+    },
+    "expectedOutput": "1000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

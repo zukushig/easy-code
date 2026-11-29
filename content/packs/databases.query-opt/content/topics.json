@@ -1,0 +1,176 @@
+[
+  {
+    "id": "qopt.index.selectivity",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "索引选择性（Selectivity）决定是否走索引",
+      "en": "Index Selectivity & Plan Choice"
+    },
+    "summary": {
+      "zh-CN": "性别列只有两个取值（选择性低），走索引回表不如直接全表顺序扫；高基数唯一键才最适合 B-Tree 索引。",
+      "en": "Low-cardinality columns favor sequential scans; high-selectivity columns benefit from B-Tree indices."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能计算列基数选择性并判定走索引或全表扫描",
+        "en": "Choose index vs seq-scan by column selectivity"
+      }
+    ],
+    "termIds": [
+      "term.qopt-sel"
+    ],
+    "exampleIds": [
+      "ex.qopt.index.selectivity.demo"
+    ],
+    "exerciseIds": [
+      "ex.qopt.index.selectivity.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "qopt.covering.index",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "覆盖索引（Index-Only Scan）免回表",
+      "en": "Covering Index (Index-Only Scan)"
+    },
+    "summary": {
+      "zh-CN": "当 SELECT 与 WHERE 所需全部列都包含在联合索引 `(domain, id)` 中时，引擎无需回主表堆页即可返回。",
+      "en": "When an index contains every column referenced by SELECT and WHERE, skip main table heap lookups."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能判定查询所需列集合是否被索引列完全覆盖",
+        "en": "Check if index columns cover query columns"
+      }
+    ],
+    "termIds": [
+      "term.qopt-cov"
+    ],
+    "exampleIds": [
+      "ex.qopt.covering.index.demo"
+    ],
+    "exerciseIds": [
+      "ex.qopt.covering.index.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "qopt.join.nested-merge",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Sort-Merge Join 有序双指针归并连接",
+      "en": "Sort-Merge Join Algorithm"
+    },
+    "summary": {
+      "zh-CN": "若两张表已按连接键有序（如各自走主键索引），归并连接只需 O(M+N) 双指针顺序扫描，无需建大哈希表。",
+      "en": "On sorted inputs, merge join pairs matching keys in O(M+N) sequential scan with O(1) extra RAM."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能用双指针实现两有序键序列的 Merge Join",
+        "en": "Implement two-pointer sorted merge join"
+      }
+    ],
+    "termIds": [
+      "term.qopt-mjoin"
+    ],
+    "exampleIds": [
+      "ex.qopt.join.nested-merge.demo"
+    ],
+    "exerciseIds": [
+      "ex.qopt.join.nested-merge.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "qopt.cardinality.est",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "基数估计（Cardinality Estimation）与多谓词独立性",
+      "en": "Cardinality Estimation"
+    },
+    "summary": {
+      "zh-CN": "优化器依据直方图估算每步算子输出行数，多条件 AND 在独立性假设下将选择率相乘确定 Join 顺序。",
+      "en": "Optimizers multiply independent predicate selectivities to estimate rows and pick join order."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能计算组合过滤条件后的预估输出行数",
+        "en": "Estimate filtered row count from selectivities"
+      }
+    ],
+    "termIds": [
+      "term.qopt-card"
+    ],
+    "exampleIds": [
+      "ex.qopt.cardinality.est.demo"
+    ],
+    "exerciseIds": [
+      "ex.qopt.cardinality.est.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "qopt.predicate.pushdown",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "谓词下推（Predicate Pushdown）早过滤",
+      "en": "Predicate Pushdown Before Join"
+    },
+    "summary": {
+      "zh-CN": "与其先把百万行两表 Join 完再 WHERE 过滤，不如把过滤条件推到扫描底层提前丢弃无关行。",
+      "en": "Push WHERE filters below joins onto base scans so fewer rows enter expensive operators."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能对比先连接后过滤与先下推过滤的参与行数",
+        "en": "Compare rows processed with predicate pushdown"
+      }
+    ],
+    "termIds": [
+      "term.qopt-push"
+    ],
+    "exampleIds": [
+      "ex.qopt.predicate.pushdown.demo"
+    ],
+    "exerciseIds": [
+      "ex.qopt.predicate.pushdown.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "qopt.sort.limit",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "ORDER BY ... LIMIT K 的 Top-N 堆优化",
+      "en": "Top-N Heap Optimization for LIMIT"
+    },
+    "summary": {
+      "zh-CN": "只需前 10 条有序结果时，执行引擎无需把百万行全量快排，维护容量 10 的堆即可 O(N log K) 完成。",
+      "en": "ORDER BY ... LIMIT K uses a bounded size-K heap in O(N log K) instead of full O(N log N) sort."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能用 heapq.nsmallest 实现 Top-N LIMIT 算子",
+        "en": "Implement Top-N LIMIT sort using heapq"
+      }
+    ],
+    "termIds": [
+      "term.qopt-topn"
+    ],
+    "exampleIds": [
+      "ex.qopt.sort.limit.demo"
+    ],
+    "exerciseIds": [
+      "ex.qopt.sort.limit.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

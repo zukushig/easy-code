@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.str.kmp.lps.demo",
+    "topicId": "str.kmp.lps",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "构建 'ababaca' 的 LPS 跳转表",
+      "en": "Build KMP LPS Table"
+    },
+    "code": "def build_lps(p):\n    lps = [0] * len(p); j = 0\n    for i in range(1, len(p)):\n        while j > 0 and p[i] != p[j]: j = lps[j - 1]\n        if p[i] == p[j]: j += 1\n        lps[i] = j\n    return lps\nprint(build_lps('ababaca'))",
+    "explanation": {
+      "zh-CN": "输出 [0, 0, 1, 2, 3, 0, 1]。",
+      "en": "Produces [0, 0, 1, 2, 3, 0, 1]."
+    },
+    "expectedOutput": "[0, 0, 1, 2, 3, 0, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.str.kmp.lps.exercise",
+    "topicId": "str.kmp.lps",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "验证长度为 3 的公共真前后缀",
+      "en": "Verify Length-3 Prefix/Suffix"
+    },
+    "code": "s = 'ababa'\nprint(s[:3] == s[-3:])",
+    "explanation": {
+      "zh-CN": "'aba' 同时为前后缀。",
+      "en": "'aba' is both prefix and suffix."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.str.rabin.karp.demo",
+    "topicId": "str.rabin.karp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Rabin-Karp 滚动定位 'ink'",
+      "en": "Rabin-Karp Locate 'ink'"
+    },
+    "code": "txt, pat = 'abinkcd', 'ink'\nB, MOD = 256, 10**9 + 7\nhp = ht = 0; pw = pow(B, len(pat) - 1, MOD)\nfor c1, c2 in zip(pat, txt):\n    hp = (hp * B + ord(c1)) % MOD; ht = (ht * B + ord(c2)) % MOD\nhits = [0] if hp == ht and txt[:len(pat)] == pat else []\nfor i in range(len(pat), len(txt)):\n    ht = ((ht - ord(txt[i - len(pat)]) * pw) * B + ord(txt[i])) % MOD\n    if ht == hp and txt[i - len(pat) + 1:i + 1] == pat: hits.append(i - len(pat) + 1)\nprint(hits)",
+    "explanation": {
+      "zh-CN": "O(1) 滑窗命中下标 2。",
+      "en": "Finds 'ink' at index 2 via rolling hash."
+    },
+    "expectedOutput": "[2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.str.rabin.karp.exercise",
+    "topicId": "str.rabin.karp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算两字符多项式指纹",
+      "en": "2-Char Polynomial Hash"
+    },
+    "code": "print((ord('a') * 256 + ord('b')) % 1000000007)",
+    "explanation": {
+      "zh-CN": "演示大质数取模防溢出。",
+      "en": "Uses prime modulus to prevent overflow."
+    },
+    "expectedOutput": "24930",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.str.zfunc.prefix.demo",
+    "topicId": "str.zfunc.prefix",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "O(N) 求解 Z 函数数组",
+      "en": "Linear-Time Z-Array"
+    },
+    "code": "s = 'abacaba'; n = len(s); z = [0] * n; l = r = 0\nfor i in range(1, n):\n    if i <= r: z[i] = min(r - i + 1, z[i - l])\n    while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n    if i + z[i] - 1 > r: l, r = i, i + z[i] - 1\nprint(z)",
+    "explanation": {
+      "zh-CN": "下标 4 起 'aba' 与前缀匹配长度为 3。",
+      "en": "Index 4 suffix 'aba' matches prefix length 3."
+    },
+    "expectedOutput": "[0, 0, 1, 0, 3, 0, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.str.zfunc.prefix.exercise",
+    "topicId": "str.zfunc.prefix",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "哨兵分隔符拼接模式与主串",
+      "en": "Sentinel Concatenation"
+    },
+    "code": "cat = 'ink#myink'\nprint(cat.index('#'))",
+    "explanation": {
+      "zh-CN": "哨兵字符保证匹配长度不会越界。",
+      "en": "Sentinel prevents cross-boundary matches."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.str.manacher.palin.demo",
+    "topicId": "str.manacher.palin",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "中心扩展求解 'babad' 最长回文",
+      "en": "Center Expansion Palindrome"
+    },
+    "code": "s = 'babad'\ndef exp(l, r):\n    while l >= 0 and r < len(s) and s[l] == s[r]: l -= 1; r += 1\n    return s[l+1:r]\nbest = max((exp(i, j) for i in range(len(s)) for j in (i, i+1)), key=len)\nprint(best)",
+    "explanation": {
+      "zh-CN": "找出长度为 3 的回文子串。",
+      "en": "Finds length-3 palindrome."
+    },
+    "expectedOutput": "bab",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.str.manacher.palin.exercise",
+    "topicId": "str.manacher.palin",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "插入哨兵统一奇偶回文长度",
+      "en": "Sentinel Padding for Odd/Even"
+    },
+    "code": "s = 'aba'\nprint('#' + '#'.join(s) + '#')",
+    "explanation": {
+      "zh-CN": "任意回文插 '#' 后长度恒为奇数。",
+      "en": "Sentinel padding makes all palindromes odd-length."
+    },
+    "expectedOutput": "#a#b#a#",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.str.aho.keywords.demo",
+    "topicId": "str.aho.keywords",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Trie 扫描 'ushers' 命中 she 与 he",
+      "en": "Multi-Keyword Trie Scan"
+    },
+    "code": "trie = {}\nfor w in ['he', 'she', 'his']:\n    c = trie\n    for ch in w: c = c.setdefault(ch, {})\n    c['$'] = w\ntxt = 'ushers'; hits = []\nfor i in range(len(txt)):\n    c = trie\n    for ch in txt[i:]:\n        if ch not in c: break\n        c = c[ch]\n        if '$' in c: hits.append(c['$'])\nprint(hits)",
+    "explanation": {
+      "zh-CN": "一次扫描检出全部嵌入词条。",
+      "en": "Finds both 'she' and 'he' in 'ushers'."
+    },
+    "expectedOutput": "['she', 'he']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.str.aho.keywords.exercise",
+    "topicId": "str.aho.keywords",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "日志敏感前缀快速扫描",
+      "en": "Sensitive Keyword Scan"
+    },
+    "code": "words = {'sk-', 'Bearer'}\nline = 'auth Bearer xyz'\nprint([w for w in words if w in line])",
+    "explanation": {
+      "zh-CN": "定位需脱敏的关键词。",
+      "en": "Identifies sensitive tokens in logs."
+    },
+    "expectedOutput": "['Bearer']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.str.rle.compress.demo",
+    "topicId": "str.rle.compress",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "groupby 实现 RLE 编解码",
+      "en": "RLE Encode & Decode"
+    },
+    "code": "from itertools import groupby\ns = 'AAAABBBCCDAA'\nrle = [(ch, sum(1 for _ in grp)) for ch, grp in groupby(s)]\nencoded = ''.join(f'{c}{n}' for c, n in rle)\ndecoded = ''.join(c * n for c, n in rle)\nprint(encoded, decoded == s)",
+    "explanation": {
+      "zh-CN": "编码为 A4B3C2D1A2 并可 100% 无损还原。",
+      "en": "Encodes to A4B3C2D1A2 and decodes losslessly."
+    },
+    "expectedOutput": "A4B3C2D1A2 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.str.rle.compress.exercise",
+    "topicId": "str.rle.compress",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "评估连续重复串压缩收益",
+      "en": "Evaluate RLE Compression Ratio"
+    },
+    "code": "raw = 'ZZZZZZ'\nprint(len('Z6') < len(raw))",
+    "explanation": {
+      "zh-CN": "连续重复越多压缩率越高。",
+      "en": "Longer identical runs yield higher savings."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.auth.jwt.claims.demo",
+    "topicId": "auth.jwt.claims",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "拦截 alg=none 伪造令牌",
+      "en": "Reject alg=none JWT"
+    },
+    "code": "def valid_jwt(hdr, claims, now):\n    return hdr.get('alg') == 'EdDSA' and claims.get('aud') == 'inkweave' and claims.get('exp', 0) > now\nprint(valid_jwt({'alg': 'EdDSA'}, {'aud': 'inkweave', 'exp': 200}, 100), valid_jwt({'alg': 'none'}, {'aud': 'inkweave', 'exp': 200}, 100))",
+    "explanation": {
+      "zh-CN": "仅放行白名单算法且未过期的目标受众令牌。",
+      "en": "Accepts pinned EdDSA and rejects alg=none."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.auth.jwt.claims.exercise",
+    "topicId": "auth.jwt.claims",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "编码 JWT 载荷段",
+      "en": "Encode JWT Payload Segment"
+    },
+    "code": "import base64, json\npayload = base64.urlsafe_b64encode(json.dumps({'sub': 'u1'}).encode()).decode().rstrip('=')\nprint(len(payload) > 0)",
+    "explanation": {
+      "zh-CN": "使用无填充 base64url 编码声明。",
+      "en": "Uses unpadded base64url encoding."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.auth.oauth.pkce.demo",
+    "topicId": "auth.oauth.pkce",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算 PKCE S256 挑战串",
+      "en": "Compute PKCE S256 Challenge"
+    },
+    "code": "import base64, hashlib\nverifier = 'inkweave-pkce-verifier-01'\nchallenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')\nprint(len(challenge), challenge == base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('='))",
+    "explanation": {
+      "zh-CN": "服务端换取 Token 时重算 SHA-256 核对一致性。",
+      "en": "Server recomputes SHA-256 to verify verifier."
+    },
+    "expectedOutput": "43 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.auth.oauth.pkce.exercise",
+    "topicId": "auth.oauth.pkce",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "强制使用 S256 而非 plain",
+      "en": "Enforce S256 Over plain"
+    },
+    "code": "print('S256' != 'plain')",
+    "explanation": {
+      "zh-CN": "生产环境应拒绝明文 plain 方法。",
+      "en": "Reject plain method in production."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.auth.rbac.abac.demo",
+    "topicId": "auth.rbac.abac",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "默认拒绝的 RBAC 校验",
+      "en": "Default-Deny RBAC Check"
+    },
+    "code": "roles = {'reader': {'pack:read'}, 'curator': {'pack:read', 'pack:publish'}}\ndef allow(role, perm): return perm in roles.get(role, set())\nprint(allow('reader', 'pack:publish'), allow('curator', 'pack:publish'))",
+    "explanation": {
+      "zh-CN": "reader 无权发布，curator 放行。",
+      "en": "Denies reader publish; allows curator."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.auth.rbac.abac.exercise",
+    "topicId": "auth.rbac.abac",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "最小权限集合检查",
+      "en": "Least Privilege Set Check"
+    },
+    "code": "perms = {'read'} | {'write'}\nprint('delete' in perms)",
+    "explanation": {
+      "zh-CN": "未显式授予的 delete 默认拒绝。",
+      "en": "Undeclared delete permission is denied."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.auth.cors.preflight.demo",
+    "topicId": "auth.cors.preflight",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "精确匹配防子域后缀绕过",
+      "en": "Exact CORS Origin Match"
+    },
+    "code": "allowed = {'https://inkweave.ink', 'https://docs.inkweave.ink'}\nprint('https://inkweave.ink' in allowed, 'https://inkweave.ink.evil.com' in allowed)",
+    "explanation": {
+      "zh-CN": "startswith/endswith 易被伪造域名绕过，集合精确匹配最安全。",
+      "en": "Exact set lookup blocks evil suffix spoofing."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.auth.cors.preflight.exercise",
+    "topicId": "auth.cors.preflight",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "识别 CORS 预检请求",
+      "en": "Detect Preflight OPTIONS"
+    },
+    "code": "method = 'OPTIONS'\nprint(method == 'OPTIONS')",
+    "explanation": {
+      "zh-CN": "非简单请求会先发 OPTIONS 预检。",
+      "en": "Non-simple requests trigger OPTIONS preflight."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.auth.csrf.samesite.demo",
+    "topicId": "auth.csrf.samesite",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "常量时间校验 CSRF Token",
+      "en": "Constant-Time CSRF Verify"
+    },
+    "code": "import hmac\nsession_tok, header_tok = 'tok_99a', 'tok_99a'\nprint(hmac.compare_digest(session_tok, header_tok))",
+    "explanation": {
+      "zh-CN": "第三方站点无法读取页面或自定义头中的随机令牌。",
+      "en": "Third-party origins cannot forge custom CSRF token."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.auth.csrf.samesite.exercise",
+    "topicId": "auth.csrf.samesite",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检查安全 Cookie 三件套",
+      "en": "Secure Cookie Attributes"
+    },
+    "code": "cookie_attrs = {'HttpOnly': True, 'Secure': True, 'SameSite': 'Lax'}\nprint(cookie_attrs['HttpOnly'] and cookie_attrs['Secure'])",
+    "explanation": {
+      "zh-CN": "同时启用 HttpOnly、Secure 与 SameSite。",
+      "en": "Combines HttpOnly, Secure, and SameSite."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.auth.session.rotation.demo",
+    "topicId": "auth.session.rotation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "登录立即销毁旧会话并轮换新 ID",
+      "en": "Rotate Session ID on Login"
+    },
+    "code": "import secrets\nsessions = {'old_prelogin': {'uid': None}}\nold_id = 'old_prelogin'\nsessions.pop(old_id, None)\nnew_id = secrets.token_hex(8)\nsessions[new_id] = {'uid': 'u42'}\nprint(old_id in sessions, new_id in sessions)",
+    "explanation": {
+      "zh-CN": "旧 ID 彻底失效，新 ID 绑定已认证用户。",
+      "en": "Old ID is purged and replaced with fresh random ID."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.auth.session.rotation.exercise",
+    "topicId": "auth.session.rotation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CSPRNG 生成不可预测会话标识",
+      "en": "CSPRNG Session ID"
+    },
+    "code": "import secrets\nprint(secrets.token_hex(8) != secrets.token_hex(8))",
+    "explanation": {
+      "zh-CN": "使用 secrets 模块避免伪随机可预测。",
+      "en": "Uses secrets for unpredictable IDs."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

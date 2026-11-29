@@ -1,0 +1,176 @@
+[
+  {
+    "id": "saga.compensate.reverse",
+    "domain": "architecture",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Saga 失败步骤逆序补偿回滚",
+      "en": "Saga Reverse-Order Compensation"
+    },
+    "summary": {
+      "zh-CN": "正向执行 S1->S2->S3 若在 S3 失败，必须按相反顺序执行 C2->C1 补偿动作。",
+      "en": "When step 3 fails, execute compensating actions in reverse: C2 then C1."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟第 3 步失败后逆序触发前两步补偿动作",
+        "en": "Execute reverse compensations when step 3 fails"
+      }
+    ],
+    "termIds": [
+      "term.saga-compensate"
+    ],
+    "exampleIds": [
+      "ex.saga.compensate.reverse.demo"
+    ],
+    "exerciseIds": [
+      "ex.saga.compensate.reverse.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "saga.outbox.pattern",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Transactional Outbox 本地消息表可靠投递",
+      "en": "Transactional Outbox Relay"
+    },
+    "summary": {
+      "zh-CN": "业务状态更新与待发事件同库同事务写入 Outbox 表，后台中继器轮询发布后标记已发。",
+      "en": "Write domain row + outbox event in one local DB tx; relay marks sent."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 Outbox 中继器筛选未发布事件并标记 SENT",
+        "en": "Relay pending outbox rows and mark them SENT"
+      }
+    ],
+    "termIds": [
+      "term.saga-outbox"
+    ],
+    "exampleIds": [
+      "ex.saga.outbox.pattern.demo"
+    ],
+    "exerciseIds": [
+      "ex.saga.outbox.pattern.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "saga.idempotency.key",
+    "domain": "architecture",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Idempotency-Key 请求幂等去重缓存",
+      "en": "Idempotency-Key Deduplication"
+    },
+    "summary": {
+      "zh-CN": "客户端重试携带相同幂等键时直接返回首次持久化响应，防止重复扣款。",
+      "en": "Return stored response on retries carrying the same Idempotency-Key."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证同一幂等键重放仅执行一次副作用",
+        "en": "Ensure duplicate Idempotency-Key executes side effect once"
+      }
+    ],
+    "termIds": [
+      "term.saga-idempotency"
+    ],
+    "exampleIds": [
+      "ex.saga.idempotency.key.demo"
+    ],
+    "exerciseIds": [
+      "ex.saga.idempotency.key.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "saga.dlq.retry",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "事件消费最大重试次数与死信转储",
+      "en": "Event Retry Budget & Dead-Letter"
+    },
+    "summary": {
+      "zh-CN": "消费者失败后按退避次数重试，耗尽 max_retries 后转入 DLQ 避免毒丸消息阻塞队列。",
+      "en": "Move poison-pill message to DLQ once attempts exceed max_retries."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟消息连续失败 3 次后移入死信队列",
+        "en": "Route poison message to DLQ after 3 failed attempts"
+      }
+    ],
+    "termIds": [
+      "term.saga-dlq"
+    ],
+    "exampleIds": [
+      "ex.saga.dlq.retry.demo"
+    ],
+    "exerciseIds": [
+      "ex.saga.dlq.retry.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "saga.fsm.guard",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "订单有限状态机非法流转守卫",
+      "en": "Finite State Machine Transition Guard"
+    },
+    "summary": {
+      "zh-CN": "仅允许白名单定义的 (当前态 -> 目标态) 合法跃迁，拒绝乱序消息导致的非法状态。",
+      "en": "Allow only whitelisted (from -> to) transitions to reject out-of-order events."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验合法流转 CREATED->PAID 与非法流转 PAID->CREATED",
+        "en": "Accept valid CREATED->PAID and reject invalid PAID->CREATED"
+      }
+    ],
+    "termIds": [
+      "term.saga-fsm"
+    ],
+    "exampleIds": [
+      "ex.saga.fsm.guard.demo"
+    ],
+    "exerciseIds": [
+      "ex.saga.fsm.guard.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "saga.snapshot.replay",
+    "domain": "architecture",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "事件溯源快照截断与增量事件重放",
+      "en": "Event Sourcing Snapshot + Delta Replay"
+    },
+    "summary": {
+      "zh-CN": "先加载最近版本快照，再仅重放版本号大于快照的事件即可 O(delta) 恢复聚合根。",
+      "en": "Load latest snapshot then apply only events with version > snapshot_ver."
+    },
+    "objectives": [
+      {
+        "zh-CN": "从版本 10 快照叠加版本 11 与 12 增量事件重建余额",
+        "en": "Rebuild balance from v10 snapshot plus v11 and v12 events"
+      }
+    ],
+    "termIds": [
+      "term.saga-snapshot"
+    ],
+    "exampleIds": [
+      "ex.saga.snapshot.replay.demo"
+    ],
+    "exerciseIds": [
+      "ex.saga.snapshot.replay.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

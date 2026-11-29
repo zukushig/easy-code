@@ -1,0 +1,176 @@
+[
+  {
+    "id": "lf.cas.compare-swap",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "CAS 比较并交换（Compare-And-Swap）",
+      "en": "Compare-And-Swap (CAS) Loop"
+    },
+    "summary": {
+      "zh-CN": "CAS 读取当前值 expected 后尝试原子替换为 desired；若期间被他线程修改则重试，无需互斥锁。",
+      "en": "CAS atomically swaps expected -> desired; on contention the loop retries without locking."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能模拟 CAS 原子原语与无锁自增重试循环",
+        "en": "Simulate CAS primitive and lock-free increment"
+      }
+    ],
+    "termIds": [
+      "term.lf-cas"
+    ],
+    "exampleIds": [
+      "ex.lf.cas.compare-swap.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.cas.compare-swap.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lf.aba.tagged",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "ABA 问题与单调版本号防篡改",
+      "en": "ABA Problem & Version Tagging"
+    },
+    "summary": {
+      "zh-CN": "值从 A 改为 B 又改回 A 时，纯值 CAS 会误判未变化；为指针捆绑单调递增版本号即可彻底消除 ABA。",
+      "en": "Value-only CAS misses A->B->A changes; pairing values with monotonic version tags prevents ABA."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能用 (value, version) 二元组拦截 ABA 并发改写",
+        "en": "Prevent ABA using (value, version) tagged CAS"
+      }
+    ],
+    "termIds": [
+      "term.lf-aba"
+    ],
+    "exampleIds": [
+      "ex.lf.aba.tagged.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.aba.tagged.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lf.ringbuffer.spsc",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SPSC 单生产者单消费者无锁环形缓冲",
+      "en": "SPSC Lock-Free Ring Buffer"
+    },
+    "summary": {
+      "zh-CN": "生产者只写 head、消费者只写 tail，配合 2 的幂次容量掩码 `& (cap - 1)` 即可零锁高吞吐传递数据。",
+      "en": "Single-producer/single-consumer rings separate head/tail ownership and wrap via & (cap-1)."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能用定长数组与 head/tail 指针实现 SPSC 入队出队",
+        "en": "Implement SPSC ring enqueue and dequeue"
+      }
+    ],
+    "termIds": [
+      "term.lf-ring"
+    ],
+    "exampleIds": [
+      "ex.lf.ringbuffer.spsc.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.ringbuffer.spsc.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lf.seqlock.reader",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SeqLock 顺序锁：写者优先与读重试",
+      "en": "SeqLock: Odd-Even Sequence Reads"
+    },
+    "summary": {
+      "zh-CN": "写者写前将 seq 加 1（变奇数），写完再加 1（变偶数）；读者读前后校验 seq 为偶数且相等才采信。",
+      "en": "Writers bump seq odd before writing and even after; readers retry if seq was odd or changed."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现基于奇偶序列号的 SeqLock 读取校验",
+        "en": "Verify even-and-unchanged seq in SeqLock"
+      }
+    ],
+    "termIds": [
+      "term.lf-seq"
+    ],
+    "exampleIds": [
+      "ex.lf.seqlock.reader.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.seqlock.reader.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lf.backoff.spin",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "自适应自旋退避削减总线风暴",
+      "en": "Exponential Spin-Yield Backoff"
+    },
+    "summary": {
+      "zh-CN": "CAS 连续冲突时盲目紧循环会打满 CPU 缓存一致性总线；每次失败将退避步长翻倍并设上限。",
+      "en": "Tight CAS spin loops saturate cache interconnects; exponential capped backoff eases contention."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能计算带封顶的指数自旋退避步数",
+        "en": "Compute capped exponential spin backoff"
+      }
+    ],
+    "termIds": [
+      "term.lf-back"
+    ],
+    "exampleIds": [
+      "ex.lf.backoff.spin.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.backoff.spin.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lf.hazptr.reclaim",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "风险指针（Hazard Pointer）安全延迟回收",
+      "en": "Hazard Pointers & Safe Reclamation"
+    },
+    "summary": {
+      "zh-CN": "无锁结构摘除节点后，可能有读者正在解引用它；仅当该指针不在任何线程 Hazard 集合中才可安全释放。",
+      "en": "Retire removed lock-free nodes safely by freeing only pointers absent from active hazard sets."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能区分可安全释放与仍在被读的风险指针",
+        "en": "Separate safe-to-free vs hazard-protected nodes"
+      }
+    ],
+    "termIds": [
+      "term.lf-hp"
+    ],
+    "exampleIds": [
+      "ex.lf.hazptr.reclaim.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.hazptr.reclaim.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

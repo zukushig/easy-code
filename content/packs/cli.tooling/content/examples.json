@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.cli.argparse.subcmd.demo",
+    "topicId": "cli.argparse.subcmd",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "解析 check --strict 子命令",
+      "en": "Parse check --strict"
+    },
+    "code": "import argparse\np = argparse.ArgumentParser()\nsp = p.add_subparsers(dest='cmd')\nc = sp.add_parser('check'); c.add_argument('--strict', action='store_true')\nargs = p.parse_args(['check', '--strict'])\nprint(args.cmd, args.strict)",
+    "explanation": {
+      "zh-CN": "精确解析 cmd='check' 与 strict=True。",
+      "en": "Parses cmd='check' and strict=True."
+    },
+    "expectedOutput": "check True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cli.argparse.subcmd.exercise",
+    "topicId": "cli.argparse.subcmd",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "读取键值参数",
+      "en": "Read Flag Value"
+    },
+    "code": "argv = ['--out', 'dist.zip']\nprint(argv[argv.index('--out') + 1])",
+    "explanation": {
+      "zh-CN": "提取 --out 后的输出路径。",
+      "en": "Extracts value after --out flag."
+    },
+    "expectedOutput": "dist.zip",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cli.exitcodes.posix.demo",
+    "topicId": "cli.exitcodes.posix",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "门禁零错误返回 0",
+      "en": "Gate Exit Code 0 vs 1"
+    },
+    "code": "def run_gate(errors):\n    return 0 if not errors else 1\nprint(run_gate([]), run_gate(['sha mismatch']))",
+    "explanation": {
+      "zh-CN": "无错误返回 0，存在错误返回 1 阻断 CI。",
+      "en": "Returns 0 on pass and 1 on failure."
+    },
+    "expectedOutput": "0 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cli.exitcodes.posix.exercise",
+    "topicId": "cli.exitcodes.posix",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "参数错误退出码 2",
+      "en": "Usage Exit Code 2"
+    },
+    "code": "codes = {'OK': 0, 'ERR': 1, 'USAGE': 2}\nprint(codes['USAGE'])",
+    "explanation": {
+      "zh-CN": "约定俗成用 2 表示参数非法。",
+      "en": "Convention reserves 2 for usage errors."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cli.stdin.pipeline.demo",
+    "topicId": "cli.stdin.pipeline",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "流式过滤 ERROR 日志行",
+      "en": "Filter ERROR Lines in Stream"
+    },
+    "code": "lines = ['INFO ok', 'ERROR disk full', 'INFO done']\nerrs = [ln for ln in lines if ln.startswith('ERROR')]\nprint(len(errs), errs[0])",
+    "explanation": {
+      "zh-CN": "仅向标准输出传递匹配行。",
+      "en": "Passes only matching ERROR lines downstream."
+    },
+    "expectedOutput": "1 ERROR disk full",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cli.stdin.pipeline.exercise",
+    "topicId": "cli.stdin.pipeline",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "多段管道组合示意",
+      "en": "Pipeline Chain Notation"
+    },
+    "code": "print('|'.join(['cat', 'grep', 'wc']))",
+    "explanation": {
+      "zh-CN": "小工具各司其职通过标准流衔接。",
+      "en": "Small focused tools chained via streams."
+    },
+    "expectedOutput": "cat|grep|wc",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cli.env.precedence.demo",
+    "topicId": "cli.env.precedence",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "字典分层解包实现优先级覆盖",
+      "en": "Layered Dict Override"
+    },
+    "code": "defaults = {'port': 8080, 'mode': 'stable'}\nenv = {'port': 9090}\ncli = {'mode': 'beta'}\neffective = {**defaults, **env, **cli}\nprint(effective)",
+    "explanation": {
+      "zh-CN": "ENV 覆盖 port，CLI 覆盖 mode。",
+      "en": "ENV overrides port; CLI overrides mode."
+    },
+    "expectedOutput": "{'port': 9090, 'mode': 'beta'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cli.env.precedence.exercise",
+    "topicId": "cli.env.precedence",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单配置项逐级回退",
+      "en": "Single-Key Fallback Chain"
+    },
+    "code": "cli_val = None; env_val = 'prod'; default_val = 'dev'\nprint(cli_val or env_val or default_val)",
+    "explanation": {
+      "zh-CN": "CLI 未指定时自动回退环境变量。",
+      "en": "Falls back to env when CLI is None."
+    },
+    "expectedOutput": "prod",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cli.atomic.write.demo",
+    "topicId": "cli.atomic.write",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "os.replace 原子替换目标文件",
+      "en": "Atomic Replace in TempDir"
+    },
+    "code": "import os, tempfile\nwith tempfile.TemporaryDirectory() as d:\n    tmp = os.path.join(d, '.tmp'); dst = os.path.join(d, 'out.txt')\n    open(tmp, 'w').write('v2')\n    os.replace(tmp, dst)\n    print(open(dst).read(), os.path.exists(tmp))",
+    "explanation": {
+      "zh-CN": "dst 立即变为完整 'v2' 且临时文件消失。",
+      "en": "dst atomically becomes 'v2' and temp vanishes."
+    },
+    "expectedOutput": "v2 False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cli.atomic.write.exercise",
+    "topicId": "cli.atomic.write",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检查跨平台原子替换接口",
+      "en": "Verify os.replace Availability"
+    },
+    "code": "import os\nprint(hasattr(os, 'replace'))",
+    "explanation": {
+      "zh-CN": "Python 3 标准库原生提供 os.replace。",
+      "en": "os.replace is built into Python 3."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cli.dryrun.diff.demo",
+    "topicId": "cli.dryrun.diff",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "生成 unified_diff 预览变更行",
+      "en": "Unified Diff Preview"
+    },
+    "code": "import difflib\nold = ['v=0.33.0\\n']; new = ['v=0.34.0\\n']\ndiff = list(difflib.unified_diff(old, new, fromfile='a', tofile='b'))\nprint(len(diff) > 0, diff[-1].strip())",
+    "explanation": {
+      "zh-CN": "清晰输出 +v=0.34.0 新增行。",
+      "en": "Displays +v=0.34.0 added line."
+    },
+    "expectedOutput": "True +v=0.34.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cli.dryrun.diff.exercise",
+    "topicId": "cli.dryrun.diff",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Dry-Run 开关阻断落盘",
+      "en": "Dry-Run Guard"
+    },
+    "code": "dry_run = True\nprint('PREVIEW_ONLY' if dry_run else 'COMMITTED')",
+    "explanation": {
+      "zh-CN": "开启演练模式时跳过真实写入。",
+      "en": "Skips disk mutation when dry_run is True."
+    },
+    "expectedOutput": "PREVIEW_ONLY",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

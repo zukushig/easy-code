@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.cons.raft.logmatch.demo",
+    "topicId": "cons.raft.logmatch",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "校验 prevLogIndex=2 的任期匹配",
+      "en": "Raft prevLogIndex Term Check"
+    },
+    "code": "log = [(0, 'init'), (1, 'cmd1'), (1, 'cmd2')]\ndef match(prev_idx, prev_term):\n    return prev_idx < len(log) and log[prev_idx][0] == prev_term\nprint(match(2, 1), match(2, 2))",
+    "explanation": {
+      "zh-CN": "任期 1 匹配返回 True，任期 2 冲突返回 False。",
+      "en": "Accepts term 1 and rejects mismatched term 2."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cons.raft.logmatch.exercise",
+    "topicId": "cons.raft.logmatch",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "日志冲突时 Leader 回退 nextIndex",
+      "en": "Decrement Leader nextIndex on Conflict"
+    },
+    "code": "next_idx = 5\nnext_idx = max(1, next_idx - 1)\nprint(next_idx)",
+    "explanation": {
+      "zh-CN": "逐步倒推找到双方一致的公共前缀。",
+      "en": "Steps backward to find matching log prefix."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cons.raft.commitidx.demo",
+    "topicId": "cons.raft.commitidx",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "5 节点中位数即多数派安全 CommitIndex=9",
+      "en": "Majority CommitIndex via Median (9)"
+    },
+    "code": "match_indices = [10, 9, 8, 5, 10]\nsorted_desc = sorted(match_indices, reverse=True)\nnew_commit = sorted_desc[len(match_indices) // 2]\nprint(new_commit)",
+    "explanation": {
+      "zh-CN": "排序后的中位数位置恰好代表至少 3/5 节点已复制。",
+      "en": "Descending median guarantees >= 3/5 replication."
+    },
+    "expectedOutput": "9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cons.raft.commitidx.exercise",
+    "topicId": "cons.raft.commitidx",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "列出待应用到状态机的日志序号",
+      "en": "Indices Pending State-Machine Apply"
+    },
+    "code": "commit_idx, last_applied = 9, 7\nprint(list(range(last_applied + 1, commit_idx + 1)))",
+    "explanation": {
+      "zh-CN": "按顺序应用 8 与 9。",
+      "en": "Applies indices 8 and 9 sequentially."
+    },
+    "expectedOutput": "[8, 9]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cons.paxos.quorum.demo",
+    "topicId": "cons.paxos.quorum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Acceptor 拒绝旧编号 4 并承诺新编号 7",
+      "en": "Reject Ballot 4, Promise Ballot 7"
+    },
+    "code": "min_prop = 5\ndef on_prepare(n):\n    global min_prop\n    if n <= min_prop: return ('REJECT', min_prop)\n    min_prop = n; return ('PROMISE', n)\nprint(on_prepare(4), on_prepare(7))",
+    "explanation": {
+      "zh-CN": "单调承诺机制阻止旧提议者干扰新轮次。",
+      "en": "Monotonic promises block stale proposers."
+    },
+    "expectedOutput": "('REJECT', 5) ('PROMISE', 7)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cons.paxos.quorum.exercise",
+    "topicId": "cons.paxos.quorum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "任意两个多数派法定集必有交集",
+      "en": "Two Majorities Always Overlap"
+    },
+    "code": "n_nodes = 5\nprint(n_nodes // 2 + 1)",
+    "explanation": {
+      "zh-CN": "确保至少一个 Acceptor 记得之前已接受值。",
+      "en": "Guarantees at least one acceptor recalls prior value."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cons.vector.clock.demo",
+    "topicId": "cons.vector.clock",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "区分因果先行与并发冲突",
+      "en": "Causal Order vs Concurrent Conflict"
+    },
+    "code": "def relation(a, b):\n    le = all(x <= y for x, y in zip(a, b))\n    ge = all(x >= y for x, y in zip(a, b))\n    if le and not ge: return 'A_BEFORE_B'\n    if ge and not le: return 'B_BEFORE_A'\n    return 'CONCURRENT_CONFLICT'\nprint(relation([1, 0], [2, 1]), relation([2, 0], [1, 1]))",
+    "explanation": {
+      "zh-CN": "[2,0] 与 [1,1] 互不包含，判定为并发冲突。",
+      "en": "[2,0] and [1,1] neither dominates -> conflict."
+    },
+    "expectedOutput": "A_BEFORE_B CONCURRENT_CONFLICT",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cons.vector.clock.exercise",
+    "topicId": "cons.vector.clock",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "冲突解决后合并向量时钟",
+      "en": "Merge Vector Clocks Element-Wise"
+    },
+    "code": "v1, v2 = [2, 0], [1, 1]\nprint([max(a, b) for a, b in zip(v1, v2)])",
+    "explanation": {
+      "zh-CN": "逐分量取 max 得到 [2, 1]。",
+      "en": "Element-wise max yields [2, 1]."
+    },
+    "expectedOutput": "[2, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cons.gossip.disseminate.demo",
+    "topicId": "cons.gossip.disseminate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "估算 1024 节点扇出 2 所需扩散轮数",
+      "en": "Gossip Rounds for 1024 Nodes"
+    },
+    "code": "import math\nn_nodes, fanout = 1024, 2\nrounds = math.ceil(math.log(n_nodes, 1 + fanout))\nprint(rounds)",
+    "explanation": {
+      "zh-CN": "仅约 7 轮即可覆盖千节点规模。",
+      "en": "Covers 1024 nodes in ~7 exponential rounds."
+    },
+    "expectedOutput": "7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cons.gossip.disseminate.exercise",
+    "topicId": "cons.gossip.disseminate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "早期指数扩散增长演示",
+      "en": "Early Exponential Gossip Growth"
+    },
+    "code": "infected = 1\nfor _ in range(3): infected *= 3\nprint(infected)",
+    "explanation": {
+      "zh-CN": "1 -> 3 -> 9 -> 27 快速铺开。",
+      "en": "Grows 1 -> 3 -> 9 -> 27 rapidly."
+    },
+    "expectedOutput": "27",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cons.chandy.snapshot.demo",
+    "topicId": "cons.chandy.snapshot",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "首次收到 Marker 记录状态并转发",
+      "en": "Record Once on First Marker"
+    },
+    "code": "recorded = {}; marker_seen = set()\ndef on_marker(node, state):\n    if node not in marker_seen:\n        marker_seen.add(node); recorded[node] = state; return 'FORWARD_ALL'\n    return 'STOP_RECORD_CHANNEL'\nprint(on_marker('n1', 42), on_marker('n1', 99), recorded['n1'])",
+    "explanation": {
+      "zh-CN": "后续重复 Marker 不覆写已记录快照 42。",
+      "en": "Later markers do not overwrite snapshot 42."
+    },
+    "expectedOutput": "FORWARD_ALL STOP_RECORD_CHANNEL 42",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cons.chandy.snapshot.exercise",
+    "topicId": "cons.chandy.snapshot",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "向全部出边广播 Marker 标记",
+      "en": "Broadcast Marker to Outgoing Channels"
+    },
+    "code": "channels = ['c1', 'c2', 'c3']\nprint(len(channels))",
+    "explanation": {
+      "zh-CN": "FIFO 通道保证标记前后消息不混杂。",
+      "en": "FIFO channels separate pre/post-marker messages."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

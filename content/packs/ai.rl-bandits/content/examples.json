@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.rl.bandit.egreedy.demo",
+    "topicId": "rl.bandit.egreedy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Epsilon-Greedy 增量均值估计演示",
+      "en": "Epsilon-Greedy Incremental Mean Demo"
+    },
+    "code": "q, n = 0.0, 0\nfor r in [1.0, 0.0, 1.0]:\n    n += 1\n    q += (r - q) / n\nprint(round(q, 3), n)",
+    "explanation": {
+      "zh-CN": "用增量公式 Q <- Q + (R - Q) / N 持续更新选中臂的奖励均值，无需保存历史明细。",
+      "en": "Update arm reward estimate incrementally via Q + (R - Q) / N."
+    },
+    "expectedOutput": "0.667 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rl.bandit.egreedy.exercise",
+    "topicId": "rl.bandit.egreedy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Epsilon-Greedy 增量均值估计自测",
+      "en": "Epsilon-Greedy Incremental Mean Check"
+    },
+    "code": "print(round(2 / 3, 3))",
+    "explanation": {
+      "zh-CN": "用增量均值公式更新第 1 臂连续 3 次奖励",
+      "en": "Update arm mean incrementally over 3 rewards"
+    },
+    "expectedOutput": "0.667",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rl.bandit.ucb1.demo",
+    "topicId": "rl.bandit.ucb1",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "UCB1 置信上界探索奖励计算演示",
+      "en": "UCB1 Upper Confidence Bound Demo"
+    },
+    "code": "import math\nt = 10\narms = [('A', 0.6, 8), ('B', 0.5, 2)]\nscores = {k: round(q + math.sqrt(2 * math.log(t) / n), 3) for k, q, n in arms}\nprint(max(scores, key=scores.get), scores['B'] > scores['A'])",
+    "explanation": {
+      "zh-CN": "为尝试次数较少的臂加上 sqrt(2 * ln(t) / n_i) 探索加成，自动平衡探索与利用。",
+      "en": "Add sqrt(2*ln(t)/n_i) exploration bonus to under-sampled arms."
+    },
+    "expectedOutput": "B True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rl.bandit.ucb1.exercise",
+    "topicId": "rl.bandit.ucb1",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "UCB1 置信上界探索奖励计算自测",
+      "en": "UCB1 Upper Confidence Bound Check"
+    },
+    "code": "import math\nprint(round(math.sqrt(2 * math.log(10) / 2), 3))",
+    "explanation": {
+      "zh-CN": "计算两个候选臂的 UCB1 分数并选出胜者",
+      "en": "Compute UCB1 scores for two arms and pick winner"
+    },
+    "expectedOutput": "1.517",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rl.bandit.thompson.demo",
+    "topicId": "rl.bandit.thompson",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Thompson Sampling Beta 后验均值更新演示",
+      "en": "Thompson Sampling Beta Posterior Demo"
+    },
+    "code": "alpha, beta = 1 + 3, 1 + 1\nmean = alpha / (alpha + beta)\nprint(alpha, beta, round(mean, 3))",
+    "explanation": {
+      "zh-CN": "每次观测成功 alpha 加 1、失败 beta 加 1，后验期望为 alpha / (alpha + beta)。",
+      "en": "Increment alpha on success and beta on failure for Beta posterior."
+    },
+    "expectedOutput": "4 2 0.667",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rl.bandit.thompson.exercise",
+    "topicId": "rl.bandit.thompson",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Thompson Sampling Beta 后验均值更新自测",
+      "en": "Thompson Sampling Beta Posterior Check"
+    },
+    "code": "print(4 / 6 > 0.5)",
+    "explanation": {
+      "zh-CN": "更新先验 Beta(1,1) 经 3 胜 1 败后的后验均值",
+      "en": "Compute Beta posterior mean after 3 wins and 1 loss"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rl.qlearning.td.demo",
+    "topicId": "rl.qlearning.td",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Q-Learning 离策略时序差分更新演示",
+      "en": "Q-Learning Off-Policy TD Update Demo"
+    },
+    "code": "q_sa, alpha, r, gamma, max_next_q = 2.0, 0.5, 1.0, 0.9, 4.0\ntarget = r + gamma * max_next_q\nnew_q = q_sa + alpha * (target - q_sa)\nprint(round(new_q, 2))",
+    "explanation": {
+      "zh-CN": "以即时奖励加折扣后继最大 Q 值作为 TD 目标，按学习率 alpha 更新当前状态动作价值。",
+      "en": "Update Q(s,a) toward r + gamma * max_a' Q(s', a')."
+    },
+    "expectedOutput": "3.3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rl.qlearning.td.exercise",
+    "topicId": "rl.qlearning.td",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Q-Learning 离策略时序差分更新自测",
+      "en": "Q-Learning Off-Policy TD Update Check"
+    },
+    "code": "print(1.0 + 0.9 * 4.0)",
+    "explanation": {
+      "zh-CN": "执行一步 Q-Learning 更新并输出新 Q 值",
+      "en": "Perform one Q-Learning TD update step"
+    },
+    "expectedOutput": "4.6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rl.discounted.return.demo",
+    "topicId": "rl.discounted.return",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "折扣累计回报 G_t 反向递推演示",
+      "en": "Discounted Return Backward Recursion Demo"
+    },
+    "code": "rewards = [1, 2, 4]; gamma = 0.5; g = 0.0; out = []\nfor r in reversed(rewards):\n    g = r + gamma * g\n    out.append(g)\nprint(list(reversed(out)))",
+    "explanation": {
+      "zh-CN": "利用 G_t = R_{t+1} + gamma * G_{t+1} 从轨迹末尾反向线性计算每个时刻回报。",
+      "en": "Compute returns backward in O(T) via G_t = r + gamma * G_{t+1}."
+    },
+    "expectedOutput": "[3.0, 4.0, 4.0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rl.discounted.return.exercise",
+    "topicId": "rl.discounted.return",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "折扣累计回报 G_t 反向递推自测",
+      "en": "Discounted Return Backward Recursion Check"
+    },
+    "code": "print(1 + 0.5 * (2 + 0.5 * 4))",
+    "explanation": {
+      "zh-CN": "计算奖励序列 [1, 2, 4] 在 gamma=0.5 下的各步回报",
+      "en": "Compute discounted returns for [1, 2, 4] with gamma=0.5"
+    },
+    "expectedOutput": "3.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rl.softmax.policy.demo",
+    "topicId": "rl.softmax.policy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Softmax 温度缩放策略概率分布演示",
+      "en": "Softmax Temperature Policy Demo"
+    },
+    "code": "import math\nlogits, tau = [2.0, 1.0], 0.5\nscaled = [x / tau for x in logits]\nexps = [math.exp(x) for x in scaled]\nprobs = [round(e / sum(exps), 3) for e in exps]\nprint(probs)",
+    "explanation": {
+      "zh-CN": "温度 tau 越低策略越接近贪心，tau 越高动作概率越均匀以增强探索。",
+      "en": "Lower temperature sharpens toward greedy; higher temperature smooths exploration."
+    },
+    "expectedOutput": "[0.881, 0.119]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rl.softmax.policy.exercise",
+    "topicId": "rl.softmax.policy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Softmax 温度缩放策略概率分布自测",
+      "en": "Softmax Temperature Policy Check"
+    },
+    "code": "import math\nprint(round(math.exp(2) / (math.exp(2) + 1), 3))",
+    "explanation": {
+      "zh-CN": "计算 logits=[2.0, 1.0] 在 tau=0.5 下的最高动作概率",
+      "en": "Compute top action probability for logits=[2.0, 1.0] at tau=0.5"
+    },
+    "expectedOutput": "0.881",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

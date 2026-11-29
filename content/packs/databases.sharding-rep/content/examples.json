@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.dbrep.leader.follower.demo",
+    "topicId": "dbrep.leader.follower",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "剔除滞后 150 的慢从库 r2",
+      "en": "Filter Lagging Follower r2"
+    },
+    "code": "leader_lsn = 1050; followers = {'r1': 1048, 'r2': 900}\nhealthy = [k for k, lsn in followers.items() if leader_lsn - lsn <= 20]\nprint(healthy)",
+    "explanation": {
+      "zh-CN": "仅允许滞后 <=20 的 r1 承接读流量。",
+      "en": "Routes reads only to r1 within lag budget."
+    },
+    "expectedOutput": "['r1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbrep.leader.follower.exercise",
+    "topicId": "dbrep.leader.follower",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算 LSN 差值",
+      "en": "Compute LSN Gap"
+    },
+    "code": "print(1050 - 1048)",
+    "explanation": {
+      "zh-CN": "实时监控主从同步差距。",
+      "en": "Tracks leader-follower LSN gap."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbrep.read.your-writes.demo",
+    "topicId": "dbrep.read.your-writes",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "写后 5 秒内强制路由到主库",
+      "en": "Pin Writer to Leader for 5s"
+    },
+    "code": "def pick_db(now, last_write_ts, window=5):\n    return 'LEADER' if (now - last_write_ts) <= window else 'FOLLOWER'\nprint(pick_db(102, 100), pick_db(120, 100))",
+    "explanation": {
+      "zh-CN": "102s 走主库保证看到新值，120s 恢复走从库。",
+      "en": "Uses LEADER at 102s and FOLLOWER at 120s."
+    },
+    "expectedOutput": "LEADER FOLLOWER",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbrep.read.your-writes.exercise",
+    "topicId": "dbrep.read.your-writes",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "基于最小 LSN 水位线选副本",
+      "en": "Min-LSN Replica Selection"
+    },
+    "code": "client_lsn, replica_lsn = 50, 48\nprint(replica_lsn >= client_lsn)",
+    "explanation": {
+      "zh-CN": "副本追平客户端写入 LSN 才可读。",
+      "en": "Serves read once replica LSN >= client LSN."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbrep.shard.range-hash.demo",
+    "topicId": "dbrep.shard.range-hash",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "哈希分片均匀打散用户主键",
+      "en": "Hash Sharding Uniform Spread"
+    },
+    "code": "import hashlib\ndef shard(key, n=4): return int(hashlib.sha256(key.encode()).hexdigest(), 16) % n\ndist = [shard(f'u{i}') for i in range(8)]\nprint(len(set(dist)) >= 3, dist[:4])",
+    "explanation": {
+      "zh-CN": "避免连续用户 ID 全部挤入同一分片。",
+      "en": "Prevents sequential IDs from hitting one shard."
+    },
+    "expectedOutput": "True [0, 1, 0, 0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbrep.shard.range-hash.exercise",
+    "topicId": "dbrep.shard.range-hash",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "范围分片区间路由",
+      "en": "Range Shard Routing"
+    },
+    "code": "uid = 250\nprint('S1' if uid < 1000 else 'S2')",
+    "explanation": {
+      "zh-CN": "区间查询只需命中单分片。",
+      "en": "Range queries target a single shard."
+    },
+    "expectedOutput": "S1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbrep.reshard.vnode.demo",
+    "topicId": "dbrep.reshard.vnode",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "迁移两个虚拟分片扩容至 db3",
+      "en": "Migrate vNodes to New Host db3"
+    },
+    "code": "vnode_map = {0: 'db1', 1: 'db1', 2: 'db2', 3: 'db2'}\nvnode_map[1] = 'db3'; vnode_map[3] = 'db3'\ncounts = {h: list(vnode_map.values()).count(h) for h in ('db1', 'db2', 'db3')}\nprint(counts)",
+    "explanation": {
+      "zh-CN": "仅迁移一半虚拟桶即完成 3 节点均衡。",
+      "en": "Rebalances smoothly without changing key->vnode."
+    },
+    "expectedOutput": "{'db1': 1, 'db2': 1, 'db3': 2}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbrep.reshard.vnode.exercise",
+    "topicId": "dbrep.reshard.vnode",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算每台物理机承载虚拟分片数",
+      "en": "vNodes Per Physical Host"
+    },
+    "code": "vnodes = 1024; hosts = 4\nprint(vnodes // hosts)",
+    "explanation": {
+      "zh-CN": "每台均衡承担 256 个虚拟桶。",
+      "en": "Each host owns 256 virtual partitions."
+    },
+    "expectedOutput": "256",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbrep.splitbrain.fencing.demo",
+    "topicId": "dbrep.splitbrain.fencing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "拦截滞后旧主令牌 33",
+      "en": "Reject Zombie Leader Token 33"
+    },
+    "code": "max_tok = 0\ndef write_with_token(tok, val):\n    global max_tok\n    if tok < max_tok: return 'REJECT_STALE'\n    max_tok = tok; return 'OK:' + val\nprint(write_with_token(34, 'new'), write_with_token(33, 'zombie'))",
+    "explanation": {
+      "zh-CN": "34 已生效后，33 的迟到写入被存储层直接拒绝。",
+      "en": "Rejects stale token 33 after token 34 commits."
+    },
+    "expectedOutput": "OK:new REJECT_STALE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbrep.splitbrain.fencing.exercise",
+    "topicId": "dbrep.splitbrain.fencing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "令牌严格单调递增",
+      "en": "Monotonic Token Increment"
+    },
+    "code": "print(34 > 33)",
+    "explanation": {
+      "zh-CN": "确保新任期号严格大于历史任意任期。",
+      "en": "Guarantees new token exceeds all prior tokens."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbrep.cdc.binlog.demo",
+    "topicId": "dbrep.cdc.binlog",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "消费 Binlog 同步搜索索引",
+      "en": "Sync Search Index from CDC Stream"
+    },
+    "code": "index = {}\nbinlog = [('UPSERT', 't1', 'B-Tree'), ('UPSERT', 't2', 'WAL'), ('DELETE', 't1', None)]\nfor op, k, v in binlog:\n    if op == 'UPSERT': index[k] = v\n    elif op == 'DELETE': index.pop(k, None)\nprint(index)",
+    "explanation": {
+      "zh-CN": "业务写库无需双写索引，由 CDC 最终一致同步。",
+      "en": "Keeps downstream index in sync from DB log."
+    },
+    "expectedOutput": "{'t2': 'WAL'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbrep.cdc.binlog.exercise",
+    "topicId": "dbrep.cdc.binlog",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "解析更新前后镜像",
+      "en": "Inspect Before/After Image"
+    },
+    "code": "ev = {'op': 'u', 'before': 'v1', 'after': 'v2'}\nprint(ev['before'], '->', ev['after'])",
+    "explanation": {
+      "zh-CN": "支持增量差量计算与审计。",
+      "en": "Supports incremental diffs and auditing."
+    },
+    "expectedOutput": "v1 -> v2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

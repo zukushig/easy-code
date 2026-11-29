@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.tst.contract.consumer.demo",
+    "topicId": "tst.contract.consumer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "宽容额外字段的消费者契约校验",
+      "en": "Tolerant Consumer Contract Check"
+    },
+    "code": "def check_contract(resp):\n    return isinstance(resp.get('packId'), str) and isinstance(resp.get('version'), str)\nprint(check_contract({'packId': 'core.seed', 'version': '0.1.0', 'extraField': 1}))",
+    "explanation": {
+      "zh-CN": "服务端新增 extraField 不破坏现有客户端契约。",
+      "en": "Extra server fields pass consumer contract."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tst.contract.consumer.exercise",
+    "topicId": "tst.contract.consumer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "捕获服务端误删必需字段",
+      "en": "Catch Removed Required Field"
+    },
+    "code": "required = {'packId', 'etag'}\npayload = {'packId': 'core.seed'}\nprint(required <= payload.keys())",
+    "explanation": {
+      "zh-CN": "缺少 etag 立即在 CI 拦截。",
+      "en": "Fails CI when required etag is dropped."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tst.fake.inmemory.demo",
+    "topicId": "tst.fake.inmemory",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "有状态内存 Fake 仓库验证行为",
+      "en": "Stateful In-Memory FakeRepo"
+    },
+    "code": "class FakeRepo:\n    def __init__(self): self.db = {}\n    def save(self, k, v): self.db[k] = v\n    def get(self, k): return self.db.get(k)\nr = FakeRepo(); r.save('py.list', True)\nprint(r.get('py.list'), r.get('missing'))",
+    "explanation": {
+      "zh-CN": "测试业务结果而非内部方法调用次数。",
+      "en": "Tests observable state instead of mock call counts."
+    },
+    "expectedOutput": "True None",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tst.fake.inmemory.exercise",
+    "topicId": "tst.fake.inmemory",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "用例间快速重置内存状态",
+      "en": "Fast Per-Test Fake Reset"
+    },
+    "code": "fake_db = {'k': 1}\nfake_db.clear()\nprint(len(fake_db))",
+    "explanation": {
+      "zh-CN": "微秒级清空实现完全测试隔离。",
+      "en": "Resets in microseconds for full isolation."
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tst.clock.inject.demo",
+    "topicId": "tst.clock.inject",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "零 sleep 瞬间快进 61 秒测过期",
+      "en": "Instant 61s Fast-Forward via FakeClock"
+    },
+    "code": "now = [1000]\nclock = lambda: now[0]\nexp = clock() + 60\nbefore = clock() < exp\nnow[0] += 61\nafter = clock() < exp\nprint(before, after)",
+    "explanation": {
+      "zh-CN": "测试毫秒级完成且 100% 确定性。",
+      "en": "Runs in microseconds with 100% determinism."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tst.clock.inject.exercise",
+    "topicId": "tst.clock.inject",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "快进 7 天验证间隔重复复习队列",
+      "en": "Advance 7 Days for Review Queue"
+    },
+    "code": "today_epoch_day = 20000\nprint(today_epoch_day + 7)",
+    "explanation": {
+      "zh-CN": "无需等待真实天数流逝。",
+      "en": "Tests spaced repetition without waiting real days."
+    },
+    "expectedOutput": "20007",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tst.flaky.quarantine.demo",
+    "topicId": "tst.flaky.quarantine",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "识别混合 True/False 的 Flaky 用例",
+      "en": "Detect Flaky Test History"
+    },
+    "code": "runs = {'t_auth': [True, True, True], 't_net': [True, False, True]}\nflaky = [k for k, r in runs.items() if any(r) and not all(r)]\nprint(flaky)",
+    "explanation": {
+      "zh-CN": "t_net 时好时坏被自动标记隔离。",
+      "en": "Flags t_net with mixed pass/fail runs."
+    },
+    "expectedOutput": "['t_net']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tst.flaky.quarantine.exercise",
+    "topicId": "tst.flaky.quarantine",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算用例历史稳定率",
+      "en": "Compute Test Stability Rate"
+    },
+    "code": "runs = [True, False, True, True]\nprint(round(sum(runs) / len(runs), 2))",
+    "explanation": {
+      "zh-CN": "低于 1.0 即需排查并发或时间依赖。",
+      "en": "Stability < 1.0 signals race or time dependence."
+    },
+    "expectedOutput": "0.75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tst.snapshot.golden.demo",
+    "topicId": "tst.snapshot.golden",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "规范化换行后比对 Golden 快照",
+      "en": "Normalized Golden Snapshot Match"
+    },
+    "code": "golden = 'id=1\\nver=0.43.0'\nactual = 'id=1\\r\\nver=0.43.0\\n'.replace('\\r\\n', '\\n').strip()\nprint(actual == golden)",
+    "explanation": {
+      "zh-CN": "跨平台换行一致且精确拦截任何字段漂移。",
+      "en": "Normalizes line endings for cross-OS golden checks."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tst.snapshot.golden.exercise",
+    "topicId": "tst.snapshot.golden",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "sort_keys=True 保证 JSON 快照确定性",
+      "en": "Deterministic JSON Golden Snapshot"
+    },
+    "code": "import json\na = json.dumps({'b': 2, 'a': 1}, sort_keys=True)\nb = json.dumps({'a': 1, 'b': 2}, sort_keys=True)\nprint(a == b)",
+    "explanation": {
+      "zh-CN": "键排序消除字典插入顺序噪声。",
+      "en": "sort_keys eliminates key-order noise."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tst.coverage.branch.demo",
+    "topicId": "tst.coverage.branch",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "4 条分支已覆盖 3 条（75%）",
+      "en": "3 of 4 Branches Covered (75%)"
+    },
+    "code": "branches = {('if_valid', True): True, ('if_valid', False): False, ('if_retry', True): True, ('if_retry', False): True}\ncovered = sum(branches.values())\nprint(covered, len(branches), round(covered / len(branches), 2))",
+    "explanation": {
+      "zh-CN": "精准暴露 ('if_valid', False) 缺测异常路径。",
+      "en": "Reveals missing False branch on if_valid."
+    },
+    "expectedOutput": "3 4 0.75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tst.coverage.branch.exercise",
+    "topicId": "tst.coverage.branch",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "100% 行覆盖不代表零缺陷",
+      "en": "100% Line Coverage Limitation"
+    },
+    "code": "lines_hit, lines_tot = 10, 10\nprint(lines_hit == lines_tot)",
+    "explanation": {
+      "zh-CN": "需配合边界值与异常分支测试。",
+      "en": "Pair with branch and boundary assertions."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sre.sli.slo.demo",
+    "topicId": "sre.sli.slo",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "判定 99.9% SLO 是否达标",
+      "en": "Evaluate 99.9% SLO Compliance"
+    },
+    "code": "good, total = 9995, 10000\nsli = good / total\nprint(round(sli * 100, 2), sli >= 0.999)",
+    "explanation": {
+      "zh-CN": "99.95% >= 99.9%，满足目标。",
+      "en": "99.95% meets the 99.9% SLO."
+    },
+    "expectedOutput": "99.95 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sre.sli.slo.exercise",
+    "topicId": "sre.sli.slo",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "10 万次请求允许的错误数",
+      "en": "Allowed Errors per 100k"
+    },
+    "code": "slo = 0.999\nprint(round((1 - slo) * 100000))",
+    "explanation": {
+      "zh-CN": "99.9% 对应每 10 万次最多错 100 次。",
+      "en": "99.9% allows 100 errors per 100k."
+    },
+    "expectedOutput": "100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sre.error.budget.demo",
+    "topicId": "sre.error.budget",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算错误预算燃尽率",
+      "en": "Error Budget Burn Rate"
+    },
+    "code": "slo = 0.999; err_rate = 0.005\nbudget = 1 - slo\nburn_rate = err_rate / budget\nprint(round(burn_rate, 1), burn_rate > 2.0)",
+    "explanation": {
+      "zh-CN": "0.5% 错误率在 99.9% SLO 下燃尽率达 5.0 倍。",
+      "en": "0.5% errors burns 99.9% budget at 5.0x."
+    },
+    "expectedOutput": "5.0 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sre.error.budget.exercise",
+    "topicId": "sre.error.budget",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "预算耗尽冻结非紧急发布",
+      "en": "Freeze Policy on Budget Exhaustion"
+    },
+    "code": "remaining = 100 - 35\nprint('FREEZE_RELEASES' if remaining <= 0 else 'ALLOW_CANARY')",
+    "explanation": {
+      "zh-CN": "仍有余量时允许灰度发布。",
+      "en": "Allows canary rollouts while budget remains."
+    },
+    "expectedOutput": "ALLOW_CANARY",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sre.trace.span.demo",
+    "topicId": "sre.trace.span",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "按父 Span 关联下游调用",
+      "en": "Correlate Child Spans"
+    },
+    "code": "spans = [('s1', None, 40), ('s2', 's1', 15), ('s3', 's1', 20)]\nchildren = [sid for sid, pid, _ in spans if pid == 's1']\nprint(children)",
+    "explanation": {
+      "zh-CN": "找出根 Span s1 下的子调用 s2、s3。",
+      "en": "Finds child spans s2 and s3 under s1."
+    },
+    "expectedOutput": "['s2', 's3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sre.trace.span.exercise",
+    "topicId": "sre.trace.span",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "串行子 Span 耗时累加",
+      "en": "Serial Span Latency Sum"
+    },
+    "code": "dur_ms = [15, 20]\nprint(sum(dur_ms))",
+    "explanation": {
+      "zh-CN": "串行调用总耗时等于各子 Span 之和。",
+      "en": "Serial latency sums child durations."
+    },
+    "expectedOutput": "35",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sre.percentile.p99.demo",
+    "topicId": "sre.percentile.p99",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "对比均值与 P95/P99 长尾",
+      "en": "Mean vs P95 and P99"
+    },
+    "code": "import math\nsamples = sorted([10]*95 + [200]*5)\np95 = samples[math.ceil(0.95 * len(samples)) - 1]\np99 = samples[math.ceil(0.99 * len(samples)) - 1]\nprint(round(sum(samples)/len(samples), 1), p95, p99)",
+    "explanation": {
+      "zh-CN": "均值仅 19.5ms，但 P99 已高达 200ms。",
+      "en": "Mean is 19.5ms while P99 hits 200ms."
+    },
+    "expectedOutput": "19.5 10 200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sre.percentile.p99.exercise",
+    "topicId": "sre.percentile.p99",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算中位数（P50）",
+      "en": "Compute Median (P50)"
+    },
+    "code": "vals = sorted([12, 18, 15, 90, 14])\nprint(vals[len(vals) // 2])",
+    "explanation": {
+      "zh-CN": "排序后取中间值 15。",
+      "en": "Middle sorted value is 15."
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sre.log.structured.demo",
+    "topicId": "sre.log.structured",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "单行 JSON 日志序列化",
+      "en": "JSON Log Line Serialization"
+    },
+    "code": "import json\nevent = {'ts': '2026-11-28T23:00:00Z', 'level': 'INFO', 'traceId': 'tr-9', 'ms': 18}\nline = json.dumps(event, sort_keys=True)\nprint(json.loads(line)['traceId'])",
+    "explanation": {
+      "zh-CN": "输出标准单行结构化记录并支持按 traceId 过滤。",
+      "en": "Produces parseable JSON log record."
+    },
+    "expectedOutput": "tr-9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sre.log.structured.exercise",
+    "topicId": "sre.log.structured",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "日志级别阈值过滤",
+      "en": "Log Level Threshold"
+    },
+    "code": "levels = {'DEBUG': 10, 'INFO': 20, 'ERROR': 40}\nprint(levels['ERROR'] > levels['INFO'])",
+    "explanation": {
+      "zh-CN": "生产默认仅采集 INFO 及以上级别。",
+      "en": "Filters logs below threshold."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sre.chaos.fault.demo",
+    "topicId": "sre.chaos.fault",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "故障注入验证降级兜底",
+      "en": "Verify Fallback Under Fault"
+    },
+    "code": "def call_with_fallback(fail, fallback='cached'):\n    if fail: return fallback\n    return 'live'\nprint(call_with_fallback(True), call_with_fallback(False))",
+    "explanation": {
+      "zh-CN": "故障触发时平滑降级返回 cached。",
+      "en": "Falls back cleanly to cached response."
+    },
+    "expectedOutput": "cached live",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sre.chaos.fault.exercise",
+    "topicId": "sre.chaos.fault",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "限制混沌实验爆炸半径",
+      "en": "Bound Blast Radius"
+    },
+    "code": "blast_radius_pct = 5\nprint(blast_radius_pct <= 10)",
+    "explanation": {
+      "zh-CN": "灰度故障比例严格控制在安全阈值内。",
+      "en": "Keeps experiment traffic within safe cap."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

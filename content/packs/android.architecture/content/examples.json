@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.aa.udf.demo",
+    "topicId": "arch.udf-state",
+    "language": "kotlin",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "不可变 UiState 定义",
+      "en": "Immutable UiState"
+    },
+    "code": "data class UiState(val query: String = \"\", val loading: Boolean = false)",
+    "explanation": {
+      "zh-CN": "所有字段为 val，通过 copy() 产生新状态。",
+      "en": "All fields are val; emit new states via copy()."
+    },
+    "expectedOutput": "UiState",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aa.udf.exercise",
+    "topicId": "arch.udf-state",
+    "language": "kotlin",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：密封事件接口",
+      "en": "Exercise: Sealed UiEvent"
+    },
+    "code": "sealed interface UiEvent { data class Search(val q: String) : UiEvent }",
+    "explanation": {
+      "zh-CN": "用 sealed interface 穷尽处理所有 UI 事件。",
+      "en": "Use sealed interface for exhaustive event handling."
+    },
+    "expectedOutput": "UiEvent",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aa.sf.demo",
+    "topicId": "arch.stateflow",
+    "language": "kotlin",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "暴露只读 StateFlow",
+      "en": "Expose Read-Only StateFlow"
+    },
+    "code": "private val _state = MutableStateFlow(UiState())\nval state: StateFlow<UiState> = _state.asStateFlow()",
+    "explanation": {
+      "zh-CN": "外部只能读取而不能直接改写 _state。",
+      "en": "Callers observe state without mutating _state."
+    },
+    "expectedOutput": "StateFlow",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aa.sf.exercise",
+    "topicId": "arch.stateflow",
+    "language": "kotlin",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：线程安全 update",
+      "en": "Exercise: Atomic update{}"
+    },
+    "code": "_state.update { it.copy(loading = true) }",
+    "explanation": {
+      "zh-CN": "update{} 在并发更新时保证原子读改写。",
+      "en": "update{} performs atomic read-modify-write."
+    },
+    "expectedOutput": "Updated",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aa.disp.demo",
+    "topicId": "arch.dispatchers",
+    "language": "kotlin",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "切到 IO 线程读取 JSON",
+      "en": "Read JSON on Dispatchers.IO"
+    },
+    "code": "suspend fun load() = withContext(Dispatchers.IO) { /* read file */ }",
+    "explanation": {
+      "zh-CN": "不阻塞主线程 UI 绘制。",
+      "en": "Keeps main UI thread unblocked."
+    },
+    "expectedOutput": "Loaded",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aa.disp.exercise",
+    "topicId": "arch.dispatchers",
+    "language": "kotlin",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：注入 Dispatcher",
+      "en": "Exercise: Inject Dispatcher"
+    },
+    "code": "class Repo(private val io: CoroutineDispatcher = Dispatchers.IO)",
+    "explanation": {
+      "zh-CN": "测试时可替换为 TestDispatcher。",
+      "en": "Injecting dispatcher enables fast unit tests."
+    },
+    "expectedOutput": "Injectable",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aa.wm.demo",
+    "topicId": "arch.workmanager",
+    "language": "kotlin",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "仅 Wi-Fi 约束同步任务",
+      "en": "Unmetered Sync Constraint"
+    },
+    "code": "val req = PeriodicWorkRequestBuilder<SyncWorker>(1, TimeUnit.HOURS).build()",
+    "explanation": {
+      "zh-CN": "按小时周期执行 ETag 304 轻量检查。",
+      "en": "Schedules periodic ETag 304 checks."
+    },
+    "expectedOutput": "Enqueued",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aa.wm.exercise",
+    "topicId": "arch.workmanager",
+    "language": "kotlin",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：唯一任务防重复",
+      "en": "Exercise: ExistingPeriodicWorkPolicy"
+    },
+    "code": "// enqueueUniquePeriodicWork(\"live_sync\", KEEP, req)",
+    "explanation": {
+      "zh-CN": "使用 KEEP 避免重复创建多个同步任务。",
+      "en": "KEEP avoids duplicate periodic workers."
+    },
+    "expectedOutput": "",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aa.room.demo",
+    "topicId": "arch.room-dao",
+    "language": "kotlin",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "原子替换知识包内容",
+      "en": "Atomic Pack Replacement"
+    },
+    "code": "@Transaction suspend fun replacePack(topics: List<TopicEntity>) { clear(); insertAll(topics) }",
+    "explanation": {
+      "zh-CN": "失败自动回滚，界面永不读到空表。",
+      "en": "Rollback protects UI from partial writes."
+    },
+    "expectedOutput": "Committed",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aa.room.exercise",
+    "topicId": "arch.room-dao",
+    "language": "kotlin",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：返回 Flow 实时观察",
+      "en": "Exercise: Observable DAO Query"
+    },
+    "code": "@Query(\"SELECT * FROM topics\") fun observeAll(): Flow<List<TopicEntity>>",
+    "explanation": {
+      "zh-CN": "事务提交后自动通知界面刷新。",
+      "en": "Room emits new lists automatically on commit."
+    },
+    "expectedOutput": "Flow",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aa.di.demo",
+    "topicId": "arch.di-modules",
+    "language": "kotlin",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "面向接口注入 Transport",
+      "en": "Interface Injection"
+    },
+    "code": "class LiveSyncRepository(private val transport: LiveFeedTransport)",
+    "explanation": {
+      "zh-CN": "测试传入 Fake，生产传入 OkHttp 实现。",
+      "en": "Pass Fake in tests and OkHttp in production."
+    },
+    "expectedOutput": "Decoupled",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.aa.di.exercise",
+    "topicId": "arch.di-modules",
+    "language": "kotlin",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：禁止 feature 互调",
+      "en": "Exercise: No Cross-Feature Imports"
+    },
+    "code": "// feature:dict 只能依赖 core:model，不能依赖 feature:terminal",
+    "explanation": {
+      "zh-CN": "保持模块依赖树无环且可独立编译。",
+      "en": "Keeps module graph acyclic and fast to build."
+    },
+    "expectedOutput": "",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

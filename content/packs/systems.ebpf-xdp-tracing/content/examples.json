@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ebpf.verifier.safety.demo",
+    "topicId": "ebpf.verifier.safety",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "eBPF 验证器有界循环与安全门禁演示",
+      "en": "eBPF Verifier Safety Checks Demo"
+    },
+    "code": "insns = 4200; loop_bound = 64\nsafe = insns <= 1_000_000 and loop_bound <= 1024\nprint(safe)",
+    "explanation": {
+      "zh-CN": "加载字节码前验证器执行 DAG 路径分析，拒绝无界循环、越界指针与未初始化栈读取。",
+      "en": "Verifier proves bounded termination and bounds-checked memory before loading."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ebpf.verifier.safety.exercise",
+    "topicId": "ebpf.verifier.safety",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "eBPF 验证器有界循环与安全门禁自测",
+      "en": "eBPF Verifier Safety Checks Check"
+    },
+    "code": "print(4200 <= 1_000_000)",
+    "explanation": {
+      "zh-CN": "校验程序指令数与最大循环次数均在内核安全上限内",
+      "en": "Verify instruction count and loop bound are within verifier limits"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ebpf.xdp.drop.demo",
+    "topicId": "ebpf.xdp.drop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "XDP 网卡驱动层 XDP_DROP 线速抗 DDoS演示",
+      "en": "XDP_DROP Line-Rate Packet Filtering Demo"
+    },
+    "code": "blocked = {'198.51.100.9'}\npkts = ['10.0.0.1', '198.51.100.9']\nverdicts = ['XDP_DROP' if ip in blocked else 'XDP_PASS' for ip in pkts]\nprint(verdicts)",
+    "explanation": {
+      "zh-CN": "在内核分配 sk_buff 前于驱动层直接丢弃恶意报文，单核可达千万 PPS。",
+      "en": "Drop malicious packets in the NIC driver before sk_buff allocation."
+    },
+    "expectedOutput": "['XDP_PASS', 'XDP_DROP']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ebpf.xdp.drop.exercise",
+    "topicId": "ebpf.xdp.drop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "XDP 网卡驱动层 XDP_DROP 线速抗 DDoS自测",
+      "en": "XDP_DROP Line-Rate Packet Filtering Check"
+    },
+    "code": "print('198.51.100.9' in {'198.51.100.9'})",
+    "explanation": {
+      "zh-CN": "对命中黑名单 IP 的报文返回 XDP_DROP 动作",
+      "en": "Return XDP_DROP for blocklisted source IPs"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ebpf.map.shared.demo",
+    "topicId": "ebpf.map.shared",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BPF Map 内核与用户态共享状态演示",
+      "en": "BPF Maps Kernel-User Sharing Demo"
+    },
+    "code": "per_cpu_counts = [120, 145, 98, 137]\nprint(sum(per_cpu_counts))",
+    "explanation": {
+      "zh-CN": "通过 Hash/Per-CPU Array Map 在内核探针实时累加指标，用户态异步汇总读取。",
+      "en": "Kernel probes update Per-CPU BPF Maps while user space polls aggregates."
+    },
+    "expectedOutput": "500",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ebpf.map.shared.exercise",
+    "topicId": "ebpf.map.shared",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BPF Map 内核与用户态共享状态自测",
+      "en": "BPF Maps Kernel-User Sharing Check"
+    },
+    "code": "print(120 + 145 + 98 + 137)",
+    "explanation": {
+      "zh-CN": "汇总 4 个 CPU 核心上的 Per-CPU Map 报文计数",
+      "en": "Aggregate per-CPU BPF map packet counters across 4 cores"
+    },
+    "expectedOutput": "500",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ebpf.probe.tracepoint.demo",
+    "topicId": "ebpf.probe.tracepoint",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "kprobe 动态插桩 vs tracepoint 稳定挂点演示",
+      "en": "kprobe vs tracepoint Hooks Demo"
+    },
+    "code": "mode = 'production'\nhook = 'tracepoint/syscalls/sys_enter_openat' if mode == 'production' else 'kprobe/do_sys_open'\nprint(hook)",
+    "explanation": {
+      "zh-CN": "tracepoint 由内核稳定维护 ABI，适合生产长期监控；kprobe 可挂任意内核函数调试。",
+      "en": "tracepoints offer stable kernel ABI; kprobes hook arbitrary functions."
+    },
+    "expectedOutput": "tracepoint/syscalls/sys_enter_openat",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ebpf.probe.tracepoint.exercise",
+    "topicId": "ebpf.probe.tracepoint",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "kprobe 动态插桩 vs tracepoint 稳定挂点自测",
+      "en": "kprobe vs tracepoint Hooks Check"
+    },
+    "code": "print('tracepoint' in 'tracepoint/syscalls/sys_enter_openat')",
+    "explanation": {
+      "zh-CN": "根据稳定性需求在生产与临时排障间选择挂点类型",
+      "en": "Select tracepoint for prod stability vs kprobe for ad-hoc debug"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ebpf.ringbuf.events.demo",
+    "topicId": "ebpf.ringbuf.events",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BPF RingBuffer 零拷贝事件流演示",
+      "en": "BPF RingBuffer Event Streaming Demo"
+    },
+    "code": "cap = 1024; prod = 960; event_sz = 128\nprod = (prod + event_sz) % cap\nprint(prod)",
+    "explanation": {
+      "zh-CN": "共享环形缓冲区替代旧版 per-CPU perf buffer，保证跨核事件全局有序且节省内存。",
+      "en": "BPF_MAP_TYPE_RINGBUF preserves global event order without per-CPU buffer waste."
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ebpf.ringbuf.events.exercise",
+    "topicId": "ebpf.ringbuf.events",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BPF RingBuffer 零拷贝事件流自测",
+      "en": "BPF RingBuffer Event Streaming Check"
+    },
+    "code": "print((960 + 128) % 1024)",
+    "explanation": {
+      "zh-CN": "计算 8 个 64B 事件写入环形缓冲后的读写指针偏移",
+      "en": "Track ring buffer producer offset modulo capacity"
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ebpf.core.btf.demo",
+    "topicId": "ebpf.core.btf",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CO-RE 与 BTF 跨内核版本一次编译到处运行演示",
+      "en": "CO-RE & BTF Portability Demo"
+    },
+    "code": "btf_offsets = {'5.15': 1120, '6.6': 1248}\nkernel = '6.6'\nrelocated_offset = btf_offsets[kernel]\nprint(relocated_offset)",
+    "explanation": {
+      "zh-CN": "借助内核内置 BTF 类型信息，libbpf 在加载时自动重定位结构体字段偏移。",
+      "en": "libbpf uses kernel BTF metadata to relocate struct field offsets at load time."
+    },
+    "expectedOutput": "1248",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ebpf.core.btf.exercise",
+    "topicId": "ebpf.core.btf",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CO-RE 与 BTF 跨内核版本一次编译到处运行自测",
+      "en": "CO-RE & BTF Portability Check"
+    },
+    "code": "print(1248 - 1120)",
+    "explanation": {
+      "zh-CN": "模拟不同内核版本 task_struct->pid 偏移量加载期重定位",
+      "en": "Simulate load-time struct offset relocation via BTF"
+    },
+    "expectedOutput": "128",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

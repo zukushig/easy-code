@@ -1,0 +1,176 @@
+[
+  {
+    "id": "lx.cgroup.limits",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "cgroups v2 CPU 配额与节流（Quota/Period）",
+      "en": "cgroups v2 CPU Quota & Throttling"
+    },
+    "summary": {
+      "zh-CN": "容器限制 `0.5 vCPU` 对应 `cpu.max = 50000 100000`（每 100ms 周期最多跑 50ms），超额会被内核限流。",
+      "en": "A 0.5 vCPU limit sets cpu.max to 50000us per 100000us period, throttling bursts beyond quota."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能根据核数换算 cpu.max 配额并判断是否触发节流",
+        "en": "Compute cgroup CPU quota and detect throttling"
+      }
+    ],
+    "termIds": [
+      "term.lx-cg"
+    ],
+    "exampleIds": [
+      "ex.lx.cgroup.limits.demo"
+    ],
+    "exerciseIds": [
+      "ex.lx.cgroup.limits.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lx.namespace.isolate",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Linux Namespaces 视图隔离原理",
+      "en": "Linux Namespaces Isolation"
+    },
+    "summary": {
+      "zh-CN": "cgroups 管资源配额，Namespaces 管“能看见什么”：PID 命名空间让容器内主进程自以为是 PID 1。",
+      "en": "cgroups limit resources while namespaces isolate visibility—making container init appear as PID 1."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能模拟宿主机真实 PID 与容器内虚拟 PID 映射表",
+        "en": "Map host PID to container namespace PID"
+      }
+    ],
+    "termIds": [
+      "term.lx-ns"
+    ],
+    "exampleIds": [
+      "ex.lx.namespace.isolate.demo"
+    ],
+    "exerciseIds": [
+      "ex.lx.namespace.isolate.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lx.proc.meminfo",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "看懂 /proc/meminfo 中的 MemAvailable",
+      "en": "Reading MemAvailable in /proc/meminfo"
+    },
+    "summary": {
+      "zh-CN": "Linux 会把空闲内存积极用作磁盘页缓存（Cached），MemFree 很低不代表缺内存，应看 MemAvailable。",
+      "en": "Linux uses free RAM for reclaimable page cache; monitor MemAvailable rather than raw MemFree."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能结合 MemFree 与可回收缓存估算真实可用内存",
+        "en": "Estimate available RAM including reclaimable cache"
+      }
+    ],
+    "termIds": [
+      "term.lx-mem"
+    ],
+    "exampleIds": [
+      "ex.lx.proc.meminfo.demo"
+    ],
+    "exerciseIds": [
+      "ex.lx.proc.meminfo.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lx.oom.score",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "OOM Killer 评分与核心进程保护",
+      "en": "OOM Killer Score & oom_score_adj"
+    },
+    "summary": {
+      "zh-CN": "系统内存彻底耗尽时 OOM Killer 会杀掉 `oom_score + oom_score_adj` 最高的进程，关键守护进程可设负调整值。",
+      "en": "Under memory exhaustion, OOM Killer terminates the highest adjusted score; protect daemons with negative adj."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能计算调整后的 OOM 得分并选出被终止进程",
+        "en": "Select OOM victim by adjusted score"
+      }
+    ],
+    "termIds": [
+      "term.lx-oom"
+    ],
+    "exampleIds": [
+      "ex.lx.oom.score.demo"
+    ],
+    "exerciseIds": [
+      "ex.lx.oom.score.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lx.signal.graceful",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "优雅停机信号：SIGTERM -> SIGKILL",
+      "en": "Graceful Shutdown: SIGTERM to SIGKILL"
+    },
+    "summary": {
+      "zh-CN": "容器编排器停机时先发可捕获的 SIGTERM 让应用关连接、刷日志，超时 30s 未退再发不可拦截的 SIGKILL。",
+      "en": "Orchestrators send catchable SIGTERM first for cleanup, escalating to SIGKILL after grace period."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现优雅宽限期后的信号升级状态机",
+        "en": "Model SIGTERM -> SIGKILL escalation"
+      }
+    ],
+    "termIds": [
+      "term.lx-sig"
+    ],
+    "exampleIds": [
+      "ex.lx.signal.graceful.demo"
+    ],
+    "exerciseIds": [
+      "ex.lx.signal.graceful.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lx.epoll.ready",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "epoll I/O 多路复用只遍历就绪 FD",
+      "en": "epoll Ready-FD Event Loop"
+    },
+    "summary": {
+      "zh-CN": "select/poll 每次都要把上万个文件描述符从头扫一遍 O(N)；epoll 由内核回调直接返回就绪列表 O(K)。",
+      "en": "Unlike O(N) select/poll scans, epoll returns only ready file descriptors in O(K) events."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能对比全量 FD 轮询与 epoll 仅分派就绪事件",
+        "en": "Dispatch only ready FDs like epoll_wait"
+      }
+    ],
+    "termIds": [
+      "term.lx-epoll"
+    ],
+    "exampleIds": [
+      "ex.lx.epoll.ready.demo"
+    ],
+    "exerciseIds": [
+      "ex.lx.epoll.ready.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

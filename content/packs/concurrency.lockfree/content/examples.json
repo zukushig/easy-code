@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.lf.cas.compare-swap.demo",
+    "topicId": "lf.cas.compare-swap",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CAS 预期不符失败，符合才更新",
+      "en": "CAS Fails on Stale Expected, Succeeds on Match"
+    },
+    "code": "cell = [10]\ndef cas(exp, new):\n    if cell[0] != exp: return False\n    cell[0] = new; return True\nprint(cas(99, 11), cas(10, 11), cell[0])",
+    "explanation": {
+      "zh-CN": "预期 99 失败，预期 10 原子更新为 11。",
+      "en": "Fails for expected=99 and succeeds for expected=10."
+    },
+    "expectedOutput": "False True 11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lf.cas.compare-swap.exercise",
+    "topicId": "lf.cas.compare-swap",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CAS 竞争重试循环计数",
+      "en": "CAS Contention Retry Counter"
+    },
+    "code": "retries = 0\nwhile retries < 2: retries += 1\nprint(retries)",
+    "explanation": {
+      "zh-CN": "高并发下短循环重试直到成功。",
+      "en": "Retries until CAS succeeds."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lf.aba.tagged.demo",
+    "topicId": "lf.aba.tagged",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "带版本号二元组识别 A->B->A 变更",
+      "en": "Version Tag Catches A->B->A"
+    },
+    "code": "state = ('A', 1)\nseen = state\nstate = ('B', 2)\nstate = ('A', 3)\nprint(seen[0] == state[0], seen == state)",
+    "explanation": {
+      "zh-CN": "虽然值仍为 'A'，但 (A,1) != (A,3) 被精确拦截。",
+      "en": "Value matches 'A' but (A,1) != (A,3) fails CAS."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lf.aba.tagged.exercise",
+    "topicId": "lf.aba.tagged",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "每次修改单调递增版本号",
+      "en": "Monotonic Version Tag"
+    },
+    "code": "ver = 1; ver += 1\nprint(ver)",
+    "explanation": {
+      "zh-CN": "版本号永不回退。",
+      "en": "Version tag increments monotonically."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lf.ringbuffer.spsc.demo",
+    "topicId": "lf.ringbuffer.spsc",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "位掩码回绕 SPSC 环形队列",
+      "en": "Bitmask-Wrapped SPSC Ring"
+    },
+    "code": "cap = 4; mask = cap - 1; buf = [None]*cap; head = tail = 0\nfor v in [10, 20]: buf[head & mask] = v; head += 1\nout = buf[tail & mask]; tail += 1\nprint(out, head - tail)",
+    "explanation": {
+      "zh-CN": "出队 10，剩余 1 个元素。",
+      "en": "Dequeues 10 with 1 item remaining."
+    },
+    "expectedOutput": "10 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lf.ringbuffer.spsc.exercise",
+    "topicId": "lf.ringbuffer.spsc",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "2 的幂次容量位掩码替代取模",
+      "en": "Power-of-Two Bitmask Wrap"
+    },
+    "code": "cap = 8\nprint(11 & (cap - 1))",
+    "explanation": {
+      "zh-CN": "11 & 7 = 3，避免整数除法开销。",
+      "en": "11 & 7 = 3 without modulo division."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lf.seqlock.reader.demo",
+    "topicId": "lf.seqlock.reader",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "校验偶序列号且前后一致",
+      "en": "SeqLock Read Validation"
+    },
+    "code": "def valid_read(s1, s2): return (s1 % 2 == 0) and (s1 == s2)\nprint(valid_read(4, 4), valid_read(3, 3), valid_read(4, 6))",
+    "explanation": {
+      "zh-CN": "仅前后均为同一偶数时读取有效。",
+      "en": "Accepts only matching even sequence numbers."
+    },
+    "expectedOutput": "True False False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lf.seqlock.reader.exercise",
+    "topicId": "lf.seqlock.reader",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "写者奇数态标记写入进行中",
+      "en": "Odd Sequence Marks Active Write"
+    },
+    "code": "seq = 2\nseq += 1; is_writing = (seq % 2 == 1)\nseq += 1\nprint(is_writing, seq % 2 == 0)",
+    "explanation": {
+      "zh-CN": "写入中为奇数 3，完成后恢复偶数 4。",
+      "en": "Odd 3 during write, even 4 after commit."
+    },
+    "expectedOutput": "True True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lf.backoff.spin.demo",
+    "topicId": "lf.backoff.spin",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "自旋退避步数翻倍并封顶 64",
+      "en": "Capped Spin Backoff Sequence"
+    },
+    "code": "waits = [min(64, 1 << i) for i in range(8)]\nprint(waits)",
+    "explanation": {
+      "zh-CN": "指数退避快速让出热点总线。",
+      "en": "Doubles wait steps up to cap 64."
+    },
+    "expectedOutput": "[1, 2, 4, 8, 16, 32, 64, 64]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lf.backoff.spin.exercise",
+    "topicId": "lf.backoff.spin",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "超过阈值主动让出时间片",
+      "en": "Yield Thread Beyond Spin Cap"
+    },
+    "code": "spins, limit = 16, 16\nprint('YIELD_THREAD' if spins >= limit else 'SPIN')",
+    "explanation": {
+      "zh-CN": "防止单核环境下无意义空转。",
+      "en": "Avoids starving other threads on single core."
+    },
+    "expectedOutput": "YIELD_THREAD",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lf.hazptr.reclaim.demo",
+    "topicId": "lf.hazptr.reclaim",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "延迟回收仍在被读的 node_2",
+      "en": "Defer Reclamation of Hazard Node"
+    },
+    "code": "hazards = {'node_2'}\nretired = ['node_1', 'node_2', 'node_3']\nfree_now = [n for n in retired if n not in hazards]\nkeep = [n for n in retired if n in hazards]\nprint(free_now, keep)",
+    "explanation": {
+      "zh-CN": "释放 node_1 与 node_3，保留受保护的 node_2。",
+      "en": "Frees node_1 & node_3; defers protected node_2."
+    },
+    "expectedOutput": "['node_1', 'node_3'] ['node_2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lf.hazptr.reclaim.exercise",
+    "topicId": "lf.hazptr.reclaim",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "达到退役批次阈值触发扫描回收",
+      "en": "Batch Reclamation Threshold"
+    },
+    "code": "retired_cnt = 10; threshold = 8\nprint(retired_cnt >= threshold)",
+    "explanation": {
+      "zh-CN": "批量扫描摊薄风险指针集合比对开销。",
+      "en": "Batching amortizes hazard-set scans."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

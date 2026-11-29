@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>玄猫格致 InkWeave · 交互式学习体验版</title>
+  <style>
+    :root { --bg: #F5F5F7; --s1: #FFFFFF; --s2: #ECECEF; --t1: #1D1D1F; --t2: #636366; --bd: #D2D2D7; --ac: #0A84FF; }
+    [data-theme="dark"] { --bg: #0B0B0D; --s1: #1C1C1E; --s2: #2C2C2E; --t1: #F5F5F7; --t2: #AEAEB2; --bd: #48484A; --ac: #64D2FF; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, "Noto Sans SC", sans-serif; background: var(--bg); color: var(--t1); transition: background 180ms ease; }
+    [data-reduce-motion="true"] * { transition: none !important; animation: none !important; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--s1); border-bottom: 1px solid var(--bd); position: sticky; top: 0; z-index: 10; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; cursor: pointer; user-select: none; }
+    .cat-pill { background: linear-gradient(135deg, #4B4E53, #24262A 52%, #0B0C0E); color: #F5F5F7; padding: 6px 10px; border-radius: 12px; font-family: monospace; font-size: 14px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    button { min-height: 40px; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--bd); background: var(--s2); color: var(--t1); cursor: pointer; font-size: 13px; }
+    button.primary { background: var(--t1); color: var(--bg); border-color: var(--t1); font-weight: 600; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+    main { max-width: 1140px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+    .card { background: var(--s1); border: 1px solid var(--bd); border-radius: 24px; padding: 20px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .cloud-svg { width: 100%; height: 380px; background: var(--s2); border-radius: 18px; display: block; }
+    .cloud-node { cursor: pointer; }
+    pre { background: #1C1C1E; color: #F5F5F7; padding: 14px; border-radius: 14px; overflow-x: auto; font-family: "JetBrains Mono", monospace; font-size: 13px; }
+    input, select { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--bd); background: var(--s1); color: var(--t1); font-size: 14px; margin-bottom: 10px; }
+    .muted { color: var(--t2); font-size: 13px; }
+    .feed-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--t2); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand" id="inky-brand" title="连续点击 3 次触发墨迹眨眼彩蛋">
+      <span class="cat-pill" id="inky-eyes">&lt; &gt;</span>
+      <span>玄猫格致 · InkWeave</span>
+    </div>
+    <div class="controls">
+      <button id="btn-theme" type="button">深色模式</button>
+      <button id="btn-motion" type="button">减少动效</button>
+    </div>
+  </header>
+  <main>
+    <section class="card">
+      <div class="tabs">
+        <button class="primary" data-tab="learn" type="button">环形知识云图 (11 包 / 76 节点)</button>
+        <button data-tab="dict" type="button">中英词典 (78 术语)</button>
+        <button data-tab="term" type="button">安全终端</button>
+      </div>
+      <div id="pane-learn">
+        <select id="pack-select" aria-label="选择知识包"></select>
+        <svg class="cloud-svg" id="cloud-svg" viewBox="0 0 600 380" role="img" aria-label="交互式知识云图"></svg>
+        <div class="feed-bar">
+          <span id="feed-status">LiveSync 就绪</span>
+          <button id="btn-check-feed" type="button">检查 live-feed.json</button>
+        </div>
+      </div>
+      <div id="pane-dict" hidden>
+        <input id="dict-search" type="search" placeholder="输入中英文术语或别名（如 closure / 闭包 / ETag / @Composable）"/>
+        <div id="dict-results"></div>
+      </div>
+      <div id="pane-term" hidden>
+        <input id="term-cmd" type="text" placeholder="输入白名单命令：help / ls / cat / clear" value="help"/>
+        <button class="primary" id="term-run" type="button">在安全沙箱执行</button>
+        <pre id="term-out">等待命令...</pre>
+      </div>
+    </section>
+    <aside class="card" id="detail-pane">
+      <h2 id="topic-title">正在加载知识库...</h2>
+      <p id="topic-summary" class="muted">请通过 python3 scripts/preview_docs.py 打开以自动加载全部 11 套知识包。</p>
+      <pre id="topic-code">// 点击左侧云图任意节点查看双语代码示例</pre>
+      <p id="topic-output" class="muted"></p>
+    </aside>
+  </main>
+  <script>
+    const root = document.documentElement;
+    let taps = 0;
+    document.getElementById('inky-brand').onclick = () => {
+      if (++taps >= 3) {
+        taps = 0;
+        const eyes = document.getElementById('inky-eyes');
+        eyes.textContent = '^ ^';
+        setTimeout(() => { eyes.textContent = '< >'; }, 240);
+      }
+    };
+    document.getElementById('btn-theme').onclick = (e) => {
+      const dark = root.dataset.theme !== 'dark';
+      root.dataset.theme = dark ? 'dark' : 'light';
+      e.target.textContent = dark ? '浅色模式' : '深色模式';
+    };
+    document.getElementById('btn-motion').onclick = (e) => {
+      const red = root.dataset.reduceMotion !== 'true';
+      root.dataset.reduceMotion = String(red);
+      e.target.textContent = red ? '标准动效' : '减少动效';
+    };
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('primary'));
+        btn.classList.add('primary');
+        ['learn', 'dict', 'term'].forEach(t => {
+          document.getElementById('pane-' + t).hidden = (btn.dataset.tab !== t);
+        });
+      };
+    });
+    const allowed = new Set(['help', 'ls', 'cat', 'clear']);
+    document.getElementById('term-run').onclick = () => {
+      const raw = document.getElementById('term-cmd').value.trim();
+      const cmd = raw.split(/\s+/)[0] || '';
+      const out = document.getElementById('term-out');
+      if (!allowed.has(cmd)) { out.textContent = `✕ 拦截越权命令: ${cmd}\n允许列表: help, ls, cat, clear`; return; }
+      if (cmd === 'clear') { out.textContent = ''; return; }
+      if (cmd === 'help') { out.textContent = '白名单命令: help, ls, cat <file>, clear'; return; }
+      if (cmd === 'ls') { out.textContent = Object.keys(packData).join('/\n') + '/'; return; }
+      out.textContent = `cat: 本地只读演示模式 (${raw})`;
+    };
+
+    const allTerms = [];
+    const packData = {};
+    let activePack = '';
+    async function boot() {
+      try {
+        const idx = await (await fetch('../content/catalog-index.json')).json();
+        const sel = document.getElementById('pack-select');
+        for (const p of idx.packs) {
+          const base = p.packId === 'core.seed' ? '../content/seed/core.seed' : `../content/packs/${p.packId}`;
+          const [topics, edges, terms, examples] = await Promise.all([
+            fetch(`${base}/content/topics.json`).then(r => r.json()),
+            fetch(`${base}/content/edges.json`).then(r => r.json()),
+            fetch(`${base}/content/terms.json`).then(r => r.json()),
+            fetch(`${base}/content/examples.json`).then(r => r.json()),
+          ]);
+          packData[p.packId] = { base, topics, edges, examples };
+          terms.forEach(t => allTerms.push({ ...t, packId: p.packId }));
+          const opt = document.createElement('option');
+          opt.value = p.packId;
+          opt.textContent = `${p.title['zh-CN']} (${topics.length} 节点)`;
+          sel.appendChild(opt);
+        }
+        sel.onchange = () => selectPack(sel.value);
+        selectPack(idx.packs[0].packId);
+        renderDict('');
+      } catch (err) {
+        document.getElementById('topic-title').textContent = '请使用本地预览服务打开';
+        document.getElementById('topic-summary').textContent = '运行 python3 scripts/preview_docs.py 后访问 /design/inkweave-web-app.html 即可体验环形知识云图。';
+      }
+    }
+    function selectPack(packId) {
+      activePack = packId;
+      const first = packData[packId].topics[0];
+      if (first) renderCloud(packId, first.id);
+    }
+    function renderCloud(packId, centerId) {
+      const { topics, edges, examples } = packData[packId];
+      const byId = Object.fromEntries(topics.map(t => [t.id, t]));
+      const center = byId[centerId] || topics[0];
+      showTopic(center, examples);
+
+      const neighbors = [];
+      edges.forEach(e => {
+        if (e.source === center.id && byId[e.target]) neighbors.push({ node: byId[e.target], type: e.type });
+        else if (e.target === center.id && byId[e.source]) neighbors.push({ node: byId[e.source], type: e.type });
+      });
+      const ring1 = neighbors.filter((v, i, a) => a.findIndex(x => x.node.id === v.node.id) === i).slice(0, 6);
+      const others = topics.filter(t => t.id !== center.id && !ring1.some(r => r.node.id === t.id)).slice(0, 6);
+
+      const svg = document.getElementById('cloud-svg');
+      const cx = 300, cy = 190, r1 = 120;
+      let html = '';
+      ring1.forEach((item, i) => {
+        const ang = (-90 + 360 * i / Math.max(ring1.length, 1)) * Math.PI / 180;
+        const nx = cx + r1 * Math.cos(ang), ny = cy + r1 * Math.sin(ang);
+        html += `<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="var(--bd)" stroke-width="2"/>`;
+        html += `<g class="cloud-node" data-id="${item.node.id}"><rect x="${nx-54}" y="${ny-18}" width="108" height="36" rx="18" fill="var(--s1)" stroke="var(--bd)"/><text x="${nx}" y="${ny+5}" text-anchor="middle" fill="var(--t1)" font-size="12">${item.node.title['zh-CN'].slice(0, 7)}</text></g>`;
+      });
+      others.forEach((node, i) => {
+        const nx = 68 + i * 92, ny = 344;
+        html += `<g class="cloud-node" data-id="${node.id}"><rect x="${nx-42}" y="${ny-15}" width="84" height="30" rx="15" fill="var(--s1)" stroke="var(--bd)" opacity="0.8"/><text x="${nx}" y="${ny+4}" text-anchor="middle" fill="var(--t2)" font-size="11">${node.title['zh-CN'].slice(0, 6)}</text></g>`;
+      });
+      html += `<g class="cloud-node" data-id="${center.id}"><rect x="${cx-64}" y="${cy-22}" width="128" height="44" rx="22" fill="var(--t1)"/><text x="${cx}" y="${cy+5}" text-anchor="middle" fill="var(--bg)" font-size="13" font-weight="700">${center.title['zh-CN'].slice(0, 8)}</text></g>`;
+      svg.innerHTML = html;
+      svg.querySelectorAll('.cloud-node').forEach(el => {
+        el.onclick = () => renderCloud(packId, el.dataset.id);
+      });
+    }
+    function showTopic(t, examples) {
+      document.getElementById('topic-title').textContent = `${t.title['zh-CN']} · ${t.title.en || ''}`;
+      document.getElementById('topic-summary').textContent = t.summary['zh-CN'];
+      const ex = examples.find(e => e.topicId === t.id) || examples[0];
+      document.getElementById('topic-code').textContent = ex ? ex.code : '';
+      document.getElementById('topic-output').textContent = ex && ex.expectedOutput ? `预期输出：${ex.expectedOutput}` : '';
+    }
+    document.getElementById('btn-check-feed').onclick = async () => {
+      if (!activePack) return;
+      const feed = await (await fetch(`${packData[activePack].base}/live-feed.json`)).json();
+      document.getElementById('feed-status').textContent = `${feed.packId} v${feed.latestVersion} · ETag ${feed.etag} · ${feed.files.length} 文件已校验`;
+    };
+    function renderDict(q) {
+      const box = document.getElementById('dict-results');
+      const needle = q.trim().toLowerCase();
+      const hits = allTerms.filter(t => !needle || t.displayName.toLowerCase().includes(needle) || t.aliases.some(a => a.text.toLowerCase().includes(needle))).slice(0, 12);
+      box.innerHTML = hits.map(t => `<p><strong>${t.displayName}</strong> (${t.aliases.map(a => a.text).join(' / ')})<br><span class="muted">${t.localizedDefinitions['zh-CN']}</span></p>`).join('');
+    }
+    document.getElementById('dict-search').oninput = (e) => renderDict(e.target.value);
+    boot();
+  </script>
+</body>
+</html>

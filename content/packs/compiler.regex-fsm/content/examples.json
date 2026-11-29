@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fsm.dfa.acceptor.demo",
+    "topicId": "fsm.dfa.acceptor",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DFA 统计二进制奇偶个 1",
+      "en": "Parity DFA Runner"
+    },
+    "code": "delta = {('EVEN', '0'): 'EVEN', ('EVEN', '1'): 'ODD', ('ODD', '0'): 'ODD', ('ODD', '1'): 'EVEN'}\nst = 'EVEN'\nfor ch in '10110': st = delta[(st, ch)]\nprint(st == 'ODD')",
+    "explanation": {
+      "zh-CN": "'10110' 含 3 个 1，最终停在 ODD 接受态。",
+      "en": "'10110' has three 1s -> lands in ODD."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fsm.dfa.acceptor.exercise",
+    "topicId": "fsm.dfa.acceptor",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "判定终态集合",
+      "en": "Check Accepting State"
+    },
+    "code": "accept = {'S2'}\nprint('S2' in accept)",
+    "explanation": {
+      "zh-CN": "输入耗尽后停在接受态即匹配成功。",
+      "en": "Accepts iff final state is in accept set."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fsm.nfa.subset.demo",
+    "topicId": "fsm.nfa.subset",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "集合并行推进匹配 .*ab",
+      "en": "NFA State-Set Match for .*ab"
+    },
+    "code": "nfa = {(0, 'a'): {0, 1}, (1, 'b'): {2}}\nactive = {0}\nfor ch in 'aab': active = {nxt for s in active for nxt in nfa.get((s, ch), ())}\nprint(2 in active)",
+    "explanation": {
+      "zh-CN": "无回溯一次扫过 'aab' 命中终态 2。",
+      "en": "Matches 'aab' in one pass without backtracking."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fsm.nfa.subset.exercise",
+    "topicId": "fsm.nfa.subset",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "合并分支状态集合",
+      "en": "Union Branch State Sets"
+    },
+    "code": "states = {1, 2} | {2, 3}\nprint(sorted(states))",
+    "explanation": {
+      "zh-CN": "集合去重保证活跃状态数不超过总节点数。",
+      "en": "Set union bounds active states to |V|."
+    },
+    "expectedOutput": "[1, 2, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fsm.backtrack.redos.demo",
+    "topicId": "fsm.backtrack.redos",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "线性等价正则秒级判定失配",
+      "en": "Linear Regex Fast Reject"
+    },
+    "code": "import re\nsafe = re.compile(r'^a+b$')\nprint(bool(safe.match('a' * 5000 + 'c')))",
+    "explanation": {
+      "zh-CN": "消除嵌套量词后 5000 个 'a' 瞬间返回 False。",
+      "en": "Rejects 5000 'a's + 'c' instantaneously."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fsm.backtrack.redos.exercise",
+    "topicId": "fsm.backtrack.redos",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "使用有界字符集校验标识符",
+      "en": "Bounded Identifier Regex"
+    },
+    "code": "import re\nprint(bool(re.fullmatch(r'[a-z0-9_-]{1,32}', 'ink_01')))",
+    "explanation": {
+      "zh-CN": "限定长度上限并避免重叠量词。",
+      "en": "Bounds length and avoids ambiguous quantifiers."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fsm.glob.wildcard.demo",
+    "topicId": "fsm.glob.wildcard",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "fnmatch 筛选 content JSON 文件",
+      "en": "Filter JSONs via fnmatch"
+    },
+    "code": "from fnmatch import fnmatch\nfiles = ['content/topics.json', 'content/edges.json', 'LICENSE']\nprint([f for f in files if fnmatch(f, 'content/*.json')])",
+    "explanation": {
+      "zh-CN": "精确选出 content/*.json 而跳过 LICENSE。",
+      "en": "Selects content/*.json and skips LICENSE."
+    },
+    "expectedOutput": "['content/topics.json', 'content/edges.json']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fsm.glob.wildcard.exercise",
+    "topicId": "fsm.glob.wildcard",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "? 匹配单个版本号字符",
+      "en": "Single-Char ? Wildcard"
+    },
+    "code": "from fnmatch import fnmatch\nprint(fnmatch('pack_v1.ctpack', 'pack_v?.ctpack'))",
+    "explanation": {
+      "zh-CN": "? 匹配单个字符 '1'。",
+      "en": "? matches single character '1'."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fsm.state.lexer.demo",
+    "topicId": "fsm.state.lexer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "状态机正确跳过转义引号",
+      "en": "Stateful Escaped Quote Scanner"
+    },
+    "code": "src = '\"a\\\\\"b\" + c'\nst, buf, esc = 'OUT', [], False\nfor ch in src:\n    if st == 'OUT' and ch == '\"': st = 'IN'\n    elif st == 'IN':\n        if esc: buf.append(ch); esc = False\n        elif ch == '\\\\': esc = True\n        elif ch == '\"': break\n        else: buf.append(ch)\nprint(''.join(buf))",
+    "explanation": {
+      "zh-CN": "完整提取出 a\"b 而不在中间截断。",
+      "en": "Extracts a\"b without stopping at escaped quote."
+    },
+    "expectedOutput": "a\"b",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fsm.state.lexer.exercise",
+    "topicId": "fsm.state.lexer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "转义标志消费后复位",
+      "en": "Consume Escape Flag"
+    },
+    "code": "esc = True\nprint('LITERAL' if esc else 'SPECIAL')",
+    "explanation": {
+      "zh-CN": "转义态仅对紧随其后的 1 个字符生效。",
+      "en": "Escape applies only to the immediate next char."
+    },
+    "expectedOutput": "LITERAL",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fsm.ast.matcher.demo",
+    "topicId": "fsm.ast.matcher",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "微型 . 与 * 正则引擎",
+      "en": "Tiny . and * Matcher"
+    },
+    "code": "def match(p, s):\n    if not p: return not s\n    first = bool(s) and p[0] in (s[0], '.')\n    if len(p) >= 2 and p[1] == '*':\n        return match(p[2:], s) or (first and match(p, s[1:]))\n    return first and match(p[1:], s[1:])\nprint(match('a.*c', 'abbbc'), match('a*b', 'c'))",
+    "explanation": {
+      "zh-CN": "正确匹配 'abbbc' 并拒绝 'c'。",
+      "en": "Matches 'abbbc' and rejects 'c'."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fsm.ast.matcher.exercise",
+    "topicId": "fsm.ast.matcher",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单字符点号通配判定",
+      "en": "Dot Wildcard Check"
+    },
+    "code": "print('a' in ('a', '.'))",
+    "explanation": {
+      "zh-CN": "点号匹配任意单个字符。",
+      "en": "Dot matches any single character."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

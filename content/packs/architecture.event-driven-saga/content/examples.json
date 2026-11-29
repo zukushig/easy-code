@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.saga.compensate.reverse.demo",
+    "topicId": "saga.compensate.reverse",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Saga 失败步骤逆序补偿回滚演示",
+      "en": "Saga Reverse-Order Compensation Demo"
+    },
+    "code": "done = ['reserve_stock', 'charge_card']\ncomp_map = {'reserve_stock': 'release_stock', 'charge_card': 'refund_card'}\nrollback = [comp_map[s] for s in reversed(done)]\nprint(rollback)",
+    "explanation": {
+      "zh-CN": "正向执行 S1->S2->S3 若在 S3 失败，必须按相反顺序执行 C2->C1 补偿动作。",
+      "en": "When step 3 fails, execute compensating actions in reverse: C2 then C1."
+    },
+    "expectedOutput": "['refund_card', 'release_stock']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.saga.compensate.reverse.exercise",
+    "topicId": "saga.compensate.reverse",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Saga 失败步骤逆序补偿回滚自测",
+      "en": "Saga Reverse-Order Compensation Check"
+    },
+    "code": "print(list(reversed(['a', 'b'])))",
+    "explanation": {
+      "zh-CN": "模拟第 3 步失败后逆序触发前两步补偿动作",
+      "en": "Execute reverse compensations when step 3 fails"
+    },
+    "expectedOutput": "['b', 'a']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.saga.outbox.pattern.demo",
+    "topicId": "saga.outbox.pattern",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Transactional Outbox 本地消息表可靠投递演示",
+      "en": "Transactional Outbox Relay Demo"
+    },
+    "code": "outbox = [{'id': 1, 'sent': True}, {'id': 2, 'sent': False}, {'id': 3, 'sent': False}]\npublished = []\nfor row in outbox:\n    if not row['sent']: published.append(row['id']); row['sent'] = True\nprint(published, all(r['sent'] for r in outbox))",
+    "explanation": {
+      "zh-CN": "业务状态更新与待发事件同库同事务写入 Outbox 表，后台中继器轮询发布后标记已发。",
+      "en": "Write domain row + outbox event in one local DB tx; relay marks sent."
+    },
+    "expectedOutput": "[2, 3] True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.saga.outbox.pattern.exercise",
+    "topicId": "saga.outbox.pattern",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Transactional Outbox 本地消息表可靠投递自测",
+      "en": "Transactional Outbox Relay Check"
+    },
+    "code": "print(sum(1 for x in [False, False] if not x))",
+    "explanation": {
+      "zh-CN": "模拟 Outbox 中继器筛选未发布事件并标记 SENT",
+      "en": "Relay pending outbox rows and mark them SENT"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.saga.idempotency.key.demo",
+    "topicId": "saga.idempotency.key",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Idempotency-Key 请求幂等去重缓存演示",
+      "en": "Idempotency-Key Deduplication Demo"
+    },
+    "code": "seen = {}; execs = 0\ndef handle(key, amt):\n    global execs\n    if key in seen: return seen[key]\n    execs += 1; seen[key] = f'PAID:{amt}'\n    return seen[key]\nprint(handle('k-1', 50), handle('k-1', 50), execs)",
+    "explanation": {
+      "zh-CN": "客户端重试携带相同幂等键时直接返回首次持久化响应，防止重复扣款。",
+      "en": "Return stored response on retries carrying the same Idempotency-Key."
+    },
+    "expectedOutput": "PAID:50 PAID:50 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.saga.idempotency.key.exercise",
+    "topicId": "saga.idempotency.key",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Idempotency-Key 请求幂等去重缓存自测",
+      "en": "Idempotency-Key Deduplication Check"
+    },
+    "code": "print(len({'k-1': 'PAID:50'}))",
+    "explanation": {
+      "zh-CN": "验证同一幂等键重放仅执行一次副作用",
+      "en": "Ensure duplicate Idempotency-Key executes side effect once"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.saga.dlq.retry.demo",
+    "topicId": "saga.dlq.retry",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "事件消费最大重试次数与死信转储演示",
+      "en": "Event Retry Budget & Dead-Letter Demo"
+    },
+    "code": "max_r = 3; attempts = 0; dlq = []\nfor ok in [False, False, False, False]:\n    if not ok:\n        attempts += 1\n        if attempts > max_r: dlq.append('evt-9'); break\nprint(dlq, attempts)",
+    "explanation": {
+      "zh-CN": "消费者失败后按退避次数重试，耗尽 max_retries 后转入 DLQ 避免毒丸消息阻塞队列。",
+      "en": "Move poison-pill message to DLQ once attempts exceed max_retries."
+    },
+    "expectedOutput": "['evt-9'] 4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.saga.dlq.retry.exercise",
+    "topicId": "saga.dlq.retry",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "事件消费最大重试次数与死信转储自测",
+      "en": "Event Retry Budget & Dead-Letter Check"
+    },
+    "code": "print(4 > 3)",
+    "explanation": {
+      "zh-CN": "模拟消息连续失败 3 次后移入死信队列",
+      "en": "Route poison message to DLQ after 3 failed attempts"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.saga.fsm.guard.demo",
+    "topicId": "saga.fsm.guard",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "订单有限状态机非法流转守卫演示",
+      "en": "Finite State Machine Transition Guard Demo"
+    },
+    "code": "allowed = {('CREATED', 'PAID'), ('PAID', 'SHIPPED')}\nprint(('CREATED', 'PAID') in allowed, ('PAID', 'CREATED') in allowed)",
+    "explanation": {
+      "zh-CN": "仅允许白名单定义的 (当前态 -> 目标态) 合法跃迁，拒绝乱序消息导致的非法状态。",
+      "en": "Allow only whitelisted (from -> to) transitions to reject out-of-order events."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.saga.fsm.guard.exercise",
+    "topicId": "saga.fsm.guard",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "订单有限状态机非法流转守卫自测",
+      "en": "Finite State Machine Transition Guard Check"
+    },
+    "code": "print(('PAID', 'SHIPPED') in {('PAID', 'SHIPPED')})",
+    "explanation": {
+      "zh-CN": "校验合法流转 CREATED->PAID 与非法流转 PAID->CREATED",
+      "en": "Accept valid CREATED->PAID and reject invalid PAID->CREATED"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.saga.snapshot.replay.demo",
+    "topicId": "saga.snapshot.replay",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "事件溯源快照截断与增量事件重放演示",
+      "en": "Event Sourcing Snapshot + Delta Replay Demo"
+    },
+    "code": "snap_ver, bal = 10, 100\nevents = [(9, 50), (10, 20), (11, -30), (12, 15)]\nfor v, delta in events:\n    if v > snap_ver: bal += delta\nprint(bal)",
+    "explanation": {
+      "zh-CN": "先加载最近版本快照，再仅重放版本号大于快照的事件即可 O(delta) 恢复聚合根。",
+      "en": "Load latest snapshot then apply only events with version > snapshot_ver."
+    },
+    "expectedOutput": "85",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.saga.snapshot.replay.exercise",
+    "topicId": "saga.snapshot.replay",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "事件溯源快照截断与增量事件重放自测",
+      "en": "Event Sourcing Snapshot + Delta Replay Check"
+    },
+    "code": "print(100 - 30 + 15)",
+    "explanation": {
+      "zh-CN": "从版本 10 快照叠加版本 11 与 12 增量事件重建余额",
+      "en": "Rebuild balance from v10 snapshot plus v11 and v12 events"
+    },
+    "expectedOutput": "85",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

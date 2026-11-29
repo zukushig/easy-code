@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.crdt.gcounter.semilattice.demo",
+    "topicId": "crdt.gcounter.semilattice",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "G-Counter 递增计数器半格合并演示",
+      "en": "G-Counter Semilattice Merge Demo"
+    },
+    "code": "r1 = {'A': 3, 'B': 1, 'C': 0}\nr2 = {'A': 2, 'B': 4, 'C': 5}\nmerged = {k: max(r1[k], r2[k]) for k in r1}\nprint(merged, sum(merged.values()))",
+    "explanation": {
+      "zh-CN": "每个副本只递增自身槽位，合并状态时逐槽位取最大值，天然满足交换/结合/幂等。",
+      "en": "Each replica increments its own slot; merge takes element-wise max."
+    },
+    "expectedOutput": "{'A': 3, 'B': 4, 'C': 5} 12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crdt.gcounter.semilattice.exercise",
+    "topicId": "crdt.gcounter.semilattice",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "G-Counter 递增计数器半格合并自测",
+      "en": "G-Counter Semilattice Merge Check"
+    },
+    "code": "print(3 + 4 + 5)",
+    "explanation": {
+      "zh-CN": "合并两个 3 副本 G-Counter 向量并计算全局总和",
+      "en": "Merge two 3-replica G-Counter vectors and sum total"
+    },
+    "expectedOutput": "12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crdt.pncounter.pair.demo",
+    "topicId": "crdt.pncounter.pair",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PN-Counter 双向增减计数器演示",
+      "en": "PN-Counter (Positive-Negative) Demo"
+    },
+    "code": "p = {'A': 10, 'B': 4}; n = {'A': 3, 'B': 2}\nprint(sum(p.values()) - sum(n.values()))",
+    "explanation": {
+      "zh-CN": "用一对独立的 G-Counter 分别记录累加 P 与扣减 N，查询值为 sum(P) - sum(N)。",
+      "en": "Pair two G-Counters (P and N); value equals sum(P) - sum(N)."
+    },
+    "expectedOutput": "9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crdt.pncounter.pair.exercise",
+    "topicId": "crdt.pncounter.pair",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PN-Counter 双向增减计数器自测",
+      "en": "PN-Counter (Positive-Negative) Check"
+    },
+    "code": "print(14 - 5)",
+    "explanation": {
+      "zh-CN": "合并 P/N 向量后计算支持递减的分布式计数器净值",
+      "en": "Compute net value of merged PN-Counter"
+    },
+    "expectedOutput": "9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crdt.lww.elementset.demo",
+    "topicId": "crdt.lww.elementset",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LWW-Element-Set 时间戳偏序裁决演示",
+      "en": "LWW-Element-Set Demo"
+    },
+    "code": "adds = {'x': 10, 'y': 25}; rems = {'x': 15, 'y': 20}\nalive = sorted(k for k in adds if adds[k] > rems.get(k, -1))\nprint(alive)",
+    "explanation": {
+      "zh-CN": "元素同时维护添加集与删除集最大时间戳，仅当 add_ts > remove_ts 时元素存活。",
+      "en": "Element is present iff its latest add timestamp exceeds its remove timestamp."
+    },
+    "expectedOutput": "['y']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crdt.lww.elementset.exercise",
+    "topicId": "crdt.lww.elementset",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LWW-Element-Set 时间戳偏序裁决自测",
+      "en": "LWW-Element-Set Check"
+    },
+    "code": "print(25 > 20)",
+    "explanation": {
+      "zh-CN": "根据 add/remove 时间戳判断元素集合最终成员",
+      "en": "Determine surviving members in an LWW-Element-Set"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crdt.orset.tags.demo",
+    "topicId": "crdt.orset.tags",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OR-Set 唯一标签观察移除集合演示",
+      "en": "Observed-Remove Set (OR-Set) Demo"
+    },
+    "code": "tags = {'t1', 't2'}\nobserved_on_remove = {'t1'}\nremaining = tags - observed_on_remove\nprint(bool(remaining), sorted(remaining))",
+    "explanation": {
+      "zh-CN": "每次 add 生成全局唯一 tag，remove 仅移除当前已观察到的 tag，完美解决并发 add-wins。",
+      "en": "Each add assigns a unique tag; remove clears only observed tags (add-wins)."
+    },
+    "expectedOutput": "True ['t2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.crdt.orset.tags.exercise",
+    "topicId": "crdt.orset.tags",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OR-Set 唯一标签观察移除集合自测",
+      "en": "Observed-Remove Set (OR-Set) Check"
+    },
+    "code": "print(len({'t1', 't2'} - {'t1'}))",
+    "explanation": {
+      "zh-CN": "模拟并发添加新 tag 与删除旧 tag 后元素依然保留",
+      "en": "Verify concurrent add survives removal of earlier observed tag"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gossip.epidemic.fanout.demo",
+    "topicId": "gossip.epidemic.fanout",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Epidemic Gossip 传染病传播收敛演示",
+      "en": "Epidemic Gossip Convergence Demo"
+    },
+    "code": "k = 3; infected = 1\nfor _ in range(4):\n    infected += infected * k\nprint(infected)",
+    "explanation": {
+      "zh-CN": "每轮每个已感染节点随机选 k 个邻居推送状态，O(log N) 轮内覆盖整个集群。",
+      "en": "Each infected node pushes to k random peers per round, converging in O(log N)."
+    },
+    "expectedOutput": "256",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gossip.epidemic.fanout.exercise",
+    "topicId": "gossip.epidemic.fanout",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Epidemic Gossip 传染病传播收敛自测",
+      "en": "Epidemic Gossip Convergence Check"
+    },
+    "code": "print(4 ** 4)",
+    "explanation": {
+      "zh-CN": "计算扇出因子 k=3 时 4 轮指数扩散覆盖的理论节点上限",
+      "en": "Compute theoretical reach of fanout k=3 over 4 gossip rounds"
+    },
+    "expectedOutput": "256",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gossip.merkle.antientropy.demo",
+    "topicId": "gossip.merkle.antientropy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Merkle Tree 反熵增量同步演示",
+      "en": "Merkle Tree Anti-Entropy Demo"
+    },
+    "code": "node_a = {'left': 'h1', 'right': 'h2'}\nnode_b = {'left': 'h1', 'right': 'h9'}\ndiff_branches = [k for k in node_a if node_a[k] != node_b[k]]\nprint(diff_branches)",
+    "explanation": {
+      "zh-CN": "两副本先比对根哈希，仅沿着哈希不一致的子树下钻同步，大幅节省全量比对带宽。",
+      "en": "Compare Merkle root hashes and descend only mismatched subtrees to sync."
+    },
+    "expectedOutput": "['right']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gossip.merkle.antientropy.exercise",
+    "topicId": "gossip.merkle.antientropy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Merkle Tree 反熵增量同步自测",
+      "en": "Merkle Tree Anti-Entropy Check"
+    },
+    "code": "print('h2' != 'h9')",
+    "explanation": {
+      "zh-CN": "对比左右子树哈希快速定位唯一发生分歧的叶子分片",
+      "en": "Locate divergent leaf shard by comparing Merkle branch hashes"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

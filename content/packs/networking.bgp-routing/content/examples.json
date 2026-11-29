@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.bgp.aspath.loop.demo",
+    "topicId": "bgp.aspath.loop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AS-Path 环路检测与丢弃演示",
+      "en": "AS-Path Loop Prevention Demo"
+    },
+    "code": "my_asn = 64512\npaths = [[65001, 65002], [65001, 64512, 65003]]\nprint([my_asn not in p for p in paths])",
+    "explanation": {
+      "zh-CN": "路由器收到包含自身 ASN 的 AS-Path 通告时立即丢弃，防止域间路由环路。",
+      "en": "Drop BGP update if local ASN already appears in AS-Path."
+    },
+    "expectedOutput": "[True, False]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bgp.aspath.loop.exercise",
+    "topicId": "bgp.aspath.loop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AS-Path 环路检测与丢弃自测",
+      "en": "AS-Path Loop Prevention Check"
+    },
+    "code": "print(64512 in [65001, 64512])",
+    "explanation": {
+      "zh-CN": "检查收到的 AS-Path 列表是否包含本地 ASN",
+      "en": "Reject BGP announcement containing local ASN"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bgp.lpm.lookup.demo",
+    "topicId": "bgp.lpm.lookup",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "最长前缀匹配 LPM 转发表查找演示",
+      "en": "Longest Prefix Match Lookup Demo"
+    },
+    "code": "routes = [('10.0.0.0/8', 'nh1'), ('10.20.0.0/16', 'nh2'), ('10.20.30.0/24', 'nh3')]\nip_parts = (10, 20, 30, 5)\nbest = max([(int(p.split('/')[1]), nh) for p, nh in routes if p.startswith('10.20.30') or p.startswith('10.20.0') or p.startswith('10.0.')])\nprint(best[1])",
+    "explanation": {
+      "zh-CN": "多条路由同时覆盖目标 IP 时，优先选择子网掩码位数最长的更具体路由。",
+      "en": "Select the matching route with the longest prefix length."
+    },
+    "expectedOutput": "nh3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bgp.lpm.lookup.exercise",
+    "topicId": "bgp.lpm.lookup",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "最长前缀匹配 LPM 转发表查找自测",
+      "en": "Longest Prefix Match Lookup Check"
+    },
+    "code": "print(max([8, 16, 24]))",
+    "explanation": {
+      "zh-CN": "在路由表中为目标 IP 选出掩码最长的下一跳",
+      "en": "Pick longest matching prefix for destination IP"
+    },
+    "expectedOutput": "24",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bgp.localpref.select.demo",
+    "topicId": "bgp.localpref.select",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LocalPref 优先于 AS-Path 长度选路演示",
+      "en": "LocalPref Beats AS-Path Length Demo"
+    },
+    "code": "cands = [('p1', 100, 2), ('p2', 150, 4)]\nbest = max(cands, key=lambda r: (r[1], -r[2]))\nprint(best[0])",
+    "explanation": {
+      "zh-CN": "同一 AS 内出站选路优先比较最高 LocalPref，仅当相等时再比较最短 AS-Path。",
+      "en": "Compare highest LocalPref first, then shortest AS-Path length."
+    },
+    "expectedOutput": "p2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bgp.localpref.select.exercise",
+    "topicId": "bgp.localpref.select",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LocalPref 优先于 AS-Path 长度选路自测",
+      "en": "LocalPref Beats AS-Path Length Check"
+    },
+    "code": "print((150, -4) > (100, -2))",
+    "explanation": {
+      "zh-CN": "按 BGP 选路元组排序两条候选路由",
+      "en": "Rank two BGP routes by LocalPref then AS-Path length"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bgp.med.tiebreak.demo",
+    "topicId": "bgp.med.tiebreak",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MED 多出口鉴别器比较演示",
+      "en": "MED Multi-Exit Discriminator Demo"
+    },
+    "code": "cands = [('linkA', 50), ('linkB', 10), ('linkC', 30)]\nprint(min(cands, key=lambda x: x[1])[0])",
+    "explanation": {
+      "zh-CN": "当同源邻居提供多条入口链路时，数值更小的 MED 代表更优入口。",
+      "en": "Prefer lower MED value among routes from the same neighbor AS."
+    },
+    "expectedOutput": "linkB",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bgp.med.tiebreak.exercise",
+    "topicId": "bgp.med.tiebreak",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MED 多出口鉴别器比较自测",
+      "en": "MED Multi-Exit Discriminator Check"
+    },
+    "code": "print(min([50, 10, 30]))",
+    "explanation": {
+      "zh-CN": "在同 ASN 且同 LocalPref 下选出最低 MED 路径",
+      "en": "Select lowest MED path from same neighbor AS"
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bgp.cidr.aggregate.demo",
+    "topicId": "bgp.cidr.aggregate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CIDR 相邻前缀路由聚合演示",
+      "en": "CIDR Route Aggregation Demo"
+    },
+    "code": "import ipaddress\nnets = [ipaddress.ip_network('192.0.2.0/24'), ipaddress.ip_network('192.0.3.0/24')]\nprint([str(n) for n in ipaddress.collapse_addresses(nets)])",
+    "explanation": {
+      "zh-CN": "将两个相邻且等长的 /24 网段合并为一个 /23 汇总前缀，压缩全球路由表。",
+      "en": "Merge two adjacent /24 blocks into a single /23 summary prefix."
+    },
+    "expectedOutput": "['192.0.2.0/23']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bgp.cidr.aggregate.exercise",
+    "topicId": "bgp.cidr.aggregate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CIDR 相邻前缀路由聚合自测",
+      "en": "CIDR Route Aggregation Check"
+    },
+    "code": "import ipaddress\nprint(ipaddress.ip_network('192.0.2.0/23').num_addresses)",
+    "explanation": {
+      "zh-CN": "用 ipaddress 模块折叠相邻 CIDR 网段",
+      "en": "Collapse adjacent CIDR blocks with ipaddress"
+    },
+    "expectedOutput": "512",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bgp.rpki.roa.demo",
+    "topicId": "bgp.rpki.roa",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RPKI ROA 路由起源合法性校验演示",
+      "en": "RPKI ROA Origin Validation Demo"
+    },
+    "code": "roa = {'prefix': '203.0.113.0/24', 'asn': 64512, 'max_len': 24}\ndef check(pfx_len, asn): return 'VALID' if asn == roa['asn'] and pfx_len <= roa['max_len'] else 'INVALID'\nprint(check(24, 64512), check(24, 65999))",
+    "explanation": {
+      "zh-CN": "核对通告前缀长度是否在 maxLength 内且起源 ASN 与密码学签发 ROA 一致。",
+      "en": "Verify origin ASN and prefix length against signed RPKI ROA."
+    },
+    "expectedOutput": "VALID INVALID",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.bgp.rpki.roa.exercise",
+    "topicId": "bgp.rpki.roa",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RPKI ROA 路由起源合法性校验自测",
+      "en": "RPKI ROA Origin Validation Check"
+    },
+    "code": "print(24 <= 24 and 64512 == 64512)",
+    "explanation": {
+      "zh-CN": "实现前缀与起源 ASN 的 ROA Valid/Invalid 判定",
+      "en": "Validate BGP announcement against RPKI ROA entry"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

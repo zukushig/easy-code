@@ -1,0 +1,176 @@
+[
+  {
+    "id": "cons.raft.logmatch",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Raft AppendEntries 日志匹配检查",
+      "en": "Raft AppendEntries Log Matching"
+    },
+    "summary": {
+      "zh-CN": "Follower 收到追加日志 RPC 时，必须核对本地在 `prevLogIndex` 处的任期号是否等于 `prevLogTerm`，不符则拒绝回退。",
+      "en": "Followers reject AppendEntries unless their log at prevLogIndex matches prevLogTerm."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现 Raft 日志前缀一致性检查函数",
+        "en": "Verify Raft prevLogIndex/prevLogTerm match"
+      }
+    ],
+    "termIds": [
+      "term.cons-log"
+    ],
+    "exampleIds": [
+      "ex.cons.raft.logmatch.demo"
+    ],
+    "exerciseIds": [
+      "ex.cons.raft.logmatch.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cons.raft.commitidx",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Raft 过半复制推进 CommitIndex",
+      "en": "Raft Majority CommitIndex Advance"
+    },
+    "summary": {
+      "zh-CN": "只有当某条日志已在超过半数节点上持久化且属于当前 Term 时，Leader 才能推进 commitIndex 并应用到状态机。",
+      "en": "Leader advances commitIndex to N only once a majority of nodes persist index N in current term."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能根据各节点 matchIndex 算出可安全提交的最大索引",
+        "en": "Compute highest majority-replicated commitIndex"
+      }
+    ],
+    "termIds": [
+      "term.cons-cmt"
+    ],
+    "exampleIds": [
+      "ex.cons.raft.commitidx.demo"
+    ],
+    "exerciseIds": [
+      "ex.cons.raft.commitidx.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cons.paxos.quorum",
+    "domain": "architecture",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Single-Decree Paxos Prepare/Promise 编号",
+      "en": "Paxos Prepare/Promise Ballot Rule"
+    },
+    "summary": {
+      "zh-CN": "Acceptor 记录见过的最大提案号 minProposal，只承诺编号严格更大的 Prepare 请求，并回传已接受的最大值。",
+      "en": "Acceptors promise only ballots strictly higher than minProposal and return any accepted value."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现 Acceptor 对 Prepare 提案编号的承诺逻辑",
+        "en": "Implement Paxos Acceptor prepare/promise check"
+      }
+    ],
+    "termIds": [
+      "term.cons-pax"
+    ],
+    "exampleIds": [
+      "ex.cons.paxos.quorum.demo"
+    ],
+    "exerciseIds": [
+      "ex.cons.paxos.quorum.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cons.vector.clock",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "向量时钟（Vector Clock）检测并发冲突",
+      "en": "Vector Clocks & Concurrent Writes"
+    },
+    "summary": {
+      "zh-CN": "Lamport 时钟无法区分两事件是否并发；向量时钟用各节点计数向量比较偏序，互不支配即存在并发冲突。",
+      "en": "Vector clocks detect true concurrency when neither vector dominates the other element-wise."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能判断两个向量时钟是因果先行还是并发冲突",
+        "en": "Compare two vector clocks for causality vs conflict"
+      }
+    ],
+    "termIds": [
+      "term.cons-vc"
+    ],
+    "exampleIds": [
+      "ex.cons.vector.clock.demo"
+    ],
+    "exerciseIds": [
+      "ex.cons.vector.clock.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cons.gossip.disseminate",
+    "domain": "architecture",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Gossip 流行病传播与 O(log N) 收敛",
+      "en": "Gossip Dissemination & O(log N) Rounds"
+    },
+    "summary": {
+      "zh-CN": "每个知情节点每轮随机选 k 个邻居同步状态，感染人数呈指数倍增，千节点集群仅约十余轮全网一致。",
+      "en": "Epidemic gossip spreads updates exponentially in O(log N) rounds with high fault resilience."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能模拟扇出 k=2 的多轮确定性 Gossip 扩散轮数",
+        "en": "Simulate deterministic fanout-2 gossip rounds"
+      }
+    ],
+    "termIds": [
+      "term.cons-gos"
+    ],
+    "exampleIds": [
+      "ex.cons.gossip.disseminate.demo"
+    ],
+    "exerciseIds": [
+      "ex.cons.gossip.disseminate.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cons.chandy.snapshot",
+    "domain": "architecture",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Chandy-Lamport 分布式全局快照标记",
+      "en": "Chandy-Lamport Snapshot Markers"
+    },
+    "summary": {
+      "zh-CN": "在不暂停业务的前提下，节点收到首个 Marker 时记录自身本地状态并向所有出边转发 Marker，捕获一致性全局切面。",
+      "en": "Nodes record local state on first Marker arrival and forward Markers on all outgoing channels."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能模拟节点收到 Marker 时记录状态并广播标记",
+        "en": "Record local state once on first Marker arrival"
+      }
+    ],
+    "termIds": [
+      "term.cons-snap"
+    ],
+    "exampleIds": [
+      "ex.cons.chandy.snapshot.demo"
+    ],
+    "exerciseIds": [
+      "ex.cons.chandy.snapshot.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

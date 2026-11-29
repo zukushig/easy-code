@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sec.sqli.demo",
+    "topicId": "sec.sql-parameterized",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SQLite 参数化防注入",
+      "en": "Parameterized SQLite Query"
+    },
+    "code": "import sqlite3\nc = sqlite3.connect(':memory:')\nc.execute('CREATE TABLE u (name TEXT)')\nc.execute(\"INSERT INTO u VALUES ('inky')\")\nmalicious = \"' OR '1'='1\"\nprint(c.execute('SELECT * FROM u WHERE name = ?', (malicious,)).fetchall())",
+    "explanation": {
+      "zh-CN": "恶意注入串被当作普通文本查找，返回空列表。",
+      "en": "Malicious string is treated strictly as data, returning []."
+    },
+    "expectedOutput": "[]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.sqli.exercise",
+    "topicId": "sec.sql-parameterized",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：合法参数命中",
+      "en": "Exercise: Valid Parameter Match"
+    },
+    "code": "import sqlite3\nc = sqlite3.connect(':memory:')\nc.execute('CREATE TABLE u (name TEXT)')\nc.execute('INSERT INTO u VALUES (?)', ('inky',))\nprint(c.execute('SELECT name FROM u WHERE name = ?', ('inky',)).fetchone()[0])",
+    "explanation": {
+      "zh-CN": "使用 ? 绑定正常参数安全命中。",
+      "en": "Safely matches valid input with ? binding."
+    },
+    "expectedOutput": "inky",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.xss.demo",
+    "topicId": "sec.xss-escaping",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "转义不可信 HTML 标签",
+      "en": "Escape Untrusted HTML"
+    },
+    "code": "import html\nprint(html.escape('<script>alert(1)</script>'))",
+    "explanation": {
+      "zh-CN": "尖括号被转为安全实体编码。",
+      "en": "Angle brackets become safe HTML entities."
+    },
+    "expectedOutput": "&lt;script&gt;alert(1)&lt;/script&gt;",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.xss.exercise",
+    "topicId": "sec.xss-escaping",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：转义属性值引号",
+      "en": "Exercise: Escape Quotes"
+    },
+    "code": "import html\nprint(html.escape('\"onmouseover=\"x', quote=True))",
+    "explanation": {
+      "zh-CN": "quote=True 同时转义双引号与单引号。",
+      "en": "quote=True escapes quotes in attributes."
+    },
+    "expectedOutput": "&quot;onmouseover=&quot;x",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.key.demo",
+    "topicId": "sec.secrets-keystore",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "日志密钥脱敏函数",
+      "en": "Redact API Key in Logs"
+    },
+    "code": "def mask_key(k: str) -> str:\n    return k[:4] + '***' + k[-2:] if len(k) > 6 else '***'\nprint(mask_key('sk-test-998877'))",
+    "explanation": {
+      "zh-CN": "仅保留极短前后缀便于排障，绝不打明文。",
+      "en": "Masks middle characters before logging."
+    },
+    "expectedOutput": "sk-t***77",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.key.exercise",
+    "topicId": "sec.secrets-keystore",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：短密钥全量脱敏",
+      "en": "Exercise: Redact Short Key"
+    },
+    "code": "def mask_key(k: str) -> str:\n    return k[:4] + '***' + k[-2:] if len(k) > 6 else '***'\nprint(mask_key('abc'))",
+    "explanation": {
+      "zh-CN": "长度不足时直接返回 ***。",
+      "en": "Short secrets collapse to ***."
+    },
+    "expectedOutput": "***",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.sha.demo",
+    "topicId": "sec.sha256-integrity",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "常量时间摘要比对",
+      "en": "Constant-Time Digest Compare"
+    },
+    "code": "import hashlib, hmac\na = hashlib.sha256(b'inkweave').hexdigest()\nb = hashlib.sha256(b'inkweave').hexdigest()\nprint(hmac.compare_digest(a, b))",
+    "explanation": {
+      "zh-CN": "compare_digest 避免逐字节提前返回泄露耗时。",
+      "en": "compare_digest prevents timing leaks."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.sha.exercise",
+    "topicId": "sec.sha256-integrity",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：一字节篡改检测",
+      "en": "Exercise: Tamper Detection"
+    },
+    "code": "import hashlib, hmac\na = hashlib.sha256(b'v1').hexdigest()\nb = hashlib.sha256(b'v2').hexdigest()\nprint(hmac.compare_digest(a, b))",
+    "explanation": {
+      "zh-CN": "任何微小改动都会导致校验返回 False。",
+      "en": "Any tiny change fails digest verification."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.path.demo",
+    "topicId": "sec.path-traversal",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "沙箱根目录边界检查",
+      "en": "Sandbox Root Containment"
+    },
+    "code": "from pathlib import Path\nroot = Path('/tmp/sandbox').resolve()\ncandidate = (root / '../../etc/passwd').resolve()\nprint(candidate.is_relative_to(root))",
+    "explanation": {
+      "zh-CN": "resolve 后发现已逃出 root，返回 False。",
+      "en": "Detects escape outside root after resolve()."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.path.exercise",
+    "topicId": "sec.path-traversal",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：合法子路径放行",
+      "en": "Exercise: Allow Safe Subpath"
+    },
+    "code": "from pathlib import Path\nroot = Path('/tmp/sandbox').resolve()\ncandidate = (root / 'notes/demo.py').resolve()\nprint(candidate.is_relative_to(root))",
+    "explanation": {
+      "zh-CN": "规范化后仍在沙箱内则放行。",
+      "en": "Permits paths staying inside sandbox root."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.rng.demo",
+    "topicId": "sec.random-tokens",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "生成 128 位安全随机令牌",
+      "en": "Generate 128-bit Secure Token"
+    },
+    "code": "import secrets\ntok = secrets.token_hex(16)\nprint(len(tok))",
+    "explanation": {
+      "zh-CN": "16 字节对应 32 个十六进制字符。",
+      "en": "16 random bytes yield 32 hex characters."
+    },
+    "expectedOutput": "32",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.rng.exercise",
+    "topicId": "sec.random-tokens",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：安全随机整数范围",
+      "en": "Exercise: Secure Random Range"
+    },
+    "code": "import secrets\nn = secrets.randbelow(10)\nprint(0 <= n < 10)",
+    "explanation": {
+      "zh-CN": "randbelow(10) 返回 [0, 9] 的安全随机整数。",
+      "en": "randbelow(10) returns a secure int in [0, 9]."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

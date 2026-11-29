@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fe.loop.microtask.demo",
+    "topicId": "fe.loop.microtask",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "宏任务与微任务队列调度顺序演示",
+      "en": "Macrotask vs Microtask Ordering Demo"
+    },
+    "code": "out = ['sync']\nmicro = ['promise']\nmacro = ['timeout']\nout.extend(micro)\nout.extend(macro)\nprint(out)",
+    "explanation": {
+      "zh-CN": "每次宏任务结束后必须清空全部微任务队列，再进入下一帧渲染或下一宏任务。",
+      "en": "Drain all microtasks after each macrotask before rendering or next macrotask."
+    },
+    "expectedOutput": "['sync', 'promise', 'timeout']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.loop.microtask.exercise",
+    "topicId": "fe.loop.microtask",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "宏任务与微任务队列调度顺序自测",
+      "en": "Macrotask vs Microtask Ordering Check"
+    },
+    "code": "print(['sync', 'micro', 'macro'][1])",
+    "explanation": {
+      "zh-CN": "模拟同步代码、微任务与定时器宏任务的执行序列",
+      "en": "Simulate sync, microtask, and macrotask execution order"
+    },
+    "expectedOutput": "micro",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.crp.pipeline.demo",
+    "topicId": "fe.crp.pipeline",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "关键渲染路径 CRP 构建阶段演示",
+      "en": "Critical Rendering Path Demo"
+    },
+    "code": "dom = [('div', 'block'), ('span', 'none'), ('p', 'block')]\nrender_tree = [n for n, d in dom if d != 'none']\nprint(render_tree)",
+    "explanation": {
+      "zh-CN": "DOM 与 CSSOM 合并为 RenderTree，再经 Layout、Paint 与 Composite 输出像素。",
+      "en": "Combine DOM and CSSOM into RenderTree, then Layout, Paint, and Composite."
+    },
+    "expectedOutput": "['div', 'p']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.crp.pipeline.exercise",
+    "topicId": "fe.crp.pipeline",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "关键渲染路径 CRP 构建阶段自测",
+      "en": "Critical Rendering Path Check"
+    },
+    "code": "print(len(['div', 'p']))",
+    "explanation": {
+      "zh-CN": "过滤 display:none 节点生成可见渲染树",
+      "en": "Exclude display:none nodes from RenderTree"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.layout.reflow.demo",
+    "topicId": "fe.layout.reflow",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "回流 Reflow 与重绘 Repaint 成本演示",
+      "en": "Reflow vs Repaint Demo"
+    },
+    "code": "stages = {'width': ['Layout', 'Paint', 'Composite'], 'color': ['Paint', 'Composite'], 'transform': ['Composite']}\nprint(stages['transform'])",
+    "explanation": {
+      "zh-CN": "修改几何尺寸触发昂贵回流，仅改颜色触发重绘，批量读写可消除强制同步布局。",
+      "en": "Geometry changes trigger reflow; color triggers repaint; batch reads/writes."
+    },
+    "expectedOutput": "['Composite']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.layout.reflow.exercise",
+    "topicId": "fe.layout.reflow",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "回流 Reflow 与重绘 Repaint 成本自测",
+      "en": "Reflow vs Repaint Check"
+    },
+    "code": "print('Layout' in ['Composite'])",
+    "explanation": {
+      "zh-CN": "识别仅修改 transform 跳过 Layout 与 Paint",
+      "en": "Verify transform skips Layout and Paint"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.compositor.layer.demo",
+    "topicId": "fe.compositor.layer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "合成层提升与 GPU 纹理合成演示",
+      "en": "Compositor Layer Promotion Demo"
+    },
+    "code": "layers = 4; w, h, bpp = 1000, 500, 4\nmb = round(layers * w * h * bpp / (1024 * 1024), 2)\nprint(mb)",
+    "explanation": {
+      "zh-CN": "独立合成层可由合成器线程直接平移缩放，但过度提升会增加显存占用。",
+      "en": "Promoted layers animate on compositor thread; over-promotion wastes VRAM."
+    },
+    "expectedOutput": "7.63",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.compositor.layer.exercise",
+    "topicId": "fe.compositor.layer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "合成层提升与 GPU 纹理合成自测",
+      "en": "Compositor Layer Promotion Check"
+    },
+    "code": "print(1000 * 500 * 4)",
+    "explanation": {
+      "zh-CN": "估算 4 个 1000x500 RGBA 图层的显存开销（MB）",
+      "en": "Estimate VRAM for 4 RGBA layers of 1000x500"
+    },
+    "expectedOutput": "2000000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.observer.lazy.demo",
+    "topicId": "fe.observer.lazy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "IntersectionObserver 异步懒加载演示",
+      "en": "IntersectionObserver Lazy Loading Demo"
+    },
+    "code": "imgs = [(0, 200), (600, 900), (1200, 1500)]\nvisible = [i for i, (top, bot) in enumerate(imgs) if bot >= 0 and top <= 800]\nprint(visible)",
+    "explanation": {
+      "zh-CN": "以异步交叉观察替代 scroll 高频监听，避免主线程卡顿。",
+      "en": "Replace scroll listeners with asynchronous viewport intersection callbacks."
+    },
+    "expectedOutput": "[0, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.observer.lazy.exercise",
+    "topicId": "fe.observer.lazy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "IntersectionObserver 异步懒加载自测",
+      "en": "IntersectionObserver Lazy Loading Check"
+    },
+    "code": "print(1200 <= 800)",
+    "explanation": {
+      "zh-CN": "筛选进入视口 [0, 800] 的图片索引",
+      "en": "Find image indices intersecting viewport [0, 800]"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.worker.offload.demo",
+    "topicId": "fe.worker.offload",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Web Worker 与 Transferable 零拷贝演示",
+      "en": "Web Worker & Transferables Demo"
+    },
+    "code": "main_buf_len = 1024\nworker_buf_len = main_buf_len\nmain_buf_len = 0\nprint(main_buf_len, worker_buf_len)",
+    "explanation": {
+      "zh-CN": "将 CPU 密集计算移入 Worker，通过移交 ArrayBuffer 所有权避免结构化克隆拷贝。",
+      "en": "Offload CPU work to Workers and transfer ArrayBuffer ownership without copying."
+    },
+    "expectedOutput": "0 1024",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.worker.offload.exercise",
+    "topicId": "fe.worker.offload",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Web Worker 与 Transferable 零拷贝自测",
+      "en": "Web Worker & Transferables Check"
+    },
+    "code": "print(1024 + 0)",
+    "explanation": {
+      "zh-CN": "模拟 Transferable 移交后原线程缓冲区长度归零",
+      "en": "Simulate zero-length buffer after ownership transfer"
+    },
+    "expectedOutput": "1024",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

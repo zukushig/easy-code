@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sd.lru.demo",
+    "topicId": "sys.lru-cache",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OrderedDict 实现 LRU",
+      "en": "LRU with OrderedDict"
+    },
+    "code": "from collections import OrderedDict\nc = OrderedDict([('a', 1), ('b', 2)])\nc.move_to_end('a')\nc['c'] = 3\nc.popitem(last=False)\nprint(list(c.keys()))",
+    "explanation": {
+      "zh-CN": "访问 'a' 后移到末尾，淘汰最旧的 'b'。",
+      "en": "Moves 'a' to recent end and evicts 'b'."
+    },
+    "expectedOutput": "['a', 'c']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sd.lru.exercise",
+    "topicId": "sys.lru-cache",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：命中率统计",
+      "en": "Exercise: Cache Hit Ratio"
+    },
+    "code": "hits, total = 8, 10\nprint(f'{hits/total:.0%}')",
+    "explanation": {
+      "zh-CN": "计算缓存命中百分比。",
+      "en": "Formats cache hit ratio."
+    },
+    "expectedOutput": "80%",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sd.rate.demo",
+    "topicId": "sys.rate-limiter",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "令牌桶限流模拟",
+      "en": "Token Bucket Simulation"
+    },
+    "code": "tokens = 2\ndef allow():\n    global tokens\n    if tokens > 0: tokens -= 1; return True\n    return False\nprint([allow(), allow(), allow()])",
+    "explanation": {
+      "zh-CN": "前两次消耗令牌放行，第三次触发限流。",
+      "en": "Allows 2 requests, rejects the 3rd."
+    },
+    "expectedOutput": "[True, True, False]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sd.rate.exercise",
+    "topicId": "sys.rate-limiter",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：补充令牌不超过桶上限",
+      "en": "Exercise: Refill Cap"
+    },
+    "code": "cap, tokens = 5, 4\ntokens = min(cap, tokens + 3)\nprint(tokens)",
+    "explanation": {
+      "zh-CN": "用 min(cap, ...) 限制最大突发。",
+      "en": "Caps refilled tokens at bucket capacity."
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sd.idem.demo",
+    "topicId": "sys.idempotency",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "幂等键去重写入",
+      "en": "Idempotency Key Dedup"
+    },
+    "code": "seen, count = set(), 0\nfor key in ['k1', 'k1', 'k2']:\n    if key not in seen: seen.add(key); count += 1\nprint(count)",
+    "explanation": {
+      "zh-CN": "重复的 'k1' 不会二次累加 count。",
+      "en": "Duplicate 'k1' only applies once."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sd.idem.exercise",
+    "topicId": "sys.idempotency",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：生成稳定幂等键",
+      "en": "Exercise: Stable Dedup Key"
+    },
+    "code": "import hashlib\nprint(len(hashlib.sha256(b'sync:core.seed:0.3.0').hexdigest()))",
+    "explanation": {
+      "zh-CN": "由业务主体拼出确定性幂等摘要。",
+      "en": "Derives deterministic idempotency key."
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sd.cb.demo",
+    "topicId": "sys.circuit-breaker",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "连续失败跳闸 Open",
+      "en": "Trip Circuit Breaker"
+    },
+    "code": "fails, threshold = 3, 3\nstate = 'OPEN' if fails >= threshold else 'CLOSED'\nprint(state)",
+    "explanation": {
+      "zh-CN": "达到失败阈值后切为 OPEN 快速失败。",
+      "en": "Trips to OPEN at threshold."
+    },
+    "expectedOutput": "OPEN",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sd.cb.exercise",
+    "topicId": "sys.circuit-breaker",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：半开探针恢复",
+      "en": "Exercise: Half-Open Recovery"
+    },
+    "code": "state = 'HALF_OPEN'\nsuccess = True\nstate = 'CLOSED' if success else 'OPEN'\nprint(state)",
+    "explanation": {
+      "zh-CN": "半开探测成功后恢复正常闭合。",
+      "en": "Probe success closes the circuit."
+    },
+    "expectedOutput": "CLOSED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sd.bp.demo",
+    "topicId": "sys.backpressure",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "有界队列满时拒绝新任务",
+      "en": "Reject When Bounded Queue Full"
+    },
+    "code": "import queue\nq = queue.Queue(maxsize=2)\nq.put_nowait(1); q.put_nowait(2)\ntry:\n    q.put_nowait(3)\nexcept queue.Full:\n    print('BACKPRESSURE')",
+    "explanation": {
+      "zh-CN": "队列满立即抛 queue.Full 保护内存。",
+      "en": "Raises queue.Full when saturated."
+    },
+    "expectedOutput": "BACKPRESSURE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sd.bp.exercise",
+    "topicId": "sys.backpressure",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：检查队列当前水位",
+      "en": "Exercise: Queue Size"
+    },
+    "code": "import queue\nq = queue.Queue(maxsize=4)\nq.put('job')\nprint(q.qsize())",
+    "explanation": {
+      "zh-CN": "监控水位便于提前触发限流。",
+      "en": "Monitors queue depth."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sd.ch.demo",
+    "topicId": "sys.consistent-hash",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "bisect 顺时针定位哈希环节点",
+      "en": "Clockwise Ring Lookup"
+    },
+    "code": "import bisect\nring = [10, 40, 80]\nkey = 45\nidx = bisect.bisect_left(ring, key) % len(ring)\nprint(ring[idx])",
+    "explanation": {
+      "zh-CN": "45 顺时针命中下一个节点 80。",
+      "en": "45 maps clockwise to node 80."
+    },
+    "expectedOutput": "80",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sd.ch.exercise",
+    "topicId": "sys.consistent-hash",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：越过末尾回绕到首节点",
+      "en": "Exercise: Ring Wrap-Around"
+    },
+    "code": "import bisect\nring = [10, 40, 80]\nprint(ring[bisect.bisect_left(ring, 95) % len(ring)])",
+    "explanation": {
+      "zh-CN": "大于最大值 80 时取模回绕到 10。",
+      "en": "Wraps around to 10 when past 80."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

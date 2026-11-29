@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.owasp.sqli.param.demo",
+    "topicId": "owasp.sqli.param",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "参数化查询拦截 OR 1=1 注入",
+      "en": "Parameterized Query Blocks OR 1=1"
+    },
+    "code": "import sqlite3\ncon = sqlite3.connect(':memory:')\ncon.execute('CREATE TABLE u(name TEXT)')\ncon.execute('INSERT INTO u VALUES (?)', ('Inky',))\natt = \"' OR '1'='1\"\nrows = con.execute('SELECT name FROM u WHERE name = ?', (att,)).fetchall()\nprint(len(rows))",
+    "explanation": {
+      "zh-CN": "恶意注入串被当作普通用户名查找，返回 0 行。",
+      "en": "Injection string is treated as literal text -> 0 rows."
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.owasp.sqli.param.exercise",
+    "topicId": "owasp.sqli.param",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检查占位符绑定语法",
+      "en": "Verify Placeholder Syntax"
+    },
+    "code": "sql = 'SELECT * FROM topics WHERE id = ?'\nprint('?' in sql)",
+    "explanation": {
+      "zh-CN": "始终使用驱动原生占位符。",
+      "en": "Always bind values with driver placeholders."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.owasp.ssrf.allowlist.demo",
+    "topicId": "owasp.ssrf.allowlist",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ipaddress 拦截回环与云元数据 IP",
+      "en": "Block Loopback & Metadata IPs"
+    },
+    "code": "import ipaddress\ndef safe_ip(s):\n    ip = ipaddress.ip_address(s)\n    return not (ip.is_private or ip.is_loopback or ip.is_link_local)\nprint(safe_ip('93.184.216.34'), safe_ip('169.254.169.254'), safe_ip('127.0.0.1'))",
+    "explanation": {
+      "zh-CN": "公网 IP 放行，169.254.169.254 与 127.0.0.1 拦截。",
+      "en": "Allows public IP; blocks 169.254.169.254 and 127.0.0.1."
+    },
+    "expectedOutput": "True False False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.owasp.ssrf.allowlist.exercise",
+    "topicId": "owasp.ssrf.allowlist",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "仅放行 HTTPS 协议禁用 file://",
+      "en": "Allow Only HTTPS Scheme"
+    },
+    "code": "scheme = 'https'\nprint(scheme in {'https'})",
+    "explanation": {
+      "zh-CN": "拦截 file://、gopher:// 等危险协议。",
+      "en": "Blocks file:// and gopher:// schemes."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.owasp.idor.ownership.demo",
+    "topicId": "owasp.idor.ownership",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "拦截 u1 越权读取 u2 笔记 102",
+      "en": "Block Cross-User IDOR Access"
+    },
+    "code": "notes = {101: ('u1', 'my note'), 102: ('u2', 'secret')}\ndef read_note(uid, nid):\n    row = notes.get(nid)\n    if not row or row[0] != uid: return 'FORBIDDEN_403'\n    return row[1]\nprint(read_note('u1', 101), read_note('u1', 102))",
+    "explanation": {
+      "zh-CN": "归属不匹配统一返回 403 拒绝。",
+      "en": "Returns 403 when ownerId mismatches."
+    },
+    "expectedOutput": "my note FORBIDDEN_403",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.owasp.idor.ownership.exercise",
+    "topicId": "owasp.idor.ownership",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "最小归属校验谓词",
+      "en": "Ownership Predicate"
+    },
+    "code": "owner, actor = 'u2', 'u1'\nprint(owner == actor)",
+    "explanation": {
+      "zh-CN": "每条对象级端点必须执行归属检查。",
+      "en": "Every object endpoint must enforce ownership."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.owasp.xxe.disable.demo",
+    "topicId": "owasp.xxe.disable",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "预检拦截含 ENTITY 的恶意 XML",
+      "en": "Reject DOCTYPE/ENTITY XML Payloads"
+    },
+    "code": "def safe_xml_preflight(raw):\n    upper = raw.upper()\n    return '<!DOCTYPE' not in upper and '<!ENTITY' not in upper\nprint(safe_xml_preflight('<pack id=\"1\"/>'), safe_xml_preflight('<!DOCTYPE foo [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>'))",
+    "explanation": {
+      "zh-CN": "正常 XML 放行，含 DTD/ENTITY 声明直接拒绝。",
+      "en": "Allows clean XML and rejects DOCTYPE/ENTITY."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.owasp.xxe.disable.exercise",
+    "topicId": "owasp.xxe.disable",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "优先采用无实体展开风险的 JSON",
+      "en": "Prefer JSON Over XML"
+    },
+    "code": "prefer_json = True\nprint(prefer_json)",
+    "explanation": {
+      "zh-CN": "现代接口优先使用 JSON 消除 XXE 面。",
+      "en": "JSON eliminates XML entity attack surface."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.owasp.deser.json.demo",
+    "topicId": "owasp.deser.json",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "json.loads 仅还原纯数据字典",
+      "en": "Safe Data-Only json.loads"
+    },
+    "code": "import json\npayload = '{\"topic\": \"py.list\", \"xp\": 20}'\nobj = json.loads(payload)\nprint(isinstance(obj, dict), obj['xp'])",
+    "explanation": {
+      "zh-CN": "JSON 不包含可执行类型标签，安全可控。",
+      "en": "JSON parses pure data without code execution."
+    },
+    "expectedOutput": "True 20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.owasp.deser.json.exercise",
+    "topicId": "owasp.deser.json",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "网络边界禁用 pickle 与 marshal",
+      "en": "Ban pickle on Network Boundaries"
+    },
+    "code": "forbidden_formats = {'pickle', 'marshal'}\nprint('pickle' in forbidden_formats)",
+    "explanation": {
+      "zh-CN": "静态扫描应拦截对不可信输入调用 pickle.loads。",
+      "en": "Flag pickle.loads on untrusted network data."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.owasp.upload.magic.demo",
+    "topicId": "owasp.upload.magic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "核验 PNG 与 .ctpack ZIP 魔数头",
+      "en": "Verify PNG & ZIP Magic Signatures"
+    },
+    "code": "PNG_SIG = b'\\x89PNG\\r\\n\\x1a\\n'\nZIP_SIG = b'PK\\x03\\x04'\nprint(b'\\x89PNG\\r\\n\\x1a\\n...'.startswith(PNG_SIG), b'<script>'.startswith(PNG_SIG), b'PK\\x03\\x04...'.startswith(ZIP_SIG))",
+    "explanation": {
+      "zh-CN": "伪装成 .png 的文本脚本立即被识破拒绝。",
+      "en": "Rejects disguised script lacking PNG magic bytes."
+    },
+    "expectedOutput": "True False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.owasp.upload.magic.exercise",
+    "topicId": "owasp.upload.magic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "上传文件名剥离路径前缀防穿越",
+      "en": "Strip Directory Traversal in Filename"
+    },
+    "code": "import os\nprint(os.path.basename('../../evil.png'))",
+    "explanation": {
+      "zh-CN": "落地存储应生成全新 UUID 文件名。",
+      "en": "Store uploads under server-generated UUID names."
+    },
+    "expectedOutput": "evil.png",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

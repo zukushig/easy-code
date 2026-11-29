@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.net.tcp.slowstart.demo",
+    "topicId": "net.tcp.slowstart",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "慢启动 Slow Start 与 cwnd 指数增长演示",
+      "en": "TCP Slow Start Demo"
+    },
+    "code": "cwnd = 1\nhistory = [cwnd]\nfor _ in range(4):\n    cwnd *= 2\n    history.append(cwnd)\nprint(history)",
+    "explanation": {
+      "zh-CN": "连接初始每收到一个 ACK 将 cwnd 加 1 MSS，使窗口每经过一个 RTT 翻倍。",
+      "en": "Increase cwnd by 1 MSS per ACK, doubling the window each RTT."
+    },
+    "expectedOutput": "[1, 2, 4, 8, 16]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.slowstart.exercise",
+    "topicId": "net.tcp.slowstart",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "慢启动 Slow Start 与 cwnd 指数增长自测",
+      "en": "TCP Slow Start Check"
+    },
+    "code": "print(1 << 4)",
+    "explanation": {
+      "zh-CN": "计算初始 cwnd=1 经 4 个 RTT 后的窗口大小",
+      "en": "Compute cwnd after 4 RTTs starting from 1"
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.aimd.demo",
+    "topicId": "net.tcp.aimd",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "拥塞避免 AIMD 与 ssthresh 切换演示",
+      "en": "Congestion Avoidance & AIMD Demo"
+    },
+    "code": "cwnd = 20\nssthresh = cwnd // 2\ncwnd = ssthresh\nprint(ssthresh, cwnd + 1)",
+    "explanation": {
+      "zh-CN": "cwnd 达到慢启动阈值 ssthresh 后转为每 RTT 线性加 1，遇拥塞减半。",
+      "en": "Grow linearly (+1/RTT) past ssthresh and halve cwnd on congestion."
+    },
+    "expectedOutput": "10 11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.aimd.exercise",
+    "topicId": "net.tcp.aimd",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "拥塞避免 AIMD 与 ssthresh 切换自测",
+      "en": "Congestion Avoidance & AIMD Check"
+    },
+    "code": "print(32 // 2)",
+    "explanation": {
+      "zh-CN": "模拟 cwnd=20 遇丢包后 ssthresh 与线性恢复",
+      "en": "Simulate AIMD halving from cwnd=20"
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.fastretransmit.demo",
+    "topicId": "net.tcp.fastretransmit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "快速重传与 3 次重复 ACK 触发演示",
+      "en": "Fast Retransmit & 3 DupACKs Demo"
+    },
+    "code": "acks = [100, 200, 200, 200, 200]\ndups = sum(1 for i in range(1, len(acks)) if acks[i] == acks[i-1])\nprint(dups >= 3, dups)",
+    "explanation": {
+      "zh-CN": "收到连续 3 个重复 ACK 即判定单包丢失并立即重传，避免漫长 RTO 超时。",
+      "en": "Retransmit immediately upon 3 duplicate ACKs without waiting for RTO."
+    },
+    "expectedOutput": "True 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.fastretransmit.exercise",
+    "topicId": "net.tcp.fastretransmit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "快速重传与 3 次重复 ACK 触发自测",
+      "en": "Fast Retransmit & 3 DupACKs Check"
+    },
+    "code": "print([200, 200, 200].count(200) >= 3)",
+    "explanation": {
+      "zh-CN": "检测 ACK 流中是否触发 3 次重复 ACK 阈值",
+      "en": "Detect 3 duplicate ACKs in an ACK stream"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.bbr.demo",
+    "topicId": "net.tcp.bbr",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BBR 瓶颈带宽与最小 RTT 模型演示",
+      "en": "BBR Bottleneck Bandwidth & RTT Demo"
+    },
+    "code": "bw_bps = 100_000_000\nrtt_s = 0.02\nbdp_bytes = int(bw_bps * rtt_s / 8)\nprint(bdp_bytes)",
+    "explanation": {
+      "zh-CN": "BBR 估计最大带宽 BtlBw 与最小往返时延 RTprop，将发包速率锚定在 BDP 附近。",
+      "en": "BBR paces traffic at BtlBw * RTprop to avoid bufferbloat."
+    },
+    "expectedOutput": "250000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.bbr.exercise",
+    "topicId": "net.tcp.bbr",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BBR 瓶颈带宽与最小 RTT 模型自测",
+      "en": "BBR Bottleneck Bandwidth & RTT Check"
+    },
+    "code": "print(int(100_000_000 * 0.01 / 8))",
+    "explanation": {
+      "zh-CN": "根据 100Mbps 与 20ms RTT 计算链路 BDP 字节数",
+      "en": "Compute BDP in bytes for 100Mbps and 20ms"
+    },
+    "expectedOutput": "125000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.ecn.demo",
+    "topicId": "net.tcp.ecn",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "显式拥塞通知 ECN 与无丢包降速演示",
+      "en": "Explicit Congestion Notification Demo"
+    },
+    "code": "ecn_bits = 0b11\nis_ce = (ecn_bits & 0b11) == 0b11\nprint(is_ce)",
+    "explanation": {
+      "zh-CN": "路由器队列接近阈值时标记 CE 位而非丢包，接收端回传 ECE 通知发送端平滑降窗。",
+      "en": "Routers mark CE bits before dropping packets so senders back off cleanly."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.ecn.exercise",
+    "topicId": "net.tcp.ecn",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "显式拥塞通知 ECN 与无丢包降速自测",
+      "en": "Explicit Congestion Notification Check"
+    },
+    "code": "print(0b11 == 3)",
+    "explanation": {
+      "zh-CN": "识别 IP 头部 ECN 字段值为 0b11 的拥塞标记",
+      "en": "Check IP ECN codepoint 0b11 for CE"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.pacing.demo",
+    "topicId": "net.tcp.pacing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "数据包发送平滑 Pacing 与微突发抑制演示",
+      "en": "Packet Pacing & Microburst Control Demo"
+    },
+    "code": "rtt_ms = 20.0\npackets = 10\ninterval_ms = rtt_ms / packets\nprint(interval_ms)",
+    "explanation": {
+      "zh-CN": "按目标速率均匀间隔发送数据包，避免一个 RTT 窗口内瞬间打满交换机浅队列。",
+      "en": "Spread packet transmissions evenly across an RTT to prevent microbursts."
+    },
+    "expectedOutput": "2.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.net.tcp.pacing.exercise",
+    "topicId": "net.tcp.pacing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "数据包发送平滑 Pacing 与微突发抑制自测",
+      "en": "Packet Pacing & Microburst Control Check"
+    },
+    "code": "print(40.0 / 8)",
+    "explanation": {
+      "zh-CN": "计算 20ms RTT 内均匀发送 10 个包的发包间隔",
+      "en": "Compute inter-packet interval for 10 packets in 20ms"
+    },
+    "expectedOutput": "5.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

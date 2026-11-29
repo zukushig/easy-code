@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.graph.bfs.shortest.demo",
+    "topicId": "graph.bfs.shortest",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BFS 计算最短跳数",
+      "en": "BFS Hop Distance"
+    },
+    "code": "from collections import deque\ng = {'A': ['B', 'C'], 'B': ['D'], 'C': ['D'], 'D': []}\ndist = {'A': 0}; q = deque(['A'])\nwhile q:\n    u = q.popleft()\n    for v in g[u]:\n        if v not in dist: dist[v] = dist[u] + 1; q.append(v)\nprint(dist['D'])",
+    "explanation": {
+      "zh-CN": "A 到 D 最短经过 2 条边。",
+      "en": "Shortest distance A -> D is 2 hops."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.graph.bfs.shortest.exercise",
+    "topicId": "graph.bfs.shortest",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FIFO 队列基础操作",
+      "en": "FIFO Queue Operations"
+    },
+    "code": "from collections import deque\nq = deque([1, 2]); q.append(3)\nprint(q.popleft(), list(q))",
+    "explanation": {
+      "zh-CN": "保证先入队节点先出队扩展。",
+      "en": "Ensures level-order expansion."
+    },
+    "expectedOutput": "1 [2, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.graph.dfs.cycle.demo",
+    "topicId": "graph.dfs.cycle",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "三色标记检测 A->B->C->A",
+      "en": "3-Color Cycle Check"
+    },
+    "code": "g = {'A': ['B'], 'B': ['C'], 'C': ['A']}\nstate = {}\ndef has_cycle(u):\n    state[u] = 1\n    for v in g.get(u, []):\n        if state.get(v) == 1 or (state.get(v, 0) == 0 and has_cycle(v)): return True\n    state[u] = 2; return False\nprint(has_cycle('A'))",
+    "explanation": {
+      "zh-CN": "遇到栈中灰节点返回 True。",
+      "en": "Detects back-edge to visiting node."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.graph.dfs.cycle.exercise",
+    "topicId": "graph.dfs.cycle",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "验证无环边方向",
+      "en": "Verify Acyclic Edge"
+    },
+    "code": "dag = {'A': ['B'], 'B': []}\nprint('A' not in dag['B'])",
+    "explanation": {
+      "zh-CN": "B 无反向回边指向 A。",
+      "en": "Confirms no back-edge from B to A."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.graph.topo.kahn.demo",
+    "topicId": "graph.topo.kahn",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Kahn 拓扑排序输出",
+      "en": "Kahn Topological Order"
+    },
+    "code": "from collections import deque\nedges = [('A', 'B'), ('A', 'C'), ('B', 'D'), ('C', 'D')]\nindeg = {k: 0 for k in 'ABCD'}; adj = {k: [] for k in 'ABCD'}\nfor u, v in edges: adj[u].append(v); indeg[v] += 1\nq = deque([k for k, d in indeg.items() if d == 0]); order = []\nwhile q:\n    u = q.popleft(); order.append(u)\n    for v in adj[u]:\n        indeg[v] -= 1\n        if indeg[v] == 0: q.append(v)\nprint(''.join(order))",
+    "explanation": {
+      "zh-CN": "A 排首位、D 排末位。",
+      "en": "Places A first and D last."
+    },
+    "expectedOutput": "ABCD",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.graph.topo.kahn.exercise",
+    "topicId": "graph.topo.kahn",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "校验拓扑序先后约束",
+      "en": "Verify Topo Ordering"
+    },
+    "code": "order = ['A', 'B', 'C', 'D']\nprint(order.index('A') < order.index('D'))",
+    "explanation": {
+      "zh-CN": "前置节点索引严格小于后继节点。",
+      "en": "Prerequisite precedes dependent."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.graph.dijkstra.weighted.demo",
+    "topicId": "graph.dijkstra.weighted",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "heapq 求解 A 到 D 最短权重",
+      "en": "Dijkstra via heapq"
+    },
+    "code": "import heapq\ng = {'A': [('B', 1), ('C', 4)], 'B': [('C', 2), ('D', 6)], 'C': [('D', 1)], 'D': []}\ndist = {'A': 0}; pq = [(0, 'A')]\nwhile pq:\n    d, u = heapq.heappop(pq)\n    if d > dist[u]: continue\n    for v, w in g[u]:\n        if d + w < dist.get(v, 10**9):\n            dist[v] = d + w; heapq.heappush(pq, (dist[v], v))\nprint(dist['D'])",
+    "explanation": {
+      "zh-CN": "经 A->B(1)->C(2)->D(1) 得总权重 4。",
+      "en": "Finds shortest path A->B->C->D with cost 4."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.graph.dijkstra.weighted.exercise",
+    "topicId": "graph.dijkstra.weighted",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "最小堆弹出代价最小元素",
+      "en": "Min-Heap Pop Minimum"
+    },
+    "code": "import heapq\nh = [(5, 'x'), (2, 'y')]; heapq.heapify(h)\nprint(heapq.heappop(h)[1])",
+    "explanation": {
+      "zh-CN": "优先弹出权重 2 的 y。",
+      "en": "Pops item with smallest key."
+    },
+    "expectedOutput": "y",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.graph.unionfind.dsu.demo",
+    "topicId": "graph.unionfind.dsu",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "路径压缩并查集连通测试",
+      "en": "DSU Connectivity Check"
+    },
+    "code": "p = {i: i for i in range(4)}\ndef find(x):\n    if p[x] != x: p[x] = find(p[x])\n    return p[x]\ndef union(a, b): p[find(a)] = find(b)\nunion(0, 1); union(1, 2)\nprint(find(0) == find(2), find(0) == find(3))",
+    "explanation": {
+      "zh-CN": "0 与 2 同属一个分量，与 3 不连通。",
+      "en": "0 and 2 share root; 3 is separate."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.graph.unionfind.dsu.exercise",
+    "topicId": "graph.unionfind.dsu",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "统计连通分量个数",
+      "en": "Count Connected Components"
+    },
+    "code": "roots = [0, 0, 2, 2]\nprint(len(set(roots)))",
+    "explanation": {
+      "zh-CN": "不同根节点数即为连通块数量。",
+      "en": "Counts unique component roots."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.graph.mst.kruskal.demo",
+    "topicId": "graph.mst.kruskal",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Kruskal 求解 MST 总权",
+      "en": "Kruskal MST Weight"
+    },
+    "code": "edges = [(1, 0, 1), (4, 0, 2), (2, 1, 2), (3, 1, 3)]\np = {i: i for i in range(4)}\ndef find(x):\n    while p[x] != x: x = p[x]\n    return x\ncost = 0\nfor w, u, v in sorted(edges):\n    ru, rv = find(u), find(v)\n    if ru != rv: p[ru] = rv; cost += w\nprint(cost)",
+    "explanation": {
+      "zh-CN": "选取权重 1+2+3=6 连通 4 个顶点。",
+      "en": "Selects edges 1, 2, 3 for total weight 6."
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.graph.mst.kruskal.exercise",
+    "topicId": "graph.mst.kruskal",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "生成树边数定理",
+      "en": "Spanning Tree Edge Count"
+    },
+    "code": "vertices = 6\nprint(vertices - 1)",
+    "explanation": {
+      "zh-CN": "V 个顶点的生成树恒有 V-1 条边。",
+      "en": "A tree on V vertices has V-1 edges."
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

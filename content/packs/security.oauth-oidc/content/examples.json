@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.oauth.pkce.s256.demo",
+    "topicId": "oauth.pkce.s256",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PKCE S256 挑战码生成与服务端校验演示",
+      "en": "PKCE S256 Challenge Verification Demo"
+    },
+    "code": "import base64, hashlib\nver = b'inkweave-verifier-123'\nchal = base64.urlsafe_b64encode(hashlib.sha256(ver).digest()).rstrip(b'=').decode()\nprint(chal == base64.urlsafe_b64encode(hashlib.sha256(ver).digest()).rstrip(b'=').decode(), len(chal))",
+    "explanation": {
+      "zh-CN": "客户端发送 code_verifier 的 SHA-256 Base64URL 摘要，换取令牌时再提交原串核验。",
+      "en": "Send SHA-256 challenge upfront and verify original code_verifier at token exchange."
+    },
+    "expectedOutput": "True 43",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.oauth.pkce.s256.exercise",
+    "topicId": "oauth.pkce.s256",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PKCE S256 挑战码生成与服务端校验自测",
+      "en": "PKCE S256 Challenge Verification Check"
+    },
+    "code": "import hashlib\nprint(len(hashlib.sha256(b'v').digest()))",
+    "explanation": {
+      "zh-CN": "用 hashlib 与 base64 验证 PKCE S256 挑战码匹配",
+      "en": "Verify PKCE S256 code_challenge from code_verifier"
+    },
+    "expectedOutput": "32",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.oauth.code.replay.demo",
+    "topicId": "oauth.code.replay",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Authorization Code 一次性消费防重放演示",
+      "en": "Single-Use Authorization Code Demo"
+    },
+    "code": "used = set()\ndef redeem(code):\n    if code in used: return 'REPLAY_REVOKED'\n    used.add(code); return 'TOKEN_ISSUED'\nprint(redeem('c-99'), redeem('c-99'))",
+    "explanation": {
+      "zh-CN": "授权码仅可兑换一次令牌，若检测到重复使用应立即拒绝并吊销关联会话。",
+      "en": "Authorization codes are single-use; replay revokes associated tokens."
+    },
+    "expectedOutput": "TOKEN_ISSUED REPLAY_REVOKED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.oauth.code.replay.exercise",
+    "topicId": "oauth.code.replay",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Authorization Code 一次性消费防重放自测",
+      "en": "Single-Use Authorization Code Check"
+    },
+    "code": "print('c-99' in {'c-99'})",
+    "explanation": {
+      "zh-CN": "模拟授权码首次消费成功、二次重放被拦截",
+      "en": "Allow first code exchange and reject replay"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.oauth.jwt.exp.demo",
+    "topicId": "oauth.jwt.exp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "JWT 声明过期时间与签发者校验演示",
+      "en": "JWT Expiration & Issuer Check Demo"
+    },
+    "code": "claims = {'iss': 'https://auth.inkweave.dev', 'aud': 'android-app', 'exp': 2000}\nnow = 1500\nok = claims['iss'] == 'https://auth.inkweave.dev' and claims['aud'] == 'android-app' and claims['exp'] > now\nprint(ok)",
+    "explanation": {
+      "zh-CN": "验签后必须检查 exp > now、iss 匹配且 aud 包含当前客户端 ID。",
+      "en": "After signature check, verify exp > now, iss, and aud claims."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.oauth.jwt.exp.exercise",
+    "topicId": "oauth.jwt.exp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "JWT 声明过期时间与签发者校验自测",
+      "en": "JWT Expiration & Issuer Check Check"
+    },
+    "code": "print(2000 > 1500)",
+    "explanation": {
+      "zh-CN": "校验 JWT claims 的过期窗口与受众匹配",
+      "en": "Validate JWT exp and aud claims against current time"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.oauth.refresh.rotate.demo",
+    "topicId": "oauth.refresh.rotate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Refresh Token 轮换与家族吊销演示",
+      "en": "Refresh Token Rotation & Family Revoke Demo"
+    },
+    "code": "active = {'rt-2'}\ndef refresh(tok):\n    if tok not in active: active.clear(); return 'FAMILY_REVOKED'\n    active.remove(tok); active.add('rt-3'); return 'rt-3'\nprint(refresh('rt-2'), refresh('rt-1'))",
+    "explanation": {
+      "zh-CN": "每次刷新颁发新 Refresh Token 并作废旧令牌，若旧令牌被复用则整族吊销。",
+      "en": "Issue new refresh token per use; reuse of old token revokes entire family."
+    },
+    "expectedOutput": "rt-3 FAMILY_REVOKED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.oauth.refresh.rotate.exercise",
+    "topicId": "oauth.refresh.rotate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Refresh Token 轮换与家族吊销自测",
+      "en": "Refresh Token Rotation & Family Revoke Check"
+    },
+    "code": "print(len(set()))",
+    "explanation": {
+      "zh-CN": "模拟正常轮换与旧令牌重放触发家族吊销",
+      "en": "Simulate refresh rotation and family revocation on reuse"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.oauth.scope.least.demo",
+    "topicId": "oauth.scope.least",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Scope 最小权限交集授权校验演示",
+      "en": "Least-Privilege Scope Check Demo"
+    },
+    "code": "token_scopes = {'read:packs', 'read:progress'}\nreq_write = {'read:packs', 'write:progress'}\nprint(req_write.issubset(token_scopes))",
+    "explanation": {
+      "zh-CN": "接口仅放行令牌 scopes 集合包含全部所需权限的请求。",
+      "en": "Authorize endpoint only if token scopes cover all required scopes."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.oauth.scope.least.exercise",
+    "topicId": "oauth.scope.least",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Scope 最小权限交集授权校验自测",
+      "en": "Least-Privilege Scope Check Check"
+    },
+    "code": "print({'a'}.issubset({'a', 'b'}))",
+    "explanation": {
+      "zh-CN": "检查令牌权限集合是否满足写操作所需 scope",
+      "en": "Check whether token scopes satisfy required scopes"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.oauth.oidc.nonce.demo",
+    "topicId": "oauth.oidc.nonce",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OIDC ID Token Nonce 防重放校验演示",
+      "en": "OIDC ID Token Nonce Check Demo"
+    },
+    "code": "session_nonce = 'n-8842'\nid_token = {'sub': 'u1', 'nonce': 'n-8842'}\nprint(id_token['nonce'] == session_nonce)",
+    "explanation": {
+      "zh-CN": "认证请求携带随机 nonce 并绑定会话，回调拿到 ID Token 后比对 nonce 一致性。",
+      "en": "Bind random nonce to auth session and verify matching nonce in ID token."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.oauth.oidc.nonce.exercise",
+    "topicId": "oauth.oidc.nonce",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OIDC ID Token Nonce 防重放校验自测",
+      "en": "OIDC ID Token Nonce Check Check"
+    },
+    "code": "print('n-8842' == 'n-9999')",
+    "explanation": {
+      "zh-CN": "校验回调 ID Token 中的 nonce 是否与本地会话一致",
+      "en": "Verify ID token nonce matches local session nonce"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

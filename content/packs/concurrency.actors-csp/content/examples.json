@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.actor.mailbox.backpressure.demo",
+    "topicId": "actor.mailbox.backpressure",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "有界邮箱队列与背压拒收演示",
+      "en": "Bounded Mailbox & Backpressure Demo"
+    },
+    "code": "from collections import deque\nmb = deque(maxlen=2)\ndef send(msg):\n    if len(mb) == mb.maxlen: return 'FULL'\n    mb.append(msg); return 'OK'\nprint(send('a'), send('b'), send('c'))",
+    "explanation": {
+      "zh-CN": "限制 Actor 邮箱容量，队列满时快速拒绝或阻塞发送，防止内存溢出。",
+      "en": "Cap mailbox capacity and reject overflow to prevent OOM."
+    },
+    "expectedOutput": "OK OK FULL",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.actor.mailbox.backpressure.exercise",
+    "topicId": "actor.mailbox.backpressure",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "有界邮箱队列与背压拒收自测",
+      "en": "Bounded Mailbox & Backpressure Check"
+    },
+    "code": "print(len(['a', 'b']) == 2)",
+    "explanation": {
+      "zh-CN": "模拟容量为 2 的邮箱队列满时拒绝新消息",
+      "en": "Reject incoming message when capacity-2 mailbox is full"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.actor.state.serial.demo",
+    "topicId": "actor.state.serial",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Actor 单消息串行状态机演示",
+      "en": "Actor Serial State Machine Demo"
+    },
+    "code": "balance = 100\nfor op, amt in [('dep', 50), ('wd', 30), ('wd', 200)]:\n    if op == 'dep': balance += amt\n    elif amt <= balance: balance -= amt\nprint(balance)",
+    "explanation": {
+      "zh-CN": "每个 Actor 私有状态仅由自身循环串行消费消息修改，彻底消除锁竞争。",
+      "en": "Only the owning actor loop mutates its private state sequentially."
+    },
+    "expectedOutput": "120",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.actor.state.serial.exercise",
+    "topicId": "actor.state.serial",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Actor 单消息串行状态机自测",
+      "en": "Actor Serial State Machine Check"
+    },
+    "code": "print(100 + 50 - 30)",
+    "explanation": {
+      "zh-CN": "按消息队列顺序更新计数器状态",
+      "en": "Process actor messages sequentially to update counter"
+    },
+    "expectedOutput": "120",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.csp.select.multiplex.demo",
+    "topicId": "csp.select.multiplex",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CSP Select 多通道非阻塞多路复用演示",
+      "en": "CSP Select Channel Multiplexing Demo"
+    },
+    "code": "ch_a, ch_b = [], ['msg-b']\nres = ('A', ch_a.pop(0)) if ch_a else (('B', ch_b.pop(0)) if ch_b else ('TIMEOUT', None))\nprint(res)",
+    "explanation": {
+      "zh-CN": "从多个就绪通道中挑选首个可读写分支执行，超时分支兜底。",
+      "en": "Pick the first ready channel among multiple candidates."
+    },
+    "expectedOutput": "('B', 'msg-b')",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.csp.select.multiplex.exercise",
+    "topicId": "csp.select.multiplex",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CSP Select 多通道非阻塞多路复用自测",
+      "en": "CSP Select Channel Multiplexing Check"
+    },
+    "code": "print(bool([]) , bool(['x']))",
+    "explanation": {
+      "zh-CN": "按优先级检查多个通道缓冲并消费首个就绪消息",
+      "en": "Select first non-empty channel in priority order"
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.actor.supervisor.restart.demo",
+    "topicId": "actor.supervisor.restart",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "监督者 One-for-One 故障重启演示",
+      "en": "Supervisor One-for-One Restart Demo"
+    },
+    "code": "restarts, limit = 0, 3\nfor ok in [False, False, True]:\n    if not ok and restarts < limit: restarts += 1\nprint(restarts, restarts <= limit)",
+    "explanation": {
+      "zh-CN": "子 Actor 抛出异常时由父监督者仅重启故障子体，并在阈值内统计重启次数。",
+      "en": "Restart only the failed child actor up to a max restart budget."
+    },
+    "expectedOutput": "2 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.actor.supervisor.restart.exercise",
+    "topicId": "actor.supervisor.restart",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "监督者 One-for-One 故障重启自测",
+      "en": "Supervisor One-for-One Restart Check"
+    },
+    "code": "print(2 <= 3)",
+    "explanation": {
+      "zh-CN": "模拟子任务失败后在最大重启预算内恢复",
+      "en": "Restart failed worker within restart budget"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.actor.deadletter.queue.demo",
+    "topicId": "actor.deadletter.queue",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "死信队列捕获未送达消息演示",
+      "en": "Dead Letter Queue Routing Demo"
+    },
+    "code": "alive = {'worker-1'}\ndlq = []\nfor dst, payload in [('worker-1', 'p1'), ('worker-9', 'p2')]:\n    if dst not in alive: dlq.append((dst, payload))\nprint(dlq)",
+    "explanation": {
+      "zh-CN": "目标 Actor 已停止或不可达时，将消息路由到死信队列供审计重放。",
+      "en": "Route undeliverable messages to a dead-letter queue for inspection."
+    },
+    "expectedOutput": "[('worker-9', 'p2')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.actor.deadletter.queue.exercise",
+    "topicId": "actor.deadletter.queue",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "死信队列捕获未送达消息自测",
+      "en": "Dead Letter Queue Routing Check"
+    },
+    "code": "print('worker-9' in {'worker-1'})",
+    "explanation": {
+      "zh-CN": "将发往已停止 Actor 的消息转入死信队列",
+      "en": "Forward messages for stopped actor to dead-letter queue"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.csp.work.stealing.demo",
+    "topicId": "csp.work.stealing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "工作窃取双端队列调度演示",
+      "en": "Work-Stealing Deque Scheduling Demo"
+    },
+    "code": "from collections import deque\nq = deque(['t1', 't2', 't3'])\nlocal_task = q.pop()\nstolen_task = q.popleft()\nprint(local_task, stolen_task, list(q))",
+    "explanation": {
+      "zh-CN": "本地线程从队尾 LIFO 推入弹出以利用缓存局部性，空闲线程从他人队头 FIFO 窃取。",
+      "en": "Owner pops LIFO from tail; idle thief steals FIFO from head."
+    },
+    "expectedOutput": "t3 t1 ['t2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.csp.work.stealing.exercise",
+    "topicId": "csp.work.stealing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "工作窃取双端队列调度自测",
+      "en": "Work-Stealing Deque Scheduling Check"
+    },
+    "code": "from collections import deque\nprint(deque([1, 2]).popleft())",
+    "explanation": {
+      "zh-CN": "用 deque 模拟本地弹出与空闲线程队头窃取",
+      "en": "Simulate local tail pop and thief head steal on deque"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

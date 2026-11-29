@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.srch.inverted.index.demo",
+    "topicId": "srch.inverted.index",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "双词交集检索命中文档 3",
+      "en": "Two-Term AND Query"
+    },
+    "code": "from collections import defaultdict\ndocs = {1: 'inkweave local search', 2: 'local android fts', 3: 'inkweave android'}\nidx = defaultdict(set)\nfor did, txt in docs.items():\n    for w in txt.split(): idx[w].add(did)\nprint(sorted(idx['inkweave'] & idx['android']))",
+    "explanation": {
+      "zh-CN": "集合交集瞬间定位同时含两词的文档。",
+      "en": "Set intersection locates doc 3."
+    },
+    "expectedOutput": "[3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.srch.inverted.index.exercise",
+    "topicId": "srch.inverted.index",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "布尔 OR 并集检索",
+      "en": "Boolean OR Union"
+    },
+    "code": "a, b = {1, 2, 4}, {2, 3, 4}\nprint(sorted(a | b))",
+    "explanation": {
+      "zh-CN": "返回包含任意查询词的文档并集。",
+      "en": "Returns union of matching doc sets."
+    },
+    "expectedOutput": "[1, 2, 3, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.srch.tfidf.bm25.demo",
+    "topicId": "srch.tfidf.bm25",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算稀有词 TF-IDF 得分",
+      "en": "Compute TF-IDF Score"
+    },
+    "code": "import math\ntf, n_docs, df = 3, 100, 10\ntfidf = tf * math.log10(n_docs / df)\nprint(round(tfidf, 2))",
+    "explanation": {
+      "zh-CN": "df=10 相对 N=100 贡献 log10(10)=1.0 的区分权重。",
+      "en": "IDF factor log10(100/10)=1.0 gives 3.0."
+    },
+    "expectedOutput": "3.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.srch.tfidf.bm25.exercise",
+    "topicId": "srch.tfidf.bm25",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "全库共有词 IDF 归零",
+      "en": "Common Term IDF Zero"
+    },
+    "code": "import math\nprint(round(math.log10(100 / 100), 2))",
+    "explanation": {
+      "zh-CN": "出现在每篇文档的词区分度为 0。",
+      "en": "Terms in every doc have 0 IDF."
+    },
+    "expectedOutput": "0.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.srch.trie.autocomplete.demo",
+    "topicId": "srch.trie.autocomplete",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "嵌套字典 Trie 前缀匹配",
+      "en": "Nested Dict Trie Prefix Check"
+    },
+    "code": "trie = {}\nfor word in ['ink', 'inky', 'index']:\n    cur = trie\n    for ch in word: cur = cur.setdefault(ch, {})\n    cur['$'] = True\ndef starts_with(p):\n    cur = trie\n    for ch in p:\n        if ch not in cur: return False\n        cur = cur[ch]\n    return True\nprint(starts_with('in'), starts_with('cat'))",
+    "explanation": {
+      "zh-CN": "Matches 'in' and rejects 'cat'.",
+      "en": "Matches 'in' and rejects 'cat'."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.srch.trie.autocomplete.exercise",
+    "topicId": "srch.trie.autocomplete",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "前缀过滤候选集",
+      "en": "Prefix Candidate Filter"
+    },
+    "code": "words = ['ink', 'inky', 'apple']\nprint([w for w in words if w.startswith('in')])",
+    "explanation": {
+      "zh-CN": "快速筛选以 'in' 开头的词条。",
+      "en": "Filters words starting with 'in'."
+    },
+    "expectedOutput": "['ink', 'inky']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.srch.edit.levenshtein.demo",
+    "topicId": "srch.edit.levenshtein",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "一维滚动求编辑距离",
+      "en": "1D DP Edit Distance"
+    },
+    "code": "def edit_dist(a, b):\n    dp = list(range(len(b) + 1))\n    for i, ca in enumerate(a, 1):\n        ndp = [i]\n        for j, cb in enumerate(b, 1):\n            ndp.append(dp[j-1] if ca == cb else 1 + min(dp[j], ndp[-1], dp[j-1]))\n        dp = ndp\n    return dp[-1]\nprint(edit_dist('kitten', 'sitting'))",
+    "explanation": {
+      "zh-CN": "kitten 到 sitting 需要 3 次编辑。",
+      "en": "kitten -> sitting takes 3 edits."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.srch.edit.levenshtein.exercise",
+    "topicId": "srch.edit.levenshtein",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "完全匹配编辑距离为 0",
+      "en": "Zero Distance on Exact Match"
+    },
+    "code": "a, b = 'ink', 'ink'\nprint(a == b, 0)",
+    "explanation": {
+      "zh-CN": "相同字符串无需任何编辑。",
+      "en": "Identical strings require 0 edits."
+    },
+    "expectedOutput": "True 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.srch.ngram.fuzzy.demo",
+    "topicId": "srch.ngram.fuzzy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "2-Gram Jaccard 模糊相似度",
+      "en": "Bigram Jaccard Similarity"
+    },
+    "code": "def bigrams(s): return {s[i:i+2] for i in range(len(s) - 1)}\na, b = bigrams('inkweave'), bigrams('inkweav')\nprint(round(len(a & b) / len(a | b), 2))",
+    "explanation": {
+      "zh-CN": "少打末字母仍保持 0.86 高相似度。",
+      "en": "Missing final char still scores 0.86."
+    },
+    "expectedOutput": "0.86",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.srch.ngram.fuzzy.exercise",
+    "topicId": "srch.ngram.fuzzy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "中文无分词 2-Gram 切分",
+      "en": "CJK Character Bigrams"
+    },
+    "code": "s = '玄猫格致'\nprint([s[i:i+2] for i in range(len(s)-1)])",
+    "explanation": {
+      "zh-CN": "不依赖词典即可切出连续双字片。",
+      "en": "Segments CJK text without a word dictionary."
+    },
+    "expectedOutput": "['玄猫', '猫格', '格致']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.srch.ranking.rrf.demo",
+    "topicId": "srch.ranking.rrf",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "融合关键词与向量两路排名",
+      "en": "Fuse Keyword & Vector Ranks"
+    },
+    "code": "from collections import defaultdict\nk = 60; scores = defaultdict(float)\nfor lst in [['d2', 'd1', 'd3'], ['d1', 'd3', 'd2']]:\n    for r, doc in enumerate(lst, 1): scores[doc] += 1 / (k + r)\nranked = sorted(scores, key=scores.get, reverse=True)\nprint(ranked)",
+    "explanation": {
+      "zh-CN": "两路均靠前的 d1 与 d2 排在最前。",
+      "en": "Ranks docs consistently high across both lists."
+    },
+    "expectedOutput": "['d1', 'd2', 'd3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.srch.ranking.rrf.exercise",
+    "topicId": "srch.ranking.rrf",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算第 1 名 RRF 贡献分",
+      "en": "Rank-1 RRF Contribution"
+    },
+    "code": "print(round(1 / (60 + 1), 4))",
+    "explanation": {
+      "zh-CN": "k=60 平滑头部名次差距。",
+      "en": "k=60 dampens extreme top-rank gaps."
+    },
+    "expectedOutput": "0.0164",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.etl.schema.coerce.demo",
+    "topicId": "etl.schema.coerce",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "清洗空白并转为整数类型",
+      "en": "Trim & Coerce to Int"
+    },
+    "code": "raw = {'id': ' 42 ', 'xp': '120'}\nclean = {'id': int(raw['id'].strip()), 'xp': int(raw['xp'])}\nprint(clean)",
+    "explanation": {
+      "zh-CN": "产出规范化强类型字典 {'id': 42, 'xp': 120}。",
+      "en": "Produces typed dict {'id': 42, 'xp': 120}."
+    },
+    "expectedOutput": "{'id': 42, 'xp': 120}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.etl.schema.coerce.exercise",
+    "topicId": "etl.schema.coerce",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "哨兵字符串转空值 None",
+      "en": "Normalize N/A Sentinel"
+    },
+    "code": "val = '  N/A  '.strip()\nprint(None if val == 'N/A' else val)",
+    "explanation": {
+      "zh-CN": "统一缺失值表示避免下游解析报错。",
+      "en": "Standardizes missing values to None."
+    },
+    "expectedOutput": "None",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.etl.dedup.window.demo",
+    "topicId": "etl.dedup.window",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "保序剔除重复事件 e1",
+      "en": "Order-Preserving Event Dedup"
+    },
+    "code": "events = [('e1', 10), ('e2', 20), ('e1', 10)]\nseen, out = set(), []\nfor eid, v in events:\n    if eid not in seen: seen.add(eid); out.append((eid, v))\nprint(out)",
+    "explanation": {
+      "zh-CN": "仅保留首次出现的 e1 与 e2。",
+      "en": "Keeps first occurrences of e1 and e2."
+    },
+    "expectedOutput": "[('e1', 10), ('e2', 20)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.etl.dedup.window.exercise",
+    "topicId": "etl.dedup.window",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "统计窗口内重复剔除条数",
+      "en": "Count Dropped Duplicates"
+    },
+    "code": "raw_cnt, uniq_cnt = 10, 8\nprint(raw_cnt - uniq_cnt)",
+    "explanation": {
+      "zh-CN": "观测上游重传率指标。",
+      "en": "Tracks upstream duplicate rate."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.etl.watermark.late.demo",
+    "topicId": "etl.watermark.late",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "水位线 100 宽限 10s 过滤迟到数据",
+      "en": "Watermark Lateness Filter"
+    },
+    "code": "watermark, lateness = 100, 10\ndef accept(ev_ts): return ev_ts >= watermark - lateness\nprint(accept(95), accept(80))",
+    "explanation": {
+      "zh-CN": "95 在宽限内放行，80 过晚被拒绝。",
+      "en": "Accepts 95 within lateness; drops 80."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.etl.watermark.late.exercise",
+    "topicId": "etl.watermark.late",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "根据最大观测时间推进水位线",
+      "en": "Advance Bounded-Out-of-Order Watermark"
+    },
+    "code": "ev_ts = [92, 105, 98]\nprint(max(ev_ts) - 5)",
+    "explanation": {
+      "zh-CN": "max_ts - 5 生成平滑推进的水位线。",
+      "en": "Computes max_ts - 5 watermark."
+    },
+    "expectedOutput": "100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.etl.backfill.idempotent.demo",
+    "topicId": "etl.backfill.idempotent",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "重跑 11-29 分区结果恒定",
+      "en": "Partition Overwrite Idempotency"
+    },
+    "code": "warehouse = {'2026-11-28': [10], '2026-11-29': [99]}\nwarehouse['2026-11-29'] = [20, 30]\nwarehouse['2026-11-29'] = [20, 30]\nprint(warehouse['2026-11-29'])",
+    "explanation": {
+      "zh-CN": "连续回填两次结果仍为 [20, 30]。",
+      "en": "Running backfill twice yields exact [20, 30]."
+    },
+    "expectedOutput": "[20, 30]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.etl.backfill.idempotent.exercise",
+    "topicId": "etl.backfill.idempotent",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "生成 Hive 风格分区路径",
+      "en": "Hive Partition Path"
+    },
+    "code": "ds = '2026-11-29'\nprint(f'dt={ds}/part-000.parquet')",
+    "explanation": {
+      "zh-CN": "按 dt=YYYY-MM-DD 隔离每日产物。",
+      "en": "Isolates daily outputs under dt= partition."
+    },
+    "expectedOutput": "dt=2026-11-29/part-000.parquet",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.etl.dlq.quarantine.demo",
+    "topicId": "etl.dlq.quarantine",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "分离合法数字与异常记录",
+      "en": "Split Valid vs Quarantine Rows"
+    },
+    "code": "rows = ['10', 'bad', '25']\ngood, bad = [], []\nfor r in rows:\n    if r.isdigit(): good.append(int(r))\n    else: bad.append(r)\nprint(good, bad)",
+    "explanation": {
+      "zh-CN": "合法数据 [10, 25] 正常入库，'bad' 进入隔离区。",
+      "en": "Loads [10, 25] and quarantines 'bad'."
+    },
+    "expectedOutput": "[10, 25] ['bad']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.etl.dlq.quarantine.exercise",
+    "topicId": "etl.dlq.quarantine",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检查脏数据比例告警阈值",
+      "en": "Check Quarantine Ratio Threshold"
+    },
+    "code": "good, bad = 998, 2\nprint(bad / (good + bad) < 0.01)",
+    "explanation": {
+      "zh-CN": "异常率低于 1% 允许继续发布。",
+      "en": "Passes when error ratio stays below 1%."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.etl.partition.date.demo",
+    "topicId": "etl.partition.date",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "裁剪跳过 11-27 历史分区",
+      "en": "Prune Partitions Before 11-28"
+    },
+    "code": "parts = {'2026-11-27': 5, '2026-11-28': 8, '2026-11-29': 12}\nscanned = {k: v for k, v in parts.items() if k >= '2026-11-28'}\nprint(sum(scanned.values()), len(scanned))",
+    "explanation": {
+      "zh-CN": "仅扫描 2 个分区即得总计 20。",
+      "en": "Scans only 2 partitions for sum 20."
+    },
+    "expectedOutput": "20 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.etl.partition.date.exercise",
+    "topicId": "etl.partition.date",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "日期转分层目录路径",
+      "en": "Date to Nested Directory"
+    },
+    "code": "dt = '2026-11-29'\nprint('/'.join(dt.split('-')))",
+    "explanation": {
+      "zh-CN": "生成 2026/11/29 分层存储路径。",
+      "en": "Builds 2026/11/29 directory layout."
+    },
+    "expectedOutput": "2026/11/29",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

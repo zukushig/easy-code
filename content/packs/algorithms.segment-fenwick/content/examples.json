@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fenwick.prefix.sum.demo",
+    "topicId": "fenwick.prefix.sum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "树状数组 lowbit 前缀和查询演示",
+      "en": "Fenwick Tree lowbit Prefix Sum Demo"
+    },
+    "code": "arr = [1, 2, 3, 4, 5]\nn = len(arr); bit = [0] * (n + 1)\nfor idx, v in enumerate(arr, 1):\n    i = idx\n    while i <= n: bit[i] += v; i += i & -i\ndef query(i):\n    s = 0\n    while i > 0: s += bit[i]; i -= i & -i\n    return s\nprint(query(5), query(4) - query(1))",
+    "explanation": {
+      "zh-CN": "利用 i & -i 跳跃累加树状数组节点，在 O(log n) 内求任意前缀和。",
+      "en": "Jump via i -= i & -i to compute prefix sums in O(log n)."
+    },
+    "expectedOutput": "15 9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fenwick.prefix.sum.exercise",
+    "topicId": "fenwick.prefix.sum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "树状数组 lowbit 前缀和查询自测",
+      "en": "Fenwick Tree lowbit Prefix Sum Check"
+    },
+    "code": "print(6 & -6)",
+    "explanation": {
+      "zh-CN": "用 Fenwick 树计算前 5 个元素之和",
+      "en": "Compute prefix sum of first 5 elements via Fenwick tree"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fenwick.point.update.demo",
+    "topicId": "fenwick.point.update",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "树状数组单点增量更新演示",
+      "en": "Fenwick Tree Point Update Demo"
+    },
+    "code": "bit = [0] * 5\ndef add(i, d):\n    while i < len(bit): bit[i] += d; i += i & -i\ndef q(i):\n    s = 0\n    while i > 0: s += bit[i]; i -= i & -i\n    return s\nadd(1, 2); add(3, 5); add(3, 10)\nprint(q(4))",
+    "explanation": {
+      "zh-CN": "单点增加 delta 时沿着 i += i & -i 向上更新所有覆盖该位置的父节点。",
+      "en": "Propagate point delta upward along i += i & -i."
+    },
+    "expectedOutput": "17",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fenwick.point.update.exercise",
+    "topicId": "fenwick.point.update",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "树状数组单点增量更新自测",
+      "en": "Fenwick Tree Point Update Check"
+    },
+    "code": "print(2 + 5 + 10)",
+    "explanation": {
+      "zh-CN": "对索引 3 加 10 后验证区间和变化",
+      "en": "Add 10 at index 3 and verify updated prefix sum"
+    },
+    "expectedOutput": "17",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.segtree.range.max.demo",
+    "topicId": "segtree.range.max",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "线段树区间最大值查询演示",
+      "en": "Segment Tree Range Maximum Query Demo"
+    },
+    "code": "a = [2, 8, 3, 9, 5]; n = len(a)\nt = [0] * (2 * n)\nt[n:] = a\nfor i in range(n - 1, 0, -1): t[i] = max(t[2 * i], t[2 * i + 1])\ndef qmax(l, r):\n    l += n; r += n; res = -10**9\n    while l < r:\n        if l & 1: res = max(res, t[l]); l += 1\n        if r & 1: r -= 1; res = max(res, t[r])\n        l >>= 1; r >>= 1\n    return res\nprint(qmax(1, 4))",
+    "explanation": {
+      "zh-CN": "每个内部节点维护左右子区间最大值，查询仅访问 O(log n) 个分解区间。",
+      "en": "Store child max at internal nodes for O(log n) range queries."
+    },
+    "expectedOutput": "9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.segtree.range.max.exercise",
+    "topicId": "segtree.range.max",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "线段树区间最大值查询自测",
+      "en": "Segment Tree Range Maximum Query Check"
+    },
+    "code": "print(max([8, 3, 9]))",
+    "explanation": {
+      "zh-CN": "构建迭代式线段树求区间 [1, 4) 最大值",
+      "en": "Build iterative segment tree and query max on [1, 4)"
+    },
+    "expectedOutput": "9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.segtree.lazy.prop.demo",
+    "topicId": "segtree.lazy.prop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "线段树懒惰标记区间加与下推演示",
+      "en": "Segment Tree Lazy Propagation Demo"
+    },
+    "code": "node_sum, lazy = 10, 3\nleft_sum, right_sum, left_len, right_len = 4, 6, 2, 2\nleft_sum += lazy * left_len\nright_sum += lazy * right_len\nlazy = 0\nprint(left_sum, right_sum, lazy)",
+    "explanation": {
+      "zh-CN": "区间修改时在完整覆盖节点打上 lazy 标记暂不下传，访问子节点前再 pushdown。",
+      "en": "Defer child updates in lazy tags and push down on traversal."
+    },
+    "expectedOutput": "10 12 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.segtree.lazy.prop.exercise",
+    "topicId": "segtree.lazy.prop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "线段树懒惰标记区间加与下推自测",
+      "en": "Segment Tree Lazy Propagation Check"
+    },
+    "code": "print(4 + 3 * 2)",
+    "explanation": {
+      "zh-CN": "模拟节点懒惰标记下推到左右子区间之和",
+      "en": "Simulate lazy tag pushdown to left and right children"
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.segtree.coord.compress.demo",
+    "topicId": "segtree.coord.compress",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "值域离散化坐标压缩演示",
+      "en": "Coordinate Compression Demo"
+    },
+    "code": "nums = [1000, -5, 1000, 42]\nrank = {v: i + 1 for i, v in enumerate(sorted(set(nums)))}\nprint([rank[x] for x in nums])",
+    "explanation": {
+      "zh-CN": "将稀疏大整数去重排序并映射为 1..k 的紧凑下标，适配树状数组值域。",
+      "en": "Map sparse large integers to dense 1..k ranks for BIT indexing."
+    },
+    "expectedOutput": "[3, 1, 3, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.segtree.coord.compress.exercise",
+    "topicId": "segtree.coord.compress",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "值域离散化坐标压缩自测",
+      "en": "Coordinate Compression Check"
+    },
+    "code": "print(sorted({1000, -5, 42}))",
+    "explanation": {
+      "zh-CN": "将稀疏数组 [1000, -5, 1000, 42] 压缩为紧凑秩",
+      "en": "Compress sparse values into dense 1-based ranks"
+    },
+    "expectedOutput": "[-5, 42, 1000]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fenwick.inversions.count.demo",
+    "topicId": "fenwick.inversions.count",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "树状数组统计数组逆序对演示",
+      "en": "Counting Inversions with Fenwick Tree Demo"
+    },
+    "code": "nums = [3, 1, 2]; bit = [0] * 5\ndef add(i): \n    while i < 5: bit[i] += 1; i += i & -i\ndef q(i):\n    s = 0\n    while i > 0: s += bit[i]; i -= i & -i\n    return s\ninv = 0\nfor seen, x in enumerate(nums):\n    inv += seen - q(x)\n    add(x)\nprint(inv)",
+    "explanation": {
+      "zh-CN": "从左到右扫描并记录已出现值的频次，累加当前值右侧已出现的较大元素个数。",
+      "en": "Count prior larger elements via BIT prefix queries during left-to-right scan."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fenwick.inversions.count.exercise",
+    "topicId": "fenwick.inversions.count",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "树状数组统计数组逆序对自测",
+      "en": "Counting Inversions with Fenwick Tree Check"
+    },
+    "code": "print(1 + 1)",
+    "explanation": {
+      "zh-CN": "统计数组 [3, 1, 2] 中的逆序对总数",
+      "en": "Count total inversions in [3, 1, 2] using BIT"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

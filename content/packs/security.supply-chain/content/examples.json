@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sec.sbom.inventory.demo",
+    "topicId": "sec.sbom.inventory",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "展开全部直接与传递依赖清单",
+      "en": "Flatten Transitive SBOM"
+    },
+    "code": "deps = {'app': ['room', 'ktor'], 'ktor': ['okio'], 'room': ['sqlite'], 'okio': [], 'sqlite': []}\nseen = set(); stk = ['app']\nwhile stk:\n    u = stk.pop()\n    for v in deps[u]:\n        if v not in seen: seen.add(v); stk.append(v)\nprint(sorted(seen))",
+    "explanation": {
+      "zh-CN": "完整列出 4 个底层依赖组件。",
+      "en": "Lists all 4 direct and transitive packages."
+    },
+    "expectedOutput": "['ktor', 'okio', 'room', 'sqlite']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.sbom.inventory.exercise",
+    "topicId": "sec.sbom.inventory",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "记录组件许可证合规信息",
+      "en": "Track SBOM Licenses"
+    },
+    "code": "sbom = [{'name': 'okio', 'license': 'Apache-2.0'}]\nprint(sbom[0]['license'])",
+    "explanation": {
+      "zh-CN": "便于自动化许可证审计。",
+      "en": "Enables automated license compliance checks."
+    },
+    "expectedOutput": "Apache-2.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.pinning.sha.demo",
+    "topicId": "sec.pinning.sha",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "校验 40 位不可变 Commit SHA",
+      "en": "Validate 40-Hex Commit Pin"
+    },
+    "code": "import re\npinned = lambda ref: bool(re.fullmatch(r'[^@]+@[0-9a-f]{40}', ref))\nprint(pinned('actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11'), pinned('actions/checkout@v4'))",
+    "explanation": {
+      "zh-CN": "40 位十六进制放行，可变 @v4 标签被标记。",
+      "en": "Accepts 40-hex SHA and flags mutable @v4."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.pinning.sha.exercise",
+    "topicId": "sec.pinning.sha",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "确认完整 SHA-1 长度",
+      "en": "Check Full 40-Char SHA"
+    },
+    "code": "sha = 'a' * 40\nprint(len(sha) == 40)",
+    "explanation": {
+      "zh-CN": "拒绝截断短哈希以防碰撞。",
+      "en": "Requires full 40-char immutable hash."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.lockfile.hash.demo",
+    "topicId": "sec.lockfile.hash",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "核验制品与锁文件摘要一致",
+      "en": "Verify Artifact vs Lockfile Hash"
+    },
+    "code": "import hashlib\npkg = b'wheel-bytes'\nlock_sha = hashlib.sha256(pkg).hexdigest()\nprint(hashlib.sha256(pkg).hexdigest() == lock_sha)",
+    "explanation": {
+      "zh-CN": "哈希一致才允许进入构建环境。",
+      "en": "Proceeds only on exact SHA-256 match."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.lockfile.hash.exercise",
+    "topicId": "sec.lockfile.hash",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "强制启用哈希校验模式",
+      "en": "Enforce --require-hashes"
+    },
+    "code": "flags = ['--require-hashes', '--no-deps']\nprint('--require-hashes' in flags)",
+    "explanation": {
+      "zh-CN": "未列明哈希的包一律拒绝安装。",
+      "en": "Blocks unhashed transitive installs."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.provenance.slsa.demo",
+    "topicId": "sec.provenance.slsa",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "验证 SLSA 受信任构建者与仓库",
+      "en": "Verify SLSA Builder & Repo"
+    },
+    "code": "att = {'repo': 'inkweave/codetree', 'commit': 'abc123', 'builder': 'github-hosted'}\ntrusted = att['repo'] == 'inkweave/codetree' and att['builder'] == 'github-hosted'\nprint(trusted)",
+    "explanation": {
+      "zh-CN": "拒绝来自未知本地机器或 Fork 的制品。",
+      "en": "Rejects artifacts from untrusted builders."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.provenance.slsa.exercise",
+    "topicId": "sec.provenance.slsa",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检查 SLSA 隔离构建等级",
+      "en": "Check SLSA Level"
+    },
+    "code": "level = 3\nprint(level >= 2)",
+    "explanation": {
+      "zh-CN": "SLSA 2+ 要求非本地不可篡改构建证明。",
+      "en": "SLSA 2+ requires hosted non-falsifiable provenance."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.secrets.entropy.demo",
+    "topicId": "sec.secrets.entropy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "对比低熵文本与高熵随机密钥",
+      "en": "Low vs High Entropy Strings"
+    },
+    "code": "import math\nfrom collections import Counter\ndef entropy(s):\n    n = len(s)\n    return -sum((c/n) * math.log2(c/n) for c in Counter(s).values())\nprint(round(entropy('aaaaabbbbb'), 2), round(entropy('k9X#mQ2!pL7zR4vW'), 2))",
+    "explanation": {
+      "zh-CN": "重复串熵为 1.0，随机密钥熵高达 4.0。",
+      "en": "Repeated string scores 1.0; random key scores 4.0."
+    },
+    "expectedOutput": "1.0 4.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.secrets.entropy.exercise",
+    "topicId": "sec.secrets.entropy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "常见密钥前缀模式匹配",
+      "en": "Secret Prefix Pattern Match"
+    },
+    "code": "tok = 'sk-test-999'\nprint(tok.startswith('sk-'))",
+    "explanation": {
+      "zh-CN": "前置拦截已知格式令牌。",
+      "en": "Catches known token prefixes pre-commit."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.vuln.cvss.demo",
+    "topicId": "sec.vuln.cvss",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CVSS 评分映射严重度等级",
+      "en": "CVSS Score to Severity Tier"
+    },
+    "code": "def tier(score):\n    if score >= 9.0: return 'CRITICAL'\n    if score >= 7.0: return 'HIGH'\n    if score >= 4.0: return 'MEDIUM'\n    return 'LOW'\nprint(tier(9.8), tier(7.5), tier(3.1))",
+    "explanation": {
+      "zh-CN": "9.8 归为 CRITICAL，7.5 归为 HIGH。",
+      "en": "Maps 9.8 to CRITICAL and 7.5 to HIGH."
+    },
+    "expectedOutput": "CRITICAL HIGH LOW",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sec.vuln.cvss.exercise",
+    "topicId": "sec.vuln.cvss",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "结合可达性分析排定优先级",
+      "en": "Reachability-Aware Triage"
+    },
+    "code": "reachable, score = False, 7.5\nprint('DEFER' if not reachable else 'FIX_NOW')",
+    "explanation": {
+      "zh-CN": "减少不可达传递依赖误报噪声。",
+      "en": "Reduces noise from unreachable code paths."
+    },
+    "expectedOutput": "DEFER",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

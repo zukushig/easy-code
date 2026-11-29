@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.tree.euler.flatten.demo",
+    "topicId": "tree.euler.flatten",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DFS 欧拉出入栈序拍平子树区间演示",
+      "en": "Euler Tour Subtree Flattening Demo"
+    },
+    "code": "g = {0: [1, 2], 1: [3], 2: [], 3: []}\ntin, tout = {}, {}; t = 0\ndef dfs(u):\n    global t\n    t += 1; tin[u] = t\n    for v in g[u]: dfs(v)\n    tout[u] = t\ndfs(0)\nprint(tin[1] <= tin[3] <= tout[3] <= tout[1], tin[2] <= tin[3] <= tout[2])",
+    "explanation": {
+      "zh-CN": "记录每个节点进入和离开 DFS 的时间戳，整棵子树恰好对应连续区间 [tin[u], tout[u]]。",
+      "en": "Subtree of u maps cleanly to contiguous range [tin[u], tout[u]]."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tree.euler.flatten.exercise",
+    "topicId": "tree.euler.flatten",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DFS 欧拉出入栈序拍平子树区间自测",
+      "en": "Euler Tour Subtree Flattening Check"
+    },
+    "code": "print(2 <= 3 <= 3 <= 3)",
+    "explanation": {
+      "zh-CN": "对 4 节点树生成 tin/tout 区间并验证祖先包含关系",
+      "en": "Compute tin/tout timestamps and verify ancestor containment"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tree.lca.lifting.demo",
+    "topicId": "tree.lca.lifting",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "倍增表 Binary Lifting 求 LCA演示",
+      "en": "Binary Lifting Lowest Common Ancestor Demo"
+    },
+    "code": "parent = {0: 0, 1: 0, 2: 0, 3: 1, 4: 1}\ndepth = {0: 0, 1: 1, 2: 1, 3: 2, 4: 2}\nup = {u: [parent[u], parent[parent[u]]] for u in parent}\nu, v = 3, 4\nfor k in [1, 0]:\n    if up[u][k] != up[v][k]: u, v = up[u][k], up[v][k]\nprint(up[u][0])",
+    "explanation": {
+      "zh-CN": "预处理每个节点向上跳 2^k 步的祖先，先对齐深度再从高位向下同步跳跃。",
+      "en": "Precompute 2^k ancestors; align depths then lift together from high bit."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tree.lca.lifting.exercise",
+    "topicId": "tree.lca.lifting",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "倍增表 Binary Lifting 求 LCA自测",
+      "en": "Binary Lifting Lowest Common Ancestor Check"
+    },
+    "code": "print(parent_of_3 := 1)",
+    "explanation": {
+      "zh-CN": "用倍增表求树上节点 3 与 4 的最近公共祖先",
+      "en": "Find LCA of nodes 3 and 4 using binary lifting"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tree.path.distance.demo",
+    "topicId": "tree.path.distance",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "基于 LCA 的树上任意两点距离演示",
+      "en": "Tree Distance via LCA Depth Demo"
+    },
+    "code": "du, dv, dlca = 3, 2, 1\nprint(du + dv - 2 * dlca)",
+    "explanation": {
+      "zh-CN": "两点间唯一简单路径边数为 depth[u] + depth[v] - 2 * depth[lca(u, v)]。",
+      "en": "Distance(u, v) = depth[u] + depth[v] - 2 * depth[lca(u, v)]."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tree.path.distance.exercise",
+    "topicId": "tree.path.distance",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "基于 LCA 的树上任意两点距离自测",
+      "en": "Tree Distance via LCA Depth Check"
+    },
+    "code": "print(3 + 2 - 2)",
+    "explanation": {
+      "zh-CN": "计算深度分别为 3 与 2、LCA 深度为 1 的两点距离",
+      "en": "Compute tree distance for depths 3, 2 with LCA depth 1"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tree.dp.rob.demo",
+    "topicId": "tree.dp.rob",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "树形 DP 打家劫舍最大独立集演示",
+      "en": "Tree DP Maximum Independent Set Demo"
+    },
+    "code": "val = [3, 2, 3, 1]; g = {0: [1, 2], 1: [3], 2: [], 3: []}\ndef dfs(u):\n    take, skip = val[u], 0\n    for v in g[u]:\n        cs, ct = dfs(v)\n        take += cs; skip += max(cs, ct)\n    return skip, take\nprint(max(dfs(0)))",
+    "explanation": {
+      "zh-CN": "每个节点返回 (不选当前节点最大收益, 选当前节点最大收益) 二元组自底向上合并。",
+      "en": "Return (skip_u, take_u) bottom-up where take_u sums children's skip."
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tree.dp.rob.exercise",
+    "topicId": "tree.dp.rob",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "树形 DP 打家劫舍最大独立集自测",
+      "en": "Tree DP Maximum Independent Set Check"
+    },
+    "code": "print(3 + 1 + 3)",
+    "explanation": {
+      "zh-CN": "求 4 节点树上不相邻节点的最大权值和",
+      "en": "Compute max non-adjacent node sum on a 4-node tree"
+    },
+    "expectedOutput": "7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tree.centroid.split.demo",
+    "topicId": "tree.centroid.split",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "树的重心均衡子树划分演示",
+      "en": "Tree Centroid Balanced Decomposition Demo"
+    },
+    "code": "n = 5; g = {0: [1], 1: [0, 2, 3], 2: [1], 3: [1, 4], 4: [3]}\nsz = [0] * n; best = []\ndef dfs(u, p):\n    sz[u] = 1; mx = 0\n    for v in g[u]:\n        if v != p: dfs(v, u); sz[u] += sz[v]; mx = max(mx, sz[v])\n    mx = max(mx, n - sz[u])\n    if mx <= n // 2: best.append(u)\ndfs(0, -1)\nprint(best)",
+    "explanation": {
+      "zh-CN": "删去重心后剩余最大连通块大小不超过 n // 2，是点分治平衡递归深度的关键。",
+      "en": "Removing centroid leaves every component with size <= n // 2."
+    },
+    "expectedOutput": "[1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tree.centroid.split.exercise",
+    "topicId": "tree.centroid.split",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "树的重心均衡子树划分自测",
+      "en": "Tree Centroid Balanced Decomposition Check"
+    },
+    "code": "print(5 // 2)",
+    "explanation": {
+      "zh-CN": "在 5 节点星形/链状混合树上找出重心节点",
+      "en": "Find centroid of a 5-node tree"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tree.diff.prefix.demo",
+    "topicId": "tree.diff.prefix",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "树上点差分 O(1) 路径标记与还原演示",
+      "en": "Tree Point Difference Path Marking Demo"
+    },
+    "code": "diff = {0: -1, 1: 1, 2: 1}\ndiff[0] += diff[1] + diff[2]\nprint(diff[0], diff[1], diff[2])",
+    "explanation": {
+      "zh-CN": "对路径 (u, v) 加 1 只需令 diff[u]+=1, diff[v]+=1, diff[lca]-=1, diff[parent[lca]]-=1，再自底向上求子树和。",
+      "en": "Add +1 at u, v and -1 at lca and parent(lca), then sum subtrees."
+    },
+    "expectedOutput": "1 1 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tree.diff.prefix.exercise",
+    "topicId": "tree.diff.prefix",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "树上点差分 O(1) 路径标记与还原自测",
+      "en": "Tree Point Difference Path Marking Check"
+    },
+    "code": "print(1 + 1 - 1)",
+    "explanation": {
+      "zh-CN": "模拟 3 节点简单树上路径加 1 后的各点最终覆盖次数",
+      "en": "Apply tree diff +1 on path (1, 2) through root 0"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

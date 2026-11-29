@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.res.bulkhead.pool.demo",
+    "topicId": "res.bulkhead.pool",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ai_chat 满载拒流而不影响 pack_sync",
+      "en": "Bulkhead Isolates Saturated ai_chat"
+    },
+    "code": "caps = {'ai_chat': 2, 'pack_sync': 4}\ninflight = {'ai_chat': 2, 'pack_sync': 1}\ndef admit(svc): return inflight[svc] < caps[svc]\nprint(admit('ai_chat'), admit('pack_sync'))",
+    "explanation": {
+      "zh-CN": "pack_sync 依然拥有独立可用槽位。",
+      "en": "pack_sync stays healthy while ai_chat is full."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.res.bulkhead.pool.exercise",
+    "topicId": "res.bulkhead.pool",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "为主链路保留 16 个核心线程",
+      "en": "Reserve Core Threads Outside AI Pool"
+    },
+    "code": "total_threads = 20; isolated_ai = 4\nprint(total_threads - isolated_ai)",
+    "explanation": {
+      "zh-CN": "防止非核心 AI 慢请求耗尽主线程。",
+      "en": "Protects core routes from slow AI calls."
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.res.load.shedding.demo",
+    "topicId": "res.load.shedding",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "92% 负载仅放行 CRITICAL 核心请求",
+      "en": "Shed Non-Critical at 92% Load"
+    },
+    "code": "def admit_prio(load_pct, prio):\n    if load_pct >= 90: return prio == 'CRITICAL'\n    if load_pct >= 75: return prio in {'CRITICAL', 'NORMAL'}\n    return True\nprint(admit_prio(92, 'ANALYTICS'), admit_prio(92, 'CRITICAL'))",
+    "explanation": {
+      "zh-CN": "主动丢弃 ANALYTICS 保核心链路 200 OK。",
+      "en": "Drops ANALYTICS while keeping CRITICAL healthy."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.res.load.shedding.exercise",
+    "topicId": "res.load.shedding",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CoDel 队列排队超阈值直接丢弃",
+      "en": "Queue-Delay Load Shedding"
+    },
+    "code": "queue_ms = 1200; slo_ms = 500\nprint('SHED' if queue_ms > slo_ms else 'SERVE')",
+    "explanation": {
+      "zh-CN": "避免处理注定超时的过期请求。",
+      "en": "Drops requests already doomed to time out."
+    },
+    "expectedOutput": "SHED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.res.graceful.degrade.demo",
+    "topicId": "res.graceful.degrade",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "三级降级兜底链演示",
+      "en": "3-Tier Fallback Degradation"
+    },
+    "code": "def get_recs(live_err, cached):\n    if not live_err: return 'LIVE'\n    if cached: return 'CACHED:' + cached[0]\n    return 'STATIC:core.seed'\nprint(get_recs(True, []), get_recs(True, ['py.list']))",
+    "explanation": {
+      "zh-CN": "即使离线无缓存仍可返回内置核心种子推荐。",
+      "en": "Falls back to static core.seed when offline."
+    },
+    "expectedOutput": "STATIC:core.seed CACHED:py.list",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.res.graceful.degrade.exercise",
+    "topicId": "res.graceful.degrade",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Feature Flag 动态关闭非核心重功能",
+      "en": "Feature-Flag Shedding"
+    },
+    "code": "features = {'ai_hint': False, 'offline_reader': True}\nprint(features['offline_reader'])",
+    "explanation": {
+      "zh-CN": "大促或故障期间快速降级非必要特性。",
+      "en": "Toggles off heavy optional features quickly."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.res.jitter.thundering.demo",
+    "topicId": "res.jitter.thundering",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "第 2 次重试在 [0, 4.0s] 内随机打散",
+      "en": "Full Jitter Spreads Retry Delays"
+    },
+    "code": "import random\nrng = random.Random(7)\ndef full_jitter(attempt, base=1.0, cap=16.0):\n    hi = min(cap, base * (2 ** attempt))\n    return round(rng.uniform(0, hi), 2)\ndelays = [full_jitter(2) for _ in range(4)]\nprint(len(set(delays)) > 1, max(delays) <= 4.0)",
+    "explanation": {
+      "zh-CN": "避免多个客户端同一毫秒齐射后端。",
+      "en": "Desynchronizes concurrent client retries."
+    },
+    "expectedOutput": "True True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.res.jitter.thundering.exercise",
+    "topicId": "res.jitter.thundering",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算封顶指数退避上界",
+      "en": "Capped Exponential Ceiling"
+    },
+    "code": "base, cap, attempt = 1, 30, 6\nprint(min(cap, base * (2 ** attempt)))",
+    "explanation": {
+      "zh-CN": "上界封顶于 30s 防止无限等待。",
+      "en": "Caps ceiling at 30s."
+    },
+    "expectedOutput": "30",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.res.retry.amplification.demo",
+    "topicId": "res.retry.amplification",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "3 跳各试 3 次放大高达 27 倍",
+      "en": "3 Hops x 3 Attempts = 27x Load"
+    },
+    "code": "attempts_per_hop = [3, 3, 3]\nworst_factor = 1\nfor a in attempts_per_hop: worst_factor *= a\nprint(worst_factor, worst_factor > 10)",
+    "explanation": {
+      "zh-CN": "内部服务通常应禁用自动重试，由入口层统一决策。",
+      "en": "Disable inner retries or cap via retry budgets."
+    },
+    "expectedOutput": "27 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.res.retry.amplification.exercise",
+    "topicId": "res.retry.amplification",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "仅单层重试将放大控制在 3 倍内",
+      "en": "Single-Layer Retry Bounds Load to 3x"
+    },
+    "code": "print(3 ** 1)",
+    "explanation": {
+      "zh-CN": "大幅降低过载雪崩风险。",
+      "en": "Prevents retry storms during brownouts."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.res.cell.isolation.demo",
+    "topicId": "res.cell.isolation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "5 单元架构单单元故障爆炸半径 20%",
+      "en": "5-Cell Architecture 20% Blast Radius"
+    },
+    "code": "cells = 5; failed = {'cell-2'}\nblast_pct = round(len(failed) / cells * 100, 1)\nprint(blast_pct, 'cell-0' not in failed)",
+    "explanation": {
+      "zh-CN": "其余 80% 单元完全不受故障波及。",
+      "en": "80% of users remain completely unaffected."
+    },
+    "expectedOutput": "20.0 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.res.cell.isolation.exercise",
+    "topicId": "res.cell.isolation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "确定性路由用户到所属单元",
+      "en": "Route User to Assigned Cell"
+    },
+    "code": "uid = 14; cells = 5\nprint(f'cell-{uid % cells}')",
+    "explanation": {
+      "zh-CN": "薄路由层无状态即可完成单元格定位。",
+      "en": "Thin stateless router maps user to cell."
+    },
+    "expectedOutput": "cell-4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

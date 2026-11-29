@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ca.pt.demo",
+    "topicId": "conc.process-thread",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "查看当前进程与线程标识",
+      "en": "Inspect Process & Thread ID"
+    },
+    "code": "import os, threading\nprint(os.getpid() > 0, threading.current_thread().name)",
+    "explanation": {
+      "zh-CN": "主进程启动后默认运行在 MainThread。",
+      "en": "Main process starts on MainThread."
+    },
+    "expectedOutput": "True MainThread",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ca.pt.exercise",
+    "topicId": "conc.process-thread",
+    "language": "kotlin",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：Kotlin 协程轻量切换",
+      "en": "Exercise: Lightweight Coroutine"
+    },
+    "code": "launch(Dispatchers.IO) { /* 挂起不阻塞线程 */ }",
+    "explanation": {
+      "zh-CN": "单个线程池可并发运行上千个协程。",
+      "en": "Thousands of coroutines share a small thread pool."
+    },
+    "expectedOutput": "Launched",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ca.lock.demo",
+    "topicId": "conc.race-mutex",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Lock 保护共享计数器",
+      "en": "Protect Counter with Lock"
+    },
+    "code": "import threading\nlock, val = threading.Lock(), 0\nwith lock:\n    val += 1\nprint(val)",
+    "explanation": {
+      "zh-CN": "with lock 自动加锁并在退出时释放。",
+      "en": "with lock acquires and guarantees release."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ca.lock.exercise",
+    "topicId": "conc.race-mutex",
+    "language": "kotlin",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：StateFlow 原子 update",
+      "en": "Exercise: Atomic StateFlow update"
+    },
+    "code": "_state.update { it.copy(masteredCount = it.masteredCount + 1) }",
+    "explanation": {
+      "zh-CN": "CAS 原子更新避免手动锁死。",
+      "en": "CAS update avoids manual locking bugs."
+    },
+    "expectedOutput": "Atomic",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ca.async.demo",
+    "topicId": "conc.asyncio-gather",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "asyncio.gather 并发聚合",
+      "en": "Concurrent asyncio.gather"
+    },
+    "code": "import asyncio\nasync def fetch(x): return x * 2\nasync def main(): print(await asyncio.gather(fetch(1), fetch(2)))\nasyncio.run(main())",
+    "explanation": {
+      "zh-CN": "同时调度两个协程并按顺序返回结果。",
+      "en": "Runs both coroutines concurrently."
+    },
+    "expectedOutput": "[2, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ca.async.exercise",
+    "topicId": "conc.asyncio-gather",
+    "language": "kotlin",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：Kotlin async/awaitAll",
+      "en": "Exercise: Kotlin awaitAll"
+    },
+    "code": "coroutineScope { val a = async { 1 }; val b = async { 2 }; a.await() + b.await() }",
+    "explanation": {
+      "zh-CN": "结构化并发保证任一失败即取消同级。",
+      "en": "Structured concurrency cancels siblings on failure."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ca.pool.demo",
+    "topicId": "conc.thread-pool",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "线程池并发计算平方",
+      "en": "ThreadPoolExecutor.map"
+    },
+    "code": "from concurrent.futures import ThreadPoolExecutor\nwith ThreadPoolExecutor(max_workers=2) as ex:\n    print(list(ex.map(lambda n: n * n, [2, 3, 4])))",
+    "explanation": {
+      "zh-CN": "复用 2 个工作线程按序收集结果。",
+      "en": "Reuses 2 workers and preserves input order."
+    },
+    "expectedOutput": "[4, 9, 16]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ca.pool.exercise",
+    "topicId": "conc.thread-pool",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：Future 结果获取",
+      "en": "Exercise: Future.result()"
+    },
+    "code": "from concurrent.futures import ThreadPoolExecutor\nwith ThreadPoolExecutor(max_workers=1) as ex:\n    fut = ex.submit(pow, 2, 5)\n    print(fut.result())",
+    "explanation": {
+      "zh-CN": "submit 返回 Future 句柄。",
+      "en": "submit returns a Future handle."
+    },
+    "expectedOutput": "32",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ca.to.demo",
+    "topicId": "conc.timeout-cancel",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "wait_for 超时保护",
+      "en": "Timeout Guard with wait_for"
+    },
+    "code": "import asyncio\nasync def slow(): await asyncio.sleep(5)\nasync def main():\n    try: await asyncio.wait_for(slow(), timeout=0.05)\n    except asyncio.TimeoutError: print('TIMEOUT_CANCELLED')\nasyncio.run(main())",
+    "explanation": {
+      "zh-CN": "超时自动取消慢任务并抛出 TimeoutError。",
+      "en": "Cancels slow task on timeout."
+    },
+    "expectedOutput": "TIMEOUT_CANCELLED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ca.to.exercise",
+    "topicId": "conc.timeout-cancel",
+    "language": "kotlin",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：withTimeoutOrNull",
+      "en": "Exercise: withTimeoutOrNull"
+    },
+    "code": "val res = withTimeoutOrNull(2000L) { fetchFeed() }",
+    "explanation": {
+      "zh-CN": "超时优雅返回 null 而不崩溃。",
+      "en": "Returns null cleanly on timeout."
+    },
+    "expectedOutput": "Nullable",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ca.dead.demo",
+    "topicId": "conc.deadlock-avoid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "按 ID 升序固定加锁顺序",
+      "en": "Canonical Lock Ordering"
+    },
+    "code": "locks = {'B': 2, 'A': 1}\norder = sorted(locks.keys())\nprint(order)",
+    "explanation": {
+      "zh-CN": "所有线程统一先取 A 再取 B，消除循环等待。",
+      "en": "Sorting lock keys prevents circular wait."
+    },
+    "expectedOutput": "['A', 'B']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ca.dead.exercise",
+    "topicId": "conc.deadlock-avoid",
+    "language": "kotlin",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：避免在持锁时挂起",
+      "en": "Exercise: No IO Under Lock"
+    },
+    "code": "// 先在 IO 读完数据，再进入短临界区更新内存状态",
+    "explanation": {
+      "zh-CN": "缩短持锁时间至纯内存操作。",
+      "en": "Keep critical sections strictly in-memory."
+    },
+    "expectedOutput": "",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

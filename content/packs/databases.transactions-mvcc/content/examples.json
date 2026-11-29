@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.tx.acid.rollback.demo",
+    "topicId": "tx.acid.rollback",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ACID 原子性与回滚点恢复演示",
+      "en": "ACID Atomicity & Savepoint Rollback Demo"
+    },
+    "code": "ac = {'A': 100, 'B': 50}\nsnap = dict(ac)\ntry:\n    ac['A'] -= 120\n    if ac['A'] < 0:\n        raise ValueError('insufficient')\n    ac['B'] += 120\nexcept ValueError:\n    ac = snap\nprint(ac['A'], ac['B'])",
+    "explanation": {
+      "zh-CN": "事务要么全部提交，要么回滚到初始状态，绝不保留半成品写入。",
+      "en": "Transactions either commit completely or roll back cleanly."
+    },
+    "expectedOutput": "100 50",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tx.acid.rollback.exercise",
+    "topicId": "tx.acid.rollback",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ACID 原子性与回滚点恢复自测",
+      "en": "ACID Atomicity & Savepoint Rollback Check"
+    },
+    "code": "ac = {'A': 100, 'B': 50}\nac['A'] -= 30\nac['B'] += 30\nprint(sum(ac.values()))",
+    "explanation": {
+      "zh-CN": "用字典快照模拟转账失败后的原子回滚",
+      "en": "Simulate atomic rollback on transfer failure"
+    },
+    "expectedOutput": "150",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tx.mvcc.snapshot.demo",
+    "topicId": "tx.mvcc.snapshot",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MVCC 多版本快照读可见性演示",
+      "en": "MVCC Snapshot Read Visibility Demo"
+    },
+    "code": "versions = [(1, 'v1'), (5, 'v2'), (9, 'v3')]\nsnap_ts = 6\nvisible = [val for ts, val in versions if ts <= snap_ts][-1]\nprint(visible)",
+    "explanation": {
+      "zh-CN": "读事务仅可见创建早于自身快照时间戳且未覆盖的最新已提交版本。",
+      "en": "Readers see the latest committed version created before their snapshot."
+    },
+    "expectedOutput": "v2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tx.mvcc.snapshot.exercise",
+    "topicId": "tx.mvcc.snapshot",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MVCC 多版本快照读可见性自测",
+      "en": "MVCC Snapshot Read Visibility Check"
+    },
+    "code": "versions = [(2, 'a'), (7, 'b')]\nprint(max(ts for ts, _ in versions if ts <= 5))",
+    "explanation": {
+      "zh-CN": "实现基于版本链的 MVCC 快照读函数",
+      "en": "Implement MVCC version-chain snapshot read"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tx.occ.cas.demo",
+    "topicId": "tx.occ.cas",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "乐观并发控制与版本号 CAS演示",
+      "en": "Optimistic Concurrency & CAS Demo"
+    },
+    "code": "row = {'val': 10, 'ver': 1}\ndef cas(r, exp_ver, new_val):\n    if r['ver'] != exp_ver:\n        return False\n    r['val'], r['ver'] = new_val, r['ver'] + 1\n    return True\nprint(cas(row, 1, 20), cas(row, 1, 30), row['val'])",
+    "explanation": {
+      "zh-CN": "读取记录时携带版本号，提交时仅当版本未变才允许更新，否则冲突重试。",
+      "en": "Validate expected version on commit and retry on conflict."
+    },
+    "expectedOutput": "True False 20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tx.occ.cas.exercise",
+    "topicId": "tx.occ.cas",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "乐观并发控制与版本号 CAS自测",
+      "en": "Optimistic Concurrency & CAS Check"
+    },
+    "code": "ver = 3\nprint(ver == 3, ver + 1)",
+    "explanation": {
+      "zh-CN": "演示两个并发更新中后提交者触发版本冲突",
+      "en": "Demonstrate CAS version conflict on concurrent update"
+    },
+    "expectedOutput": "True 4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tx.2pl.deadlock.demo",
+    "topicId": "tx.2pl.deadlock",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "两阶段锁等待图死锁环检测演示",
+      "en": "2PL Wait-For Graph Deadlock Detection Demo"
+    },
+    "code": "wait = {'T1': ['T2'], 'T2': ['T3'], 'T3': ['T1']}\ndef has_cycle(g):\n    vis = {}\n    def dfs(u):\n        vis[u] = 1\n        for v in g.get(u, []):\n            if vis.get(v) == 1 or (vis.get(v, 0) == 0 and dfs(v)):\n                return True\n        vis[u] = 2\n        return False\n    return any(vis.get(n, 0) == 0 and dfs(n) for n in g)\nprint(has_cycle(wait))",
+    "explanation": {
+      "zh-CN": "事务互相等待对方持有的锁会在等待图中形成有向环，需检测并中止牺牲者。",
+      "en": "Cycle in the wait-for graph indicates deadlock under 2PL."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tx.2pl.deadlock.exercise",
+    "topicId": "tx.2pl.deadlock",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "两阶段锁等待图死锁环检测自测",
+      "en": "2PL Wait-For Graph Deadlock Detection Check"
+    },
+    "code": "wait = {'T1': ['T2'], 'T2': []}\nprint('T2' in wait['T1'] and not wait['T2'])",
+    "explanation": {
+      "zh-CN": "用 DFS 检测等待图中的有向环",
+      "en": "Detect cycle in wait-for graph via DFS"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tx.wal.recovery.demo",
+    "topicId": "tx.wal.recovery",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WAL 预写日志与幂等重放演示",
+      "en": "Write-Ahead Log & Idempotent Replay Demo"
+    },
+    "code": "wal = [(1, 'SET', 'x', 10), (2, 'SET', 'y', 20), (3, 'DEL', 'x', None)]\nstate = {}\nfor lsn, op, k, v in wal:\n    if op == 'SET': state[k] = v\n    elif op == 'DEL': state.pop(k, None)\nprint(sorted(state.items()))",
+    "explanation": {
+      "zh-CN": "先落盘日志再改内存页；崩溃恢复时按 LSN 顺序重放已提交事务日志。",
+      "en": "Persist WAL records before data pages; replay committed LSNs."
+    },
+    "expectedOutput": "[('y', 20)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tx.wal.recovery.exercise",
+    "topicId": "tx.wal.recovery",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WAL 预写日志与幂等重放自测",
+      "en": "Write-Ahead Log & Idempotent Replay Check"
+    },
+    "code": "wal = [(1, 'k', 5), (2, 'k', 8)]\nprint(wal[-1][0], wal[-1][2])",
+    "explanation": {
+      "zh-CN": "模拟从 WAL 日志重建键值状态",
+      "en": "Replay WAL records to rebuild KV state"
+    },
+    "expectedOutput": "2 8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tx.skew.detection.demo",
+    "topicId": "tx.skew.detection",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "快照隔离下的写偏斜异常检测演示",
+      "en": "Detecting Write Skew under Snapshot Isolation Demo"
+    },
+    "code": "on_call = {'d1': True, 'd2': True}\nsnap = dict(on_call)\n# T1 checks count>=2 then sets d1=False; T2 checks count>=2 then sets d2=False\nif sum(snap.values()) >= 2: on_call['d1'] = False\nif sum(snap.values()) >= 2: on_call['d2'] = False\nprint(sum(on_call.values()))",
+    "explanation": {
+      "zh-CN": "两个并发事务读取同一组约束并修改不同行，可能导致全局不变量被破坏。",
+      "en": "Two transactions reading shared state and updating disjoint rows can violate invariants."
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tx.skew.detection.exercise",
+    "topicId": "tx.skew.detection",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "快照隔离下的写偏斜异常检测自测",
+      "en": "Detecting Write Skew under Snapshot Isolation Check"
+    },
+    "code": "print(1 if sum({'a': True, 'b': False}.values()) >= 1 else 0)",
+    "explanation": {
+      "zh-CN": "演示双值班医生同时请假导致的写偏斜",
+      "en": "Simulate write skew when two doctors go off-call"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

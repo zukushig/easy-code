@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fp.imm.demo",
+    "topicId": "fp.immutability",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "字典解包生成新配置",
+      "en": "Immutable Dict Update"
+    },
+    "code": "cfg = {'theme': 'light', 'v': 1}\ncfg2 = {**cfg, 'v': 2}\nprint(cfg['v'], cfg2['v'])",
+    "explanation": {
+      "zh-CN": "原配置 cfg['v'] 仍为 1。",
+      "en": "Original cfg['v'] stays 1."
+    },
+    "expectedOutput": "1 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fp.imm.exercise",
+    "topicId": "fp.immutability",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：不可变元组拼接",
+      "en": "Exercise: Tuple Concat"
+    },
+    "code": "t = (1, 2)\nt2 = t + (3,)\nprint(t, t2)",
+    "explanation": {
+      "zh-CN": "元组不可变，+ 返回新元组。",
+      "en": "+ yields a new tuple."
+    },
+    "expectedOutput": "(1, 2) (1, 2, 3)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fp.hof.demo",
+    "topicId": "fp.higher-order",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "函数组合 compose",
+      "en": "Function Composition"
+    },
+    "code": "def compose(f, g): return lambda x: f(g(x))\ninc = lambda x: x + 1\ndbl = lambda x: x * 2\nprint(compose(inc, dbl)(5))",
+    "explanation": {
+      "zh-CN": "先 dbl(5)=10 再 inc(10)=11。",
+      "en": "Applies dbl then inc."
+    },
+    "expectedOutput": "11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fp.hof.exercise",
+    "topicId": "fp.higher-order",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：按长度排序单词",
+      "en": "Exercise: Sort by Key"
+    },
+    "code": "print(sorted(['inkweave', 'cat', 'py'], key=len))",
+    "explanation": {
+      "zh-CN": "将 len 作为高阶 key 参数传入。",
+      "en": "Pass len as sorting key."
+    },
+    "expectedOutput": "['py', 'cat', 'inkweave']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fp.mfr.demo",
+    "topicId": "fp.map-filter-reduce",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "reduce 计算连乘积",
+      "en": "Product via reduce"
+    },
+    "code": "from functools import reduce\nprint(reduce(lambda a, b: a * b, [2, 3, 4], 1))",
+    "explanation": {
+      "zh-CN": "初始值 1 依次乘以 2, 3, 4。",
+      "en": "Folds product starting from 1."
+    },
+    "expectedOutput": "24",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fp.mfr.exercise",
+    "topicId": "fp.map-filter-reduce",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：map + filter 组合",
+      "en": "Exercise: Filter & Map"
+    },
+    "code": "print(list(map(str.upper, filter(lambda s: len(s) == 2, ['py', 'rust', 'js']))))",
+    "explanation": {
+      "zh-CN": "过滤出两字母语言缩写并转大写。",
+      "en": "Filters 2-char names and uppercases."
+    },
+    "expectedOutput": "['PY', 'JS']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fp.cur.demo",
+    "topicId": "fp.currying-partial",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "柯里化加法器",
+      "en": "Curried Adder"
+    },
+    "code": "add = lambda a: lambda b: a + b\nadd10 = add(10)\nprint(add10(5))",
+    "explanation": {
+      "zh-CN": "先绑定 10，再传入 5。",
+      "en": "Binds 10 first, then 5."
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fp.cur.exercise",
+    "topicId": "fp.currying-partial",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：URL 路径前缀构造",
+      "en": "Exercise: Curried Route"
+    },
+    "code": "route = lambda base: lambda ep: f'{base}/{ep}'\napi = route('https://api.invalid')\nprint(api('feed'))",
+    "explanation": {
+      "zh-CN": "复用基础域名构造端点。",
+      "en": "Reuses base URL."
+    },
+    "expectedOutput": "https://api.invalid/feed",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fp.opt.demo",
+    "topicId": "fp.monad-option",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Maybe 链式安全变换",
+      "en": "Safe Maybe Chaining"
+    },
+    "code": "class Maybe:\n    def __init__(self, v): self.v = v\n    def map(self, f): return self if self.v is None else Maybe(f(self.v))\n    def or_else(self, d): return d if self.v is None else self.v\nprint(Maybe(None).map(lambda x: x + 1).or_else(0), Maybe(5).map(lambda x: x + 1).or_else(0))",
+    "explanation": {
+      "zh-CN": "None 安全透传为 0，5 变换为 6。",
+      "en": "None short-circuits to 0; 5 maps to 6."
+    },
+    "expectedOutput": "0 6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fp.opt.exercise",
+    "topicId": "fp.monad-option",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：字符串安全去空格",
+      "en": "Exercise: Maybe Strip"
+    },
+    "code": "class Maybe:\n    def __init__(self, v): self.v = v\n    def map(self, f): return self if self.v is None else Maybe(f(self.v))\n    def or_else(self, d): return d if self.v is None else self.v\nprint(Maybe('  cat  ').map(str.strip).map(str.upper).or_else(''))",
+    "explanation": {
+      "zh-CN": "连续两次 map 无须判空。",
+      "en": "Chains strip and upper safely."
+    },
+    "expectedOutput": "CAT",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fp.gen.demo",
+    "topicId": "fp.lazy-generators",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "生成器惰性产数",
+      "en": "Lazy Generator"
+    },
+    "code": "def evens(n):\n    for i in range(n):\n        if i % 2 == 0: yield i\nprint(list(evens(6)))",
+    "explanation": {
+      "zh-CN": "按需 yield 偶数。",
+      "en": "Yields even numbers lazily."
+    },
+    "expectedOutput": "[0, 2, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fp.gen.exercise",
+    "topicId": "fp.lazy-generators",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：生成器表达式省内存求和",
+      "en": "Exercise: Generator Sum"
+    },
+    "code": "print(sum(x * x for x in range(4)))",
+    "explanation": {
+      "zh-CN": "圆括号生成器直接传给 sum 零列表开销。",
+      "en": "Sums squares without allocating a list."
+    },
+    "expectedOutput": "14",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

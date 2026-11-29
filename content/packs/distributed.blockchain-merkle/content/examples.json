@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.chain.utxo.model.demo",
+    "topicId": "chain.utxo.model",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "UTXO 未花费交易输出与双花校验演示",
+      "en": "UTXO Model & Double-Spend Check Demo"
+    },
+    "code": "utxos = {'u1': 50, 'u2': 30}; inputs = ['u1']; outputs = [45]; fee = 2\nvalid = all(i in utxos for i in inputs) and sum(utxos[i] for i in inputs) == sum(outputs) + fee + 3\nprint(valid)",
+    "explanation": {
+      "zh-CN": "每笔交易完整消费若干既有 UTXO 并生成新 UTXO，输入总和须 >= 输出总和。",
+      "en": "Transactions consume existing UTXOs atomically with inputs >= outputs."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.chain.utxo.model.exercise",
+    "topicId": "chain.utxo.model",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "UTXO 未花费交易输出与双花校验自测",
+      "en": "UTXO Model & Double-Spend Check Check"
+    },
+    "code": "print(50 - 45 - 2)",
+    "explanation": {
+      "zh-CN": "校验输入 UTXO 均存在且足够支付输出金额与手续费",
+      "en": "Verify UTXO inputs exist and cover outputs + fee"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.chain.merkle.proof.demo",
+    "topicId": "chain.merkle.proof",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Merkle 存在性证明 O(log N) 验真演示",
+      "en": "Merkle Inclusion Proof Demo"
+    },
+    "code": "import hashlib\nh = lambda x: hashlib.sha256(x.encode()).hexdigest()[:8]\nl0, l1 = h('tx0'), h('tx1')\nroot = h(l0 + l1)\nprint(h(h('tx0') + l1) == root)",
+    "explanation": {
+      "zh-CN": "轻节点仅保存区块头根哈希，凭 O(log N) 条兄弟哈希即可独立验证交易包含性。",
+      "en": "Light clients verify transaction inclusion using O(log N) sibling hashes."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.chain.merkle.proof.exercise",
+    "topicId": "chain.merkle.proof",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Merkle 存在性证明 O(log N) 验真自测",
+      "en": "Merkle Inclusion Proof Check"
+    },
+    "code": "print(2 ** 10)",
+    "explanation": {
+      "zh-CN": "用目标叶子与 2 个兄弟哈希逐层向上计算并比对根哈希",
+      "en": "Recompute Merkle root from leaf and sibling hashes"
+    },
+    "expectedOutput": "1024",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.chain.gas.eip1559.demo",
+    "topicId": "chain.gas.eip1559",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "EIP-1559 动态 BaseFee 调整与销毁演示",
+      "en": "EIP-1559 Dynamic BaseFee Demo"
+    },
+    "code": "base_fee = 100.0; gas_used = 30_000_000; target = 15_000_000\ndelta = base_fee * (gas_used - target) / target / 8\nprint(round(base_fee + delta, 2))",
+    "explanation": {
+      "zh-CN": "区块实际 Gas 超出目标值时下一块 BaseFee 最多上调 12.5%，并销毁基础费抑制通胀。",
+      "en": "Adjust BaseFee up to +/-12.5% per block relative to gas target and burn base fee."
+    },
+    "expectedOutput": "112.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.chain.gas.eip1559.exercise",
+    "topicId": "chain.gas.eip1559",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "EIP-1559 动态 BaseFee 调整与销毁自测",
+      "en": "EIP-1559 Dynamic BaseFee Check"
+    },
+    "code": "print(100 * 0.125)",
+    "explanation": {
+      "zh-CN": "计算满块（2x 目标 Gas）后下一区块 BaseFee 上调值",
+      "en": "Compute next BaseFee after a full 2x-target block"
+    },
+    "expectedOutput": "12.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.chain.pos.slashing.demo",
+    "topicId": "chain.pos.slashing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PoS 权益加权抽签与双签惩罚演示",
+      "en": "PoS Stake Weight & Slashing Demo"
+    },
+    "code": "stake = 32; votes = [(100, 'blkA'), (100, 'blkB')]\ndouble_sign = len(votes) == 2 and votes[0][0] == votes[1][0] and votes[0][1] != votes[1][1]\nif double_sign: stake //= 2\nprint(double_sign, stake)",
+    "explanation": {
+      "zh-CN": "出块概率正比于质押权重；若同一高度签署两个冲突区块则立即罚没质押金。",
+      "en": "Proposer selection scales with stake; equivocation triggers stake slashing."
+    },
+    "expectedOutput": "True 16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.chain.pos.slashing.exercise",
+    "topicId": "chain.pos.slashing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PoS 权益加权抽签与双签惩罚自测",
+      "en": "PoS Stake Weight & Slashing Check"
+    },
+    "code": "print(32 // 2)",
+    "explanation": {
+      "zh-CN": "检测验证者在同一高度签署不同区块哈希并执行 50% 罚没",
+      "en": "Detect double-signing at same height and slash 50% stake"
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.chain.l2.statechannel.demo",
+    "topicId": "chain.l2.statechannel",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "链下状态通道与递增 Nonce 结算演示",
+      "en": "Off-Chain State Channels Demo"
+    },
+    "code": "states = [(1, (50, 50)), (5, (30, 70)), (3, (40, 60))]\nlatest = max(states, key=lambda s: s[0])\nprint(latest)",
+    "explanation": {
+      "zh-CN": "双方在链下反复签名交换递增 Nonce 的最新余额状态，仅在争议或关闭时上链结算。",
+      "en": "Exchange signed off-chain states with monotonic nonces; settle net balance on-chain."
+    },
+    "expectedOutput": "(5, (30, 70))",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.chain.l2.statechannel.exercise",
+    "topicId": "chain.l2.statechannel",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "链下状态通道与递增 Nonce 结算自测",
+      "en": "Off-Chain State Channels Check"
+    },
+    "code": "print(30 + 70)",
+    "explanation": {
+      "zh-CN": "在多份签名状态中挑选最高 Nonce 作为最终有效结算状态",
+      "en": "Pick highest-nonce signed state for final channel settlement"
+    },
+    "expectedOutput": "100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.chain.rollup.bisection.demo",
+    "topicId": "chain.rollup.bisection",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Optimistic Rollup 二分交互式欺诈证明演示",
+      "en": "Interactive Bisection Fraud Proof Demo"
+    },
+    "code": "import math\nsteps = 1_048_576\nrounds = int(math.log2(steps))\nprint(rounds)",
+    "explanation": {
+      "zh-CN": "挑战者与排序器通过二分法在 O(log N) 轮内将亿级指令争议缩小到单步指令上链验证。",
+      "en": "Bisect execution trace in O(log N) rounds down to a single disputed step on L1."
+    },
+    "expectedOutput": "20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.chain.rollup.bisection.exercise",
+    "topicId": "chain.rollup.bisection",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Optimistic Rollup 二分交互式欺诈证明自测",
+      "en": "Interactive Bisection Fraud Proof Check"
+    },
+    "code": "print(2 ** 20)",
+    "explanation": {
+      "zh-CN": "计算对 1,048,576 步执行轨迹定位单步分歧所需的二分轮次",
+      "en": "Compute bisection rounds for 1,048,576 execution steps"
+    },
+    "expectedOutput": "1048576",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

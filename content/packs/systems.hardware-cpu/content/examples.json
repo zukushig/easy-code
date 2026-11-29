@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.hw.cacheline.locality.demo",
+    "topicId": "hw.cacheline.locality",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "行主序连续步长 1 遍历",
+      "en": "Row-Major Stride-1 Traversal"
+    },
+    "code": "rows, cols = 2, 3\nflat = [1, 2, 3, 4, 5, 6]\nrow_order = [flat[r * cols + c] for r in range(rows) for c in range(cols)]\nprint(row_order)",
+    "explanation": {
+      "zh-CN": "下标每次加 1 顺序命中同一缓存行。",
+      "en": "Stride-1 indexing hits sequential cache lines."
+    },
+    "expectedOutput": "[1, 2, 3, 4, 5, 6]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.hw.cacheline.locality.exercise",
+    "topicId": "hw.cacheline.locality",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单条 64B 缓存行容纳的 64 位整数个数",
+      "en": "64-bit Ints Per Cache Line"
+    },
+    "code": "cache_line_bytes, int_bytes = 64, 8\nprint(cache_line_bytes // int_bytes)",
+    "explanation": {
+      "zh-CN": "一次内存加载带入 8 个相邻整数。",
+      "en": "One 64B cache line holds 8 64-bit ints."
+    },
+    "expectedOutput": "8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.hw.false.sharing.demo",
+    "topicId": "hw.false.sharing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "检测两偏移是否落入同一缓存行",
+      "en": "Check Same 64B Cache Line"
+    },
+    "code": "line = 64\ndef same_line(off_a, off_b): return (off_a // line) == (off_b // line)\nprint(same_line(0, 8), same_line(0, 64))",
+    "explanation": {
+      "zh-CN": "偏移 0 与 8 同行会伪共享；填充到 64 即隔离。",
+      "en": "0 and 8 share line; 0 and 64 are isolated."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.hw.false.sharing.exercise",
+    "topicId": "hw.false.sharing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算 64 字节对齐填充字节数",
+      "en": "Compute 64B Cache Padding"
+    },
+    "code": "size = 8; pad = 64 - size\nprint(size + pad)",
+    "explanation": {
+      "zh-CN": "填充 56 字节使变量独占一条缓存行。",
+      "en": "Pads 56 bytes to isolate variable."
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.hw.branch.predict.demo",
+    "topicId": "hw.branch.predict",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "布尔算术实现无分支封顶",
+      "en": "Branchless Cap at 100"
+    },
+    "code": "xs = [10, 250, 50]\nclamped = [x * (x <= 100) + 100 * (x > 100) for x in xs]\nprint(clamped)",
+    "explanation": {
+      "zh-CN": "利用 True==1 / False==0 消除条件跳转。",
+      "en": "Uses boolean arithmetic to avoid branches."
+    },
+    "expectedOutput": "[10, 100, 50]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.hw.branch.predict.exercise",
+    "topicId": "hw.branch.predict",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "对比有序与随机分支预测命中率",
+      "en": "Sorted vs Random Prediction Rate"
+    },
+    "code": "sorted_hits = 99; random_hits = 50\nprint(sorted_hits > random_hits)",
+    "explanation": {
+      "zh-CN": "有序数组阈值过滤显著快于乱序数组。",
+      "en": "Sorted threshold loops predict near 100%."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.hw.simd.vectorize.demo",
+    "topicId": "hw.simd.vectorize",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "4 通道并行向量加法",
+      "en": "4-Lane Vector Addition"
+    },
+    "code": "a = [1, 2, 3, 4]; b = [10, 20, 30, 40]\nlanes = [x + y for x, y in zip(a, b)]\nprint(lanes)",
+    "explanation": {
+      "zh-CN": "各通道互不依赖，适合硬件并行执行。",
+      "en": "Independent lanes map cleanly to SIMD."
+    },
+    "expectedOutput": "[11, 22, 33, 44]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.hw.simd.vectorize.exercise",
+    "topicId": "hw.simd.vectorize",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算 16 元素所需向量指令周期数",
+      "en": "SIMD Vector Cycles"
+    },
+    "code": "n, width = 16, 4\nprint(n // width)",
+    "explanation": {
+      "zh-CN": "4 路 SIMD 只需 4 条指令即可算完 16 项。",
+      "en": "16 items finish in 4 SIMD vector ops."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.hw.alignment.padding.demo",
+    "topicId": "hw.alignment.padding",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "重排字段将结构体从 12B 缩为 8B",
+      "en": "Field Reordering Shrinks Struct"
+    },
+    "code": "import struct\nloose = struct.calcsize('BiB')\npacked = struct.calcsize('iBB')\nprint(loose, packed, packed < loose)",
+    "explanation": {
+      "zh-CN": "BiB 因对齐占 12 字节，改为 iBB 仅占 8 字节。",
+      "en": "BiB takes 12B with padding; iBB takes 8B."
+    },
+    "expectedOutput": "9 6 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.hw.alignment.padding.exercise",
+    "topicId": "hw.alignment.padding",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检查 8 字节自然对齐",
+      "en": "Check 8-Byte Alignment"
+    },
+    "code": "addr, align = 1024, 8\nprint(addr % align == 0)",
+    "explanation": {
+      "zh-CN": "地址整除 8 不跨缓存行读取。",
+      "en": "Divisible by 8 avoids split loads."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.hw.ieee754.float.demo",
+    "topicId": "hw.ieee754.float",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "math.isclose 解决 0.1+0.2 误差",
+      "en": "Safe Float Check via isclose"
+    },
+    "code": "import math\nprint(0.1 + 0.2 == 0.3, math.isclose(0.1 + 0.2, 0.3))",
+    "explanation": {
+      "zh-CN": "直接 == 为 False，math.isclose 为 True。",
+      "en": "Raw == is False; math.isclose is True."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.hw.ieee754.float.exercise",
+    "topicId": "hw.ieee754.float",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "金额计算改用 Decimal 精确十进制",
+      "en": "Use Decimal for Exact Currency"
+    },
+    "code": "from decimal import Decimal\nprint(Decimal('0.1') + Decimal('0.2') == Decimal('0.3'))",
+    "explanation": {
+      "zh-CN": "金融账务绝不用二进制 float 存储金额。",
+      "en": "Financial math uses Decimal instead of float."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

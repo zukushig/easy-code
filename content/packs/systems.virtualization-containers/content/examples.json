@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.virt.namespace.pid.demo",
+    "topicId": "virt.namespace.pid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PID Namespace 进程视图隔离演示",
+      "en": "PID Namespace Process Isolation Demo"
+    },
+    "code": "ns_map = {18420: 1, 18421: 2}\nprint(ns_map[18420], sorted(ns_map.values()))",
+    "explanation": {
+      "zh-CN": "容器内首进程视自身 PID 为 1，而宿主机视角仍映射为独立全局 PID。",
+      "en": "Inside the namespace init sees PID 1 while host tracks global PID."
+    },
+    "expectedOutput": "1 [1, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.virt.namespace.pid.exercise",
+    "topicId": "virt.namespace.pid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PID Namespace 进程视图隔离自测",
+      "en": "PID Namespace Process Isolation Check"
+    },
+    "code": "print(1 in {18420: 1}.values())",
+    "explanation": {
+      "zh-CN": "模拟宿主机与容器命名空间 PID 映射表",
+      "en": "Map host PIDs to container namespace PIDs"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.virt.cgroups.mem.demo",
+    "topicId": "virt.cgroups.mem",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Cgroups v2 内存硬限与 OOM 判定演示",
+      "en": "Cgroups v2 Memory Hard Limit Demo"
+    },
+    "code": "mem_max = 512\ndef alloc(cur, req): return 'OOM_KILL' if cur + req > mem_max else 'OK'\nprint(alloc(400, 100), alloc(400, 150))",
+    "explanation": {
+      "zh-CN": "当工作集加页缓存超过 memory.max 硬限时，内核触发 OOM Killer 终止超限进程。",
+      "en": "Trigger OOM when memory usage exceeds cgroup memory.max limit."
+    },
+    "expectedOutput": "OK OOM_KILL",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.virt.cgroups.mem.exercise",
+    "topicId": "virt.cgroups.mem",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Cgroups v2 内存硬限与 OOM 判定自测",
+      "en": "Cgroups v2 Memory Hard Limit Check"
+    },
+    "code": "print(400 + 100 <= 512)",
+    "explanation": {
+      "zh-CN": "检查进程内存申请是否触发 cgroup memory.max 限制",
+      "en": "Check if allocation breaches cgroup memory.max"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.virt.overlayfs.cow.demo",
+    "topicId": "virt.overlayfs.cow",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OverlayFS 联合挂载与写时复制演示",
+      "en": "OverlayFS Union Mount & CoW Demo"
+    },
+    "code": "lower = {'app.py': 'v1', 'cfg.ini': 'old'}\nupper = {'cfg.ini': 'new'}\nmerged = {**lower, **upper}\nprint(merged['app.py'], merged['cfg.ini'])",
+    "explanation": {
+      "zh-CN": "只读 Lower 层共享镜像，修改文件时复制到可写 Upper 层并覆盖合并视图。",
+      "en": "Share read-only lower layers and copy-on-write edits to upper layer."
+    },
+    "expectedOutput": "v1 new",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.virt.overlayfs.cow.exercise",
+    "topicId": "virt.overlayfs.cow",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OverlayFS 联合挂载与写时复制自测",
+      "en": "OverlayFS Union Mount & CoW Check"
+    },
+    "code": "print({**{'a': 1}, **{'a': 2}}['a'])",
+    "explanation": {
+      "zh-CN": "模拟读取 Lower/Upper 联合视图及写入遮蔽",
+      "en": "Simulate OverlayFS lower/upper merge and whiteout"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.virt.seccomp.bpf.demo",
+    "topicId": "virt.seccomp.bpf",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Seccomp 系统调用白名单过滤演示",
+      "en": "Seccomp Syscall Allowlist Filter Demo"
+    },
+    "code": "allow = {'read', 'write', 'exit_group'}\nprint(['ALLOW' if sc in allow else 'EPERM' for sc in ['read', 'kexec_load']])",
+    "explanation": {
+      "zh-CN": "沙盒进程仅允许调用白名单内的系统调用，禁用危险内核接口。",
+      "en": "Allow only whitelisted syscalls inside sandboxed containers."
+    },
+    "expectedOutput": "['ALLOW', 'EPERM']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.virt.seccomp.bpf.exercise",
+    "topicId": "virt.seccomp.bpf",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Seccomp 系统调用白名单过滤自测",
+      "en": "Seccomp Syscall Allowlist Filter Check"
+    },
+    "code": "print('read' in {'read', 'write'})",
+    "explanation": {
+      "zh-CN": "模拟 Seccomp 拦截未授权的 kexec_load 系统调用",
+      "en": "Block unauthorized syscall with Seccomp allowlist"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.virt.caps.drop.demo",
+    "topicId": "virt.caps.drop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Linux Capabilities 最小权限裁剪演示",
+      "en": "Linux Capabilities Least Privilege Demo"
+    },
+    "code": "caps = {'CAP_SYS_ADMIN', 'CAP_NET_BIND_SERVICE', 'CAP_NET_RAW'}\ndropped = caps - {'CAP_SYS_ADMIN', 'CAP_NET_RAW'}\nprint(sorted(dropped))",
+    "explanation": {
+      "zh-CN": "剥离全部 root 特权后仅按需授予如 CAP_NET_BIND_SERVICE 等细粒度能力。",
+      "en": "Drop all root capabilities and grant only minimal required bits."
+    },
+    "expectedOutput": "['CAP_NET_BIND_SERVICE']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.virt.caps.drop.exercise",
+    "topicId": "virt.caps.drop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Linux Capabilities 最小权限裁剪自测",
+      "en": "Linux Capabilities Least Privilege Check"
+    },
+    "code": "print(len({'a', 'b'} - {'a'}))",
+    "explanation": {
+      "zh-CN": "计算剥离默认权限后仅保留网络绑定能力的集合",
+      "en": "Drop capabilities and retain only CAP_NET_BIND_SERVICE"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.virt.kvm.balloon.demo",
+    "topicId": "virt.kvm.balloon",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "KVM Virtio-Balloon 客户机内存回收演示",
+      "en": "KVM Virtio-Balloon Memory Reclaim Demo"
+    },
+    "code": "guest_total_mb, balloon_mb = 4096, 1024\navail = guest_total_mb - balloon_mb\nprint(avail, balloon_mb * 256)",
+    "explanation": {
+      "zh-CN": "宿主机内存吃紧时通知客户机膨胀气球驱动占用空闲页，将物理页归还宿主机。",
+      "en": "Inflate guest balloon driver to reclaim idle pages for host."
+    },
+    "expectedOutput": "3072 262144",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.virt.kvm.balloon.exercise",
+    "topicId": "virt.kvm.balloon",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "KVM Virtio-Balloon 客户机内存回收自测",
+      "en": "KVM Virtio-Balloon Memory Reclaim Check"
+    },
+    "code": "print(4096 - 1024)",
+    "explanation": {
+      "zh-CN": "计算气球膨胀前后客户机可用内存与回收页数",
+      "en": "Compute guest available memory after balloon inflation"
+    },
+    "expectedOutput": "3072",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

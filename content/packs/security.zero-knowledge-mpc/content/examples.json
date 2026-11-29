@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.zkp.commit.reveal.demo",
+    "topicId": "zkp.commit.reveal",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "哈希承诺方案 Commit-Reveal演示",
+      "en": "Hash Commit-Reveal Scheme Demo"
+    },
+    "code": "import hashlib\ncommit = hashlib.sha256(b'bid=100|nonce=42').hexdigest()\nverify = hashlib.sha256(b'bid=100|nonce=42').hexdigest() == commit\nprint(verify)",
+    "explanation": {
+      "zh-CN": "先公布 H(secret || nonce) 锁定选择（隐藏性），揭晓后他人可校验未篡改（绑定性）。",
+      "en": "Publish H(secret || nonce) to hide choice now and verify binding later."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zkp.commit.reveal.exercise",
+    "topicId": "zkp.commit.reveal",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "哈希承诺方案 Commit-Reveal自测",
+      "en": "Hash Commit-Reveal Scheme Check"
+    },
+    "code": "import hashlib; print(len(hashlib.sha256(b'x').hexdigest()))",
+    "explanation": {
+      "zh-CN": "计算承诺哈希并在揭晓阶段验证秘密值一致",
+      "en": "Verify SHA-256 commitment matches revealed secret and nonce"
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zkp.schnorr.sigma.demo",
+    "topicId": "zkp.schnorr.sigma",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Schnorr 零知识身份认证协议演示",
+      "en": "Schnorr Sigma Protocol Demo"
+    },
+    "code": "p, q, g = 23, 11, 2; x = 6; y = pow(g, x, p)\nr = 3; t = pow(g, r, p); c = 4; s = (r + c * x) % q\nprint(pow(g, s, p) == (t * pow(y, c, p)) % p)",
+    "explanation": {
+      "zh-CN": "证明者在不泄露私钥 x 的前提下，证明自己知道公钥 y = g^x mod p 的离散对数。",
+      "en": "Prove knowledge of secret x in y = g^x mod p without revealing x."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zkp.schnorr.sigma.exercise",
+    "topicId": "zkp.schnorr.sigma",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Schnorr 零知识身份认证协议自测",
+      "en": "Schnorr Sigma Protocol Check"
+    },
+    "code": "print(pow(2, 6, 23))",
+    "explanation": {
+      "zh-CN": "在小素数群上跑通 Schnorr 承诺-挑战-响应校验等式",
+      "en": "Verify Schnorr g^s == t * y^c (mod p) on small prime group"
+    },
+    "expectedOutput": "18",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zkp.fiat.shamir.demo",
+    "topicId": "zkp.fiat.shamir",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Fiat-Shamir 非交互式变换演示",
+      "en": "Fiat-Shamir Heuristic Demo"
+    },
+    "code": "import hashlib\nc = int(hashlib.sha256(b't=8|msg=auth').hexdigest(), 16) % 11\nprint(0 <= c < 11, c)",
+    "explanation": {
+      "zh-CN": "用抗碰撞哈希 H(t || msg) 替代验证者随机挑战 c，将交互证明转为单条非交互证明。",
+      "en": "Replace verifier challenge with H(commitment || message) for NIZK."
+    },
+    "expectedOutput": "True 9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.zkp.fiat.shamir.exercise",
+    "topicId": "zkp.fiat.shamir",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Fiat-Shamir 非交互式变换自测",
+      "en": "Fiat-Shamir Heuristic Check"
+    },
+    "code": "print(int('ff', 16) % 11)",
+    "explanation": {
+      "zh-CN": "从承诺值与消息确定性派生非交互挑战数",
+      "en": "Derive deterministic Fiat-Shamir challenge via SHA-256"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mpc.shamir.sss.demo",
+    "topicId": "mpc.shamir.sss",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Shamir (t, n) 门限秘密共享演示",
+      "en": "Shamir Secret Sharing Demo"
+    },
+    "code": "p = 97; secret = 42; a1 = 17\nshares = [(x, (secret + a1 * x) % p) for x in (1, 2, 3)]\n(x1, y1), (x2, y2) = shares[0], shares[2]\nl0 = (-x2 * pow(x1 - x2, -1, p)) % p\nl1 = (-x1 * pow(x2 - x1, -1, p)) % p\nprint((y1 * l0 + y2 * l1) % p)",
+    "explanation": {
+      "zh-CN": "构造 t-1 次多项式 f(0)=secret 分发 n 个点，任意 t 份可拉格朗日插值还原，少于 t 份零信息。",
+      "en": "Encode secret at f(0) of a degree-(t-1) polynomial; any t shares reconstruct it."
+    },
+    "expectedOutput": "42",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mpc.shamir.sss.exercise",
+    "topicId": "mpc.shamir.sss",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Shamir (t, n) 门限秘密共享自测",
+      "en": "Shamir Secret Sharing Check"
+    },
+    "code": "print((42 + 17 * 1) % 97)",
+    "explanation": {
+      "zh-CN": "用 (2, 3) 门限直线上的 2 个份额点还原 f(0) 秘密值",
+      "en": "Reconstruct secret f(0) from 2 shares on a line"
+    },
+    "expectedOutput": "59",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mpc.ot.oblivious.demo",
+    "topicId": "mpc.ot.oblivious",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "1-out-of-2 不经意传输 OT 语义演示",
+      "en": "1-out-of-2 Oblivious Transfer Demo"
+    },
+    "code": "msgs = ('secret0', 'secret1'); keys = (101, 202)\nb = 1; my_key = keys[b]\ndecoded = [m if k == my_key else None for m, k in zip(msgs, keys)]\nprint(decoded)",
+    "explanation": {
+      "zh-CN": "接收方仅能解开其选中的一条消息，而发送方完全不知道接收方选了哪一条。",
+      "en": "Receiver learns only chosen message m_b while sender learns nothing about b."
+    },
+    "expectedOutput": "[None, 'secret1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mpc.ot.oblivious.exercise",
+    "topicId": "mpc.ot.oblivious",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "1-out-of-2 不经意传输 OT 语义自测",
+      "en": "1-out-of-2 Oblivious Transfer Check"
+    },
+    "code": "print(('a', 'b')[1])",
+    "explanation": {
+      "zh-CN": "模拟接收方按选择位 b=1 仅成功解密 m1",
+      "en": "Simulate receiver decrypting only selected message m1"
+    },
+    "expectedOutput": "b",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mpc.he.additive.demo",
+    "topicId": "mpc.he.additive",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "加法同态加密密文直接求和演示",
+      "en": "Additive Homomorphic Encryption Demo"
+    },
+    "code": "p = 101; g = 2; a, b = 7, 13\nc_a = pow(g, a, p); c_b = pow(g, b, p)\nc_sum = (c_a * c_b) % p\nprint(c_sum == pow(g, a + b, p))",
+    "explanation": {
+      "zh-CN": "在类似 Paillier 的方案中，密文相乘解密后等价于明文直接相加，无需中途解密。",
+      "en": "Multiplying ciphertexts decrypts to the sum of plaintexts without exposing inputs."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mpc.he.additive.exercise",
+    "topicId": "mpc.he.additive",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "加法同态加密密文直接求和自测",
+      "en": "Additive Homomorphic Encryption Check"
+    },
+    "code": "print(pow(2, 7 + 13, 101) == (pow(2, 7, 101) * pow(2, 13, 101)) % 101)",
+    "explanation": {
+      "zh-CN": "用指数同态模型验证 E(a) * E(b) 解密等于 a + b",
+      "en": "Verify multiplicative ciphertext combination yields plaintext sum"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

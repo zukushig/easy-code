@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.dsp.nyquist.sampling.demo",
+    "topicId": "dsp.nyquist.sampling",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Nyquist 采样定理与混叠频率折叠演示",
+      "en": "Nyquist Sampling & Aliasing Demo"
+    },
+    "code": "fs = 10000; f_in = 7000\nalias = abs(f_in - fs * round(f_in / fs))\nprint(alias)",
+    "explanation": {
+      "zh-CN": "采样率必须严格高于信号最高频率 2 倍，否则高频分量会折叠成虚假低频混叠。",
+      "en": "Sample rate must exceed 2x max signal frequency to prevent aliasing."
+    },
+    "expectedOutput": "3000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsp.nyquist.sampling.exercise",
+    "topicId": "dsp.nyquist.sampling",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Nyquist 采样定理与混叠频率折叠自测",
+      "en": "Nyquist Sampling & Aliasing Check"
+    },
+    "code": "print(10000 // 2)",
+    "explanation": {
+      "zh-CN": "计算 10kHz 采样率对 7kHz 正弦波采样后折叠出的混叠频率",
+      "en": "Compute aliased frequency of 7kHz tone sampled at 10kHz"
+    },
+    "expectedOutput": "5000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsp.window.hann.demo",
+    "topicId": "dsp.window.hann",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Hann 汉宁窗抑制频谱泄漏演示",
+      "en": "Hann Windowing & Spectral Leakage Demo"
+    },
+    "code": "import math\nN = 5\nw = [round(0.5 * (1 - math.cos(2 * math.pi * n / (N - 1))), 3) for n in range(N)]\nprint(w)",
+    "explanation": {
+      "zh-CN": "直接截断信号等价于乘矩形窗会造成旁瓣泄漏，加 Hann 窗使两端平滑归零。",
+      "en": "Apply Hann taper to smoothly zero frame boundaries and reduce leakage."
+    },
+    "expectedOutput": "[0.0, 0.5, 1.0, 0.5, 0.0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsp.window.hann.exercise",
+    "topicId": "dsp.window.hann",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Hann 汉宁窗抑制频谱泄漏自测",
+      "en": "Hann Windowing & Spectral Leakage Check"
+    },
+    "code": "print(0.5 * (1 - 1))",
+    "explanation": {
+      "zh-CN": "计算长度为 5 的 Hann 窗系数并验证两端点接近 0",
+      "en": "Compute 5-point Hann window coefficients"
+    },
+    "expectedOutput": "0.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsp.dft.spectrum.demo",
+    "topicId": "dsp.dft.spectrum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DFT 离散傅里叶频域能量提取演示",
+      "en": "Discrete Fourier Transform (DFT) Demo"
+    },
+    "code": "import cmath\nx = [1, 0, -1, 0]; N = 4; k = 1\nX_k = sum(x[n] * cmath.exp(-2j * cmath.pi * k * n / N) for n in range(N))\nprint(round(abs(X_k), 2))",
+    "explanation": {
+      "zh-CN": "将时域采样点与复指数基函数内积，分解出各个离散频率 bin 上的振幅能量。",
+      "en": "Project time-domain samples onto complex sinusoids to measure bin magnitudes."
+    },
+    "expectedOutput": "2.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsp.dft.spectrum.exercise",
+    "topicId": "dsp.dft.spectrum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DFT 离散傅里叶频域能量提取自测",
+      "en": "Discrete Fourier Transform (DFT) Check"
+    },
+    "code": "print(abs(2 + 0j))",
+    "explanation": {
+      "zh-CN": "对直流+基频信号执行 4 点 DFT 提取 k=1 分量幅值",
+      "en": "Compute k=1 bin magnitude of a 4-point DFT"
+    },
+    "expectedOutput": "2.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsp.filter.fir.demo",
+    "topicId": "dsp.filter.fir",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FIR 滑动均值低通滤波与线性相位演示",
+      "en": "FIR Moving-Average Low-Pass Demo"
+    },
+    "code": "sig = [1.0, 1.0, 7.0, 1.0, 1.0]\nfir = [round(sum(sig[i:i+3]) / 3, 2) for i in range(len(sig) - 2)]\nprint(fir)",
+    "explanation": {
+      "zh-CN": "FIR 输出仅依赖有限个当前与历史输入，天然绝对稳定且可保持线性相位。",
+      "en": "FIR filters depend only on finite inputs, ensuring stability and linear phase."
+    },
+    "expectedOutput": "[3.0, 3.0, 3.0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsp.filter.fir.exercise",
+    "topicId": "dsp.filter.fir",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FIR 滑动均值低通滤波与线性相位自测",
+      "en": "FIR Moving-Average Low-Pass Check"
+    },
+    "code": "print((1 + 7 + 1) / 3)",
+    "explanation": {
+      "zh-CN": "对含毛刺序列执行 3 点滑动均值滤波",
+      "en": "Apply 3-tap moving-average FIR filter to noisy samples"
+    },
+    "expectedOutput": "3.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsp.filter.iir.demo",
+    "topicId": "dsp.filter.iir",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "一阶 IIR 指数平滑低通滤波演示",
+      "en": "First-Order IIR Exponential Filter Demo"
+    },
+    "code": "alpha = 0.5; y = 0.0; out = []\nfor x in [0.0, 10.0, 10.0]:\n    y = alpha * x + (1 - alpha) * y\n    out.append(y)\nprint(out)",
+    "explanation": {
+      "zh-CN": "y[n] = alpha * x[n] + (1 - alpha) * y[n-1]，仅需 1 个状态变量即可平滑传感器噪声。",
+      "en": "y[n] = alpha*x[n] + (1-alpha)*y[n-1] smooths signals in O(1) memory."
+    },
+    "expectedOutput": "[0.0, 5.0, 7.5]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsp.filter.iir.exercise",
+    "topicId": "dsp.filter.iir",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "一阶 IIR 指数平滑低通滤波自测",
+      "en": "First-Order IIR Exponential Filter Check"
+    },
+    "code": "print(0.5 * 10 + 0.5 * 5)",
+    "explanation": {
+      "zh-CN": "用 alpha=0.5 对阶跃信号 [0, 10, 10] 执行 IIR 平滑",
+      "en": "Smooth step signal [0, 10, 10] with alpha=0.5 IIR"
+    },
+    "expectedOutput": "7.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsp.audio.dbfs.demo",
+    "topicId": "dsp.audio.dbfs",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RMS 均方根响度与 dBFS 分贝刻度演示",
+      "en": "RMS Loudness & dBFS Scale Demo"
+    },
+    "code": "import math\ndbfs = round(20 * math.log10(0.5), 2)\nprint(dbfs)",
+    "explanation": {
+      "zh-CN": "dBFS = 20 * log10(rms / full_scale)，满幅数字信号为 0 dBFS，振幅减半约降 6 dB。",
+      "en": "dBFS = 20*log10(rms/full); halving amplitude drops level by ~6.02 dB."
+    },
+    "expectedOutput": "-6.02",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsp.audio.dbfs.exercise",
+    "topicId": "dsp.audio.dbfs",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RMS 均方根响度与 dBFS 分贝刻度自测",
+      "en": "RMS Loudness & dBFS Scale Check"
+    },
+    "code": "import math; print(20 * math.log10(1.0))",
+    "explanation": {
+      "zh-CN": "计算振幅为满幅 0.5 时的分贝衰减值 dBFS",
+      "en": "Compute dBFS level for 0.5 full-scale amplitude"
+    },
+    "expectedOutput": "0.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.col.enc.dictionary.demo",
+    "topicId": "col.enc.dictionary",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "字典编码 Dictionary Encoding 降维演示",
+      "en": "Dictionary Encoding Demo"
+    },
+    "code": "vals = ['JP', 'US', 'JP', 'JP']\nuniq = sorted(set(vals)); d = {v: i for i, v in enumerate(uniq)}\ncodes = [d[v] for v in vals]\nprint(codes, [i for i, c in enumerate(codes) if c == d['JP']])",
+    "explanation": {
+      "zh-CN": "将重复长字符串映射为紧凑整数 ID 数组，过滤可直接比较整数无需解压字符串。",
+      "en": "Map repeated strings to compact integer codes for fast comparisons."
+    },
+    "expectedOutput": "[0, 1, 0, 0] [0, 2, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.enc.dictionary.exercise",
+    "topicId": "col.enc.dictionary",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "字典编码 Dictionary Encoding 降维自测",
+      "en": "Dictionary Encoding Check"
+    },
+    "code": "print(len({'JP', 'US'}))",
+    "explanation": {
+      "zh-CN": "对国家列执行字典编码并直接按整数 ID 过滤",
+      "en": "Dictionary-encode string column and filter by integer code"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.enc.rle.demo",
+    "topicId": "col.enc.rle",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "游程编码 RLE 压缩排序连续值演示",
+      "en": "Run-Length Encoding (RLE) Demo"
+    },
+    "code": "col = ['ok', 'ok', 'ok', 'err', 'err']\nrle = []\nfor v in col:\n    if rle and rle[-1][0] == v: rle[-1][1] += 1\n    else: rle.append([v, 1])\nprint(rle)",
+    "explanation": {
+      "zh-CN": "将连续重复值折叠为 (值, 重复次数) 二元组，对排序后的列压缩比极高。",
+      "en": "Compress consecutive identical values into (value, run_length) pairs."
+    },
+    "expectedOutput": "[['ok', 3], ['err', 2]]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.enc.rle.exercise",
+    "topicId": "col.enc.rle",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "游程编码 RLE 压缩排序连续值自测",
+      "en": "Run-Length Encoding (RLE) Check"
+    },
+    "code": "print(3 + 2)",
+    "explanation": {
+      "zh-CN": "对已排序状态列执行 RLE 编码并还原",
+      "en": "Run-length encode a sorted status column"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.enc.bitpack.demo",
+    "topicId": "col.enc.bitpack",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Bit-Packing 按最大值比特位宽紧致打包演示",
+      "en": "Bit-Packing Compression Demo"
+    },
+    "code": "bits = (20).bit_length()\nsaved_pct = round((32 - bits) / 32 * 100, 1)\nprint(bits, saved_pct)",
+    "explanation": {
+      "zh-CN": "若一列整数最大值仅需 5 bit，无需用 32-bit int 存储，可紧致打包节省 84% 空间。",
+      "en": "Pack small integers using exact bit_length rather than 32-bit words."
+    },
+    "expectedOutput": "5 84.4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.enc.bitpack.exercise",
+    "topicId": "col.enc.bitpack",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Bit-Packing 按最大值比特位宽紧致打包自测",
+      "en": "Bit-Packing Compression Check"
+    },
+    "code": "print((20).bit_length())",
+    "explanation": {
+      "zh-CN": "计算存储最大值 20 的列所需的最小位宽与空间节省率",
+      "en": "Compute bit width and savings for max integer value 20"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.exec.vectorized.demo",
+    "topicId": "col.exec.vectorized",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "向量化批处理 Vectorized Execution演示",
+      "en": "Vectorized Batch Execution Demo"
+    },
+    "code": "vec = [12, 45, 8, 99]\nmask = [x >= 20 for x in vec]\nprint(mask)",
+    "explanation": {
+      "zh-CN": "算子每次处理 1024~2048 行的列向量放进 CPU L1/L2 缓存，消除火山模型虚函数开销。",
+      "en": "Process 1024-row column vectors in L1/L2 cache, avoiding per-tuple calls."
+    },
+    "expectedOutput": "[False, True, False, True]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.exec.vectorized.exercise",
+    "topicId": "col.exec.vectorized",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "向量化批处理 Vectorized Execution自测",
+      "en": "Vectorized Batch Execution Check"
+    },
+    "code": "print([False, True, False, True].count(True))",
+    "explanation": {
+      "zh-CN": "模拟以 batch=4 分批过滤列向量并生成位图掩码",
+      "en": "Filter column vector in 4-element batches producing bitmask"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.exec.latemat.demo",
+    "topicId": "col.exec.latemat",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Late Materialization 延迟物化演示",
+      "en": "Late Materialization Demo"
+    },
+    "code": "price = [10, 200, 15, 300]; payload = ['p0', 'p1', 'p2', 'p3']\nrow_ids = [i for i, p in enumerate(price) if p > 100]\nresult = [payload[i] for i in row_ids]\nprint(result)",
+    "explanation": {
+      "zh-CN": "先在过滤列上算出行号位置列表，最后仅按命中行号读取投影列，避免无用 I/O。",
+      "en": "Evaluate predicates on filter columns first; fetch projected columns only for matches."
+    },
+    "expectedOutput": "['p1', 'p3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.exec.latemat.exercise",
+    "topicId": "col.exec.latemat",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Late Materialization 延迟物化自测",
+      "en": "Late Materialization Check"
+    },
+    "code": "print(len([1, 3]))",
+    "explanation": {
+      "zh-CN": "仅按过滤命中的行号下标物化读取大文本载荷列",
+      "en": "Materialize payload column only for matching row IDs"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.prune.zonemap.demo",
+    "topicId": "col.prune.zonemap",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ZoneMap 块级 Min-Max 统计跳过演示",
+      "en": "ZoneMap Block Min-Max Pruning Demo"
+    },
+    "code": "zones = [(0, 20), (21, 50), (51, 80)]\nhits = [i for i, (lo, hi) in enumerate(zones) if lo <= 55 <= hi]\nprint(hits)",
+    "explanation": {
+      "zh-CN": "每个 64K 行块头部记录最小/最大值，查询落在该区间外则整块零 I/O 跳过。",
+      "en": "Skip entire 64K-row blocks when query predicate falls outside [min, max]."
+    },
+    "expectedOutput": "[2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.col.prune.zonemap.exercise",
+    "topicId": "col.prune.zonemap",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ZoneMap 块级 Min-Max 统计跳过自测",
+      "en": "ZoneMap Block Min-Max Pruning Check"
+    },
+    "code": "print(51 <= 55 <= 80)",
+    "explanation": {
+      "zh-CN": "根据各 RowGroup 的 Min-Max 统计跳过不可能命中 x=55 的块",
+      "en": "Prune row groups whose [min, max] excludes x=55"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

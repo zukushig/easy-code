@@ -1,0 +1,176 @@
+[
+  {
+    "id": "cache.aside.pattern",
+    "domain": "architecture",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Cache-Aside 旁路缓存读写流程",
+      "en": "Cache-Aside Read-Through Pattern"
+    },
+    "summary": {
+      "zh-CN": "读请求先查缓存，命中直接返回；未命中则回源查库并回填缓存，是应用层最稳健的缓存模式。",
+      "en": "Reads check cache first, fall back to DB on miss, and populate cache for subsequent calls."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现先查缓存、未命中回源回填的 Cache-Aside 函数",
+        "en": "Implement Cache-Aside read and backfill"
+      }
+    ],
+    "termIds": [
+      "term.cache-aside"
+    ],
+    "exampleIds": [
+      "ex.cache.aside.pattern.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.aside.pattern.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cache.penetration.null",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "缓存穿透防御：空值哨兵短 TTL",
+      "en": "Cache Penetration: Null Sentinels"
+    },
+    "summary": {
+      "zh-CN": "恶意查询不存在的 ID 会每次击穿到数据库；对不存在的键也缓存短 TTL 空哨兵即可拦截。",
+      "en": "Caching short-TTL null sentinels for missing keys stops repeated DB misses."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能用哨兵对象区分未缓存与已确认不存在",
+        "en": "Distinguish uncached vs known-missing via sentinel"
+      }
+    ],
+    "termIds": [
+      "term.cache-pen"
+    ],
+    "exampleIds": [
+      "ex.cache.penetration.null.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.penetration.null.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cache.avalanche.jitter",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "缓存雪崩防御：TTL 随机抖动",
+      "en": "Cache Avalanche: TTL Jitter"
+    },
+    "summary": {
+      "zh-CN": "若批加载的数万个键在同一秒集体过期，瞬时回源会打垮数据库；为 TTL 加上随机抖动打散过期时间。",
+      "en": "Adding random jitter to base TTL spreads expirations to prevent thundering-herd avalanches."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能生成带确定性随机抖动的分散 TTL 序列",
+        "en": "Spread cache TTLs with deterministic jitter"
+      }
+    ],
+    "termIds": [
+      "term.cache-aval"
+    ],
+    "exampleIds": [
+      "ex.cache.avalanche.jitter.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.avalanche.jitter.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cache.consistency.del",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "写库后删除缓存（失效而非覆写）",
+      "en": "Invalidate Cache After DB Write"
+    },
+    "summary": {
+      "zh-CN": "并发更新时覆写缓存容易覆盖错序；更稳妥的做法是先更新数据库，再直接删除对应缓存键。",
+      "en": "Update the database first, then delete the cache key instead of overwriting concurrently."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现先写库后删缓存的失效更新流程",
+        "en": "Implement DB-update then cache-delete"
+      }
+    ],
+    "termIds": [
+      "term.cache-inv"
+    ],
+    "exampleIds": [
+      "ex.cache.consistency.del.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.consistency.del.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cache.cdn.stale-revalidate",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "CDN Stale-While-Revalidate 边缘刷新",
+      "en": "CDN Stale-While-Revalidate"
+    },
+    "summary": {
+      "zh-CN": "SWR 允许 CDN 在资源刚过期窗口内先秒回旧缓存给用户，同时异步回源刷新，兼顾极速与新鲜度。",
+      "en": "Stale-While-Revalidate serves slightly stale CDN cache instantly while refreshing asynchronously."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能判定 age 在 max-age 与 swr 窗口内的响应行为",
+        "en": "Classify CDN HIT, SWR, and MISS by age"
+      }
+    ],
+    "termIds": [
+      "term.cache-swr"
+    ],
+    "exampleIds": [
+      "ex.cache.cdn.stale-revalidate.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.cdn.stale-revalidate.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cache.consistent.hash",
+    "domain": "architecture",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "一致性哈希环减少节点扩缩重分布",
+      "en": "Consistent Hashing Ring"
+    },
+    "summary": {
+      "zh-CN": "普通 key % N 在节点增减时几乎全量缓存失效；一致性哈希将节点与键映射同一圆环，只迁移邻近区间。",
+      "en": "Consistent hashing maps keys and nodes onto a ring so scaling only remaps adjacent keys."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能用 bisect 在有序哈希环上定位顺时针首个节点",
+        "en": "Locate clockwise node on sorted hash ring"
+      }
+    ],
+    "termIds": [
+      "term.cache-ring"
+    ],
+    "exampleIds": [
+      "ex.cache.consistent.hash.demo"
+    ],
+    "exerciseIds": [
+      "ex.cache.consistent.hash.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

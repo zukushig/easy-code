@@ -1,0 +1,176 @@
+[
+  {
+    "id": "stor.ssd.gc",
+    "domain": "storage",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "SSD 按页写入与按块擦除异地更新",
+      "en": "SSD Page Write vs Block Erase"
+    },
+    "summary": {
+      "zh-CN": "NAND 闪存不能原地覆盖写，FTL 必须将新页写入空白处并把旧页标为无效待 GC。",
+      "en": "NAND cannot overwrite in place; FTL writes to fresh pages and GCs old blocks."
+    },
+    "objectives": [
+      {
+        "zh-CN": "统计擦除块中有效页与失效页比例判断是否触发 GC",
+        "en": "Check invalid page ratio in an erase block to trigger GC"
+      }
+    ],
+    "termIds": [
+      "term.stor-ftl"
+    ],
+    "exampleIds": [
+      "ex.stor.ssd.gc.demo"
+    ],
+    "exerciseIds": [
+      "ex.stor.ssd.gc.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "stor.ssd.waf",
+    "domain": "storage",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "写放大系数 WAF 计算与寿命影响",
+      "en": "Write Amplification Factor (WAF)"
+    },
+    "summary": {
+      "zh-CN": "WAF = 实际写入闪存物理字节 / 主机逻辑写入字节，随机小写入会急剧拉高 WAF。",
+      "en": "WAF = physical NAND bytes written / host logical bytes written."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算主机写入 10MB 而 GC 搬迁产生 25MB 物理写入时的 WAF",
+        "en": "Compute WAF for 10MB host write causing 25MB flash write"
+      }
+    ],
+    "termIds": [
+      "term.stor-waf"
+    ],
+    "exampleIds": [
+      "ex.stor.ssd.waf.demo"
+    ],
+    "exerciseIds": [
+      "ex.stor.ssd.waf.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "stor.nvme.queues",
+    "domain": "storage",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "NVMe 多核独立提交/完成队列 SQ/CQ",
+      "en": "NVMe Multi-Queue SQ/CQ"
+    },
+    "summary": {
+      "zh-CN": "NVMe 支持高达 64K 个队列每队列 64K 深度，为每个 CPU 核心分配独立队列消除锁竞争。",
+      "en": "NVMe provides per-CPU submission/completion queues eliminating lock contention."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 16 核系统每核 1 对深度 128 队列的总在途 I/O 容量",
+        "en": "Compute total inflight I/O slots for 16 cores * 128 depth"
+      }
+    ],
+    "termIds": [
+      "term.stor-nvme-sq"
+    ],
+    "exampleIds": [
+      "ex.stor.nvme.queues.demo"
+    ],
+    "exerciseIds": [
+      "ex.stor.nvme.queues.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "stor.io.direct",
+    "domain": "storage",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "O_DIRECT 绕过内核 Page Cache 对齐要求",
+      "en": "O_DIRECT Alignment & Bypass"
+    },
+    "summary": {
+      "zh-CN": "数据库自行管理 Buffer Pool 时使用 O_DIRECT 避免双份缓存，但缓冲区需 4KB 对齐。",
+      "en": "Databases use O_DIRECT to avoid double-buffering; buffers must align to 4KB."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验内存偏移与读写长度是否均满足 4096 字节对齐",
+        "en": "Verify buffer address and I/O size are 4096-byte aligned"
+      }
+    ],
+    "termIds": [
+      "term.stor-odirect"
+    ],
+    "exampleIds": [
+      "ex.stor.io.direct.demo"
+    ],
+    "exerciseIds": [
+      "ex.stor.io.direct.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "stor.zns.zones",
+    "domain": "storage",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "ZNS 分区命名空间顺序追加写",
+      "en": "ZNS Zoned Namespaces"
+    },
+    "summary": {
+      "zh-CN": "ZNS 将 SSD 暴露为只能顺序追加的 Zone，让 LSM-Tree 等上层软件直接对齐擦除边界。",
+      "en": "ZNS exposes append-only zones so LSM-trees align with erase blocks without FTL GC."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验写入位置必须严格等于当前 Zone 写指针",
+        "en": "Enforce sequential write pointer constraint in a ZNS zone"
+      }
+    ],
+    "termIds": [
+      "term.stor-zns"
+    ],
+    "exampleIds": [
+      "ex.stor.zns.zones.demo"
+    ],
+    "exerciseIds": [
+      "ex.stor.zns.zones.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "stor.trim.discard",
+    "domain": "storage",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "TRIM / Discard 提前释放无效块",
+      "en": "TRIM / Discard Notification"
+    },
+    "summary": {
+      "zh-CN": "文件系统删除文件后发送 TRIM 通知 SSD 控制器无需再搬迁这些死页，降低写放大。",
+      "en": "OS sends TRIM on file delete so SSD skips copying dead pages during GC."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算对 4 个无效页执行 TRIM 后 GC 需搬迁的剩余有效页数",
+        "en": "Compute remaining valid pages to copy after TRIM"
+      }
+    ],
+    "termIds": [
+      "term.stor-trim"
+    ],
+    "exampleIds": [
+      "ex.stor.trim.discard.demo"
+    ],
+    "exerciseIds": [
+      "ex.stor.trim.discard.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

@@ -1,0 +1,176 @@
+[
+  {
+    "id": "atom.cas.loop",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Compare-And-Swap (CAS) 乐观重试循环",
+      "en": "CAS Optimistic Retry Loop"
+    },
+    "summary": {
+      "zh-CN": "先读取期望旧值再尝试原子替换；若期间被并发修改则失败并重读重试。",
+      "en": "Read expected value, compute next, and retry CAS until compare matches."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟一次并发冲突后 CAS 重试成功更新累加器",
+        "en": "Simulate CAS conflict followed by successful retry"
+      }
+    ],
+    "termIds": [
+      "term.atom-cas"
+    ],
+    "exampleIds": [
+      "ex.atom.cas.loop.demo"
+    ],
+    "exerciseIds": [
+      "ex.atom.cas.loop.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "atom.aba.version",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "ABA 问题与递增版本号标签防护",
+      "en": "ABA Problem & Versioned Tagging"
+    },
+    "summary": {
+      "zh-CN": "值从 A 改为 B 又改回 A 时纯值 CAS 会误判未变；将 (值, 单调版本号) 打包比对可根除。",
+      "en": "Pack (value, monotonic_version) so A->B->A increments version and fails stale CAS."
+    },
+    "objectives": [
+      {
+        "zh-CN": "演示带版本号 CAS 拦截已经历 A->B->A 变更的过期请求",
+        "en": "Reject stale A->B->A CAS using monotonic version counter"
+      }
+    ],
+    "termIds": [
+      "term.atom-aba"
+    ],
+    "exampleIds": [
+      "ex.atom.aba.version.demo"
+    ],
+    "exerciseIds": [
+      "ex.atom.aba.version.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "atom.seqlock.read",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SeqLock 写优先序列锁乐观读取校验",
+      "en": "SeqLock Optimistic Versioned Read"
+    },
+    "summary": {
+      "zh-CN": "写者修改前将版本号加一变为奇数、改完再加一变偶数；读者若前后读到奇数或不等则重试。",
+      "en": "Writer bumps seq to odd during write and even after; reader retries on mismatch."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验读者前后读到偶数且一致序列号才采信读取结果",
+        "en": "Validate SeqLock even matching sequence numbers around read"
+      }
+    ],
+    "termIds": [
+      "term.atom-seqlock"
+    ],
+    "exampleIds": [
+      "ex.atom.seqlock.read.demo"
+    ],
+    "exerciseIds": [
+      "ex.atom.seqlock.read.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "atom.rcu.grace",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "RCU 读-复制-更新与宽限期安全回收",
+      "en": "RCU Read-Copy-Update Grace Period"
+    },
+    "summary": {
+      "zh-CN": "写者复制新版本并原子切换指针，等所有旧读者退出读临界区（宽限期结束）后再释放旧版本。",
+      "en": "Publish new copy atomically and free old copy only after grace period ends."
+    },
+    "objectives": [
+      {
+        "zh-CN": "追踪旧读临界区计数归零后安全回收旧版本对象",
+        "en": "Reclaim old RCU version once active pre-update readers reach 0"
+      }
+    ],
+    "termIds": [
+      "term.atom-rcu"
+    ],
+    "exampleIds": [
+      "ex.atom.rcu.grace.demo"
+    ],
+    "exerciseIds": [
+      "ex.atom.rcu.grace.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "atom.cache.falsesharing",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "伪共享 False Sharing 与 64B 缓存行填充",
+      "en": "False Sharing & 64B Cache Line Padding"
+    },
+    "summary": {
+      "zh-CN": "不同核高频写相邻计数器若落在同一 64B 缓存行会引发 MESI 缓存行乒乓失效。",
+      "en": "Pad hot per-core counters to separate 64B cache lines to avoid MESI bouncing."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证两变量偏移差 >= 64 字节时落入不同缓存行",
+        "en": "Verify two offsets >= 64B apart map to distinct cache lines"
+      }
+    ],
+    "termIds": [
+      "term.atom-falsesharing"
+    ],
+    "exampleIds": [
+      "ex.atom.cache.falsesharing.demo"
+    ],
+    "exerciseIds": [
+      "ex.atom.cache.falsesharing.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "atom.spsc.ring",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SPSC 单生产者单消费者无锁环形队列",
+      "en": "SPSC Lock-Free Ring Buffer"
+    },
+    "summary": {
+      "zh-CN": "保留一个空位区分满与空：(tail + 1) % cap == head 为满，head == tail 为空。",
+      "en": "Keep one slot empty: full when (tail+1)%cap == head; empty when head == tail."
+    },
+    "objectives": [
+      {
+        "zh-CN": "在容量 4 的环形队列演示入队判满与出队",
+        "en": "Test full/empty boundary on capacity-4 SPSC ring buffer"
+      }
+    ],
+    "termIds": [
+      "term.atom-spsc"
+    ],
+    "exampleIds": [
+      "ex.atom.spsc.ring.demo"
+    ],
+    "exerciseIds": [
+      "ex.atom.spsc.ring.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

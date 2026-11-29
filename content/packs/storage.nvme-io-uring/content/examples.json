@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.stor.ssd.gc.demo",
+    "topicId": "stor.ssd.gc",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SSD 按页写入与按块擦除异地更新演示",
+      "en": "SSD Page Write vs Block Erase Demo"
+    },
+    "code": "pages = ['valid', 'invalid', 'invalid', 'invalid']\ninvalid_ratio = pages.count('invalid') / len(pages)\nprint(invalid_ratio >= 0.5, invalid_ratio)",
+    "explanation": {
+      "zh-CN": "NAND 闪存不能原地覆盖写，FTL 必须将新页写入空白处并把旧页标为无效待 GC。",
+      "en": "NAND cannot overwrite in place; FTL writes to fresh pages and GCs old blocks."
+    },
+    "expectedOutput": "True 0.75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.stor.ssd.gc.exercise",
+    "topicId": "stor.ssd.gc",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SSD 按页写入与按块擦除异地更新自测",
+      "en": "SSD Page Write vs Block Erase Check"
+    },
+    "code": "print(3 / 4)",
+    "explanation": {
+      "zh-CN": "统计擦除块中有效页与失效页比例判断是否触发 GC",
+      "en": "Check invalid page ratio in an erase block to trigger GC"
+    },
+    "expectedOutput": "0.75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.stor.ssd.waf.demo",
+    "topicId": "stor.ssd.waf",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "写放大系数 WAF 计算与寿命影响演示",
+      "en": "Write Amplification Factor (WAF) Demo"
+    },
+    "code": "host_mb = 10.0; flash_mb = 25.0\nwaf = round(flash_mb / host_mb, 2)\nprint(waf)",
+    "explanation": {
+      "zh-CN": "WAF = 实际写入闪存物理字节 / 主机逻辑写入字节，随机小写入会急剧拉高 WAF。",
+      "en": "WAF = physical NAND bytes written / host logical bytes written."
+    },
+    "expectedOutput": "2.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.stor.ssd.waf.exercise",
+    "topicId": "stor.ssd.waf",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "写放大系数 WAF 计算与寿命影响自测",
+      "en": "Write Amplification Factor (WAF) Check"
+    },
+    "code": "print(30.0 / 10.0)",
+    "explanation": {
+      "zh-CN": "计算主机写入 10MB 而 GC 搬迁产生 25MB 物理写入时的 WAF",
+      "en": "Compute WAF for 10MB host write causing 25MB flash write"
+    },
+    "expectedOutput": "3.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.stor.nvme.queues.demo",
+    "topicId": "stor.nvme.queues",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "NVMe 多核独立提交/完成队列 SQ/CQ演示",
+      "en": "NVMe Multi-Queue SQ/CQ Demo"
+    },
+    "code": "cores = 16; q_depth = 128\nprint(cores * q_depth)",
+    "explanation": {
+      "zh-CN": "NVMe 支持高达 64K 个队列每队列 64K 深度，为每个 CPU 核心分配独立队列消除锁竞争。",
+      "en": "NVMe provides per-CPU submission/completion queues eliminating lock contention."
+    },
+    "expectedOutput": "2048",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.stor.nvme.queues.exercise",
+    "topicId": "stor.nvme.queues",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "NVMe 多核独立提交/完成队列 SQ/CQ自测",
+      "en": "NVMe Multi-Queue SQ/CQ Check"
+    },
+    "code": "print(8 * 128)",
+    "explanation": {
+      "zh-CN": "计算 16 核系统每核 1 对深度 128 队列的总在途 I/O 容量",
+      "en": "Compute total inflight I/O slots for 16 cores * 128 depth"
+    },
+    "expectedOutput": "1024",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.stor.io.direct.demo",
+    "topicId": "stor.io.direct",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "O_DIRECT 绕过内核 Page Cache 对齐要求演示",
+      "en": "O_DIRECT Alignment & Bypass Demo"
+    },
+    "code": "blk = 4096; addr = 0x10000; size = 8192\nok = (addr % blk == 0) and (size % blk == 0)\nprint(ok)",
+    "explanation": {
+      "zh-CN": "数据库自行管理 Buffer Pool 时使用 O_DIRECT 避免双份缓存，但缓冲区需 4KB 对齐。",
+      "en": "Databases use O_DIRECT to avoid double-buffering; buffers must align to 4KB."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.stor.io.direct.exercise",
+    "topicId": "stor.io.direct",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "O_DIRECT 绕过内核 Page Cache 对齐要求自测",
+      "en": "O_DIRECT Alignment & Bypass Check"
+    },
+    "code": "print(8192 % 4096 == 0)",
+    "explanation": {
+      "zh-CN": "校验内存偏移与读写长度是否均满足 4096 字节对齐",
+      "en": "Verify buffer address and I/O size are 4096-byte aligned"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.stor.zns.zones.demo",
+    "topicId": "stor.zns.zones",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ZNS 分区命名空间顺序追加写演示",
+      "en": "ZNS Zoned Namespaces Demo"
+    },
+    "code": "write_ptr = 4096\nreq_lba = 4096\naccepted = (req_lba == write_ptr)\nif accepted: write_ptr += 4096\nprint(accepted, write_ptr)",
+    "explanation": {
+      "zh-CN": "ZNS 将 SSD 暴露为只能顺序追加的 Zone，让 LSM-Tree 等上层软件直接对齐擦除边界。",
+      "en": "ZNS exposes append-only zones so LSM-trees align with erase blocks without FTL GC."
+    },
+    "expectedOutput": "True 8192",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.stor.zns.zones.exercise",
+    "topicId": "stor.zns.zones",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ZNS 分区命名空间顺序追加写自测",
+      "en": "ZNS Zoned Namespaces Check"
+    },
+    "code": "print(4096 + 4096)",
+    "explanation": {
+      "zh-CN": "校验写入位置必须严格等于当前 Zone 写指针",
+      "en": "Enforce sequential write pointer constraint in a ZNS zone"
+    },
+    "expectedOutput": "8192",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.stor.trim.discard.demo",
+    "topicId": "stor.trim.discard",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TRIM / Discard 提前释放无效块演示",
+      "en": "TRIM / Discard Notification Demo"
+    },
+    "code": "block_pages = 8; trimmed = 5\nmust_copy = block_pages - trimmed\nprint(must_copy)",
+    "explanation": {
+      "zh-CN": "文件系统删除文件后发送 TRIM 通知 SSD 控制器无需再搬迁这些死页，降低写放大。",
+      "en": "OS sends TRIM on file delete so SSD skips copying dead pages during GC."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.stor.trim.discard.exercise",
+    "topicId": "stor.trim.discard",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TRIM / Discard 提前释放无效块自测",
+      "en": "TRIM / Discard Notification Check"
+    },
+    "code": "print(8 - 5)",
+    "explanation": {
+      "zh-CN": "计算对 4 个无效页执行 TRIM 后 GC 需搬迁的剩余有效页数",
+      "en": "Compute remaining valid pages to copy after TRIM"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

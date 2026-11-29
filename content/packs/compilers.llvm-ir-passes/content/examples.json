@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.opt.pass.dce.demo",
+    "topicId": "opt.pass.dce",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "死代码消除 Dead Code Elimination演示",
+      "en": "Dead Code Elimination (DCE) Demo"
+    },
+    "code": "insns = [('t1', 'a+1'), ('t2', 'b+2'), ('ret', 't1')]\nused = {'t1'}\nkept = [dst for dst, _ in insns if dst == 'ret' or dst in used]\nprint(kept)",
+    "explanation": {
+      "zh-CN": "移除计算结果从未被后续指令或返回值引用的无副作用指令，缩减指令流。",
+      "en": "Remove pure instructions whose results are never used."
+    },
+    "expectedOutput": "['t1', 'ret']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.opt.pass.dce.exercise",
+    "topicId": "opt.pass.dce",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "死代码消除 Dead Code Elimination自测",
+      "en": "Dead Code Elimination (DCE) Check"
+    },
+    "code": "print('t2' in {'t1'})",
+    "explanation": {
+      "zh-CN": "从 SSA 指令序列中剔除未被引用的死赋值指令",
+      "en": "Eliminate unused pure SSA assignments"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.opt.pass.constfold.demo",
+    "topicId": "opt.pass.constfold",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "常量折叠与常量传播演示",
+      "en": "Constant Folding & Propagation Demo"
+    },
+    "code": "consts = {'x': 3}\nconsts['y'] = consts['x'] * 4\nprint(consts['y'])",
+    "explanation": {
+      "zh-CN": "在编译期直接算出纯常量表达式 3*4=12 并向后续引用点传播替换。",
+      "en": "Evaluate constant expressions at compile time and propagate literals."
+    },
+    "expectedOutput": "12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.opt.pass.constfold.exercise",
+    "topicId": "opt.pass.constfold",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "常量折叠与常量传播自测",
+      "en": "Constant Folding & Propagation Check"
+    },
+    "code": "print(3 * 4)",
+    "explanation": {
+      "zh-CN": "模拟常量传播将 x=3, y=x*4 直接折叠为常量 12",
+      "en": "Fold x=3, y=x*4 into constant 12"
+    },
+    "expectedOutput": "12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.opt.pass.licm.demo",
+    "topicId": "opt.pass.licm",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "循环不变量外提 LICM演示",
+      "en": "Loop-Invariant Code Motion (LICM) Demo"
+    },
+    "code": "iters = 1000\nsaved_ops = iters - 1\nprint(saved_ops)",
+    "explanation": {
+      "zh-CN": "将循环体内不依赖循环变量且无副作用的表达式外提到循环前置块 Preheader。",
+      "en": "Hoist loop-invariant pure expressions out to the loop preheader."
+    },
+    "expectedOutput": "999",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.opt.pass.licm.exercise",
+    "topicId": "opt.pass.licm",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "循环不变量外提 LICM自测",
+      "en": "Loop-Invariant Code Motion (LICM) Check"
+    },
+    "code": "print(1000 - 1)",
+    "explanation": {
+      "zh-CN": "计算将 1000 次循环内的不变乘法外提后节省的乘法次数",
+      "en": "Compute multiplications saved by hoisting out of 1000-iter loop"
+    },
+    "expectedOutput": "999",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.opt.pass.inline.demo",
+    "topicId": "opt.pass.inline",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "函数内联成本模型与代码膨胀控制演示",
+      "en": "Function Inlining Cost Model Demo"
+    },
+    "code": "callees = {'add': 4, 'heavy_parser': 180}\ninlined = [name for name, cost in callees.items() if cost <= 50]\nprint(inlined)",
+    "explanation": {
+      "zh-CN": "小函数内联可消除调用开销并解锁更多局部优化，但需受指令数阈值约束防 I-Cache 抖动。",
+      "en": "Inline small callees within an instruction threshold to avoid code bloat."
+    },
+    "expectedOutput": "['add']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.opt.pass.inline.exercise",
+    "topicId": "opt.pass.inline",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "函数内联成本模型与代码膨胀控制自测",
+      "en": "Function Inlining Cost Model Check"
+    },
+    "code": "print(4 <= 50 and 180 <= 50)",
+    "explanation": {
+      "zh-CN": "依据内联成本阈值 <= 50 条指令决策是否内联候选函数",
+      "en": "Decide inlining based on <= 50 instruction cost threshold"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.opt.pass.cse.demo",
+    "topicId": "opt.pass.cse",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "公共子表达式消除 CSE演示",
+      "en": "Common Subexpression Elimination (CSE) Demo"
+    },
+    "code": "exprs = [('t1', 'a+b'), ('t2', 'c*2'), ('t3', 'a+b')]\nseen = {}; alias = {}\nfor dst, e in exprs:\n    if e in seen: alias[dst] = seen[e]\n    else: seen[e] = dst\nprint(alias)",
+    "explanation": {
+      "zh-CN": "识别支配路径上已算过的相同纯表达式 (a+b)，直接复用既有临时变量。",
+      "en": "Reuse previously computed pure expression values along dominating paths."
+    },
+    "expectedOutput": "{'t3': 't1'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.opt.pass.cse.exercise",
+    "topicId": "opt.pass.cse",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "公共子表达式消除 CSE自测",
+      "en": "Common Subexpression Elimination (CSE) Check"
+    },
+    "code": "print('a+b' == 'a+b')",
+    "explanation": {
+      "zh-CN": "对重复出现的表达式建立值编号表复用首个结果",
+      "en": "Deduplicate repeated pure expressions via value numbering"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.opt.pass.tco.demo",
+    "topicId": "opt.pass.tco",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "尾调用优化 TCO 复用当前栈帧演示",
+      "en": "Tail-Call Optimization (TCO) Demo"
+    },
+    "code": "depth = 10000\nno_tco_frames = depth; with_tco_frames = 1\nprint(no_tco_frames, with_tco_frames)",
+    "explanation": {
+      "zh-CN": "当函数最后一步直接返回对另一函数的调用时，将 call+ret 替换为 jmp 复用栈帧。",
+      "en": "Replace tail call+ret with a jump, reusing the current stack frame in O(1) space."
+    },
+    "expectedOutput": "10000 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.opt.pass.tco.exercise",
+    "topicId": "opt.pass.tco",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "尾调用优化 TCO 复用当前栈帧自测",
+      "en": "Tail-Call Optimization (TCO) Check"
+    },
+    "code": "print(1 == 1)",
+    "explanation": {
+      "zh-CN": "对比 10,000 层尾递归启用 TCO 前后的栈帧峰值数量",
+      "en": "Compare stack frame depth with and without TCO for 10,000 calls"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

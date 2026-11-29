@@ -1,0 +1,176 @@
+[
+  {
+    "id": "rpc.deadline.propagate",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "跨跳截止时间（Deadline）传播",
+      "en": "Cross-Hop Deadline Propagation"
+    },
+    "summary": {
+      "zh-CN": "网关收到 500ms 预算后，上游消耗 120ms，下游调用必须只携带剩余 380ms，防止级联超时拖垮全链路。",
+      "en": "Subtract elapsed upstream time before forwarding RPC deadlines so downstream work aborts in time."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能计算向下游传播的剩余截止时间并拦截已超时请求",
+        "en": "Compute remaining deadline across RPC hops"
+      }
+    ],
+    "termIds": [
+      "term.rpc-deadline"
+    ],
+    "exampleIds": [
+      "ex.rpc.deadline.propagate.demo"
+    ],
+    "exerciseIds": [
+      "ex.rpc.deadline.propagate.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "rpc.retry.hedging",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "对冲请求（Hedging）与重试预算",
+      "en": "Hedged Requests & Retry Budgets"
+    },
+    "summary": {
+      "zh-CN": "对幂等读请求若首跳超过 P95 延迟未回，可并发发第二份对冲请求取先到者，并设总重试预算 <= 10%。",
+      "en": "For idempotent reads exceeding P95 latency, fire a hedged backup within a capped retry budget."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能校验对冲重试比例不超过安全预算上限",
+        "en": "Enforce retry budget cap on hedged calls"
+      }
+    ],
+    "termIds": [
+      "term.rpc-hedge"
+    ],
+    "exampleIds": [
+      "ex.rpc.retry.hedging.demo"
+    ],
+    "exerciseIds": [
+      "ex.rpc.retry.hedging.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "rpc.stream.backpressure",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "HTTP/2 流控窗口与信用背压",
+      "en": "Stream Flow-Control Window"
+    },
+    "summary": {
+      "zh-CN": "双向流通过接收方通告初始窗口字节数，发送方扣减窗口、收到 WINDOW_UPDATE 才续发，防接收端 OOM。",
+      "en": "Receivers advertise byte windows; senders pause at 0 until WINDOW_UPDATE arrives."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能模拟发送窗口扣减与 WINDOW_UPDATE 恢复",
+        "en": "Simulate stream send window & WINDOW_UPDATE"
+      }
+    ],
+    "termIds": [
+      "term.rpc-fc"
+    ],
+    "exampleIds": [
+      "ex.rpc.stream.backpressure.demo"
+    ],
+    "exerciseIds": [
+      "ex.rpc.stream.backpressure.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "rpc.status.codes",
+    "domain": "networking",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "gRPC 标准状态码与可重试分类",
+      "en": "gRPC Status Codes & Retryability"
+    },
+    "summary": {
+      "zh-CN": "INVALID_ARGUMENT 与 NOT_FOUND 重试无意义；仅 UNAVAILABLE 与 RESOURCE_EXHAUSTED 适合退避重试。",
+      "en": "Never retry INVALID_ARGUMENT; retry only transient codes like UNAVAILABLE with backoff."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能根据 gRPC 状态码判断是否允许客户端重试",
+        "en": "Classify retryable vs terminal gRPC codes"
+      }
+    ],
+    "termIds": [
+      "term.rpc-code"
+    ],
+    "exampleIds": [
+      "ex.rpc.status.codes.demo"
+    ],
+    "exerciseIds": [
+      "ex.rpc.status.codes.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "rpc.health.probe",
+    "domain": "networking",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "标准化健康检查与摘流（Draining）",
+      "en": "Health Checks & Graceful Draining"
+    },
+    "summary": {
+      "zh-CN": "实例停机前先把健康检查切为 NOT_SERVING 让负载均衡摘除新流量，等在途请求处理完再退出。",
+      "en": "Flip health status to NOT_SERVING before shutdown so load balancers drain traffic cleanly."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能模拟优雅停机时的健康态切换与流量排空",
+        "en": "Simulate NOT_SERVING drain before exit"
+      }
+    ],
+    "termIds": [
+      "term.rpc-health"
+    ],
+    "exampleIds": [
+      "ex.rpc.health.probe.demo"
+    ],
+    "exerciseIds": [
+      "ex.rpc.health.probe.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "rpc.interceptor.chain",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "洋葱模型拦截器（Middleware）链",
+      "en": "Onion Interceptor Middleware Chain"
+    },
+    "summary": {
+      "zh-CN": "日志、鉴权与计时拦截器按洋葱模型依次包裹核心处理器，请求由外向内进入、响应由内向外返回。",
+      "en": "Interceptors wrap handlers like onion layers for logging, auth, and timing."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能用高阶函数组装两层拦截器并观测执行顺序",
+        "en": "Compose layered RPC interceptors"
+      }
+    ],
+    "termIds": [
+      "term.rpc-int"
+    ],
+    "exampleIds": [
+      "ex.rpc.interceptor.chain.demo"
+    ],
+    "exerciseIds": [
+      "ex.rpc.interceptor.chain.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

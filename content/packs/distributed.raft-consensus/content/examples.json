@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.raft.term.vote.demo",
+    "topicId": "raft.term.vote",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "任期单调递增与单任期一票演示",
+      "en": "Monotonic Term & One Vote per Term Demo"
+    },
+    "code": "state = {'term': 3, 'voted_for': None}\ndef vote(req_term, cand):\n    if req_term < state['term']: return False\n    if req_term > state['term']: state['term'], state['voted_for'] = req_term, None\n    if state['voted_for'] in (None, cand): state['voted_for'] = cand; return True\n    return False\nprint(vote(3, 'n1'), vote(3, 'n2'), vote(2, 'n3'))",
+    "explanation": {
+      "zh-CN": "每个节点在同一任期内最多投出一票，且拒绝任期号更小的请求。",
+      "en": "Each node grants at most one vote per term and rejects stale terms."
+    },
+    "expectedOutput": "True False False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.raft.term.vote.exercise",
+    "topicId": "raft.term.vote",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "任期单调递增与单任期一票自测",
+      "en": "Monotonic Term & One Vote per Term Check"
+    },
+    "code": "print(3 > 2)",
+    "explanation": {
+      "zh-CN": "模拟节点在任期内投票与拒绝旧任期",
+      "en": "Simulate Raft vote granting and stale term rejection"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.raft.heartbeat.timeout.demo",
+    "topicId": "raft.heartbeat.timeout",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "心跳重置随机化选举超时演示",
+      "en": "Heartbeat & Randomized Election Timeout Demo"
+    },
+    "code": "elapsed, timeout = 140, 200\nhb_term, cur_term = 4, 4\nif hb_term >= cur_term: elapsed = 0\nprint(elapsed < timeout, elapsed)",
+    "explanation": {
+      "zh-CN": "随机化的选举超时窗口可避免多个节点同时发起选举造成活锁。",
+      "en": "Randomized election timeouts prevent split-vote livelocks."
+    },
+    "expectedOutput": "True 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.raft.heartbeat.timeout.exercise",
+    "topicId": "raft.heartbeat.timeout",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "心跳重置随机化选举超时自测",
+      "en": "Heartbeat & Randomized Election Timeout Check"
+    },
+    "code": "print(0 < 200)",
+    "explanation": {
+      "zh-CN": "模拟收到有效心跳后重置选举计时器",
+      "en": "Reset election timer upon valid leader heartbeat"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.raft.log.matching.demo",
+    "topicId": "raft.log.matching",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AppendEntries 日志匹配校验演示",
+      "en": "AppendEntries Log Matching Check Demo"
+    },
+    "code": "log = [(1, 'a'), (1, 'b'), (2, 'c')]\ndef match(prev_idx, prev_term):\n    return 0 <= prev_idx < len(log) and log[prev_idx][0] == prev_term\nprint(match(2, 2), match(2, 1))",
+    "explanation": {
+      "zh-CN": "前一条日志的索引与任期必须同时匹配，否则跟随者拒绝追加并回退。",
+      "en": "Follower rejects AppendEntries unless prevLogIndex and prevLogTerm match."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.raft.log.matching.exercise",
+    "topicId": "raft.log.matching",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AppendEntries 日志匹配校验自测",
+      "en": "AppendEntries Log Matching Check Check"
+    },
+    "code": "print((2, 'c')[0] == 2)",
+    "explanation": {
+      "zh-CN": "校验 prevLogIndex 与 prevLogTerm 一致性",
+      "en": "Verify prevLogIndex and prevLogTerm before appending"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.raft.commit.quorum.demo",
+    "topicId": "raft.commit.quorum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "过半副本同步推进 CommitIndex演示",
+      "en": "Majority Quorum Advances CommitIndex Demo"
+    },
+    "code": "match_idx = [10, 9, 12, 10, 7]\nquorum_idx = sorted(match_idx)[len(match_idx) // 2]\nprint(quorum_idx)",
+    "explanation": {
+      "zh-CN": "仅当当前任期的日志已在超过半数节点持久化后，才可安全提交。",
+      "en": "Advance commitIndex to highest current-term index stored on majority."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.raft.commit.quorum.exercise",
+    "topicId": "raft.commit.quorum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "过半副本同步推进 CommitIndex自测",
+      "en": "Majority Quorum Advances CommitIndex Check"
+    },
+    "code": "print(sorted([1, 5, 3])[1])",
+    "explanation": {
+      "zh-CN": "根据 5 节点 matchIndex 数组中位数计算 commitIndex",
+      "en": "Compute quorum commitIndex via median of 5 matchIndex values"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.raft.snapshot.install.demo",
+    "topicId": "raft.snapshot.install",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "日志压缩快照与偏移映射演示",
+      "en": "Log Compaction Snapshot & Offset Demo"
+    },
+    "code": "snap_last_idx = 100\ntail = ['e101', 'e102', 'e103']\nprint(tail[102 - snap_last_idx - 1])",
+    "explanation": {
+      "zh-CN": "安装快照后截断已落盘前缀，后续逻辑索引需减去 lastIncludedIndex。",
+      "en": "Compact prefix into snapshot and offset logical indices by lastIncludedIndex."
+    },
+    "expectedOutput": "e102",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.raft.snapshot.install.exercise",
+    "topicId": "raft.snapshot.install",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "日志压缩快照与偏移映射自测",
+      "en": "Log Compaction Snapshot & Offset Check"
+    },
+    "code": "print(102 - 100 - 1)",
+    "explanation": {
+      "zh-CN": "计算快照截断后的日志切片偏移",
+      "en": "Map logical log index after snapshot compaction"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.raft.joint.consensus.demo",
+    "topicId": "raft.joint.consensus",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "成员变更联合共识双多数校验演示",
+      "en": "Joint Consensus Dual-Quorum Check Demo"
+    },
+    "code": "old_acks = {'n1', 'n2'}\nnew_acks = {'n1', 'n2', 'n4'}\nold_ok = len(old_acks) >= 2\nnew_ok = len(new_acks) >= 3\nprint(old_ok and new_ok)",
+    "explanation": {
+      "zh-CN": "配置过渡期间须同时获得旧配置与新配置各自过半同意，防止脑裂。",
+      "en": "Require majorities in both old and new configs during transition."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.raft.joint.consensus.exercise",
+    "topicId": "raft.joint.consensus",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "成员变更联合共识双多数校验自测",
+      "en": "Joint Consensus Dual-Quorum Check Check"
+    },
+    "code": "print(3 // 2 + 1, 5 // 2 + 1)",
+    "explanation": {
+      "zh-CN": "验证联合共识下旧 3 节点与新 5 节点双多数",
+      "en": "Check dual majority across old-3 and new-5 configs"
+    },
+    "expectedOutput": "2 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.io.epoll.et.demo",
+    "topicId": "io.epoll.et",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "epoll 水平触发 LT 与边缘触发 ET演示",
+      "en": "epoll Level vs Edge Triggered Demo"
+    },
+    "code": "buf = list('abcdef'); chunk = 2; reads = 0\nwhile buf:\n    _ = buf[:chunk]; buf = buf[chunk:]; reads += 1\nprint(reads, len(buf))",
+    "explanation": {
+      "zh-CN": "LT 只要缓冲区仍有数据就持续通知；ET 仅在状态变化时通知一次，必须读到 EAGAIN。",
+      "en": "LT notifies while data remains; ET notifies once per state edge."
+    },
+    "expectedOutput": "3 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.io.epoll.et.exercise",
+    "topicId": "io.epoll.et",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "epoll 水平触发 LT 与边缘触发 ET自测",
+      "en": "epoll Level vs Edge Triggered Check"
+    },
+    "code": "print(6 // 2)",
+    "explanation": {
+      "zh-CN": "模拟 ET 模式下循环读取直到缓冲区清空",
+      "en": "Drain buffer completely in simulated Edge-Triggered loop"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.io.reactor.loop.demo",
+    "topicId": "io.reactor.loop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Reactor 单线程事件分派循环演示",
+      "en": "Reactor Event Dispatch Loop Demo"
+    },
+    "code": "handlers = {'read': lambda x: f'R:{x}', 'write': lambda x: f'W:{x}'}\nevents = [('read', 1), ('write', 2)]\nprint([handlers[ev](fd) for ev, fd in events])",
+    "explanation": {
+      "zh-CN": "通过注册 fd 与回调映射，由单一事件循环等待就绪事件并分派处理器。",
+      "en": "Single event loop waits on multiplexer and invokes registered handlers."
+    },
+    "expectedOutput": "['R:1', 'W:2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.io.reactor.loop.exercise",
+    "topicId": "io.reactor.loop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Reactor 单线程事件分派循环自测",
+      "en": "Reactor Event Dispatch Loop Check"
+    },
+    "code": "print(len(['R:1', 'W:2']))",
+    "explanation": {
+      "zh-CN": "模拟事件循环依次分派 read 与 write 事件",
+      "en": "Dispatch read and write events in a simulated Reactor loop"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.io.uring.rings.demo",
+    "topicId": "io.uring.rings",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "io_uring 提交队列 SQ 与完成队列 CQ演示",
+      "en": "io_uring SQ/CQ Ring Buffers Demo"
+    },
+    "code": "sq = ['read#1', 'read#2', 'write#3']\ncq = [(req, 'OK') for req in sq]\nsq.clear()\nprint(len(sq), len(cq), cq[0])",
+    "explanation": {
+      "zh-CN": "用户态向无锁环形 SQ 投递请求，内核异步完成后写入 CQ，显著减少系统调用次数。",
+      "en": "Lock-free shared SQ/CQ ring buffers batch I/O without per-op syscalls."
+    },
+    "expectedOutput": "0 3 ('read#1', 'OK')",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.io.uring.rings.exercise",
+    "topicId": "io.uring.rings",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "io_uring 提交队列 SQ 与完成队列 CQ自测",
+      "en": "io_uring SQ/CQ Ring Buffers Check"
+    },
+    "code": "print(0 + 3)",
+    "explanation": {
+      "zh-CN": "模拟环形队列提交 3 个请求并从 CQ 回收结果",
+      "en": "Submit 3 SQEs and reap 3 CQEs in ring buffer simulation"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.io.sendfile.zerocopy.demo",
+    "topicId": "io.sendfile.zerocopy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "sendfile 零拷贝内核直传拷贝次数对比演示",
+      "en": "sendfile Zero-Copy Copy Count Demo"
+    },
+    "code": "traditional_cpu_copies = 2\nsendfile_cpu_copies = 0\nprint(traditional_cpu_copies, sendfile_cpu_copies)",
+    "explanation": {
+      "zh-CN": "传统 read+write 需 4 次上下文切换与 4 次拷贝；sendfile 省去用户态往返拷贝。",
+      "en": "sendfile transfers page cache directly to NIC socket bypassing user space."
+    },
+    "expectedOutput": "2 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.io.sendfile.zerocopy.exercise",
+    "topicId": "io.sendfile.zerocopy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "sendfile 零拷贝内核直传拷贝次数对比自测",
+      "en": "sendfile Zero-Copy Copy Count Check"
+    },
+    "code": "print(2 - 0)",
+    "explanation": {
+      "zh-CN": "对比传统读写与 sendfile 的用户态内存拷贝次数",
+      "en": "Compare user-space CPU copy counts: read/write vs sendfile"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.io.mmap.pagecache.demo",
+    "topicId": "io.mmap.pagecache",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "mmap 共享页缓存文件映射演示",
+      "en": "mmap Shared Page Cache Mapping Demo"
+    },
+    "code": "file_bytes, page_size = 10240, 4096\npages = (file_bytes + page_size - 1) // page_size\nprint(pages)",
+    "explanation": {
+      "zh-CN": "将文件页直接映射进进程虚拟地址空间，读写直接命中内核页缓存避免二次缓冲。",
+      "en": "Map file pages directly into virtual memory sharing kernel page cache."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.io.mmap.pagecache.exercise",
+    "topicId": "io.mmap.pagecache",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "mmap 共享页缓存文件映射自测",
+      "en": "mmap Shared Page Cache Mapping Check"
+    },
+    "code": "print(3 * 4096 >= 10240)",
+    "explanation": {
+      "zh-CN": "计算 10KB 文件按 4KB 页对齐所需的映射页数",
+      "en": "Compute 4KB page count required to mmap a 10KB file"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.io.reuseport.shard.demo",
+    "topicId": "io.reuseport.shard",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SO_REUSEPORT 多核监听套接字分流演示",
+      "en": "SO_REUSEPORT Multi-Core Sharding Demo"
+    },
+    "code": "workers = 3\nbuckets = [0] * workers\nfor cid in range(6):\n    buckets[cid % workers] += 1\nprint(buckets)",
+    "explanation": {
+      "zh-CN": "多个工作进程绑定同一端口，由内核对连接五元组哈希分派，消除单锁惊群效应。",
+      "en": "Kernel hashes 5-tuple across per-core sockets bound to the same port."
+    },
+    "expectedOutput": "[2, 2, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.io.reuseport.shard.exercise",
+    "topicId": "io.reuseport.shard",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SO_REUSEPORT 多核监听套接字分流自测",
+      "en": "SO_REUSEPORT Multi-Core Sharding Check"
+    },
+    "code": "print(sum([2, 2, 2]))",
+    "explanation": {
+      "zh-CN": "将 6 个连接五元组哈希分派到 3 个 worker 套接字",
+      "en": "Hash 6 connections across 3 SO_REUSEPORT worker sockets"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

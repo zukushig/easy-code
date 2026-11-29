@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fe.vdom.diff.demo",
+    "topicId": "fe.vdom.diff",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算 Keyed 列表增量变更",
+      "en": "Keyed List Delta"
+    },
+    "code": "old_keys = ['a', 'b', 'c']; new_keys = ['x', 'a', 'c']\nadded = [k for k in new_keys if k not in set(old_keys)]\nremoved = [k for k in old_keys if k not in set(new_keys)]\nprint(added, removed)",
+    "explanation": {
+      "zh-CN": "精确识别新增 ['x'] 与移除 ['b']，复用 a 与 c。",
+      "en": "Detects added ['x'], removed ['b'], reuses a & c."
+    },
+    "expectedOutput": "['x'] ['b']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.vdom.diff.exercise",
+    "topicId": "fe.vdom.diff",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "提取稳定业务主键作 Key",
+      "en": "Extract Stable Entity Keys"
+    },
+    "code": "items = [('id1', 'A'), ('id2', 'B')]\nprint([k for k, _ in items])",
+    "explanation": {
+      "zh-CN": "避免使用易变的列表下标作为 Key。",
+      "en": "Avoids unstable array index keys."
+    },
+    "expectedOutput": "['id1', 'id2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.immutable.reducer.demo",
+    "topicId": "fe.immutable.reducer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "不可变 Reducer 状态推演",
+      "en": "Immutable State Reducer"
+    },
+    "code": "def reduce(st, act):\n    if act[0] == 'INC': return {**st, 'xp': st['xp'] + act[1]}\n    if act[0] == 'RESET': return {**st, 'xp': 0}\n    return st\ns0 = {'xp': 10}; s1 = reduce(s0, ('INC', 25))\nprint(s0['xp'], s1['xp'])",
+    "explanation": {
+      "zh-CN": "s0 remains 10 while s1 becomes 35.",
+      "en": "s0 remains 10 while s1 becomes 35."
+    },
+    "expectedOutput": "10 35",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.immutable.reducer.exercise",
+    "topicId": "fe.immutable.reducer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "动作日志可重放聚合",
+      "en": "Action Log Replay"
+    },
+    "code": "actions = [('INC', 5), ('INC', 10)]\nprint(sum(v for _, v in actions))",
+    "explanation": {
+      "zh-CN": "纯函数支持确定性时间旅行调试。",
+      "en": "Enables deterministic action replay."
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.debounce.throttle.demo",
+    "topicId": "fe.debounce.throttle",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "200ms 节流窗口过滤高频事件",
+      "en": "200ms Throttle Window"
+    },
+    "code": "events = [0, 50, 120, 310, 350]; min_gap = 200; last = -999; fired = []\nfor ts in events:\n    if ts - last >= min_gap: fired.append(ts); last = ts\nprint(fired)",
+    "explanation": {
+      "zh-CN": "5 次密集事件节流为 [0, 310] 两次执行。",
+      "en": "Throttles 5 events down to [0, 310]."
+    },
+    "expectedOutput": "[0, 310]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.debounce.throttle.exercise",
+    "topicId": "fe.debounce.throttle",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "防抖仅在静默后触发末次",
+      "en": "Debounce Quiet-End Trigger"
+    },
+    "code": "clicks = [100, 150, 500]; gap = 200\nsettled = [clicks[i] for i in range(len(clicks)) if i == len(clicks)-1 or clicks[i+1]-clicks[i] >= gap]\nprint(settled)",
+    "explanation": {
+      "zh-CN": "100 被 150 取消，150 后静默触发，500 触发。",
+      "en": "Fires only after quiet gaps."
+    },
+    "expectedOutput": "[150, 500]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.virtual.scroll.demo",
+    "topicId": "fe.virtual.scroll",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算带 1 行缓冲的可见下标区间",
+      "en": "Compute Virtual Slice [start, end)"
+    },
+    "code": "scroll_y, row_h, view_h, total = 500, 50, 200, 10000\nstart = max(0, scroll_y // row_h - 1)\nend = min(total, (scroll_y + view_h) // row_h + 1)\nprint(start, end, end - start)",
+    "explanation": {
+      "zh-CN": "万条列表中仅渲染 [9, 15) 共 6 行。",
+      "en": "Renders only 6 rows [9, 15) out of 10,000."
+    },
+    "expectedOutput": "9 15 6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.virtual.scroll.exercise",
+    "topicId": "fe.virtual.scroll",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算虚拟占位容器总高度",
+      "en": "Compute Spacer Total Height"
+    },
+    "code": "total_rows, row_h = 10000, 48\nprint(total_rows * row_h)",
+    "explanation": {
+      "zh-CN": "保持滚动条比例真实自然。",
+      "en": "Preserves accurate scrollbar proportions."
+    },
+    "expectedOutput": "480000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.optimistic.rollback.demo",
+    "topicId": "fe.optimistic.rollback",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "请求失败自动回滚到快照",
+      "en": "Revert Snapshot on Server Error"
+    },
+    "code": "saved = {'bookmarked': False}\nsnap = saved.copy(); saved['bookmarked'] = True\nserver_ok = False\nif not server_ok: saved = snap\nprint(saved['bookmarked'])",
+    "explanation": {
+      "zh-CN": "失败时恢复 False 保持前后端一致。",
+      "en": "Reverts to False when request fails."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.optimistic.rollback.exercise",
+    "topicId": "fe.optimistic.rollback",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "防连点重复提交锁",
+      "en": "In-Flight Toggle Guard"
+    },
+    "code": "pending = {'req-1'}\npending.discard('req-1')\nprint(len(pending))",
+    "explanation": {
+      "zh-CN": "请求在途时忽略重复点击。",
+      "en": "Tracks in-flight requests to prevent races."
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.csp.xss.demo",
+    "topicId": "fe.csp.xss",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "html.escape 转义恶意脚本标签",
+      "en": "Escape Untrusted Script Tag"
+    },
+    "code": "import html\nuntrusted = '<script>alert(1)</script>'\nsafe = html.escape(untrusted, quote=True)\nprint('<script>' not in safe, safe)",
+    "explanation": {
+      "zh-CN": "尖括号转为 &lt; 与 &gt;，彻底失去执行能力。",
+      "en": "Escapes brackets so script cannot execute."
+    },
+    "expectedOutput": "True &lt;script&gt;alert(1)&lt;/script&gt;",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fe.csp.xss.exercise",
+    "topicId": "fe.csp.xss",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检查严格 CSP 默认策略",
+      "en": "Check Strict CSP Directive"
+    },
+    "code": "csp = \"default-src 'self'; object-src 'none'\"\nprint(\"object-src 'none'\" in csp)",
+    "explanation": {
+      "zh-CN": "禁用插件对象并限制脚本仅来自同源。",
+      "en": "Blocks plugins and restricts script origins."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

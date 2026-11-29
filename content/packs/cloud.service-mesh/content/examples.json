@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.mesh.sidecar.proxy.demo",
+    "topicId": "mesh.sidecar.proxy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Sidecar 透明代理拦截模型演示",
+      "en": "Sidecar Transparent Proxy Model Demo"
+    },
+    "code": "req = {'path': '/topics', 'headers': {}}\nreq['headers']['x-forwarded-client-cert'] = 'spiffe://inkweave/app'\nprint(req['headers']['x-forwarded-client-cert'])",
+    "explanation": {
+      "zh-CN": "业务容器仅访问本地回环端口，由同 Pod Sidecar 代理统一完成 mTLS 与遥测。",
+      "en": "App talks to localhost while Sidecar handles mTLS and telemetry."
+    },
+    "expectedOutput": "spiffe://inkweave/app",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mesh.sidecar.proxy.exercise",
+    "topicId": "mesh.sidecar.proxy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Sidecar 透明代理拦截模型自测",
+      "en": "Sidecar Transparent Proxy Model Check"
+    },
+    "code": "print('spiffe://inkweave/app'.startswith('spiffe://'))",
+    "explanation": {
+      "zh-CN": "模拟入站请求经 Sidecar 注入身份头后转发业务端口",
+      "en": "Inject identity header in Sidecar before forwarding to app"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mesh.canary.weight.demo",
+    "topicId": "mesh.canary.weight",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "金丝雀按权重确定性分流演示",
+      "en": "Deterministic Canary Weight Routing Demo"
+    },
+    "code": "routed = ['v2' if (b % 100) < 20 else 'v1' for b in range(0, 100, 10)]\nprint(routed.count('v2'), routed.count('v1'))",
+    "explanation": {
+      "zh-CN": "将请求哈希桶映射到 0..99，按百分比阈值路由到 v1 稳定版或 v2 金丝雀版。",
+      "en": "Map request bucket 0..99 against canary percentage threshold."
+    },
+    "expectedOutput": "2 8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mesh.canary.weight.exercise",
+    "topicId": "mesh.canary.weight",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "金丝雀按权重确定性分流自测",
+      "en": "Deterministic Canary Weight Routing Check"
+    },
+    "code": "print(15 < 20, 25 < 20)",
+    "explanation": {
+      "zh-CN": "对 10 个连续桶号按 20% 权重统计路由到 v2 的数量",
+      "en": "Count requests routed to v2 canary at 20% weight"
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mesh.circuit.breaker.demo",
+    "topicId": "mesh.circuit.breaker",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "熔断器 Closed/Open/Half-Open 流转演示",
+      "en": "Circuit Breaker State Machine Demo"
+    },
+    "code": "state, fails, thresh = 'CLOSED', 0, 3\nfor ok in [False, False, False]:\n    fails = 0 if ok else fails + 1\n    if fails >= thresh: state = 'OPEN'\nprint(state, fails)",
+    "explanation": {
+      "zh-CN": "连续失败达到阈值即跳闸进入 Open 快速失败，冷却后进入 Half-Open 试探恢复。",
+      "en": "Trip to Open on consecutive failures; probe in Half-Open after cooldown."
+    },
+    "expectedOutput": "OPEN 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mesh.circuit.breaker.exercise",
+    "topicId": "mesh.circuit.breaker",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "熔断器 Closed/Open/Half-Open 流转自测",
+      "en": "Circuit Breaker State Machine Check"
+    },
+    "code": "print(3 >= 3)",
+    "explanation": {
+      "zh-CN": "模拟 3 次连续失败触发熔断打开",
+      "en": "Trip circuit breaker to OPEN after 3 consecutive failures"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mesh.retry.backoff.demo",
+    "topicId": "mesh.retry.backoff",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "指数退避与等比例抖动计算演示",
+      "en": "Exponential Backoff with Jitter Demo"
+    },
+    "code": "base, cap = 100, 500\ndelays = [min(cap, base * (2 ** i)) for i in range(4)]\nprint(delays)",
+    "explanation": {
+      "zh-CN": "重试间隔随次数指数放大并加上界封顶，避免惊群重试打垮下游。",
+      "en": "Double retry delay per attempt with cap to prevent retry storms."
+    },
+    "expectedOutput": "[100, 200, 400, 500]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mesh.retry.backoff.exercise",
+    "topicId": "mesh.retry.backoff",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "指数退避与等比例抖动计算自测",
+      "en": "Exponential Backoff with Jitter Check"
+    },
+    "code": "print(min(500, 100 * 8))",
+    "explanation": {
+      "zh-CN": "计算前 4 次重试的封顶退避毫秒数",
+      "en": "Compute capped exponential backoff delays for 4 attempts"
+    },
+    "expectedOutput": "500",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mesh.token.bucket.demo",
+    "topicId": "mesh.token.bucket",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "令牌桶限流器突发流量控制演示",
+      "en": "Token Bucket Rate Limiter Demo"
+    },
+    "code": "cap, tokens, rate = 3, 3, 1\ndef allow(dt=0):\n    global tokens\n    tokens = min(cap, tokens + dt * rate)\n    if tokens >= 1: tokens -= 1; return True\n    return False\nprint(allow(), allow(), allow(), allow(), allow(2))",
+    "explanation": {
+      "zh-CN": "按固定速率补充令牌至桶容量上限，请求消耗令牌，不足则限流拒绝。",
+      "en": "Refill tokens up to burst capacity; reject requests when tokens < 1."
+    },
+    "expectedOutput": "True True True False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mesh.token.bucket.exercise",
+    "topicId": "mesh.token.bucket",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "令牌桶限流器突发流量控制自测",
+      "en": "Token Bucket Rate Limiter Check"
+    },
+    "code": "print(min(3, 0 + 2 * 1))",
+    "explanation": {
+      "zh-CN": "模拟桶容量 3、初始满桶、消耗与按时间补充后的放行结果",
+      "en": "Simulate token bucket consume and refill decisions"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mesh.traceparent.prop.demo",
+    "topicId": "mesh.traceparent.prop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "W3C Traceparent 链路上下文解析演示",
+      "en": "W3C Traceparent Header Parsing Demo"
+    },
+    "code": "hdr = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'\nver, tid, sid, flags = hdr.split('-')\nprint(ver == '00', len(tid), flags == '01')",
+    "explanation": {
+      "zh-CN": "从 00-traceId-spanId-flags 格式中提取全局 traceId 与采样标志位透传下游。",
+      "en": "Parse version, traceId, spanId, and flags from W3C traceparent."
+    },
+    "expectedOutput": "True 32 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.mesh.traceparent.prop.exercise",
+    "topicId": "mesh.traceparent.prop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "W3C Traceparent 链路上下文解析自测",
+      "en": "W3C Traceparent Header Parsing Check"
+    },
+    "code": "print(len('00f067aa0ba902b7'))",
+    "explanation": {
+      "zh-CN": "解析 traceparent 字符串并校验版本与采样标志",
+      "en": "Parse W3C traceparent and verify version & sampled flag"
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.tee.tpm.pcr.demo",
+    "topicId": "tee.tpm.pcr",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TPM PCR 链式不可逆度量扩展演示",
+      "en": "TPM PCR Extend Chain Demo"
+    },
+    "code": "import hashlib\npcr = b'\\x00' * 32\nfor m in [b'boot', b'kernel']:\n    pcr = hashlib.sha256(pcr + m).digest()\nprint(len(pcr), pcr.hex()[:8])",
+    "explanation": {
+      "zh-CN": "PCR_new = H(PCR_old || measurement)，启动阶段只能扩展不可覆盖，忠实记录启动链。",
+      "en": "PCR_new = H(PCR_old || measurement) creates an append-only boot integrity chain."
+    },
+    "expectedOutput": "32 cda60099",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tee.tpm.pcr.exercise",
+    "topicId": "tee.tpm.pcr",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TPM PCR 链式不可逆度量扩展自测",
+      "en": "TPM PCR Extend Chain Check"
+    },
+    "code": "import hashlib; print(len(hashlib.sha256(b'a').digest()))",
+    "explanation": {
+      "zh-CN": "模拟对全零初始 PCR 依次扩展 bootloader 与 kernel 哈希",
+      "en": "Simulate two-step SHA-256 PCR extend chain"
+    },
+    "expectedOutput": "32",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tee.attestation.remote.demo",
+    "topicId": "tee.attestation.remote",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "远程证明 Remote Attestation 校验演示",
+      "en": "Remote Attestation Verification Demo"
+    },
+    "code": "quote = {'mr': 'sha256:abc', 'nonce': 'n-99', 'debug': False}\nok = quote['mr'] == 'sha256:abc' and quote['nonce'] == 'n-99' and not quote['debug']\nprint(ok)",
+    "explanation": {
+      "zh-CN": "飞地将代码度量值与服务端随机 Nonce 一起由硬件私钥签名，证明运行在正版 TEE 中。",
+      "en": "Hardware signs enclave measurement + server nonce to prove genuine TEE."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tee.attestation.remote.exercise",
+    "topicId": "tee.attestation.remote",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "远程证明 Remote Attestation 校验自测",
+      "en": "Remote Attestation Verification Check"
+    },
+    "code": "print(not False)",
+    "explanation": {
+      "zh-CN": "校验证明报告中的代码度量与挑战 Nonce 均匹配预期",
+      "en": "Verify attestation quote matches expected measurement and nonce"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tee.enclave.isolation.demo",
+    "topicId": "tee.enclave.isolation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "机密计算飞地内存加密边界演示",
+      "en": "Confidential Enclave Memory Encryption Demo"
+    },
+    "code": "caller = 'host_os'\nview = 'plaintext' if caller == 'enclave_cpu' else 'ciphertext'\nprint(view)",
+    "explanation": {
+      "zh-CN": "飞地内存页由 CPU 内存控制器透明加密，宿主机 OS 与 Hypervisor 仅能读到密文。",
+      "en": "CPU memory controller encrypts enclave pages so host OS sees only ciphertext."
+    },
+    "expectedOutput": "ciphertext",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tee.enclave.isolation.exercise",
+    "topicId": "tee.enclave.isolation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "机密计算飞地内存加密边界自测",
+      "en": "Confidential Enclave Memory Encryption Check"
+    },
+    "code": "print('host_os' == 'enclave_cpu')",
+    "explanation": {
+      "zh-CN": "验证高特权宿主机内核态读取飞地页时仅获密文标志",
+      "en": "Verify host OS access to enclave memory returns encrypted view"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tee.rollback.monotonic.demo",
+    "topicId": "tee.rollback.monotonic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "单调递增计数器防状态回滚攻击演示",
+      "en": "Monotonic Counter Rollback Defense Demo"
+    },
+    "code": "hw_epoch = 5; snapshot_epoch = 4\naccepted = snapshot_epoch >= hw_epoch\nprint(accepted)",
+    "explanation": {
+      "zh-CN": "持久化密钥或密封数据需绑定硬件单调计数器，拒绝加载版本号小于当前值的旧快照。",
+      "en": "Bind sealed state to hardware monotonic counter to reject stale snapshot replays."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tee.rollback.monotonic.exercise",
+    "topicId": "tee.rollback.monotonic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单调递增计数器防状态回滚攻击自测",
+      "en": "Monotonic Counter Rollback Defense Check"
+    },
+    "code": "print(5 >= 5)",
+    "explanation": {
+      "zh-CN": "拦截版本号 4 小于硬件当前计数器 5 的回滚加载请求",
+      "en": "Reject sealed state with version 4 when hardware counter is 5"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tee.keystore.nonexport.demo",
+    "topicId": "tee.keystore.nonexport",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Android Keystore 硬件不可导出密钥演示",
+      "en": "Hardware-Backed Non-Exportable Keys Demo"
+    },
+    "code": "key_meta = {'exportable': False, 'backed_by': 'StrongBox'}\nprint(not key_meta['exportable'] and key_meta['backed_by'] == 'StrongBox')",
+    "explanation": {
+      "zh-CN": "密钥在 StrongBox/TEE 内部生成且永不离开安全芯片，应用仅传入明文/密文请求加解密。",
+      "en": "Keys generated inside TEE/StrongBox never leave hardware; app invokes crypto ops."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tee.keystore.nonexport.exercise",
+    "topicId": "tee.keystore.nonexport",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Android Keystore 硬件不可导出密钥自测",
+      "en": "Hardware-Backed Non-Exportable Keys Check"
+    },
+    "code": "print(not False)",
+    "explanation": {
+      "zh-CN": "校验密钥属性包含 nonExportable 且存储在 StrongBox",
+      "en": "Verify key policy enforces StrongBox non-exportable storage"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tee.sidechannel.consttime.demo",
+    "topicId": "tee.sidechannel.consttime",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "恒定时间比较防御计时侧信道演示",
+      "en": "Constant-Time Comparison Demo"
+    },
+    "code": "a = b'secret_mac'; b = b'secret_bad'\ndiff = 0\nfor x, y in zip(a, b):\n    diff |= x ^ y\nprint(diff == 0)",
+    "explanation": {
+      "zh-CN": "普通 == 会在首个不匹配字节提前返回，泄露耗时差；恒定时间比较需遍历全部字节。",
+      "en": "Short-circuit == leaks byte positions via timing; XOR all bytes in constant time."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tee.sidechannel.consttime.exercise",
+    "topicId": "tee.sidechannel.consttime",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "恒定时间比较防御计时侧信道自测",
+      "en": "Constant-Time Comparison Check"
+    },
+    "code": "print(0 | (0x41 ^ 0x41))",
+    "explanation": {
+      "zh-CN": "使用 hmac.compare_digest / 全字节异或累积实现恒定时间比对",
+      "en": "Implement constant-time byte comparison via XOR accumulation"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

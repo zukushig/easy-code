@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.elf.magic.header.demo",
+    "topicId": "elf.magic.header",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ELF 魔数与 64 位小端序头部识别演示",
+      "en": "ELF Magic & 64-bit Little-Endian Header Demo"
+    },
+    "code": "ident = bytes([0x7F, ord('E'), ord('L'), ord('F'), 2, 1])\nis_elf = ident[:4] == b'\\x7fELF'\nprint(is_elf, ident[4] == 2, ident[5] == 1)",
+    "explanation": {
+      "zh-CN": "ELF 文件前 4 字节固定为 0x7F 'E' 'L' 'F'，第 5 字节区分 32/64 位，第 6 字节区分端序。",
+      "en": "ELF starts with \\x7fELF followed by EI_CLASS (64-bit=2) and EI_DATA (LE=1)."
+    },
+    "expectedOutput": "True True True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.elf.magic.header.exercise",
+    "topicId": "elf.magic.header",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ELF 魔数与 64 位小端序头部识别自测",
+      "en": "ELF Magic & 64-bit Little-Endian Header Check"
+    },
+    "code": "print(hex(0x7F), chr(69))",
+    "explanation": {
+      "zh-CN": "解析模拟 ELF Ident 字节头判断位宽与端序",
+      "en": "Parse ELF e_ident bytes for class and endianness"
+    },
+    "expectedOutput": "0x7f E",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.elf.symbol.strongweak.demo",
+    "topicId": "elf.symbol.strongweak",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "链接期强弱符号重定义决议规则演示",
+      "en": "Strong vs Weak Symbol Resolution Demo"
+    },
+    "code": "def resolve(syms):\n    strong = [s for s in syms if s[0] == 'strong']\n    if len(strong) > 1: return 'ERROR_DUP_STRONG'\n    if strong: return strong[0][1]\n    return max(syms, key=lambda s: s[2])[1]\nprint(resolve([('weak', 'w4', 4), ('strong', 's4', 4)]), resolve([('strong', 'a', 4), ('strong', 'b', 4)]))",
+    "explanation": {
+      "zh-CN": "不允许多个同名强符号；一个强符号可覆盖同名弱符号；多个弱符号取体积较大者。",
+      "en": "Strong overrides weak; two strong fail; multiple weak pick largest."
+    },
+    "expectedOutput": "s4 ERROR_DUP_STRONG",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.elf.symbol.strongweak.exercise",
+    "topicId": "elf.symbol.strongweak",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "链接期强弱符号重定义决议规则自测",
+      "en": "Strong vs Weak Symbol Resolution Check"
+    },
+    "code": "print(max([(4, 'a'), (8, 'b')])[1])",
+    "explanation": {
+      "zh-CN": "实现简化的链接器强弱符号决议函数",
+      "en": "Implement linker strong/weak symbol resolution"
+    },
+    "expectedOutput": "b",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.elf.got.plt.demo",
+    "topicId": "elf.got.plt",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GOT/PLT 动态符号延迟绑定流程演示",
+      "en": "GOT/PLT Lazy Binding Flow Demo"
+    },
+    "code": "got = {'printf': None}\ndef call_printf():\n    if got['printf'] is None:\n        got['printf'] = '0x7f001200'; return 'RESOLVE->0x7f001200'\n    return 'DIRECT->' + got['printf']\nprint(call_printf(), call_printf())",
+    "explanation": {
+      "zh-CN": "首次调用外部函数通过 PLT 跳入动态链接器解析地址并回填 GOT，后续直接跳转。",
+      "en": "First call resolves via PLT into dynamic linker and patches GOT entry."
+    },
+    "expectedOutput": "RESOLVE->0x7f001200 DIRECT->0x7f001200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.elf.got.plt.exercise",
+    "topicId": "elf.got.plt",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "GOT/PLT 动态符号延迟绑定流程自测",
+      "en": "GOT/PLT Lazy Binding Flow Check"
+    },
+    "code": "print('0x7f001200'.startswith('0x'))",
+    "explanation": {
+      "zh-CN": "模拟两次调用 printf 时 GOT 缓存命中过程",
+      "en": "Simulate GOT lazy resolution on first and second calls"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.elf.aslr.slide.demo",
+    "topicId": "elf.aslr.slide",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ASLR 地址空间随机化基址偏移演示",
+      "en": "ASLR Base Address Slide Demo"
+    },
+    "code": "vaddr, slide = 0x1140, 0x555555554000\nprint(hex(vaddr + slide), slide % 4096 == 0)",
+    "explanation": {
+      "zh-CN": "每次装载 PIE 可执行文件时加上随机页对齐偏移 slide，增加固定地址攻击难度。",
+      "en": "Add random page-aligned slide to PIE base address at load time."
+    },
+    "expectedOutput": "0x555555555140 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.elf.aslr.slide.exercise",
+    "topicId": "elf.aslr.slide",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ASLR 地址空间随机化基址偏移自测",
+      "en": "ASLR Base Address Slide Check"
+    },
+    "code": "print(0x555555554000 % 4096 == 0)",
+    "explanation": {
+      "zh-CN": "计算加上 4KB 页对齐随机偏移后的函数运行时地址",
+      "en": "Compute runtime symbol address with page-aligned ASLR slide"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.elf.rpath.search.demo",
+    "topicId": "elf.rpath.search",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "动态库 RPATH 与系统路径搜索序演示",
+      "en": "Shared Library RPATH Search Order Demo"
+    },
+    "code": "dirs = [('/app/lib', {'libink.so'}), ('/usr/lib', {'libink.so', 'libc.so'})]\nfound = next(d for d, files in dirs if 'libink.so' in files)\nprint(found)",
+    "explanation": {
+      "zh-CN": "动态链接器按可执行文件 RPATH/RUNPATH、LD_LIBRARY_PATH 再到系统默认路径顺序查找 .so。",
+      "en": "Dynamic linker searches RPATH/LD_LIBRARY_PATH before system dirs."
+    },
+    "expectedOutput": "/app/lib",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.elf.rpath.search.exercise",
+    "topicId": "elf.rpath.search",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "动态库 RPATH 与系统路径搜索序自测",
+      "en": "Shared Library RPATH Search Order Check"
+    },
+    "code": "print('libink.so' in {'libink.so', 'libc.so'})",
+    "explanation": {
+      "zh-CN": "按搜索优先级找出首个包含目标 .so 的目录",
+      "en": "Locate first directory providing target .so in search order"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.elf.static.archive.demo",
+    "topicId": "elf.static.archive",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "静态库 .a 按需提取未解析符号目标文件演示",
+      "en": "Static Archive Selective Object Extraction Demo"
+    },
+    "code": "undef = {'foo'}\narchive = [('a.o', {'bar'}, set()), ('b.o', {'foo'}, {'baz'}), ('c.o', {'baz'}, set())]\nlinked = []\nfor name, defs, refs in archive:\n    if undef & defs:\n        linked.append(name)\n        undef = (undef - defs) | refs\nprint(linked, undef)",
+    "explanation": {
+      "zh-CN": "静态链接从左到右扫描归档成员，仅提取能解析当前未定义集合 U 的 .o 文件。",
+      "en": "Linkers extract only .a members that satisfy current undefined symbols."
+    },
+    "expectedOutput": "['b.o', 'c.o'] set()",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.elf.static.archive.exercise",
+    "topicId": "elf.static.archive",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "静态库 .a 按需提取未解析符号目标文件自测",
+      "en": "Static Archive Selective Object Extraction Check"
+    },
+    "code": "print(bool({'foo'} & {'foo', 'qux'}))",
+    "explanation": {
+      "zh-CN": "模拟链接器按未定义符号集合从静态库提取目标文件",
+      "en": "Simulate selective .o extraction from static archive"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

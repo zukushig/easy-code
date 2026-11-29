@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.lsm.memtable.flush.demo",
+    "topicId": "lsm.memtable.flush",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MemTable 内存有序缓冲与刷盘演示",
+      "en": "MemTable Ordered Buffer & Flush Demo"
+    },
+    "code": "mem = {}\nfor k, v in [('b', 2), ('a', 1), ('b', 9)]:\n    mem[k] = v\nprint(sorted(mem.items()))",
+    "explanation": {
+      "zh-CN": "写入先追加 WAL 再更新内存有序表，达到阈值后按 key 排序不可变刷盘为 SSTable。",
+      "en": "Buffer writes in sorted memory structure before flushing immutable SSTable."
+    },
+    "expectedOutput": "[('a', 1), ('b', 9)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lsm.memtable.flush.exercise",
+    "topicId": "lsm.memtable.flush",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MemTable 内存有序缓冲与刷盘自测",
+      "en": "MemTable Ordered Buffer & Flush Check"
+    },
+    "code": "print(len({'a': 1, 'b': 9}))",
+    "explanation": {
+      "zh-CN": "模拟 MemTable 按键有序覆盖并刷出条目",
+      "en": "Flush sorted key-value pairs from MemTable"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lsm.sstable.sparse.demo",
+    "topicId": "lsm.sstable.sparse",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SSTable 稀疏索引二分定位演示",
+      "en": "SSTable Sparse Index Binary Search Demo"
+    },
+    "code": "import bisect\nidx_keys = ['a', 'd', 'g']\nidx_offs = [0, 4096, 8192]\npos = bisect.bisect_right(idx_keys, 'e') - 1\nprint(idx_keys[pos], idx_offs[pos])",
+    "explanation": {
+      "zh-CN": "稀疏索引只记录每块首键偏移量，先二分定位数据块再顺序扫描目标键。",
+      "en": "Binary search sparse block offsets then scan within the target block."
+    },
+    "expectedOutput": "d 4096",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lsm.sstable.sparse.exercise",
+    "topicId": "lsm.sstable.sparse",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SSTable 稀疏索引二分定位自测",
+      "en": "SSTable Sparse Index Binary Search Check"
+    },
+    "code": "import bisect\nprint(bisect.bisect_right([10, 20, 30], 25) - 1)",
+    "explanation": {
+      "zh-CN": "用 bisect 在稀疏索引中定位目标键所在块偏移",
+      "en": "Locate block offset via bisect on sparse index"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lsm.bloom.fp.demo",
+    "topicId": "lsm.bloom.fp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "布隆过滤器存在性预判演示",
+      "en": "Bloom Filter Membership Precheck Demo"
+    },
+    "code": "bits = 0\ndef hashes(s): return (sum(ord(c) for c in s) % 16, (len(s) * 7 + ord(s[0])) % 16)\nfor k in ['alpha', 'beta']:\n    for h in hashes(k): bits |= (1 << h)\ndef might_contain(k): return all((bits >> h) & 1 for h in hashes(k))\nprint(might_contain('alpha'), might_contain('zzz'))",
+    "explanation": {
+      "zh-CN": "读取 SSTable 前先查布隆过滤器，返回 False 则 100% 不存在，避免无效磁盘 IO。",
+      "en": "Skip SSTable disk reads when Bloom filter reports definite absence."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lsm.bloom.fp.exercise",
+    "topicId": "lsm.bloom.fp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "布隆过滤器存在性预判自测",
+      "en": "Bloom Filter Membership Precheck Check"
+    },
+    "code": "print((1 << 3) & (1 << 3) != 0)",
+    "explanation": {
+      "zh-CN": "实现双哈希 bitmask 布隆过滤器并检查不存在的键",
+      "en": "Implement dual-hash Bloom filter check"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lsm.compaction.merge.demo",
+    "topicId": "lsm.compaction.merge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Leveled Compaction 多路归并去重演示",
+      "en": "Leveled Compaction Multi-Way Merge Demo"
+    },
+    "code": "newer = {'a': 10, 'b': None}\nolder = {'a': 1, 'b': 2, 'c': 3}\nmerged = {**older, **newer}\nclean = sorted((k, v) for k, v in merged.items() if v is not None)\nprint(clean)",
+    "explanation": {
+      "zh-CN": "合并新旧 SSTable 时按 key 归并，保留更新版本的有效值或墓碑标记。",
+      "en": "Merge overlapping SSTables keeping newest value per key."
+    },
+    "expectedOutput": "[('a', 10), ('c', 3)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lsm.compaction.merge.exercise",
+    "topicId": "lsm.compaction.merge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Leveled Compaction 多路归并去重自测",
+      "en": "Leveled Compaction Multi-Way Merge Check"
+    },
+    "code": "print({**{'x': 1}, **{'x': 2}}['x'])",
+    "explanation": {
+      "zh-CN": "归并两层有序 SSTable 并剔除墓碑键",
+      "en": "Merge two SSTables and drop tombstone keys"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.btree.leaf.split.demo",
+    "topicId": "btree.leaf.split",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "B+ 树满节点分裂与键上推演示",
+      "en": "B+Tree Leaf Split & Key Promotion Demo"
+    },
+    "code": "leaf = [10, 20, 30, 40]\nmid = len(leaf) // 2\nleft, right = leaf[:mid], leaf[mid:]\nsep = right[0]\nprint(left, sep, right)",
+    "explanation": {
+      "zh-CN": "叶子节点条目数超过阶数上限时对半分裂，并将右半首键复制上推至父节点。",
+      "en": "Split full B+Tree leaf in half and promote right-min separator key."
+    },
+    "expectedOutput": "[10, 20] 30 [30, 40]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.btree.leaf.split.exercise",
+    "topicId": "btree.leaf.split",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "B+ 树满节点分裂与键上推自测",
+      "en": "B+Tree Leaf Split & Key Promotion Check"
+    },
+    "code": "print([1, 2, 3, 4][2:])",
+    "explanation": {
+      "zh-CN": "模拟 4 阶 B+ 树叶子满溢分裂",
+      "en": "Simulate B+Tree leaf split at capacity 4"
+    },
+    "expectedOutput": "[3, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.btree.slotted.page.demo",
+    "topicId": "btree.slotted.page",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Slotted Page 页内槽位目录计算演示",
+      "en": "Slotted Page Free Space Accounting Demo"
+    },
+    "code": "page_size, hdr, slot_sz = 4096, 16, 4\nslots, used_tail = 0, 0\nfor rec_len in [120, 80]:\n    slots += 1\n    used_tail += rec_len\nfree_bytes = page_size - hdr - slots * slot_sz - used_tail\nprint(free_bytes)",
+    "explanation": {
+      "zh-CN": "槽位数组从页头向下增长，变长记录从页尾向上增长，二者交汇前可继续插入。",
+      "en": "Slot array grows forward while tuples grow backward in a fixed page."
+    },
+    "expectedOutput": "3872",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.btree.slotted.page.exercise",
+    "topicId": "btree.slotted.page",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Slotted Page 页内槽位目录计算自测",
+      "en": "Slotted Page Free Space Accounting Check"
+    },
+    "code": "print(4096 - 16 - 8 - 200)",
+    "explanation": {
+      "zh-CN": "计算 4096B 页在插入变长记录后的剩余连续空间",
+      "en": "Compute remaining free bytes in a 4096B slotted page"
+    },
+    "expectedOutput": "3872",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

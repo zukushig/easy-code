@@ -1,0 +1,176 @@
+[
+  {
+    "id": "etl.schema.coerce",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Extract-Transform 模式强转与清洗",
+      "en": "Schema Coercion & Cleaning"
+    },
+    "summary": {
+      "zh-CN": "上游 CSV/JSON 常见字符串数字与多余空白，Transform 阶段需统一清洗类型并过滤无效行。",
+      "en": "Transform stages strip whitespace, coerce numeric types, and filter malformed rows."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能清洗原始字典记录为强类型结构",
+        "en": "Coerce raw dict strings into typed fields"
+      }
+    ],
+    "termIds": [
+      "term.etl-coerce"
+    ],
+    "exampleIds": [
+      "ex.etl.schema.coerce.demo"
+    ],
+    "exerciseIds": [
+      "ex.etl.schema.coerce.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "etl.dedup.window",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "滚动窗口主键去重",
+      "en": "Tumbling-Window Key Deduplication"
+    },
+    "summary": {
+      "zh-CN": "埋点日志常因网络重试产生重复事件；在时间窗口内按 event_id 去重保留首次记录。",
+      "en": "Deduplicate retried telemetry events within a window by tracking seen event IDs."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能按 event_id 保持顺序去重事件批次",
+        "en": "Deduplicate event batch preserving order"
+      }
+    ],
+    "termIds": [
+      "term.etl-dedup"
+    ],
+    "exampleIds": [
+      "ex.etl.dedup.window.demo"
+    ],
+    "exerciseIds": [
+      "ex.etl.dedup.window.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "etl.watermark.late",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "事件时间与水位线（Watermark）",
+      "en": "Event Time & Watermarks"
+    },
+    "summary": {
+      "zh-CN": "离线手机晚点上报的事件属于迟到数据；若 event_ts < watermark - allowed_lateness 则旁路丢弃。",
+      "en": "Watermarks track event-time progress; records older than watermark - lateness route to late handling."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能判定事件时间戳是否超出允许迟到宽限",
+        "en": "Classify on-time vs too-late events"
+      }
+    ],
+    "termIds": [
+      "term.etl-wm"
+    ],
+    "exampleIds": [
+      "ex.etl.watermark.late.demo"
+    ],
+    "exerciseIds": [
+      "ex.etl.watermark.late.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "etl.backfill.idempotent",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "幂等日期分区回填（Overwrite Partition）",
+      "en": "Idempotent Partition Backfills"
+    },
+    "summary": {
+      "zh-CN": "重跑历史某天 ETL 绝不能直接 INSERT 追加（会翻倍）；应先清空/原子替换该日分区再写入。",
+      "en": "Re-running historical ETL overwrites the target date partition atomically instead of appending."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现按日期分区覆盖的幂等写入",
+        "en": "Overwrite date partition idempotently"
+      }
+    ],
+    "termIds": [
+      "term.etl-backfill"
+    ],
+    "exampleIds": [
+      "ex.etl.backfill.idempotent.demo"
+    ],
+    "exerciseIds": [
+      "ex.etl.backfill.idempotent.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "etl.dlq.quarantine",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "脏数据隔离区（Quarantine）防管道中断",
+      "en": "Malformed Record Quarantine"
+    },
+    "summary": {
+      "zh-CN": "百万条数据里混入 2 条格式错误不应让整条批处理崩溃；把坏记录写入隔离区供后续排查。",
+      "en": "Route malformed records to a quarantine sink so valid rows finish processing cleanly."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能将批次记录拆分为 valid 与 quarantine 两路",
+        "en": "Split batch into valid and quarantine lists"
+      }
+    ],
+    "termIds": [
+      "term.etl-quar"
+    ],
+    "exampleIds": [
+      "ex.etl.dlq.quarantine.demo"
+    ],
+    "exerciseIds": [
+      "ex.etl.dlq.quarantine.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "etl.partition.date",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "按时间分区裁剪加速分析查询",
+      "en": "Date Partition Pruning"
+    },
+    "summary": {
+      "zh-CN": "数据湖按年/月/日目录分区存放后，查询近 7 天只需扫描 7 个目录（Partition Pruning），跳过历史全量。",
+      "en": "Partitioning storage by date lets queries prune unrelated directories and scan only needed days."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能从全量分区字典中裁剪出指定日期区间",
+        "en": "Prune partitions matching date range"
+      }
+    ],
+    "termIds": [
+      "term.etl-prune"
+    ],
+    "exampleIds": [
+      "ex.etl.partition.date.demo"
+    ],
+    "exerciseIds": [
+      "ex.etl.partition.date.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

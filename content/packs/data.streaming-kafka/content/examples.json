@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.strm.consumer.group.demo",
+    "topicId": "strm.consumer.group",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "4 个分区均衡分配给 2 个消费者",
+      "en": "Assign 4 Partitions Across 2 Consumers"
+    },
+    "code": "parts = [0, 1, 2, 3]; consumers = ['c0', 'c1']\nassign = {c: [] for c in consumers}\nfor p in parts: assign[consumers[p % len(consumers)]].append(p)\nprint(assign)",
+    "explanation": {
+      "zh-CN": "c0 处理 [0,2]，c1 处理 [1,3]。",
+      "en": "c0 gets [0,2] and c1 gets [1,3]."
+    },
+    "expectedOutput": "{'c0': [0, 2], 'c1': [1, 3]}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.strm.consumer.group.exercise",
+    "topicId": "strm.consumer.group",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "多余消费者将处于空闲状态",
+      "en": "Idle Consumers Beyond Partition Count"
+    },
+    "code": "partitions, consumers = 4, 6\nidle = max(0, consumers - partitions)\nprint(idle)",
+    "explanation": {
+      "zh-CN": "并行度上限受限于分区数量。",
+      "en": "Parallelism caps at partition count."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.strm.offset.commit.demo",
+    "topicId": "strm.offset.commit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "批次落库成功后提交 Offset 103",
+      "en": "Commit Offset 103 After Sink Success"
+    },
+    "code": "committed = 100; batch = [100, 101, 102]\nsink_ok = True\nif sink_ok: committed = batch[-1] + 1\nprint(committed)",
+    "explanation": {
+      "zh-CN": "提交值指向下一条待拉取消息 103。",
+      "en": "Committed offset advances to next unread 103."
+    },
+    "expectedOutput": "103",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.strm.offset.commit.exercise",
+    "topicId": "strm.offset.commit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "失败时不推进 Offset 以备重放",
+      "en": "Hold Offset on Processing Failure"
+    },
+    "code": "committed, processed_ok = 50, False\nnext_off = 55 if processed_ok else committed\nprint(next_off)",
+    "explanation": {
+      "zh-CN": "重启后从 50 重新拉取不丢消息。",
+      "en": "Replays from 50 on restart without loss."
+    },
+    "expectedOutput": "50",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.strm.window.tumbling.demo",
+    "topicId": "strm.window.tumbling",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "10 秒滚动窗口分组计数",
+      "en": "10s Tumbling Window Counts"
+    },
+    "code": "from collections import Counter\nevents = [2, 7, 11, 19, 21]\nbuckets = Counter((ts // 10) * 10 for ts in events)\nprint(dict(sorted(buckets.items())))",
+    "explanation": {
+      "zh-CN": "0s 桶 2 条、10s 桶 2 条、20s 桶 1 条。",
+      "en": "Counts 2 in 0s, 2 in 10s, 1 in 20s."
+    },
+    "expectedOutput": "{0: 2, 10: 2, 20: 1}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.strm.window.tumbling.exercise",
+    "topicId": "strm.window.tumbling",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算事件所属窗口起止边界",
+      "en": "Window Start and End Bounds"
+    },
+    "code": "ts, win = 27, 10\nprint((ts // win) * win, (ts // win + 1) * win)",
+    "explanation": {
+      "zh-CN": "27s 落入 [20, 30) 窗口。",
+      "en": "27s belongs to [20, 30)."
+    },
+    "expectedOutput": "20 30",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.strm.join.interval.demo",
+    "topicId": "strm.join.interval",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "15 秒区间内关联曝光与点击",
+      "en": "15s Interval Join on Clicks"
+    },
+    "code": "impressions = [('u1', 100), ('u2', 100)]\nclicks = [('u1', 108), ('u2', 150)]\njoined = [(k, t1, t2) for k, t1 in impressions for ck, t2 in clicks if k == ck and 0 <= t2 - t1 <= 15]\nprint(joined)",
+    "explanation": {
+      "zh-CN": "u1 在 8 秒后点击匹配成功，u2 超时 50 秒未匹配。",
+      "en": "Matches u1 (+8s) and drops u2 (+50s)."
+    },
+    "expectedOutput": "[('u1', 100, 108)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.strm.join.interval.exercise",
+    "topicId": "strm.join.interval",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "校验流式因果时间区间",
+      "en": "Causal Interval Bound Check"
+    },
+    "code": "t1, t2, max_lag = 100, 112, 15\nprint(0 <= t2 - t1 <= max_lag)",
+    "explanation": {
+      "zh-CN": "确保点击发生在曝光之后且在窗口内。",
+      "en": "Ensures click follows impression within bound."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.strm.exactly.once.demo",
+    "topicId": "strm.exactly.once",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Broker 拦截重复重试序列号 1",
+      "en": "Broker Deduplicates Retry Seq 1"
+    },
+    "code": "last_seq = {}; accepted = []\nfor pid, seq in [('p1', 0), ('p1', 1), ('p1', 1), ('p1', 2)]:\n    if seq == last_seq.get(pid, -1) + 1:\n        last_seq[pid] = seq; accepted.append(seq)\nprint(accepted)",
+    "explanation": {
+      "zh-CN": "严格按 0, 1, 2 接纳且忽略重复 seq=1。",
+      "en": "Accepts 0, 1, 2 and drops duplicate seq 1."
+    },
+    "expectedOutput": "[0, 1, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.strm.exactly.once.exercise",
+    "topicId": "strm.exactly.once",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "预期下一序号精确匹配",
+      "en": "Exact Next Sequence Check"
+    },
+    "code": "expected_seq = 5\nprint(5 == expected_seq)",
+    "explanation": {
+      "zh-CN": "防止乱序或重传污染分区日志。",
+      "en": "Guards partition log against duplicates."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.strm.lag.monitor.demo",
+    "topicId": "strm.lag.monitor",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算各分区 Lag 并触发积压告警",
+      "en": "Per-Partition Lag & Alert"
+    },
+    "code": "end_offsets = {0: 1500, 1: 2200}\ncommitted = {0: 1480, 1: 1200}\nlags = {p: end_offsets[p] - committed[p] for p in end_offsets}\nprint(lags, sum(lags.values()) > 500)",
+    "explanation": {
+      "zh-CN": "分区 1 积压 1000 条触发扩容告警。",
+      "en": "Partition 1 lag of 1000 triggers scale alert."
+    },
+    "expectedOutput": "{0: 20, 1: 1000} True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.strm.lag.monitor.exercise",
+    "topicId": "strm.lag.monitor",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "估算追平积压所需秒数",
+      "en": "Estimate Catch-Up Time"
+    },
+    "code": "lag, rate_per_s = 1000, 200\nprint(lag // rate_per_s)",
+    "explanation": {
+      "zh-CN": "按 200/s 消费速率需 5 秒追平。",
+      "en": "Catches up 1000 backlog in 5s at 200/s."
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

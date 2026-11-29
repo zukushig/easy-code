@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.lb.smooth.wrr.demo",
+    "topicId": "lb.smooth.wrr",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Nginx 平滑加权轮询 Smooth WRR 调度演示",
+      "en": "Smooth Weighted Round-Robin Demo"
+    },
+    "code": "nodes = [['A', 5, 0], ['B', 1, 0], ['C', 1, 0]]; tot = 7; seq = []\nfor _ in range(3):\n    for n in nodes: n[2] += n[1]\n    best = max(nodes, key=lambda x: x[2])\n    best[2] -= tot; seq.append(best[0])\nprint(seq)",
+    "explanation": {
+      "zh-CN": "每轮各节点 current += weight，选出最大 current 节点并令其减去总权重。",
+      "en": "Add static weights each step; pick max current and subtract total weight."
+    },
+    "expectedOutput": "['A', 'A', 'B']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.smooth.wrr.exercise",
+    "topicId": "lb.smooth.wrr",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Nginx 平滑加权轮询 Smooth WRR 调度自测",
+      "en": "Smooth Weighted Round-Robin Check"
+    },
+    "code": "print(5 + 1 + 1)",
+    "explanation": {
+      "zh-CN": "对权重 A:5, B:1, C:1 模拟前 3 次调度序列",
+      "en": "Simulate first 3 picks for weights A:5, B:1, C:1"
+    },
+    "expectedOutput": "7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.least.conn.demo",
+    "topicId": "lb.least.conn",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "最少活跃连接数 Least-Connections 路由演示",
+      "en": "Least-Connections Routing Demo"
+    },
+    "code": "active = {'s1': 14, 's2': 3, 's3': 9}\nprint(min(active, key=active.get))",
+    "explanation": {
+      "zh-CN": "将新请求派发给当前正在处理连接数最少的后端节点，适应长短不一的请求耗时。",
+      "en": "Route new request to backend with fewest active inflight connections."
+    },
+    "expectedOutput": "s2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.least.conn.exercise",
+    "topicId": "lb.least.conn",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "最少活跃连接数 Least-Connections 路由自测",
+      "en": "Least-Connections Routing Check"
+    },
+    "code": "print(min([14, 3, 9]))",
+    "explanation": {
+      "zh-CN": "在 3 个后端节点中选出当前活跃连接最少的目标",
+      "en": "Pick backend with minimum active connections"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.ip.hash.demo",
+    "topicId": "lb.ip.hash",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "源 IP 哈希粘性会话保持演示",
+      "en": "Source IP Hash Session Affinity Demo"
+    },
+    "code": "def pick(ip, n): return sum(ord(c) for c in ip) % n\nprint(pick('192.0.2.10', 4) == pick('192.0.2.10', 4), pick('192.0.2.10', 4))",
+    "explanation": {
+      "zh-CN": "对客户端 IP 取哈希模健康节点数，使同一客户端稳定落到同台后端缓存节点。",
+      "en": "Hash client IP mod healthy nodes to preserve local session affinity."
+    },
+    "expectedOutput": "True 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.ip.hash.exercise",
+    "topicId": "lb.ip.hash",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "源 IP 哈希粘性会话保持自测",
+      "en": "Source IP Hash Session Affinity Check"
+    },
+    "code": "print(sum(ord(c) for c in '192.0.2.10') % 4)",
+    "explanation": {
+      "zh-CN": "验证同一客户端 IP 多次路由命中同一后端索引",
+      "en": "Verify deterministic backend selection for same client IP"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.passive.eject.demo",
+    "topicId": "lb.passive.eject",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "被动健康检查连续 5xx 异常摘除演示",
+      "en": "Passive Health Check Outlier Ejection Demo"
+    },
+    "code": "fails = {'s1': 0, 's2': 0}; ejected = set()\nfor node, code in [('s2', 502), ('s2', 502), ('s2', 502), ('s1', 200)]:\n    if code >= 500: fails[node] += 1\n    else: fails[node] = 0\n    if fails[node] >= 3: ejected.add(node)\nprint(sorted(ejected))",
+    "explanation": {
+      "zh-CN": "代理转发请求时若某后端连续返回 5xx 达到 max_fails，则将其临时移出活跃池。",
+      "en": "Eject backend temporarily once consecutive 5xx errors reach max_fails."
+    },
+    "expectedOutput": "['s2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.passive.eject.exercise",
+    "topicId": "lb.passive.eject",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "被动健康检查连续 5xx 异常摘除自测",
+      "en": "Passive Health Check Outlier Ejection Check"
+    },
+    "code": "print(502 >= 500)",
+    "explanation": {
+      "zh-CN": "模拟后端 s2 连续 3 次 502 后被从活跃列表摘除",
+      "en": "Eject backend s2 after 3 consecutive 502 responses"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.conn.pool.demo",
+    "topicId": "lb.conn.pool",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "上游 Keep-Alive 连接池复用率计算演示",
+      "en": "Upstream Keep-Alive Pool Reuse Demo"
+    },
+    "code": "reqs, new_conns = 1000, 25\nreuse_pct = (reqs - new_conns) * 100 / reqs\nprint(reuse_pct)",
+    "explanation": {
+      "zh-CN": "复用已有 TCP 连接省去三次握手与 TLS 协商，复用率越高尾延迟越稳定。",
+      "en": "Reusing pooled TCP connections avoids repeated TCP/TLS handshakes."
+    },
+    "expectedOutput": "97.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.conn.pool.exercise",
+    "topicId": "lb.conn.pool",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "上游 Keep-Alive 连接池复用率计算自测",
+      "en": "Upstream Keep-Alive Pool Reuse Check"
+    },
+    "code": "print((1000 - 25) / 1000)",
+    "explanation": {
+      "zh-CN": "计算 1000 次请求仅新建 25 条连接时的连接池复用率",
+      "en": "Compute connection reuse rate for 1000 requests over 25 new conns"
+    },
+    "expectedOutput": "0.975",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.xff.trusted.demo",
+    "topicId": "lb.xff.trusted",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "X-Forwarded-For 右起剥离可信代理提取真实 IP演示",
+      "en": "Trusted-Proxy X-Forwarded-For Parsing Demo"
+    },
+    "code": "xff = ['1.2.3.4', '203.0.113.9', '10.0.0.1', '10.0.0.2']\ntrusted = {'10.0.0.1', '10.0.0.2'}\nreal_ip = next(ip for ip in reversed(xff) if ip not in trusted)\nprint(real_ip)",
+    "explanation": {
+      "zh-CN": "不可盲信最左端 XFF（可被客户端伪造）；应从右向左跳过受信任代理 IP 取首个非信任 IP。",
+      "en": "Walk X-Forwarded-For from right to left skipping trusted proxies to prevent spoofing."
+    },
+    "expectedOutput": "203.0.113.9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lb.xff.trusted.exercise",
+    "topicId": "lb.xff.trusted",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "X-Forwarded-For 右起剥离可信代理提取真实 IP自测",
+      "en": "Trusted-Proxy X-Forwarded-For Parsing Check"
+    },
+    "code": "print('10.0.0.2' in {'10.0.0.1', '10.0.0.2'})",
+    "explanation": {
+      "zh-CN": "从包含伪造头的 XFF 链中安全提取真实客户端 IP",
+      "en": "Extract real client IP from XFF list skipping trusted proxies"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

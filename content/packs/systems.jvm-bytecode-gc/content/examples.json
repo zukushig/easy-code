@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.jvm.bytecode.stack.demo",
+    "topicId": "jvm.bytecode.stack",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "JVM 操作数栈与局部变量表执行演示",
+      "en": "JVM Operand Stack Execution Demo"
+    },
+    "code": "locals_tbl = [7, 5, 0]; stack = []\nstack.append(locals_tbl[0]); stack.append(locals_tbl[1])\nb, a = stack.pop(), stack.pop(); stack.append(a + b)\nlocals_tbl[2] = stack.pop()\nprint(locals_tbl)",
+    "explanation": {
+      "zh-CN": "基于栈的字节码指令通过 iload 压栈、iadd 弹出相加并压回结果。",
+      "en": "Stack-based bytecode pushes locals and pops operands for arithmetic."
+    },
+    "expectedOutput": "[7, 5, 12]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jvm.bytecode.stack.exercise",
+    "topicId": "jvm.bytecode.stack",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "JVM 操作数栈与局部变量表执行自测",
+      "en": "JVM Operand Stack Execution Check"
+    },
+    "code": "print(7 + 5)",
+    "explanation": {
+      "zh-CN": "模拟 iload_0、iload_1、iadd、istore_2 四条指令",
+      "en": "Simulate iload_0, iload_1, iadd, istore_2"
+    },
+    "expectedOutput": "12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jvm.class.vtable.demo",
+    "topicId": "jvm.class.vtable",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "虚方法表 vtable 与动态分派演示",
+      "en": "vtable Dynamic Dispatch Demo"
+    },
+    "code": "base_vtable = ['Base.draw', 'Base.toString']\nsub_vtable = ['Cat.draw', 'Base.toString']\nprint(sub_vtable[0])",
+    "explanation": {
+      "zh-CN": "invokevirtual 通过对象 Klass 元数据中的固定槽位索引 O(1) 定位覆写实现。",
+      "en": "invokevirtual indexes into Klass vtable in O(1) to resolve overrides."
+    },
+    "expectedOutput": "Cat.draw",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jvm.class.vtable.exercise",
+    "topicId": "jvm.class.vtable",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "虚方法表 vtable 与动态分派自测",
+      "en": "vtable Dynamic Dispatch Check"
+    },
+    "code": "print(['Cat.draw', 'Base.toString'][0])",
+    "explanation": {
+      "zh-CN": "按固定槽位 0 从子类 vtable 分派覆写方法",
+      "en": "Dispatch overridden method from subclass vtable slot 0"
+    },
+    "expectedOutput": "Cat.draw",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jvm.gc.triocolor.demo",
+    "topicId": "jvm.gc.triocolor",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "三色标记法与 SATB 写屏障演示",
+      "en": "Tri-Color Marking & SATB Demo"
+    },
+    "code": "graph = {'A': ['B'], 'B': ['C'], 'C': []}\ngray = ['A']; black = set()\nwhile gray:\n    u = gray.pop(0); black.add(u)\n    gray.extend(v for v in graph[u] if v not in black)\nprint(sorted(black))",
+    "explanation": {
+      "zh-CN": "并发标记期间若应用修改引用图，写屏障记录旧引用以防止存活对象被误回收。",
+      "en": "Write barriers log overwritten references during concurrent marking to prevent leaks."
+    },
+    "expectedOutput": "['A', 'B', 'C']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jvm.gc.triocolor.exercise",
+    "topicId": "jvm.gc.triocolor",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "三色标记法与 SATB 写屏障自测",
+      "en": "Tri-Color Marking & SATB Check"
+    },
+    "code": "print(len({'A', 'B', 'C'}))",
+    "explanation": {
+      "zh-CN": "模拟白-灰-黑集合推进完成可达性分析",
+      "en": "Trace white-gray-black reachability graph"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jvm.gc.g1region.demo",
+    "topicId": "jvm.gc.g1region",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "G1 分区 Region 与收益优先回收演示",
+      "en": "G1 Regions & Garbage-First Demo"
+    },
+    "code": "regions = [('R1', 80, 10), ('R2', 20, 5), ('R3', 90, 12)]\nranked = sorted(regions, key=lambda r: r[1] / r[2], reverse=True)\nprint([r[0] for r in ranked[:2]])",
+    "explanation": {
+      "zh-CN": "G1 将堆划为等大 Region，在停顿预算内优先回收垃圾占比最高的区域。",
+      "en": "G1 divides heap into Regions and collects highest-garbage ones within pause budget."
+    },
+    "expectedOutput": "['R1', 'R3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jvm.gc.g1region.exercise",
+    "topicId": "jvm.gc.g1region",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "G1 分区 Region 与收益优先回收自测",
+      "en": "G1 Regions & Garbage-First Check"
+    },
+    "code": "print(80 / 10 > 90 / 12)",
+    "explanation": {
+      "zh-CN": "按垃圾回收收益降序挑选停顿预算内的 Region",
+      "en": "Select highest-garbage Regions within pause budget"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jvm.jit.escape.demo",
+    "topicId": "jvm.jit.escape",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "JIT 逃逸分析与标量替换演示",
+      "en": "JIT Escape Analysis & Scalar Replacement Demo"
+    },
+    "code": "returned = False; stored_global = False\ncan_scalar_replace = not (returned or stored_global)\nprint(can_scalar_replace)",
+    "explanation": {
+      "zh-CN": "若对象未逃逸出当前方法，JIT 直接拆解其字段为局部变量，实现零堆分配。",
+      "en": "Non-escaping objects are decomposed into scalar locals with zero heap allocation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jvm.jit.escape.exercise",
+    "topicId": "jvm.jit.escape",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "JIT 逃逸分析与标量替换自测",
+      "en": "JIT Escape Analysis & Scalar Replacement Check"
+    },
+    "code": "print(not (False or False))",
+    "explanation": {
+      "zh-CN": "判断对象是否仅在方法内部使用而未返回值或存入静态字段",
+      "en": "Determine if allocation does not escape method scope"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jvm.jmm.happensbefore.demo",
+    "topicId": "jvm.jmm.happensbefore",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "JMM Happens-Before 内存可见性演示",
+      "en": "JMM Happens-Before Ordering Demo"
+    },
+    "code": "data = 0; ready = False\ndata = 42; ready = True  # volatile write\nseen = data if ready else None\nprint(seen)",
+    "explanation": {
+      "zh-CN": "volatile 写先行发生于后续对同一变量的 volatile 读，传递建立线程间可见性。",
+      "en": "A volatile write happens-before every subsequent read of that field."
+    },
+    "expectedOutput": "42",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jvm.jmm.happensbefore.exercise",
+    "topicId": "jvm.jmm.happensbefore",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "JMM Happens-Before 内存可见性自测",
+      "en": "JMM Happens-Before Ordering Check"
+    },
+    "code": "print(42 if True else 0)",
+    "explanation": {
+      "zh-CN": "验证普通写 -> volatile 写 -> volatile 读传递链可见性",
+      "en": "Verify transitive visibility through volatile write-read"
+    },
+    "expectedOutput": "42",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

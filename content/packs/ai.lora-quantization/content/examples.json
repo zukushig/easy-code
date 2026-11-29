@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.lora.rank.params.demo",
+    "topicId": "lora.rank.params",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LoRA 低秩分解可训练参数量缩减演示",
+      "en": "LoRA Low-Rank Parameter Savings Demo"
+    },
+    "code": "d, r = 4096, 16\nfull = d * d\nlora = 2 * d * r\nprint(lora, round(lora * 100 / full, 3))",
+    "explanation": {
+      "zh-CN": "冻结 d x d 原权重，仅训练 A (d x r) 与 B (r x d) 两个低秩矩阵，参数降至 2*d*r。",
+      "en": "Freeze d x d weights and train low-rank A(d x r) + B(r x d) adapters."
+    },
+    "expectedOutput": "131072 0.781",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lora.rank.params.exercise",
+    "topicId": "lora.rank.params",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LoRA 低秩分解可训练参数量缩减自测",
+      "en": "LoRA Low-Rank Parameter Savings Check"
+    },
+    "code": "print(2 * 4096 * 16)",
+    "explanation": {
+      "zh-CN": "计算 d=4096, r=16 时 LoRA 相对全量微调的参数占比",
+      "en": "Compute LoRA parameter count vs full d=4096 matrix at rank=16"
+    },
+    "expectedOutput": "131072",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quant.int8.sym.demo",
+    "topicId": "quant.int8.sym",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "INT8 对称量化缩放因子与反量化误差演示",
+      "en": "INT8 Symmetric Quantization Scale Demo"
+    },
+    "code": "w = [0.5, -1.0, 0.25]\nscale = max(abs(x) for x in w) / 127.0\nq = [max(-127, min(127, round(x / scale))) for x in w]\ndeq = [round(v * scale, 4) for v in q]\nprint(q, deq[0])",
+    "explanation": {
+      "zh-CN": "取绝对最大值除以 127 作为缩放因子 scale，量化取整后截断到 [-127, 127]。",
+      "en": "Scale = max(|w|) / 127; quantize via round(w / scale) clamped to [-127, 127]."
+    },
+    "expectedOutput": "[64, -127, 32] 0.5039",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quant.int8.sym.exercise",
+    "topicId": "quant.int8.sym",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "INT8 对称量化缩放因子与反量化误差自测",
+      "en": "INT8 Symmetric Quantization Scale Check"
+    },
+    "code": "print(round(0.5 / (1.0 / 127)))",
+    "explanation": {
+      "zh-CN": "对权重 [0.5, -1.0, 0.25] 执行 INT8 对称量化与反量化",
+      "en": "Quantize and dequantize weights symmetrically in INT8"
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quant.int4.asym.demo",
+    "topicId": "quant.int4.asym",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "INT4 非对称零点量化映射演示",
+      "en": "INT4 Asymmetric Zero-Point Quantization Demo"
+    },
+    "code": "w_min, w_max = -0.5, 1.0\nscale = (w_max - w_min) / 15.0\nzp = round(-w_min / scale)\nq = [round(x / scale) + zp for x in [-0.5, 0.0, 1.0]]\nprint(zp, q)",
+    "explanation": {
+      "zh-CN": "非对称分布利用 [min, max] 映射到无符号 [0, 15]，减少单侧偏斜带来的精度浪费。",
+      "en": "Map [w_min, w_max] onto [0, 15] with zero-point offset for skewed weights."
+    },
+    "expectedOutput": "5 [0, 5, 15]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.quant.int4.asym.exercise",
+    "topicId": "quant.int4.asym",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "INT4 非对称零点量化映射自测",
+      "en": "INT4 Asymmetric Zero-Point Quantization Check"
+    },
+    "code": "print(round(0.5 / 0.1))",
+    "explanation": {
+      "zh-CN": "将区间 [-0.5, 1.0] 量化到 4-bit 无符号整数 [0, 15]",
+      "en": "Asymmetrically quantize [-0.5, 1.0] to 4-bit [0, 15]"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.train.grad.accum.demo",
+    "topicId": "train.grad.accum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "梯度累积等效全局 Batch Size 计算演示",
+      "en": "Gradient Accumulation Effective Batch Demo"
+    },
+    "code": "micro, accum, gpus = 4, 8, 2\nprint(micro * accum * gpus)",
+    "explanation": {
+      "zh-CN": "在显存有限时分 k 个微批次累加归一化梯度再执行一次优化器步进。",
+      "en": "Accumulate k micro-batches of scaled gradients before optimizer step."
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.train.grad.accum.exercise",
+    "topicId": "train.grad.accum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "梯度累积等效全局 Batch Size 计算自测",
+      "en": "Gradient Accumulation Effective Batch Check"
+    },
+    "code": "print(4 * 8 * 2)",
+    "explanation": {
+      "zh-CN": "计算微批 4、累积步 8、2 卡并行时的等效全局 Batch Size",
+      "en": "Compute effective global batch size across micro-batches and GPUs"
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.train.cosine.lr.demo",
+    "topicId": "train.cosine.lr",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Cosine 学习率余弦退火调度演示",
+      "en": "Cosine Annealing Learning Rate Demo"
+    },
+    "code": "import math\nlr_max, lr_min, step, total = 1e-3, 1e-4, 5, 10\nlr = lr_min + 0.5 * (lr_max - lr_min) * (1 + math.cos(math.pi * step / total))\nprint(round(lr, 6))",
+    "explanation": {
+      "zh-CN": "学习率沿余弦曲线从初始峰平滑衰减到最小底值，避免末尾震荡。",
+      "en": "Smoothly decay learning rate along a cosine curve to eta_min."
+    },
+    "expectedOutput": "0.00055",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.train.cosine.lr.exercise",
+    "topicId": "train.cosine.lr",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Cosine 学习率余弦退火调度自测",
+      "en": "Cosine Annealing Learning Rate Check"
+    },
+    "code": "import math\nprint(round(math.cos(math.pi / 2), 4))",
+    "explanation": {
+      "zh-CN": "计算总步数 10 步走到第 5 步时的余弦退火学习率",
+      "en": "Compute cosine-annealed learning rate at midpoint step 5/10"
+    },
+    "expectedOutput": "0.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.train.loss.scaling.demo",
+    "topicId": "train.loss.scaling",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FP16 混合精度动态 Loss Scaling 防下溢演示",
+      "en": "FP16 Dynamic Loss Scaling Demo"
+    },
+    "code": "grad, scale = 1e-6, 1024.0\nscaled_g = grad * scale\nunscaled_g = scaled_g / scale\nprint(round(unscaled_g, 7) == grad, scale / 2)",
+    "explanation": {
+      "zh-CN": "反向传播前将 Loss 放大 2^k 倍使微小梯度脱离 FP16 下溢区，更新前再除回。",
+      "en": "Multiply loss by scale before backward to avoid FP16 gradient underflow."
+    },
+    "expectedOutput": "True 512.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.train.loss.scaling.exercise",
+    "topicId": "train.loss.scaling",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FP16 混合精度动态 Loss Scaling 防下溢自测",
+      "en": "FP16 Dynamic Loss Scaling Check"
+    },
+    "code": "print(1024.0 / 2)",
+    "explanation": {
+      "zh-CN": "验证梯度放大后再缩回的数值等价性及溢出降级",
+      "en": "Verify scaled gradient unscaling and overflow backoff"
+    },
+    "expectedOutput": "512.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

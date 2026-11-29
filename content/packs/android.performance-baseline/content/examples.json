@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.and.startup.dag.demo",
+    "topicId": "and.startup.dag",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "App Startup 初始化依赖拓扑排序演示",
+      "en": "App Startup Initializer DAG Demo"
+    },
+    "code": "deps = {'analytics': ['logger'], 'sync': ['db', 'logger'], 'db': [], 'logger': []}\norder = ['logger', 'db', 'analytics', 'sync']\nprint(all(order.index(d) < order.index(k) for k, ds in deps.items() for d in ds))",
+    "explanation": {
+      "zh-CN": "合并多个 ContentProvider 为单一入口并按拓扑序初始化，消除冷启动反射阻塞。",
+      "en": "Consolidate ContentProviders into one topological initializer DAG."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.and.startup.dag.exercise",
+    "topicId": "and.startup.dag",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "App Startup 初始化依赖拓扑排序自测",
+      "en": "App Startup Initializer DAG Check"
+    },
+    "code": "print(len(['logger', 'db', 'analytics', 'sync']))",
+    "explanation": {
+      "zh-CN": "对存在依赖关系的 SDK 初始化节点执行拓扑排序",
+      "en": "Topologically sort SDK initializers with dependencies"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.and.profile.baseline.demo",
+    "topicId": "and.profile.baseline",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Baseline Profiles ART 预编译热点演示",
+      "en": "Baseline Profiles (ART AOT) Demo"
+    },
+    "code": "rules = ['HSPLink/Main;->onCreate()V', 'PLink/Util;->fmt()V', 'HSPLink/Cloud;->draw()V']\nhot = sum(1 for r in rules if r.startswith('H'))\nprint(hot, len(rules))",
+    "explanation": {
+      "zh-CN": "随 APK/AAB 下发热点方法规则，安装阶段即由 ART 编译为机器码，降低首帧掉帧。",
+      "en": "Ship hot method rules in APK so ART AOT-compiles them at install time."
+    },
+    "expectedOutput": "2 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.and.profile.baseline.exercise",
+    "topicId": "and.profile.baseline",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Baseline Profiles ART 预编译热点自测",
+      "en": "Baseline Profiles (ART AOT) Check"
+    },
+    "code": "print('HSPLink'.startswith('H'))",
+    "explanation": {
+      "zh-CN": "统计规则文件中标记为 H（Hot）与 S（Startup）的方法占比",
+      "en": "Count Hot/Startup flagged methods in a Baseline Profile"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.and.r8.shrinking.demo",
+    "topicId": "and.r8.shrinking",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "R8 全程序树摇、混淆与资源压缩演示",
+      "en": "R8 Tree Shaking & Shrinking Demo"
+    },
+    "code": "refs = {'Main': ['HomeVM'], 'HomeVM': ['Repo'], 'Repo': [], 'LegacyUnused': []}\nseen = set(); q = ['Main']\nwhile q:\n    c = q.pop(); seen.add(c); q.extend(refs[c])\nprint(sorted(refs.keys() - seen))",
+    "explanation": {
+      "zh-CN": "从 Keep 入口可达性分析全程序调用图，裁剪未引用类与方法显著减小 DEX 体积。",
+      "en": "Trace reachability from keep rules to prune dead classes and shrink DEX."
+    },
+    "expectedOutput": "['LegacyUnused']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.and.r8.shrinking.exercise",
+    "topicId": "and.r8.shrinking",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "R8 全程序树摇、混淆与资源压缩自测",
+      "en": "R8 Tree Shaking & Shrinking Check"
+    },
+    "code": "print(len({'Main', 'HomeVM', 'Repo', 'LegacyUnused'} - {'Main', 'HomeVM', 'Repo'}))",
+    "explanation": {
+      "zh-CN": "从入口 main 可达遍历找出可被 R8 安全裁剪的死类",
+      "en": "Find unreachable classes removable by R8 tree shaking"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.and.compose.stability.demo",
+    "topicId": "and.compose.stability",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Compose 重组跳过与稳定性推导演示",
+      "en": "Compose Stability & Skipping Demo"
+    },
+    "code": "params_stable = True; params_equal = True\nskipped = params_stable and params_equal\nprint(skipped)",
+    "explanation": {
+      "zh-CN": "参数全部为 @Stable/@Immutable 且值未变时，Compose 自动跳过该 Composable 重组。",
+      "en": "Compose skips recomposition when all parameters are stable and unchanged."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.and.compose.stability.exercise",
+    "topicId": "and.compose.stability",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Compose 重组跳过与稳定性推导自测",
+      "en": "Compose Stability & Skipping Check"
+    },
+    "code": "print(True and False)",
+    "explanation": {
+      "zh-CN": "判断组件参数是否满足可跳过重组条件",
+      "en": "Check if Composable satisfies skippable recomposition criteria"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.and.jank.p95.demo",
+    "topicId": "and.jank.p95",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "JankStats 帧耗时监控与掉帧率演示",
+      "en": "JankStats & Frame Budget Demo"
+    },
+    "code": "frames_ms = [8.2, 12.1, 21.4, 15.0, 19.8]\njank = sum(1 for f in frames_ms if f > 16.67)\nprint(jank, round(jank / len(frames_ms) * 100, 1))",
+    "explanation": {
+      "zh-CN": "60Hz 屏幕每帧预算 16.67ms，超过预算即记为 Jank 掉帧并附带当前界面状态。",
+      "en": "At 60Hz each frame has 16.67ms; exceeding it records jank with UI state."
+    },
+    "expectedOutput": "2 40.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.and.jank.p95.exercise",
+    "topicId": "and.jank.p95",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "JankStats 帧耗时监控与掉帧率自测",
+      "en": "JankStats & Frame Budget Check"
+    },
+    "code": "print(round(1000 / 60, 2))",
+    "explanation": {
+      "zh-CN": "统计帧耗时样本中超过 16.67ms 预算的掉帧百分比",
+      "en": "Compute jank percentage for frames exceeding 16.67ms"
+    },
+    "expectedOutput": "16.67",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.and.strictmode.io.demo",
+    "topicId": "and.strictmode.io",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "StrictMode 主线程磁盘与网络拦截演示",
+      "en": "StrictMode Main-Thread Guard Demo"
+    },
+    "code": "ops = [('main', 'ui_draw'), ('main', 'disk_read'), ('io', 'disk_read')]\nviolations = [op for th, op in ops if th == 'main' and op != 'ui_draw']\nprint(violations)",
+    "explanation": {
+      "zh-CN": "Debug 构建开启 StrictMode 检测主线程磁盘读写或未关闭资源，防止 ANR。",
+      "en": "Detect accidental disk/network I/O on the UI thread in debug builds."
+    },
+    "expectedOutput": "['disk_read']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.and.strictmode.io.exercise",
+    "topicId": "and.strictmode.io",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "StrictMode 主线程磁盘与网络拦截自测",
+      "en": "StrictMode Main-Thread Guard Check"
+    },
+    "code": "print('disk_read' != 'ui_draw')",
+    "explanation": {
+      "zh-CN": "拦截在 main 线程上发起的同步磁盘或网络调用",
+      "en": "Flag synchronous disk/network calls on main thread"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

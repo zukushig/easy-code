@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.dsql.twopc.commit.demo",
+    "topicId": "dsql.twopc.commit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "两阶段提交 2PC Prepare 与 Commit演示",
+      "en": "Two-Phase Commit Prepare & Commit Demo"
+    },
+    "code": "def twopc(votes): return 'COMMIT' if all(v == 'YES' for v in votes) else 'ABORT'\nprint(twopc(['YES', 'YES']), twopc(['YES', 'NO']))",
+    "explanation": {
+      "zh-CN": "第一阶段所有参与者持久化 Prepare 并投票，全部同意后第二阶段才统一提交。",
+      "en": "Phase 1 collects Prepare votes; Phase 2 commits only if all vote YES."
+    },
+    "expectedOutput": "COMMIT ABORT",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsql.twopc.commit.exercise",
+    "topicId": "dsql.twopc.commit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "两阶段提交 2PC Prepare 与 Commit自测",
+      "en": "Two-Phase Commit Prepare & Commit Check"
+    },
+    "code": "print(all(v == 'YES' for v in ['YES', 'YES']))",
+    "explanation": {
+      "zh-CN": "模拟两阶段提交在全票通过与一票否决下的最终决策",
+      "en": "Simulate 2PC decision under unanimous YES vs single NO vote"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsql.percolator.lock.demo",
+    "topicId": "dsql.percolator.lock",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Percolator 预写主锁与异步清理演示",
+      "en": "Percolator Primary Lock Intent Demo"
+    },
+    "code": "primary = {'status': 'COMMITTED', 'commit_ts': 42}\nprint('READ_OK' if primary['status'] == 'COMMITTED' else 'ROLLBACK')",
+    "explanation": {
+      "zh-CN": "先写入 Primary Lock 再并行写 Secondary Lock；只需提交 Primary 即可原子生效。",
+      "en": "Write Primary Lock first; committing Primary atomically commits all secondaries."
+    },
+    "expectedOutput": "READ_OK",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsql.percolator.lock.exercise",
+    "topicId": "dsql.percolator.lock",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Percolator 预写主锁与异步清理自测",
+      "en": "Percolator Primary Lock Intent Check"
+    },
+    "code": "print(42 > 0)",
+    "explanation": {
+      "zh-CN": "根据 Primary 锁状态判定 Secondary 读请求应等待还是回滚",
+      "en": "Resolve Secondary read by inspecting Primary lock status"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsql.range.routing.demo",
+    "topicId": "dsql.range.routing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "有序范围分片 Range 路由定位演示",
+      "en": "Ordered Range Shard Routing Demo"
+    },
+    "code": "import bisect\nstarts = ['a', 'h', 'p']\nshards = ['rg-1', 'rg-2', 'rg-3']\nidx = bisect.bisect_right(starts, 'm') - 1\nprint(shards[idx])",
+    "explanation": {
+      "zh-CN": "按主键有序切分为连续 Range，利用二分查找快速定位目标键所属 Raft 组。",
+      "en": "Split keyspace into ordered Ranges and locate target shard via bisect."
+    },
+    "expectedOutput": "rg-2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsql.range.routing.exercise",
+    "topicId": "dsql.range.routing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "有序范围分片 Range 路由定位自测",
+      "en": "Ordered Range Shard Routing Check"
+    },
+    "code": "import bisect\nprint(bisect.bisect_right(['a', 'h', 'p'], 'm') - 1)",
+    "explanation": {
+      "zh-CN": "用 bisect 查找主键 'm' 所属的分片编号",
+      "en": "Locate range shard for key 'm' using bisect"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsql.lock.timeout.demo",
+    "topicId": "dsql.lock.timeout",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "分布式锁 TTL 租约防死锁演示",
+      "en": "Distributed Lock Lease Timeout Demo"
+    },
+    "code": "lock = {'owner': 'tx1', 'expires_at': 100}\nnow = 120\nprint(now > lock['expires_at'])",
+    "explanation": {
+      "zh-CN": "跨节点持锁必须设置租约 TTL，防止协调者宕机导致参与者永久阻塞。",
+      "en": "Attach lease TTL to distributed locks to prevent indefinite blocking."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsql.lock.timeout.exercise",
+    "topicId": "dsql.lock.timeout",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "分布式锁 TTL 租约防死锁自测",
+      "en": "Distributed Lock Lease Timeout Check"
+    },
+    "code": "print(120 > 100)",
+    "explanation": {
+      "zh-CN": "检查锁租约是否过期并允许新事务抢占",
+      "en": "Check if expired lock lease can be safely preempted"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsql.multiraft.group.demo",
+    "topicId": "dsql.multiraft.group",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Multi-Raft 分片副本 Leader 分布均衡演示",
+      "en": "Multi-Raft Shard Leader Balance Demo"
+    },
+    "code": "leaders = {'n1': 4, 'n2': 1, 'n3': 3}\nprint(min(leaders, key=leaders.get))",
+    "explanation": {
+      "zh-CN": "将不同 Range 的 Leader 均匀分散到集群各节点，避免单机承担全部读写热点。",
+      "en": "Spread Range Leaders evenly across nodes to avoid single-node hotspots."
+    },
+    "expectedOutput": "n2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsql.multiraft.group.exercise",
+    "topicId": "dsql.multiraft.group",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Multi-Raft 分片副本 Leader 分布均衡自测",
+      "en": "Multi-Raft Shard Leader Balance Check"
+    },
+    "code": "print(min([4, 1, 3]))",
+    "explanation": {
+      "zh-CN": "统计各节点承载 Leader 数并找出最空闲目标节点",
+      "en": "Find node with fewest Range Leaders for rebalancing"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsql.hlc.clock.demo",
+    "topicId": "dsql.hlc.clock",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "混合逻辑时钟 HLC 推进规则演示",
+      "en": "Hybrid Logical Clock (HLC) Update Demo"
+    },
+    "code": "l_pt, l_c = 98, 0\nr_pt, r_c = 100, 3\nnext_pt = max(l_pt, r_pt)\nnext_c = r_c + 1 if next_pt == r_pt and next_pt > l_pt else 0\nprint((next_pt, next_c))",
+    "explanation": {
+      "zh-CN": "结合物理时钟 pt 与逻辑计数器 l，在物理时间回拨或同毫秒内仍保持严格单调。",
+      "en": "Combine physical time and logical counter to preserve causality despite skew."
+    },
+    "expectedOutput": "(100, 4)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dsql.hlc.clock.exercise",
+    "topicId": "dsql.hlc.clock",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "混合逻辑时钟 HLC 推进规则自测",
+      "en": "Hybrid Logical Clock (HLC) Update Check"
+    },
+    "code": "print(max(98, 100))",
+    "explanation": {
+      "zh-CN": "计算收到远程 HLC (100, 3) 时本地物理时钟为 98 的新 HLC",
+      "en": "Update local HLC when physical clock lags remote message HLC"
+    },
+    "expectedOutput": "100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

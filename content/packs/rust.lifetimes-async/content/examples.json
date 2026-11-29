@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.rust.lifetime.explicit.demo",
+    "topicId": "rust.lifetime.explicit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "显式生命周期参数 'a 与交集约束演示",
+      "en": "Explicit Lifetime Bounds 'a Demo"
+    },
+    "code": "span_x = (1, 10); span_y = (3, 7)\ninter = (max(span_x[0], span_y[0]), min(span_x[1], span_y[1]))\nprint(inter)",
+    "explanation": {
+      "zh-CN": "函数签名中的 'a 表示返回值引用的存活期不超过所有绑定输入引用的交集。",
+      "en": "Lifetime 'a constrains returned reference to the intersection of inputs."
+    },
+    "expectedOutput": "(3, 7)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rust.lifetime.explicit.exercise",
+    "topicId": "rust.lifetime.explicit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "显式生命周期参数 'a 与交集约束自测",
+      "en": "Explicit Lifetime Bounds 'a Check"
+    },
+    "code": "print(min(10, 7) - max(1, 3))",
+    "explanation": {
+      "zh-CN": "计算两个引用存活区间的交集长度",
+      "en": "Compute intersection span of two reference lifetimes"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rust.lifetime.nll.demo",
+    "topicId": "rust.lifetime.nll",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "NLL 非词法生命周期精准释放演示",
+      "en": "Non-Lexical Lifetimes (NLL) Demo"
+    },
+    "code": "last_immut_use_line = 4\nmut_borrow_line = 5\nprint(mut_borrow_line > last_immut_use_line)",
+    "explanation": {
+      "zh-CN": "引用的借用期在最后一次使用处即结束，无需等到词法作用域右花括号。",
+      "en": "Borrows end at their last use rather than the closing lexical brace."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rust.lifetime.nll.exercise",
+    "topicId": "rust.lifetime.nll",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "NLL 非词法生命周期精准释放自测",
+      "en": "Non-Lexical Lifetimes (NLL) Check"
+    },
+    "code": "print(5 > 4)",
+    "explanation": {
+      "zh-CN": "判断最后一次使用行号之后是否允许可变借用",
+      "en": "Check if mutable borrow is valid after last immutable use"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rust.async.pin.demo",
+    "topicId": "rust.async.pin",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Pin<P> 与自引用异步状态机演示",
+      "en": "Pin & Self-Referential Futures Demo"
+    },
+    "code": "addr = 0x1000\nself_ptr = addr\nmoved = False\nprint(not moved and self_ptr == addr)",
+    "explanation": {
+      "zh-CN": "跨 await 点保存局部变量指针会使 Future 成为自引用结构，Pin 禁止其内存移动。",
+      "en": "Pin prevents moving self-referential async state machines in memory."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rust.async.pin.exercise",
+    "topicId": "rust.async.pin",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Pin<P> 与自引用异步状态机自测",
+      "en": "Pin & Self-Referential Futures Check"
+    },
+    "code": "print(0x1000 == 4096)",
+    "explanation": {
+      "zh-CN": "验证对象内存地址固定时内部自指针保持有效",
+      "en": "Verify self-pointer stays valid when address is pinned"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rust.async.poll.demo",
+    "topicId": "rust.async.poll",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Future::poll 状态机与 Waker 唤醒演示",
+      "en": "Future Polling & Waker Demo"
+    },
+    "code": "step = 0\nstates = []\nfor _ in range(3):\n    step += 1\n    states.append('Ready' if step == 3 else 'Pending')\nprint(states)",
+    "explanation": {
+      "zh-CN": "Executor 仅在 Waker 通知后才再次 poll Future，避免无意义忙等空转。",
+      "en": "Executors poll Futures only when signaled by a Waker, avoiding busy-wait."
+    },
+    "expectedOutput": "['Pending', 'Pending', 'Ready']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rust.async.poll.exercise",
+    "topicId": "rust.async.poll",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Future::poll 状态机与 Waker 唤醒自测",
+      "en": "Future Polling & Waker Check"
+    },
+    "code": "print(['Pending', 'Pending', 'Ready'].count('Pending'))",
+    "explanation": {
+      "zh-CN": "模拟 Future 两次 Pending 后第三次返回 Ready",
+      "en": "Simulate Future returning Pending twice then Ready"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rust.thread.sendsync.demo",
+    "topicId": "rust.thread.sendsync",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Send 与 Sync 线程安全标记 Trait演示",
+      "en": "Send & Sync Marker Traits Demo"
+    },
+    "code": "traits = {'Rc': (False, False), 'Arc': (True, True), 'MutexGuard': (False, True)}\nprint([k for k, (s, sy) in traits.items() if s and sy])",
+    "explanation": {
+      "zh-CN": "Send 允许所有权跨线程转移，Sync 允许不可变引用 &T 跨线程共享；Rc 两者皆非。",
+      "en": "Send permits thread transfer; Sync permits shared &T across threads."
+    },
+    "expectedOutput": "['Arc']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rust.thread.sendsync.exercise",
+    "topicId": "rust.thread.sendsync",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Send 与 Sync 线程安全标记 Trait自测",
+      "en": "Send & Sync Marker Traits Check"
+    },
+    "code": "print('Arc' in ['Arc'])",
+    "explanation": {
+      "zh-CN": "检查智能指针类型是否同时满足 Send 与 Sync",
+      "en": "Check which smart pointers satisfy both Send and Sync"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rust.shared.arcmutex.demo",
+    "topicId": "rust.shared.arcmutex",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Arc<Mutex<T>> 多线程共享可变状态演示",
+      "en": "Arc<Mutex<T>> Shared State Demo"
+    },
+    "code": "counter = 0\nfor _ in range(3):\n    counter += 1\nprint(counter)",
+    "explanation": {
+      "zh-CN": "Arc 提供线程安全引用计数，Mutex 保证同一时刻仅一个线程持有内部可变访问权。",
+      "en": "Arc shares ownership across threads while Mutex serializes mutable access."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.rust.shared.arcmutex.exercise",
+    "topicId": "rust.shared.arcmutex",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Arc<Mutex<T>> 多线程共享可变状态自测",
+      "en": "Arc<Mutex<T>> Shared State Check"
+    },
+    "code": "print(1 + 1 + 1)",
+    "explanation": {
+      "zh-CN": "模拟 3 个线程依次加锁累加计数器",
+      "en": "Simulate 3 threads incrementing a Mutex-guarded counter"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

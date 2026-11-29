@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.tsdb.gorilla.dod.demo",
+    "topicId": "tsdb.gorilla.dod",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Gorilla 时间戳 Delta-of-Delta 压缩演示",
+      "en": "Gorilla Delta-of-Delta Timestamp Encoding Demo"
+    },
+    "code": "ts = [1000, 1060, 1120, 1180]\ndeltas = [ts[i] - ts[i-1] for i in range(1, len(ts))]\ndod = [deltas[i] - deltas[i-1] for i in range(1, len(deltas))]\nprint(dod)",
+    "explanation": {
+      "zh-CN": "规律采样时间戳的二阶差分为 0，仅需 1 比特即可编码。",
+      "en": "Regular intervals yield zero delta-of-delta, encoding in 1 bit."
+    },
+    "expectedOutput": "[0, 0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tsdb.gorilla.dod.exercise",
+    "topicId": "tsdb.gorilla.dod",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Gorilla 时间戳 Delta-of-Delta 压缩自测",
+      "en": "Gorilla Delta-of-Delta Timestamp Encoding Check"
+    },
+    "code": "print(60 - 60)",
+    "explanation": {
+      "zh-CN": "计算固定 60 秒采样序列的二阶差分序列",
+      "en": "Compute delta-of-delta sequence for 60s timestamps"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.olap.rle.encode.demo",
+    "topicId": "olap.rle.encode",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "列式存储 RLE 游程编码压缩演示",
+      "en": "Columnar Run-Length Encoding Demo"
+    },
+    "code": "col = [200, 200, 200, 404, 500, 500]\nrle = []\nfor x in col:\n    if rle and rle[-1][0] == x: rle[-1][1] += 1\n    else: rle.append([x, 1])\nprint(rle)",
+    "explanation": {
+      "zh-CN": "排序后的低基数列存在大量连续重复值，用 (值, 连续次数) 显著节省空间。",
+      "en": "Encode consecutive identical column values as (value, count) pairs."
+    },
+    "expectedOutput": "[[200, 3], [404, 1], [500, 2]]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.olap.rle.encode.exercise",
+    "topicId": "olap.rle.encode",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "列式存储 RLE 游程编码压缩自测",
+      "en": "Columnar Run-Length Encoding Check"
+    },
+    "code": "print(3 + 1 + 2)",
+    "explanation": {
+      "zh-CN": "对排序后的状态码列执行 RLE 编码",
+      "en": "Run-length encode a sorted status column"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.olap.zorder.morton.demo",
+    "topicId": "olap.zorder.morton",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Z-Order 空间填充曲线位交织演示",
+      "en": "Z-Order Morton Bit Interleaving Demo"
+    },
+    "code": "def zorder(x, y):\n    z = 0\n    for i in range(4):\n        z |= ((x >> i) & 1) << (2 * i)\n        z |= ((y >> i) & 1) << (2 * i + 1)\n    return z\nprint(zorder(3, 5))",
+    "explanation": {
+      "zh-CN": "将二维过滤列坐标比特交织为一维排序键，使二维范围查询在磁盘上保持局部性。",
+      "en": "Interleave coordinate bits into a 1D Z-Order key for 2D locality."
+    },
+    "expectedOutput": "39",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.olap.zorder.morton.exercise",
+    "topicId": "olap.zorder.morton",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Z-Order 空间填充曲线位交织自测",
+      "en": "Z-Order Morton Bit Interleaving Check"
+    },
+    "code": "print(0b100111)",
+    "explanation": {
+      "zh-CN": "计算 4 位坐标 (x=3, y=5) 的 Morton 交织码",
+      "en": "Compute Morton Z-Order code for (3, 5)"
+    },
+    "expectedOutput": "39",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.olap.hll.leadingzeros.demo",
+    "topicId": "olap.hll.leadingzeros",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "HyperLogLog 前导零基数估算原理演示",
+      "en": "HyperLogLog Leading-Zeros Sketch Demo"
+    },
+    "code": "def rho(val, bits=8):\n    for i in range(bits - 1, -1, -1):\n        if (val >> i) & 1: return bits - i\n    return bits + 1\nprint(rho(0b00101100), rho(0b00000100))",
+    "explanation": {
+      "zh-CN": "观测多个桶中哈希值最大前导零位数，用调和平均数近似估算海量去重基数。",
+      "en": "Track max leading zeros per bucket to estimate distinct count."
+    },
+    "expectedOutput": "3 6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.olap.hll.leadingzeros.exercise",
+    "topicId": "olap.hll.leadingzeros",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "HyperLogLog 前导零基数估算原理自测",
+      "en": "HyperLogLog Leading-Zeros Sketch Check"
+    },
+    "code": "print(8 - 5)",
+    "explanation": {
+      "zh-CN": "统计哈希二进制串前导零位数并更新桶最大值",
+      "en": "Count leading zeros in 8-bit hash to update HLL bucket"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tsdb.rollup.downsample.demo",
+    "topicId": "tsdb.rollup.downsample",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "时间窗口降采样 Rollup 聚合演示",
+      "en": "Time-Window Rollup Downsampling Demo"
+    },
+    "code": "pts = [(0, 10), (60, 20), (120, 30), (180, 50)]\nbuckets = {}\nfor t, v in pts:\n    buckets.setdefault(t // 120, []).append(v)\nprint({b: sum(vs) // len(vs) for b, vs in sorted(buckets.items())})",
+    "explanation": {
+      "zh-CN": "将高频原始点按固定时间桶折叠为均值与最大值，降低冷数据存储成本。",
+      "en": "Aggregate high-frequency points into coarse min/max/avg buckets."
+    },
+    "expectedOutput": "{0: 15, 1: 40}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tsdb.rollup.downsample.exercise",
+    "topicId": "tsdb.rollup.downsample",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "时间窗口降采样 Rollup 聚合自测",
+      "en": "Time-Window Rollup Downsampling Check"
+    },
+    "code": "print((30 + 50) // 2)",
+    "explanation": {
+      "zh-CN": "将 1 分钟采样点按 2 分钟桶计算平均值",
+      "en": "Downsample 1-min points into 2-min average buckets"
+    },
+    "expectedOutput": "40",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tsdb.inverted.tags.demo",
+    "topicId": "tsdb.inverted.tags",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "倒排标签索引快速集合交集过滤演示",
+      "en": "Inverted Tag Index Set Intersection Demo"
+    },
+    "code": "idx = {'env=prod': {1, 2, 4}, 'region=nrt': {2, 3, 4}, 'svc=api': {2, 5}}\nprint(sorted(idx['env=prod'] & idx['region=nrt']))",
+    "explanation": {
+      "zh-CN": "为每个标签值维护有序时间线 ID 集合，多条件过滤等价于求集合交集。",
+      "en": "Intersect posting sets per tag key=value to locate matching series."
+    },
+    "expectedOutput": "[2, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.tsdb.inverted.tags.exercise",
+    "topicId": "tsdb.inverted.tags",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "倒排标签索引快速集合交集过滤自测",
+      "en": "Inverted Tag Index Set Intersection Check"
+    },
+    "code": "print(sorted({1, 2, 4} & {2, 3, 4}))",
+    "explanation": {
+      "zh-CN": "查询同时满足 env=prod 且 region=nrt 的时间线 ID",
+      "en": "Intersect posting sets for env=prod and region=nrt"
+    },
+    "expectedOutput": "[2, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

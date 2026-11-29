@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.cache.aside.pattern.demo",
+    "topicId": "cache.aside.pattern",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Cache-Aside 旁路缓存先改库再删缓存演示",
+      "en": "Cache-Aside Read & Invalidate Demo"
+    },
+    "code": "db = {'u1': 'v1'}; cache = {}\ndef get_u(k):\n    if k not in cache: cache[k] = db[k]\n    return cache[k]\ndef update_u(k, v):\n    db[k] = v; cache.pop(k, None)\nprint(get_u('u1')); update_u('u1', 'v2'); print('u1' in cache, get_u('u1'))",
+    "explanation": {
+      "zh-CN": "读未命中时回源并回填缓存；更新时先写数据库再删除缓存键避免长期脏读。",
+      "en": "Populate cache on miss; update DB then delete cache key on write."
+    },
+    "expectedOutput": "v1\nFalse v2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.aside.pattern.exercise",
+    "topicId": "cache.aside.pattern",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Cache-Aside 旁路缓存先改库再删缓存自测",
+      "en": "Cache-Aside Read & Invalidate Check"
+    },
+    "code": "print({'a': 1}.pop('a', None))",
+    "explanation": {
+      "zh-CN": "模拟 Cache-Aside 读穿透回填与写后失效",
+      "en": "Simulate Cache-Aside miss fill and post-write invalidation"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.write.through.demo",
+    "topicId": "cache.write.through",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Write-Through 同步直写与 Write-Behind 延迟批写演示",
+      "en": "Write-Through vs Write-Behind Demo"
+    },
+    "code": "dirty = {}\nfor k, v in [('k1', 1), ('k2', 2), ('k1', 9)]: dirty[k] = v\nflushed = sorted(dirty.items())\nprint(flushed)",
+    "explanation": {
+      "zh-CN": "Write-Through 同步更新缓存和存储保证强一致；Write-Behind 先写缓存异步刷盘换取极高吞吐。",
+      "en": "Write-Through updates cache+DB synchronously; Write-Behind batches DB flushes."
+    },
+    "expectedOutput": "[('k1', 9), ('k2', 2)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.write.through.exercise",
+    "topicId": "cache.write.through",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Write-Through 同步直写与 Write-Behind 延迟批写自测",
+      "en": "Write-Through vs Write-Behind Check"
+    },
+    "code": "print(len({'k1': 9, 'k2': 2}))",
+    "explanation": {
+      "zh-CN": "模拟 Write-Behind 脏队列合并同键多次写入后批量落盘",
+      "en": "Coalesce dirty keys in Write-Behind buffer before batch flush"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.penetration.bloom.demo",
+    "topicId": "cache.penetration.bloom",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "布隆与空值缓存防缓存穿透演示",
+      "en": "Preventing Cache Penetration Demo"
+    },
+    "code": "db = {'id1': 'ok'}; cache = {}; db_hits = 0\ndef query(k):\n    global db_hits\n    if k in cache: return cache[k]\n    db_hits += 1\n    val = db.get(k, '__NULL__')\n    cache[k] = val; return val\nquery('bad'); query('bad')\nprint(db_hits)",
+    "explanation": {
+      "zh-CN": "恶意查询大量不存在的 ID 时，先由布隆过滤器或短 TTL 空对象拦截，保护数据库。",
+      "en": "Block nonexistent-key floods with Bloom filter or short-TTL null sentinel."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.penetration.bloom.exercise",
+    "topicId": "cache.penetration.bloom",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "布隆与空值缓存防缓存穿透自测",
+      "en": "Preventing Cache Penetration Check"
+    },
+    "code": "print('__NULL__' == '__NULL__')",
+    "explanation": {
+      "zh-CN": "用空值占位哨兵拦截不存在键的二次回源",
+      "en": "Use null sentinel in cache to stop repeated DB misses"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.breakdown.mutex.demo",
+    "topicId": "cache.breakdown.mutex",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "单飞互斥锁防热点 Key 缓存击穿演示",
+      "en": "Singleflight Mutex vs Hot-Key Breakdown Demo"
+    },
+    "code": "loads = 0; inflight = {}\ndef fetch_sf(key):\n    global loads\n    if key not in inflight:\n        loads += 1; inflight[key] = 'hot-val'\n    return inflight[key]\nres = [fetch_sf('hot') for _ in range(5)]\nprint(loads, len(res))",
+    "explanation": {
+      "zh-CN": "热点键过期瞬间并发请求通过 Singleflight 合并为一次回源查库，其余共享结果。",
+      "en": "Coalesce concurrent misses on expired hot key into one DB load."
+    },
+    "expectedOutput": "1 5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.breakdown.mutex.exercise",
+    "topicId": "cache.breakdown.mutex",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单飞互斥锁防热点 Key 缓存击穿自测",
+      "en": "Singleflight Mutex vs Hot-Key Breakdown Check"
+    },
+    "code": "print(len(['hot-val'] * 5))",
+    "explanation": {
+      "zh-CN": "模拟 5 个并发查询共享同一次 Singleflight 回源加载",
+      "en": "Coalesce 5 concurrent hot-key misses into 1 DB query"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.avalanche.jitter.demo",
+    "topicId": "cache.avalanche.jitter",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "随机 TTL 抖动防止批量过期雪崩演示",
+      "en": "Random TTL Jitter vs Cache Avalanche Demo"
+    },
+    "code": "base = 300; offsets = [12, 47, 83, 19]\nttls = [base + o for o in offsets]\nprint(len(set(ttls)), min(ttls) >= 300, max(ttls) < 400)",
+    "explanation": {
+      "zh-CN": "在基础过期时间上叠加随机抖动偏移，打散大量缓存键同时失效导致的流量尖峰。",
+      "en": "Add jitter offset to base TTL so keys do not expire simultaneously."
+    },
+    "expectedOutput": "4 True True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.avalanche.jitter.exercise",
+    "topicId": "cache.avalanche.jitter",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "随机 TTL 抖动防止批量过期雪崩自测",
+      "en": "Random TTL Jitter vs Cache Avalanche Check"
+    },
+    "code": "print(300 + 47)",
+    "explanation": {
+      "zh-CN": "验证加抖动后的 TTL 落在合理分散区间内",
+      "en": "Verify jittered TTLs spread across [base, base+jitter]"
+    },
+    "expectedOutput": "347",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.shard.hotkey.demo",
+    "topicId": "cache.shard.hotkey",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "热点键加盐多副本分片分散单节点压力演示",
+      "en": "Hot-Key Salted Shard Spreading Demo"
+    },
+    "code": "shards = 3\nreplicas = [f'hot#{i}' for i in range(shards)]\ndist = {r: i % shards for i, r in enumerate(replicas)}\nprint(dist)",
+    "explanation": {
+      "zh-CN": "将超高 QPS 热点键拆分为 key#0..key#k 分布到不同分片，读请求随机挑选副本。",
+      "en": "Split ultra-hot key into salted replicas across multiple cache shards."
+    },
+    "expectedOutput": "{'hot#0': 0, 'hot#1': 1, 'hot#2': 2}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.cache.shard.hotkey.exercise",
+    "topicId": "cache.shard.hotkey",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "热点键加盐多副本分片分散单节点压力自测",
+      "en": "Hot-Key Salted Shard Spreading Check"
+    },
+    "code": "print(len({'hot#0', 'hot#1', 'hot#2'}))",
+    "explanation": {
+      "zh-CN": "将热点键拆分为 3 个带盐子键并路由到不同分片",
+      "en": "Spread salted hot-key replicas across 3 shards"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

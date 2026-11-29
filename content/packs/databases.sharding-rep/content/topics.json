@@ -1,0 +1,176 @@
+[
+  {
+    "id": "dbrep.leader.follower",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "主从异步复制与复制延迟监控",
+      "en": "Leader-Follower Replication & Lag"
+    },
+    "summary": {
+      "zh-CN": "主库接收写入后异步同步给只读从库，当从库 LSN 落后阈值过大时应临时摘除或回退主库读。",
+      "en": "Followers replicate leader writes asynchronously; route away if replication lag exceeds budget."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能计算从库 LSN 滞后量并判定是否可用作只读副本",
+        "en": "Check follower LSN lag against threshold"
+      }
+    ],
+    "termIds": [
+      "term.dbrep-lag"
+    ],
+    "exampleIds": [
+      "ex.dbrep.leader.follower.demo"
+    ],
+    "exerciseIds": [
+      "ex.dbrep.leader.follower.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "dbrep.read.your-writes",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "读己所写（Read-Your-Writes）一致性路由",
+      "en": "Read-Your-Own-Writes Routing"
+    },
+    "summary": {
+      "zh-CN": "用户刚改完昵称立即刷新页面若落到滞后从库会看到旧值；记录会话最近写时间戳并在窗口内强制读主库。",
+      "en": "Pin a user's reads to the leader briefly after their own write so they never see stale data."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现基于最近写入时间窗的主从读路由决策",
+        "en": "Route recent writers to leader within window"
+      }
+    ],
+    "termIds": [
+      "term.dbrep-ryw"
+    ],
+    "exampleIds": [
+      "ex.dbrep.read.your-writes.demo"
+    ],
+    "exerciseIds": [
+      "ex.dbrep.read.your-writes.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "dbrep.shard.range-hash",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "范围分片 vs 哈希分片热键权衡",
+      "en": "Range vs Hash Sharding"
+    },
+    "summary": {
+      "zh-CN": "范围分片利于区间扫描但按自增时间易产生写热点；哈希分片打散写入热点但不支持高效跨分片范围查。",
+      "en": "Range sharding speeds range scans but risks hot spots; hash sharding spreads writes evenly."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现稳定的分片键哈希路由并对比分布均匀性",
+        "en": "Route shard keys deterministically by hash"
+      }
+    ],
+    "termIds": [
+      "term.dbrep-shard"
+    ],
+    "exampleIds": [
+      "ex.dbrep.shard.range-hash.demo"
+    ],
+    "exerciseIds": [
+      "ex.dbrep.shard.range-hash.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "dbrep.reshard.vnode",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "虚拟节点（vNodes）平滑扩容再平衡",
+      "en": "Virtual Nodes for Smooth Resharding"
+    },
+    "summary": {
+      "zh-CN": "预先划分 1024 个逻辑虚拟分片再映射到物理机器；扩容新机器只需接管部分虚拟分片，无需全量重算哈希。",
+      "en": "Map keys to fixed virtual partitions first; scaling simply reassigns whole vNodes to new hosts."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现两阶段 key -> vnode -> host 映射与迁移",
+        "en": "Reassign vNodes across physical hosts"
+      }
+    ],
+    "termIds": [
+      "term.dbrep-vnode"
+    ],
+    "exampleIds": [
+      "ex.dbrep.reshard.vnode.demo"
+    ],
+    "exerciseIds": [
+      "ex.dbrep.reshard.vnode.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "dbrep.splitbrain.fencing",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Fencing Token 防止双主脑裂覆盖",
+      "en": "Fencing Tokens Against Split-Brain"
+    },
+    "summary": {
+      "zh-CN": "旧主因长 GC 暂停误以为自己仍持锁而发来延迟写入；存储层拒绝一切令牌号小于已见最大值的写入。",
+      "en": "Storage rejects writes carrying a fencing token older than the highest token already seen."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现存储端单调递增 Fencing Token 校验",
+        "en": "Reject stale fencing tokens at storage layer"
+      }
+    ],
+    "termIds": [
+      "term.dbrep-fence"
+    ],
+    "exampleIds": [
+      "ex.dbrep.splitbrain.fencing.demo"
+    ],
+    "exerciseIds": [
+      "ex.dbrep.splitbrain.fencing.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "dbrep.cdc.binlog",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "CDC 变更数据捕获（Binlog 流式同步）",
+      "en": "Change Data Capture (CDC)"
+    },
+    "summary": {
+      "zh-CN": "CDC 直接订阅数据库事务日志（INSERT/UPDATE/DELETE），异步同步到搜索索引或数据仓库，零业务入侵。",
+      "en": "CDC tails database transaction logs to sync search indices and warehouses without app coupling."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能消费 Binlog 变更事件维护同步下游副本",
+        "en": "Apply CDC binlog events to downstream store"
+      }
+    ],
+    "termIds": [
+      "term.dbrep-cdc"
+    ],
+    "exampleIds": [
+      "ex.dbrep.cdc.binlog.demo"
+    ],
+    "exerciseIds": [
+      "ex.dbrep.cdc.binlog.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

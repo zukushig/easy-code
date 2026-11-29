@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.proto.varint.leb128.demo",
+    "topicId": "proto.varint.leb128",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "将 300 编码为两字节 Varint",
+      "en": "Encode 300 as LEB128"
+    },
+    "code": "def enc(n):\n    out = []\n    while n >= 0x80: out.append((n & 0x7F) | 0x80); n >>= 7\n    out.append(n); return out\nprint(enc(300))",
+    "explanation": {
+      "zh-CN": "300 编码为 [172, 2]，比定长 4 字节省一半空间。",
+      "en": "300 encodes to [172, 2], half of 32-bit fixed."
+    },
+    "expectedOutput": "[172, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.proto.varint.leb128.exercise",
+    "topicId": "proto.varint.leb128",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "解码两字节 LEB128",
+      "en": "Decode 2-Byte LEB128"
+    },
+    "code": "b = [172, 2]\nval = (b[0] & 0x7F) | ((b[1] & 0x7F) << 7)\nprint(val)",
+    "explanation": {
+      "zh-CN": "还原原始整数 300。",
+      "en": "Decodes back to 300."
+    },
+    "expectedOutput": "300",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.proto.tlv.framing.demo",
+    "topicId": "proto.tlv.framing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "大端 TLV 帧封包与解包",
+      "en": "Big-Endian TLV Frame"
+    },
+    "code": "import struct\npayload = b'ink'\nframe = struct.pack('>BH', 1, len(payload)) + payload\nt, ln = struct.unpack('>BH', frame[:3])\nprint(t, ln, frame[3:3+ln].decode())",
+    "explanation": {
+      "zh-CN": "1 字节类型 + 2 字节长度 + 载荷。",
+      "en": "1-byte type + 2-byte length + payload."
+    },
+    "expectedOutput": "1 3 ink",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.proto.tlv.framing.exercise",
+    "topicId": "proto.tlv.framing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "解析 2 字节长度前缀",
+      "en": "Parse 2-Byte Length Prefix"
+    },
+    "code": "buf = b'\\x00\\x04ping'\nln = int.from_bytes(buf[:2], 'big')\nprint(buf[2:2+ln].decode())",
+    "explanation": {
+      "zh-CN": "精确截取 4 字节载荷 ping。",
+      "en": "Slices exact 4-byte ping payload."
+    },
+    "expectedOutput": "ping",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.proto.json.streaming.demo",
+    "topicId": "proto.json.streaming",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "逐行流式解析 NDJSON",
+      "en": "Parse NDJSON Stream"
+    },
+    "code": "import json\nstream = '{\"id\":1}\\n\\n{\"id\":2}\\n'\nitems = [json.loads(ln)['id'] for ln in stream.splitlines() if ln.strip()]\nprint(items)",
+    "explanation": {
+      "zh-CN": "跳过空白心跳行提取 [1, 2]。",
+      "en": "Skips blank heartbeat lines and parses [1, 2]."
+    },
+    "expectedOutput": "[1, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.proto.json.streaming.exercise",
+    "topicId": "proto.json.streaming",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "紧凑单行 JSON 编码",
+      "en": "Compact Single-Line JSON"
+    },
+    "code": "import json\nprint(json.dumps({'ok': True}, separators=(',', ':')))",
+    "explanation": {
+      "zh-CN": "去除多余空格减小传输带宽。",
+      "en": "Strips whitespace for compact wire size."
+    },
+    "expectedOutput": "{\"ok\":true}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.proto.msgpack.compact.demo",
+    "topicId": "proto.msgpack.compact",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "数字标签显著缩减载荷体积",
+      "en": "Numeric Tags Shrink Payload"
+    },
+    "code": "import json\ntext = json.dumps({'topicIdentifier': 't1', 'masteredFlag': True})\ntag_map = json.dumps({1: 't1', 2: True})\nprint(len(tag_map) < len(text), len(tag_map), len(text))",
+    "explanation": {
+      "zh-CN": "同样语义下数字标签长度远小于长键名。",
+      "en": "Numeric tags cut wire size significantly."
+    },
+    "expectedOutput": "True 22 47",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.proto.msgpack.compact.exercise",
+    "topicId": "proto.msgpack.compact",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "标签映射表还原字段名",
+      "en": "Resolve Field Tag Name"
+    },
+    "code": "schema = {1: 'id', 2: 'version'}\nprint(schema[1])",
+    "explanation": {
+      "zh-CN": "解码端通过编号 1 还原 id。",
+      "en": "Maps tag 1 back to id."
+    },
+    "expectedOutput": "id",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.proto.schema.evolution.demo",
+    "topicId": "proto.schema.evolution",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "旧客户端宽容忽略新增字段",
+      "en": "Ignore Unknown Fields"
+    },
+    "code": "v2_msg = {'id': 'p1', 'etag': 'abc', 'new_hint': 'ignore_me'}\nv1_view = {'id': v2_msg['id'], 'etag': v2_msg.get('etag', '')}\nprint(v1_view)",
+    "explanation": {
+      "zh-CN": "v1 解码器安全跳过 new_hint。",
+      "en": "v1 reader safely ignores unknown new_hint."
+    },
+    "expectedOutput": "{'id': 'p1', 'etag': 'abc'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.proto.schema.evolution.exercise",
+    "topicId": "proto.schema.evolution",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "缺失新字段回退默认值",
+      "en": "Default Missing New Field"
+    },
+    "code": "v1_msg = {'id': 'p1'}\nprint(v1_msg.get('priority', 'normal'))",
+    "explanation": {
+      "zh-CN": "读取旧数据时提供默认 priority。",
+      "en": "Supplies default priority for v1 data."
+    },
+    "expectedOutput": "normal",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.proto.checksum.crc32.demo",
+    "topicId": "proto.checksum.crc32",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CRC32 检出单字符翻转",
+      "en": "CRC32 Detects Bit Flip"
+    },
+    "code": "import zlib\ndata = b'inkweave-chunk'\ncrc = zlib.crc32(data)\nprint(zlib.crc32(data) == crc, zlib.crc32(b'inkweave-chumk') == crc)",
+    "explanation": {
+      "zh-CN": "1 字符损坏即导致 CRC32 不匹配。",
+      "en": "Single-char corruption fails CRC32 check."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.proto.checksum.crc32.exercise",
+    "topicId": "proto.checksum.crc32",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "无符号 32 位 CRC 输出",
+      "en": "Unsigned 32-bit CRC"
+    },
+    "code": "import zlib\nprint(hex(zlib.crc32(b'ok') & 0xFFFFFFFF))",
+    "explanation": {
+      "zh-CN": "掩码保证跨平台无符号 32 位表示。",
+      "en": "Masks to unsigned 32-bit integer."
+    },
+    "expectedOutput": "0x79dcdd47",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

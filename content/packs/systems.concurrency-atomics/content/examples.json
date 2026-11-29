@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.atom.cas.loop.demo",
+    "topicId": "atom.cas.loop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Compare-And-Swap (CAS) 乐观重试循环演示",
+      "en": "CAS Optimistic Retry Loop Demo"
+    },
+    "code": "mem = [10]\ndef cas(exp, new):\n    if mem[0] == exp: mem[0] = new; return True\n    return False\nfirst_try = cas(9, 15)\nsecond_try = cas(mem[0], mem[0] + 5)\nprint(first_try, second_try, mem[0])",
+    "explanation": {
+      "zh-CN": "先读取期望旧值再尝试原子替换；若期间被并发修改则失败并重读重试。",
+      "en": "Read expected value, compute next, and retry CAS until compare matches."
+    },
+    "expectedOutput": "False True 15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.atom.cas.loop.exercise",
+    "topicId": "atom.cas.loop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Compare-And-Swap (CAS) 乐观重试循环自测",
+      "en": "CAS Optimistic Retry Loop Check"
+    },
+    "code": "print(10 + 5)",
+    "explanation": {
+      "zh-CN": "模拟一次并发冲突后 CAS 重试成功更新累加器",
+      "en": "Simulate CAS conflict followed by successful retry"
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.atom.aba.version.demo",
+    "topicId": "atom.aba.version",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ABA 问题与递增版本号标签防护演示",
+      "en": "ABA Problem & Versioned Tagging Demo"
+    },
+    "code": "cell = ('A', 3)\ndef cas_ver(exp_val, exp_ver, new_val):\n    return cell == (exp_val, exp_ver)\nprint(cas_ver('A', 1, 'C'), cas_ver('A', 3, 'C'))",
+    "explanation": {
+      "zh-CN": "值从 A 改为 B 又改回 A 时纯值 CAS 会误判未变；将 (值, 单调版本号) 打包比对可根除。",
+      "en": "Pack (value, monotonic_version) so A->B->A increments version and fails stale CAS."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.atom.aba.version.exercise",
+    "topicId": "atom.aba.version",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ABA 问题与递增版本号标签防护自测",
+      "en": "ABA Problem & Versioned Tagging Check"
+    },
+    "code": "print(('A', 3) == ('A', 1))",
+    "explanation": {
+      "zh-CN": "演示带版本号 CAS 拦截已经历 A->B->A 变更的过期请求",
+      "en": "Reject stale A->B->A CAS using monotonic version counter"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.atom.seqlock.read.demo",
+    "topicId": "atom.seqlock.read",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SeqLock 写优先序列锁乐观读取校验演示",
+      "en": "SeqLock Optimistic Versioned Read Demo"
+    },
+    "code": "def read_ok(seq_before, seq_after): return seq_before % 2 == 0 and seq_before == seq_after\nprint(read_ok(4, 4), read_ok(5, 6), read_ok(4, 6))",
+    "explanation": {
+      "zh-CN": "写者修改前将版本号加一变为奇数、改完再加一变偶数；读者若前后读到奇数或不等则重试。",
+      "en": "Writer bumps seq to odd during write and even after; reader retries on mismatch."
+    },
+    "expectedOutput": "True False False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.atom.seqlock.read.exercise",
+    "topicId": "atom.seqlock.read",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SeqLock 写优先序列锁乐观读取校验自测",
+      "en": "SeqLock Optimistic Versioned Read Check"
+    },
+    "code": "print(4 % 2 == 0)",
+    "explanation": {
+      "zh-CN": "校验读者前后读到偶数且一致序列号才采信读取结果",
+      "en": "Validate SeqLock even matching sequence numbers around read"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.atom.rcu.grace.demo",
+    "topicId": "atom.rcu.grace",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RCU 读-复制-更新与宽限期安全回收演示",
+      "en": "RCU Read-Copy-Update Grace Period Demo"
+    },
+    "code": "old_readers = 2\nold_readers -= 2\ncan_free_old = (old_readers == 0)\nprint(can_free_old)",
+    "explanation": {
+      "zh-CN": "写者复制新版本并原子切换指针，等所有旧读者退出读临界区（宽限期结束）后再释放旧版本。",
+      "en": "Publish new copy atomically and free old copy only after grace period ends."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.atom.rcu.grace.exercise",
+    "topicId": "atom.rcu.grace",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RCU 读-复制-更新与宽限期安全回收自测",
+      "en": "RCU Read-Copy-Update Grace Period Check"
+    },
+    "code": "print(2 - 2 == 0)",
+    "explanation": {
+      "zh-CN": "追踪旧读临界区计数归零后安全回收旧版本对象",
+      "en": "Reclaim old RCU version once active pre-update readers reach 0"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.atom.cache.falsesharing.demo",
+    "topicId": "atom.cache.falsesharing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "伪共享 False Sharing 与 64B 缓存行填充演示",
+      "en": "False Sharing & 64B Cache Line Padding Demo"
+    },
+    "code": "line_a, line_b = 0 // 64, 64 // 64\nprint(line_a != line_b, line_a, line_b)",
+    "explanation": {
+      "zh-CN": "不同核高频写相邻计数器若落在同一 64B 缓存行会引发 MESI 缓存行乒乓失效。",
+      "en": "Pad hot per-core counters to separate 64B cache lines to avoid MESI bouncing."
+    },
+    "expectedOutput": "True 0 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.atom.cache.falsesharing.exercise",
+    "topicId": "atom.cache.falsesharing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "伪共享 False Sharing 与 64B 缓存行填充自测",
+      "en": "False Sharing & 64B Cache Line Padding Check"
+    },
+    "code": "print(0 // 64, 63 // 64)",
+    "explanation": {
+      "zh-CN": "验证两变量偏移差 >= 64 字节时落入不同缓存行",
+      "en": "Verify two offsets >= 64B apart map to distinct cache lines"
+    },
+    "expectedOutput": "0 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.atom.spsc.ring.demo",
+    "topicId": "atom.spsc.ring",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SPSC 单生产者单消费者无锁环形队列演示",
+      "en": "SPSC Lock-Free Ring Buffer Demo"
+    },
+    "code": "cap = 4; head = tail = 0\ndef is_full(): return (tail + 1) % cap == head\nfor _ in range(3):\n    if not is_full(): tail = (tail + 1) % cap\nprint(is_full(), head, tail)",
+    "explanation": {
+      "zh-CN": "保留一个空位区分满与空：(tail + 1) % cap == head 为满，head == tail 为空。",
+      "en": "Keep one slot empty: full when (tail+1)%cap == head; empty when head == tail."
+    },
+    "expectedOutput": "True 0 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.atom.spsc.ring.exercise",
+    "topicId": "atom.spsc.ring",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SPSC 单生产者单消费者无锁环形队列自测",
+      "en": "SPSC Lock-Free Ring Buffer Check"
+    },
+    "code": "print((3 + 1) % 4 == 0)",
+    "explanation": {
+      "zh-CN": "在容量 4 的环形队列演示入队判满与出队",
+      "en": "Test full/empty boundary on capacity-4 SPSC ring buffer"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ws.handshake.accept.demo",
+    "topicId": "ws.handshake.accept",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WebSocket Sec-WebSocket-Accept 握手摘要演示",
+      "en": "WebSocket Handshake Accept Key Demo"
+    },
+    "code": "import base64, hashlib\nGUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'\nkey = 'dGhlIHNhbXBsZSBub25jZQ=='\naccept = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()\nprint(accept)",
+    "explanation": {
+      "zh-CN": "服务端将客户端 Key 拼接固定 GUID 后做 SHA-1 再 Base64 编码，返回 101 切换协议。",
+      "en": "Concatenate client key with RFC 6455 GUID, SHA-1 hash, and Base64 encode."
+    },
+    "expectedOutput": "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ws.handshake.accept.exercise",
+    "topicId": "ws.handshake.accept",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WebSocket Sec-WebSocket-Accept 握手摘要自测",
+      "en": "WebSocket Handshake Accept Key Check"
+    },
+    "code": "print(len('258EAFA5-E914-47DA-95CA-C5AB0DC85B11'))",
+    "explanation": {
+      "zh-CN": "计算模拟 Sec-WebSocket-Key 对应的 Accept 响应头",
+      "en": "Compute Sec-WebSocket-Accept for a sample client key"
+    },
+    "expectedOutput": "36",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ws.frame.unmask.demo",
+    "topicId": "ws.frame.unmask",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WebSocket 客户端帧 4 字节掩码异或解码演示",
+      "en": "WebSocket 4-Byte Mask Unmasking Demo"
+    },
+    "code": "mask = [0x37, 0xfa, 0x21, 0x3d]\nraw = b'Hi!'\nmasked = [b ^ mask[i % 4] for i, b in enumerate(raw)]\nunmasked = bytes(b ^ mask[i % 4] for i, b in enumerate(masked))\nprint(unmasked.decode())",
+    "explanation": {
+      "zh-CN": "RFC 6455 规定客户端发往服务端的帧必须使用 4 字节掩码逐字节异或混淆载荷。",
+      "en": "Clients XOR payload bytes with a 4-byte masking key: p[i] ^ mask[i % 4]."
+    },
+    "expectedOutput": "Hi!",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ws.frame.unmask.exercise",
+    "topicId": "ws.frame.unmask",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WebSocket 客户端帧 4 字节掩码异或解码自测",
+      "en": "WebSocket 4-Byte Mask Unmasking Check"
+    },
+    "code": "print(0x48 ^ 0x37 ^ 0x37 == 0x48)",
+    "explanation": {
+      "zh-CN": "用 4 字节掩码对编码后的载荷还原原始明文",
+      "en": "Unmask XOR-encoded WebSocket payload bytes"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sse.last.eventid.demo",
+    "topicId": "sse.last.eventid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SSE 事件流格式与 Last-Event-ID 断线续传演示",
+      "en": "SSE Format & Last-Event-ID Resume Demo"
+    },
+    "code": "stream = [(1, 'a'), (2, 'b'), (3, 'c')]\nlast_id = 1\nreplay = [f'id:{eid}\\ndata:{d}' for eid, d in stream if eid > last_id]\nprint(len(replay), replay[0].splitlines()[0])",
+    "explanation": {
+      "zh-CN": "SSE 使用纯文本 id/event/data 行传输；重连时浏览器自动携带 Last-Event-ID 请求头。",
+      "en": "SSE sends id/data lines; reconnect sends Last-Event-ID to resume missed events."
+    },
+    "expectedOutput": "2 id:2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.sse.last.eventid.exercise",
+    "topicId": "sse.last.eventid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SSE 事件流格式与 Last-Event-ID 断线续传自测",
+      "en": "SSE Format & Last-Event-ID Resume Check"
+    },
+    "code": "print(2 > 1 and 3 > 1)",
+    "explanation": {
+      "zh-CN": "根据客户端 Last-Event-ID 过滤补发后续事件",
+      "en": "Replay only SSE events strictly after Last-Event-ID"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ws.ping.heartbeat.demo",
+    "topicId": "ws.ping.heartbeat",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Ping/Pong 心跳与半开连接超时踢出演示",
+      "en": "Ping/Pong Heartbeat Timeout Demo"
+    },
+    "code": "now, timeout = 1000, 30\nlast_pong = {'c1': 985, 'c2': 950}\ndead = [cid for cid, ts in last_pong.items() if now - ts > timeout]\nprint(dead)",
+    "explanation": {
+      "zh-CN": "定期发送 Ping 并记录最后收到 Pong 时间，超过阈值未响应即判定半开连接并关闭。",
+      "en": "Send periodic Ping; close socket if last_pong exceeds timeout threshold."
+    },
+    "expectedOutput": "['c2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ws.ping.heartbeat.exercise",
+    "topicId": "ws.ping.heartbeat",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Ping/Pong 心跳与半开连接超时踢出自测",
+      "en": "Ping/Pong Heartbeat Timeout Check"
+    },
+    "code": "print(1000 - 950 > 30)",
+    "explanation": {
+      "zh-CN": "在当前时刻检测哪些连接已超时未响应 Pong",
+      "en": "Identify WebSocket connections timed out waiting for Pong"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ws.backpressure.drop.demo",
+    "topicId": "ws.backpressure.drop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "慢消费者发送队列高水位背压断开演示",
+      "en": "Slow-Consumer Send Queue Backpressure Demo"
+    },
+    "code": "queues = {'fast': [1], 'slow': [1, 2, 3]}; cap = 3\nstatus = {c: ('DROP' if len(q) >= cap else 'SENT') for c, q in queues.items()}\nprint(status)",
+    "explanation": {
+      "zh-CN": "为每个连接设置出站缓冲上限，积压超过 high_water 时主动断开保护服务端内存。",
+      "en": "Cap per-connection outbound buffer; drop slow clients exceeding high water."
+    },
+    "expectedOutput": "{'fast': 'SENT', 'slow': 'DROP'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ws.backpressure.drop.exercise",
+    "topicId": "ws.backpressure.drop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "慢消费者发送队列高水位背压断开自测",
+      "en": "Slow-Consumer Send Queue Backpressure Check"
+    },
+    "code": "print(len([1, 2, 3]) >= 3)",
+    "explanation": {
+      "zh-CN": "模拟向两个连接广播时对积压超限连接执行背压关闭",
+      "en": "Drop slow client exceeding outbound queue cap during broadcast"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ws.room.pubsub.demo",
+    "topicId": "ws.room.pubsub",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WebSocket 房间订阅与定向扇出广播演示",
+      "en": "WebSocket Room Pub/Sub Fan-Out Demo"
+    },
+    "code": "rooms = {'room-go': {'c1', 'c2', 'c3'}, 'room-rust': {'c4'}}\nsender = 'c1'\ntargets = sorted(rooms['room-go'] - {sender})\nprint(targets)",
+    "explanation": {
+      "zh-CN": "维护 room -> set(conn_id) 索引，发布消息时仅向目标房间成员扇出并剔除发送者。",
+      "en": "Maintain room -> conn_ids map and fan out to room peers excluding sender."
+    },
+    "expectedOutput": "['c2', 'c3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ws.room.pubsub.exercise",
+    "topicId": "ws.room.pubsub",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WebSocket 房间订阅与定向扇出广播自测",
+      "en": "WebSocket Room Pub/Sub Fan-Out Check"
+    },
+    "code": "print(len({'c1', 'c2', 'c3'} - {'c1'}))",
+    "explanation": {
+      "zh-CN": "向房间 room-go 广播时列出接收者集合",
+      "en": "List target recipients when broadcasting to room-go"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

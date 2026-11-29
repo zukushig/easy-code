@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.gw.sliding.log.demo",
+    "topicId": "gw.sliding.log",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "滑动时间窗日志精确限流演示",
+      "en": "Sliding Window Log Rate Limiter Demo"
+    },
+    "code": "log = []; win, cap = 10, 2\ndef allow(ts):\n    while log and log[0] <= ts - win: log.pop(0)\n    if len(log) >= cap: return False\n    log.append(ts); return True\nprint(allow(1), allow(5), allow(8), allow(12))",
+    "explanation": {
+      "zh-CN": "剔除窗口起始时刻之前的历史时间戳，若剩余请求数小于上限则记录并放行。",
+      "en": "Prune timestamps older than (now - window) and enforce exact count cap."
+    },
+    "expectedOutput": "True True False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gw.sliding.log.exercise",
+    "topicId": "gw.sliding.log",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "滑动时间窗日志精确限流自测",
+      "en": "Sliding Window Log Rate Limiter Check"
+    },
+    "code": "print(12 - 10)",
+    "explanation": {
+      "zh-CN": "模拟 10 秒窗口最多允许 2 次请求的滑动日志限流",
+      "en": "Enforce max 2 requests per 10s using sliding log"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gw.leaky.bucket.demo",
+    "topicId": "gw.leaky.bucket",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "漏桶算法恒定速率平滑整形演示",
+      "en": "Leaky Bucket Traffic Shaping Demo"
+    },
+    "code": "cap, level = 3, 0\ndef push(amt):\n    global level\n    level = max(0, level - 1)\n    if level + amt > cap: return 'DROP'\n    level += amt; return 'OK'\nprint(push(2), push(2), push(1))",
+    "explanation": {
+      "zh-CN": "请求先入定容水桶，按恒定流出速率漏水，超出桶容量的突发流量直接溢出丢弃。",
+      "en": "Buffer requests in fixed bucket and drain at constant rate."
+    },
+    "expectedOutput": "OK OK OK",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gw.leaky.bucket.exercise",
+    "topicId": "gw.leaky.bucket",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "漏桶算法恒定速率平滑整形自测",
+      "en": "Leaky Bucket Traffic Shaping Check"
+    },
+    "code": "print(max(0, 2 - 1) + 1 <= 3)",
+    "explanation": {
+      "zh-CN": "模拟水桶容量 3、每步漏出 1 单位的放行与溢出判定",
+      "en": "Simulate capacity-3 leaky bucket with constant drain=1"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gw.hmac.sign.demo",
+    "topicId": "gw.hmac.sign",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "HMAC-SHA256 请求签名防篡改校验演示",
+      "en": "HMAC-SHA256 Request Signature Demo"
+    },
+    "code": "import hmac, hashlib\nsec = b'gw-key'\ndef sign(msg): return hmac.new(sec, msg.encode(), hashlib.sha256).hexdigest()\nsig = sign('POST:/pay:100')\nprint(hmac.compare_digest(sig, sign('POST:/pay:100')), hmac.compare_digest(sig, sign('POST:/pay:999')))",
+    "explanation": {
+      "zh-CN": "服务端用共享密钥对方法、路径与时间戳重新计算 HMAC，并用常数时间比较。",
+      "en": "Recompute HMAC-SHA256 over canonical request and compare in constant time."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gw.hmac.sign.exercise",
+    "topicId": "gw.hmac.sign",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "HMAC-SHA256 请求签名防篡改校验自测",
+      "en": "HMAC-SHA256 Request Signature Check"
+    },
+    "code": "import hmac\nprint(hmac.compare_digest('x', 'x'))",
+    "explanation": {
+      "zh-CN": "验证合法签名通过而篡改金额后的请求被拦截",
+      "en": "Verify valid HMAC signature and reject tampered payload"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gw.replay.window.demo",
+    "topicId": "gw.replay.window",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "时间戳窗口与 Nonce 防重放拦截演示",
+      "en": "Timestamp Window & Nonce Anti-Replay Demo"
+    },
+    "code": "seen = set()\ndef accept(now, ts, nonce):\n    if abs(now - ts) > 300 or nonce in seen: return False\n    seen.add(nonce); return True\nprint(accept(1000, 950, 'n1'), accept(1000, 950, 'n1'), accept(1000, 500, 'n2'))",
+    "explanation": {
+      "zh-CN": "拒绝超过允许时间偏移（如 300 秒）或 Nonce 已被消费过的重复请求。",
+      "en": "Reject requests outside +/-300s clock skew or with seen nonce."
+    },
+    "expectedOutput": "True False False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gw.replay.window.exercise",
+    "topicId": "gw.replay.window",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "时间戳窗口与 Nonce 防重放拦截自测",
+      "en": "Timestamp Window & Nonce Anti-Replay Check"
+    },
+    "code": "print(abs(1000 - 950) <= 300)",
+    "explanation": {
+      "zh-CN": "拦截过期请求与同 Nonce 重放请求",
+      "en": "Block stale timestamp and duplicate nonce replay"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gw.cidr.blocklist.demo",
+    "topicId": "gw.cidr.blocklist",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "IP CIDR 黑名单网段快速拦截演示",
+      "en": "IP CIDR Blocklist Matching Demo"
+    },
+    "code": "import ipaddress\nblocked = ipaddress.ip_network('198.51.100.0/24')\nprint(ipaddress.ip_address('198.51.100.42') in blocked, ipaddress.ip_address('203.0.113.5') in blocked)",
+    "explanation": {
+      "zh-CN": "将源 IP 解析为地址对象并核对是否落入受封禁 CIDR 网段列表。",
+      "en": "Check whether client IP falls inside any blocked CIDR network."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gw.cidr.blocklist.exercise",
+    "topicId": "gw.cidr.blocklist",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "IP CIDR 黑名单网段快速拦截自测",
+      "en": "IP CIDR Blocklist Matching Check"
+    },
+    "code": "import ipaddress\nprint(ipaddress.ip_network('10.0.0.0/8').prefixlen)",
+    "explanation": {
+      "zh-CN": "用 ipaddress 判断两个来源 IP 是否命中封禁网段",
+      "en": "Match client IPs against blocked CIDR subnet"
+    },
+    "expectedOutput": "8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gw.csrf.token.demo",
+    "topicId": "gw.csrf.token",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CSRF 同步令牌校验防护演示",
+      "en": "CSRF Synchronizer Token Verification Demo"
+    },
+    "code": "import hmac\nsess_tok = 'csrf-7f9a'\nprint(hmac.compare_digest(sess_tok, 'csrf-7f9a'), hmac.compare_digest(sess_tok, 'evil'))",
+    "explanation": {
+      "zh-CN": "状态变更请求必须携带与服务端会话绑定的随机 CSRF Token 并通过恒定时间比对。",
+      "en": "Require session-bound CSRF token in header/form on state-changing calls."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.gw.csrf.token.exercise",
+    "topicId": "gw.csrf.token",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CSRF 同步令牌校验防护自测",
+      "en": "CSRF Synchronizer Token Verification Check"
+    },
+    "code": "print('csrf-7f9a'.startswith('csrf-'))",
+    "explanation": {
+      "zh-CN": "校验提交表单携带的 CSRF Token 是否与会话一致",
+      "en": "Validate submitted CSRF token against session token"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

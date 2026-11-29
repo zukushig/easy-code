@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.dist.cap.pacelc.demo",
+    "topicId": "dist.cap.pacelc",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "分区下的 CP/AP 路由对比",
+      "en": "CP vs AP Under Partition"
+    },
+    "code": "def route(partitioned, mode):\n    if not partitioned: return 'OK'\n    return 'REJECT_WRITE' if mode == 'CP' else 'ACCEPT_STALE'\nprint(route(True, 'CP'), route(True, 'AP'))",
+    "explanation": {
+      "zh-CN": "展示网络分区时 CP 拒写与 AP 降级读取的差异。",
+      "en": "Shows CP write rejection vs AP stale accept."
+    },
+    "expectedOutput": "REJECT_WRITE ACCEPT_STALE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dist.cap.pacelc.exercise",
+    "topicId": "dist.cap.pacelc",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PACELC 记忆公式",
+      "en": "PACELC Summary"
+    },
+    "code": "print('PACELC: Partition->(A|C), Else->(L|C)')",
+    "explanation": {
+      "zh-CN": "补充无分区时的延迟/一致性维度。",
+      "en": "Summarizes latency vs consistency."
+    },
+    "expectedOutput": "PACELC: Partition->(A|C), Else->(L|C)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dist.clock.lamport.demo",
+    "topicId": "dist.clock.lamport",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "跨节点消息时钟推进",
+      "en": "Lamport Clock Send/Recv"
+    },
+    "code": "c_a, c_b = 0, 0\nc_a += 1; msg_ts = c_a\nc_b = max(c_b, msg_ts) + 1\nprint(c_a, c_b)",
+    "explanation": {
+      "zh-CN": "接收端时钟必定严格大于发送端消息时间戳。",
+      "en": "Receiver clock strictly exceeds sender timestamp."
+    },
+    "expectedOutput": "1 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dist.clock.lamport.exercise",
+    "topicId": "dist.clock.lamport",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "带节点 ID 打破平局的全序",
+      "en": "Tie-Breaking Total Order"
+    },
+    "code": "events = [(1, 'A'), (2, 'B'), (2, 'A')]\nprint(sorted(events))",
+    "explanation": {
+      "zh-CN": "逻辑时间相同时按节点编号排序。",
+      "en": "Breaks ties deterministically by node ID."
+    },
+    "expectedOutput": "[(1, 'A'), (2, 'A'), (2, 'B')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dist.consensus.raft-intuit.demo",
+    "topicId": "dist.consensus.raft-intuit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算 Raft 多数派阈值",
+      "en": "Raft Majority Threshold"
+    },
+    "code": "for n in (3, 5, 7):\n    print(f'n={n}: majority={n // 2 + 1}')",
+    "explanation": {
+      "zh-CN": "3/5/7 节点集群分别需要 2/3/4 票。",
+      "en": "3/5/7 nodes require 2/3/4 votes."
+    },
+    "expectedOutput": "n=3: majority=2\nn=5: majority=3\nn=7: majority=4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dist.consensus.raft-intuit.exercise",
+    "topicId": "dist.consensus.raft-intuit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "判断候选人是否当选",
+      "en": "Check Election Win"
+    },
+    "code": "votes, n = 3, 5\nprint(votes >= n // 2 + 1)",
+    "explanation": {
+      "zh-CN": "5 节点集群获得 3 票即满足多数派。",
+      "en": "3 of 5 votes wins the election."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dist.replication.quorum.demo",
+    "topicId": "dist.replication.quorum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "检验 W+R>N 交集条件",
+      "en": "Verify Quorum Overlap"
+    },
+    "code": "def is_strong(n, w, r): return w + r > n\nprint(is_strong(5, 3, 3), is_strong(5, 2, 2))",
+    "explanation": {
+      "zh-CN": "5 副本下 W=3,R=3 满足强读，W=2,R=2 不满足。",
+      "en": "W=3,R=3 overlaps on N=5; W=2,R=2 does not."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dist.replication.quorum.exercise",
+    "topicId": "dist.replication.quorum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "读修复选取最高版本号",
+      "en": "Read Repair Pick Latest"
+    },
+    "code": "revs = [10, 12, 11]\nprint(max(revs))",
+    "explanation": {
+      "zh-CN": "从读集合中选取最大版本号返回并回填旧节点。",
+      "en": "Selects highest version across read replicas."
+    },
+    "expectedOutput": "12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dist.idempotency.keys.demo",
+    "topicId": "dist.idempotency.keys",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "幂等键防重复扣款",
+      "en": "Idempotent Payment Handler"
+    },
+    "code": "seen = {}\ndef pay(key, amt):\n    if key in seen: return seen[key]\n    seen[key] = f'PAID:{amt}'\n    return seen[key]\nprint(pay('k1', 50), pay('k1', 50), len(seen))",
+    "explanation": {
+      "zh-CN": "第二次传入相同 key 直接返回缓存结果。",
+      "en": "Second call with same key returns cached result."
+    },
+    "expectedOutput": "PAID:50 PAID:50 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dist.idempotency.keys.exercise",
+    "topicId": "dist.idempotency.keys",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "指数退避重试间隔",
+      "en": "Exponential Backoff Delays"
+    },
+    "code": "backoff = [0.5 * (2 ** i) for i in range(4)]\nprint(backoff)",
+    "explanation": {
+      "zh-CN": "生成 0.5s 起的指数退避序列避免重试风暴。",
+      "en": "Computes exponential backoff intervals."
+    },
+    "expectedOutput": "[0.5, 1.0, 2.0, 4.0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dist.circuit.breaker.demo",
+    "topicId": "dist.circuit.breaker",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "连续 3 次失败触发熔断",
+      "en": "Trip Breaker After 3 Failures"
+    },
+    "code": "state, fails = 'CLOSED', 0\nfor ok in [False, False, False]:\n    fails = 0 if ok else fails + 1\n    if fails >= 3: state = 'OPEN'\nprint(state, fails)",
+    "explanation": {
+      "zh-CN": "达到阈值后立即切换为 OPEN 状态。",
+      "en": "Transitions to OPEN at failure threshold."
+    },
+    "expectedOutput": "OPEN 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dist.circuit.breaker.exercise",
+    "topicId": "dist.circuit.breaker",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "半开探活恢复",
+      "en": "Half-Open Recovery"
+    },
+    "code": "state = 'HALF_OPEN'\nprobe_ok = True\nstate = 'CLOSED' if probe_ok else 'OPEN'\nprint(state)",
+    "explanation": {
+      "zh-CN": "探活成功即恢复 CLOSED 正常放行。",
+      "en": "Successful probe restores CLOSED state."
+    },
+    "expectedOutput": "CLOSED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

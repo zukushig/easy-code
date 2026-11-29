@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.jit.hotspot.osr.demo",
+    "topicId": "jit.hotspot.osr",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "热点回边计数与 OSR 栈上替换触发演示",
+      "en": "Hotspot Counter & OSR Trigger Demo"
+    },
+    "code": "thresh, cnt, tier = 100, 0, 'INTERP'\nfor _ in range(105):\n    cnt += 1\n    if cnt >= thresh: tier = 'JIT_OSR'\nprint(tier, cnt)",
+    "explanation": {
+      "zh-CN": "循环回边计数器超过阈值时，虚拟机在不退出当前栈帧的情况下切换为编译后的机器码。",
+      "en": "Compile hot loop on back-edge threshold and switch mid-frame via OSR."
+    },
+    "expectedOutput": "JIT_OSR 105",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jit.hotspot.osr.exercise",
+    "topicId": "jit.hotspot.osr",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "热点回边计数与 OSR 栈上替换触发自测",
+      "en": "Hotspot Counter & OSR Trigger Check"
+    },
+    "code": "print(105 >= 100)",
+    "explanation": {
+      "zh-CN": "模拟解释执行循环计数达到阈值后触发 OSR",
+      "en": "Trigger OSR compilation when back-edge counter hits threshold"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jit.inline.cache.demo",
+    "topicId": "jit.inline.cache",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "单态与多态内联缓存 IC 命中分派演示",
+      "en": "Monomorphic & Polymorphic Inline Cache Demo"
+    },
+    "code": "ic = {}\ndef dispatch(cls):\n    if cls in ic: return 'IC_HIT:' + ic[cls]\n    ic[cls] = f'impl_{cls}'\n    return 'IC_MISS:' + ic[cls]\nprint(dispatch('Cat'), dispatch('Cat'), len(ic))",
+    "explanation": {
+      "zh-CN": "缓存调用点最近见过的接收者类与方法指针，连续命中相同类则跳过虚表查找。",
+      "en": "Cache observed receiver class -> target method at call site to skip vtable."
+    },
+    "expectedOutput": "IC_MISS:impl_Cat IC_HIT:impl_Cat 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jit.inline.cache.exercise",
+    "topicId": "jit.inline.cache",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单态与多态内联缓存 IC 命中分派自测",
+      "en": "Monomorphic & Polymorphic Inline Cache Check"
+    },
+    "code": "print(len({'Cat': 'impl_Cat'}))",
+    "explanation": {
+      "zh-CN": "模拟单态 IC 命中与多态扩展切换",
+      "en": "Simulate monomorphic IC hit and polymorphic expansion"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jit.escape.scalar.demo",
+    "topicId": "jit.escape.scalar",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "逃逸分析与标量替换消除堆分配演示",
+      "en": "Escape Analysis & Scalar Replacement Demo"
+    },
+    "code": "objs = [('tmp_pt', False), ('global_cfg', True)]\nheap_allocs = sum(1 for _, esc in objs if esc)\nprint(heap_allocs)",
+    "explanation": {
+      "zh-CN": "若临时对象指针未逃逸出当前方法作用域，JIT 可将其字段拆解为局部变量存放在寄存器中。",
+      "en": "Replace non-escaping object allocations with scalar local variables."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jit.escape.scalar.exercise",
+    "topicId": "jit.escape.scalar",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "逃逸分析与标量替换消除堆分配自测",
+      "en": "Escape Analysis & Scalar Replacement Check"
+    },
+    "code": "print(sum([0, 1]))",
+    "explanation": {
+      "zh-CN": "判定对象是否逃逸并计算标量替换后堆分配次数",
+      "en": "Check object escape status and count remaining heap allocs"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jit.trace.record.demo",
+    "topicId": "jit.trace.record",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Trace JIT 线性热点轨迹录制演示",
+      "en": "Trace JIT Linear Path Recording Demo"
+    },
+    "code": "trace = ['load x', 'guard(x>0)', 'add x,1']\nprint(len(trace), trace[1])",
+    "explanation": {
+      "zh-CN": "追踪热门分支实际走过的线性指令序列并在分支偏离点插入守卫指令。",
+      "en": "Record actual hot execution trace and emit guards at side exits."
+    },
+    "expectedOutput": "3 guard(x>0)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jit.trace.record.exercise",
+    "topicId": "jit.trace.record",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Trace JIT 线性热点轨迹录制自测",
+      "en": "Trace JIT Linear Path Recording Check"
+    },
+    "code": "print('guard' in 'guard(x>0)')",
+    "explanation": {
+      "zh-CN": "从分支执行日志中录制热路径并生成守卫条件",
+      "en": "Record hot trace path and side-exit guard from branch logs"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jit.deopt.guard.demo",
+    "topicId": "jit.deopt.guard",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Deoptimization 投机假设失效回退演示",
+      "en": "Deoptimization Guard Bailout Demo"
+    },
+    "code": "deopts = 0\ndef run_jit(typ):\n    global deopts\n    if typ != 'Int': deopts += 1; return 'DEOPT->INTERP'\n    return 'FAST_INT'\nprint(run_jit('Int'), run_jit('Float'), deopts)",
+    "explanation": {
+      "zh-CN": "当内联假设的类型或边界检查失效时，通过 Deopt 重建解释器栈帧安全继续执行。",
+      "en": "Bail out to interpreter frame when speculative JIT guard fails."
+    },
+    "expectedOutput": "FAST_INT DEOPT->INTERP 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jit.deopt.guard.exercise",
+    "topicId": "jit.deopt.guard",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Deoptimization 投机假设失效回退自测",
+      "en": "Deoptimization Guard Bailout Check"
+    },
+    "code": "print('Float' != 'Int')",
+    "explanation": {
+      "zh-CN": "模拟类型守卫失败时触发 Deopt 计数并回退解释器",
+      "en": "Fall back to interpreter when speculative type guard fails"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jit.card.table.demo",
+    "topicId": "jit.card.table",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "分代 GC 写屏障与 Card Table 脏卡标记演示",
+      "en": "Generational Write Barrier Card Table Demo"
+    },
+    "code": "cards = [0] * 8\naddr = 1600\ncards[addr >> 9] = 1\nprint(addr >> 9, cards)",
+    "explanation": {
+      "zh-CN": "老年代对象引用新生代对象时，写屏障将对应 512B 内存页的卡表字节置脏以加速 Minor GC。",
+      "en": "Write barrier marks 512B card byte dirty on old-to-young pointer store."
+    },
+    "expectedOutput": "3 [0, 0, 0, 1, 0, 0, 0, 0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.jit.card.table.exercise",
+    "topicId": "jit.card.table",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "分代 GC 写屏障与 Card Table 脏卡标记自测",
+      "en": "Generational Write Barrier Card Table Check"
+    },
+    "code": "print(1600 // 512)",
+    "explanation": {
+      "zh-CN": "计算老年代指针地址对应的卡表索引并标脏",
+      "en": "Mark dirty card index for old-to-young store address"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

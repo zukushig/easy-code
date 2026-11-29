@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.lx.cgroup.limits.demo",
+    "topicId": "lx.cgroup.limits",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "0.5 核对应 50000us/100000us 配额",
+      "en": "0.5 vCPU Quota Check"
+    },
+    "code": "cores = 0.5; period_us = 100000\nquota_us = int(cores * period_us)\nused_us = 65000\nprint(quota_us, used_us > quota_us)",
+    "explanation": {
+      "zh-CN": "周期内用满 50000us 后超出部分将被节流等待下周期。",
+      "en": "65000us exceeds 50000us quota and triggers throttle."
+    },
+    "expectedOutput": "50000 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lx.cgroup.limits.exercise",
+    "topicId": "lx.cgroup.limits",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算 CPU 被节流周期比例",
+      "en": "Compute CPU Throttle Ratio"
+    },
+    "code": "throttled, periods = 12, 100\nprint(round(throttled / periods, 2))",
+    "explanation": {
+      "zh-CN": "持续高于 10% 应考虑调高 CPU Limit。",
+      "en": "High throttle ratio signals tight CPU limits."
+    },
+    "expectedOutput": "0.12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lx.namespace.isolate.demo",
+    "topicId": "lx.namespace.isolate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "宿主机 PID 24101 在容器内映射为 PID 1",
+      "en": "Host-to-Container PID Mapping"
+    },
+    "code": "host_to_ns = {('ct_a', 24101): 1, ('ct_a', 24108): 2}\nprint(host_to_ns[('ct_a', 24101)])",
+    "explanation": {
+      "zh-CN": "容器内进程看不到宿主机其他进程。",
+      "en": "Container sees isolated PID tree starting at 1."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lx.namespace.isolate.exercise",
+    "topicId": "lx.namespace.isolate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "常见六大隔离命名空间",
+      "en": "Six Core Linux Namespaces"
+    },
+    "code": "ns_types = ['pid', 'net', 'mnt', 'uts', 'ipc', 'user']\nprint(len(ns_types))",
+    "explanation": {
+      "zh-CN": "共同构成现代容器轻量级隔离底座。",
+      "en": "Core namespaces forming container isolation."
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lx.proc.meminfo.demo",
+    "topicId": "lx.proc.meminfo",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计入可回收缓存估算真实可用内存",
+      "en": "Include Reclaimable Page Cache"
+    },
+    "code": "mem_free_mb, reclaimable_cache_mb = 120, 2400\nmem_avail_mb = mem_free_mb + int(reclaimable_cache_mb * 0.9)\nprint(mem_avail_mb)",
+    "explanation": {
+      "zh-CN": "避免误把高页缓存当成内存泄漏告警。",
+      "en": "Prevents false low-memory alerts on cached RAM."
+    },
+    "expectedOutput": "2280",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lx.proc.meminfo.exercise",
+    "topicId": "lx.proc.meminfo",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算真实可用内存占比",
+      "en": "Compute Available Memory Ratio"
+    },
+    "code": "total, avail = 8192, 2280\nprint(round(avail / total, 2))",
+    "explanation": {
+      "zh-CN": "真实可用率约 28%。",
+      "en": "Computes ~28% available memory."
+    },
+    "expectedOutput": "0.28",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lx.oom.score.demo",
+    "topicId": "lx.oom.score",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "oom_score_adj=-1000 保护 sshd 免杀",
+      "en": "Protect sshd with oom_score_adj"
+    },
+    "code": "procs = [('sshd', 400, -1000), ('batch_job', 650, 0), ('cache', 500, 100)]\nvictim = max(procs, key=lambda p: p[1] + p[2])\nprint(victim[0])",
+    "explanation": {
+      "zh-CN": "优先级最高的 batch_job 被选中释放内存。",
+      "en": "Selects batch_job while protecting sshd."
+    },
+    "expectedOutput": "batch_job",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lx.oom.score.exercise",
+    "topicId": "lx.oom.score",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OOM 得分下限截断为 0",
+      "en": "OOM Score Floor at Zero"
+    },
+    "code": "score = max(0, 300 - 1000)\nprint(score)",
+    "explanation": {
+      "zh-CN": "-1000 使关键进程免于 OOM。",
+      "en": "-1000 effectively shields critical daemons."
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lx.signal.graceful.demo",
+    "topicId": "lx.signal.graceful",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "超过 30 秒宽限期升级 SIGKILL",
+      "en": "Escalate to SIGKILL After 30s"
+    },
+    "code": "def next_signal(elapsed_s, grace_s=30, exited=False):\n    if exited: return 'DONE'\n    return 'SIGKILL' if elapsed_s >= grace_s else 'WAIT_SIGTERM'\nprint(next_signal(10), next_signal(35))",
+    "explanation": {
+      "zh-CN": "10s 内继续等待清理，35s 强制回收。",
+      "en": "Waits at 10s and sends SIGKILL at 35s."
+    },
+    "expectedOutput": "WAIT_SIGTERM SIGKILL",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lx.signal.graceful.exercise",
+    "topicId": "lx.signal.graceful",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "被 SIGKILL(9) 杀死退出码为 137",
+      "en": "SIGKILL Exit Code 137"
+    },
+    "code": "exit_code = 128 + 9\nprint(exit_code)",
+    "explanation": {
+      "zh-CN": "容器退出码 137 常暗示 OOMKilled 或强杀。",
+      "en": "Exit code 137 = 128 + 9 (SIGKILL)."
+    },
+    "expectedOutput": "137",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lx.epoll.ready.demo",
+    "topicId": "lx.epoll.ready",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "万级连接只处理 2 个就绪 FD",
+      "en": "Handle 2 Ready FDs Out of 10k"
+    },
+    "code": "all_fds = 10000\nready_events = [(42, 'READ'), (108, 'WRITE')]\nhandled = [f'{fd}:{ev}' for fd, ev in ready_events]\nprint(len(handled) < all_fds, handled)",
+    "explanation": {
+      "zh-CN": "事件复杂度只与活跃连接数 K 成正比。",
+      "en": "Work scales with active ready FDs, not total FDs."
+    },
+    "expectedOutput": "True ['42:READ', '108:WRITE']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.lx.epoll.ready.exercise",
+    "topicId": "lx.epoll.ready",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "边缘触发（ET）需一次读空缓冲区",
+      "en": "Edge-Triggered Drain Rule"
+    },
+    "code": "mode = 'EDGE_TRIGGERED'\nprint(mode == 'EDGE_TRIGGERED')",
+    "explanation": {
+      "zh-CN": "EPOLLET 模式下需循环 read 直到 EAGAIN。",
+      "en": "ET mode requires draining socket until EAGAIN."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

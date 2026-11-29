@@ -50,6 +50,23 @@ def validate_workflow(path: Path, data: dict, root: Path) -> list[str]:
         errors.append("缺少 concurrency.cancel-in-progress 显式取值")
     elif not isinstance(concurrency["cancel-in-progress"], bool):
         errors.append("concurrency.cancel-in-progress 必须是布尔值")
+    if isinstance(concurrency, dict) and isinstance(concurrency.get("cancel-in-progress"), bool):
+        expected_cancel = path.name != "release.yml"
+        if concurrency["cancel-in-progress"] != expected_cancel:
+            errors.append(
+                f"{path.name} 的 concurrency.cancel-in-progress 必须为 {str(expected_cancel).lower()}："
+                "release 不取消在途运行，其余工作流取消旧运行"
+            )
+
+    schedule = trig.get("schedule")
+    if schedule is not None:
+        if not isinstance(schedule, list) or not schedule:
+            errors.append("schedule 必须是非空列表")
+        else:
+            for entry in schedule:
+                cron = entry.get("cron") if isinstance(entry, dict) else None
+                if not isinstance(cron, str) or len(cron.split()) != 5:
+                    errors.append(f"cron 表达式必须是 5 段字符串：{cron!r}")
 
     for event in ("pull_request", "push"):
         config = trig.get(event)
@@ -62,10 +79,32 @@ def validate_workflow(path: Path, data: dict, root: Path) -> list[str]:
         if "paths" not in config and "paths-ignore" not in config:
             errors.append(f"{event} 缺少 paths 或 paths-ignore 过滤")
 
+    if path.name == "android.yml":
+        for event in ("pull_request", "push"):
+            config = trig.get(event)
+            if not isinstance(config, dict):
+                continue
+            patterns = config.get("paths")
+            if not isinstance(patterns, list):
+                continue
+            for pattern in patterns:
+                if isinstance(pattern, str) and pattern.lstrip("!").startswith(".github"):
+                    errors.append(f"android.yml 的 {event}.paths 不得包含 .github 路径：{pattern}")
+
     jobs = data.get("jobs")
     if not isinstance(jobs, dict) or not jobs:
         errors.append("jobs 为空或不是映射")
         return errors
+
+    if path.name == "release.yml":
+        environments = [
+            job.get("environment") for job in jobs.values() if isinstance(job, dict)
+        ]
+        if not any(
+            env == "release" or (isinstance(env, dict) and env.get("name") == "release")
+            for env in environments
+        ):
+            errors.append("release.yml 必须有绑定 environment: release 的构建作业")
 
     for job_name, job in jobs.items():
         prefix = f"job {job_name}"
@@ -84,6 +123,23 @@ def validate_workflow(path: Path, data: dict, root: Path) -> list[str]:
         if not isinstance(timeout, int) or isinstance(timeout, bool) or timeout <= 0:
             errors.append(f"{prefix} 缺少正整数 timeout-minutes")
 
+        job_perms = job.get("permissions")
+        if job_perms is not None:
+            if not isinstance(job_perms, dict):
+                errors.append(f"{prefix} 的 permissions 必须是映射")
+            else:
+                extra = set(job_perms) - {"contents", "pull-requests"}
+                if extra:
+                    errors.append(f"{prefix} 的 job 级权限超出白名单：{', '.join(sorted(extra))}")
+                if job_perms.get("contents", "read") != "read":
+                    errors.append(f"{prefix} 的 job 级 contents 权限必须为 read")
+                if "pull-requests" in job_perms and (
+                    job_perms["pull-requests"] != "write"
+                    or path.name != "ci.yml"
+                    or job_name != "label"
+                ):
+                    errors.append(f"{prefix} 的 pull-requests 写权限仅允许 ci.yml 的 label 作业")
+
         needs = job.get("needs", [])
         if isinstance(needs, str):
             needs = [needs]
@@ -99,6 +155,10 @@ def validate_workflow(path: Path, data: dict, root: Path) -> list[str]:
                 errors.append(f"{prefix} 含非映射步骤")
                 continue
             uses = str(step.get("uses", ""))
+            if uses.startswith("actions/checkout@"):
+                with_cfg = step.get("with")
+                if not isinstance(with_cfg, dict) or with_cfg.get("persist-credentials") is not False:
+                    errors.append(f"{prefix} 的 checkout 必须显式设置 persist-credentials: false")
             if LOCAL_ACTION_RE.match(uses):
                 action_file = root / uses[2:] / "action.yml"
                 if not action_file.is_file():
@@ -129,6 +189,8 @@ def validate_action(path: Path, data: dict) -> list[str]:
             errors.append(f"步骤 {index} 既无 run 也无 uses")
         if "run" in step and "shell" not in step:
             errors.append(f"步骤 {index} 含 run 但缺少 shell")
+        if "run" in step and re.search(r"\$\{\{\s*inputs\.", str(step["run"])):
+            errors.append(f"步骤 {index} 的 run 脚本直接插值 inputs 表达式，存在注入面；改用 env 传递")
 
     for name, config in (data.get("inputs") or {}).items():
         if not isinstance(config, dict) or "description" not in config:
@@ -221,7 +283,9 @@ def self_test() -> None:
             "build": {
                 "runs-on": "ubuntu-latest",
                 "timeout-minutes": 10,
-                "steps": [{"uses": "actions/checkout@v4"}],
+                "steps": [
+                    {"uses": "actions/checkout@v4", "with": {"persist-credentials": False}}
+                ],
             }
         },
     }
@@ -317,10 +381,103 @@ def self_test() -> None:
     ]  # 全文确实含会被命中的字面量，证明分区不是空操作
     assert policy_scan_text("无标记的普通文档") == "无标记的普通文档"
 
+    # —— 加固新增：checkout 凭据、job 级权限、并发策略、release 环境、路径边界、cron、注入面、SHA 固定 ——
+    leaky = dict(good)
+    leaky["jobs"] = {
+        "build": {
+            "runs-on": "ubuntu-latest",
+            "timeout-minutes": 5,
+            "steps": [{"uses": "actions/checkout@v4"}],
+        }
+    }
+    assert any("persist-credentials" in e for e in validate_workflow(Path("android.yml"), leaky, ROOT))
+
+    escalated = dict(good)
+    escalated["jobs"] = {"build": dict(good["jobs"]["build"], permissions={"contents": "write"})}
+    assert any("权限" in e for e in validate_workflow(Path("android.yml"), escalated, ROOT))
+
+    pr_write = dict(good)
+    pr_write["jobs"] = {
+        "build": dict(good["jobs"]["build"], permissions={"contents": "read", "pull-requests": "write"})
+    }
+    assert any("pull-requests" in e for e in validate_workflow(Path("android.yml"), pr_write, ROOT))
+
+    label_ok = dict(good)
+    label_ok["jobs"] = {
+        "label": dict(good["jobs"]["build"], permissions={"contents": "read", "pull-requests": "write"})
+    }
+    assert validate_workflow(Path("ci.yml"), label_ok, ROOT) == []
+
+    release_cancel_true = dict(good)
+    release_cancel_true["concurrency"] = {"group": "r", "cancel-in-progress": True}
+    assert any(
+        "release" in e and "cancel-in-progress" in e
+        for e in validate_workflow(Path("release.yml"), release_cancel_true, ROOT)
+    )
+
+    android_cancel_false = dict(good)
+    android_cancel_false["concurrency"] = {"group": "x", "cancel-in-progress": False}
+    assert any("cancel-in-progress" in e for e in validate_workflow(Path("android.yml"), android_cancel_false, ROOT))
+
+    release_no_env = dict(good)
+    release_no_env["concurrency"] = {"group": "r", "cancel-in-progress": False}
+    assert any("environment" in e for e in validate_workflow(Path("release.yml"), release_no_env, ROOT))
+
+    release_ok = dict(good)
+    release_ok["concurrency"] = {"group": "r", "cancel-in-progress": False}
+    release_ok["jobs"] = {"build": dict(good["jobs"]["build"], environment="release")}
+    assert validate_workflow(Path("release.yml"), release_ok, ROOT) == []
+
+    gh_paths = dict(good)
+    gh_paths["on"] = {
+        "pull_request": {"branches": ["main"], "paths": [".github/**"]},
+        "push": {"branches": ["main"], "paths": ["app/**"]},
+    }
+    assert any(".github" in e for e in validate_workflow(Path("android.yml"), gh_paths, ROOT))
+
+    bad_cron = dict(good)
+    bad_cron["on"] = {"schedule": [{"cron": "0 18 * *"}]}
+    assert any("cron" in e for e in validate_workflow(Path("nightly.yml"), bad_cron, ROOT))
+
+    good_cron = dict(good)
+    good_cron["on"] = {"schedule": [{"cron": "0 18 * * *"}]}
+    assert validate_workflow(Path("nightly.yml"), good_cron, ROOT) == []
+
+    injective = {
+        "runs": {
+            "using": "composite",
+            "steps": [{"run": "echo ${{ inputs.java-version }}", "shell": "bash"}],
+        }
+    }
+    assert any("inputs" in e for e in validate_action(Path("action.yml"), injective))
+
+    pinned_text = (
+        "uses: actions/checkout@v4\n"
+        "uses: ./.github/actions/setup-android\n"
+        "uses: actions/setup-java@" + "a" * 40 + "\n"
+    )
+    assert find_unpinned(pinned_text) == ["actions/checkout@v4"]
+
+
+def find_unpinned(text: str) -> list[str]:
+    """列出未固定为 40 位提交哈希的第三方动作引用（本地动作除外）。"""
+    result: list[str] = []
+    for uses in USES_RE.findall(text):
+        if uses.startswith("./"):
+            continue
+        if "@" in uses and not re.search(r"@[0-9a-f]{40}$", uses):
+            result.append(uses)
+    return result
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="校验 GitHub Actions 工作流")
     parser.add_argument("--self-test", action="store_true", help="只运行自测")
+    parser.add_argument(
+        "--strict-pins",
+        action="store_true",
+        help="把未固定为提交哈希的第三方动作引用视为错误（发布前门禁使用）",
+    )
     args = parser.parse_args()
 
     self_test()
@@ -352,11 +509,12 @@ def main() -> int:
     for error in validate_policy(ROOT):
         errors.append(f"策略: {error}")
 
-    unpinned = 0
-    for workflow in workflow_files:
-        for uses in USES_RE.findall(workflow.read_text()):
-            if "@" in uses and not re.search(r"@[0-9a-f]{40}$", uses):
-                unpinned += 1
+    unpinned_refs: list[str] = []
+    for source in [*workflow_files, *action_files]:
+        unpinned_refs.extend(find_unpinned(source.read_text()))
+    unpinned = len(unpinned_refs)
+    if args.strict_pins and unpinned:
+        errors.append(f"--strict-pins：仍有 {unpinned} 处第三方动作引用未固定为提交哈希")
 
     print("Workflows:", len(workflow_files))
     print("Jobs:", job_count)

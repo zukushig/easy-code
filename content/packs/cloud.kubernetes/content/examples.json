@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.k8s.pod.lifecycle.demo",
+    "topicId": "k8s.pod.lifecycle",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算 CrashLoopBackOff 等待秒数",
+      "en": "CrashLoopBackOff Delay Sequence"
+    },
+    "code": "delays = [min(300, 10 * (2 ** i)) for i in range(6)]\nprint(delays)",
+    "explanation": {
+      "zh-CN": "10s 起翻倍并封顶于 300s。",
+      "en": "Doubles from 10s and caps at 300s."
+    },
+    "expectedOutput": "[10, 20, 40, 80, 160, 300]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.k8s.pod.lifecycle.exercise",
+    "topicId": "k8s.pod.lifecycle",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "识别正常调度阶段",
+      "en": "Identify Running Phase"
+    },
+    "code": "phases = ['Pending', 'Running', 'Succeeded']\nprint(phases[1])",
+    "explanation": {
+      "zh-CN": "Pod 调度并启动后进入 Running。",
+      "en": "Enters Running once scheduled and started."
+    },
+    "expectedOutput": "Running",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.k8s.deployment.rollout.demo",
+    "topicId": "k8s.deployment.rollout",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "计算最小可用与最大并发 Pod 数",
+      "en": "Rolling Update Bounds"
+    },
+    "code": "replicas, max_surge, max_unavail = 4, 1, 1\nprint(replicas - max_unavail, replicas + max_surge)",
+    "explanation": {
+      "zh-CN": "更新期间至少 3 个可用、最多存在 5 个 Pod。",
+      "en": "Maintains >=3 available and <=5 total pods."
+    },
+    "expectedOutput": "3 5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.k8s.deployment.rollout.exercise",
+    "topicId": "k8s.deployment.rollout",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "版本历史回滚到上一修订版",
+      "en": "Roll Back to Previous Revision"
+    },
+    "code": "revs = [1, 2, 3]\nrevs.pop()\nprint('rollback to v' + str(revs[-1]))",
+    "explanation": {
+      "zh-CN": "Deployment 保留 ReplicaSet 历史支持秒级回滚。",
+      "en": "Reverts to previous ReplicaSet revision."
+    },
+    "expectedOutput": "rollback to v2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.k8s.service.selector.demo",
+    "topicId": "k8s.service.selector",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "标签子集匹配后端 Pod",
+      "en": "Label Subset Matching"
+    },
+    "code": "pods = [('p1', {'app': 'api', 'env': 'prod'}), ('p2', {'app': 'api', 'env': 'dev'})]\nsel = {'app': 'api', 'env': 'prod'}\nmatched = [name for name, lbl in pods if sel.items() <= lbl.items()]\nprint(matched)",
+    "explanation": {
+      "zh-CN": "仅 p1 同时满足 app=api 与 env=prod。",
+      "en": "Matches only p1 with both selector labels."
+    },
+    "expectedOutput": "['p1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.k8s.service.selector.exercise",
+    "topicId": "k8s.service.selector",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "轮询端点负载均衡",
+      "en": "Round-Robin Endpoint Selection"
+    },
+    "code": "endpoints = ['10.0.0.1:8080', '10.0.0.2:8080']\nprint(endpoints[1 % len(endpoints)])",
+    "explanation": {
+      "zh-CN": "按模运算分发请求到健康端点。",
+      "en": "Distributes requests across endpoints."
+    },
+    "expectedOutput": "10.0.0.2:8080",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.k8s.hpa.autoscale.demo",
+    "topicId": "k8s.hpa.autoscale",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CPU 超标 2 倍时扩容副本",
+      "en": "HPA Scale-Out Calculation"
+    },
+    "code": "import math\ncur, cur_cpu, target_cpu = 2, 160, 80\ndesired = max(2, min(10, math.ceil(cur * (cur_cpu / target_cpu))))\nprint(desired)",
+    "explanation": {
+      "zh-CN": "2 * (160/80) = 4 个副本。",
+      "en": "Scales from 2 to 4 replicas."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.k8s.hpa.autoscale.exercise",
+    "topicId": "k8s.hpa.autoscale",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "容忍死区防抖动（10% 阈值）",
+      "en": "HPA Tolerance Deadband"
+    },
+    "code": "ratio = 82 / 80\nprint(abs(1 - ratio) <= 0.1)",
+    "explanation": {
+      "zh-CN": "波动在 10% 内不触发频繁扩缩。",
+      "en": "Suppresses scaling within 10% tolerance."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.k8s.probe.readiness.demo",
+    "topicId": "k8s.probe.readiness",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "探针故障处置决策",
+      "en": "Probe Action Decision"
+    },
+    "code": "def action(ready, live):\n    if not live: return 'RESTART_CONTAINER'\n    if not ready: return 'REMOVE_FROM_ENDPOINTS'\n    return 'SERVE_TRAFFIC'\nprint(action(False, True), action(True, False))",
+    "explanation": {
+      "zh-CN": "未就绪仅摘流，不存活才重启。",
+      "en": "Not-ready removes endpoints; not-live restarts."
+    },
+    "expectedOutput": "REMOVE_FROM_ENDPOINTS RESTART_CONTAINER",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.k8s.probe.readiness.exercise",
+    "topicId": "k8s.probe.readiness",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "连续失败阈值判定",
+      "en": "Failure Threshold Check"
+    },
+    "code": "fails, threshold = 3, 3\nprint(fails >= threshold)",
+    "explanation": {
+      "zh-CN": "连续 3 次探测失败才判定状态变更。",
+      "en": "Transitions only after failureThreshold."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.k8s.config.secret.demo",
+    "topicId": "k8s.config.secret",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "环境配置覆盖合并",
+      "en": "ConfigMap Override Merge"
+    },
+    "code": "base = {'LOG_LEVEL': 'info', 'PORT': '8080'}\nprod_cm = {'LOG_LEVEL': 'warn'}\nruntime = {**base, **prod_cm}\nprint(runtime['LOG_LEVEL'], runtime['PORT'])",
+    "explanation": {
+      "zh-CN": "生产覆盖 LOG_LEVEL 为 warn，保留 PORT。",
+      "en": "Overrides LOG_LEVEL while keeping PORT."
+    },
+    "expectedOutput": "warn 8080",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.k8s.config.secret.exercise",
+    "topicId": "k8s.config.secret",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Secret Base64 编码说明",
+      "en": "Secret Base64 Encoding"
+    },
+    "code": "import base64\nraw = base64.b64encode(b'ink-token').decode()\nprint(base64.b64decode(raw).decode())",
+    "explanation": {
+      "zh-CN": "提醒 Base64 仅是编码而非加密，需配合 RBAC 与 KMS。",
+      "en": "Base64 is encoding, not encryption; pair with RBAC/KMS."
+    },
+    "expectedOutput": "ink-token",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

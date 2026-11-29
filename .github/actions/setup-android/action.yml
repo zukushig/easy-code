@@ -1,6 +1,5 @@
 name: 'Setup Android build'
-description: '统一准备 JDK、Android SDK、Gradle 缓存与可选的国内镜像初始化脚本'
-
+description: '统一准备 JDK、Gradle 缓存与可选的国内镜像初始化脚本'
 inputs:
   java-version:
     description: 'JDK 主版本，默认 17'
@@ -10,15 +9,6 @@ inputs:
     description: '按仓库分别设置国内 Maven 镜像，默认关闭'
     required: false
     default: 'false'
-  sdk-packages:
-    description: '需要安装的 Android SDK 组件，空格分隔；分号由脚本按单个参数传入'
-    required: false
-    default: 'platforms;android-34 build-tools;34.0.0 platform-tools'
-  gradle-version:
-    description: 'Gradle 版本（仓库不提交 wrapper jar，由 setup-gradle 提供并以 gradle 命令调用）'
-    required: false
-    default: '8.9'
-
 runs:
   using: composite
   steps:
@@ -27,48 +17,24 @@ runs:
       with:
         distribution: temurin
         java-version: ${{ inputs.java-version }}
-
-    # 说明：不使用 android-actions/setup-android@v3——该 action 内部会执行
-    # `sdkmanager tools`，而新版 SDK 仓库已移除 `tools` 包，导致 job 失败。
-    # ubuntu-latest runner 预装 Android cmdline-tools，直接调用其中的 sdkmanager 即可。
-    - name: 安装 Android SDK 组件（使用 runner 预装 cmdline-tools）
-      shell: bash
-      env:
-        SDK_PACKAGES: ${{ inputs.sdk-packages }}
-      run: |
-        set -euo pipefail
-        ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-        SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
-        if [ -z "$SDKMANAGER" ]; then
-          SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | head -1 || true)"
-        fi
-        if [ -z "$SDKMANAGER" ]; then
-          echo "未找到 sdkmanager（ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT）" >&2
-          exit 1
-        fi
-        echo "sdkmanager: $SDKMANAGER"
-        yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-        for package in $SDK_PACKAGES; do
-          echo "安装 Android SDK 组件: $package"
-          "$SDKMANAGER" --install "$package" > /dev/null
-        done
-        echo "已安装组件："
-        "$SDKMANAGER" --list_installed | grep -E 'platforms;android-34|build-tools;34.0.0|platform-tools' || true
-
-    - name: 启用 Gradle 依赖缓存与构建缓存（并安装指定版本 Gradle）
+    - name: 启用 Gradle 依赖缓存与构建缓存
       uses: gradle/actions/setup-gradle@v4
       with:
-        gradle-version: ${{ inputs.gradle-version }}
         cache-read-only: ${{ github.event_name == 'pull_request' }}
         gradle-home-cache-cleanup: true
-
     - name: 准备可选镜像初始化脚本
       shell: bash
+      env:
+        USE_CN_MIRRORS: ${{ inputs.use-cn-mirrors }}
+        MIRROR_SOURCE_FILE: ${{ github.action_path }}/codetree-mirrors.gradle
       run: |
         init_file="$RUNNER_TEMP/codetree-mirrors.gradle"
-        source_file="${{ github.action_path }}/codetree-mirrors.gradle"
-        if [ "${{ inputs.use-cn-mirrors }}" = "true" ]; then
-          cp "$source_file" "$init_file"
+        if [ "$USE_CN_MIRRORS" = "true" ]; then
+          if [ ! -f "$MIRROR_SOURCE_FILE" ]; then
+            echo "镜像初始化脚本缺失：$MIRROR_SOURCE_FILE" >&2
+            exit 1
+          fi
+          cp "$MIRROR_SOURCE_FILE" "$init_file"
         else
           echo '// 默认不启用镜像；Gradle 使用项目声明的仓库。' > "$init_file"
         fi

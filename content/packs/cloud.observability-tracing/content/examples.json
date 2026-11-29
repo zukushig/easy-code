@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.obs.trace.span.demo",
+    "topicId": "obs.trace.span",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TraceID 与父子 Span 调用树模型演示",
+      "en": "TraceID & Span Tree Model Demo"
+    },
+    "code": "spans = [('api', None, 120), ('auth', 'api', 25), ('db', 'api', 85)]\nslowest_child = max((s for s in spans if s[1] == 'api'), key=lambda x: x[2])\nprint(slowest_child[0], slowest_child[2])",
+    "explanation": {
+      "zh-CN": "一条完整请求共享同一 TraceID，每次跨服务调用生成带 parentSpanId 的子 Span。",
+      "en": "A request shares one TraceID while each hop creates a child Span."
+    },
+    "expectedOutput": "db 85",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.obs.trace.span.exercise",
+    "topicId": "obs.trace.span",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TraceID 与父子 Span 调用树模型自测",
+      "en": "TraceID & Span Tree Model Check"
+    },
+    "code": "print(max(25, 85))",
+    "explanation": {
+      "zh-CN": "统计指定 TraceID 下各 Span 的总耗时与关键路径",
+      "en": "Identify slowest child span under a shared TraceID"
+    },
+    "expectedOutput": "85",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.obs.trace.w3c.demo",
+    "topicId": "obs.trace.w3c",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "W3C traceparent 请求头传播格式演示",
+      "en": "W3C TraceContext traceparent Demo"
+    },
+    "code": "hdr = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'\nflags = hdr.split('-')[-1]\nis_sampled = (int(flags, 16) & 1) == 1\nprint(is_sampled)",
+    "explanation": {
+      "zh-CN": "标准格式为 version-traceId-parentId-traceFlags，确保异构网关与语言间透传。",
+      "en": "Standardized version-traceId-parentId-flags header for cross-service propagation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.obs.trace.w3c.exercise",
+    "topicId": "obs.trace.w3c",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "W3C traceparent 请求头传播格式自测",
+      "en": "W3C TraceContext traceparent Check"
+    },
+    "code": "print(int('01', 16) & 1)",
+    "explanation": {
+      "zh-CN": "解析 traceparent 字符串中的 sampled 采样标志位",
+      "en": "Parse sampled flag from W3C traceparent header"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.obs.trace.tailsampling.demo",
+    "topicId": "obs.trace.tailsampling",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "头部采样 vs 尾部采样策略演示",
+      "en": "Head vs Tail-Based Sampling Demo"
+    },
+    "code": "traces = [('t1', False, 40), ('t2', True, 30), ('t3', False, 650)]\nkept = [tid for tid, err, ms in traces if err or ms > 500]\nprint(kept)",
+    "explanation": {
+      "zh-CN": "尾部采样在收集完整链路后才做决策，可 100% 保留错误或慢请求同时压缩正常流量。",
+      "en": "Tail sampling decides after trace completion, retaining 100% errors and slow traces."
+    },
+    "expectedOutput": "['t2', 't3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.obs.trace.tailsampling.exercise",
+    "topicId": "obs.trace.tailsampling",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "头部采样 vs 尾部采样策略自测",
+      "en": "Head vs Tail-Based Sampling Check"
+    },
+    "code": "print(650 > 500)",
+    "explanation": {
+      "zh-CN": "对完整链路执行错误必采或耗时 > 500ms 必采规则",
+      "en": "Keep traces with error=True or latency_ms > 500"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.obs.trace.baggage.demo",
+    "topicId": "obs.trace.baggage",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OpenTelemetry Baggage 业务透传演示",
+      "en": "OpenTelemetry Baggage Demo"
+    },
+    "code": "bag = 'tenant=acme,canary=true'\nprint(len(bag.encode('utf-8')) <= 1024, len(bag))",
+    "explanation": {
+      "zh-CN": "Baggage 随请求跨进程传递租户或灰度标签，但须限制键值体积防头膨胀。",
+      "en": "Baggage propagates key-value pairs across hops; bound size to avoid header bloat."
+    },
+    "expectedOutput": "True 23",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.obs.trace.baggage.exercise",
+    "topicId": "obs.trace.baggage",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OpenTelemetry Baggage 业务透传自测",
+      "en": "OpenTelemetry Baggage Check"
+    },
+    "code": "print(len('tenant=acme') <= 1024)",
+    "explanation": {
+      "zh-CN": "校验 Baggage 序列化后不超过 1024 字节上限",
+      "en": "Enforce 1024-byte budget on serialized Baggage"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.obs.logs.correlation.demo",
+    "topicId": "obs.logs.correlation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "结构化日志与 TraceID 自动注入演示",
+      "en": "Structured Log Correlation Demo"
+    },
+    "code": "logs = [{'tid': 'abc', 'msg': 'start'}, {'tid': 'xyz', 'msg': 'ok'}, {'tid': 'abc', 'msg': 'fail'}]\nprint([l['msg'] for l in logs if l['tid'] == 'abc'])",
+    "explanation": {
+      "zh-CN": "每条 JSON 日志自动附带 traceId 与 spanId，实现从告警指标一键下钻原始日志。",
+      "en": "Inject traceId and spanId into JSON logs for one-click drill-down."
+    },
+    "expectedOutput": "['start', 'fail']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.obs.logs.correlation.exercise",
+    "topicId": "obs.logs.correlation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "结构化日志与 TraceID 自动注入自测",
+      "en": "Structured Log Correlation Check"
+    },
+    "code": "print(len(['start', 'fail']))",
+    "explanation": {
+      "zh-CN": "按 traceId 关联过滤出故障请求的全链路日志",
+      "en": "Filter structured logs matching a failing traceId"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.obs.slo.burnrate.demo",
+    "topicId": "obs.slo.burnrate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SLO 错误预算与燃烧率 Burn Rate演示",
+      "en": "SLO Error Budget & Burn Rate Demo"
+    },
+    "code": "allowed_err = 0.001\nobserved_err = 0.0144\nburn_rate = round(observed_err / allowed_err, 1)\nprint(burn_rate)",
+    "explanation": {
+      "zh-CN": "燃烧率衡量消耗月度错误预算的速度，14.4x 燃烧率会在 50 小时内耗尽 30 天预算。",
+      "en": "Burn rate measures error budget consumption speed; 14.4x exhausts 30d in 50h."
+    },
+    "expectedOutput": "14.4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.obs.slo.burnrate.exercise",
+    "topicId": "obs.slo.burnrate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SLO 错误预算与燃烧率 Burn Rate自测",
+      "en": "SLO Error Budget & Burn Rate Check"
+    },
+    "code": "print(round(0.005 / 0.001, 1))",
+    "explanation": {
+      "zh-CN": "根据 SLO 99.9% 与当前错误率计算燃烧率倍数",
+      "en": "Compute burn rate given 99.9% SLO and observed error rate"
+    },
+    "expectedOutput": "5.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

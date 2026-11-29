@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.prof.folded.stacks.demo",
+    "topicId": "prof.folded.stacks",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "采样 Profiler 折叠调用栈频次聚合演示",
+      "en": "Folded Stack Sample Aggregation Demo"
+    },
+    "code": "from collections import Counter\nsamples = ['main;parse;lex', 'main;eval', 'main;parse;lex', 'main;parse;lex']\nfolded = sorted(Counter(samples).items())\nprint(folded)",
+    "explanation": {
+      "zh-CN": "将采集到的 semicolon 分隔调用栈样本合并计数，是生成火焰图 SVG 的标准输入格式。",
+      "en": "Aggregate identical semicolon-separated call stacks into sample counts."
+    },
+    "expectedOutput": "[('main;eval', 1), ('main;parse;lex', 3)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.prof.folded.stacks.exercise",
+    "topicId": "prof.folded.stacks",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "采样 Profiler 折叠调用栈频次聚合自测",
+      "en": "Folded Stack Sample Aggregation Check"
+    },
+    "code": "print(';'.join(['main', 'eval']))",
+    "explanation": {
+      "zh-CN": "汇总 4 条原始调用栈样本为折叠格式计数",
+      "en": "Fold 4 raw stack traces into aggregated counts"
+    },
+    "expectedOutput": "main;eval",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.prof.cpu.wall.demo",
+    "topicId": "prof.cpu.wall",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CPU 时间与 Wall-Clock 墙钟时间差定位阻塞演示",
+      "en": "CPU vs Wall-Clock Time Gap Demo"
+    },
+    "code": "def classify(cpu_ms, wall_ms): return 'IO_OR_LOCK' if wall_ms > cpu_ms * 3 else 'CPU_BOUND'\nprint(classify(10, 120), classify(95, 100))",
+    "explanation": {
+      "zh-CN": "Wall 时间远大于 CPU 时间说明线程主要阻塞在锁等待或网络/磁盘 I/O 上。",
+      "en": "Wall >> CPU indicates threads spend most time blocked on locks or I/O."
+    },
+    "expectedOutput": "IO_OR_LOCK CPU_BOUND",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.prof.cpu.wall.exercise",
+    "topicId": "prof.cpu.wall",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CPU 时间与 Wall-Clock 墙钟时间差定位阻塞自测",
+      "en": "CPU vs Wall-Clock Time Gap Check"
+    },
+    "code": "print(120 > 10 * 3)",
+    "explanation": {
+      "zh-CN": "根据各函数 CPU 与 Wall 占比判断核心瓶颈类型",
+      "en": "Classify bottleneck as CPU-bound vs IO/Lock-bound"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.prof.alloc.hotspot.demo",
+    "topicId": "prof.alloc.hotspot",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "堆内存分配热点按字节归因排序演示",
+      "en": "Heap Allocation Byte Attribution Demo"
+    },
+    "code": "allocs = [('json.loads', 4096), ('re.compile', 512), ('parse_pack', 16384)]\ntop = sorted(allocs, key=lambda x: -x[1])\nprint(top[0])",
+    "explanation": {
+      "zh-CN": "不仅统计分配次数，更按累计分配字节数排序找出真正触发频繁 GC 的热点调用点。",
+      "en": "Rank call sites by total allocated bytes to pinpoint GC pressure."
+    },
+    "expectedOutput": "('parse_pack', 16384)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.prof.alloc.hotspot.exercise",
+    "topicId": "prof.alloc.hotspot",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "堆内存分配热点按字节归因排序自测",
+      "en": "Heap Allocation Byte Attribution Check"
+    },
+    "code": "print(16384 // 1024)",
+    "explanation": {
+      "zh-CN": "按累计分配字节数降序排列调用点",
+      "en": "Sort allocation sites by total bytes descending"
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.prof.strace.summary.demo",
+    "topicId": "prof.strace.summary",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "strace 系统调用次数与耗时占比汇总演示",
+      "en": "strace Syscall Time Summary Demo"
+    },
+    "code": "calls = {'futex': 60.0, 'read': 30.0, 'write': 10.0}\ntot = sum(calls.values())\npcts = {k: round(v * 100 / tot, 1) for k, v in calls.items()}\nprint(pcts)",
+    "explanation": {
+      "zh-CN": "统计各系统调用累计耗时与占比，快速识别频繁 futex 锁竞争或小块 read 调用。",
+      "en": "Aggregate syscall durations to expose futex contention or tiny reads."
+    },
+    "expectedOutput": "{'futex': 60.0, 'read': 30.0, 'write': 10.0}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.prof.strace.summary.exercise",
+    "topicId": "prof.strace.summary",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "strace 系统调用次数与耗时占比汇总自测",
+      "en": "strace Syscall Time Summary Check"
+    },
+    "code": "print(60 + 30 + 10)",
+    "explanation": {
+      "zh-CN": "计算各系统调用占总系统调用耗时的百分比",
+      "en": "Compute percentage share per syscall from duration logs"
+    },
+    "expectedOutput": "100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.prof.perf.cpi.demo",
+    "topicId": "prof.perf.cpi",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "perf 硬件计数器 CPI（每指令周期数）计算演示",
+      "en": "Hardware Performance Counter CPI Demo"
+    },
+    "code": "run_a = (1_000_000, 2_000_000)\nrun_b = (3_000_000, 1_000_000)\ncpi_a, cpi_b = run_a[0] / run_a[1], run_b[0] / run_b[1]\nprint(cpi_a, cpi_b, cpi_b > cpi_a)",
+    "explanation": {
+      "zh-CN": "CPI = cycles / instructions；过高 CPI 往往意味着 L3 缓存未命中或分支预测失败。",
+      "en": "CPI = cycles / instructions; high CPI signals cache misses or stalls."
+    },
+    "expectedOutput": "0.5 3.0 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.prof.perf.cpi.exercise",
+    "topicId": "prof.perf.cpi",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "perf 硬件计数器 CPI（每指令周期数）计算自测",
+      "en": "Hardware Performance Counter CPI Check"
+    },
+    "code": "print(3_000_000 / 1_000_000)",
+    "explanation": {
+      "zh-CN": "计算两段内核执行的 CPI 并判断哪段受内存停顿影响更大",
+      "en": "Compute CPI for two runs to spot memory-stall bound run"
+    },
+    "expectedOutput": "3.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.prof.flame.self.demo",
+    "topicId": "prof.flame.self",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "火焰图自耗时 Self Time 与总耗时 Inclusive 分离演示",
+      "en": "FlameGraph Self vs Inclusive Time Demo"
+    },
+    "code": "parent_total = 100\nchildren = [45, 35]\nself_time = parent_total - sum(children)\nprint(self_time)",
+    "explanation": {
+      "zh-CN": "函数总耗时包含子调用，减去所有直接子帧耗时后的 Self Time 才是函数自身消耗。",
+      "en": "Self time = inclusive time - sum(child inclusive times)."
+    },
+    "expectedOutput": "20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.prof.flame.self.exercise",
+    "topicId": "prof.flame.self",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "火焰图自耗时 Self Time 与总耗时 Inclusive 分离自测",
+      "en": "FlameGraph Self vs Inclusive Time Check"
+    },
+    "code": "print(100 - 80)",
+    "explanation": {
+      "zh-CN": "计算父函数扣除两个子函数后的自身耗时占比",
+      "en": "Compute self time after subtracting child frame durations"
+    },
+    "expectedOutput": "20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.vec.cosine.sim.demo",
+    "topicId": "vec.cosine.sim",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "余弦相似度与 L2 归一化演示",
+      "en": "Cosine Similarity & L2 Normalization Demo"
+    },
+    "code": "import math\na, b = [3.0, 4.0], [6.0, 8.0]\ndot = sum(x * y for x, y in zip(a, b))\nna = math.sqrt(sum(x * x for x in a))\nnb = math.sqrt(sum(y * y for y in b))\nprint(round(dot / (na * nb), 3))",
+    "explanation": {
+      "zh-CN": "单位向量化后余弦相似度等价于点积，可忽略文本长度差异。",
+      "en": "After L2 normalization, cosine similarity reduces to dot product."
+    },
+    "expectedOutput": "1.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.vec.cosine.sim.exercise",
+    "topicId": "vec.cosine.sim",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "余弦相似度与 L2 归一化自测",
+      "en": "Cosine Similarity & L2 Normalization Check"
+    },
+    "code": "print(round((1*0 + 0*1) / 1.0, 2))",
+    "explanation": {
+      "zh-CN": "计算两个向量的余弦相似度并保留三位小数",
+      "en": "Compute cosine similarity rounded to 3 decimals"
+    },
+    "expectedOutput": "0.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.vec.topk.l2.demo",
+    "topicId": "vec.topk.l2",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "平方欧氏距离 Top-K 精确召回演示",
+      "en": "Squared L2 Top-K Search Demo"
+    },
+    "code": "q = [1, 1]\ndocs = [('d1', [1, 2]), ('d2', [5, 5]), ('d3', [0, 1])]\nranked = sorted(docs, key=lambda d: sum((a - b) ** 2 for a, b in zip(q, d[1])))\nprint([d[0] for d in ranked[:2]])",
+    "explanation": {
+      "zh-CN": "单调排序无需开方，直接比较平方欧氏距离即可选出最近邻。",
+      "en": "Compare squared L2 distances directly without expensive sqrt."
+    },
+    "expectedOutput": "['d1', 'd3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.vec.topk.l2.exercise",
+    "topicId": "vec.topk.l2",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "平方欧氏距离 Top-K 精确召回自测",
+      "en": "Squared L2 Top-K Search Check"
+    },
+    "code": "print(sum((a - b) ** 2 for a, b in zip([1, 1], [1, 2])))",
+    "explanation": {
+      "zh-CN": "对候选向量按平方 L2 距离排序取前 2 名",
+      "en": "Rank candidate vectors by squared L2 distance"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.vec.ivf.probe.demo",
+    "topicId": "vec.ivf.probe",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "IVF 倒排聚类粗排与 nprobe演示",
+      "en": "IVF Coarse Centroid Probing Demo"
+    },
+    "code": "centroids = {'c0': [0, 0], 'c1': [10, 10]}\nbuckets = {'c0': ['docA', 'docB'], 'c1': ['docC']}\nq = [1, 2]\nbest_c = min(centroids, key=lambda c: sum((x - y) ** 2 for x, y in zip(q, centroids[c])))\nprint(best_c, buckets[best_c])",
+    "explanation": {
+      "zh-CN": "先计算查询与聚类质心距离，仅检索最近的 nprobe 个倒排桶以加速搜索。",
+      "en": "Probe only the nearest nprobe centroid buckets to bound scan cost."
+    },
+    "expectedOutput": "c0 ['docA', 'docB']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.vec.ivf.probe.exercise",
+    "topicId": "vec.ivf.probe",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "IVF 倒排聚类粗排与 nprobe自测",
+      "en": "IVF Coarse Centroid Probing Check"
+    },
+    "code": "print(min([('c0', 5), ('c1', 200)], key=lambda x: x[1])[0])",
+    "explanation": {
+      "zh-CN": "选择最近质心桶内的文档进行局部召回",
+      "en": "Select nearest centroid bucket and list its doc IDs"
+    },
+    "expectedOutput": "c0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.vec.pq.codebook.demo",
+    "topicId": "vec.pq.codebook",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PQ 乘积量化分段码本压缩演示",
+      "en": "Product Quantization Subvector Encoding Demo"
+    },
+    "code": "codebook = [[0.0, 0.0], [5.0, 5.0]]\nv = [0.2, 0.1, 4.9, 5.1]\ncodes = []\nfor sub in (v[:2], v[2:]):\n    codes.append(min(range(len(codebook)), key=lambda i: sum((x - y) ** 2 for x, y in zip(sub, codebook[i]))))\nprint(codes)",
+    "explanation": {
+      "zh-CN": "将高维向量切分为子空间，每段仅存储最近码字 ID，大幅降低内存占用。",
+      "en": "Split vector into subspaces and store nearest centroid IDs."
+    },
+    "expectedOutput": "[0, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.vec.pq.codebook.exercise",
+    "topicId": "vec.pq.codebook",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PQ 乘积量化分段码本压缩自测",
+      "en": "Product Quantization Subvector Encoding Check"
+    },
+    "code": "print(len([0, 1]))",
+    "explanation": {
+      "zh-CN": "将 4 维向量切分为 2 段并用 2-码字码本编码",
+      "en": "Encode 4D vector into 2 PQ subspace codes"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.vec.hnsw.greedy.demo",
+    "topicId": "vec.hnsw.greedy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "HNSW 跳表分层贪心邻居跳转演示",
+      "en": "HNSW Greedy Graph Traversal Demo"
+    },
+    "code": "pos = {'n0': 0, 'n1': 4, 'n2': 9, 'n3': 10}\ngraph = {'n0': ['n1'], 'n1': ['n0', 'n2'], 'n2': ['n1', 'n3'], 'n3': ['n2']}\nq = 8\ncur = 'n0'\nwhile True:\n    best = min(graph[cur], key=lambda u: abs(pos[u] - q))\n    if abs(pos[best] - q) < abs(pos[cur] - q): cur = best\n    else: break\nprint(cur)",
+    "explanation": {
+      "zh-CN": "在多层邻接图中从入口节点出发，每次跳转到更接近查询的邻居直至局部极小。",
+      "en": "Greedily hop to closer neighbors until no neighbor improves distance."
+    },
+    "expectedOutput": "n2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.vec.hnsw.greedy.exercise",
+    "topicId": "vec.hnsw.greedy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "HNSW 跳表分层贪心邻居跳转自测",
+      "en": "HNSW Greedy Graph Traversal Check"
+    },
+    "code": "print(abs(9 - 8) < abs(10 - 8))",
+    "explanation": {
+      "zh-CN": "在邻接图上执行贪心搜索到达最近节点",
+      "en": "Run greedy neighbor walk to nearest graph node"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.vec.mmr.rerank.demo",
+    "topicId": "vec.mmr.rerank",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MMR 最大边际相关性去重重排演示",
+      "en": "Maximal Marginal Relevance Reranking Demo"
+    },
+    "code": "rel = {'d1': 0.9, 'd2': 0.85, 'd3': 0.7}\nsim_d1 = {'d2': 0.95, 'd3': 0.1}\nlam = 0.5\nscore = {d: lam * rel[d] - (1 - lam) * sim_d1[d] for d in ['d2', 'd3']}\nprint(max(score, key=score.get))",
+    "explanation": {
+      "zh-CN": "在相关性与已选文档多样性间折中，避免 Top-K 结果被重复段落刷屏。",
+      "en": "Balance query relevance against redundancy with already selected items."
+    },
+    "expectedOutput": "d3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.vec.mmr.rerank.exercise",
+    "topicId": "vec.mmr.rerank",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MMR 最大边际相关性去重重排自测",
+      "en": "Maximal Marginal Relevance Reranking Check"
+    },
+    "code": "print(round(0.5 * 0.7 - 0.5 * 0.1, 2))",
+    "explanation": {
+      "zh-CN": "按 lambda=0.5 执行一轮 MMR 选择第二个文档",
+      "en": "Pick second document using MMR with lambda=0.5"
+    },
+    "expectedOutput": "0.3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

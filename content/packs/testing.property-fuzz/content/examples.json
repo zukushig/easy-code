@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fuzz.roundtrip.invariant.demo",
+    "topicId": "fuzz.roundtrip.invariant",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "批量验证 Base64 往返恒等律",
+      "en": "Batch Base64 Roundtrip Check"
+    },
+    "code": "import base64\nsamples = [b'', b'ink', b'\\x00\\xff', b'codetree-v40']\nprint(all(base64.b64decode(base64.b64encode(s)) == s for s in samples))",
+    "explanation": {
+      "zh-CN": "覆盖空串、二进制零字节与常规字符串。",
+      "en": "Covers empty, null-byte, and ASCII inputs."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fuzz.roundtrip.invariant.exercise",
+    "topicId": "fuzz.roundtrip.invariant",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "排序结果保长且有序",
+      "en": "Sort Length & Order Invariant"
+    },
+    "code": "xs = [3, 1, 2]\nprint(sorted(sorted(xs)) == sorted(xs))",
+    "explanation": {
+      "zh-CN": "验证输出与输入元素多重集一致。",
+      "en": "Verifies idempotent sorted invariant."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fuzz.idempotent.prop.demo",
+    "topicId": "fuzz.idempotent.prop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "验证文本规整函数满足 f(f(x))==f(x)",
+      "en": "Verify Sanitizer Idempotency"
+    },
+    "code": "clean = lambda s: ' '.join(s.strip().lower().split())\ntests = ['  Hello   World ', '', 'INKWEAVE']\nprint(all(clean(clean(t)) == clean(t) for t in tests))",
+    "explanation": {
+      "zh-CN": "二次清洗与一次清洗完全一致。",
+      "en": "Double cleaning equals single cleaning."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fuzz.idempotent.prop.exercise",
+    "topicId": "fuzz.idempotent.prop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "集合去重排序幂等律",
+      "en": "Dedup-Sort Idempotency"
+    },
+    "code": "norm = lambda xs: sorted(set(xs))\nprint(norm(norm([3, 1, 3])) == norm([3, 1, 3]))",
+    "explanation": {
+      "zh-CN": "去重排序二次作用不变。",
+      "en": "Applying dedup-sort twice is unchanged."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fuzz.oracle.differential.demo",
+    "topicId": "fuzz.oracle.differential",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "全区间差分比对快速前缀和与暴力求和",
+      "en": "Differential Check: Prefix vs Naive Sum"
+    },
+    "code": "arr = [4, 1, 7, 3, 9]\npref = [0]\nfor x in arr: pref.append(pref[-1] + x)\nfast = lambda l, r: pref[r] - pref[l]\nslow = lambda l, r: sum(arr[l:r])\nprint(all(fast(l, r) == slow(l, r) for l in range(len(arr)) for r in range(l, len(arr)+1)))",
+    "explanation": {
+      "zh-CN": "所有 [l, r) 区间结果 100% 一致。",
+      "en": "All [l, r) intervals match the naive oracle."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fuzz.oracle.differential.exercise",
+    "topicId": "fuzz.oracle.differential",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "预言机断言一致",
+      "en": "Oracle Agreement Assert"
+    },
+    "code": "fast_res, oracle_res = 42, 42\nprint(fast_res == oracle_res)",
+    "explanation": {
+      "zh-CN": "不等时立即保存复现输入。",
+      "en": "Saves failing input on any mismatch."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fuzz.shrink.minimal.demo",
+    "topicId": "fuzz.shrink.minimal",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "收缩 8 元失败列表至最小 [99]",
+      "en": "Shrink Failing List to [99]"
+    },
+    "code": "fails = lambda xs: 99 in xs\ncur = [1, 2, 3, 99, 5, 6, 7, 8]\ni = 0\nwhile i < len(cur):\n    cand = cur[:i] + cur[i+1:]\n    if fails(cand): cur = cand\n    else: i += 1\nprint(cur)",
+    "explanation": {
+      "zh-CN": "逐个尝试删除无关元素，精确收敛到 [99]。",
+      "en": "Drops irrelevant items down to minimal [99]."
+    },
+    "expectedOutput": "[99]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fuzz.shrink.minimal.exercise",
+    "topicId": "fuzz.shrink.minimal",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "二分切半加速大输入收缩",
+      "en": "Binary Split Shrinking"
+    },
+    "code": "s = 'abcdef'\nprint(s[:len(s)//2])",
+    "explanation": {
+      "zh-CN": "Delta Debugging 先试删半再逐个细化。",
+      "en": "Delta debugging tries halving before single drops."
+    },
+    "expectedOutput": "abc",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fuzz.corpus.mutate.demo",
+    "topicId": "fuzz.corpus.mutate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "单比特翻转与截断变异生成用例",
+      "en": "Bit-Flip & Truncation Mutation"
+    },
+    "code": "seed = bytearray(b'PACKv1')\nflipped = seed.copy(); flipped[0] ^= 0x01\ntruncated = bytes(seed[:3])\nprint(bytes(flipped), truncated)",
+    "explanation": {
+      "zh-CN": "保留大部分合法头结构以探测深层异常处理。",
+      "en": "Keeps valid prefix to exercise deep error paths."
+    },
+    "expectedOutput": "b'QACKv1' b'PAC'",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fuzz.corpus.mutate.exercise",
+    "topicId": "fuzz.corpus.mutate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "维护轻量回归种子语料库",
+      "en": "Maintain Seed Corpus"
+    },
+    "code": "corpus = [b'{}', b'[]', b'{\"a\":1}']\nprint(len(corpus))",
+    "explanation": {
+      "zh-CN": "每次修复历史 Bug 后将其最小用例加入语料。",
+      "en": "Add every fixed bug's minimal reproducer to corpus."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fuzz.boundary.values.demo",
+    "topicId": "fuzz.boundary.values",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "验证边界值在 clamp 中的行为",
+      "en": "Test Clamp on Boundary Vectors"
+    },
+    "code": "boundaries = [-1, 0, 1, 2**31 - 1]\nclamp = lambda x: max(0, min(100, x))\nprint([clamp(v) for v in boundaries])",
+    "explanation": {
+      "zh-CN": "覆盖负数、零、1 与 32 位有符号上限。",
+      "en": "Covers negative, zero, 1, and INT32_MAX."
+    },
+    "expectedOutput": "[0, 0, 1, 100]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.fuzz.boundary.values.exercise",
+    "topicId": "fuzz.boundary.values",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "集合空/单/重复三类必测边界",
+      "en": "Empty, Singleton & Duplicate Edges"
+    },
+    "code": "edge_lists = [[], [1], [1, 1]]\nprint([len(x) for x in edge_lists])",
+    "explanation": {
+      "zh-CN": "有效拦截下标越界与除零错误。",
+      "en": "Catches index errors and divide-by-zero."
+    },
+    "expectedOutput": "[0, 1, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

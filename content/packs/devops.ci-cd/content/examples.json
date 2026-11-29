@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ci.trig.demo",
+    "topicId": "ci.triggers-filters",
+    "language": "yaml",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "最小权限与并发取消",
+      "en": "Least Privilege & Concurrency"
+    },
+    "code": "permissions:\n  contents: read\nconcurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: true",
+    "explanation": {
+      "zh-CN": "符合 docs/08-GITHUB-WORKFLOW.md 强制要求。",
+      "en": "Matches docs/08-GITHUB-WORKFLOW.md rules."
+    },
+    "expectedOutput": "Valid YAML",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ci.trig.exercise",
+    "topicId": "ci.triggers-filters",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：判断是否仅改文档",
+      "en": "Exercise: Doc-Only Filter"
+    },
+    "code": "changed = ['docs/01-PRD.md', 'README.md']\nprint(all(p.endswith('.md') for p in changed))",
+    "explanation": {
+      "zh-CN": "仅修改 Markdown 时可跳过耗时的 Gradle 构建。",
+      "en": "Skip heavy builds when only Markdown changed."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ci.cache.demo",
+    "topicId": "ci.caching-speed",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "生成锁定文件缓存键",
+      "en": "Generate Lockfile Cache Key"
+    },
+    "code": "import hashlib\nlock = b'PyYAML==6.0.3'\nprint('pip-' + hashlib.sha256(lock).hexdigest()[:12])",
+    "explanation": {
+      "zh-CN": "依赖不变则缓存键稳定命中。",
+      "en": "Stable key hits cache when lockfile unchanged."
+    },
+    "expectedOutput": "pip-475992191448",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ci.cache.exercise",
+    "topicId": "ci.caching-speed",
+    "language": "yaml",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：setup-python 启用 pip 缓存",
+      "en": "Exercise: setup-python Cache"
+    },
+    "code": "uses: actions/setup-python@v5\nwith:\n  python-version: '3.11'\n  cache: pip",
+    "explanation": {
+      "zh-CN": "单一缓存来源避免重复配置。",
+      "en": "Single cache source avoids duplication."
+    },
+    "expectedOutput": "Cached",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ci.mat.demo",
+    "topicId": "ci.matrix-builds",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "展开矩阵测试组合",
+      "en": "Expand Matrix Combinations"
+    },
+    "code": "from itertools import product\npy = ['3.11', '3.12']\nos_list = ['ubuntu', 'macos']\nprint(len(list(product(py, os_list))))",
+    "explanation": {
+      "zh-CN": "2×2 共展开 4 个并行测试任务。",
+      "en": "2x2 expands to 4 parallel jobs."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ci.mat.exercise",
+    "topicId": "ci.matrix-builds",
+    "language": "yaml",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：设置任务超时上限",
+      "en": "Exercise: Job Timeout"
+    },
+    "code": "timeout-minutes: 10",
+    "explanation": {
+      "zh-CN": "防止卡死任务占满免费 Runner 分钟数。",
+      "en": "Prevents hung jobs from draining runner minutes."
+    },
+    "expectedOutput": "10m",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ci.sum.demo",
+    "topicId": "ci.artifact-checksums",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "生成标准 SHA256SUMS 行",
+      "en": "Format SHA256SUMS Entry"
+    },
+    "code": "import hashlib\ndigest = hashlib.sha256(b'apk-bytes').hexdigest()\nprint(f'{digest[:8]}...  inkweave-release.apk')",
+    "explanation": {
+      "zh-CN": "摘要与文件名之间使用两个空格。",
+      "en": "Two spaces separate digest and filename."
+    },
+    "expectedOutput": "1e10ba56...  inkweave-release.apk",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ci.sum.exercise",
+    "topicId": "ci.artifact-checksums",
+    "language": "bash",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：校验本地下载包",
+      "en": "Exercise: Verify Checksum"
+    },
+    "code": "sha256sum -c SHA256SUMS",
+    "explanation": {
+      "zh-CN": "自动核对所有制品摘要。",
+      "en": "Verifies all artifacts against SHA256SUMS."
+    },
+    "expectedOutput": "inkweave-release.apk: OK",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ci.can.demo",
+    "topicId": "ci.canary-rollback",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "灰度崩溃率门禁决策",
+      "en": "Canary Rollback Decision"
+    },
+    "code": "crash_rate = 0.025\naction = 'ROLLBACK' if crash_rate > 0.01 else 'PROMOTE'\nprint(action)",
+    "explanation": {
+      "zh-CN": "超过 1% 阈值自动触发回滚。",
+      "en": "Triggers rollback above 1% crash rate."
+    },
+    "expectedOutput": "ROLLBACK",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ci.can.exercise",
+    "topicId": "ci.canary-rollback",
+    "language": "bash",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：撤销发布并重生成清单",
+      "en": "Exercise: Revert & Rebuild"
+    },
+    "code": "git revert HEAD && python3 scripts/merge_docs.py",
+    "explanation": {
+      "zh-CN": "保留历史记录的安全回退方式。",
+      "en": "Safe history-preserving rollback."
+    },
+    "expectedOutput": "Validation: OK",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ci.sup.demo",
+    "topicId": "ci.supply-chain",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "检测 Action 是否锁定 40 位 SHA",
+      "en": "Check 40-Char SHA Pin"
+    },
+    "code": "import re\nuses = 'actions/checkout@v4'\nprint(bool(re.search(r'@[0-9a-f]{40}$', uses)))",
+    "explanation": {
+      "zh-CN": "@v4 未锁定不可变 SHA，生产发布建议锁定 40 位十六进制。",
+      "en": "Tag @v4 is mutable; production pins 40-char SHA."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.ci.sup.exercise",
+    "topicId": "ci.supply-chain",
+    "language": "bash",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "练习：运行工作流策略门禁",
+      "en": "Exercise: Validate Workflows"
+    },
+    "code": "python3 scripts/validate_workflows.py",
+    "explanation": {
+      "zh-CN": "静态核查权限、超时、缓存与第三方 Action。",
+      "en": "Checks permissions, timeouts, caches, and actions."
+    },
+    "expectedOutput": "Validation: OK",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

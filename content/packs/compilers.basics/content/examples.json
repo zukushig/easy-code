@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.comp.lexer.tokens.demo",
+    "topicId": "comp.lexer.tokens",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "正则词法扫描器",
+      "en": "Regex Tokenizer"
+    },
+    "code": "import re\nsrc = 'x = 12 + 3'\ntokens = [(m.lastgroup, m.group()) for m in re.finditer(r'(?P<NUM>\\d+)|(?P<ID>[a-z]+)|(?P<OP>[=+])', src)]\nprint(tokens)",
+    "explanation": {
+      "zh-CN": "将赋值表达式切分为 ID/OP/NUM Token。",
+      "en": "Splits assignment into typed tokens."
+    },
+    "expectedOutput": "[('ID', 'x'), ('OP', '='), ('NUM', '12'), ('OP', '+'), ('NUM', '3')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.comp.lexer.tokens.exercise",
+    "topicId": "comp.lexer.tokens",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "过滤空白字符流",
+      "en": "Strip Whitespace Stream"
+    },
+    "code": "expr = '7 * (2 + 3)'\nparts = [c for c in expr if not c.isspace()]\nprint(''.join(parts))",
+    "explanation": {
+      "zh-CN": "演示词法阶段剥离无关空白。",
+      "en": "Strips insignificant whitespace."
+    },
+    "expectedOutput": "7*(2+3)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.comp.parser.rd.demo",
+    "topicId": "comp.parser.rd",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "极简递归下降求值",
+      "en": "Minimal Recursive Descent"
+    },
+    "code": "toks = iter(['2', '+', '3', '*', '4', 'EOF'])\ncur = next(toks)\ndef eat():\n    global cur; v = cur; cur = next(toks); return v\ndef factor(): return int(eat())\ndef term():\n    v = factor()\n    while cur == '*': eat(); v *= factor()\n    return v\ndef expr():\n    v = term()\n    while cur == '+': eat(); v += term()\n    return v\nprint(expr())",
+    "explanation": {
+      "zh-CN": "正确先算 3*4=12 再加 2 得 14。",
+      "en": "Evaluates 2 + 3 * 4 as 14."
+    },
+    "expectedOutput": "14",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.comp.parser.rd.exercise",
+    "topicId": "comp.parser.rd",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "比较运算符优先级",
+      "en": "Compare Operator Precedence"
+    },
+    "code": "ops = {'+': 1, '*': 2}\nprint(ops['*'] > ops['+'])",
+    "explanation": {
+      "zh-CN": "确认乘法优先级高于加法。",
+      "en": "Verifies * binds tighter than +."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.comp.ast.nodes.demo",
+    "topicId": "comp.ast.nodes",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AST 转后缀表达式",
+      "en": "AST to Postfix Notation"
+    },
+    "code": "ast = ('+', ('num', 2), ('*', ('num', 3), ('num', 4)))\ndef postfix(n):\n    return str(n[1]) if n[0] == 'num' else f'{postfix(n[1])} {postfix(n[2])} {n[0]}'\nprint(postfix(ast))",
+    "explanation": {
+      "zh-CN": "后序遍历 AST 生成逆波兰表达式。",
+      "en": "Post-order traversal emits RPN."
+    },
+    "expectedOutput": "2 3 4 * +",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.comp.ast.nodes.exercise",
+    "topicId": "comp.ast.nodes",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "使用 Python 内置 ast 模块",
+      "en": "Inspect Python Builtin AST"
+    },
+    "code": "import ast\ntree = ast.parse('a + b * 2', mode='eval')\nprint(type(tree.body).__name__)",
+    "explanation": {
+      "zh-CN": "查看顶层节点类型为 BinOp。",
+      "en": "Prints top-level BinOp node type."
+    },
+    "expectedOutput": "BinOp",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.comp.eval.env.demo",
+    "topicId": "comp.eval.env",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "链式作用域查找",
+      "en": "Chained Scope Lookup"
+    },
+    "code": "global_env = {'pi': 3, 'parent': None}\nlocal_env = {'r': 2, 'parent': global_env}\ndef lookup(env, k):\n    while env:\n        if k in env: return env[k]\n        env = env['parent']\nprint(lookup(local_env, 'pi') * lookup(local_env, 'r'))",
+    "explanation": {
+      "zh-CN": "局部环境未命中时沿 parent 回溯到全局环境。",
+      "en": "Falls back to parent scope on miss."
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.comp.eval.env.exercise",
+    "topicId": "comp.eval.env",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "内层变量遮蔽（Shadowing）",
+      "en": "Variable Shadowing"
+    },
+    "code": "outer = {'x': 10}\ninner = {'x': 99}\nprint(inner.get('x', outer['x']))",
+    "explanation": {
+      "zh-CN": "内层同名绑定优先覆盖外层。",
+      "en": "Inner binding shadows outer one."
+    },
+    "expectedOutput": "99",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.comp.typecheck.static.demo",
+    "topicId": "comp.typecheck.static",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "加法类型兼容性校验",
+      "en": "Addition Type Compatibility"
+    },
+    "code": "def check_add(t1, t2):\n    if t1 == t2 and t1 in ('int', 'str'): return t1\n    return 'TYPE_ERROR'\nprint(check_add('int', 'int'), check_add('str', 'int'))",
+    "explanation": {
+      "zh-CN": "同类型放行，异类型直接报 TYPE_ERROR。",
+      "en": "Rejects mismatched str + int."
+    },
+    "expectedOutput": "int TYPE_ERROR",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.comp.typecheck.static.exercise",
+    "topicId": "comp.typecheck.static",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "符号表类型查询",
+      "en": "Symbol Table Type Query"
+    },
+    "code": "env_types = {'age': 'int'}\nprint(env_types['age'] == 'int')",
+    "explanation": {
+      "zh-CN": "从类型环境读取变量静态类型。",
+      "en": "Reads static type from symbol table."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.comp.bytecode.vm.demo",
+    "topicId": "comp.bytecode.vm",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "微型栈式 VM 执行 2+3*4",
+      "en": "Tiny Stack VM Execution"
+    },
+    "code": "code = [('PUSH', 2), ('PUSH', 3), ('PUSH', 4), ('MUL',), ('ADD',)]\nstk = []\nfor op in code:\n    if op[0] == 'PUSH': stk.append(op[1])\n    elif op[0] == 'ADD': stk.append(stk.pop() + stk.pop())\n    elif op[0] == 'MUL': stk.append(stk.pop() * stk.pop())\nprint(stk[-1])",
+    "explanation": {
+      "zh-CN": "通过操作数栈压栈弹栈算出 14。",
+      "en": "Computes 14 via operand stack."
+    },
+    "expectedOutput": "14",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.comp.bytecode.vm.exercise",
+    "topicId": "comp.bytecode.vm",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "查看 Python 字节码指令数",
+      "en": "Count Python Bytecode Ops"
+    },
+    "code": "import dis\nprint(len(list(dis.get_instructions('a + b'))))",
+    "explanation": {
+      "zh-CN": "用标准库 dis 统计表达式字节码长度。",
+      "en": "Uses dis to count bytecode instructions."
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

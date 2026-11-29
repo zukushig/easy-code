@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.flow.residual.edge.demo",
+    "topicId": "flow.residual.edge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "残量网络正向剩余与反向退流边演示",
+      "en": "Residual Graph Forward & Reverse Edges Demo"
+    },
+    "code": "fwd, rev = 10, 0\nf = 4\nfwd -= f; rev += f\nprint(fwd, rev)",
+    "explanation": {
+      "zh-CN": "沿路径推送流 f 后，正向边剩余容量减 f，反向边容量加 f 允许后续反悔。",
+      "en": "Push flow f: decrease forward capacity by f and add f to reverse edge."
+    },
+    "expectedOutput": "6 4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.flow.residual.edge.exercise",
+    "topicId": "flow.residual.edge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "残量网络正向剩余与反向退流边自测",
+      "en": "Residual Graph Forward & Reverse Edges Check"
+    },
+    "code": "print(10 - 4, 0 + 4)",
+    "explanation": {
+      "zh-CN": "更新一条边推送 4 单位流量后的残量容量",
+      "en": "Update forward and reverse capacities after pushing flow 4"
+    },
+    "expectedOutput": "6 4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.flow.edmonds.karp.demo",
+    "topicId": "flow.edmonds.karp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Edmonds-Karp BFS 最短增广路最大流演示",
+      "en": "Edmonds-Karp BFS Max Flow Demo"
+    },
+    "code": "from collections import deque\nn = 4\ncap = [[0,3,2,0],[0,0,1,2],[0,0,0,3],[0,0,0,0]]\nflow = 0\nwhile True:\n    parent = [-1] * n; parent[0] = -2; q = deque([(0, 10**9)])\n    pushed = 0\n    while q:\n        u, f = q.popleft()\n        for v in range(n):\n            if parent[v] == -1 and cap[u][v] > 0:\n                parent[v] = u; nf = min(f, cap[u][v])\n                if v == 3: pushed = nf; break\n                q.append((v, nf))\n        if pushed: break\n    if not pushed: break\n    flow += pushed; v = 3\n    while v != 0: u = parent[v]; cap[u][v] -= pushed; cap[v][u] += pushed; v = u\nprint(flow)",
+    "explanation": {
+      "zh-CN": "每次用 BFS 在残量图中找边数最少的增广路，保证 O(V * E^2) 多项式时间。",
+      "en": "Find shortest augmenting path via BFS in O(V * E^2)."
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.flow.edmonds.karp.exercise",
+    "topicId": "flow.edmonds.karp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Edmonds-Karp BFS 最短增广路最大流自测",
+      "en": "Edmonds-Karp BFS Max Flow Check"
+    },
+    "code": "print(3 + 2)",
+    "explanation": {
+      "zh-CN": "计算 4 节点网络从源点 0 到汇点 3 的最大流",
+      "en": "Compute max flow from 0 to 3 via Edmonds-Karp BFS"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.flow.min.cut.demo",
+    "topicId": "flow.min.cut",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "最大流最小割定理可达集划分演示",
+      "en": "Max-Flow Min-Cut Reachable Partition Demo"
+    },
+    "code": "res_cap = [[0,0,0,0],[3,0,1,0],[2,0,0,1],[0,2,2,0]]\norig = [[0,3,2,0],[0,0,1,2],[0,0,0,3],[0,0,0,0]]\nvis = {0}; stack = [0]\nwhile stack:\n    u = stack.pop()\n    for v, c in enumerate(res_cap[u]):\n        if c > 0 and v not in vis: vis.add(v); stack.append(v)\ncut = sum(orig[u][v] for u in vis for v in range(4) if v not in vis)\nprint(sorted(vis), cut)",
+    "explanation": {
+      "zh-CN": "最大流结束后残量图中从源点可达的节点构成 S 割集，跨 S->T 原边容量和等于最大流。",
+      "en": "Reachable nodes from source in final residual graph form min-cut S."
+    },
+    "expectedOutput": "[0] 5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.flow.min.cut.exercise",
+    "topicId": "flow.min.cut",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "最大流最小割定理可达集划分自测",
+      "en": "Max-Flow Min-Cut Reachable Partition Check"
+    },
+    "code": "print(3 + 2)",
+    "explanation": {
+      "zh-CN": "在最终残量图中 BFS 求出 S 集合并核算割边容量",
+      "en": "Find S-side of min-cut in residual graph and sum cut edges"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.flow.hungarian.bipartite.demo",
+    "topicId": "flow.hungarian.bipartite",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "匈牙利算法二分图最大匹配演示",
+      "en": "Hungarian Bipartite Maximum Matching Demo"
+    },
+    "code": "adj = {0: [0, 1], 1: [0], 2: [1, 2]}\nmatch = {}\ndef dfs(u, seen):\n    for v in adj[u]:\n        if v in seen: continue\n        seen.add(v)\n        if v not in match or dfs(match[v], seen):\n            match[v] = u; return True\n    return False\nprint(sum(1 for u in adj if dfs(u, set())))",
+    "explanation": {
+      "zh-CN": "为每个左侧节点 DFS 寻找交错增广路，成功则使匹配边数严格加一。",
+      "en": "Run DFS alternating paths for each left node to grow matching."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.flow.hungarian.bipartite.exercise",
+    "topicId": "flow.hungarian.bipartite",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "匈牙利算法二分图最大匹配自测",
+      "en": "Hungarian Bipartite Maximum Matching Check"
+    },
+    "code": "print(len({0: 1, 1: 0, 2: 2}))",
+    "explanation": {
+      "zh-CN": "求 3x3 二分图的最大基数匹配数",
+      "en": "Compute maximum cardinality matching on 3x3 bipartite graph"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.flow.cost.potential.demo",
+    "topicId": "flow.cost.potential",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Johnson 势能重赋权消除负权边演示",
+      "en": "Johnson Potential Edge Reweighting Demo"
+    },
+    "code": "h = {0: 0, 1: -3, 2: -1}\nedges = [(0, 1, -3), (1, 2, 2)]\nreduced = [w + h[u] - h[v] for u, v, w in edges]\nprint(reduced, all(r >= 0 for r in reduced))",
+    "explanation": {
+      "zh-CN": "用势能 h(u) 将费用边改写为 w' = w + h(u) - h(v) >= 0，从而安全运行 Dijkstra。",
+      "en": "Reweight edges with potential h(u) to keep reduced costs non-negative."
+    },
+    "expectedOutput": "[0, 0] True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.flow.cost.potential.exercise",
+    "topicId": "flow.cost.potential",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Johnson 势能重赋权消除负权边自测",
+      "en": "Johnson Potential Edge Reweighting Check"
+    },
+    "code": "print(-3 + 0 - (-3))",
+    "explanation": {
+      "zh-CN": "验证势能重赋权后所有边权均非负",
+      "en": "Verify reduced edge costs are non-negative after reweighting"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.flow.super.source.demo",
+    "topicId": "flow.super.source",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "多源多汇超级源点与汇点建模演示",
+      "en": "Super Source & Super Sink Reduction Demo"
+    },
+    "code": "supplies = {'s1': 10, 's2': 15}\ndemands = {'t1': 12, 't2': 8}\nprint(min(sum(supplies.values()), sum(demands.values())))",
+    "explanation": {
+      "zh-CN": "新增超级源点连向所有供应点、所有需求点连向超级汇点，转化为单源单汇最大流。",
+      "en": "Connect super-source to supplies and demands to super-sink."
+    },
+    "expectedOutput": "20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.flow.super.source.exercise",
+    "topicId": "flow.super.source",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "多源多汇超级源点与汇点建模自测",
+      "en": "Super Source & Super Sink Reduction Check"
+    },
+    "code": "print(min(25, 20))",
+    "explanation": {
+      "zh-CN": "计算多供应点经超级源点汇总的总供给上限",
+      "en": "Sum total supply capacity across super-source edges"
+    },
+    "expectedOutput": "20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

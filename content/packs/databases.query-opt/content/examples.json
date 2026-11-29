@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.qopt.index.selectivity.demo",
+    "topicId": "qopt.index.selectivity",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "对比低基数与高基数选择性",
+      "en": "Low vs High Cardinality Selectivity"
+    },
+    "code": "col_a = ['M', 'F'] * 500\ncol_b = list(range(1000))\nsel = lambda xs: len(set(xs)) / len(xs)\nprint(round(sel(col_a), 3), round(sel(col_b), 3))",
+    "explanation": {
+      "zh-CN": "col_a 仅 0.002，col_b 高达 1.0。",
+      "en": "col_a is 0.002 while col_b is 1.0."
+    },
+    "expectedOutput": "0.002 1.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.qopt.index.selectivity.exercise",
+    "topicId": "qopt.index.selectivity",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "命中率低于 15% 优先走索引",
+      "en": "Index Scan Under 15% Match"
+    },
+    "code": "match_ratio = 0.02\nprint('INDEX_SCAN' if match_ratio < 0.15 else 'SEQ_SCAN')",
+    "explanation": {
+      "zh-CN": "避免高比例随机回表 I/O。",
+      "en": "Avoids expensive random table lookups."
+    },
+    "expectedOutput": "INDEX_SCAN",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.qopt.covering.index.demo",
+    "topicId": "qopt.covering.index",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "联合索引完全覆盖查询列免回表",
+      "en": "Index-Only Subset Check"
+    },
+    "code": "index_cols = {'domain', 'difficulty', 'topic_id'}\nquery_cols = {'domain', 'topic_id'}\nprint(query_cols <= index_cols)",
+    "explanation": {
+      "zh-CN": "所需列为索引列子集时直接走 Index-Only Scan。",
+      "en": "Subset match enables index-only scan."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.qopt.covering.index.exercise",
+    "topicId": "qopt.covering.index",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "最左前缀列序定义",
+      "en": "Composite Index Column Order"
+    },
+    "code": "cols = ['domain', 'id']\nprint(','.join(cols))",
+    "explanation": {
+      "zh-CN": "等值过滤列放前，范围或排序列放后。",
+      "en": "Place equality columns before range columns."
+    },
+    "expectedOutput": "domain,id",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.qopt.join.nested-merge.demo",
+    "topicId": "qopt.join.nested-merge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "双指针 O(M+N) 归并连接",
+      "en": "Two-Pointer Merge Join"
+    },
+    "code": "a = [(1, 'Inky'), (3, 'Mochi')]; b = [(2, 'x'), (3, 'y')]\ni = j = 0; out = []\nwhile i < len(a) and j < len(b):\n    if a[i][0] == b[j][0]: out.append((a[i][1], b[j][1])); i += 1; j += 1\n    elif a[i][0] < b[j][0]: i += 1\n    else: j += 1\nprint(out)",
+    "explanation": {
+      "zh-CN": "有序流单遍完成键 3 的匹配。",
+      "en": "Matches key 3 in one linear pass."
+    },
+    "expectedOutput": "[('Mochi', 'y')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.qopt.join.nested-merge.exercise",
+    "topicId": "qopt.join.nested-merge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "已有索引序优先选归并连接",
+      "en": "Prefer Merge Join on Sorted Inputs"
+    },
+    "code": "is_presorted = True\nprint('MERGE_JOIN' if is_presorted else 'HASH_JOIN')",
+    "explanation": {
+      "zh-CN": "省去排序与哈希表构建内存。",
+      "en": "Skips sort and hash-table memory cost."
+    },
+    "expectedOutput": "MERGE_JOIN",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.qopt.cardinality.est.demo",
+    "topicId": "qopt.cardinality.est",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "独立性假设估算复合条件输出 2000 行",
+      "en": "Estimate Combined Predicate Rows"
+    },
+    "code": "total_rows = 100000; sel_domain = 0.1; sel_mastered = 0.2\nest = int(total_rows * sel_domain * sel_mastered)\nprint(est)",
+    "explanation": {
+      "zh-CN": "基于预估行数决定小表驱动大表。",
+      "en": "Guides optimizer to build hash on smaller input."
+    },
+    "expectedOutput": "2000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.qopt.cardinality.est.exercise",
+    "topicId": "qopt.cardinality.est",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "小结果集优先作为连接驱动端",
+      "en": "Drive Join from Smaller Estimate"
+    },
+    "code": "est_small, est_big = 200, 50000\nprint(est_small < est_big)",
+    "explanation": {
+      "zh-CN": "减少中间结果物化内存。",
+      "en": "Minimizes intermediate materialization."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.qopt.predicate.pushdown.demo",
+    "topicId": "qopt.predicate.pushdown",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "下推过滤将参与连接行数减半",
+      "en": "Pushdown Halves Join Input Size"
+    },
+    "code": "rows = [(1, 'py'), (2, 'rust'), (3, 'py'), (4, 'go')]\npushed = [r for r in rows if r[1] == 'py']\nprint(len(pushed), len(rows))",
+    "explanation": {
+      "zh-CN": "只向后续 Join 传递 2 行而非全部 4 行。",
+      "en": "Passes 2 filtered rows instead of all 4."
+    },
+    "expectedOutput": "2 4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.qopt.predicate.pushdown.exercise",
+    "topicId": "qopt.predicate.pushdown",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Parquet 列式存储下推跳过块",
+      "en": "Columnar Min/Max Block Pushdown"
+    },
+    "code": "pushable = True\nprint('SCAN_FILTER' if pushable else 'POST_FILTER')",
+    "explanation": {
+      "zh-CN": "结合块级 Min/Max 统计直接跳过整块。",
+      "en": "Skips whole row groups using min/max stats."
+    },
+    "expectedOutput": "SCAN_FILTER",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.qopt.sort.limit.demo",
+    "topicId": "qopt.sort.limit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LIMIT 3 仅维护 3 元堆输出最小三项",
+      "en": "Top-3 Heap Sort for LIMIT 3"
+    },
+    "code": "import heapq\nscores = [45, 12, 88, 7, 93, 19]\nprint(heapq.nsmallest(3, scores))",
+    "explanation": {
+      "zh-CN": "无需全表排序，O(1) 额外内存。",
+      "en": "Avoids full sort with O(K) memory."
+    },
+    "expectedOutput": "[7, 12, 19]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.qopt.sort.limit.exercise",
+    "topicId": "qopt.sort.limit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LIMIT 远小于总数时堆排序优势显著",
+      "en": "Top-N Wins When K << N"
+    },
+    "code": "n, k = 1000000, 10\nprint(k << 10 < n)",
+    "explanation": {
+      "zh-CN": "常数内存完成海量流式排序。",
+      "en": "Sorts streams in bounded memory."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.faas.coldstart.warm.demo",
+    "topicId": "faas.coldstart.warm",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "首次命中热实例，二次触发冷启动",
+      "en": "Warm Hit vs Cold Start"
+    },
+    "code": "warm_pool = ['inst-1']\ndef invoke():\n    if warm_pool: return ('WARM', warm_pool.pop())\n    return ('COLD', 'inst-new')\nprint(invoke(), invoke())",
+    "explanation": {
+      "zh-CN": "热实例池耗尽后才会创建新冷实例。",
+      "en": "Spawns cold instance only after warm pool empties."
+    },
+    "expectedOutput": "('WARM', 'inst-1') ('COLD', 'inst-new')",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.faas.coldstart.warm.exercise",
+    "topicId": "faas.coldstart.warm",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "量化冷启动首响开销差",
+      "en": "Cold vs Warm Latency Delta"
+    },
+    "code": "cold_ms, warm_ms = 450, 12\nprint(cold_ms - warm_ms)",
+    "explanation": {
+      "zh-CN": "精简依赖包与预置并发可削减数百毫秒。",
+      "en": "Warm pools shave hundreds of milliseconds."
+    },
+    "expectedOutput": "438",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.faas.stateless.external.demo",
+    "topicId": "faas.stateless.external",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "外部 KV 跨实例累计用户 XP",
+      "en": "Externalized KV State Accumulation"
+    },
+    "code": "kv_store = {}\ndef handle(uid, xp):\n    kv_store[uid] = kv_store.get(uid, 0) + xp\n    return kv_store[uid]\nhandle('u1', 20)\nprint(handle('u1', 15))",
+    "explanation": {
+      "zh-CN": "即使每次调用落到不同实例状态依然连续。",
+      "en": "State persists across stateless invocations."
+    },
+    "expectedOutput": "35",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.faas.stateless.external.exercise",
+    "topicId": "faas.stateless.external",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "容器易失性存储路由决策",
+      "en": "Route Around Ephemeral Storage"
+    },
+    "code": "ephemeral = True\nprint('USE_KV' if ephemeral else 'LOCAL_MEM')",
+    "explanation": {
+      "zh-CN": "本地内存仅可用于只读短期缓存。",
+      "en": "Use local memory only for ephemeral cache."
+    },
+    "expectedOutput": "USE_KV",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.faas.idempotent.event.demo",
+    "topicId": "faas.idempotent.event",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "重复事件 ev-9 仅生效一次",
+      "en": "Deduplicate Repeated Cloud Event"
+    },
+    "code": "processed = set(); total = 0\ndef on_event(eid, delta):\n    global total\n    if eid in processed: return 'SKIP'\n    processed.add(eid); total += delta; return 'APPLIED'\nprint(on_event('ev-9', 10), on_event('ev-9', 10), total)",
+    "explanation": {
+      "zh-CN": "第二次返回 SKIP，总计保持 10。",
+      "en": "Second delivery returns SKIP; total stays 10."
+    },
+    "expectedOutput": "APPLIED SKIP 10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.faas.idempotent.event.exercise",
+    "topicId": "faas.idempotent.event",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "幂等记录表查重",
+      "en": "Idempotency Table Check"
+    },
+    "code": "seen = {'ev-1'}\nprint('ev-1' in seen)",
+    "explanation": {
+      "zh-CN": "通常配合带 TTL 的 KV 表记录已处理 ID。",
+      "en": "Backed by TTL-bounded KV entries."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.faas.fanout.parallel.demo",
+    "topicId": "faas.fanout.parallel",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "3 分片并行求和再聚合得 21",
+      "en": "3-Way Fan-Out & Fan-In Sum"
+    },
+    "code": "chunks = [[1, 2], [3, 4], [5, 6]]\npartials = [sum(c) for c in chunks]\nprint(partials, sum(partials))",
+    "explanation": {
+      "zh-CN": "各分片独立无共享，易于水平扩展。",
+      "en": "Independent shards scale horizontally."
+    },
+    "expectedOutput": "[3, 7, 11] 21",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.faas.fanout.parallel.exercise",
+    "topicId": "faas.fanout.parallel",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "估算单个 Worker 负载",
+      "en": "Per-Worker Shard Size"
+    },
+    "code": "items = 100; workers = 10\nprint(items // workers)",
+    "explanation": {
+      "zh-CN": "10 并发将单函数耗时缩短至 1/10。",
+      "en": "10 workers cut wall time by 10x."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.faas.timeout.budget.demo",
+    "topicId": "faas.timeout.budget",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "预留 300ms 断点余量停止批处理",
+      "en": "Stop Before Reserve Threshold"
+    },
+    "code": "rem_ms, reserve_ms, step_ms = 900, 300, 250\ndone = 0\nwhile rem_ms - step_ms >= reserve_ms:\n    rem_ms -= step_ms; done += 1\nprint(done, rem_ms)",
+    "explanation": {
+      "zh-CN": "完成 2 步后剩 400ms，主动留出余量安全退出。",
+      "en": "Stops after 2 steps with 400ms headroom."
+    },
+    "expectedOutput": "2 400",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.faas.timeout.budget.exercise",
+    "topicId": "faas.timeout.budget",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "计算剩余可用秒数",
+      "en": "Remaining Execution Seconds"
+    },
+    "code": "max_s = 15; used_s = 12\nprint(max_s - used_s)",
+    "explanation": {
+      "zh-CN": "类似 AWS get_remaining_time_in_millis()。",
+      "en": "Mirrors FaaS remaining-time context API."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.faas.edge.georoute.demo",
+    "topicId": "faas.edge.georoute",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "按 RTT 路由到最近东京节点 tyo",
+      "en": "Route to Lowest-RTT Edge POP"
+    },
+    "code": "pops = {'tyo': 14, 'sin': 68, 'lax': 115}\nbest = min(pops, key=pops.get)\nprint(best, pops[best])",
+    "explanation": {
+      "zh-CN": "tyo 延迟仅 14ms，优先承接本地流量。",
+      "en": "Selects tyo with 14ms lowest RTT."
+    },
+    "expectedOutput": "tyo 14",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.faas.edge.georoute.exercise",
+    "topicId": "faas.edge.georoute",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "边缘命中相比回源加速倍数",
+      "en": "Edge vs Origin Speedup"
+    },
+    "code": "origin_rtt, edge_rtt = 140, 14\nprint(origin_rtt // edge_rtt)",
+    "explanation": {
+      "zh-CN": "就近响应提速 10 倍。",
+      "en": "10x lower latency than origin round-trip."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

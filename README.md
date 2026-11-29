@@ -1,56 +1,12 @@
-# CodeTree 项目文档
+# 玄猫格致 InkWeave（工程代号 CodeTree）项目文档
 
-> CodeTree 是当前项目代号：一款原生 Android 编程学习应用，以知识树组织内容，以词典、双语示例、终端和 AI 助手形成学习闭环。
+> **玄猫格致（InkWeave）**，工程代号 CodeTree，吉祥物为墨猫「墨迹（Inky）」：一款原生 Android 编程学习应用，以知识树组织内容，以词典、双语示例、终端和 AI 助手形成学习闭环。
 
-- 文档版本：v0.4
-- 文档状态：已加入执行摘要、Agent（智能体）派发模板与 GitHub 工作流规范；15 份源文档与 12 份工程配置、脚本合并为单一全量合集
+- 文档版本：v0.72.0
+- 文档状态：已加入 M0 资产基线（内容 Schema、种子知识包、七份 ADR、扩展视觉预览）；51 份源文档、259 份文本工程与设计资产、26 份 PNG 预览统一交付
 - 当前阶段：产品与架构规划，尚未进入编码
 - 默认交付平台：Android 手机
 - 首个里程碑：可离线使用的学习 MVP
-
-## MVP v0.1.0 快速开始
-
-> 首个可安装 MVP 已于 2026-11-28 发布。完整验收矩阵、发布记录与未验证项见 [docs/QA-REPORT.md](https://github.com/zukushig/easy-code/blob/main/docs/QA-REPORT.md)。
-
-### 下载安装
-
-- GitHub Release：[v0.1.0](https://github.com/zukushig/easy-code/releases/tag/v0.1.0) → `app-release.apk`（8.61 MB，Android Debug 签名，供手机安装测试）
-- 本机副本：`/sdcard/Download/DSH-Go/CodeTree-v0.1.0-release.apk`（sha256 `a373f0cba2a4b5949e464259222e7ed473438ec822e31bc56a85a36597c65df6`）
-- 安装要求：Android 8.0（API 26）及以上；允许“安装未知来源应用”；该包为 debug 签名，不是应用商店版本。
-
-### 本地构建
-
-需要 JDK 17、Android SDK（compileSdk 34 / build-tools 34.0.0）与 Gradle 8.9。仓库不提交 Gradle wrapper jar，因此使用系统 gradle：
-
-```bash
-gradle :app:assembleDebug --no-daemon
-```
-
-在 aarch64 手机上做本机构建时需要 aarch64 aapt2 覆盖，步骤见 [tools/build/README.md](https://github.com/zukushig/easy-code/blob/main/tools/build/README.md)（`~/.gradle/gradle.properties` 中 `android.aapt2FromMavenOverride`）。
-
-### 内容流水线
-
-`app/src/main/assets/seed/` 与 `content/dist/` 是生成物、不提交仓库；构建前必须生成：
-
-```bash
-python3 tools/content/build_dist.py
-python3 tools/content/sync_seed.py
-```
-
-### 质量门禁
-
-```bash
-python3 scripts/merge_docs.py --check
-python3 scripts/validate_workflows.py
-python3 tools/content/validate_content.py
-bash tools/verify/run_all.sh
-```
-
-### 文档入口
-
-- [docs/QA-REPORT.md](https://github.com/zukushig/easy-code/blob/main/docs/QA-REPORT.md)：验收矩阵、发布记录与未验证项
-- [docs/CONTEXT.md](https://github.com/zukushig/easy-code/blob/main/docs/CONTEXT.md)：当前状态、团队名册与环境约束
-- [docs/tasks/TASK-110.md](https://github.com/zukushig/easy-code/blob/main/docs/tasks/TASK-110.md)：T10 发布执行清单与回滚说明
 
 ## 1. 产品目标
 
@@ -71,23 +27,43 @@ bash tools/verify/run_all.sh
 | [06 测试与验收](docs/06-TESTING-ACCEPTANCE.md) | 测试分层、需求追踪、设备矩阵和发布门禁 | QA（质量保障）与执行 Agent（智能体） |
 | [07 安全、隐私与发布](docs/07-SECURITY-RELEASE.md) | 密钥、终端沙箱、插件安全、权限、发布和回滚 | 安全、QA（质量保障）与发布 Agent（智能体） |
 | [08 GitHub 工作流效率规范](docs/08-GITHUB-WORKFLOW.md) | 分层触发、缓存、并发取消、门禁与国内镜像边界 | RELEASE（发布负责人）/QA（质量保障） |
+| [09 视觉与美术设计规范](docs/09-VISUAL-DESIGN.md) | 墨猫图标、黑灰渐变、设计令牌、云图扩散与视觉验收 | DESIGN（设计负责人）/功能开发 Agent（智能体） |
+| [10 每次更新条例](docs/10-UPDATE-POLICY.md) | 变更记录、版本命名规范、资产同步、验证证据与回退 | 全员与协调者 |
+| [11 行业对标与演进路线](docs/11-ROADMAP-AND-UPDATE-CHANNEL.md) | 同类产品借鉴、App 内更新渠道与演进路线 | 全员与协调者 |
+| [12 知识库编撰指南](docs/12-KNOWLEDGE-CURATION-GUIDE.md) | 类比四步法、趣味释义与课程基线参考 | 内容与 AI Agent |
+| [ADR-2026-001～007](docs/adr/ADR-2026-001-sdk-matrix.md) | D-001～D-007 架构决策草案（Proposed，待评审） | 架构与受影响模块负责人 |
+| [全量版本变更记录（CHANGELOG）](docs/CHANGELOG.md) | v0.6 ~ v0.72.0 全量版本演进、变更单合并归档与工程统计 | 全员与协调者 |
 | [Agent 派发模板](docs/templates/AGENT_DISPATCH.md) | 生成任务派发上下文与返回要求 | 协调者与执行 Agent（智能体） |
 | [任务卡模板](docs/templates/TASK_CARD.md) | 拆分和认领任务时复制 | 协调者与执行 Agent（智能体） |
 | [交接模板](docs/templates/HANDOFF.md) | 暂停、阻塞、跨 Agent（智能体）交接时复制 | 所有 Agent（智能体） |
 | [架构决策模板](docs/templates/ADR.md) | 记录重要技术取舍 | 架构 Agent（智能体） |
+| [内容审查清单模板](docs/templates/CONTENT_REVIEW.md) | 知识库节点、术语与示例人工审查 | 内容与 QA Agent（智能体） |
+| [Agent 评审门禁模板](docs/templates/PR_REVIEW_CHECKLIST.md) | PR 合并前的独立评审与门禁核对 | ARCH/SEC/DESIGN/QA |
+| [模块脚手架指南](docs/templates/MODULE_SCAFFOLD_GUIDE.md) | Android 多模块依赖拓扑与包名约定 | 功能开发 Agent |
+| [知识库实时更新规格](docs/templates/LIVE_SYNC_SPEC.md) | ETag 轮询、增量校验与 Room 事务切换 | 数据/插件/开发 Agent |
 
 仓库根目录的 [AGENTS.md](AGENTS.md) 是 Agent（智能体）执行时的强制约束摘要；专项规范仍以本目录文档为准。任务派发使用 `docs/templates/AGENT_DISPATCH.md`，暂停或跨角色流转使用 `docs/templates/HANDOFF.md`。
 
 ### 2.1 文档同步
 
-源文档和各工程文件是事实来源；`CodeTree-项目文档合集.md` 由 `scripts/merge_docs.py` 生成，正文为 15 份源文档，附录 A 按原样收录 12 份工作流、复合动作、协作配置与校验脚本。修改源文档或工程文件后运行：
+源文档、工程配置、设计文本资产是事实来源；`CodeTree-项目文档合集.md` 由 `scripts/merge_docs.py` 生成，正文为 51 份源文档，附录 A 按原样收录 259 份工程与设计文本文件。26 份 PNG 预览随 `CodeTree-合并文档包.zip` 交付。修改源文件后运行：
 
 ```text
 python3 scripts/merge_docs.py
 python3 scripts/merge_docs.py --check
+python3 scripts/validate_all.py
 ```
 
-第一条命令生成项目根目录下的单文件合集与 `CodeTree-合并文档包.zip`，并同步一份压缩包到工作区根目录。第二条命令只校验，不写入；源文档或工程文件变更后合集未重生成时会失败，附录文件清单、标题和全文一致性也会一并校验。手工编辑合集的内容会在下次生成时被覆盖。
+第一条命令生成项目根目录下的单文件合集与压缩包，并同步一份压缩包到工作区根目录。第二条命令只校验，不写入；源文档、设计文本资产或二进制预览变更后合集未重生成时会失败，附录文件清单、标题、全文一致性和版本一致性也会一并校验。手工编辑合集的内容会在下次生成时被覆盖。
+
+视觉与每次更新条例必须单独复核：
+
+```text
+python3 scripts/validate_design.py --self-test
+python3 scripts/validate_design.py
+```
+
+校验覆盖图标三版本、渐变令牌、单色镂空、云图结构、PNG 尺寸、规范页可访问性关键规则和更新条例必备字段。它属于静态资产门禁，不替代真机视觉、TalkBack 或帧率验证。
 
 工作流配置变更后运行：
 

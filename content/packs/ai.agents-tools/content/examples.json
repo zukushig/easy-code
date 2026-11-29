@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.agent.tool.schema.demo",
+    "topicId": "agent.tool.schema",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "拦截非法 limit 参数",
+      "en": "Reject Invalid Tool Args"
+    },
+    "code": "def valid_call(args):\n    return isinstance(args.get('packId'), str) and isinstance(args.get('limit'), int) and args['limit'] > 0\nprint(valid_call({'packId': 'core.seed', 'limit': 5}), valid_call({'packId': 'core.seed', 'limit': -1}))",
+    "explanation": {
+      "zh-CN": "正整数 limit 放行，负数被 Schema 拦截。",
+      "en": "Allows positive limit and rejects -1."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.agent.tool.schema.exercise",
+    "topicId": "agent.tool.schema",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检查必需参数完备性",
+      "en": "Check Required Keys"
+    },
+    "code": "req = {'query', 'topK'}\ngot = {'query': 'bfs', 'topK': 3}\nprint(req <= got.keys())",
+    "explanation": {
+      "zh-CN": "确保必需参数全部存在。",
+      "en": "Verifies all required keys exist."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.agent.react.loop.demo",
+    "topicId": "agent.react.loop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "3 步内收敛完成并设 4 步上限",
+      "en": "Bounded 4-Step ReAct Loop"
+    },
+    "code": "steps, max_steps = 0, 4\nwhile steps < max_steps:\n    steps += 1\n    if steps == 3: break\nprint('DONE' if steps < max_steps else 'TIMEOUT', steps)",
+    "explanation": {
+      "zh-CN": "第 3 步达成目标即提前跳出循环。",
+      "en": "Exits cleanly at step 3 within 4-step cap."
+    },
+    "expectedOutput": "DONE 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.agent.react.loop.exercise",
+    "topicId": "agent.react.loop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "检测连续重复工具调用",
+      "en": "Detect Duplicate Tool Call"
+    },
+    "code": "seen = {('search', 'bfs')}\ncall = ('search', 'bfs')\nprint(call in seen)",
+    "explanation": {
+      "zh-CN": "拦截完全相同的无效重复调用。",
+      "en": "Detects redundant identical tool calls."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.agent.guardrail.allowlist.demo",
+    "topicId": "agent.guardrail.allowlist",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "规范化路径前缀校验",
+      "en": "Canonical Sandbox Path Guard"
+    },
+    "code": "import os\nbase = '/sandbox/packs'\ndef is_safe(rel):\n    p = os.path.normpath(os.path.join(base, rel))\n    return p.startswith(base + '/')\nprint(is_safe('core.seed/manifest.json'), is_safe('../../etc/passwd'))",
+    "explanation": {
+      "zh-CN": "合法子路径放行，../../etc/passwd 被立即拦截。",
+      "en": "Allows pack path and blocks ../../etc/passwd."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.agent.guardrail.allowlist.exercise",
+    "topicId": "agent.guardrail.allowlist",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "只读命令白名单校验",
+      "en": "Read-Only Command Allowlist"
+    },
+    "code": "allow = {'ls', 'cat', 'pwd'}\nprint('rm' in allow, 'ls' in allow)",
+    "explanation": {
+      "zh-CN": "仅放行白名单内只读指令。",
+      "en": "Permits only allowlisted read-only commands."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.agent.context.compaction.demo",
+    "topicId": "agent.context.compaction",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "保留最近 2 轮并压缩早期轮次",
+      "en": "Keep Last 2 Turns & Summarize"
+    },
+    "code": "turns = ['t1', 't2', 't3', 't4', 't5']\nkeep_recent = 2\nsummary = f'summary({len(turns) - keep_recent} turns)'\ncompacted = [summary] + turns[-keep_recent:]\nprint(compacted)",
+    "explanation": {
+      "zh-CN": "早期 3 轮折叠为摘要项，保留 t4/t5 现场。",
+      "en": "Folds 3 older turns and keeps t4, t5."
+    },
+    "expectedOutput": "['summary(3 turns)', 't4', 't5']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.agent.context.compaction.exercise",
+    "topicId": "agent.context.compaction",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "达到 80% 窗口阈值触发压缩",
+      "en": "80% Window Compaction Trigger"
+    },
+    "code": "used, limit = 85000, 100000\nprint(used / limit >= 0.8)",
+    "explanation": {
+      "zh-CN": "留出安全余量避免截断失败。",
+      "en": "Triggers before hitting hard context cap."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.agent.retry.structured.demo",
+    "topicId": "agent.retry.structured",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "剥离 ```json 围栏后解析",
+      "en": "Strip Markdown Fence & Parse"
+    },
+    "code": "import json\nraw = '```json\\n{\"ok\": true}\\n```'\nclean = raw.strip().removeprefix('```json').removesuffix('```').strip()\nprint(json.loads(clean)['ok'])",
+    "explanation": {
+      "zh-CN": "清洗后顺利解析出 ok=True。",
+      "en": "Parses ok=True cleanly after stripping fence."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.agent.retry.structured.exercise",
+    "topicId": "agent.retry.structured",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "捕获解码异常触发修复重试",
+      "en": "Catch Parse Error for Retry"
+    },
+    "code": "import json\ntry: json.loads('{bad}')\nexcept Exception as e: print('RETRY_NEEDED')",
+    "explanation": {
+      "zh-CN": "将异常信息回传模型自我修正。",
+      "en": "Feeds parse error back to self-correct."
+    },
+    "expectedOutput": "RETRY_NEEDED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.agent.eval.harness.demo",
+    "topicId": "agent.eval.harness",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "统计 80% 通过率门禁",
+      "en": "80% Eval Gate Check"
+    },
+    "code": "cases = [True, True, True, False, True]\nrate = sum(cases) / len(cases)\nprint(round(rate, 2), rate >= 0.8)",
+    "explanation": {
+      "zh-CN": "5 项通过 4 项达到 0.8 门禁线。",
+      "en": "4/5 = 0.80 meets the release gate."
+    },
+    "expectedOutput": "0.8 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.agent.eval.harness.exercise",
+    "topicId": "agent.eval.harness",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "精确断言评测输出",
+      "en": "Exact Assertion Check"
+    },
+    "code": "expected, actual = 'v0.35.0', 'v0.35.0'\nprint(expected == actual)",
+    "explanation": {
+      "zh-CN": "验证关键字段完全匹配。",
+      "en": "Verifies exact match on critical fields."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codetree.local/schemas/LiveSyncFeed.schema.json",
+  "title": "LiveSyncFeed",
+  "description": "知识库实时更新订阅清单契约。支持 ETag 轻量轮询、增量补丁下发、SHA-256 校验与原子回滚保护。",
+  "type": "object",
+  "properties": {
+    "feedVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "packId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]*$"
+    },
+    "channel": {
+      "enum": ["stable", "beta", "offline"]
+    },
+    "latestVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+([-+][0-9A-Za-z.-]+)?$"
+    },
+    "publishedAt": {
+      "type": "string"
+    },
+    "pollIntervalSeconds": {
+      "type": "integer",
+      "minimum": 300
+    },
+    "etag": {
+      "type": "string",
+      "minLength": 8
+    },
+    "minAppVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+([-+][0-9A-Za-z.-]+)?$"
+    },
+    "deltaSupported": {
+      "type": "boolean"
+    },
+    "rollbackSnapshotRequired": {
+      "type": "boolean"
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "sizeBytes": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["path", "sha256", "sizeBytes"],
+        "additionalProperties": false
+      }
+    },
+    "changelog": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "required": [
+    "feedVersion",
+    "packId",
+    "channel",
+    "latestVersion",
+    "publishedAt",
+    "pollIntervalSeconds",
+    "etag",
+    "minAppVersion",
+    "deltaSupported",
+    "rollbackSnapshotRequired",
+    "files"
+  ],
+  "additionalProperties": false
+}

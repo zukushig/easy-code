@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.dbint.btree.page.demo",
+    "topicId": "dbint.btree.page",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "满页中位分裂演示",
+      "en": "B-Tree Leaf Median Split"
+    },
+    "code": "from bisect import insort\npage = [10, 20, 30]\ninsort(page, 25)\nmid = len(page) // 2\nprint(page[mid], page[:mid], page[mid+1:])",
+    "explanation": {
+      "zh-CN": "插入 25 后以 25 上推分裂为 [10,20] 与 [30]。",
+      "en": "Splits around median 25 into left and right pages."
+    },
+    "expectedOutput": "25 [10, 20] [30]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbint.btree.page.exercise",
+    "topicId": "dbint.btree.page",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "页内二分定位槽位",
+      "en": "Binary Search Page Slot"
+    },
+    "code": "from bisect import bisect_left\nkeys = [10, 20, 30, 40]\nprint(bisect_left(keys, 25))",
+    "explanation": {
+      "zh-CN": "在有序页内 O(log B) 定位插入点。",
+      "en": "Locates slot in O(log B)."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbint.lsm.memtable.demo",
+    "topicId": "dbint.lsm.memtable",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SSTable 墓碑清理与归并",
+      "en": "SSTable Compaction & Tombstones"
+    },
+    "code": "older = {'k1': 'v1', 'k2': 'v2'}\nnewer = {'k2': 'v2_new', 'k3': None}\nmerged = {k: v for k, v in {**older, **newer}.items() if v is not None}\nprint(merged)",
+    "explanation": {
+      "zh-CN": "新值覆盖旧值，None 墓碑标记被物理清理。",
+      "en": "Newer keys win and tombstones are dropped."
+    },
+    "expectedOutput": "{'k1': 'v1', 'k2': 'v2_new'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbint.lsm.memtable.exercise",
+    "topicId": "dbint.lsm.memtable",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "有序归并键序列",
+      "en": "Sorted Run Merge"
+    },
+    "code": "a, b = [1, 4], [2, 3]\nprint(sorted(a + b))",
+    "explanation": {
+      "zh-CN": "演示两路有序段归并。",
+      "en": "Merges two sorted runs."
+    },
+    "expectedOutput": "[1, 2, 3, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbint.wal.recovery.demo",
+    "topicId": "dbint.wal.recovery",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WAL 过滤未提交事务 t2",
+      "en": "WAL Replay Skipping Uncommitted t2"
+    },
+    "code": "wal = [('t1', 'SET', 'a', 10), ('t2', 'SET', 'b', 99), ('t1', 'COMMIT', None, None)]\ncommitted = {tx for tx, op, _, _ in wal if op == 'COMMIT'}\ndb = {k: v for tx, op, k, v in wal if op == 'SET' and tx in committed}\nprint(db)",
+    "explanation": {
+      "zh-CN": "仅 t1 有 COMMIT 标记，t2 自动回滚丢弃。",
+      "en": "Replays committed t1 while discarding t2."
+    },
+    "expectedOutput": "{'a': 10}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbint.wal.recovery.exercise",
+    "topicId": "dbint.wal.recovery",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "追踪最新日志序列号（LSN）",
+      "en": "Track Latest LSN"
+    },
+    "code": "lsn = [101, 102, 103]\nprint(max(lsn))",
+    "explanation": {
+      "zh-CN": "LSN 单调递增标识恢复起点。",
+      "en": "LSN orders redo recovery."
+    },
+    "expectedOutput": "103",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbint.mvcc.snapshot.demo",
+    "topicId": "dbint.mvcc.snapshot",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "按事务快照读取可见版本",
+      "en": "MVCC Visible Version Lookup"
+    },
+    "code": "versions = [(1, 'init'), (3, 'updated'), (5, 'future')]\nsnap_tx = 3\nvisible = [val for xmin, val in versions if xmin <= snap_tx][-1]\nprint(visible)",
+    "explanation": {
+      "zh-CN": "事务 3 看不到事务 5 的未来写入。",
+      "en": "Snapshot 3 ignores future xmin=5."
+    },
+    "expectedOutput": "updated",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbint.mvcc.snapshot.exercise",
+    "topicId": "dbint.mvcc.snapshot",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "判断写入事务是否已提交",
+      "en": "Check Active Transaction Set"
+    },
+    "code": "active_txs = {4, 6}\nprint(5 not in active_txs)",
+    "explanation": {
+      "zh-CN": "不在活跃集合且小于上限的事务已提交。",
+      "en": "Committed if absent from active set."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbint.lock.twophase.demo",
+    "topicId": "dbint.lock.twophase",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "S/X 锁兼容性矩阵",
+      "en": "S/X Lock Compatibility"
+    },
+    "code": "def compatible(held, req): return held == 'S' and req == 'S'\nprint(compatible('S', 'S'), compatible('S', 'X'), compatible('X', 'S'))",
+    "explanation": {
+      "zh-CN": "仅 S 与 S 兼容，涉及 X 一律冲突等待。",
+      "en": "Only S+S is compatible."
+    },
+    "expectedOutput": "True False False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbint.lock.twophase.exercise",
+    "topicId": "dbint.lock.twophase",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "2PL 缩减阶段禁止再加锁",
+      "en": "No New Locks in Shrinking Phase"
+    },
+    "code": "phase = 'SHRINKING'\ncan_acquire = (phase == 'GROWING')\nprint(can_acquire)",
+    "explanation": {
+      "zh-CN": "严格 2PL 在提交前不释放排他锁。",
+      "en": "Strict 2PL holds X locks until commit."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbint.hash.join.demo",
+    "topicId": "dbint.hash.join",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Build-Probe 内存哈希连接",
+      "en": "Build-Probe Hash Join"
+    },
+    "code": "from collections import defaultdict\nusers = [(1, 'Inky'), (2, 'Mochi')]\norders = [(10, 1), (11, 1), (12, 2)]\nht = defaultdict(list)\nfor uid, name in users: ht[uid].append(name)\njoined = [(oid, n) for oid, uid in orders for n in ht[uid]]\nprint(joined)",
+    "explanation": {
+      "zh-CN": "线性扫描完成订单与用户关联。",
+      "en": "Joins orders and users in O(M+N)."
+    },
+    "expectedOutput": "[(10, 'Inky'), (11, 'Inky'), (12, 'Mochi')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  },
+  {
+    "id": "ex.dbint.hash.join.exercise",
+    "topicId": "dbint.hash.join",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "选择较小表作为 Build 端",
+      "en": "Pick Smaller Table for Build"
+    },
+    "code": "left, right = 100, 50000\nprint('build_left' if left < right else 'build_right')",
+    "explanation": {
+      "zh-CN": "减少哈希表内存占用。",
+      "en": "Minimizes hash table footprint."
+    },
+    "expectedOutput": "build_left",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "unverified"
+  }
+]

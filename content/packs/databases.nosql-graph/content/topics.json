@@ -1,0 +1,176 @@
+[
+  {
+    "id": "nosql.widecol.partition",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "宽列存储：分区键 + 聚簇键排序",
+      "en": "Wide-Column Partition & Clustering Keys"
+    },
+    "summary": {
+      "zh-CN": "分区键决定数据落在哪个节点，聚簇键决定同分区内按时间戳倒序磁盘连续存放，一次范围读即返回最近 N 条。",
+      "en": "Partition keys route rows to nodes; clustering keys sort rows inside a partition for fast range scans."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能按 (partition_key, -timestamp) 组织宽列分区有序切片",
+        "en": "Query wide-column partition sorted by descending ts"
+      }
+    ],
+    "termIds": [
+      "term.nosql-ck"
+    ],
+    "exampleIds": [
+      "ex.nosql.widecol.partition.demo"
+    ],
+    "exerciseIds": [
+      "ex.nosql.widecol.partition.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "nosql.doc.embed-ref",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "文档数据库：内嵌（Embed）vs 引用（Ref）",
+      "en": "Document DB: Embed vs Reference"
+    },
+    "summary": {
+      "zh-CN": "一并读取且体量有界的小子项（如订单明细）应内嵌同文档单次读取；无界增长（如评论流）应拆出引用。",
+      "en": "Embed bounded co-read subitems; reference unbounded or independently updated collections."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能根据基数上限决定内嵌或拆表引用",
+        "en": "Choose embed vs reference by cardinality bound"
+      }
+    ],
+    "termIds": [
+      "term.nosql-emb"
+    ],
+    "exampleIds": [
+      "ex.nosql.doc.embed-ref.demo"
+    ],
+    "exerciseIds": [
+      "ex.nosql.doc.embed-ref.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "nosql.graph.adj",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "图数据库免索引邻接两跳推荐",
+      "en": "Index-Free Adjacency 2-Hop Traversal"
+    },
+    "summary": {
+      "zh-CN": "图数据库每个节点直接持有出边物理指针，计算两跳共同好友/关联节点无需全局 B-Tree 连接扫描。",
+      "en": "Graph stores keep direct adjacency pointers so 2-hop friend-of-friend queries stay local."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能用邻接集合实现排除自身与直连的两跳推荐",
+        "en": "Compute 2-hop graph recommendations"
+      }
+    ],
+    "termIds": [
+      "term.nosql-adj"
+    ],
+    "exampleIds": [
+      "ex.nosql.graph.adj.demo"
+    ],
+    "exerciseIds": [
+      "ex.nosql.graph.adj.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "nosql.ttl.timeseries",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "时序数据时间桶与自动 TTL 淘汰",
+      "en": "Time-Series Buckets & TTL Expiry"
+    },
+    "summary": {
+      "zh-CN": "监控指标按小时分桶压缩存储并设置 30 天 TTL，过期桶整块删除而不产生碎片墓碑。",
+      "en": "Bucket metrics by hour with block-level TTL expiry so old data drops without tombstones."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能按小时时间桶聚合采样指标并淘汰过期桶",
+        "en": "Aggregate samples into hour buckets and expire old ones"
+      }
+    ],
+    "termIds": [
+      "term.nosql-ts"
+    ],
+    "exampleIds": [
+      "ex.nosql.ttl.timeseries.demo"
+    ],
+    "exerciseIds": [
+      "ex.nosql.ttl.timeseries.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "nosql.crdt.gcounter",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "CRDT G-Counter 无冲突递增计数器",
+      "en": "CRDT G-Counter Merge"
+    },
+    "summary": {
+      "zh-CN": "多活节点各自只递增向量中属于自己的槽位，状态同步时对每个槽位取 max，满足交换/结合/幂等律。",
+      "en": "Each replica increments its own vector slot; merging takes element-wise max for lock-free convergence."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能实现两副本 G-Counter 向量的 element-wise max 合并",
+        "en": "Merge two G-Counter replica vectors via max"
+      }
+    ],
+    "termIds": [
+      "term.nosql-crdt"
+    ],
+    "exampleIds": [
+      "ex.nosql.crdt.gcounter.demo"
+    ],
+    "exerciseIds": [
+      "ex.nosql.crdt.gcounter.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "nosql.lsm.bloom",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SSTable 布隆过滤器跳过空读磁盘 I/O",
+      "en": "SSTable Bloom Filter Read Skip"
+    },
+    "summary": {
+      "zh-CN": "LSM 每层 SSTable 都在内存附带布隆过滤器；查不存在的键时直接跳过 99% 的磁盘文件。",
+      "en": "In-memory Bloom filters per SSTable let LSM reads skip disk files that lack the key."
+    },
+    "objectives": [
+      {
+        "zh-CN": "能统计布隆预检跳过的 SSTable 磁盘读取次数",
+        "en": "Count SSTable disk reads skipped by Bloom check"
+      }
+    ],
+    "termIds": [
+      "term.nosql-sst"
+    ],
+    "exampleIds": [
+      "ex.nosql.lsm.bloom.demo"
+    ],
+    "exerciseIds": [
+      "ex.nosql.lsm.bloom.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]
