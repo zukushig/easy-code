@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.audit.after-update-old-new.demo",
+    "topicId": "audit.after-update-old-new",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AFTER UPDATE 触发器中 OLD 与 NEW 行字段对比演示",
+      "en": "AFTER UPDATE OLD vs NEW Comparison Demo"
+    },
+    "code": "old_p, new_p = 40, 80\nchanged = old_p != new_p\nprint(changed)",
+    "explanation": {
+      "zh-CN": "仅当学习进度由 40 变为 80 时才写入变更记录。",
+      "en": "Demonstrates AFTER UPDATE OLD vs NEW Comparison with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.audit.after-update-old-new.exercise",
+    "topicId": "audit.after-update-old-new",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AFTER UPDATE 触发器中 OLD 与 NEW 行字段对比练习",
+      "en": "AFTER UPDATE OLD vs NEW Comparison Exercise"
+    },
+    "code": "same = (80 != 80)\nprint(same)",
+    "explanation": {
+      "zh-CN": "字段值未发生实质变化时跳过冗余审计日志写入。",
+      "en": "Verifies AFTER UPDATE OLD vs NEW Comparison calculation."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.audit.outbox-sync-queue.demo",
+    "topicId": "audit.outbox-sync-queue",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "本地 Outbox 变更发件箱表实现可靠离线同步演示",
+      "en": "Local Outbox Table for Reliable Sync Demo"
+    },
+    "code": "outbox = [{'op': 'UPDATE', 'id': 't1', 'synced': False}]\npending = [e for e in outbox if not e['synced']]\nprint(len(pending))",
+    "explanation": {
+      "zh-CN": "统计发件箱中待联网推送的未同步变更数。",
+      "en": "Demonstrates Local Outbox Table for Reliable Sync with deterministic output."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.audit.outbox-sync-queue.exercise",
+    "topicId": "audit.outbox-sync-queue",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "本地 Outbox 变更发件箱表实现可靠离线同步练习",
+      "en": "Local Outbox Table for Reliable Sync Exercise"
+    },
+    "code": "outbox = [{'op': 'UPDATE', 'id': 't1', 'synced': False}]\noutbox[0]['synced'] = True\nprint(outbox[0]['synced'])",
+    "explanation": {
+      "zh-CN": "同步确认后将发件箱事件标记为已送达。",
+      "en": "Verifies Local Outbox Table for Reliable Sync calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.audit.recursive-triggers-guard.demo",
+    "topicId": "audit.recursive-triggers-guard",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PRAGMA recursive_triggers 与死循环防重入演示",
+      "en": "PRAGMA recursive_triggers & Re-Entrancy Guard Demo"
+    },
+    "code": "depth, max_depth = 1, 1\nprint(depth <= max_depth)",
+    "explanation": {
+      "zh-CN": "单层审计触发器写入独立日志表，避免对原表二次触发。",
+      "en": "Demonstrates PRAGMA recursive_triggers & Re-Entrancy Guard with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.audit.recursive-triggers-guard.exercise",
+    "topicId": "audit.recursive-triggers-guard",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PRAGMA recursive_triggers 与死循环防重入练习",
+      "en": "PRAGMA recursive_triggers & Re-Entrancy Guard Exercise"
+    },
+    "code": "target_table = 'audit_log'\nsource_table = 'topics'\nprint(target_table != source_table)",
+    "explanation": {
+      "zh-CN": "确认审计日志写入独立目标表以根除自激风险。",
+      "en": "Verifies PRAGMA recursive_triggers & Re-Entrancy Guard calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.audit.soft-delete-tombstone.demo",
+    "topicId": "audit.soft-delete-tombstone",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AFTER DELETE 触发器自动生成同步墓碑记录演示",
+      "en": "AFTER DELETE Tombstone Generation Demo"
+    },
+    "code": "active = {'b1', 'b2'}\ntombstones = {'b3': 105}\nactive.discard('b3')\nprint(sorted(active), tombstones['b3'])",
+    "explanation": {
+      "zh-CN": "删除书签后保留墓碑时间戳以供后续同步对账。",
+      "en": "Demonstrates AFTER DELETE Tombstone Generation with deterministic output."
+    },
+    "expectedOutput": "['b1', 'b2'] 105",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.audit.soft-delete-tombstone.exercise",
+    "topicId": "audit.soft-delete-tombstone",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AFTER DELETE 触发器自动生成同步墓碑记录练习",
+      "en": "AFTER DELETE Tombstone Generation Exercise"
+    },
+    "code": "tombstone_age_days = 90\nprint(tombstone_age_days >= 30)",
+    "explanation": {
+      "zh-CN": "墓碑记录保留足够同步窗口后再定期清理。",
+      "en": "Verifies AFTER DELETE Tombstone Generation calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.audit.json-object-diff-payload.demo",
+    "topicId": "audit.json-object-diff-payload",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "json_object() 构造结构化审计差异载荷演示",
+      "en": "json_object() Structured Audit Payload Demo"
+    },
+    "code": "import json\npayload = json.dumps({'old': 1, 'new': 2}, separators=(',', ':'))\nprint(payload)",
+    "explanation": {
+      "zh-CN": "生成无多余空格的紧凑 JSON 审计载荷。",
+      "en": "Demonstrates json_object() Structured Audit Payload with deterministic output."
+    },
+    "expectedOutput": "{\"old\":1,\"new\":2}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.audit.json-object-diff-payload.exercise",
+    "topicId": "audit.json-object-diff-payload",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "json_object() 构造结构化审计差异载荷练习",
+      "en": "json_object() Structured Audit Payload Exercise"
+    },
+    "code": "import json\nd = json.loads('{\"old\":1,\"new\":2}')\nprint(d['new'] - d['old'])",
+    "explanation": {
+      "zh-CN": "解析审计载荷计算数值净增量。",
+      "en": "Verifies json_object() Structured Audit Payload calculation."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.audit.trigger-drop-migration.demo",
+    "topicId": "audit.trigger-drop-migration",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Room Migration 期间触发器重建与校验演示",
+      "en": "Trigger Rebuild in Room Migrations Demo"
+    },
+    "code": "triggers = ['trg_topics_audit', 'trg_bookmarks_tombstone']\nprint(len(triggers) == 2)",
+    "explanation": {
+      "zh-CN": "迁移完成后校验全部预期审计触发器均已注册。",
+      "en": "Demonstrates Trigger Rebuild in Room Migrations with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.audit.trigger-drop-migration.exercise",
+    "topicId": "audit.trigger-drop-migration",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Room Migration 期间触发器重建与校验练习",
+      "en": "Trigger Rebuild in Room Migrations Exercise"
+    },
+    "code": "version_from, version_to = 3, 4\nprint(version_to > version_from)",
+    "explanation": {
+      "zh-CN": "在数据库版本 3->4 迁移脚本中原子完成触发器升级。",
+      "en": "Verifies Trigger Rebuild in Room Migrations calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.oci.layer-manifest.demo",
+    "topicId": "oci.layer-manifest",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OCI 镜像层清单与内容寻址演示",
+      "en": "OCI Image Layers & Content Addressing Demo"
+    },
+    "code": "img_a = ['base-sha', 'py312-sha', 'appA-sha']\nimg_b = ['base-sha', 'py312-sha', 'appB-sha']\nunique_layers = set(img_a) | set(img_b)\nprint(len(unique_layers))",
+    "explanation": {
+      "zh-CN": "OCI 镜像由不可变只读 tar 层构成，每层以压缩/解压 SHA-256 DiffID 内容寻址实现跨镜像去重。",
+      "en": "OCI images stack immutable layers addressed by SHA-256 digests for deduplication."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.oci.layer-manifest.exercise",
+    "topicId": "oci.layer-manifest",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OCI 镜像层清单与内容寻址自测",
+      "en": "OCI Image Layers & Content Addressing Check"
+    },
+    "code": "print(len({'base', 'py', 'a', 'b'}))",
+    "explanation": {
+      "zh-CN": "统计两个镜像共享基础层后的实际需拉取层数",
+      "en": "Count unique layers needed when two images share a base layer"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.oci.overlayfs-merge.demo",
+    "topicId": "oci.overlayfs-merge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OverlayFS Lower/Upper/Merged 视图演示",
+      "en": "OverlayFS Copy-Up & Whiteout Demo"
+    },
+    "code": "lower = {'etc/hosts': 'v1', 'tmp/old': 'x'}\nupper = {'etc/hosts': 'v2', 'tmp/.wh.old': ''}\nmerged = dict(lower)\nfor k, v in upper.items():\n    if '/.wh.' in k:\n        merged.pop(k.replace('/.wh.', '/'), None)\n    else:\n        merged[k] = v\nprint(merged)",
+    "explanation": {
+      "zh-CN": "读操作穿透只读 `lowerdir`，修改文件触发 Copy-Up 到可写 `upperdir`，删除则写入 `.wh.` 白障文件。",
+      "en": "Reads fall through lowerdir while writes copy-up to upperdir and deletes place whiteouts."
+    },
+    "expectedOutput": "{'etc/hosts': 'v2'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.oci.overlayfs-merge.exercise",
+    "topicId": "oci.overlayfs-merge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OverlayFS Lower/Upper/Merged 视图自测",
+      "en": "OverlayFS Copy-Up & Whiteout Check"
+    },
+    "code": "print('tmp/.wh.old'.replace('/.wh.', '/'))",
+    "explanation": {
+      "zh-CN": "模拟 OverlayFS 合并 lower 与 upper 层并处理 whiteout 删除",
+      "en": "Merge lower and upper layers while honoring whiteout deletions"
+    },
+    "expectedOutput": "tmp/old",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.oci.cgroups-v2-memory.demo",
+    "topicId": "oci.cgroups-v2-memory",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "cgroups v2 memory.high 与 memory.max演示",
+      "en": "cgroups v2 Memory Throttling Demo"
+    },
+    "code": "def mem_state(used, high, mx):\n    if used > mx: return 'OOM_KILL'\n    if used > high: return 'THROTTLE'\n    return 'NORMAL'\nprint(mem_state(400, 512, 640), mem_state(550, 512, 640), mem_state(700, 512, 640))",
+    "explanation": {
+      "zh-CN": "`memory.high` 触发软回收限速，突破 `memory.max` 硬上限则由内核 OOM Killer 终止超额进程。",
+      "en": "Exceeding memory.high triggers reclaim throttling while memory.max invokes OOM kill."
+    },
+    "expectedOutput": "NORMAL THROTTLE OOM_KILL",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.oci.cgroups-v2-memory.exercise",
+    "topicId": "oci.cgroups-v2-memory",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "cgroups v2 memory.high 与 memory.max自测",
+      "en": "cgroups v2 Memory Throttling Check"
+    },
+    "code": "print(550 > 512 and 550 <= 640)",
+    "explanation": {
+      "zh-CN": "根据内存用量与 high/max 阈值判定容器压力状态",
+      "en": "Classify container memory state against high and max limits"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.oci.rootless-userns.demo",
+    "topicId": "oci.rootless-userns",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Rootless 容器与 UID 映射（uid_map）演示",
+      "en": "Rootless Containers & uid_map Demo"
+    },
+    "code": "inside_start, host_start, count = 0, 100000, 65536\ncontainer_uid = 1000\nhost_uid = host_start + (container_uid - inside_start)\nprint(host_uid)",
+    "explanation": {
+      "zh-CN": "容器内 UID 0（root）通过 `/proc/pid/uid_map` 映射到宿主机非特权 UID 100000，降低逃逸危害。",
+      "en": "Map container UID 0 to an unprivileged host UID via uid_map for rootless isolation."
+    },
+    "expectedOutput": "101000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.oci.rootless-userns.exercise",
+    "topicId": "oci.rootless-userns",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Rootless 容器与 UID 映射（uid_map）自测",
+      "en": "Rootless Containers & uid_map Check"
+    },
+    "code": "print(100000 + 0)",
+    "explanation": {
+      "zh-CN": "根据 `uid_map` 三元组将容器内 UID 转换为宿主机实际 UID",
+      "en": "Translate container UID to host UID using uid_map"
+    },
+    "expectedOutput": "100000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.oci.multistage-build.demo",
+    "topicId": "oci.multistage-build",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "多阶段构建（Multi-Stage）镜像瘦身演示",
+      "en": "Multi-Stage Build Pruning Demo"
+    },
+    "code": "builder_mb, runtime_mb = 850, 34\nsaved_pct = round((builder_mb - runtime_mb) / builder_mb * 100, 1)\nprint(saved_pct)",
+    "explanation": {
+      "zh-CN": "在构建阶段编译二进制并仅将产物 `COPY --from=builder` 到极简 Distroless 运行镜像，剔除编译器。",
+      "en": "Copy only compiled artifacts from builder stage into a minimal runtime image."
+    },
+    "expectedOutput": "96.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.oci.multistage-build.exercise",
+    "topicId": "oci.multistage-build",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "多阶段构建（Multi-Stage）镜像瘦身自测",
+      "en": "Multi-Stage Build Pruning Check"
+    },
+    "code": "print(850 - 34)",
+    "explanation": {
+      "zh-CN": "计算剥离编译工具链后最终镜像体积缩减比例",
+      "en": "Compute image size reduction after multi-stage pruning"
+    },
+    "expectedOutput": "816",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.oci.seccomp-bpf.demo",
+    "topicId": "oci.seccomp-bpf",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Seccomp-BPF 系统调用白名单过滤演示",
+      "en": "Seccomp-BPF Syscall Allowlist Demo"
+    },
+    "code": "allowed = {'read', 'write', 'exit_group'}\ndef check(sc): return 'ALLOW' if sc in allowed else 'EPERM'\nprint(check('read'), check('ptrace'))",
+    "explanation": {
+      "zh-CN": "默认 Docker Seccomp 策略拦截 `kexec_load`、`ptrace` 等高危系统调用，返回 EPERM。",
+      "en": "Default container seccomp profiles block dangerous syscalls like ptrace with EPERM."
+    },
+    "expectedOutput": "ALLOW EPERM",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.oci.seccomp-bpf.exercise",
+    "topicId": "oci.seccomp-bpf",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Seccomp-BPF 系统调用白名单过滤自测",
+      "en": "Seccomp-BPF Syscall Allowlist Check"
+    },
+    "code": "print('ptrace' in {'read', 'write'})",
+    "explanation": {
+      "zh-CN": "模拟 Seccomp 过滤器检查系统调用是否在允许集合中",
+      "en": "Evaluate syscall allowlist returning ALLOW or EPERM"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

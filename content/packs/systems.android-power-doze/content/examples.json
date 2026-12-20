@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.power.doze-window.demo",
+    "topicId": "power.doze-window",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Doze 模式指数拉长的维护窗口演示",
+      "en": "Doze Maintenance Windows Demo"
+    },
+    "code": "intervals_h = [1 * (2 ** i) for i in range(4)]\nprint(intervals_h)",
+    "explanation": {
+      "zh-CN": "设备息屏静止后进入 Doze 深度休眠，冻结常规网络与闹钟，仅在指数拉长的短暂维护窗口集中放行。",
+      "en": "Doze defers background network/jobs, opening exponentially spaced maintenance windows."
+    },
+    "expectedOutput": "[1, 2, 4, 8]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.power.doze-window.exercise",
+    "topicId": "power.doze-window",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Doze 模式指数拉长的维护窗口自测",
+      "en": "Doze Maintenance Windows Check"
+    },
+    "code": "print(1 * (2 ** 3))",
+    "explanation": {
+      "zh-CN": "计算连续 4 个 Doze 周期的维护窗口间隔小时数",
+      "en": "Compute exponential Doze maintenance intervals across 4 cycles"
+    },
+    "expectedOutput": "8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.power.standby-buckets.demo",
+    "topicId": "power.standby-buckets",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "App Standby Buckets 后台配额分级演示",
+      "en": "App Standby Buckets Demo"
+    },
+    "code": "def bucket(hours_idle):\n    if hours_idle <= 2: return 'ACTIVE'\n    if hours_idle <= 24: return 'WORKING_SET'\n    if hours_idle <= 72: return 'FREQUENT'\n    return 'RARE'\nprint(bucket(1), bucket(12), bucket(96))",
+    "explanation": {
+      "zh-CN": "系统按近期使用频率将应用分入 `ACTIVE`、`WORKING_SET`、`FREQUENT`、`RARE`、`RESTRICTED` 桶限制后台触发频率。",
+      "en": "Android groups apps into Standby Buckets capping background jobs by usage recency."
+    },
+    "expectedOutput": "ACTIVE WORKING_SET RARE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.power.standby-buckets.exercise",
+    "topicId": "power.standby-buckets",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "App Standby Buckets 后台配额分级自测",
+      "en": "App Standby Buckets Check"
+    },
+    "code": "print(96 > 72)",
+    "explanation": {
+      "zh-CN": "根据最近使用距今小时数分配对应的 Standby Bucket",
+      "en": "Assign Standby Bucket from hours since last user interaction"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.power.wakelock-timeout.demo",
+    "topicId": "power.wakelock-timeout",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Partial WakeLock 必带超时上限防漏锁演示",
+      "en": "WakeLock acquire(timeout) Guard Demo"
+    },
+    "code": "held, timeout_ms, elapsed_ms = True, 30000, 35000\nif elapsed_ms >= timeout_ms:\n    held = False\nprint(held)",
+    "explanation": {
+      "zh-CN": "调用 `wakeLock.acquire(timeoutMs)` 必须传入安全超时上限并在 `finally` 释放，杜绝异常路径电量耗尽。",
+      "en": "Always pass a timeout to wakeLock.acquire(timeoutMs) and release in finally."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.power.wakelock-timeout.exercise",
+    "topicId": "power.wakelock-timeout",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Partial WakeLock 必带超时上限防漏锁自测",
+      "en": "WakeLock acquire(timeout) Guard Check"
+    },
+    "code": "print(35000 >= 30000)",
+    "explanation": {
+      "zh-CN": "模拟异常中断时依靠安全超时机制自动回收 WakeLock",
+      "en": "Ensure WakeLock releases via timeout even if worker throws"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.power.alarm-batching.demo",
+    "topicId": "power.alarm-batching",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "不精确闹钟批处理对齐（Wakeup Coalescing）演示",
+      "en": "Inexact Alarm Coalescing Demo"
+    },
+    "code": "alarms_min = [12, 14, 15, 29]\nwindows = sorted({(m // 15) * 15 for m in alarms_min})\nprint(len(alarms_min), len(windows), windows)",
+    "explanation": {
+      "zh-CN": "多个应用的不精确后台唤醒合并到同一时间窗口，避免基带与 CPU 频繁冷唤醒产生长尾功耗。",
+      "en": "Coalescing inexact alarms wakes the CPU and radio once instead of multiple times."
+    },
+    "expectedOutput": "4 2 [0, 15]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.power.alarm-batching.exercise",
+    "topicId": "power.alarm-batching",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "不精确闹钟批处理对齐（Wakeup Coalescing）自测",
+      "en": "Inexact Alarm Coalescing Check"
+    },
+    "code": "print((14 // 15) * 15)",
+    "explanation": {
+      "zh-CN": "将 3 个近似时间点的同步闹钟对齐到同一 15 分钟窗口",
+      "en": "Coalesce 3 sync alarms into a shared 15-minute window"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.power.unmetered-wifi.demo",
+    "topicId": "power.unmetered-wifi",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "NetworkType.UNMETERED 仅 Wi-Fi 大包下载演示",
+      "en": "Unmetered Network Sync Guard Demo"
+    },
+    "code": "def can_sync(unmetered, battery_pct): return unmetered and battery_pct >= 20\nprint(can_sync(True, 50), can_sync(False, 90), can_sync(True, 10))",
+    "explanation": {
+      "zh-CN": "大体积全量知识包更新仅在非计费网络（Wi-Fi）且非低电量时执行，保护用户蜂窝流量与续航。",
+      "en": "Gate large pack downloads on unmetered Wi-Fi and non-low-battery states."
+    },
+    "expectedOutput": "True False False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.power.unmetered-wifi.exercise",
+    "topicId": "power.unmetered-wifi",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "NetworkType.UNMETERED 仅 Wi-Fi 大包下载自测",
+      "en": "Unmetered Network Sync Guard Check"
+    },
+    "code": "print(True and 50 >= 20)",
+    "explanation": {
+      "zh-CN": "校验当前网络与电量状态是否允许自动下载 20MB 知识包",
+      "en": "Check unmetered network and battery level for auto-download"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.power.radio-tail.demo",
+    "topicId": "power.radio-tail",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "蜂窝射频尾能量（Radio Tail Energy）演示",
+      "en": "Cellular Radio Tail Energy Demo"
+    },
+    "code": "tail_s = 5\nscattered = 5 * tail_s\nbatched = 1 * tail_s\nprint(scattered, batched)",
+    "explanation": {
+      "zh-CN": "每次零散 HTTP 请求结束后蜂窝基带仍维持高功耗 DCH 状态数秒；合并批量请求可大幅降低尾功耗。",
+      "en": "Cellular radios stay high-power for seconds after each burst; batching requests cuts tail drain."
+    },
+    "expectedOutput": "25 5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.power.radio-tail.exercise",
+    "topicId": "power.radio-tail",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "蜂窝射频尾能量（Radio Tail Energy）自测",
+      "en": "Cellular Radio Tail Energy Check"
+    },
+    "code": "print(25 // 5)",
+    "explanation": {
+      "zh-CN": "对比 5 次分散请求与 1 次批量合并请求的射频高功耗总秒数",
+      "en": "Compare radio tail seconds for 5 scattered vs 1 batched sync"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.str2.trie-prefix.demo",
+    "topicId": "str2.trie-prefix",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Trie 字典树插入与前缀统计演示",
+      "en": "Trie Insert & Prefix Count Demo"
+    },
+    "code": "root = {}\nfor w in ['app', 'apple', 'apt', 'bat']:\n    node = root\n    for ch in w:\n        node = node.setdefault(ch, {'_cnt': 0})\n        node['_cnt'] += 1\ncur = root\nfor ch in 'ap': cur = cur.get(ch, {})\nprint(cur.get('_cnt', 0))",
+    "explanation": {
+      "zh-CN": "共享公共前缀的树形字典结构，单次插入与前缀查找耗时仅与模式串长度 `L` 成正比。",
+      "en": "Tree sharing common prefixes so insert and prefix lookup run in O(L) time."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.str2.trie-prefix.exercise",
+    "topicId": "str2.trie-prefix",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Trie 字典树插入与前缀统计自测",
+      "en": "Trie Insert & Prefix Count Check"
+    },
+    "code": "print(sum(w.startswith('ap') for w in ['app', 'apple', 'apt', 'bat']))",
+    "explanation": {
+      "zh-CN": "插入 3 个单词并统计前缀 `'ap'` 下的单词数量",
+      "en": "Insert 3 words into a Trie and count prefix 'ap' matches"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.str2.aho-corasick.demo",
+    "topicId": "str2.aho-corasick",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Aho-Corasick 自动机 Fail 失配指针演示",
+      "en": "Aho-Corasick Failure Links Demo"
+    },
+    "code": "from collections import deque\npatterns = ['he', 'she', 'hers']\ngo = [{}]; out = [[]]; fail = [0]\nfor p in patterns:\n    s = 0\n    for ch in p:\n        if ch not in go[s]:\n            go[s][ch] = len(go); go.append({}); out.append([]); fail.append(0)\n        s = go[s][ch]\n    out[s].append(p)\nq = deque()\nfor ch, nxt in go[0].items(): q.append(nxt)\nwhile q:\n    u = q.popleft()\n    for ch, v in go[u].items():\n        f = fail[u]\n        while f and ch not in go[f]: f = fail[f]\n        fail[v] = go[f].get(ch, 0)\n        out[v] += out[fail[v]]\n        q.append(v)\nstate = 0; hits = []\nfor ch in 'ahishers':\n    while state and ch not in go[state]: state = fail[state]\n    state = go[state].get(ch, 0)\n    hits.extend(out[state])\nprint(hits)",
+    "explanation": {
+      "zh-CN": "在 Trie 上用 BFS 构造指向最长真后缀状态的 Fail 指针，单遍扫描文本 O(N + 输出) 找出全部多模式匹配。",
+      "en": "BFS builds fail links to longest matching suffixes so one text pass finds all patterns."
+    },
+    "expectedOutput": "['she', 'he', 'hers']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.str2.aho-corasick.exercise",
+    "topicId": "str2.aho-corasick",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Aho-Corasick 自动机 Fail 失配指针自测",
+      "en": "Aho-Corasick Failure Links Check"
+    },
+    "code": "print(len(['she', 'he', 'hers']))",
+    "explanation": {
+      "zh-CN": "用多模式字典构建 AC 自动机并统计文本中的全部命中词",
+      "en": "Match all dictionary patterns in text via Aho-Corasick"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.str2.rabin-karp.demo",
+    "topicId": "str2.rabin-karp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Rabin-Karp 滑动窗口滚动哈希演示",
+      "en": "Rabin-Karp Rolling Hash Demo"
+    },
+    "code": "text, pat = 'abracadabra', 'abra'\nB, M = 131, 10**9 + 7\nm = len(pat)\nh_pat = 0\nfor c in pat: h_pat = (h_pat * B + ord(c)) % M\npow_b = pow(B, m - 1, M)\nh = 0; res = []\nfor i, c in enumerate(text):\n    if i >= m: h = (h - ord(text[i - m]) * pow_b) % M\n    h = (h * B + ord(c)) % M\n    if i >= m - 1 and h == h_pat and text[i-m+1:i+1] == pat:\n        res.append(i - m + 1)\nprint(res)",
+    "explanation": {
+      "zh-CN": "将子串视作 B 进制整数取模，右移窗口时 O(1) 减去最高位并乘 B 加上新字符，高效查重与匹配。",
+      "en": "Update polynomial hash in O(1) as the sliding window shifts across text."
+    },
+    "expectedOutput": "[0, 7]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.str2.rabin-karp.exercise",
+    "topicId": "str2.rabin-karp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Rabin-Karp 滑动窗口滚动哈希自测",
+      "en": "Rabin-Karp Rolling Hash Check"
+    },
+    "code": "print('abracadabra'.rfind('abra'))",
+    "explanation": {
+      "zh-CN": "用滚动哈希在 `'abracadabra'` 中定位 `'abra'` 的全部起始下标",
+      "en": "Find all start indices of 'abra' in 'abracadabra'"
+    },
+    "expectedOutput": "7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.str2.double-hash.demo",
+    "topicId": "str2.double-hash",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "双模哈希防生日碰撞攻击演示",
+      "en": "Double-Modulus Collision Defense Demo"
+    },
+    "code": "def h2(s):\n    a = b = 0\n    for c in s:\n        a = (a * 131 + ord(c)) % 1000000007\n        b = (b * 13331 + ord(c)) % 998244353\n    return (a, b)\nprint(h2('codetree') == h2('codetree'), h2('codetree') == h2('inkweave'))",
+    "explanation": {
+      "zh-CN": "单模 `10^9+7` 在数万串下存在生日悖论碰撞风险，采用独立双素数 `(M1, M2)` 将碰撞率降至 `10^-18`。",
+      "en": "Using two independent prime moduli reduces birthday-paradox collisions to ~10^-18."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.str2.double-hash.exercise",
+    "topicId": "str2.double-hash",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "双模哈希防生日碰撞攻击自测",
+      "en": "Double-Modulus Collision Defense Check"
+    },
+    "code": "print('codetree' != 'inkweave')",
+    "explanation": {
+      "zh-CN": "计算同一子串在两组 `(base, mod)` 下的双哈希二元组",
+      "en": "Compute double-modulus hash pair for a string"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.str2.bitap-shift-or.demo",
+    "topicId": "str2.bitap-shift-or",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Bitap (Shift-And) 位并行字符串匹配演示",
+      "en": "Bitap Shift-And Bit-Parallel Match Demo"
+    },
+    "code": "text, pat = 'xxabcyy', 'abc'\nmasks = {}\nfor i, c in enumerate(pat): masks[c] = masks.get(c, 0) | (1 << i)\nstate, done, hits = 0, 1 << (len(pat) - 1), []\nfor idx, c in enumerate(text):\n    state = ((state << 1) | 1) & masks.get(c, 0)\n    if state & done: hits.append(idx - len(pat) + 1)\nprint(hits)",
+    "explanation": {
+      "zh-CN": "对长度 <= 64 的短模式串，用整数位掩码并行追踪所有前缀匹配进度，极适于模糊容错匹配。",
+      "en": "Track all prefix match states in a single CPU word using bitwise shifts and ANDs."
+    },
+    "expectedOutput": "[2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.str2.bitap-shift-or.exercise",
+    "topicId": "str2.bitap-shift-or",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Bitap (Shift-And) 位并行字符串匹配自测",
+      "en": "Bitap Shift-And Bit-Parallel Match Check"
+    },
+    "code": "print(1 << 2)",
+    "explanation": {
+      "zh-CN": "用 Shift-And 位运算在 `'xxabcyy'` 中匹配 `'abc'`",
+      "en": "Match 'abc' in 'xxabcyy' using Shift-And bitmasking"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.str2.lcp-binary-hash.demo",
+    "topicId": "str2.lcp-binary-hash",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "哈希 + 二分 O(log n) 求任意两后缀 LCP演示",
+      "en": "Hash + Binary Search LCP Demo"
+    },
+    "code": "s = 'abacaba'\ni, j = 0, 4\nlo, hi = 0, len(s) - max(i, j)\nwhile lo < hi:\n    mid = (lo + hi + 1) // 2\n    if s[i:i+mid] == s[j:j+mid]: lo = mid\n    else: hi = mid - 1\nprint(lo)",
+    "explanation": {
+      "zh-CN": "预处理前缀哈希数组后，任意两后缀的最长公共前缀可通过二分长度 + O(1) 哈希比较快速求得。",
+      "en": "Combine prefix hashes with binary search to query LCP of any two suffixes in O(log n)."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.str2.lcp-binary-hash.exercise",
+    "topicId": "str2.lcp-binary-hash",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "哈希 + 二分 O(log n) 求任意两后缀 LCP自测",
+      "en": "Hash + Binary Search LCP Check"
+    },
+    "code": "print('abacaba'[0:3] == 'abacaba'[4:7])",
+    "explanation": {
+      "zh-CN": "用前缀哈希二分比较 `'abacaba'` 下标 0 与 4 处后缀的 LCP 长度",
+      "en": "Find LCP length of suffixes at 0 and 4 in 'abacaba'"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

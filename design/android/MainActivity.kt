@@ -1,4 +1,4 @@
-// 应用入口 MainActivity：连接 ViewModel、内置 core.seed 加载与 InkWeaveAppShell。
+// 应用入口 MainActivity：连接 ViewModel、主题切换回调与 InkWeaveAppShell。
 package ink.inkweave.codetree.app
 
 import android.os.Bundle
@@ -17,6 +17,12 @@ class MainActivity : ComponentActivity() {
             InkWeaveAppShell(
                 darkTheme = state.darkTheme,
                 reduceMotion = state.reduceMotion,
+                activePackTitle = state.activePackId,
+                masteredCount = state.masteredCount,
+                totalTopicsInPack = state.topics.size,
+                totalTermsInPack = state.terms.size,
+                onToggleDarkTheme = viewModel::setDarkTheme,
+                onToggleReduceMotion = viewModel::setReduceMotion,
             )
         }
     }

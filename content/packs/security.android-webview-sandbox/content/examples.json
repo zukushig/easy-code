@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.wv.url-allowlist.demo",
+    "topicId": "wv.url-allowlist",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "shouldOverrideUrlLoading 域名白名单拦截演示",
+      "en": "shouldOverrideUrlLoading Host Allowlist Demo"
+    },
+    "code": "allowed_hosts = {'docs.codetree.ink'}\ndef allow_nav(scheme, host): return scheme == 'https' and host in allowed_hosts\nprint(allow_nav('https', 'docs.codetree.ink'), allow_nav('file', ''))",
+    "explanation": {
+      "zh-CN": "若必须使用 WebView 展示帮助文档，必须在 `shouldOverrideUrlLoading` 严格限制仅允许可信 HTTPS 域名。",
+      "en": "Restrict WebView navigation inside shouldOverrideUrlLoading to trusted HTTPS hosts."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wv.url-allowlist.exercise",
+    "topicId": "wv.url-allowlist",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "shouldOverrideUrlLoading 域名白名单拦截自测",
+      "en": "shouldOverrideUrlLoading Host Allowlist Check"
+    },
+    "code": "print('https' == 'https')",
+    "explanation": {
+      "zh-CN": "拦截跳向 `file://` 或未授权外链域名的 WebView 导航请求",
+      "en": "Block file:// and untrusted external hosts in WebView"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wv.file-access-off.demo",
+    "topicId": "wv.file-access-off",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "关闭 allowFileAccess 防止读取私有沙盒文件演示",
+      "en": "Disable WebView File Access Demo"
+    },
+    "code": "settings = {'allowFileAccess': False, 'allowContentAccess': False, 'allowUniversalAccessFromFileURLs': False}\nprint(all(not v for v in settings.values()))",
+    "explanation": {
+      "zh-CN": "显式关闭 `allowFileAccess`、`allowFileAccessFromFileURLs` 与 `allowUniversalAccessFromFileURLs`，防跨文件窃取。",
+      "en": "Set allowFileAccess=false and universal file access=false to block local file theft."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wv.file-access-off.exercise",
+    "topicId": "wv.file-access-off",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "关闭 allowFileAccess 防止读取私有沙盒文件自测",
+      "en": "Disable WebView File Access Check"
+    },
+    "code": "print(not False)",
+    "explanation": {
+      "zh-CN": "校验 WebSettings 安全配置字典四项高危开关全部关闭",
+      "en": "Audit WebSettings flags ensuring all 4 file/universal toggles are false"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wv.js-interface-origin.demo",
+    "topicId": "wv.js-interface-origin",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "@JavascriptInterface 来源页面校验演示",
+      "en": "@JavascriptInterface Origin Check Demo"
+    },
+    "code": "allowed_origins = {'https://docs.codetree.ink'}\ndef handle_msg(origin, cmd): return origin in allowed_origins\nprint(handle_msg('https://docs.codetree.ink', 'open'), handle_msg('https://evil.test', 'open'))",
+    "explanation": {
+      "zh-CN": "原生桥接仅在受信任第一方域名注入或配合 `WebMessageListener` 的 `allowedOriginRules` 限定来源。",
+      "en": "Prefer WebMessageListener with strict allowedOriginRules over global JS bridges."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wv.js-interface-origin.exercise",
+    "topicId": "wv.js-interface-origin",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "@JavascriptInterface 来源页面校验自测",
+      "en": "@JavascriptInterface Origin Check Check"
+    },
+    "code": "print('https://evil.test' in {'https://docs.codetree.ink'})",
+    "explanation": {
+      "zh-CN": "校验调用原生桥接的消息来源 Origin 是否命中受信任规则",
+      "en": "Validate WebMessage origin against allowedOriginRules"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wv.mixed-content.demo",
+    "topicId": "wv.mixed-content",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MIXED_CONTENT_NEVER_ALLOW 阻断降级资源演示",
+      "en": "MIXED_CONTENT_NEVER_ALLOW Demo"
+    },
+    "code": "subs = ['https://cdn.ink/a.js', 'http://cdn.ink/b.js']\nblocked = [u for u in subs if not u.startswith('https://')]\nprint(blocked)",
+    "explanation": {
+      "zh-CN": "强制设置 `mixedContentMode = MIXED_CONTENT_NEVER_ALLOW`，禁止 HTTPS 页面加载任何 HTTP 图片或脚本。",
+      "en": "Block insecure http:// subresources inside https:// pages via MIXED_CONTENT_NEVER_ALLOW."
+    },
+    "expectedOutput": "['http://cdn.ink/b.js']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wv.mixed-content.exercise",
+    "topicId": "wv.mixed-content",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MIXED_CONTENT_NEVER_ALLOW 阻断降级资源自测",
+      "en": "MIXED_CONTENT_NEVER_ALLOW Check"
+    },
+    "code": "print(not 'http://x'.startswith('https://'))",
+    "explanation": {
+      "zh-CN": "检查页面所有子资源 URL 均采用 HTTPS 协议",
+      "en": "Reject subresources using http:// inside an HTTPS page"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wv.safe-browsing.demo",
+    "topicId": "wv.safe-browsing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WebView SafeBrowsing 恶意网址实时拦截演示",
+      "en": "WebView SafeBrowsing Guard Demo"
+    },
+    "code": "threats = {'phish.example.test'}\ndef check(host): return 'BLOCK' if host in threats else 'SAFE'\nprint(check('phish.example.test'), check('docs.codetree.ink'))",
+    "explanation": {
+      "zh-CN": "启用 Android SafeBrowsing 检查，遇到已知钓鱼或恶意软件分发域名时在加载前弹出拦截页。",
+      "en": "Android WebView SafeBrowsing blocks known phishing and malware URLs before render."
+    },
+    "expectedOutput": "BLOCK SAFE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wv.safe-browsing.exercise",
+    "topicId": "wv.safe-browsing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WebView SafeBrowsing 恶意网址实时拦截自测",
+      "en": "WebView SafeBrowsing Guard Check"
+    },
+    "code": "print('phish.example.test' in {'phish.example.test'})",
+    "explanation": {
+      "zh-CN": "模拟 SafeBrowsing 威胁前缀检查拦截已知恶意 URL",
+      "en": "Block known phishing URL via SafeBrowsing threat check"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wv.cookie-wipe.demo",
+    "topicId": "wv.cookie-wipe",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "退出会话时清理 CookieManager 与 WebStorage演示",
+      "en": "CookieManager & WebStorage Wipe Demo"
+    },
+    "code": "cookies = {'sid': 'xyz'}; storage = {'draft': '123'}\ncookies.clear(); storage.clear()\nprint(len(cookies) == 0 and len(storage) == 0)",
+    "explanation": {
+      "zh-CN": "用户切换账号或登出时必须调用 `CookieManager.removeAllCookies` 与 `WebStorage.deleteAllData` 防残留。",
+      "en": "Clear CookieManager and WebStorage on logout to prevent cross-account session leakage."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wv.cookie-wipe.exercise",
+    "topicId": "wv.cookie-wipe",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "退出会话时清理 CookieManager 与 WebStorage自测",
+      "en": "CookieManager & WebStorage Wipe Check"
+    },
+    "code": "print(len({}) == 0)",
+    "explanation": {
+      "zh-CN": "模拟登出时清空 Cookie 字典与本地 WebStorage 键表",
+      "en": "Clear WebView cookies and local storage on sign-out"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

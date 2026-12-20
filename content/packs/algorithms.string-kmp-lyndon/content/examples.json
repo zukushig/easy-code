@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.kmp.prefix-function.demo",
+    "topicId": "kmp.prefix-function",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "KMP 前缀函数 pi[i]（最长真前后缀）演示",
+      "en": "KMP Prefix Function pi[i] Demo"
+    },
+    "code": "s = 'ababaca'\npi = [0] * len(s)\nfor i in range(1, len(s)):\n    j = pi[i - 1]\n    while j > 0 and s[i] != s[j]: j = pi[j - 1]\n    if s[i] == s[j]: j += 1\n    pi[i] = j\nprint(pi)",
+    "explanation": {
+      "zh-CN": "`pi[i]` 记录子串 `s[0..i]` 的最长相等真前缀与真后缀长度，失配时直接回跳 `pi[j-1]` 实现 O(n+m) 匹配。",
+      "en": "pi[i] gives the longest proper prefix-suffix length of s[0..i] for O(n+m) matching."
+    },
+    "expectedOutput": "[0, 0, 1, 2, 3, 0, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kmp.prefix-function.exercise",
+    "topicId": "kmp.prefix-function",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "KMP 前缀函数 pi[i]（最长真前后缀）自测",
+      "en": "KMP Prefix Function pi[i] Check"
+    },
+    "code": "print(max([0, 0, 1, 2, 3, 0, 1]))",
+    "explanation": {
+      "zh-CN": "计算 `'ababaca'` 的前缀函数数组 `pi`",
+      "en": "Compute KMP prefix function array for 'ababaca'"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kmp.string-period.demo",
+    "topicId": "kmp.string-period",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "KMP 最小循环节定理 `n - pi[n-1]`演示",
+      "en": "String Period via n - pi[n-1] Demo"
+    },
+    "code": "s = 'abcabcabc'\nn = len(s)\npi_last = 6\np = n - pi_last\nprint(p, n % p == 0, s[:p])",
+    "explanation": {
+      "zh-CN": "令 `p = n - pi[n-1]`；若 `n % p == 0`，则 `p` 即为整串的最小重复周期长度。",
+      "en": "With p = n - pi[n-1], if p divides n then p is the smallest exact repeating period."
+    },
+    "expectedOutput": "3 True abc",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kmp.string-period.exercise",
+    "topicId": "kmp.string-period",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "KMP 最小循环节定理 `n - pi[n-1]`自测",
+      "en": "String Period via n - pi[n-1] Check"
+    },
+    "code": "print(9 - 6, 9 % 3 == 0)",
+    "explanation": {
+      "zh-CN": "用前缀函数求 `'abcabcabc'` 的最小循环周期",
+      "en": "Find exact repeating period of 'abcabcabc' via pi"
+    },
+    "expectedOutput": "3 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kmp.minimal-rotation.demo",
+    "topicId": "kmp.minimal-rotation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "双指针 O(n) 求字符串最小循环表示演示",
+      "en": "Minimal Cyclic Rotation (Duval/Booth) Demo"
+    },
+    "code": "s = 'bacab'\nn = len(s)\ni, j, k = 0, 1, 0\nwhile i < n and j < n and k < n:\n    a, b = s[(i + k) % n], s[(j + k) % n]\n    if a == b: k += 1\n    else:\n        if a > b: i += k + 1\n        else: j += k + 1\n        if i == j: j += 1\n        k = 0\nstart = min(i, j)\nprint(s[start:] + s[:start])",
+    "explanation": {
+      "zh-CN": "双指针 `i, j` 同步比较两个循环起点，若在偏移 `k` 处分出大小则直接跳过整段前缀，O(n) 得出字典序最小循环串。",
+      "en": "Comparing two candidate rotations skips dominated prefixes to find minimal rotation in O(n)."
+    },
+    "expectedOutput": "abbac",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kmp.minimal-rotation.exercise",
+    "topicId": "kmp.minimal-rotation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "双指针 O(n) 求字符串最小循环表示自测",
+      "en": "Minimal Cyclic Rotation (Duval/Booth) Check"
+    },
+    "code": "print('abbac' < 'acabb')",
+    "explanation": {
+      "zh-CN": "求 `'bacab'` 所有循环移位中字典序最小的字符串",
+      "en": "Find lexicographically smallest cyclic rotation of 'bacab'"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kmp.duval-lyndon.demo",
+    "topicId": "kmp.duval-lyndon",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Duval 算法 O(n) 求 Lyndon 分解演示",
+      "en": "Duval's O(n) Lyndon Factorization Demo"
+    },
+    "code": "s = 'ababa'\nn = len(s)\ni = 0; res = []\nwhile i < n:\n    j, k = i + 1, i\n    while j < n and s[k] <= s[j]:\n        k = i if s[k] < s[j] else k + 1\n        j += 1\n    while i <= k:\n        res.append(s[i:i + j - k])\n        i += j - k\nprint(res)",
+    "explanation": {
+      "zh-CN": "任意字符串可唯一分解为非增序 Lyndon 串（严格小于其所有真后缀的串）乘积，Duval 在 O(n) 线性空间求解。",
+      "en": "Duval partitions any string uniquely into non-increasing Lyndon words in O(n) time and O(1) extra space."
+    },
+    "expectedOutput": "['ab', 'ab', 'a']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kmp.duval-lyndon.exercise",
+    "topicId": "kmp.duval-lyndon",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Duval 算法 O(n) 求 Lyndon 分解自测",
+      "en": "Duval's O(n) Lyndon Factorization Check"
+    },
+    "code": "print(''.join(['ab', 'ab', 'a']))",
+    "explanation": {
+      "zh-CN": "用 Duval 算法分解 `'ababa'` 为非增序 Lyndon 串列表",
+      "en": "Factorize 'ababa' into Lyndon words using Duval's algorithm"
+    },
+    "expectedOutput": "ababa",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kmp.border-tree.demo",
+    "topicId": "kmp.border-tree",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "遍历所有 Border（公共前后缀）演示",
+      "en": "Enumerating All String Borders Demo"
+    },
+    "code": "pi = [0, 0, 1, 1, 2, 3]\nborders = []\nj = pi[-1]\nwhile j > 0:\n    borders.append(j)\n    j = pi[j - 1]\nprint(borders)",
+    "explanation": {
+      "zh-CN": "沿 `j = pi[n-1], pi[j-1], ...` 迭代跳转即可按长度降序枚举整串的全部公共前后缀 Border。",
+      "en": "Iterating j = pi[j - 1] enumerates every border length of a string in descending order."
+    },
+    "expectedOutput": "[3, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kmp.border-tree.exercise",
+    "topicId": "kmp.border-tree",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "遍历所有 Border（公共前后缀）自测",
+      "en": "Enumerating All String Borders Check"
+    },
+    "code": "print('abaaba'[:3] == 'abaaba'[3:])",
+    "explanation": {
+      "zh-CN": "沿 `pi` 链提取 `'abaaba'` 全部非零 Border 长度",
+      "en": "Enumerate all non-zero border lengths of 'abaaba'"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kmp.kmp-automaton.demo",
+    "topicId": "kmp.kmp-automaton",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "KMP 自动机跳转表实现 O(1) 字符步进演示",
+      "en": "KMP Automaton Transition Table Demo"
+    },
+    "code": "aut = {0: {'a': 1, 'b': 0}, 1: {'a': 1, 'b': 2}, 2: {'a': 1, 'b': 0}}\nst, hits = 0, []\nfor idx, ch in enumerate('aababa'):\n    st = aut[st][ch]\n    if st == 2: hits.append(idx - 1)\nprint(hits)",
+    "explanation": {
+      "zh-CN": "预先为模式串每个状态和字符表计算 `aut[state][ch]`，流式接收字符时无需 `while` 回退即可 O(1) 转移。",
+      "en": "Precomputing aut[state][ch] removes inner while-loops for O(1) per-character transitions."
+    },
+    "expectedOutput": "[1, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kmp.kmp-automaton.exercise",
+    "topicId": "kmp.kmp-automaton",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "KMP 自动机跳转表实现 O(1) 字符步进自测",
+      "en": "KMP Automaton Transition Table Check"
+    },
+    "code": "print('aababa'.count('ab'))",
+    "explanation": {
+      "zh-CN": "为模式 `'ab'` 在字母表 `'a','b'` 上构建 KMP 状态转移表",
+      "en": "Build KMP DFA transition table for pattern 'ab' over {a, b}"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

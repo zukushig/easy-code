@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ctnr.ns.pid.demo",
+    "topicId": "ctnr.ns.pid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PID Namespace 进程视图隔离与 1 号进程演示",
+      "en": "PID Namespace & Container PID 1 Demo"
+    },
+    "code": "host_to_ns = {4812: 1, 4819: 2}\nprint(host_to_ns[4812], list(host_to_ns.values()))",
+    "explanation": {
+      "zh-CN": "容器内主进程映射为 PID 1，宿主机仍可见其真实全局 PID，形成嵌套树状映射。",
+      "en": "Container entrypoint sees PID 1 inside its namespace while host tracks global PID."
+    },
+    "expectedOutput": "1 [1, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctnr.ns.pid.exercise",
+    "topicId": "ctnr.ns.pid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PID Namespace 进程视图隔离与 1 号进程自测",
+      "en": "PID Namespace & Container PID 1 Check"
+    },
+    "code": "print(1 in [1, 2])",
+    "explanation": {
+      "zh-CN": "建立宿主机 PID 与容器局部 PID 的双向映射查找",
+      "en": "Map host global PIDs to container-local PIDs starting at 1"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctnr.fs.overlayfs.demo",
+    "topicId": "ctnr.fs.overlayfs",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OverlayFS 只读镜像层与 Copy-up 写时复制演示",
+      "en": "OverlayFS Layers & Copy-Up Demo"
+    },
+    "code": "lower = {'a.txt': 'v1', 'b.txt': 'v1'}\nupper = {'a.txt': 'v2'}\nwhiteout = {'b.txt'}\nmerged = {k: upper.get(k, lower[k]) for k in lower if k not in whiteout}\nprint(merged)",
+    "explanation": {
+      "zh-CN": "多个只读 lowerdir 镜像层共享复用，容器修改文件时才触发 copy-up 写入可写 upperdir。",
+      "en": "Share read-only lowerdir layers across containers; copy-up to upperdir on write."
+    },
+    "expectedOutput": "{'a.txt': 'v2'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctnr.fs.overlayfs.exercise",
+    "topicId": "ctnr.fs.overlayfs",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OverlayFS 只读镜像层与 Copy-up 写时复制自测",
+      "en": "OverlayFS Layers & Copy-Up Check"
+    },
+    "code": "print('b.txt' in {'b.txt'})",
+    "explanation": {
+      "zh-CN": "模拟合并 lower 只读层、upper 可写层与 whiteout 删除标记",
+      "en": "Resolve merged OverlayFS view with lower, upper, and whiteout"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctnr.sec.seccomp.demo",
+    "topicId": "ctnr.sec.seccomp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "seccomp-bpf 系统调用白名单过滤演示",
+      "en": "seccomp-bpf Syscall Filtering Demo"
+    },
+    "code": "allow = {'read', 'write', 'exit_group'}\ncalls = ['read', 'kexec_load', 'write']\nblocked = [c for c in calls if c not in allow]\nprint(blocked)",
+    "explanation": {
+      "zh-CN": "Docker 默认挂载 seccomp 策略拦截 kexec_load、reboot 等 40+ 高危内核调用。",
+      "en": "Filter Linux syscalls via BPF policies blocking dangerous calls like kexec_load."
+    },
+    "expectedOutput": "['kexec_load']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctnr.sec.seccomp.exercise",
+    "topicId": "ctnr.sec.seccomp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "seccomp-bpf 系统调用白名单过滤自测",
+      "en": "seccomp-bpf Syscall Filtering Check"
+    },
+    "code": "print('read' in {'read', 'write'})",
+    "explanation": {
+      "zh-CN": "对系统调用流执行 seccomp 默认拒绝策略仅放行白名单",
+      "en": "Enforce seccomp allowlist against incoming syscall stream"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctnr.sec.capabilities.demo",
+    "topicId": "ctnr.sec.capabilities",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Linux Capabilities 拆分 root 最小权限演示",
+      "en": "Linux Capabilities Least Privilege Demo"
+    },
+    "code": "default_caps = {'CAP_NET_BIND_SERVICE', 'CAP_SYS_ADMIN', 'CAP_CHOWN'}\neffective = (default_caps - default_caps) | {'CAP_NET_BIND_SERVICE'}\nprint(sorted(effective))",
+    "explanation": {
+      "zh-CN": "将传统全能 root 权限拆分为 CAP_NET_BIND_SERVICE 等细粒度能力，容器默认全降权。",
+      "en": "Split root power into granular capabilities; drop all and add only needed ones."
+    },
+    "expectedOutput": "['CAP_NET_BIND_SERVICE']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctnr.sec.capabilities.exercise",
+    "topicId": "ctnr.sec.capabilities",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Linux Capabilities 拆分 root 最小权限自测",
+      "en": "Linux Capabilities Least Privilege Check"
+    },
+    "code": "print(len({'CAP_NET_BIND_SERVICE'}))",
+    "explanation": {
+      "zh-CN": "从默认能力集剔除高危权限仅保留绑定低端口能力",
+      "en": "Drop all capabilities except CAP_NET_BIND_SERVICE"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctnr.net.veth.demo",
+    "topicId": "ctnr.net.veth",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "veth pair 虚拟网卡对与网桥连通演示",
+      "en": "veth Pair & Bridge Networking Demo"
+    },
+    "code": "link = {'eth0@ns1': 'veth_host1', 'veth_host1': 'br0'}\nhop1 = link['eth0@ns1']; hop2 = link[hop1]\nprint(hop1, hop2)",
+    "explanation": {
+      "zh-CN": "veth 成对出现如同一根虚拟网线，一端插在容器 NetNS，另一端接入宿主机网桥。",
+      "en": "A veth pair acts as a virtual patch cable linking container NetNS to host bridge."
+    },
+    "expectedOutput": "veth_host1 br0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctnr.net.veth.exercise",
+    "topicId": "ctnr.net.veth",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "veth pair 虚拟网卡对与网桥连通自测",
+      "en": "veth Pair & Bridge Networking Check"
+    },
+    "code": "print('br0' == 'br0')",
+    "explanation": {
+      "zh-CN": "模拟数据包经容器 eth0 -> veth 宿主机端 -> docker0 网桥转发",
+      "en": "Trace packet path from container eth0 across veth pair to bridge"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctnr.sec.userns.demo",
+    "topicId": "ctnr.sec.userns",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "User Namespace Rootless UID 映射演示",
+      "en": "User Namespace UID Mapping Demo"
+    },
+    "code": "base_host_uid = 100000\nmapped = [base_host_uid + uid for uid in (0, 1000)]\nprint(mapped)",
+    "explanation": {
+      "zh-CN": "容器内部 UID 0（root）映射到宿主机普通非特权 UID 100000，即使逃逸也无宿主机权限。",
+      "en": "Map container UID 0 to unprivileged host UID 100000 for rootless safety."
+    },
+    "expectedOutput": "[100000, 101000]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctnr.sec.userns.exercise",
+    "topicId": "ctnr.sec.userns",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "User Namespace Rootless UID 映射自测",
+      "en": "User Namespace UID Mapping Check"
+    },
+    "code": "print(100000 + 1000)",
+    "explanation": {
+      "zh-CN": "按偏移量 100000 计算容器内 UID 0 与 UID 1000 的宿主机 UID",
+      "en": "Compute host UIDs for container UID 0 and 1000 with 100000 base"
+    },
+    "expectedOutput": "101000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

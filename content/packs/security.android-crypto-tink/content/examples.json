@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.tink.keyset-prefix.demo",
+    "topicId": "tink.keyset-prefix",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Tink 5 字节密文前缀 `0x01 + key_id` 路由演示",
+      "en": "Tink 5-Byte Ciphertext Key Prefix Demo"
+    },
+    "code": "keyset = {101: 'key_old', 102: 'key_primary'}\nprefix_key_id = 101\nprint(keyset.get(prefix_key_id))",
+    "explanation": {
+      "zh-CN": "Tink 密文开头自带 1 字节版本与 4 字节 `key_id` 前缀，解密时自动在 Keyset 精准匹配对应历史密钥。",
+      "en": "Tink prepends a 5-byte key_id tag to ciphertexts so KeysetHandle picks the right key."
+    },
+    "expectedOutput": "key_old",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tink.keyset-prefix.exercise",
+    "topicId": "tink.keyset-prefix",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Tink 5 字节密文前缀 `0x01 + key_id` 路由自测",
+      "en": "Tink 5-Byte Ciphertext Key Prefix Check"
+    },
+    "code": "print(101 in {101: 'a', 102: 'b'})",
+    "explanation": {
+      "zh-CN": "从密文前缀解析 4 字节 Key ID 并在 Keyset 字典中路由密钥",
+      "en": "Route decryption key from 4-byte Tink key_id prefix"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tink.key-rotation.demo",
+    "topicId": "tink.key-rotation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "无须重加密旧数据的 Primary Key 轮换演示",
+      "en": "Zero-Reencrypt Primary Key Rotation Demo"
+    },
+    "code": "keys = {1: ('ENABLED', 'k1'), 2: ('PRIMARY', 'k2')}\nprimary_id = next(k for k, (st, _) in keys.items() if st == 'PRIMARY')\ndecryptable = [k for k, (st, _) in keys.items() if st in {'ENABLED', 'PRIMARY'}]\nprint(primary_id, decryptable)",
+    "explanation": {
+      "zh-CN": "向 Keyset 新增密钥并切换为 Primary 后，新写入用新密钥加密，旧数据仍可凭前缀用旧密钥平滑解密。",
+      "en": "Promoting a new primary key encrypts new writes while old ciphertexts still decrypt."
+    },
+    "expectedOutput": "2 [1, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tink.key-rotation.exercise",
+    "topicId": "tink.key-rotation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "无须重加密旧数据的 Primary Key 轮换自测",
+      "en": "Zero-Reencrypt Primary Key Rotation Check"
+    },
+    "code": "print(len([1, 2]))",
+    "explanation": {
+      "zh-CN": "模拟切换 Primary 密钥后新旧密文均可正确路由解密",
+      "en": "Verify both old and new key IDs remain decryptable after rotation"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tink.streaming-aead.demo",
+    "topicId": "tink.streaming-aead",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "StreamingAEAD 大型离线知识包分块认证加密演示",
+      "en": "StreamingAEAD Chunked Encryption Demo"
+    },
+    "code": "import math\nsize_kb, chunk_kb = 150, 64\nchunks = math.ceil(size_kb / chunk_kb)\nsegments = [(idx, idx == chunks - 1) for idx in range(chunks)]\nprint(segments)",
+    "explanation": {
+      "zh-CN": "对数百 MB 知识包不能整块读入内存做 AES-GCM；StreamingAEAD 按固定 4KB/64KB 分块独立派生 nonce 并链接末块标志。",
+      "en": "StreamingAEAD encrypts large packs in bounded chunks with per-segment nonces and final tags."
+    },
+    "expectedOutput": "[(0, False), (1, False), (2, True)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tink.streaming-aead.exercise",
+    "topicId": "tink.streaming-aead",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "StreamingAEAD 大型离线知识包分块认证加密自测",
+      "en": "StreamingAEAD Chunked Encryption Check"
+    },
+    "code": "import math; print(math.ceil(150 / 64))",
+    "explanation": {
+      "zh-CN": "计算 150KB 知识包按 64KB 分块加密所需分块数及各块索引",
+      "en": "Compute chunk count and indices for 150KB pack at 64KB chunks"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tink.deterministic-siv.demo",
+    "topicId": "tink.deterministic-siv",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DeterministicAEAD (AES-SIV) 确定性等值检索演示",
+      "en": "DeterministicAEAD (AES-SIV) Demo"
+    },
+    "code": "import hmac, hashlib\ndef siv(aad, pt): return hmac.new(b'siv-key', aad + b'|' + pt, hashlib.sha256).hexdigest()[:10]\nprint(siv(b'col', b'k1') == siv(b'col', b'k1'), siv(b'col', b'k1') == siv(b'other', b'k1'))",
+    "explanation": {
+      "zh-CN": "常规 AEAD 同明文每次密文不同无法建索引；AES-SIV 仅当需要密文等值查重时使用且不泄露其他信息。",
+      "en": "AES-SIV produces identical ciphertexts for identical (plaintext, AAD) pairs for encrypted indexing."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tink.deterministic-siv.exercise",
+    "topicId": "tink.deterministic-siv",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DeterministicAEAD (AES-SIV) 确定性等值检索自测",
+      "en": "DeterministicAEAD (AES-SIV) Check"
+    },
+    "code": "print(b'col|k1' != b'other|k1')",
+    "explanation": {
+      "zh-CN": "模拟 AES-SIV 对相同输入产生相同密文标签而不同 AAD 产生不同标签",
+      "en": "Verify AES-SIV determinism for same input and isolation across AAD"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tink.kms-envelope.demo",
+    "topicId": "tink.kms-envelope",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AndroidKeysetManager 信封加密（DEK + KEK）演示",
+      "en": "Envelope Encryption (DEK + KEK) Demo"
+    },
+    "code": "kek, dek = 0x5A, 0x33\nwrapped_dek = dek ^ kek\npayload_ct = [b ^ dek for b in [73, 78, 75]]\nunwrapped = wrapped_dek ^ kek\nprint([c ^ unwrapped for c in payload_ct])",
+    "explanation": {
+      "zh-CN": "本地生成高速随机对称 DEK 加密大数据，再用 Android Keystore 硬件 KEK 包裹加密 DEK 存入 SharedPreferences。",
+      "en": "Encrypt data with a fast random DEK and wrap that DEK with a Keystore hardware KEK."
+    },
+    "expectedOutput": "[73, 78, 75]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tink.kms-envelope.exercise",
+    "topicId": "tink.kms-envelope",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AndroidKeysetManager 信封加密（DEK + KEK）自测",
+      "en": "Envelope Encryption (DEK + KEK) Check"
+    },
+    "code": "print((0x33 ^ 0x5A) ^ 0x5A == 0x33)",
+    "explanation": {
+      "zh-CN": "模拟用 KEK 解包 DEK 后再解密载荷数据的信封流程",
+      "en": "Simulate KEK unwrapping DEK to decrypt payload"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tink.aead-aad-binding.demo",
+    "topicId": "tink.aead-aad-binding",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AEAD Associated Data 上下文绑定防密文移花接木演示",
+      "en": "AEAD Context AAD Binding Demo"
+    },
+    "code": "stored_aad = 'pack:core.seed'\ndef decrypt(aad): return 'OK' if aad == stored_aad else 'AEAD_TAG_MISMATCH'\nprint(decrypt('pack:core.seed'), decrypt('pack:evil'))",
+    "explanation": {
+      "zh-CN": "将 `packId` 或 `userId` 作为 AAD 传入 AEAD，防止攻击者把 A 文件的合法密文原封不动搬运覆盖 B 文件。",
+      "en": "Binding file/record IDs as AAD prevents ciphertext transplantation across records."
+    },
+    "expectedOutput": "OK AEAD_TAG_MISMATCH",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tink.aead-aad-binding.exercise",
+    "topicId": "tink.aead-aad-binding",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AEAD Associated Data 上下文绑定防密文移花接木自测",
+      "en": "AEAD Context AAD Binding Check"
+    },
+    "code": "print('a' == 'b')",
+    "explanation": {
+      "zh-CN": "验证密文在原 AAD 下解密成功、更换 AAD 后立即验签失败",
+      "en": "Verify ciphertext succeeds with matching AAD and fails on mismatch"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

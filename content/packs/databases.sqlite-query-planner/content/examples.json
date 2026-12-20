@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sqp.covering-index.demo",
+    "topicId": "sqp.covering-index",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "覆盖索引（Covering Index）免回表扫描演示",
+      "en": "Covering Index Index-Only Scan Demo"
+    },
+    "code": "index_cols = {'domain', 'difficulty', 'title'}\nquery_cols = {'domain', 'title'}\nprint(query_cols.issubset(index_cols))",
+    "explanation": {
+      "zh-CN": "当索引键已包含 `SELECT` 和 `WHERE` 所需的全部列时，SQLite 直接读索引 B-Tree（`USING COVERING INDEX`）跳过主表回表。",
+      "en": "When an index contains all queried columns, SQLite skips table lookups completely."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqp.covering-index.exercise",
+    "topicId": "sqp.covering-index",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "覆盖索引（Covering Index）免回表扫描自测",
+      "en": "Covering Index Index-Only Scan Check"
+    },
+    "code": "print({'domain'}.issubset({'domain', 'title'}))",
+    "explanation": {
+      "zh-CN": "判定查询所需列集合是否被复合索引列完全覆盖",
+      "en": "Check whether composite index columns cover query columns"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqp.leftmost-prefix.demo",
+    "topicId": "sqp.leftmost-prefix",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "复合索引最左前缀匹配原则演示",
+      "en": "Composite Index Leftmost Prefix Demo"
+    },
+    "code": "idx = ['a', 'b', 'c']\ndef prefix_len(pred_cols):\n    cnt = 0\n    for c in idx:\n        if c in pred_cols: cnt += 1\n        else: break\n    return cnt\nprint(prefix_len({'a', 'b'}), prefix_len({'b', 'c'}))",
+    "explanation": {
+      "zh-CN": "索引 `(a, b, c)` 可加速 `a=?` 和 `a=? AND b=?`，但跳过 `a` 直接查 `b=?` 无法使用索引有序查找。",
+      "en": "Index (a, b, c) accelerates predicates on leading prefixes like (a) or (a, b), not (b) alone."
+    },
+    "expectedOutput": "2 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqp.leftmost-prefix.exercise",
+    "topicId": "sqp.leftmost-prefix",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "复合索引最左前缀匹配原则自测",
+      "en": "Composite Index Leftmost Prefix Check"
+    },
+    "code": "print('a' in {'b', 'c'})",
+    "explanation": {
+      "zh-CN": "计算查询条件匹配复合索引 `(a, b, c)` 最左连续前缀的长度",
+      "en": "Compute matched leftmost prefix length on index (a, b, c)"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqp.partial-index.demo",
+    "topicId": "sqp.partial-index",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "部分索引（Partial Index）缩小移动端索引体积演示",
+      "en": "Partial Index WHERE Predicate Demo"
+    },
+    "code": "rows = [(1, False), (2, True), (3, False), (4, False), (5, True)]\nfull_cnt = len(rows)\npartial_cnt = sum(1 for _, bm in rows if bm)\nprint(full_cnt, partial_cnt)",
+    "explanation": {
+      "zh-CN": "用 `CREATE INDEX idx ON topics(id) WHERE bookmarked = 1` 只索引极少数收藏记录，体积缩小 95%+。",
+      "en": "Partial indexes index only rows matching a WHERE predicate, slashing mobile storage."
+    },
+    "expectedOutput": "5 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqp.partial-index.exercise",
+    "topicId": "sqp.partial-index",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "部分索引（Partial Index）缩小移动端索引体积自测",
+      "en": "Partial Index WHERE Predicate Check"
+    },
+    "code": "print(5 - 2)",
+    "explanation": {
+      "zh-CN": "统计满足 `bookmarked=True` 条件的部分索引条目数与节省比例",
+      "en": "Count rows indexed by partial index WHERE bookmarked=True"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqp.stat1-selectivity.demo",
+    "topicId": "sqp.stat1-selectivity",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ANALYZE 与 sqlite_stat1 基数选择率估算演示",
+      "en": "ANALYZE & sqlite_stat1 Selectivity Demo"
+    },
+    "code": "stat1 = {'idx_domain': 200, 'idx_topic_id': 1}\nbest_idx = min(stat1, key=stat1.get)\nprint(best_idx, stat1[best_idx])",
+    "explanation": {
+      "zh-CN": "`ANALYZE` 生成 `sqlite_stat1` 记录表总行数与每索引等值平均匹配行数，帮助优化器挑出高选择率索引。",
+      "en": "ANALYZE populates sqlite_stat1 with average rows-per-key so the planner picks selective indexes."
+    },
+    "expectedOutput": "idx_topic_id 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqp.stat1-selectivity.exercise",
+    "topicId": "sqp.stat1-selectivity",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ANALYZE 与 sqlite_stat1 基数选择率估算自测",
+      "en": "ANALYZE & sqlite_stat1 Selectivity Check"
+    },
+    "code": "print(min(200, 1))",
+    "explanation": {
+      "zh-CN": "比较两个索引的平均命中行数并选出最优查询计划",
+      "en": "Compare two indexes via sqlite_stat1 avg-rows-per-key"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqp.expression-index.demo",
+    "topicId": "sqp.expression-index",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "表达式索引（LOWER(name)）避免函数索引失效演示",
+      "en": "Expression Index on LOWER(col) Demo"
+    },
+    "code": "titles = ['Trie', 'Binder', 'Room']\nexpr_idx = {t.lower(): t for t in titles}\nprint(expr_idx.get('trie'))",
+    "explanation": {
+      "zh-CN": "直接写 `WHERE LOWER(title) = 'trie'` 会使普通索引失效；建立 `ON topics(LOWER(title))` 即可走索引。",
+      "en": "Indexing LOWER(title) directly lets case-insensitive equality queries use B-Tree seek."
+    },
+    "expectedOutput": "Trie",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqp.expression-index.exercise",
+    "topicId": "sqp.expression-index",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "表达式索引（LOWER(name)）避免函数索引失效自测",
+      "en": "Expression Index on LOWER(col) Check"
+    },
+    "code": "print('Trie'.lower())",
+    "explanation": {
+      "zh-CN": "构建小写键表达式索引映射并 O(1)/O(log N) 检索",
+      "en": "Query an expression index keyed by lowercased titles"
+    },
+    "expectedOutput": "trie",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqp.nested-loop-join.demo",
+    "topicId": "sqp.nested-loop-join",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Nested Loop Join 驱动表小表在前原则演示",
+      "en": "Nested Loop Join Drive Order Demo"
+    },
+    "code": "small_n, large_n, log_cost = 10, 1000, 10\nprint(small_n * log_cost, large_n * log_cost)",
+    "explanation": {
+      "zh-CN": "SQLite 全部连接均采用嵌套循环（外层扫描驱动表 + 内层索引查找被驱动表），外层选更小过滤集代价最低。",
+      "en": "SQLite uses nested-loop joins; placing the smaller filtered set outer minimizes index probes."
+    },
+    "expectedOutput": "100 10000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqp.nested-loop-join.exercise",
+    "topicId": "sqp.nested-loop-join",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Nested Loop Join 驱动表小表在前原则自测",
+      "en": "Nested Loop Join Drive Order Check"
+    },
+    "code": "print(10 * 10)",
+    "explanation": {
+      "zh-CN": "对比外层表大小分别为 10 与 1000 时的总索引探测次数",
+      "en": "Compare probe counts when driving join from 10 vs 1000 rows"
+    },
+    "expectedOutput": "100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.rmq.sparse-table.demo",
+    "topicId": "rmq.sparse-table",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ST 表（Sparse Table）O(1) 区间最值查询演示",
+      "en": "Sparse Table O(1) RMQ Demo"
+    },
+    "code": "arr = [4, 2, 7, 1, 5]\nn = len(arr)\nst = [arr[:]]\nk = 1\nwhile (1 << k) <= n:\n    prev = st[k - 1]\n    st.append([min(prev[i], prev[i + (1 << (k - 1))]) for i in range(n - (1 << k) + 1)])\n    k += 1\nl, r = 1, 4\nj = (r - l + 1).bit_length() - 1\nprint(min(st[j][l], st[j][r - (1 << j) + 1]))",
+    "explanation": {
+      "zh-CN": "利用 `min`/`max` 的幂等性（重叠区间不影响结果），用两个长度为 `2^k` 的预计算块 O(1) 覆盖任意 `[L, R]`。",
+      "en": "Exploit min/max idempotence to answer static RMQ in O(1) with two overlapping 2^k blocks."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rmq.sparse-table.exercise",
+    "topicId": "rmq.sparse-table",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ST 表（Sparse Table）O(1) 区间最值查询自测",
+      "en": "Sparse Table O(1) RMQ Check"
+    },
+    "code": "print(min([2, 7, 1, 5]))",
+    "explanation": {
+      "zh-CN": "构建 ST 表并 O(1) 查询 `[1, 4]` 的最小值",
+      "en": "Build Sparse Table over [4, 2, 7, 1, 5] and query [1, 4]"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rmq.cartesian-tree.demo",
+    "topicId": "rmq.cartesian-tree",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "单调栈 O(n) 线性构建笛卡尔树演示",
+      "en": "Linear Cartesian Tree Build Demo"
+    },
+    "code": "arr = [3, 1, 4, 2]\nn = len(arr)\nleft, right, st = [-1]*n, [-1]*n, []\nfor i, x in enumerate(arr):\n    last = -1\n    while st and arr[st[-1]] > x:\n        last = st.pop()\n    if st: right[st[-1]] = i\n    left[i] = last\n    st.append(i)\nprint(st[0], left[1], right[1])",
+    "explanation": {
+      "zh-CN": "中序遍历为原数组下标、父节点值满足小根堆性质；用单调栈维护右链即可 O(n) 建树。",
+      "en": "In-order matches array indices while values obey min-heap order via right-spine stack."
+    },
+    "expectedOutput": "1 0 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rmq.cartesian-tree.exercise",
+    "topicId": "rmq.cartesian-tree",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单调栈 O(n) 线性构建笛卡尔树自测",
+      "en": "Linear Cartesian Tree Build Check"
+    },
+    "code": "print(arr := [3, 1, 4, 2], arr.index(min(arr)))",
+    "explanation": {
+      "zh-CN": "为 `[3, 1, 4, 2]` 构建小根笛卡尔树并输出根节点索引",
+      "en": "Build min-Cartesian tree for [3, 1, 4, 2] and print root"
+    },
+    "expectedOutput": "[3, 1, 4, 2] 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rmq.sqrt-blocks.demo",
+    "topicId": "rmq.sqrt-blocks",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "根号分块（Sqrt Decomposition）区间修改与查询演示",
+      "en": "Sqrt Decomposition Range Sum Demo"
+    },
+    "code": "arr = [1, 2, 3, 4, 5, 6]\nB = 3\nblocks = [sum(arr[i:i+B]) for i in range(0, len(arr), B)]\nans = arr[1] + arr[2] + arr[3] + arr[4]\nprint(blocks, ans)",
+    "explanation": {
+      "zh-CN": "将数组按 `B = sqrt(N)` 分块并维护整块和，任意区间查询拆为两端散块暴力加中间整块 O(1) 累加。",
+      "en": "Split array into sqrt(N) blocks; sum complete blocks plus edge elements in O(sqrt N)."
+    },
+    "expectedOutput": "[6, 15] 14",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rmq.sqrt-blocks.exercise",
+    "topicId": "rmq.sqrt-blocks",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "根号分块（Sqrt Decomposition）区间修改与查询自测",
+      "en": "Sqrt Decomposition Range Sum Check"
+    },
+    "code": "print(2 + 3 + 4 + 5)",
+    "explanation": {
+      "zh-CN": "用块大小 3 分块求 `[1, 4]` 区间和",
+      "en": "Query [1, 4] sum over [1, 2, 3, 4, 5, 6] with block size 3"
+    },
+    "expectedOutput": "14",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rmq.idempotent-vs-invertible.demo",
+    "topicId": "rmq.idempotent-vs-invertible",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "幂等运算（min/gcd）与可逆运算（sum/xor）演示",
+      "en": "Idempotent vs Invertible Ops Demo"
+    },
+    "code": "import math\nprint(math.gcd(12, 12) == 12, (12 + 12) == 12)",
+    "explanation": {
+      "zh-CN": "ST 表依赖幂等律 `op(x, x) = x`（如 min/max/gcd），而前缀和依赖逆元减法（sum/xor）。",
+      "en": "Sparse Tables require idempotence (min/gcd), whereas prefix arrays require invertibility (sum/xor)."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rmq.idempotent-vs-invertible.exercise",
+    "topicId": "rmq.idempotent-vs-invertible",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "幂等运算（min/gcd）与可逆运算（sum/xor）自测",
+      "en": "Idempotent vs Invertible Ops Check"
+    },
+    "code": "print(min(7, 7) == 7)",
+    "explanation": {
+      "zh-CN": "验证 `math.gcd` 满足幂等律而加法不满足",
+      "en": "Verify gcd idempotence vs addition non-idempotence"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rmq.sliding-min-k.demo",
+    "topicId": "rmq.sliding-min-k",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "固定长度 K 区间最值前后缀拆分法演示",
+      "en": "Fixed-K Prefix/Suffix Block RMQ Demo"
+    },
+    "code": "arr = [5, 2, 6, 1, 4, 3]\nsuf = [2, 2, 6]  # block 0 suffix mins\npref = [1, 1, 1] # block 1 prefix mins\nprint([min(suf[i], pref[i]) for i in range(3)])",
+    "explanation": {
+      "zh-CN": "将数组每 K 个分一块，预处理块内前缀与后缀最小值，任意长为 K 的窗口恰好横跨块界，O(1) 合并。",
+      "en": "Precompute per-K-block prefix/suffix mins to answer any length-K window in O(1)."
+    },
+    "expectedOutput": "[1, 1, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rmq.sliding-min-k.exercise",
+    "topicId": "rmq.sliding-min-k",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "固定长度 K 区间最值前后缀拆分法自测",
+      "en": "Fixed-K Prefix/Suffix Block RMQ Check"
+    },
+    "code": "print(min(2, 1))",
+    "explanation": {
+      "zh-CN": "用块内后缀最小与下块前缀最小计算跨越块边界的窗口最小值",
+      "en": "Combine suffix min and prefix min across a length-3 block boundary"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rmq.wavelet-kth.demo",
+    "topicId": "rmq.wavelet-kth",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "小波树（Wavelet Tree）值域二分第 K 小演示",
+      "en": "Wavelet Tree K-th Order Concept Demo"
+    },
+    "code": "arr, k = [6, 2, 7, 1, 4], 3\nmid = 4\nleft = [x for x in arr if x <= mid]\nright = [x for x in arr if x > mid]\nans = sorted(left)[k - 1] if k <= len(left) else sorted(right)[k - len(left) - 1]\nprint(left, ans)",
+    "explanation": {
+      "zh-CN": "小波树按值域中点递归将左半元素记 0、右半记 1，每层用前缀计数决定第 K 小落入左子或右子树。",
+      "en": "Wavelet trees partition values by midpoint bitmaps to locate range K-th smallest in O(log V)."
+    },
+    "expectedOutput": "[2, 1, 4] 4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rmq.wavelet-kth.exercise",
+    "topicId": "rmq.wavelet-kth",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "小波树（Wavelet Tree）值域二分第 K 小自测",
+      "en": "Wavelet Tree K-th Order Concept Check"
+    },
+    "code": "print(sorted([6, 2, 7, 1, 4])[2])",
+    "explanation": {
+      "zh-CN": "模拟值域 `[1, 8]` 单层中点划分决定第 3 小元素分支方向",
+      "en": "Route 3rd smallest query in [6, 2, 7, 1, 4] across midpoint 4"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

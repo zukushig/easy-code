@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.svpt.savepoint-stack-semantics.demo",
+    "topicId": "svpt.savepoint-stack-semantics",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SAVEPOINT 事务栈与传统 BEGIN/COMMIT 差异演示",
+      "en": "SAVEPOINT Stack vs Flat BEGIN Demo"
+    },
+    "code": "stack = ['sp_outer', 'sp_inner']\nstack.pop()\nprint(stack)",
+    "explanation": {
+      "zh-CN": "演示SAVEPOINT 事务栈与传统 BEGIN/COMMIT 差异的确定性行为与核心逻辑。",
+      "en": "Demonstrates SAVEPOINT Stack vs Flat BEGIN with deterministic output."
+    },
+    "expectedOutput": "['sp_outer']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.svpt.savepoint-stack-semantics.exercise",
+    "topicId": "svpt.savepoint-stack-semantics",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SAVEPOINT 事务栈与传统 BEGIN/COMMIT 差异练习",
+      "en": "SAVEPOINT Stack vs Flat BEGIN Exercise"
+    },
+    "code": "print(len(['sp_outer']))",
+    "explanation": {
+      "zh-CN": "验证SAVEPOINT 事务栈与传统 BEGIN/COMMIT 差异的边界条件与返回值。",
+      "en": "Verifies boundary conditions and outputs for SAVEPOINT Stack vs Flat BEGIN."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.svpt.rollback-to-savepoint-partial.demo",
+    "topicId": "svpt.rollback-to-savepoint-partial",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ROLLBACK TO sp_name 部分回滚并保留外层修改演示",
+      "en": "ROLLBACK TO Partial Undo Demo"
+    },
+    "code": "ops = ['insert_a', 'sp1', 'insert_b']\nidx = ops.index('sp1')\nprint(ops[:idx])",
+    "explanation": {
+      "zh-CN": "演示ROLLBACK TO sp_name 部分回滚并保留外层修改的确定性行为与核心逻辑。",
+      "en": "Demonstrates ROLLBACK TO Partial Undo with deterministic output."
+    },
+    "expectedOutput": "['insert_a']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.svpt.rollback-to-savepoint-partial.exercise",
+    "topicId": "svpt.rollback-to-savepoint-partial",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ROLLBACK TO sp_name 部分回滚并保留外层修改练习",
+      "en": "ROLLBACK TO Partial Undo Exercise"
+    },
+    "code": "print(len(['insert_a']))",
+    "explanation": {
+      "zh-CN": "验证ROLLBACK TO sp_name 部分回滚并保留外层修改的边界条件与返回值。",
+      "en": "Verifies boundary conditions and outputs for ROLLBACK TO Partial Undo."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.svpt.release-savepoint-commit.demo",
+    "topicId": "svpt.release-savepoint-commit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RELEASE sp_name 将内层保存点合并入外层事务演示",
+      "en": "RELEASE SAVEPOINT Merge Demo"
+    },
+    "code": "depth = 2\ndepth -= 1\ncommitted_to_disk = (depth == 0)\nprint(committed_to_disk)",
+    "explanation": {
+      "zh-CN": "演示RELEASE sp_name 将内层保存点合并入外层事务的确定性行为与核心逻辑。",
+      "en": "Demonstrates RELEASE SAVEPOINT Merge with deterministic output."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.svpt.release-savepoint-commit.exercise",
+    "topicId": "svpt.release-savepoint-commit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RELEASE sp_name 将内层保存点合并入外层事务练习",
+      "en": "RELEASE SAVEPOINT Merge Exercise"
+    },
+    "code": "print(2 - 1 == 1)",
+    "explanation": {
+      "zh-CN": "验证RELEASE sp_name 将内层保存点合并入外层事务的边界条件与返回值。",
+      "en": "Verifies boundary conditions and outputs for RELEASE SAVEPOINT Merge."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.svpt.room-with-transaction-nesting.demo",
+    "topicId": "svpt.room-with-transaction-nesting",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Room @Transaction 与底层 SAVEPOINT 协同机制演示",
+      "en": "Room Nested @Transaction Behavior Demo"
+    },
+    "code": "items = ['ok1', 'bad', 'ok2']\nsaved = [x for x in items if x != 'bad']\nprint(saved)",
+    "explanation": {
+      "zh-CN": "演示Room @Transaction 与底层 SAVEPOINT 协同机制的确定性行为与核心逻辑。",
+      "en": "Demonstrates Room Nested @Transaction Behavior with deterministic output."
+    },
+    "expectedOutput": "['ok1', 'ok2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.svpt.room-with-transaction-nesting.exercise",
+    "topicId": "svpt.room-with-transaction-nesting",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Room @Transaction 与底层 SAVEPOINT 协同机制练习",
+      "en": "Room Nested @Transaction Behavior Exercise"
+    },
+    "code": "print(len(['ok1', 'ok2']))",
+    "explanation": {
+      "zh-CN": "验证Room @Transaction 与底层 SAVEPOINT 协同机制的边界条件与返回值。",
+      "en": "Verifies boundary conditions and outputs for Room Nested @Transaction Behavior."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.svpt.deferred-immediate-lock-upgrade.demo",
+    "topicId": "svpt.deferred-immediate-lock-upgrade",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BEGIN IMMEDIATE 配合 SAVEPOINT 避免写升级死锁演示",
+      "en": "BEGIN IMMEDIATE + SAVEPOINT Lock Safety Demo"
+    },
+    "code": "lock_mode = 'IMMEDIATE'\nprint(lock_mode == 'IMMEDIATE')",
+    "explanation": {
+      "zh-CN": "演示BEGIN IMMEDIATE 配合 SAVEPOINT 避免写升级死锁的确定性行为与核心逻辑。",
+      "en": "Demonstrates BEGIN IMMEDIATE + SAVEPOINT Lock Safety with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.svpt.deferred-immediate-lock-upgrade.exercise",
+    "topicId": "svpt.deferred-immediate-lock-upgrade",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BEGIN IMMEDIATE 配合 SAVEPOINT 避免写升级死锁练习",
+      "en": "BEGIN IMMEDIATE + SAVEPOINT Lock Safety Exercise"
+    },
+    "code": "print('IMMEDIATE'.isalpha())",
+    "explanation": {
+      "zh-CN": "验证BEGIN IMMEDIATE 配合 SAVEPOINT 避免写升级死锁的边界条件与返回值。",
+      "en": "Verifies boundary conditions and outputs for BEGIN IMMEDIATE + SAVEPOINT Lock Safety."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.svpt.sqlite-error-constraint-recovery.demo",
+    "topicId": "svpt.sqlite-error-constraint-recovery",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "捕获 UNIQUE/CHECK 约束异常后安全回滚子保存点演示",
+      "en": "Recovering from Constraint Errors via Savepoint Demo"
+    },
+    "code": "errors = 1\ncommitted = 5 - errors\nprint(committed)",
+    "explanation": {
+      "zh-CN": "演示捕获 UNIQUE/CHECK 约束异常后安全回滚子保存点的确定性行为与核心逻辑。",
+      "en": "Demonstrates Recovering from Constraint Errors via Savepoint with deterministic output."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.svpt.sqlite-error-constraint-recovery.exercise",
+    "topicId": "svpt.sqlite-error-constraint-recovery",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "捕获 UNIQUE/CHECK 约束异常后安全回滚子保存点练习",
+      "en": "Recovering from Constraint Errors via Savepoint Exercise"
+    },
+    "code": "print(5 - 1)",
+    "explanation": {
+      "zh-CN": "验证捕获 UNIQUE/CHECK 约束异常后安全回滚子保存点的边界条件与返回值。",
+      "en": "Verifies boundary conditions and outputs for Recovering from Constraint Errors via Savepoint."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

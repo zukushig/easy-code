@@ -1,0 +1,176 @@
+[
+  {
+    "id": "amem.pss-uss",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "USS 与 PSS 按比例分摊共享内存",
+      "en": "USS vs PSS Memory Accounting"
+    },
+    "summary": {
+      "zh-CN": "USS 是进程独占物理页，PSS 则把共享系统库页按共享进程数 `1/N` 均摊，更真实反映系统总消耗。",
+      "en": "PSS adds private USS plus proportional shares (1/N) of shared physical pages."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算独占 30MB 与 3 个进程共享 60MB 时的 PSS 值",
+        "en": "Compute PSS given 30MB USS and 60MB shared across 3 apps"
+      }
+    ],
+    "termIds": [
+      "term.android-pss"
+    ],
+    "exampleIds": [
+      "ex.amem.pss-uss.demo"
+    ],
+    "exerciseIds": [
+      "ex.amem.pss-uss.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "amem.lmkd-psi",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "LMKD 基于 PSI 与 oom_score_adj 查杀",
+      "en": "LMKD PSI & oom_score_adj"
+    },
+    "summary": {
+      "zh-CN": "内存抖动（PSI Stall）超阈值时，LMKD 优先终止 `oom_score_adj` 最高的后台缓存进程保活前台。",
+      "en": "Under PSI memory thrashing, LMKD kills the highest oom_score_adj cached app first."
+    },
+    "objectives": [
+      {
+        "zh-CN": "从候选进程列表中选出最先被 LMKD 回收的进程",
+        "en": "Select the highest oom_score_adj victim process for LMKD"
+      }
+    ],
+    "termIds": [
+      "term.lmkd"
+    ],
+    "exampleIds": [
+      "ex.amem.lmkd-psi.demo"
+    ],
+    "exerciseIds": [
+      "ex.amem.lmkd-psi.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "amem.zram-compress",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "ZRAM LZ4 内存压缩交换池",
+      "en": "ZRAM Compressed RAM Swap"
+    },
+    "summary": {
+      "zh-CN": "手机通常无磁盘 Swap，而是把冷匿名页 LZ4 压缩后留在内存 ZRAM 池中，以少量 CPU 换取约 2.5 倍容量。",
+      "en": "ZRAM compresses cold anonymous pages in RAM via LZ4 instead of slow flash swap."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 100MB 冷匿名页按 2.5x ZRAM 压缩后释放的可用物理内存",
+        "en": "Compute RAM reclaimed after 2.5x ZRAM compression of 100MB"
+      }
+    ],
+    "termIds": [
+      "term.zram"
+    ],
+    "exampleIds": [
+      "ex.amem.zram-compress.demo"
+    ],
+    "exerciseIds": [
+      "ex.amem.zram-compress.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "amem.trim-memory",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "onTrimMemory 分级缓存淘汰",
+      "en": "onTrimMemory Cache Eviction"
+    },
+    "summary": {
+      "zh-CN": "收到 `TRIM_MEMORY_UI_HIDDEN` 时释放界面图集，收到 `RUNNING_CRITICAL` 时清空全部可重建知识包缓存。",
+      "en": "Release UI bitmaps on UI_HIDDEN and clear rebuildable caches on RUNNING_CRITICAL."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据 Trim 等级决定保留的 LRU 缓存条目比例",
+        "en": "Scale LRU cache capacity based on TrimMemory level"
+      }
+    ],
+    "termIds": [
+      "term.trim-memory"
+    ],
+    "exampleIds": [
+      "ex.amem.trim-memory.demo"
+    ],
+    "exerciseIds": [
+      "ex.amem.trim-memory.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "amem.hardware-bitmap",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Bitmap.Config.HARDWARE 显存直驻",
+      "en": "HARDWARE Immutable Bitmap"
+    },
+    "summary": {
+      "zh-CN": "`HARDWARE` 位图仅在 GPU 显存保留一份像素，不占用 Java/Native 双份拷贝，适合列表大图展示。",
+      "en": "HARDWARE bitmaps live solely in GPU memory, eliminating duplicate CPU pixel buffers."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 `1024x1024` ARGB_8888 位图省去 CPU 副本后节省的字节数",
+        "en": "Compute RAM saved by HARDWARE bitmap for 1024x1024 RGBA"
+      }
+    ],
+    "termIds": [
+      "term.hardware-bitmap"
+    ],
+    "exampleIds": [
+      "ex.amem.hardware-bitmap.demo"
+    ],
+    "exerciseIds": [
+      "ex.amem.hardware-bitmap.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "amem.weakref-leak",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "WeakReference 监控 Activity 泄漏原理",
+      "en": "WeakReference Leak Detection"
+    },
+    "summary": {
+      "zh-CN": "Activity `onDestroy()` 后用 `WeakReference` 持有它，触发 GC 后若仍未入 `ReferenceQueue` 说明存在静态强引用泄漏。",
+      "en": "After onDestroy, a WeakReference surviving GC indicates a retained strong reference leak."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 GC 回收后检查已销毁对象是否仍被强引用列表持有",
+        "en": "Detect retained destroyed object simulating LeakCanary check"
+      }
+    ],
+    "termIds": [
+      "term.weak-ref-leak"
+    ],
+    "exampleIds": [
+      "ex.amem.weakref-leak.demo"
+    ],
+    "exerciseIds": [
+      "ex.amem.weakref-leak.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

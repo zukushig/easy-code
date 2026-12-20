@@ -1,0 +1,176 @@
+[
+  {
+    "id": "r8.repackage-classes",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "`-repackageclasses` 扁平化包结构缩短 DEX",
+      "en": "R8 -repackageclasses Flattening"
+    },
+    "summary": {
+      "zh-CN": "将原本深层嵌套的内部类统一重打包到单字母根包（如 `o.a`），隐藏模块分层语义并缩小 DEX 字符串池。",
+      "en": "Flatten deep package hierarchies into a compact root package to shrink DEX and hide layout."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将完整内部类名列表重映射为紧凑扁平化短名",
+        "en": "Map verbose package class names to flattened short identifiers"
+      }
+    ],
+    "termIds": [
+      "term.repackage-classes"
+    ],
+    "exampleIds": [
+      "ex.r8.repackage-classes.demo"
+    ],
+    "exerciseIds": [
+      "ex.r8.repackage-classes.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "r8.minimal-keep",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "精确 `-keepclassmembers` 替代宽泛 `-keep class **`",
+      "en": "Minimal -keepclassmembers Rules"
+    },
+    "summary": {
+      "zh-CN": "滥用 `-keep class com.app.** { *; }` 会废掉全模块树摇裁剪；仅保留被 JSON 反射/JNI 访问的具体成员。",
+      "en": "Avoid broad -keep wildcards; keep only specific serialized or JNI-bound members."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比全保留与仅保留注解模型类的可裁剪率差异",
+        "en": "Compare shrink ratio of broad keep vs targeted model keep"
+      }
+    ],
+    "termIds": [
+      "term.minimal-keep"
+    ],
+    "exampleIds": [
+      "ex.r8.minimal-keep.demo"
+    ],
+    "exerciseIds": [
+      "ex.r8.minimal-keep.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "r8.stack-retrace",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "R8 Retrace 混淆堆栈行号还原",
+      "en": "R8 Retrace Stack Unmangling"
+    },
+    "summary": {
+      "zh-CN": "依据 `mapping.txt` 中的 `(混淆类, 混淆方法, 行号区间)` 自动将线上崩溃栈还原为可读源码位置。",
+      "en": "Retrace maps obfuscated (class, method, line) triples back to original source locations."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用映射字典将混淆堆栈帧 `o.a.b(SourceFile:12)` 还原为源码方法",
+        "en": "Retrace obfuscated frame o.a.b:12 to original method"
+      }
+    ],
+    "termIds": [
+      "term.r8-retrace"
+    ],
+    "exampleIds": [
+      "ex.r8.stack-retrace.demo"
+    ],
+    "exerciseIds": [
+      "ex.r8.stack-retrace.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "r8.assumenosideeffects",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "`-assumenosideeffects` Release 移除调试日志",
+      "en": "Strip Debug Logs in Release"
+    },
+    "summary": {
+      "zh-CN": "在 Release R8 规则中标记 `Log.d` / `Log.v` 无副作用，编译器直接整句移除日志调用与字符串拼接。",
+      "en": "Marking Log.d/Log.v via -assumenosideeffects strips debug logging and string formatting."
+    },
+    "objectives": [
+      {
+        "zh-CN": "从 Release 指令流中剔除所有 `Log.d` 与 `Log.v` 调试调用",
+        "en": "Strip Log.d and Log.v instructions in Release pass"
+      }
+    ],
+    "termIds": [
+      "term.assume-no-side-effects"
+    ],
+    "exampleIds": [
+      "ex.r8.assumenosideeffects.demo"
+    ],
+    "exerciseIds": [
+      "ex.r8.assumenosideeffects.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "r8.method-inlining",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "R8 跨类方法内联消除小包装开销",
+      "en": "R8 Cross-Class Method Inlining"
+    },
+    "summary": {
+      "zh-CN": "R8 全程序优化可将单行 Getter/Helper 直接内联进调用点，既减少 DEX 方法数又消除虚调用开销。",
+      "en": "Whole-program R8 inlines tiny helpers into callers, cutting DEX method counts and calls."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟将单行包装函数内联至调用点并减少方法计数",
+        "en": "Inline a 1-line helper and count remaining methods"
+      }
+    ],
+    "termIds": [
+      "term.r8-inlining"
+    ],
+    "exampleIds": [
+      "ex.r8.method-inlining.demo"
+    ],
+    "exerciseIds": [
+      "ex.r8.method-inlining.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "r8.reflection-keep-ann",
+    "domain": "security",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "基于 `@Keep` / `@Serializable` 注解驱动保留",
+      "en": "Annotation-Driven Keep Rules"
+    },
+    "summary": {
+      "zh-CN": "优先使用 kotlinx.serialization 编译期生成适配器或显式 `@Keep` 注解，避免隐式反射导致 Release 崩溃。",
+      "en": "Prefer compile-time @Serializable codegen or @Keep annotations over fragile reflection."
+    },
+    "objectives": [
+      {
+        "zh-CN": "筛选带有 `@Serializable` 或 `@Keep` 注解的类生成保留清单",
+        "en": "Collect classes annotated with @Serializable or @Keep"
+      }
+    ],
+    "termIds": [
+      "term.keep-annotation"
+    ],
+    "exampleIds": [
+      "ex.r8.reflection-keep-ann.demo"
+    ],
+    "exerciseIds": [
+      "ex.r8.reflection-keep-ann.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

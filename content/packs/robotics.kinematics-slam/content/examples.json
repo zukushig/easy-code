@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.robo.se2.transform.demo",
+    "topicId": "robo.se2.transform",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "2D 刚体旋转平移变换 SE(2)演示",
+      "en": "2D Rigid Transform SE(2) Demo"
+    },
+    "code": "import math\nx, y = 1.0, 0.0; th = math.pi / 2; tx, ty = 2.0, 3.0\nwx = round(x * math.cos(th) - y * math.sin(th) + tx, 2)\nwy = round(x * math.sin(th) + y * math.cos(th) + ty, 2)\nprint(wx, wy)",
+    "explanation": {
+      "zh-CN": "先绕原点旋转 theta 角再叠加平移向量 (tx, ty)，将局部雷达点转入世界坐标系。",
+      "en": "Rotate local sensor point by theta then translate by (tx, ty) to world frame."
+    },
+    "expectedOutput": "2.0 4.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.robo.se2.transform.exercise",
+    "topicId": "robo.se2.transform",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "2D 刚体旋转平移变换 SE(2)自测",
+      "en": "2D Rigid Transform SE(2) Check"
+    },
+    "code": "import math; print(round(math.cos(math.pi / 2), 2))",
+    "explanation": {
+      "zh-CN": "将局部点 (1, 0) 旋转 90 度并平移 (2, 3)",
+      "en": "Transform local (1, 0) by 90 deg rotation and (2, 3) offset"
+    },
+    "expectedOutput": "0.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.robo.ik.twolink.demo",
+    "topicId": "robo.ik.twolink",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "两连杆机械臂余弦定理逆运动学演示",
+      "en": "2-Link Planar Inverse Kinematics Demo"
+    },
+    "code": "import math\nl1, l2, d = 3.0, 4.0, 5.0\ncos_elbow = (l1**2 + l2**2 - d**2) / (2 * l1 * l2)\ndeg = round(math.degrees(math.acos(cos_elbow)), 1)\nprint(deg)",
+    "explanation": {
+      "zh-CN": "已知末端目标坐标与两臂长 L1/L2，用余弦定理直接解出肘关节夹角。",
+      "en": "Use law of cosines to solve elbow joint angle for target (x, y)."
+    },
+    "expectedOutput": "90.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.robo.ik.twolink.exercise",
+    "topicId": "robo.ik.twolink",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "两连杆机械臂余弦定理逆运动学自测",
+      "en": "2-Link Planar Inverse Kinematics Check"
+    },
+    "code": "print(3**2 + 4**2 == 5**2)",
+    "explanation": {
+      "zh-CN": "计算 L1=3, L2=4 到达距离 d=5 时的肘关节角度（度）",
+      "en": "Solve elbow angle for L1=3, L2=4 reaching distance 5"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.robo.control.pid.demo",
+    "topicId": "robo.control.pid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "离散 PID 闭环反馈控制器演示",
+      "en": "Discrete PID Controller Demo"
+    },
+    "code": "kp, ki, kd = 1.0, 0.2, 0.5\nintegral = 0.0; prev_e = 0.0; outs = []\nfor e in [10.0, 6.0]:\n    integral += e; deriv = e - prev_e; prev_e = e\n    outs.append(round(kp*e + ki*integral + kd*deriv, 2))\nprint(outs)",
+    "explanation": {
+      "zh-CN": "结合当前误差 P、累积误差积分 I 与误差变化率微分 D 输出平稳控制量。",
+      "en": "Combine proportional, integral, and derivative error terms for smooth control."
+    },
+    "expectedOutput": "[17.0, 7.2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.robo.control.pid.exercise",
+    "topicId": "robo.control.pid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "离散 PID 闭环反馈控制器自测",
+      "en": "Discrete PID Controller Check"
+    },
+    "code": "print(1.0*10 + 0.2*10 + 0.5*10)",
+    "explanation": {
+      "zh-CN": "计算连续两拍误差下的离散 PID 控制输出",
+      "en": "Compute discrete PID output over two error samples"
+    },
+    "expectedOutput": "17.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.robo.slam.kalman1d.demo",
+    "topicId": "robo.slam.kalman1d",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "1D 卡尔曼滤波传感器融合更新演示",
+      "en": "1D Kalman Filter Sensor Fusion Demo"
+    },
+    "code": "x_pred, P, z, R = 10.0, 4.0, 12.0, 4.0\nK = P / (P + R)\nx_est = x_pred + K * (z - x_pred)\nP_est = (1 - K) * P\nprint(K, x_est, P_est)",
+    "explanation": {
+      "zh-CN": "按预测方差与观测方差反比计算卡尔曼增益 K，加权融合运动预测与雷达观测。",
+      "en": "Compute Kalman gain K from variances to optimally fuse prediction and sensor."
+    },
+    "expectedOutput": "0.5 11.0 2.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.robo.slam.kalman1d.exercise",
+    "topicId": "robo.slam.kalman1d",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "1D 卡尔曼滤波传感器融合更新自测",
+      "en": "1D Kalman Filter Sensor Fusion Check"
+    },
+    "code": "print(4.0 / (4.0 + 4.0))",
+    "explanation": {
+      "zh-CN": "已知预测 x=10(P=4) 与观测 z=12(R=4) 计算融合后状态",
+      "en": "Fuse prediction x=10 (P=4) with sensor z=12 (R=4)"
+    },
+    "expectedOutput": "0.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.robo.slam.occgrid.demo",
+    "topicId": "robo.slam.occgrid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "占据栅格地图 Log-Odds 贝叶斯更新演示",
+      "en": "Occupancy Grid Log-Odds Update Demo"
+    },
+    "code": "import math\nL = 0.0 + 0.85 + 0.85\nprob = 1.0 - 1.0 / (1.0 + math.exp(L))\nprint(round(prob, 3))",
+    "explanation": {
+      "zh-CN": "将概率转为对数几率 Log-Odds，雷达多次命中同一栅格时仅需加法累积更新。",
+      "en": "Represent cell occupancy in log-odds so sensor updates reduce to addition."
+    },
+    "expectedOutput": "0.846",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.robo.slam.occgrid.exercise",
+    "topicId": "robo.slam.occgrid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "占据栅格地图 Log-Odds 贝叶斯更新自测",
+      "en": "Occupancy Grid Log-Odds Update Check"
+    },
+    "code": "print(round(0.85 * 2, 2))",
+    "explanation": {
+      "zh-CN": "对初始未知栅格 (L=0) 连续两次命中 (+0.85) 后转回概率",
+      "en": "Update log-odds twice by +0.85 and convert to probability"
+    },
+    "expectedOutput": "1.7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.robo.plan.astar.demo",
+    "topicId": "robo.plan.astar",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "A* 启发式网格最短路径搜索演示",
+      "en": "A* Heuristic Grid Pathfinding Demo"
+    },
+    "code": "import heapq\nblocked = {(1, 1)}; goal = (2, 2)\nh = lambda p: abs(p[0]-goal[0]) + abs(p[1]-goal[1])\npq = [(h((0,0)), 0, (0,0))]; dist = {(0,0): 0}\nwhile pq:\n    _, g, u = heapq.heappop(pq)\n    if u == goal: print(g); break\n    for dx, dy in [(1,0),(-1,0),(0,1),(0,-1)]:\n        v = (u[0]+dx, u[1]+dy)\n        if 0 <= v[0] <= 2 and 0 <= v[1] <= 2 and v not in blocked and g+1 < dist.get(v, 99):\n            dist[v] = g+1; heapq.heappush(pq, (g+1+h(v), g+1, v))",
+    "explanation": {
+      "zh-CN": "f(n) = g(n) + h(n) 结合已知代价与可采纳曼哈顿启发函数，显著减少扩展节点数。",
+      "en": "f(n) = g(n) + h(n) with admissible Manhattan heuristic guides search toward goal."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.robo.plan.astar.exercise",
+    "topicId": "robo.plan.astar",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "A* 启发式网格最短路径搜索自测",
+      "en": "A* Heuristic Grid Pathfinding Check"
+    },
+    "code": "print(abs(0 - 2) + abs(0 - 2))",
+    "explanation": {
+      "zh-CN": "在 3x3 含障碍网格中用曼哈顿距离计算起点到终点 A* 最短步数",
+      "en": "Compute shortest A* path length in a 3x3 grid with obstacle"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

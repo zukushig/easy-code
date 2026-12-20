@@ -1,0 +1,176 @@
+[
+  {
+    "id": "ai.speculative-verify",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "投机解码（Draft-Verify）无损加速",
+      "en": "Speculative Decoding Draft-Verify"
+    },
+    "summary": {
+      "zh-CN": "小草稿模型一次生成 K 个候选 Token，大模型单次前向并行校验并按拒绝采样保证分布等价。",
+      "en": "A small draft model proposes K tokens and the target LLM verifies them in one parallel pass."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟草稿序列与目标模型校验匹配的最长接受前缀",
+        "en": "Compute accepted prefix length between draft and target tokens"
+      }
+    ],
+    "termIds": [
+      "term.speculative-decoding"
+    ],
+    "exampleIds": [
+      "ex.ai.speculative-verify.demo"
+    ],
+    "exerciseIds": [
+      "ex.ai.speculative-verify.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ai.moe-topk-routing",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "MoE Top-K 稀疏门控路由",
+      "en": "MoE Top-K Sparse Routing"
+    },
+    "summary": {
+      "zh-CN": "每个 Token 仅激活门控得分最高的 Top-K 个专家 FFN，总参数巨大但单步 FLOPs 保持恒定。",
+      "en": "Each token activates only its top-K scoring expert FFNs, decoupling capacity from FLOPs."
+    },
+    "objectives": [
+      {
+        "zh-CN": "选出 4 个专家中得分最高的 Top-2 并归一化权重",
+        "en": "Select top-2 experts and normalize routing weights"
+      }
+    ],
+    "termIds": [
+      "term.moe-routing"
+    ],
+    "exampleIds": [
+      "ex.ai.moe-topk-routing.demo"
+    ],
+    "exerciseIds": [
+      "ex.ai.moe-topk-routing.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ai.moe-load-balance",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "专家负载均衡辅助损失",
+      "en": "MoE Auxiliary Load-Balancing Loss"
+    },
+    "summary": {
+      "zh-CN": "防止路由坍缩到少数热门专家，通过负载占比与门控概率点积的辅助损失惩罚倾斜。",
+      "en": "Auxiliary loss penalizes uneven token routing across experts to prevent expert collapse."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 2 个专家在极度倾斜与均匀路由下的负载损失对比",
+        "en": "Compare auxiliary load loss for skewed vs balanced routing"
+      }
+    ],
+    "termIds": [
+      "term.moe-aux-loss"
+    ],
+    "exampleIds": [
+      "ex.ai.moe-load-balance.demo"
+    ],
+    "exerciseIds": [
+      "ex.ai.moe-load-balance.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ai.medusa-multihead",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Medusa 多头并行预测",
+      "en": "Medusa Multi-Head Decoding"
+    },
+    "summary": {
+      "zh-CN": "在原模型顶部附加多个轻量预测头同时预测 t+1, t+2...，无需额外独立草稿模型。",
+      "en": "Medusa attaches extra decoding heads directly on the LLM hidden state to predict future tokens."
+    },
+    "objectives": [
+      {
+        "zh-CN": "合并基座头与 2 个 Medusa 头的候选树路径数",
+        "en": "Compute candidate path count across 2 Medusa heads"
+      }
+    ],
+    "termIds": [
+      "term.medusa-heads"
+    ],
+    "exampleIds": [
+      "ex.ai.medusa-multihead.demo"
+    ],
+    "exerciseIds": [
+      "ex.ai.medusa-multihead.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ai.kv-cache-int8",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "KV Cache INT8 对称量化",
+      "en": "KV Cache INT8 Quantization"
+    },
+    "summary": {
+      "zh-CN": "长上下文推理中 KV 显存占主导，按通道或 Token 缩放量化为 INT8 可立省约 50% 显存。",
+      "en": "Quantizing FP16 KV caches to INT8 halves memory footprint in long-context serving."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对一组 Key 向量执行对称 INT8 量化与反量化误差评估",
+        "en": "Symmetrically quantize a Key vector to INT8 and dequantize"
+      }
+    ],
+    "termIds": [
+      "term.kv-quant"
+    ],
+    "exampleIds": [
+      "ex.ai.kv-cache-int8.demo"
+    ],
+    "exerciseIds": [
+      "ex.ai.kv-cache-int8.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ai.flash-decoding-splitk",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "FlashDecoding Split-K 并行归约",
+      "en": "FlashDecoding Split-K"
+    },
+    "summary": {
+      "zh-CN": "单 Query 解码时将长序列 KV 沿序列维切分为多块并行算局部注意力，再经 Log-Sum-Exp 归约。",
+      "en": "FlashDecoding splits long KV sequences across thread blocks and reduces partial softmax stats."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将 2 个 Split-K 分块的局部最大值与加权和归约合并",
+        "en": "Merge two Split-K partial attention outputs"
+      }
+    ],
+    "termIds": [
+      "term.flash-decoding"
+    ],
+    "exampleIds": [
+      "ex.ai.flash-decoding-splitk.demo"
+    ],
+    "exerciseIds": [
+      "ex.ai.flash-decoding-splitk.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

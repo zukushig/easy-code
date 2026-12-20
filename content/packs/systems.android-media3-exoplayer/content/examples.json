@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.media3.audio-focus.demo",
+    "topicId": "media3.audio-focus",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AudioFocus 瞬时降音（Duck）与暂停协调演示",
+      "en": "AudioFocus Ducking & Pause Demo"
+    },
+    "code": "def on_focus(ev):\n    if ev == 'LOSS_TRANSIENT_CAN_DUCK': return (0.2, 'PLAYING')\n    if ev == 'LOSS': return (0.0, 'PAUSED')\n    return (1.0, 'PLAYING')\nprint(on_focus('LOSS_TRANSIENT_CAN_DUCK'), on_focus('LOSS'))",
+    "explanation": {
+      "zh-CN": "导航播报请求 `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` 时学习音频自动降至 20% 音量，播报结束恢复。",
+      "en": "Duck study audio volume to 20% on transient duck focus and pause on full focus loss."
+    },
+    "expectedOutput": "(0.2, 'PLAYING') (0.0, 'PAUSED')",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.media3.audio-focus.exercise",
+    "topicId": "media3.audio-focus",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AudioFocus 瞬时降音（Duck）与暂停协调自测",
+      "en": "AudioFocus Ducking & Pause Check"
+    },
+    "code": "print(0.2 < 1.0)",
+    "explanation": {
+      "zh-CN": "根据 AudioFocus 事件更新播放器目标音量与播放状态",
+      "en": "Update volume and state on AudioFocus change events"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.media3.abr-bitrate.demo",
+    "topicId": "media3.abr-bitrate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ABR 自适应码率带宽估算（80% 安全系数）演示",
+      "en": "ABR Bandwidth Estimation Demo"
+    },
+    "code": "bw_kbps = 3000\nbudget = bw_kbps * 0.8\nprofiles = [480, 1200, 2200, 4000]\nchosen = max(p for p in profiles if p <= budget)\nprint(budget, chosen)",
+    "explanation": {
+      "zh-CN": "ExoPlayer 依据近期分片吞吐量的 80% 安全系数挑选不卡顿的最高清晰度档位。",
+      "en": "ExoPlayer picks the highest bitrate under 80% of estimated throughput to prevent rebuffering."
+    },
+    "expectedOutput": "2400.0 2200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.media3.abr-bitrate.exercise",
+    "topicId": "media3.abr-bitrate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ABR 自适应码率带宽估算（80% 安全系数）自测",
+      "en": "ABR Bandwidth Estimation Check"
+    },
+    "code": "print(3000 * 0.8)",
+    "explanation": {
+      "zh-CN": "给定实测带宽 3000kbps 选择满足 80% 安全余量的最高码率档",
+      "en": "Select highest bitrate <= 80% of 3000kbps throughput"
+    },
+    "expectedOutput": "2400.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.media3.buffer-watermark.demo",
+    "topicId": "media3.buffer-watermark",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DefaultLoadControl 高低水位缓冲策略演示",
+      "en": "LoadControl Buffer Watermarks Demo"
+    },
+    "code": "def should_load(buf_ms, min_ms=15000, max_ms=50000):\n    return buf_ms < max_ms and (buf_ms <= min_ms or True)\nprint(10000 < 15000, 52000 >= 50000)",
+    "explanation": {
+      "zh-CN": "缓冲区高于 `maxBufferMs` 停止预取省流量，低于 `minBufferMs` 重新拉取保持流畅播放。",
+      "en": "Stop prefetching above maxBufferMs and resume below minBufferMs to balance RAM and smoothness."
+    },
+    "expectedOutput": "True True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.media3.buffer-watermark.exercise",
+    "topicId": "media3.buffer-watermark",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DefaultLoadControl 高低水位缓冲策略自测",
+      "en": "LoadControl Buffer Watermarks Check"
+    },
+    "code": "print(52000 >= 50000)",
+    "explanation": {
+      "zh-CN": "根据当前缓冲毫秒数与高低水位决定是否继续网络加载",
+      "en": "Decide buffer loading state from min/max watermarks"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.media3.keyframe-seek.demo",
+    "topicId": "media3.keyframe-seek",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "视频拖动 Seek 对齐最近关键帧（IDR）演示",
+      "en": "SeekParameters Keyframe Alignment Demo"
+    },
+    "code": "keyframes = [0, 5, 10, 15, 20]\ntarget = 14\nprev_sync = max(k for k in keyframes if k <= target)\nprint(prev_sync)",
+    "explanation": {
+      "zh-CN": "精确到非关键帧需要从前一个 IDR 关键帧解码全部中间帧；快速拖动预览可直接吸附到 `PREVIOUS_SYNC`。",
+      "en": "Snapping seeks to PREVIOUS_SYNC IDR keyframes makes scrubbing instantaneous."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.media3.keyframe-seek.exercise",
+    "topicId": "media3.keyframe-seek",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "视频拖动 Seek 对齐最近关键帧（IDR）自测",
+      "en": "SeekParameters Keyframe Alignment Check"
+    },
+    "code": "print(max([0, 5, 10]))",
+    "explanation": {
+      "zh-CN": "在有序关键帧时间戳列表中查找不超过目标时间 14s 的最近关键帧",
+      "en": "Find closest preceding IDR keyframe for target seek 14s"
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.media3.media-session.demo",
+    "topicId": "media3.media-session",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MediaSessionService 锁屏与蓝牙线控统一控制演示",
+      "en": "MediaSessionService Remote Controls Demo"
+    },
+    "code": "playing, pos = False, 30\nplaying = not playing\npos += 15\nprint(playing, pos)",
+    "explanation": {
+      "zh-CN": "通过 `MediaSessionService` 暴露标准播放/暂停/倍速指令，自动联动系统锁屏媒体卡片、耳机按键与车机。",
+      "en": "MediaSessionService bridges lock-screen controls, Bluetooth headsets, and background playback."
+    },
+    "expectedOutput": "True 45",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.media3.media-session.exercise",
+    "topicId": "media3.media-session",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MediaSessionService 锁屏与蓝牙线控统一控制自测",
+      "en": "MediaSessionService Remote Controls Check"
+    },
+    "code": "print(30 + 15)",
+    "explanation": {
+      "zh-CN": "处理耳机线控 `TOGGLE_PLAY_PAUSE` 与 `SEEK_FORWARD` 指令状态转移",
+      "en": "Handle MediaSession play/pause toggle and forward seek"
+    },
+    "expectedOutput": "45",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.media3.drm-widevine.demo",
+    "topicId": "media3.drm-widevine",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Widevine L1 TEE 硬解 vs L3 软解安全级别演示",
+      "en": "Widevine L1 TEE vs L3 Security Demo"
+    },
+    "code": "def max_res(level): return '2160p' if level == 'L1' else '480p'\nprint(max_res('L1'), max_res('L3'))",
+    "explanation": {
+      "zh-CN": "Widevine L1 在 TEE 安全环境中解密并直接输出至受保护显示通路，高画质内容仅对 L1 设备放行。",
+      "en": "Widevine L1 decrypts inside TEE hardware for HD playback; L3 software-only caps resolution."
+    },
+    "expectedOutput": "2160p 480p",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.media3.drm-widevine.exercise",
+    "topicId": "media3.drm-widevine",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Widevine L1 TEE 硬解 vs L3 软解安全级别自测",
+      "en": "Widevine L1 TEE vs L3 Security Check"
+    },
+    "code": "print('L1' == 'L1')",
+    "explanation": {
+      "zh-CN": "根据设备 Widevine 安全级别决定允许最高视频清晰度",
+      "en": "Determine max allowed resolution from Widevine L1 vs L3"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

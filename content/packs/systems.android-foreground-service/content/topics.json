@@ -1,0 +1,176 @@
+[
+  {
+    "id": "fgs.type-declaration",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Android 14+ `foregroundServiceType` 强制声明",
+      "en": "Mandatory foregroundServiceType"
+    },
+    "summary": {
+      "zh-CN": "Target SDK 34+ 必须在 Manifest 与 `startForeground()` 显式指定类型（如 `dataSync`、`mediaPlayback`），否则抛异常。",
+      "en": "Android 14+ requires explicit foregroundServiceType in Manifest and startForeground()."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验服务声明是否包含合法 `foregroundServiceType` 与对应权限",
+        "en": "Validate service type and matching foreground permission"
+      }
+    ],
+    "termIds": [
+      "term.fgs-type"
+    ],
+    "exampleIds": [
+      "ex.fgs.type-declaration.demo"
+    ],
+    "exerciseIds": [
+      "ex.fgs.type-declaration.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "fgs.datasync-quota",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Android 15 `dataSync` 24 小时内 6 小时配额",
+      "en": "Android 15 dataSync 6-Hour Limit"
+    },
+    "summary": {
+      "zh-CN": "Android 15 对 `dataSync` 前台服务施加 24 小时内累计 6 小时运行时长上限，超时将触发 `onTimeout` 回调。",
+      "en": "Android 15 caps dataSync FGS runtime at 6 hours per 24h window before calling onTimeout."
+    },
+    "objectives": [
+      {
+        "zh-CN": "统计当日累计同步秒数并判定是否触发 `onTimeout` 停止",
+        "en": "Check if cumulative daily dataSync seconds hit 6-hour cap"
+      }
+    ],
+    "termIds": [
+      "term.fgs-timeout"
+    ],
+    "exampleIds": [
+      "ex.fgs.datasync-quota.demo"
+    ],
+    "exerciseIds": [
+      "ex.fgs.datasync-quota.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "fgs.expedited-work",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "WorkManager `setExpedited` 替代短时后台服务",
+      "en": "WorkManager Expedited Jobs"
+    },
+    "summary": {
+      "zh-CN": "Android 12+ 禁止从后台直接启动普通前台服务；改用 `OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST`。",
+      "en": "Use WorkManager setExpedited() instead of launching foreground services from background."
+    },
+    "objectives": [
+      {
+        "zh-CN": "当加急配额耗尽时按策略降级为普通后台作业排队",
+        "en": "Fallback to non-expedited queue when expedited quota is exhausted"
+      }
+    ],
+    "termIds": [
+      "term.expedited-work"
+    ],
+    "exampleIds": [
+      "ex.fgs.expedited-work.demo"
+    ],
+    "exerciseIds": [
+      "ex.fgs.expedited-work.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "fgs.boot-restriction",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "`BOOT_COMPLETED` 禁止启动受限前台服务",
+      "en": "BOOT_COMPLETED FGS Restrictions"
+    },
+    "summary": {
+      "zh-CN": "Android 15 禁止在开机广播接收器中直接启动 `dataSync`/`mediaPlayback` 等前台服务，应调度 WorkManager。",
+      "en": "Android 15 blocks launching dataSync/mediaPlayback FGS directly from BOOT_COMPLETED."
+    },
+    "objectives": [
+      {
+        "zh-CN": "拦截开机广播直接启动 FGS 并改为入队 WorkManager",
+        "en": "Route BOOT_COMPLETED trigger to WorkManager instead of FGS"
+      }
+    ],
+    "termIds": [
+      "term.boot-fgs-ban"
+    ],
+    "exampleIds": [
+      "ex.fgs.boot-restriction.demo"
+    ],
+    "exerciseIds": [
+      "ex.fgs.boot-restriction.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "fgs.notification-rationale",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Android 13+ `POST_NOTIFICATIONS` 运行时权限引导",
+      "en": "POST_NOTIFICATIONS Runtime Flow"
+    },
+    "summary": {
+      "zh-CN": "API 33+ 需在合适时机（如开启离线同步开关时）向用户解释用途后申请通知权限，不可冷启动直接弹窗。",
+      "en": "Request POST_NOTIFICATIONS contextually on API 33+ with clear user rationale."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据 API 级别与用户是否首次拒绝决定是否展示解释说明",
+        "en": "Determine whether to show notification rationale on API 33+"
+      }
+    ],
+    "termIds": [
+      "term.post-notifications"
+    ],
+    "exampleIds": [
+      "ex.fgs.notification-rationale.demo"
+    ],
+    "exerciseIds": [
+      "ex.fgs.notification-rationale.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "fgs.user-initiated-transfer",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Android 14 User-Initiated Data Transfer 作业",
+      "en": "User-Initiated Data Transfer Job"
+    },
+    "summary": {
+      "zh-CN": "用户主动点击“下载全部 300+ 知识包”时，使用 `setUserInitiated(true)` 享受更高带宽与放宽超时。",
+      "en": "User-triggered large downloads use setUserInitiated(true) for reliable long transfers."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验用户主动发起大包下载任务是否满足网络约束与可见通知要求",
+        "en": "Validate user-initiated transfer constraints and notification"
+      }
+    ],
+    "termIds": [
+      "term.uidt-job"
+    ],
+    "exampleIds": [
+      "ex.fgs.user-initiated-transfer.demo"
+    ],
+    "exerciseIds": [
+      "ex.fgs.user-initiated-transfer.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

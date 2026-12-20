@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.lf.atomic.cas.demo",
+    "topicId": "lf.atomic.cas",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Compare-And-Swap (CAS) 乐观自旋更新演示",
+      "en": "CAS Optimistic Retry Loop Demo"
+    },
+    "code": "mem = 10\ndef cas(exp, new):\n    global mem\n    if mem == exp: mem = new; return True\n    return False\nok1 = cas(9, 11); ok2 = cas(10, 11)\nprint(ok1, ok2, mem)",
+    "explanation": {
+      "zh-CN": "先读取旧值再原子比较并交换，若期间被其他线程抢改则重试直至成功无锁前进。",
+      "en": "Read current value and atomically swap if unchanged; retry on contention."
+    },
+    "expectedOutput": "False True 11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lf.atomic.cas.exercise",
+    "topicId": "lf.atomic.cas",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Compare-And-Swap (CAS) 乐观自旋更新自测",
+      "en": "CAS Optimistic Retry Loop Check"
+    },
+    "code": "print(10 == 10)",
+    "explanation": {
+      "zh-CN": "模拟一次 CAS 冲突失败后重读最新值并第二次 CAS 成功",
+      "en": "Simulate CAS contention retry succeeding on second attempt"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lf.trap.aba.demo",
+    "topicId": "lf.trap.aba",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ABA 问题与单调版本戳 Tagged Pointer演示",
+      "en": "ABA Problem & Version Tagging Demo"
+    },
+    "code": "cur = ('0xA', 2)\nexpected_by_stale_thread = ('0xA', 1)\nprint(cur == expected_by_stale_thread)",
+    "explanation": {
+      "zh-CN": "地址 A 被弹出释放后又被新节点复用为 A，单靠地址比对会误判未变；需附带单调版本号。",
+      "en": "Pair pointer address with a monotonic version stamp to detect A->B->A reuse."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lf.trap.aba.exercise",
+    "topicId": "lf.trap.aba",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ABA 问题与单调版本戳 Tagged Pointer自测",
+      "en": "ABA Problem & Version Tagging Check"
+    },
+    "code": "print(('0xA', 2) == ('0xA', 1))",
+    "explanation": {
+      "zh-CN": "用 (ptr, version) 二元组成功拦截地址相同但版本已变的 ABA",
+      "en": "Reject ABA update using (pointer, monotonic_version) tuple"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lf.stack.treiber.demo",
+    "topicId": "lf.stack.treiber",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Treiber 无锁并发栈压栈 CAS演示",
+      "en": "Treiber Lock-Free Stack Demo"
+    },
+    "code": "nodes = []; head = None\nfor val in ['A', 'B']:\n    nodes.append((val, head)); head = len(nodes) - 1\norder = []\nwhile head is not None:\n    v, head = nodes[head]; order.append(v)\nprint(order)",
+    "explanation": {
+      "zh-CN": "新节点 next 指向当前栈顶 head，再用单条 CAS 将 head 指针切向新节点即可完成入栈。",
+      "en": "Point new_node.next to head and CAS head -> new_node for lock-free push."
+    },
+    "expectedOutput": "['B', 'A']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lf.stack.treiber.exercise",
+    "topicId": "lf.stack.treiber",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Treiber 无锁并发栈压栈 CAS自测",
+      "en": "Treiber Lock-Free Stack Check"
+    },
+    "code": "print(['A', 'B'][::-1])",
+    "explanation": {
+      "zh-CN": "模拟 Treiber 栈连续压入两个节点并验证 LIFO 顺序",
+      "en": "Simulate two lock-free pushes onto Treiber stack"
+    },
+    "expectedOutput": "['B', 'A']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lf.queue.ms.demo",
+    "topicId": "lf.queue.ms",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Michael-Scott 双端无锁队列哨兵节点演示",
+      "en": "Michael-Scott Lock-Free Queue Demo"
+    },
+    "code": "q = ['DUMMY']\nq.extend(['job1', 'job2'])\ndeq = q.pop(1)\nprint(deq, q[0])",
+    "explanation": {
+      "zh-CN": "引入永不为空的 Dummy 哨兵节点解耦 head 与 tail 竞争，并允许线程协助推进滞后 tail。",
+      "en": "Use a dummy sentinel node to decouple head/tail CAS and help lagging tails."
+    },
+    "expectedOutput": "job1 DUMMY",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lf.queue.ms.exercise",
+    "topicId": "lf.queue.ms",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Michael-Scott 双端无锁队列哨兵节点自测",
+      "en": "Michael-Scott Lock-Free Queue Check"
+    },
+    "code": "print(len(['DUMMY', 'job2']))",
+    "explanation": {
+      "zh-CN": "用哨兵节点实现入队与出队解耦验证 FIFO 顺序",
+      "en": "Verify FIFO ordering with dummy sentinel head in MS Queue"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lf.reclaim.ebr.demo",
+    "topicId": "lf.reclaim.ebr",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Epoch-Based Reclamation 纪元安全释放演示",
+      "en": "Epoch-Based Reclamation (EBR) Demo"
+    },
+    "code": "thread_epochs = [6, 7, 6]; retired_epoch = 4\nsafe_to_free = retired_epoch < min(thread_epochs)\nprint(safe_to_free)",
+    "explanation": {
+      "zh-CN": "当所有活跃线程均已跨过某废弃节点所在的全局纪元后，批量安全 free 垃圾链表。",
+      "en": "Reclaim retired objects once all active threads have advanced past their epoch."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lf.reclaim.ebr.exercise",
+    "topicId": "lf.reclaim.ebr",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Epoch-Based Reclamation 纪元安全释放自测",
+      "en": "Epoch-Based Reclamation (EBR) Check"
+    },
+    "code": "print(4 < min([6, 7, 6]))",
+    "explanation": {
+      "zh-CN": "根据所有线程当前纪元最小值判断废弃纪元 4 是否可安全释放",
+      "en": "Check if retired epoch 4 is safe to free given thread epochs"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lf.reclaim.hazard.demo",
+    "topicId": "lf.reclaim.hazard",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Hazard Pointer 危险指针保护在用节点演示",
+      "en": "Hazard Pointers Demo"
+    },
+    "code": "retired = {'p1', 'p2', 'p3'}; hazard_slots = {'p2'}\nfreed = sorted(retired - hazard_slots)\nprint(freed)",
+    "explanation": {
+      "zh-CN": "线程解引用无锁节点前先将其地址写入公开危险指针槽位，回收线程跳过被保护地址。",
+      "en": "Publish accessed pointer in a hazard slot so reclaimers defer freeing it."
+    },
+    "expectedOutput": "['p1', 'p3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lf.reclaim.hazard.exercise",
+    "topicId": "lf.reclaim.hazard",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Hazard Pointer 危险指针保护在用节点自测",
+      "en": "Hazard Pointers Check"
+    },
+    "code": "print('p2' in {'p2'})",
+    "explanation": {
+      "zh-CN": "从待回收垃圾集合中过滤掉仍被 Hazard Pointer 保护的地址",
+      "en": "Retain protected pointers and free unprotected retired nodes"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

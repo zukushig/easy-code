@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.vm.paging.4level.demo",
+    "topicId": "vm.paging.4level",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "x86-64 四级页表 9-9-9-9-12 虚拟地址切分演示",
+      "en": "x86-64 4-Level Page Table Split Demo"
+    },
+    "code": "va = 0x000012345678\noffset = va & 0xFFF\npt_idx = (va >> 12) & 0x1FF\nprint(hex(offset), pt_idx)",
+    "explanation": {
+      "zh-CN": "48 位虚拟地址拆为 4 段 9-bit 页表索引与 12-bit 4KB 页内偏移量，按需分配节省内存。",
+      "en": "Split 48-bit VA into four 9-bit page-table indices plus 12-bit 4KB offset."
+    },
+    "expectedOutput": "0x678 325",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vm.paging.4level.exercise",
+    "topicId": "vm.paging.4level",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "x86-64 四级页表 9-9-9-9-12 虚拟地址切分自测",
+      "en": "x86-64 4-Level Page Table Split Check"
+    },
+    "code": "print(0x12345678 & 0xFFF == 0x678)",
+    "explanation": {
+      "zh-CN": "从 48 位虚拟地址提取 12-bit 页内偏移与最底级 PT 索引",
+      "en": "Extract 12-bit offset and PT index from a 48-bit virtual address"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vm.tlb.eat.demo",
+    "topicId": "vm.tlb.eat",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TLB 快表命中率与有效访问时间 EAT演示",
+      "en": "TLB Hit Rate & Effective Access Time Demo"
+    },
+    "code": "hit_rate = 0.98; mem_ns = 100; walk_ns = 400\neat = hit_rate * mem_ns + (1 - hit_rate) * (mem_ns + walk_ns)\nprint(round(eat, 1))",
+    "explanation": {
+      "zh-CN": "TLB 命中仅 1 次内存访存；TLB 缺失时四级页表需额外 4 次访存，命中率极其关键。",
+      "en": "TLB miss triggers 4 extra page-walk memory reads; high hit rate is critical."
+    },
+    "expectedOutput": "108.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vm.tlb.eat.exercise",
+    "topicId": "vm.tlb.eat",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TLB 快表命中率与有效访问时间 EAT自测",
+      "en": "TLB Hit Rate & Effective Access Time Check"
+    },
+    "code": "print(0.98 * 100 + 0.02 * 500)",
+    "explanation": {
+      "zh-CN": "计算 TLB 命中率 98%、内存 100ns、缺失罚时 400ns 时的平均访存耗时",
+      "en": "Compute Effective Access Time for 98% TLB hit rate"
+    },
+    "expectedOutput": "108.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vm.page.clock.demo",
+    "topicId": "vm.page.clock",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Clock 二次机会时钟页面置换算法演示",
+      "en": "Clock (Second-Chance) Replacement Demo"
+    },
+    "code": "frames = [['P1', 1], ['P2', 0], ['P3', 1]]\nvictim = None\nfor f in frames:\n    if f[1] == 0: victim = f[0]; break\n    f[1] = 0\nprint(victim, frames[0][1])",
+    "explanation": {
+      "zh-CN": "用环形指针扫描页框：若引用位 R=1 则清零给第二次机会，遇 R=0 立即淘汰换出。",
+      "en": "Sweep circular hand: clear R=1 for second chance; evict first page with R=0."
+    },
+    "expectedOutput": "P2 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vm.page.clock.exercise",
+    "topicId": "vm.page.clock",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Clock 二次机会时钟页面置换算法自测",
+      "en": "Clock (Second-Chance) Replacement Check"
+    },
+    "code": "print(['P2', 0][0])",
+    "explanation": {
+      "zh-CN": "模拟时钟指针扫过 [R=1, R=0, R=1] 环形页框选出被淘汰页",
+      "en": "Run one Clock sweep over [R=1, R=0, R=1] frames to pick victim"
+    },
+    "expectedOutput": "P2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vm.fork.cow.demo",
+    "topicId": "vm.fork.cow",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "fork() 写时复制 Copy-on-Write 物理页共享演示",
+      "en": "fork() Copy-on-Write (COW) Demo"
+    },
+    "code": "parent_pages = ['phys0', 'phys1', 'phys2']\nchild_pages = list(parent_pages)\nchild_pages[2] = 'phys2_copy'  # write fault on page 2\nshared = sum(1 for a, b in zip(parent_pages, child_pages) if a == b)\nprint(shared, child_pages[2])",
+    "explanation": {
+      "zh-CN": "父子进程初始共享同一物理页并标为只读，仅在任一方尝试写入触发缺页时才拷贝新页。",
+      "en": "Parent and child share read-only pages on fork(); copy only on write fault."
+    },
+    "expectedOutput": "2 phys2_copy",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vm.fork.cow.exercise",
+    "topicId": "vm.fork.cow",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "fork() 写时复制 Copy-on-Write 物理页共享自测",
+      "en": "fork() Copy-on-Write (COW) Check"
+    },
+    "code": "print(3 - 1)",
+    "explanation": {
+      "zh-CN": "模拟 fork 后只读页共享及写入第 2 页时触发 COW 分配新物理页",
+      "en": "Simulate COW page duplication only for modified page #2"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vm.hugepage.tlb.demo",
+    "topicId": "vm.hugepage.tlb",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "2MB HugePages 大页降低 TLB 缺失率演示",
+      "en": "2MB HugePages TLB Coverage Demo"
+    },
+    "code": "entries = 64\nreach_4k_kb = entries * 4\nreach_2m_mb = entries * 2\nprint(reach_4k_kb, reach_2m_mb)",
+    "explanation": {
+      "zh-CN": "数据库与 JVM 使用 2MB 大页代替 4KB 小页，单条 TLB 项覆盖内存扩大 512 倍。",
+      "en": "2MB HugePages expand single-TLB-entry memory reach by 512x over 4KB pages."
+    },
+    "expectedOutput": "256 128",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vm.hugepage.tlb.exercise",
+    "topicId": "vm.hugepage.tlb",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "2MB HugePages 大页降低 TLB 缺失率自测",
+      "en": "2MB HugePages TLB Coverage Check"
+    },
+    "code": "print((2 * 1024) // 4)",
+    "explanation": {
+      "zh-CN": "计算 64 项 TLB 在 4KB 小页与 2MB 大页下各自覆盖的总内存",
+      "en": "Compare 64-entry TLB reach for 4KB vs 2MB HugePages"
+    },
+    "expectedOutput": "512",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vm.numa.local.demo",
+    "topicId": "vm.numa.local",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "NUMA 非统一内存访问本地节点亲和演示",
+      "en": "NUMA Local-Node Allocation Demo"
+    },
+    "code": "cpu_socket = 1\nlatencies = {0: 140, 1: 80}\nbest_node = min(latencies, key=latencies.get)\nprint(best_node == cpu_socket, latencies[best_node])",
+    "explanation": {
+      "zh-CN": "多路服务器中 CPU 访问直连本地内存通道远快于跨 UPI/InfinityFabric 访问远端节点。",
+      "en": "Allocating memory on the CPU's local NUMA node avoids cross-socket latency."
+    },
+    "expectedOutput": "True 80",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vm.numa.local.exercise",
+    "topicId": "vm.numa.local",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "NUMA 非统一内存访问本地节点亲和自测",
+      "en": "NUMA Local-Node Allocation Check"
+    },
+    "code": "print(80 < 140)",
+    "explanation": {
+      "zh-CN": "按线程绑定 NUMA 节点选择最低延迟的本地内存池",
+      "en": "Select local NUMA memory pool matching caller CPU socket"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

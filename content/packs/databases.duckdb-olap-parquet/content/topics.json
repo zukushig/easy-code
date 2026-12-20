@@ -1,0 +1,176 @@
+[
+  {
+    "id": "olap.vectorized-batch",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "向量化执行引擎（Vectorized Engine）",
+      "en": "Vectorized Execution Engine"
+    },
+    "summary": {
+      "zh-CN": "按固定大小（如 2048 行）列向量批处理，提升 CPU L1/L2 缓存命中率并触发 SIMD。",
+      "en": "Processing fixed-size column vectors improves CPU cache locality and SIMD utilization."
+    },
+    "objectives": [
+      {
+        "zh-CN": "以批大小 3 分块累加列向量数据",
+        "en": "Process a column in fixed-size batches of 3"
+      }
+    ],
+    "termIds": [
+      "term.vectorized-exec"
+    ],
+    "exampleIds": [
+      "ex.olap.vectorized-batch.demo"
+    ],
+    "exerciseIds": [
+      "ex.olap.vectorized-batch.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "olap.zone-map-pruning",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Parquet Row Group Zone Map 裁剪",
+      "en": "Parquet Row Group Zone Maps"
+    },
+    "summary": {
+      "zh-CN": "利用每个 Row Group 的最小/最大值统计信息，在读盘前直接跳过不满足过滤条件的块。",
+      "en": "Skip entire Parquet row groups before reading using per-group min/max statistics."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据条件 `ts >= 500` 过滤可裁剪的 Row Group",
+        "en": "Prune row groups against predicate ts >= 500"
+      }
+    ],
+    "termIds": [
+      "term.zone-map"
+    ],
+    "exampleIds": [
+      "ex.olap.zone-map-pruning.demo"
+    ],
+    "exerciseIds": [
+      "ex.olap.zone-map-pruning.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "olap.dict-rle-encoding",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "字典编码与 RLE 游程压缩",
+      "en": "Dictionary + RLE Encoding"
+    },
+    "summary": {
+      "zh-CN": "低基数字符串列先映射为整数字典 ID，再对连续重复 ID 做游程编码大幅压缩体积。",
+      "en": "Map low-cardinality strings to dictionary IDs and compress runs with RLE."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对状态列执行字典映射与游程计数编码",
+        "en": "Encode a status column with dictionary IDs and RLE"
+      }
+    ],
+    "termIds": [
+      "term.dict-rle"
+    ],
+    "exampleIds": [
+      "ex.olap.dict-rle-encoding.demo"
+    ],
+    "exerciseIds": [
+      "ex.olap.dict-rle-encoding.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "olap.late-materialization",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "延迟物化（Late Materialization）",
+      "en": "Late Materialization"
+    },
+    "summary": {
+      "zh-CN": "先仅读取过滤列定位行号 Selection Vector，命中极少行后再按行号回表读取其他宽列。",
+      "en": "Evaluate filters on narrow columns first and fetch payload columns only for matching row IDs."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据过滤列生成 Selection Vector 并按需物化姓名列",
+        "en": "Build selection vector first and materialize matching names"
+      }
+    ],
+    "termIds": [
+      "term.late-materialization"
+    ],
+    "exampleIds": [
+      "ex.olap.late-materialization.demo"
+    ],
+    "exerciseIds": [
+      "ex.olap.late-materialization.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "olap.morsel-parallelism",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Morsel-Driven 并行调度",
+      "en": "Morsel-Driven Parallelism"
+    },
+    "summary": {
+      "zh-CN": "将扫描任务切分为约 10 万行的小 Morsel，工作线程通过工作窃取动态负载均衡。",
+      "en": "Splitting tables into small morsels lets worker threads balance skew via work stealing."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟两个线程从共享 Morsel 队列动态认领任务",
+        "en": "Simulate two workers claiming morsels from a shared queue"
+      }
+    ],
+    "termIds": [
+      "term.morsel-driven"
+    ],
+    "exampleIds": [
+      "ex.olap.morsel-parallelism.demo"
+    ],
+    "exerciseIds": [
+      "ex.olap.morsel-parallelism.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "olap.parquet-bloom-filter",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Parquet 列级布隆过滤器",
+      "en": "Parquet Column Bloom Filter"
+    },
+    "summary": {
+      "zh-CN": "对高基数等值查询列（如 `user_id`），在 Min-Max 失效时用布隆过滤器快速判定绝对不存在。",
+      "en": "For high-cardinality point lookups, column bloom filters rule out absent values."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用双哈希位数组检测某 ID 是否肯定不在 Row Group 中",
+        "en": "Check membership with a tiny 2-hash bitset"
+      }
+    ],
+    "termIds": [
+      "term.parquet-bloom"
+    ],
+    "exampleIds": [
+      "ex.olap.parquet-bloom-filter.demo"
+    ],
+    "exerciseIds": [
+      "ex.olap.parquet-bloom-filter.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

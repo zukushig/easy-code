@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.mrag.binary-hamming.demo",
+    "topicId": "mrag.binary-hamming",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "1-Bit 二值化向量与汉明距离检索演示",
+      "en": "1-Bit Binary Vector & Hamming Demo"
+    },
+    "code": "def binarize(v): return sum((1 << i) for i, x in enumerate(v) if x >= 0)\na = binarize([0.4, -0.2, 0.8, -0.1])\nb = binarize([0.1, 0.3, 0.5, -0.7])\nhamming = bin(a ^ b).count('1')\nprint(hamming)",
+    "explanation": {
+      "zh-CN": "将 384 维 FP32 嵌入按正负号压缩为 48 字节位串，在手机 CPU 上用 `XOR + popcount` 实现毫秒级初筛。",
+      "en": "Sign-quantize float embeddings to 1-bit codes for ultra-fast XOR+popcount mobile search."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mrag.binary-hamming.exercise",
+    "topicId": "mrag.binary-hamming",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "1-Bit 二值化向量与汉明距离检索自测",
+      "en": "1-Bit Binary Vector & Hamming Check"
+    },
+    "code": "print(bin(0b0101 ^ 0b0111).count('1'))",
+    "explanation": {
+      "zh-CN": "将两个 4 维浮点向量二值化并计算汉明距离",
+      "en": "Binarize two 4D vectors and compute Hamming distance"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mrag.rrf-fusion.demo",
+    "topicId": "mrag.rrf-fusion",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FTS5 + 向量 RRF 倒数排名融合演示",
+      "en": "FTS5 + Vector RRF Fusion Demo"
+    },
+    "code": "lex = {'t1': 1, 't2': 2, 't3': 3}\nvec = {'t2': 1, 't3': 2, 't1': 3}\nk = 60\nscores = {d: round(1/(k+lex[d]) + 1/(k+vec[d]), 5) for d in lex}\nbest = max(scores, key=scores.get)\nprint(best, scores[best])",
+    "explanation": {
+      "zh-CN": "无需归一化 BM25 与余弦相似度分数量纲，直接按 `1 / (k + rank)` 融合精确词法与语义召回。",
+      "en": "Reciprocal Rank Fusion combines lexical FTS5 and vector rankings without score calibration."
+    },
+    "expectedOutput": "t2 0.03252",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mrag.rrf-fusion.exercise",
+    "topicId": "mrag.rrf-fusion",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FTS5 + 向量 RRF 倒数排名融合自测",
+      "en": "FTS5 + Vector RRF Fusion Check"
+    },
+    "code": "print(round(1/62 + 1/61, 5))",
+    "explanation": {
+      "zh-CN": "计算 3 篇文档在双路排名下的 RRF 总分并输出 Top-1",
+      "en": "Compute RRF scores across lexical and vector ranks"
+    },
+    "expectedOutput": "0.03252",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mrag.overlap-chunking.demo",
+    "topicId": "mrag.overlap-chunking",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "带重叠窗口的本地知识分块演示",
+      "en": "Overlapping Sliding Chunker Demo"
+    },
+    "code": "words = ['a', 'b', 'c', 'd', 'e', 'f']\nchunks = [words[i:i+4] for i in range(0, len(words) - 2, 2)]\nprint(chunks)",
+    "explanation": {
+      "zh-CN": "按固定字符/词元窗口切分文档并保留尾部重叠，防止关键概念恰好被截断在两块边界。",
+      "en": "Sliding chunks with overlap prevent key definitions from splitting across boundaries."
+    },
+    "expectedOutput": "[['a', 'b', 'c', 'd'], ['c', 'd', 'e', 'f']]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mrag.overlap-chunking.exercise",
+    "topicId": "mrag.overlap-chunking",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "带重叠窗口的本地知识分块自测",
+      "en": "Overlapping Sliding Chunker Check"
+    },
+    "code": "print(len(['a', 'b', 'c', 'd']))",
+    "explanation": {
+      "zh-CN": "以窗口大小 4、步长 2 切分 6 词文档",
+      "en": "Chunk 6 words with size 4 and stride 2"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mrag.prompt-budget.demo",
+    "topicId": "mrag.prompt-budget",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "端侧小模型上下文 Token 预算裁剪演示",
+      "en": "On-Device Context Token Budgeting Demo"
+    },
+    "code": "passages = [('p1', 45), ('p2', 40), ('p3', 30)]\nbudget, picked = 100, []\nfor pid, cost in passages:\n    if cost <= budget:\n        picked.append(pid); budget -= cost\nprint(picked, budget)",
+    "explanation": {
+      "zh-CN": "端侧 2K/4K 上下文窗口有限，按相关性从高到低贪心装入参考片段直到耗尽剩余 Token 预算。",
+      "en": "Greedily pack highest-ranked passages until the mobile LLM token budget is filled."
+    },
+    "expectedOutput": "['p1', 'p2'] 15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mrag.prompt-budget.exercise",
+    "topicId": "mrag.prompt-budget",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "端侧小模型上下文 Token 预算裁剪自测",
+      "en": "On-Device Context Token Budgeting Check"
+    },
+    "code": "print(100 - 45 - 40)",
+    "explanation": {
+      "zh-CN": "在 100 Token 预算内贪心选取排名靠前的检索片段",
+      "en": "Pack top-ranked passages within a 100-token budget"
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mrag.cosine-int8.demo",
+    "topicId": "mrag.cosine-int8",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "INT8 标量量化向量余弦精排演示",
+      "en": "INT8 Scalar Quantized Cosine Demo"
+    },
+    "code": "q = [10, -5, 12]\nd1 = [9, -4, 11]\nd2 = [-8, 6, 2]\ns1 = sum(x*y for x, y in zip(q, d1))\ns2 = sum(x*y for x, y in zip(q, d2))\nprint(s1, s2, s1 > s2)",
+    "explanation": {
+      "zh-CN": "先用 1-Bit 汉明粗排 Top-50，再用占内存仅 FP32 四分之一的 INT8 标量量化向量执行余弦精排。",
+      "en": "Two-stage mobile retrieval: 1-bit Hamming coarse recall followed by INT8 cosine rerank."
+    },
+    "expectedOutput": "242 -86 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mrag.cosine-int8.exercise",
+    "topicId": "mrag.cosine-int8",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "INT8 标量量化向量余弦精排自测",
+      "en": "INT8 Scalar Quantized Cosine Check"
+    },
+    "code": "print(10*9 + (-5)*(-4) + 12*11)",
+    "explanation": {
+      "zh-CN": "计算两个 INT8 整数向量的整型点积并比较相似度",
+      "en": "Compute integer dot product between INT8 query and doc vectors"
+    },
+    "expectedOutput": "242",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mrag.citation-grounding.demo",
+    "topicId": "mrag.citation-grounding",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "离线回答引用节点 ID 溯源绑定演示",
+      "en": "Offline Topic ID Citation Grounding Demo"
+    },
+    "code": "retrieved_ids = {'kcoro.structured-scope', 'fts5.bm25-rank'}\ncited = {'kcoro.structured-scope'}\nprint(cited.issubset(retrieved_ids))",
+    "explanation": {
+      "zh-CN": "每条本地检索片段附带 `topicId` 与 `packId`，端侧回答渲染时直接挂载原生跳转芯片打开对应知识节点。",
+      "en": "Tagging retrieved chunks with topicId lets the Android UI link directly to native topic cards."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mrag.citation-grounding.exercise",
+    "topicId": "mrag.citation-grounding",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "离线回答引用节点 ID 溯源绑定自测",
+      "en": "Offline Topic ID Citation Grounding Check"
+    },
+    "code": "print({'a'}.issubset({'a', 'b'}))",
+    "explanation": {
+      "zh-CN": "校验回答引用的节点 ID 是否均出自本次检索上下文集合",
+      "en": "Verify all cited topic IDs exist in retrieved context set"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

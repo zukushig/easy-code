@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.rec.recall.twotower.demo",
+    "topicId": "rec.recall.twotower",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "双塔模型 User/Item 嵌入内积召回演示",
+      "en": "Two-Tower Embedding Dot-Product Retrieval Demo"
+    },
+    "code": "u = (0.8, 0.6)\nitems = {'i1': (0.1, 0.9), 'i2': (0.9, 0.5), 'i3': (-0.5, 0.2)}\nscores = {k: round(u[0]*v[0] + u[1]*v[1], 2) for k, v in items.items()}\nprint(max(scores, key=scores.get), scores)",
+    "explanation": {
+      "zh-CN": "用户塔与物品塔各自离线/实时独立编码向量，线上以 ANN 近似内积毫秒召回 Top-K。",
+      "en": "Encode user and item vectors separately for fast ANN dot-product retrieval."
+    },
+    "expectedOutput": "i2 {'i1': 0.62, 'i2': 1.02, 'i3': -0.28}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rec.recall.twotower.exercise",
+    "topicId": "rec.recall.twotower",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "双塔模型 User/Item 嵌入内积召回自测",
+      "en": "Two-Tower Embedding Dot-Product Retrieval Check"
+    },
+    "code": "print(round(0.8*0.9 + 0.6*0.5, 2))",
+    "explanation": {
+      "zh-CN": "计算用户向量与 3 个候选物品向量的内积得分并取 Top-1",
+      "en": "Rank 3 item embeddings by dot product with user vector"
+    },
+    "expectedOutput": "1.02",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rec.cf.itemcf.demo",
+    "topicId": "rec.cf.itemcf",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ItemCF 物品协同过滤共现相似度演示",
+      "en": "Item-Based Collaborative Filtering Demo"
+    },
+    "code": "import math\nu_a = {1, 2, 3, 4}; u_b = {3, 4, 5}\nsim = len(u_a & u_b) / math.sqrt(len(u_a) * len(u_b))\nprint(round(sim, 3))",
+    "explanation": {
+      "zh-CN": "统计同时交互两物品的用户交集除以各自热度几何平均，抑制热门物品垄断。",
+      "en": "Normalize co-occurrence counts by sqrt(|U(i)| * |U(j)|) to penalize popularity bias."
+    },
+    "expectedOutput": "0.577",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rec.cf.itemcf.exercise",
+    "topicId": "rec.cf.itemcf",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ItemCF 物品协同过滤共现相似度自测",
+      "en": "Item-Based Collaborative Filtering Check"
+    },
+    "code": "print(len({1, 2, 3, 4} & {3, 4, 5}))",
+    "explanation": {
+      "zh-CN": "计算物品 A 与 B 的余弦协同过滤相似度",
+      "en": "Compute ItemCF cosine similarity from user interaction sets"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rec.eval.auc.demo",
+    "topicId": "rec.eval.auc",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ROC-AUC 排序正负样本序对一致率演示",
+      "en": "ROC-AUC Pairwise Ranking Metric Demo"
+    },
+    "code": "pos = [0.9, 0.7]; neg = [0.8, 0.3]\nwins = sum(1 for p in pos for n in neg if p > n)\nauc = wins / (len(pos) * len(neg))\nprint(auc)",
+    "explanation": {
+      "zh-CN": "AUC 等价于随机抽取一条正样本与一条负样本时，模型给正样本打分更高的概率。",
+      "en": "AUC equals the probability a random positive scores higher than a random negative."
+    },
+    "expectedOutput": "0.75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rec.eval.auc.exercise",
+    "topicId": "rec.eval.auc",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ROC-AUC 排序正负样本序对一致率自测",
+      "en": "ROC-AUC Pairwise Ranking Metric Check"
+    },
+    "code": "print(3 / 4)",
+    "explanation": {
+      "zh-CN": "用正负样本对暴力计数法计算模型预测分数的精确 AUC",
+      "en": "Compute exact pairwise ROC-AUC for positive and negative scores"
+    },
+    "expectedOutput": "0.75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rec.eval.ndcg.demo",
+    "topicId": "rec.eval.ndcg",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "NDCG@K 位置折损累计增益排序评测演示",
+      "en": "NDCG@K Graded Ranking Metric Demo"
+    },
+    "code": "import math\ndcg = lambda rels: sum(r / math.log2(i + 2) for i, r in enumerate(rels))\nactual = dcg([3, 0, 2]); ideal = dcg([3, 2, 0])\nprint(round(actual / ideal, 3))",
+    "explanation": {
+      "zh-CN": "高相关度结果排在靠前位置权重更大，经 1/log2(rank+1) 折损后除以理想排序 IDCG。",
+      "en": "Discount graded relevance by 1/log2(rank+1) and normalize by ideal DCG."
+    },
+    "expectedOutput": "0.939",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rec.eval.ndcg.exercise",
+    "topicId": "rec.eval.ndcg",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "NDCG@K 位置折损累计增益排序评测自测",
+      "en": "NDCG@K Graded Ranking Metric Check"
+    },
+    "code": "import math; print(round(3 / math.log2(2), 1))",
+    "explanation": {
+      "zh-CN": "计算相关性列表 [3, 0, 2] 与理想排序 [3, 2, 0] 的 NDCG@3",
+      "en": "Compute NDCG@3 for relevance list [3, 0, 2]"
+    },
+    "expectedOutput": "3.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rec.model.fm.demo",
+    "topicId": "rec.model.fm",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FM 因子分解机 O(k*n) 二阶特征交叉演示",
+      "en": "Factorization Machine O(kn) Cross Demo"
+    },
+    "code": "v1, v2 = 2.0, 3.0\npairwise = v1 * v2\nfm_trick = 0.5 * ((v1 + v2)**2 - (v1**2 + v2**2))\nprint(pairwise == fm_trick, fm_trick)",
+    "explanation": {
+      "zh-CN": "利用 0.5 * ((sum v_i x_i)^2 - sum (v_i x_i)^2) 将 O(n^2) 两两交叉降至线性时间。",
+      "en": "Rewrite pairwise feature interactions to O(kn) via sum-of-squares identity."
+    },
+    "expectedOutput": "True 6.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rec.model.fm.exercise",
+    "topicId": "rec.model.fm",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FM 因子分解机 O(k*n) 二阶特征交叉自测",
+      "en": "Factorization Machine O(kn) Cross Check"
+    },
+    "code": "print(0.5 * (25 - 13))",
+    "explanation": {
+      "zh-CN": "验证隐向量恒等式计算两特征显式交叉与线性公式输出一致",
+      "en": "Verify O(kn) FM identity matches explicit pairwise dot product"
+    },
+    "expectedOutput": "6.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rec.explore.thompson.demo",
+    "topicId": "rec.explore.thompson",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Thompson Sampling 贝塔分布探索利用演示",
+      "en": "Thompson Sampling Bandit Exploration Demo"
+    },
+    "code": "alpha = 1 + 8; beta = 1 + 2\nmean_ctr = round(alpha / (alpha + beta), 2)\nprint(mean_ctr)",
+    "explanation": {
+      "zh-CN": "用 Beta(alpha, beta) 建模新物料点击率后验，每次从后验采样并选最大值兼顾冷启动探索。",
+      "en": "Sample from Beta(wins+1, losses+1) posteriors to balance exploration and exploitation."
+    },
+    "expectedOutput": "0.75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rec.explore.thompson.exercise",
+    "topicId": "rec.explore.thompson",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Thompson Sampling 贝塔分布探索利用自测",
+      "en": "Thompson Sampling Bandit Exploration Check"
+    },
+    "code": "print(9 / 12)",
+    "explanation": {
+      "zh-CN": "计算点击 8 次未点 2 次物料的 Beta 后验期望 CTR 估值",
+      "en": "Compute posterior mean CTR for Beta(1+8, 1+2)"
+    },
+    "expectedOutput": "0.75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

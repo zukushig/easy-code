@@ -1,0 +1,176 @@
+[
+  {
+    "id": "mdiff.lcm-4step",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Latent Consistency Model (LCM) 4 步极速出图",
+      "en": "4-Step LCM Consistency Distillation"
+    },
+    "summary": {
+      "zh-CN": "将传统 30-50 步扩散 ODE 轨迹蒸馏为自一致性映射，手机 NPU 仅需 4 步即可 1-2 秒生成配图。",
+      "en": "LCM distills 50-step diffusion ODEs into self-consistent 4-step mobile generation."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比 40 步 DDIM 与 4 步 LCM 的手机端推理总耗时",
+        "en": "Compare mobile generation latency for 40-step vs 4-step LCM"
+      }
+    ],
+    "termIds": [
+      "term.lcm-distill"
+    ],
+    "exampleIds": [
+      "ex.mdiff.lcm-4step.demo"
+    ],
+    "exerciseIds": [
+      "ex.mdiff.lcm-4step.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "mdiff.tiny-vae",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "TAESD TinyVAE 替代庞大标准 VAE 解码器",
+      "en": "TAESD TinyVAE Mobile Decoder"
+    },
+    "summary": {
+      "zh-CN": "标准 SD VAE 解码器在手机端耗时占比极高；蒸馏版 TinyVAE 参数不足 3MB，解码快 10 倍以上。",
+      "en": "Distilled TAESD TinyVAE (<3MB) decodes latents 10x faster on mobile GPUs/NPUs."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算标准 VAE (190MB) 替换为 TinyVAE (2.5MB) 后的体积缩减",
+        "en": "Compute memory reduction replacing 190MB VAE with 2.5MB TinyVAE"
+      }
+    ],
+    "termIds": [
+      "term.tiny-vae"
+    ],
+    "exampleIds": [
+      "ex.mdiff.tiny-vae.demo"
+    ],
+    "exerciseIds": [
+      "ex.mdiff.tiny-vae.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "mdiff.tensor-reuse",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "推理图中间张量生命周期内存复用（Arena）",
+      "en": "Static Tensor Arena Liveness Reuse"
+    },
+    "summary": {
+      "zh-CN": "按算子执行序分析中间激活张量生死区间，用区间图着色把不重叠张量复用同一片物理内存池。",
+      "en": "Liveness interval coloring lets non-overlapping activations share one mobile memory arena."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对 3 个生命周期分别为 `[0,2], [1,3], [3,4]` 的张量求最小内存池",
+        "en": "Compute peak arena memory via interval reuse across 3 tensors"
+      }
+    ],
+    "termIds": [
+      "term.tensor-arena"
+    ],
+    "exampleIds": [
+      "ex.mdiff.tensor-reuse.demo"
+    ],
+    "exerciseIds": [
+      "ex.mdiff.tensor-reuse.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "mdiff.clip-int8",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "文本编码器与 UNet 分时卸载（Sequential Offload）",
+      "en": "Sequential Stage Offloading"
+    },
+    "summary": {
+      "zh-CN": "6GB 内存手机无法同时常驻 CLIP、UNet 与 VAE；编码完提示词立即释放 CLIP 内存再加载 UNet。",
+      "en": "Encode prompt with CLIP, free CLIP RAM, then load UNet and finally VAE to stay under 2GB."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算同时常驻与分时串行加载的峰值权重内存",
+        "en": "Compare peak RAM of simultaneous load vs sequential offload"
+      }
+    ],
+    "termIds": [
+      "term.sequential-offload"
+    ],
+    "exampleIds": [
+      "ex.mdiff.clip-int8.demo"
+    ],
+    "exerciseIds": [
+      "ex.mdiff.clip-int8.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "mdiff.flash-attn-tile",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "移动端分块注意力避免 `N x N` 中间矩阵",
+      "en": "Tiled Attention Avoiding N^2 Buffer"
+    },
+    "summary": {
+      "zh-CN": "64x64 潜空间有 4096 Token，FP16 注意力矩阵单头即占 32MB；分块在线 Softmax 仅需 SRAM 级小块。",
+      "en": "4096 latent tokens make N^2 attention huge; tiling keeps working memory in fast on-chip SRAM."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 `4096 x 4096` FP16 矩阵占用的字节数（MB）",
+        "en": "Compute MB size of a 4096x4096 FP16 attention matrix"
+      }
+    ],
+    "termIds": [
+      "term.mobile-tiled-attn"
+    ],
+    "exampleIds": [
+      "ex.mdiff.flash-attn-tile.demo"
+    ],
+    "exerciseIds": [
+      "ex.mdiff.flash-attn-tile.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "mdiff.seed-repro",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "确定性 PRNG 种子保证端侧可复现生成",
+      "en": "Deterministic Seed Reproducibility"
+    },
+    "summary": {
+      "zh-CN": "使用跨设备一致的 Philox/Random 种子生成初始高斯噪声，确保相同提示与种子在手机端结果可复现。",
+      "en": "Fixed PRNG seeds ensure reproducible initial latent noise for identical prompts."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证相同种子生成的初始噪声向量完全一致",
+        "en": "Verify two runs with seed 2026 emit identical initial latents"
+      }
+    ],
+    "termIds": [
+      "term.repro-seed"
+    ],
+    "exampleIds": [
+      "ex.mdiff.seed-repro.demo"
+    ],
+    "exerciseIds": [
+      "ex.mdiff.seed-repro.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

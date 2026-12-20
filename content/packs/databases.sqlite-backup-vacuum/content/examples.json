@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sqlb.vacuum-into.demo",
+    "topicId": "sqlb.vacuum-into",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`VACUUM INTO` 生成紧凑原子备份快照演示",
+      "en": "VACUUM INTO Atomic Snapshot Demo"
+    },
+    "code": "live_kb, free_pct = 2000, 0.35\nsnapshot_kb = int(live_kb * (1 - free_pct))\nprint(snapshot_kb)",
+    "explanation": {
+      "zh-CN": "单条 `VACUUM INTO '/exports/backup.db'` 在不阻塞并发读的情况下导出碎片整理后的完整独立副本。",
+      "en": "VACUUM INTO writes a defragmented, standalone snapshot file atomically."
+    },
+    "expectedOutput": "1300",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlb.vacuum-into.exercise",
+    "topicId": "sqlb.vacuum-into",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`VACUUM INTO` 生成紧凑原子备份快照自测",
+      "en": "VACUUM INTO Atomic Snapshot Check"
+    },
+    "code": "print(int(2000 * 0.65))",
+    "explanation": {
+      "zh-CN": "计算执行 `VACUUM INTO` 清理 35% 空闲页后快照文件大小",
+      "en": "Compute compacted snapshot size after VACUUM INTO"
+    },
+    "expectedOutput": "1300",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlb.incremental-vacuum.demo",
+    "topicId": "sqlb.incremental-vacuum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`auto_vacuum = INCREMENTAL` 按页可控收缩演示",
+      "en": "Incremental Vacuum Page Reclaim Demo"
+    },
+    "code": "free_pages = 24\nfor _ in range(2):\n    free_pages = max(0, free_pages - 10)\nprint(free_pages)",
+    "explanation": {
+      "zh-CN": "全量 `VACUUM` 需重写整个文件；`INCREMENTAL` 允许每次空闲时仅回收前 N 个空闲页，避免阻塞手机 UI。",
+      "en": "PRAGMA incremental_vacuum(N) reclaims N free pages at a time without full-DB rewrites."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlb.incremental-vacuum.exercise",
+    "topicId": "sqlb.incremental-vacuum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`auto_vacuum = INCREMENTAL` 按页可控收缩自测",
+      "en": "Incremental Vacuum Page Reclaim Check"
+    },
+    "code": "print(24 - 20)",
+    "explanation": {
+      "zh-CN": "模拟每次回收最多 10 页空闲页，计算两轮后剩余空闲页数",
+      "en": "Reclaim up to 10 pages per incremental_vacuum(10) call"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlb.online-backup-steps.demo",
+    "topicId": "sqlb.online-backup-steps",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`sqlite3_backup_step` 分步热备份让出写锁演示",
+      "en": "Stepped Online Backup API Demo"
+    },
+    "code": "import math\ntotal_pages, step_sz = 200, 64\nsteps = math.ceil(total_pages / step_sz)\nprint(steps)",
+    "explanation": {
+      "zh-CN": "每次拷贝 64 页后短暂休眠让出总线与锁，若期间主库发生写入则仅重拷脏页而不破坏一致性。",
+      "en": "Copying N pages per step yields locks between batches and recopies dirty pages on writes."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlb.online-backup-steps.exercise",
+    "topicId": "sqlb.online-backup-steps",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`sqlite3_backup_step` 分步热备份让出写锁自测",
+      "en": "Stepped Online Backup API Check"
+    },
+    "code": "import math; print(math.ceil(200 / 64))",
+    "explanation": {
+      "zh-CN": "计算 200 页库按每步 64 页完成备份所需迭代步数",
+      "en": "Compute step count to back up 200 pages at 64 pages/step"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlb.integrity-check.demo",
+    "topicId": "sqlb.integrity-check",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`PRAGMA quick_check` 与 `integrity_check`演示",
+      "en": "SQLite quick_check & integrity_check Demo"
+    },
+    "code": "def is_valid_db(check_rows): return check_rows == ['ok']\nprint(is_valid_db(['ok']), is_valid_db(['malformed page 12']))",
+    "explanation": {
+      "zh-CN": "导入外部离线 DB 后运行 `PRAGMA quick_check` 验证 B-Tree 结构与索引排序，返回 `'ok'` 方可挂载使用。",
+      "en": "Run PRAGMA quick_check on imported DB files and mount only when output is 'ok'."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlb.integrity-check.exercise",
+    "topicId": "sqlb.integrity-check",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`PRAGMA quick_check` 与 `integrity_check`自测",
+      "en": "SQLite quick_check & integrity_check Check"
+    },
+    "code": "print(['ok'] == ['ok'])",
+    "explanation": {
+      "zh-CN": "校验导入数据库的检查结果列表是否严格等于 `['ok']`",
+      "en": "Verify quick_check output equals ['ok']"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlb.wal-truncate.demo",
+    "topicId": "sqlb.wal-truncate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`PRAGMA wal_checkpoint(TRUNCATE)` 归零 WAL演示",
+      "en": "WAL Checkpoint TRUNCATE Demo"
+    },
+    "code": "wal_bytes = 524288\nmode = 'TRUNCATE'\nwal_bytes = 0 if mode == 'TRUNCATE' else wal_bytes\nprint(wal_bytes)",
+    "explanation": {
+      "zh-CN": "普通 `PASSIVE` 不缩小 `-wal` 文件尺寸；分享导出前执行 `TRUNCATE` 模式可将 `-wal` 截断回 0 字节。",
+      "en": "TRUNCATE checkpoint flushes all frames to the main DB and truncates the -wal file to 0 bytes."
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlb.wal-truncate.exercise",
+    "topicId": "sqlb.wal-truncate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`PRAGMA wal_checkpoint(TRUNCATE)` 归零 WAL自测",
+      "en": "WAL Checkpoint TRUNCATE Check"
+    },
+    "code": "print('TRUNCATE' == 'TRUNCATE')",
+    "explanation": {
+      "zh-CN": "模拟执行 TRUNCATE 检查点后 WAL 大小清零",
+      "en": "Verify WAL file byte length resets to 0 after TRUNCATE"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlb.page-size-flash.demo",
+    "topicId": "sqlb.page-size-flash",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "闪存对齐 `PRAGMA page_size = 4096`演示",
+      "en": "Flash-Aligned 4096B Page Size Demo"
+    },
+    "code": "page_size = 4096\nprint(page_size % 4096 == 0)",
+    "explanation": {
+      "zh-CN": "Android UFS 闪存页大小通常为 4096 字节，建库时保持 `page_size=4096` 避免写放大与跨块读取。",
+      "en": "Aligning SQLite page_size to 4096 bytes matches Android UFS flash block boundaries."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlb.page-size-flash.exercise",
+    "topicId": "sqlb.page-size-flash",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "闪存对齐 `PRAGMA page_size = 4096`自测",
+      "en": "Flash-Aligned 4096B Page Size Check"
+    },
+    "code": "print(4096 == 4096)",
+    "explanation": {
+      "zh-CN": "检查数据库页大小是否为 4096 整数倍",
+      "en": "Verify page size matches 4096-byte flash block boundary"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

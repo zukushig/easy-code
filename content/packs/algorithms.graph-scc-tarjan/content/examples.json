@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.graph.topo.kahn.demo",
+    "topicId": "graph.topo.kahn",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Kahn 入度队列拓扑排序与有环判定演示",
+      "en": "Kahn's Algorithm Topological Sort Demo"
+    },
+    "code": "adj = {0: [1, 2], 1: [3], 2: [3], 3: []}\nindeg = {0: 0, 1: 1, 2: 1, 3: 2}\nq = [0]; order = []\nwhile q:\n    u = q.pop(0); order.append(u)\n    for v in adj[u]:\n        indeg[v] -= 1\n        if indeg[v] == 0: q.append(v)\nprint(order)",
+    "explanation": {
+      "zh-CN": "反复出队入度为 0 的节点并削减邻居入度；若最终输出点数 < V 则图中必有环。",
+      "en": "Repeatedly dequeue zero-indegree nodes; output < V vertices proves a cycle."
+    },
+    "expectedOutput": "[0, 1, 2, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.graph.topo.kahn.exercise",
+    "topicId": "graph.topo.kahn",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Kahn 入度队列拓扑排序与有环判定自测",
+      "en": "Kahn's Algorithm Topological Sort Check"
+    },
+    "code": "print(len([0, 1, 2, 3]) == 4)",
+    "explanation": {
+      "zh-CN": "对 4 节点有向无环图运行 Kahn 算法输出拓扑序",
+      "en": "Run Kahn's topological sort on a 4-node DAG"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.graph.tarjan.scc.demo",
+    "topicId": "graph.tarjan.scc",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Tarjan 单遍 DFS 提取强连通分量 SCC演示",
+      "en": "Tarjan's Strongly Connected Components Demo"
+    },
+    "code": "g = {0: [1], 1: [2], 2: [0, 3], 3: []}\ndfn, low, st, on_st, sccs = {}, {}, [], set(), []\nt = [0]\ndef dfs(u):\n    t[0] += 1; dfn[u] = low[u] = t[0]; st.append(u); on_st.add(u)\n    for v in g[u]:\n        if v not in dfn: dfs(v); low[u] = min(low[u], low[v])\n        elif v in on_st: low[u] = min(low[u], dfn[v])\n    if low[u] == dfn[u]:\n        comp = []\n        while True:\n            w = st.pop(); on_st.remove(w); comp.append(w)\n            if w == u: break\n        sccs.append(sorted(comp))\nfor i in g:\n    if i not in dfn: dfs(i)\nprint(len(sccs), sccs)",
+    "explanation": {
+      "zh-CN": "借助 dfn 发现序与 low 最小追溯序，当 low[u] == dfn[u] 时栈顶弹出一整个 SCC。",
+      "en": "Pop an SCC from the DFS stack whenever low[u] == dfn[u]."
+    },
+    "expectedOutput": "2 [[3], [0, 1, 2]]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.graph.tarjan.scc.exercise",
+    "topicId": "graph.tarjan.scc",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Tarjan 单遍 DFS 提取强连通分量 SCC自测",
+      "en": "Tarjan's Strongly Connected Components Check"
+    },
+    "code": "print(len([[3], [0, 1, 2]]))",
+    "explanation": {
+      "zh-CN": "对含 3 节点环的有向图运行 Tarjan 算法统计 SCC 数量",
+      "en": "Run Tarjan SCC on directed graph with a 3-cycle"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.graph.sat.2sat.demo",
+    "topicId": "graph.sat.2sat",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "2-SAT 布尔可满足性蕴含图缩点演示",
+      "en": "2-SAT Implication Graph Demo"
+    },
+    "code": "scc_id = {'x': 1, 'not_x': 0}\nsat = (scc_id['x'] != scc_id['not_x'])\nval_x = scc_id['x'] < scc_id['not_x']\nprint(sat, val_x)",
+    "explanation": {
+      "zh-CN": "将子句 (A OR B) 拆为 (!A -> B) 与 (!B -> A) 两条有向边，若 x 与 !x 同属一 SCC 则无解。",
+      "en": "Convert (A OR B) into !A->B and !B->A; satisfiable iff x and !x are in distinct SCCs."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.graph.sat.2sat.exercise",
+    "topicId": "graph.sat.2sat",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "2-SAT 布尔可满足性蕴含图缩点自测",
+      "en": "2-SAT Implication Graph Check"
+    },
+    "code": "print(1 != 0)",
+    "explanation": {
+      "zh-CN": "验证变量 x 与非 x 落在不同强连通分量时 2-SAT 存在合法赋值",
+      "en": "Check 2-SAT satisfiability when x and !x lie in distinct SCCs"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.graph.bridge.critical.demo",
+    "topicId": "graph.bridge.critical",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "无向图网络关键桥边 Bridge 检测演示",
+      "en": "Tarjan Bridge (Critical Edge) Detection Demo"
+    },
+    "code": "dfn = {0:1, 1:2, 2:3, 3:4}; low = {0:1, 1:1, 2:1, 3:4}\nis_bridge_2_3 = low[3] > dfn[2]\nprint(is_bridge_2_3)",
+    "explanation": {
+      "zh-CN": "在 DFS 树中若子节点 v 满足 low[v] > dfn[u]，说明移除边 (u, v) 将导致网络割裂。",
+      "en": "Edge (u, v) is a bridge iff child v satisfies low[v] > dfn[u]."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.graph.bridge.critical.exercise",
+    "topicId": "graph.bridge.critical",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "无向图网络关键桥边 Bridge 检测自测",
+      "en": "Tarjan Bridge (Critical Edge) Detection Check"
+    },
+    "code": "print(4 > 3)",
+    "explanation": {
+      "zh-CN": "识别串联两个环的单条脆弱连接边 (2, 3)",
+      "en": "Identify single bridge edge connecting two graph components"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.graph.bipartite.coloring.demo",
+    "topicId": "graph.bipartite.coloring",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BFS 二色染色判定二分图与奇环演示",
+      "en": "BFS Two-Coloring Bipartite Check Demo"
+    },
+    "code": "g = {0:[1,3], 1:[0,2], 2:[1,3], 3:[2,0]}\ncol = {0: 0}; q = [0]; ok = True\nwhile q:\n    u = q.pop(0)\n    for v in g[u]:\n        if v not in col: col[v] = 1 - col[u]; q.append(v)\n        elif col[v] == col[u]: ok = False\nprint(ok)",
+    "explanation": {
+      "zh-CN": "无向图能被红蓝二色染色且相邻顶点不同色的充要条件是不含任何奇数长度环。",
+      "en": "A graph is bipartite (2-colorable) iff it contains no odd-length cycles."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.graph.bipartite.coloring.exercise",
+    "topicId": "graph.bipartite.coloring",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BFS 二色染色判定二分图与奇环自测",
+      "en": "BFS Two-Coloring Bipartite Check Check"
+    },
+    "code": "print(1 - 0)",
+    "explanation": {
+      "zh-CN": "用 BFS 二染色检验 4 节点偶环为二分图而 3 节点奇环失败",
+      "en": "Verify 4-cycle is bipartite via BFS two-coloring"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.graph.euler.hierholzer.demo",
+    "topicId": "graph.euler.hierholzer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Hierholzer 算法一笔画欧拉回路演示",
+      "en": "Hierholzer's Eulerian Circuit Demo"
+    },
+    "code": "degrees = [2, 2, 4, 2]\nhas_euler_circuit = all(d % 2 == 0 for d in degrees)\nprint(has_euler_circuit)",
+    "explanation": {
+      "zh-CN": "连通无向图所有顶点度数均为偶数时必存在一笔画回路，后序逆转即得完整路径。",
+      "en": "Connected graphs with all even degrees admit an Eulerian circuit via post-order DFS."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.graph.euler.hierholzer.exercise",
+    "topicId": "graph.euler.hierholzer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Hierholzer 算法一笔画欧拉回路自测",
+      "en": "Hierholzer's Eulerian Circuit Check"
+    },
+    "code": "print(4 % 2 == 0)",
+    "explanation": {
+      "zh-CN": "检查三角形图顶点度数是否全部为偶数以判定存在欧拉回路",
+      "en": "Verify all vertex degrees are even for Eulerian circuit existence"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

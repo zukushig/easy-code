@@ -1,0 +1,176 @@
+[
+  {
+    "id": "sqlb.vacuum-into",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "`VACUUM INTO` 生成紧凑原子备份快照",
+      "en": "VACUUM INTO Atomic Snapshot"
+    },
+    "summary": {
+      "zh-CN": "单条 `VACUUM INTO '/exports/backup.db'` 在不阻塞并发读的情况下导出碎片整理后的完整独立副本。",
+      "en": "VACUUM INTO writes a defragmented, standalone snapshot file atomically."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算执行 `VACUUM INTO` 清理 35% 空闲页后快照文件大小",
+        "en": "Compute compacted snapshot size after VACUUM INTO"
+      }
+    ],
+    "termIds": [
+      "term.vacuum-into"
+    ],
+    "exampleIds": [
+      "ex.sqlb.vacuum-into.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlb.vacuum-into.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqlb.incremental-vacuum",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "`auto_vacuum = INCREMENTAL` 按页可控收缩",
+      "en": "Incremental Vacuum Page Reclaim"
+    },
+    "summary": {
+      "zh-CN": "全量 `VACUUM` 需重写整个文件；`INCREMENTAL` 允许每次空闲时仅回收前 N 个空闲页，避免阻塞手机 UI。",
+      "en": "PRAGMA incremental_vacuum(N) reclaims N free pages at a time without full-DB rewrites."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟每次回收最多 10 页空闲页，计算两轮后剩余空闲页数",
+        "en": "Reclaim up to 10 pages per incremental_vacuum(10) call"
+      }
+    ],
+    "termIds": [
+      "term.incremental-vacuum"
+    ],
+    "exampleIds": [
+      "ex.sqlb.incremental-vacuum.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlb.incremental-vacuum.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqlb.online-backup-steps",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "`sqlite3_backup_step` 分步热备份让出写锁",
+      "en": "Stepped Online Backup API"
+    },
+    "summary": {
+      "zh-CN": "每次拷贝 64 页后短暂休眠让出总线与锁，若期间主库发生写入则仅重拷脏页而不破坏一致性。",
+      "en": "Copying N pages per step yields locks between batches and recopies dirty pages on writes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 200 页库按每步 64 页完成备份所需迭代步数",
+        "en": "Compute step count to back up 200 pages at 64 pages/step"
+      }
+    ],
+    "termIds": [
+      "term.sqlite-backup-step"
+    ],
+    "exampleIds": [
+      "ex.sqlb.online-backup-steps.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlb.online-backup-steps.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqlb.integrity-check",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "`PRAGMA quick_check` 与 `integrity_check`",
+      "en": "SQLite quick_check & integrity_check"
+    },
+    "summary": {
+      "zh-CN": "导入外部离线 DB 后运行 `PRAGMA quick_check` 验证 B-Tree 结构与索引排序，返回 `'ok'` 方可挂载使用。",
+      "en": "Run PRAGMA quick_check on imported DB files and mount only when output is 'ok'."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验导入数据库的检查结果列表是否严格等于 `['ok']`",
+        "en": "Verify quick_check output equals ['ok']"
+      }
+    ],
+    "termIds": [
+      "term.quick-check"
+    ],
+    "exampleIds": [
+      "ex.sqlb.integrity-check.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlb.integrity-check.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqlb.wal-truncate",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "`PRAGMA wal_checkpoint(TRUNCATE)` 归零 WAL",
+      "en": "WAL Checkpoint TRUNCATE"
+    },
+    "summary": {
+      "zh-CN": "普通 `PASSIVE` 不缩小 `-wal` 文件尺寸；分享导出前执行 `TRUNCATE` 模式可将 `-wal` 截断回 0 字节。",
+      "en": "TRUNCATE checkpoint flushes all frames to the main DB and truncates the -wal file to 0 bytes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟执行 TRUNCATE 检查点后 WAL 大小清零",
+        "en": "Verify WAL file byte length resets to 0 after TRUNCATE"
+      }
+    ],
+    "termIds": [
+      "term.wal-truncate"
+    ],
+    "exampleIds": [
+      "ex.sqlb.wal-truncate.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlb.wal-truncate.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqlb.page-size-flash",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "闪存对齐 `PRAGMA page_size = 4096`",
+      "en": "Flash-Aligned 4096B Page Size"
+    },
+    "summary": {
+      "zh-CN": "Android UFS 闪存页大小通常为 4096 字节，建库时保持 `page_size=4096` 避免写放大与跨块读取。",
+      "en": "Aligning SQLite page_size to 4096 bytes matches Android UFS flash block boundaries."
+    },
+    "objectives": [
+      {
+        "zh-CN": "检查数据库页大小是否为 4096 整数倍",
+        "en": "Verify page size matches 4096-byte flash block boundary"
+      }
+    ],
+    "termIds": [
+      "term.flash-pagesize"
+    ],
+    "exampleIds": [
+      "ex.sqlb.page-size-flash.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlb.page-size-flash.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

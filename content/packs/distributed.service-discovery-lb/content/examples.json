@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sd.lease.ttl.demo",
+    "topicId": "sd.lease.ttl",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "实例租约续期与 TTL 过期摘除演示",
+      "en": "Lease Renewal & TTL Eviction Demo"
+    },
+    "code": "now = 100; ttl = 30\nbeats = {'svc-1': 92, 'svc-2': 60, 'svc-3': 85}\nhealthy = [k for k, ts in beats.items() if now - ts <= ttl]\nprint(healthy)",
+    "explanation": {
+      "zh-CN": "服务实例周期性发送心跳续约，注册中心清理超过 TTL 未续期的失联实例。",
+      "en": "Instances send heartbeats to renew leases; registry evicts expired TTLs."
+    },
+    "expectedOutput": "['svc-1', 'svc-3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sd.lease.ttl.exercise",
+    "topicId": "sd.lease.ttl",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "实例租约续期与 TTL 过期摘除自测",
+      "en": "Lease Renewal & TTL Eviction Check"
+    },
+    "code": "print(100 - 60 > 30)",
+    "explanation": {
+      "zh-CN": "从实例心跳时间戳集合中筛出超时失效节点",
+      "en": "Evict instances whose heartbeat age exceeds 30s TTL"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sd.hash.consistent.demo",
+    "topicId": "sd.hash.consistent",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "一致性哈希环与虚拟节点均衡演示",
+      "en": "Consistent Hashing & Virtual Nodes Demo"
+    },
+    "code": "import bisect\nring = [(10, 'n1'), (45, 'n2'), (80, 'n3')]\nkeys = [p for p, _ in ring]\nidx = bisect.bisect_left(keys, 50) % len(ring)\nprint(ring[idx][1])",
+    "explanation": {
+      "zh-CN": "将节点映射多个虚拟节点到哈希环，单节点上下线仅迁移 1/N 比例的键。",
+      "en": "Map physical nodes to multiple vnodes on a ring to bound key movement to 1/N."
+    },
+    "expectedOutput": "n3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sd.hash.consistent.exercise",
+    "topicId": "sd.hash.consistent",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "一致性哈希环与虚拟节点均衡自测",
+      "en": "Consistent Hashing & Virtual Nodes Check"
+    },
+    "code": "import bisect; print(bisect.bisect_left([10, 45, 80], 50))",
+    "explanation": {
+      "zh-CN": "在有序哈希环上顺时针查找请求键归属的最近节点",
+      "en": "Find clockwise successor node on a consistent hash ring"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sd.cb.halfopen.demo",
+    "topicId": "sd.cb.halfopen",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "熔断器 Open -> Half-Open 探活恢复演示",
+      "en": "Circuit Breaker Half-Open Probing Demo"
+    },
+    "code": "state = 'OPEN'; cooldown_elapsed = True; probe_ok = True\nif state == 'OPEN' and cooldown_elapsed: state = 'HALF_OPEN'\nif state == 'HALF_OPEN' and probe_ok: state = 'CLOSED'\nprint(state)",
+    "explanation": {
+      "zh-CN": "熔断冷却期结束后切入半开态，仅放行少量探测请求，全部成功才恢复闭合。",
+      "en": "After cooldown, transition to Half-Open and close only if probe succeeds."
+    },
+    "expectedOutput": "CLOSED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sd.cb.halfopen.exercise",
+    "topicId": "sd.cb.halfopen",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "熔断器 Open -> Half-Open 探活恢复自测",
+      "en": "Circuit Breaker Half-Open Probing Check"
+    },
+    "code": "print('CLOSED' != 'OPEN')",
+    "explanation": {
+      "zh-CN": "模拟熔断器经历超时进入 Half-Open 并探测成功闭合",
+      "en": "Simulate Circuit Breaker transition from Open to Half-Open to Closed"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sd.registry.selfpreserve.demo",
+    "topicId": "sd.registry.selfpreserve",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "注册中心网络分区自我保护模式演示",
+      "en": "Registry Self-Preservation Mode Demo"
+    },
+    "code": "expected_beats = 100; actual_beats = 72\npreserve = (actual_beats / expected_beats) < 0.85\nprint(preserve)",
+    "explanation": {
+      "zh-CN": "当全网心跳续约率骤降跌破 85% 时，判定更可能是网络分区而非实例全挂，暂停摘除。",
+      "en": "Pause evictions if renewal ratio drops below 85% to survive network partitions."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sd.registry.selfpreserve.exercise",
+    "topicId": "sd.registry.selfpreserve",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "注册中心网络分区自我保护模式自测",
+      "en": "Registry Self-Preservation Mode Check"
+    },
+    "code": "print(72 / 100 < 0.85)",
+    "explanation": {
+      "zh-CN": "计算当前心跳存活比例判断是否触发 85% 自我保护阈值",
+      "en": "Trigger self-preservation when renewal rate falls below 85%"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sd.grpc.keepalive.demo",
+    "topicId": "sd.grpc.keepalive",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "gRPC HTTP/2 长连接 Ping 探活演示",
+      "en": "gRPC HTTP/2 Keepalive Ping Demo"
+    },
+    "code": "missed_pings = 3; max_missed = 3\nreconnect = missed_pings >= max_missed\nprint(reconnect)",
+    "explanation": {
+      "zh-CN": "长连接复用可能遇到静默断连或四层 LB 超时，定期发送 HTTP/2 PING 帧及时重建连接。",
+      "en": "Send periodic HTTP/2 PING frames to detect silent TCP drops on idle channels."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sd.grpc.keepalive.exercise",
+    "topicId": "sd.grpc.keepalive",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "gRPC HTTP/2 长连接 Ping 探活自测",
+      "en": "gRPC HTTP/2 Keepalive Ping Check"
+    },
+    "code": "print(3 >= 3)",
+    "explanation": {
+      "zh-CN": "判定连续 3 次 PING ACK 超时后标记长连接失效并重连",
+      "en": "Mark gRPC channel dead after 3 missed PING ACKs"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sd.routing.locality.demo",
+    "topicId": "sd.routing.locality",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "同机房优先与溢出故障转移路由演示",
+      "en": "Locality-Weighted Failover Routing Demo"
+    },
+    "code": "local_healthy_ratio = 0.3; overprovision = 1.4\nlocal_share = min(1.0, local_healthy_ratio * overprovision)\nremote_share = round(1.0 - local_share, 2)\nprint(round(local_share, 2), remote_share)",
+    "explanation": {
+      "zh-CN": "优先将流量发往本可用区健康实例，仅当本区健康率低于阈值时按权重溢出他区。",
+      "en": "Route to local zone while healthy; spill over proportionally when degraded."
+    },
+    "expectedOutput": "0.42 0.58",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sd.routing.locality.exercise",
+    "topicId": "sd.routing.locality",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "同机房优先与溢出故障转移路由自测",
+      "en": "Locality-Weighted Failover Routing Check"
+    },
+    "code": "print(round(1.0 - 0.42, 2))",
+    "explanation": {
+      "zh-CN": "当本区健康实例比例不足 50% 时计算溢出到备用区的流量比例",
+      "en": "Compute failover traffic spill when local healthy ratio drops"
+    },
+    "expectedOutput": "0.58",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

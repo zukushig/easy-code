@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.pkg.pyproject-pep517.demo",
+    "topicId": "pkg.pyproject-pep517",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "pyproject.toml 与 PEP 517 构建隔离演示",
+      "en": "pyproject.toml & PEP 517 Demo"
+    },
+    "code": "cfg = {'requires': ['hatchling>=1.21'], 'build-backend': 'hatchling.build'}\nprint('requires' in cfg and 'build-backend' in cfg)",
+    "explanation": {
+      "zh-CN": "通过 `[build-system]` 声明构建后端与构建期依赖，告别不安全的 `setup.py` 直接执行。",
+      "en": "Declare build backends and requirements declaratively in pyproject.toml."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pkg.pyproject-pep517.exercise",
+    "topicId": "pkg.pyproject-pep517",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "pyproject.toml 与 PEP 517 构建隔离自测",
+      "en": "pyproject.toml & PEP 517 Check"
+    },
+    "code": "print('hatchling.build'.split('.')[0])",
+    "explanation": {
+      "zh-CN": "校验构建系统配置字典是否包含 requires 与 build-backend",
+      "en": "Verify build-system table contains requires and build-backend"
+    },
+    "expectedOutput": "hatchling",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pkg.wheel-tags.demo",
+    "topicId": "pkg.wheel-tags",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Wheel 平台标签（cp312-manylinux）演示",
+      "en": "Wheel Platform Tag Matching Demo"
+    },
+    "code": "whl = 'numpy-2.1.0-cp312-cp312-manylinux_2_17_x86_64.whl'\nparts = whl[:-4].split('-')\ncompat = parts[2] == 'cp312' and 'x86_64' in parts[4]\nprint(parts[2:5], compat)",
+    "explanation": {
+      "zh-CN": "Wheel 文件名包含 `{py}-{abi}-{platform}` 三段标签，安装器按优先级挑选最匹配二进制包。",
+      "en": "Wheel filenames encode python, ABI, and platform tags for compatibility ranking."
+    },
+    "expectedOutput": "['cp312', 'cp312', 'manylinux_2_17_x86_64'] True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pkg.wheel-tags.exercise",
+    "topicId": "pkg.wheel-tags",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Wheel 平台标签（cp312-manylinux）自测",
+      "en": "Wheel Platform Tag Matching Check"
+    },
+    "code": "print('py3-none-any'.split('-'))",
+    "explanation": {
+      "zh-CN": "解析 Wheel 文件名标签并判断是否兼容 cp312 Linux x86_64",
+      "en": "Parse wheel tags and check compatibility with cp312 Linux"
+    },
+    "expectedOutput": "['py3', 'none', 'any']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pkg.pubgrub-resolution.demo",
+    "topicId": "pkg.pubgrub-resolution",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PubGrub 冲突驱动依赖求解演示",
+      "en": "PubGrub Dependency Resolution Demo"
+    },
+    "code": "a_min, a_max = (1, 2), (2, 0)\nb_min, b_max = (1, 5), (1, 8)\nlo, hi = max(a_min, b_min), min(a_max, b_max)\nprint(lo <= hi, lo, hi)",
+    "explanation": {
+      "zh-CN": "当依赖版本区间冲突时，PubGrub 记录不兼容原因并回溯剪枝，还能输出人类可读报错链。",
+      "en": "PubGrub tracks incompatibilities to prune search and produce clear conflict explanations."
+    },
+    "expectedOutput": "True (1, 5) (1, 8)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pkg.pubgrub-resolution.exercise",
+    "topicId": "pkg.pubgrub-resolution",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PubGrub 冲突驱动依赖求解自测",
+      "en": "PubGrub Dependency Resolution Check"
+    },
+    "code": "print(max((1, 2), (1, 5)))",
+    "explanation": {
+      "zh-CN": "求两个版本约束区间的交集并判断是否可满足",
+      "en": "Intersect two SemVer ranges and check satisfiability"
+    },
+    "expectedOutput": "(1, 5)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pkg.lockfile-hashes.demo",
+    "topicId": "pkg.lockfile-hashes",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "uv.lock 多平台哈希锁定演示",
+      "en": "Universal Lockfile Hash Pinning Demo"
+    },
+    "code": "import hashlib\nartifact = b'wheel-binary-bytes'\ndigest = hashlib.sha256(artifact).hexdigest()\nlocked = digest\nprint(digest == locked, digest[:12])",
+    "explanation": {
+      "zh-CN": "统一锁文件记录所有平台候选 Wheel 的 SHA-256 摘要，保证 CI 与本地完全可复现安装。",
+      "en": "Universal lockfiles pin SHA-256 digests across platforms for reproducible installs."
+    },
+    "expectedOutput": "True bc596942da4f",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pkg.lockfile-hashes.exercise",
+    "topicId": "pkg.lockfile-hashes",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "uv.lock 多平台哈希锁定自测",
+      "en": "Universal Lockfile Hash Pinning Check"
+    },
+    "code": "import hashlib; print(len(hashlib.sha256(b'x').hexdigest()))",
+    "explanation": {
+      "zh-CN": "计算分发包字节摘要并核验锁文件记录是否一致",
+      "en": "Verify artifact SHA-256 digest against lockfile entry"
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pkg.venv-sys-prefix.demo",
+    "topicId": "pkg.venv-sys-prefix",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "虚拟环境 pyvenv.cfg 与 sys.prefix演示",
+      "en": "Virtualenv & pyvenv.cfg Demo"
+    },
+    "code": "base_prefix = '/usr'\nsys_prefix = '/home/dev/proj/.venv'\nin_venv = sys_prefix != base_prefix\nprint(in_venv)",
+    "explanation": {
+      "zh-CN": "Python 启动时检测可执行文件旁是否存在 `pyvenv.cfg`，将 `sys.prefix` 重定向至隔离目录。",
+      "en": "Python checks for pyvenv.cfg at startup to isolate sys.prefix and site-packages."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pkg.venv-sys-prefix.exercise",
+    "topicId": "pkg.venv-sys-prefix",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "虚拟环境 pyvenv.cfg 与 sys.prefix自测",
+      "en": "Virtualenv & pyvenv.cfg Check"
+    },
+    "code": "print('/a/.venv' != '/usr')",
+    "explanation": {
+      "zh-CN": "判断 `sys.prefix != sys.base_prefix` 以检测是否处于虚拟环境",
+      "en": "Detect active virtualenv by comparing prefix vs base_prefix"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pkg.editable-pth.demo",
+    "topicId": "pkg.editable-pth",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PEP 660 可编辑安装（.pth 钩子）演示",
+      "en": "PEP 660 Editable Installs Demo"
+    },
+    "code": "sys_path = ['/venv/site-packages']\npth_content = '/workspace/src\\n'\nsys_path.append(pth_content.strip())\nprint(sys_path)",
+    "explanation": {
+      "zh-CN": "在 `site-packages` 写入 `.pth` 或导入钩子直接指向源码目录，修改代码立即生效无需重装。",
+      "en": "Editable installs place .pth or finder hooks in site-packages pointing to source trees."
+    },
+    "expectedOutput": "['/venv/site-packages', '/workspace/src']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pkg.editable-pth.exercise",
+    "topicId": "pkg.editable-pth",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PEP 660 可编辑安装（.pth 钩子）自测",
+      "en": "PEP 660 Editable Installs Check"
+    },
+    "code": "print('/workspace/src\\n'.strip())",
+    "explanation": {
+      "zh-CN": "模拟解析 `.pth` 文件路径并拼接到模块搜索列表",
+      "en": "Simulate loading a .pth path into sys.path"
+    },
+    "expectedOutput": "/workspace/src",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

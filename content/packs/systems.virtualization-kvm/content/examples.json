@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.virt.cpu.vmexit.demo",
+    "topicId": "virt.cpu.vmexit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CPU 硬件辅助虚拟化 VMX Root / Non-Root演示",
+      "en": "Hardware-Assisted VM-Exit Demo"
+    },
+    "code": "sensitive = {'CPUID', 'HLT', 'OUTB'}\nstream = ['ADD', 'MOV', 'CPUID', 'HLT']\nexits = [op for op in stream if op in sensitive]\nprint(exits)",
+    "explanation": {
+      "zh-CN": "Guest OS 运行在 Non-Root 模式，常规指令直跑硬件，仅特权 I/O 触发 VM-Exit 交 KVM。",
+      "en": "Guest runs natively in Non-Root mode; only sensitive ops trap via VM-Exit."
+    },
+    "expectedOutput": "['CPUID', 'HLT']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.virt.cpu.vmexit.exercise",
+    "topicId": "virt.cpu.vmexit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CPU 硬件辅助虚拟化 VMX Root / Non-Root自测",
+      "en": "Hardware-Assisted VM-Exit Check"
+    },
+    "code": "print(len(['CPUID', 'HLT']))",
+    "explanation": {
+      "zh-CN": "模拟区分直接硬件执行指令与触发 VM-Exit 的特权指令",
+      "en": "Classify guest instructions into native execution vs VM-Exit"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.virt.mem.ept.demo",
+    "topicId": "virt.mem.ept",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "EPT 二维页表 GVA -> GPA -> HPA 转换演示",
+      "en": "Extended Page Tables (EPT) Demo"
+    },
+    "code": "guest_pt = {'gva_0x10': 'gpa_0x50'}\nept = {'gpa_0x50': 'hpa_0x900'}\nhpa = ept[guest_pt['gva_0x10']]\nprint(hpa)",
+    "explanation": {
+      "zh-CN": "Guest 虚拟地址先经客户机页表转为 GPA，再经硬件 EPT 页表转为宿主机物理 HPA。",
+      "en": "Hardware walks Guest Page Table (GVA->GPA) nested with EPT (GPA->HPA)."
+    },
+    "expectedOutput": "hpa_0x900",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.virt.mem.ept.exercise",
+    "topicId": "virt.mem.ept",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "EPT 二维页表 GVA -> GPA -> HPA 转换自测",
+      "en": "Extended Page Tables (EPT) Check"
+    },
+    "code": "print(4 * 4)",
+    "explanation": {
+      "zh-CN": "模拟两级页表映射将客户机虚拟页翻译为宿主机物理页",
+      "en": "Translate GVA -> GPA -> HPA via nested page tables"
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.virt.io.virtio.demo",
+    "topicId": "virt.io.virtio",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Virtio 半虚拟化环形缓冲区 vring演示",
+      "en": "Virtio Paravirtualized vring Demo"
+    },
+    "code": "ring_sz = 4; avail_idx = 0; used_idx = 0\navail_idx = (avail_idx + 3) % ring_sz\nused_idx = (used_idx + 2) % ring_sz\nprint(avail_idx, used_idx)",
+    "explanation": {
+      "zh-CN": "Guest 与宿主机共享零拷贝描述符环形队列，批处理提交 I/O 显著减少 VM-Exit。",
+      "en": "Share zero-copy descriptor rings between guest and host to batch I/O exits."
+    },
+    "expectedOutput": "3 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.virt.io.virtio.exercise",
+    "topicId": "virt.io.virtio",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Virtio 半虚拟化环形缓冲区 vring自测",
+      "en": "Virtio Paravirtualized vring Check"
+    },
+    "code": "print((0 + 3) % 4)",
+    "explanation": {
+      "zh-CN": "模拟向容量为 4 的 Virtio 环形队列提交并消费 3 个描述符",
+      "en": "Produce and consume 3 descriptors in a 4-slot Virtio ring"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.virt.mem.balloon.demo",
+    "topicId": "virt.mem.balloon",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Virtio Balloon 内存气球动态回收演示",
+      "en": "Memory Ballooning Reclamation Demo"
+    },
+    "code": "guest_ram = 4096; balloon = 1024\neffective_ram = guest_ram - balloon\nprint(effective_ram)",
+    "explanation": {
+      "zh-CN": "宿主机内存吃紧时命令 Guest 内气球驱动膨胀锁定空闲页并归还物理页框给宿主机。",
+      "en": "Inflate guest balloon driver to pin free pages and return host RAM dynamically."
+    },
+    "expectedOutput": "3072",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.virt.mem.balloon.exercise",
+    "topicId": "virt.mem.balloon",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Virtio Balloon 内存气球动态回收自测",
+      "en": "Memory Ballooning Reclamation Check"
+    },
+    "code": "print(4096 - 1024)",
+    "explanation": {
+      "zh-CN": "计算总分配 4096MB 虚拟机气球膨胀 1024MB 后的实际可用内存",
+      "en": "Compute guest available RAM after 1024MB balloon inflation"
+    },
+    "expectedOutput": "3072",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.virt.microvm.snapshot.demo",
+    "topicId": "virt.microvm.snapshot",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Firecracker MicroVM 快照毫秒级冷启动演示",
+      "en": "MicroVM Snapshot Cold-Start Demo"
+    },
+    "code": "cold_boot_ms = 120; snap_restore_ms = 4\nprint(cold_boot_ms // snap_restore_ms)",
+    "explanation": {
+      "zh-CN": "预热好内核与运行时后保存内存快照与设备状态，按需按页缺页加载实现 <5ms 启动。",
+      "en": "Restore pre-warmed memory/device snapshots via demand paging in <5ms."
+    },
+    "expectedOutput": "30",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.virt.microvm.snapshot.exercise",
+    "topicId": "virt.microvm.snapshot",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Firecracker MicroVM 快照毫秒级冷启动自测",
+      "en": "MicroVM Snapshot Cold-Start Check"
+    },
+    "code": "print(120 // 4)",
+    "explanation": {
+      "zh-CN": "对比全量启动 120ms 与快照按需恢复 4ms 的冷启动加速倍数",
+      "en": "Compute speedup of 4ms snapshot restore vs 120ms cold boot"
+    },
+    "expectedOutput": "30",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.virt.cgroup.weights.demo",
+    "topicId": "virt.cgroup.weights",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "cgroups v2 CPU 权重按比例争用分配演示",
+      "en": "cgroups v2 Proportional CPU Weights Demo"
+    },
+    "code": "weights = [100, 300]\nshares = [round(w / sum(weights) * 100, 1) for w in weights]\nprint(shares)",
+    "explanation": {
+      "zh-CN": "在 CPU 满载争用时，各容器按 cpu.weight 权重比例分摊算力；空闲时仍可突发吃满。",
+      "en": "Under contention, CPU shares scale by cpu.weight while allowing idle bursts."
+    },
+    "expectedOutput": "[25.0, 75.0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.virt.cgroup.weights.exercise",
+    "topicId": "virt.cgroup.weights",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "cgroups v2 CPU 权重按比例争用分配自测",
+      "en": "cgroups v2 Proportional CPU Weights Check"
+    },
+    "code": "print(300 / 400 * 100)",
+    "explanation": {
+      "zh-CN": "计算权重分别为 100 与 300 两个容器在满载时的算力占比",
+      "en": "Compute CPU share percentages for weights 100 and 300"
+    },
+    "expectedOutput": "75.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

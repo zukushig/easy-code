@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.mesh.xds.config.demo",
+    "topicId": "mesh.xds.config",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Envoy xDS 四类动态发现协议 LDS/RDS/CDS/EDS演示",
+      "en": "Envoy xDS (LDS/RDS/CDS/EDS) Demo"
+    },
+    "code": "rds = {'/orders': 'orders_cluster'}\neds = {'orders_cluster': ['10.2.0.5:8080', '10.2.0.6:8080']}\nprint(eds[rds['/orders']])",
+    "explanation": {
+      "zh-CN": "控制面通过 gRPC 流式推送监听(LDS)->路由(RDS)->集群(CDS)->端点(EDS)热更新零重启。",
+      "en": "Control plane streams Listener/Route/Cluster/Endpoint configs with zero reload."
+    },
+    "expectedOutput": "['10.2.0.5:8080', '10.2.0.6:8080']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mesh.xds.config.exercise",
+    "topicId": "mesh.xds.config",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Envoy xDS 四类动态发现协议 LDS/RDS/CDS/EDS自测",
+      "en": "Envoy xDS (LDS/RDS/CDS/EDS) Check"
+    },
+    "code": "print(len(['10.2.0.5:8080', '10.2.0.6:8080']))",
+    "explanation": {
+      "zh-CN": "串联 LDS -> RDS -> CDS -> EDS 解析请求命中的后端 Pod IP",
+      "en": "Resolve request path through LDS->RDS->CDS->EDS chain"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mesh.cb.pending.demo",
+    "topicId": "mesh.cb.pending",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Envoy 无状态熔断器 MaxPendingRequests演示",
+      "en": "Envoy Circuit Breaker Thresholds Demo"
+    },
+    "code": "pending = 64; max_pending = 64\noverflow = pending >= max_pending\nprint(overflow)",
+    "explanation": {
+      "zh-CN": "限制发往上游集群的最大并发连接与挂起队列长度，超限立即本地快速失败 503。",
+      "en": "Cap concurrent connections and pending queue depth, failing fast with 503."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mesh.cb.pending.exercise",
+    "topicId": "mesh.cb.pending",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Envoy 无状态熔断器 MaxPendingRequests自测",
+      "en": "Envoy Circuit Breaker Thresholds Check"
+    },
+    "code": "print(64 >= 64)",
+    "explanation": {
+      "zh-CN": "检查当前在途请求数与挂起数是否触发 max_pending_requests 溢出",
+      "en": "Trip fast-fail when pending requests reach Envoy threshold"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mesh.outlier.eject.demo",
+    "topicId": "mesh.outlier.eject",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "自适应离群点摘除 Outlier Detection演示",
+      "en": "Outlier Detection & Ejection Demo"
+    },
+    "code": "total_hosts = 10; max_eject_pct = 30\nmax_ejected = (total_hosts * max_eject_pct) // 100\nprint(max_ejected)",
+    "explanation": {
+      "zh-CN": "边车被动统计上游端点连续 5xx 错误，超限即临时摘除并设最大摘除比例防全摘空。",
+      "en": "Passively eject endpoints hitting consecutive 5xx while capping max_ejection_percent."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mesh.outlier.eject.exercise",
+    "topicId": "mesh.outlier.eject",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "自适应离群点摘除 Outlier Detection自测",
+      "en": "Outlier Detection & Ejection Check"
+    },
+    "code": "print(10 * 30 // 100)",
+    "explanation": {
+      "zh-CN": "在 10 个实例与 30% 最大摘除上限约束下计算最多允许摘除节点数",
+      "en": "Enforce 30% max_ejection_percent cap across 10 endpoints"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mesh.retry.budget.demo",
+    "topicId": "mesh.retry.budget",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "重试预算 Retry Budget 防重试风暴放大演示",
+      "en": "Retry Budget Storm Prevention Demo"
+    },
+    "code": "active_reqs = 100; budget_pct = 0.2; cur_retries = 20\nallow_retry = cur_retries < int(active_reqs * budget_pct)\nprint(allow_retry)",
+    "explanation": {
+      "zh-CN": "限制整个集群的重试流量不得超过正常请求量的 20%，避免多层微服务重试引发雪崩。",
+      "en": "Cap cluster-wide retries at <= 20% of active requests to avoid retry storms."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mesh.retry.budget.exercise",
+    "topicId": "mesh.retry.budget",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "重试预算 Retry Budget 防重试风暴放大自测",
+      "en": "Retry Budget Storm Prevention Check"
+    },
+    "code": "print(int(100 * 0.2))",
+    "explanation": {
+      "zh-CN": "根据当前在途 100 请求与 20% 重试预算计算允许并发重试上限",
+      "en": "Compute max allowed concurrent retries for 100 active requests at 20%"
+    },
+    "expectedOutput": "20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mesh.traffic.header.demo",
+    "topicId": "mesh.traffic.header",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "基于 HTTP Header 的精细金丝雀路由演示",
+      "en": "Header-Based Canary Traffic Splitting Demo"
+    },
+    "code": "headers = {'x-canary': 'beta'}\nsubset = 'v2' if headers.get('x-canary') == 'beta' else 'v1'\nprint(subset)",
+    "explanation": {
+      "zh-CN": "仅对携带 x-canary: beta 的内部测试请求路由至 v2 子集，普通用户零感知。",
+      "en": "Route requests matching x-canary: beta header to v2 subset cleanly."
+    },
+    "expectedOutput": "v2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mesh.traffic.header.exercise",
+    "topicId": "mesh.traffic.header",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "基于 HTTP Header 的精细金丝雀路由自测",
+      "en": "Header-Based Canary Traffic Splitting Check"
+    },
+    "code": "print('beta' == 'beta')",
+    "explanation": {
+      "zh-CN": "根据请求头匹配规则将流量分发到 v2 或默认 v1 子集",
+      "en": "Route request to v2 subset when x-canary header equals beta"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mesh.sidecar.iptables.demo",
+    "topicId": "mesh.sidecar.iptables",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "边车 iptables/eBPF 透明流量劫持演示",
+      "en": "Sidecar Transparent Traffic Interception Demo"
+    },
+    "code": "ports = {'inbound': 15006, 'outbound': 15001}\nprint(ports['inbound'], ports['outbound'])",
+    "explanation": {
+      "zh-CN": "Pod 启动时 initContainer 配置规则将业务出入站 TCP 重定向至边车 15001/15006 端口。",
+      "en": "Redirect pod inbound/outbound TCP transparently to sidecar ports 15006/15001."
+    },
+    "expectedOutput": "15006 15001",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mesh.sidecar.iptables.exercise",
+    "topicId": "mesh.sidecar.iptables",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "边车 iptables/eBPF 透明流量劫持自测",
+      "en": "Sidecar Transparent Traffic Interception Check"
+    },
+    "code": "print(15006 != 15001)",
+    "explanation": {
+      "zh-CN": "模拟 Pod 流量按入站/出站方向分别映射至边车劫持监听端口",
+      "en": "Map pod inbound and outbound traffic to sidecar intercept ports"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,176 @@
+[
+  {
+    "id": "tsdb.comp.gorilla",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Gorilla 浮点 XOR 差分压缩",
+      "en": "Gorilla Floating-Point XOR Compression"
+    },
+    "summary": {
+      "zh-CN": "相邻采样指标浮点值变化微小，对 IEEE-754 位模式做异或后前导与尾随零极多。",
+      "en": "XOR consecutive IEEE-754 floats; unchanged bits yield compact zero runs."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用 struct 打包两相邻浮点数做 XOR 并统计相同字节占比",
+        "en": "XOR two consecutive IEEE-754 floats and inspect zero bits"
+      }
+    ],
+    "termIds": [
+      "term.tsdb-gorilla"
+    ],
+    "exampleIds": [
+      "ex.tsdb.comp.gorilla.demo"
+    ],
+    "exerciseIds": [
+      "ex.tsdb.comp.gorilla.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tsdb.comp.dod",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Delta-of-Delta 二阶差分时间戳编码",
+      "en": "Delta-of-Delta Timestamp Encoding"
+    },
+    "summary": {
+      "zh-CN": "周期性采集每 10 秒打点一次，二阶差分 (t[i]-t[i-1]) - (t[i-1]-t[i-2]) 几乎恒为 0。",
+      "en": "Periodic 10s scrapes yield second-order timestamp deltas of 0 (1 bit each)."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对等间隔时间戳序列 [100, 110, 120, 130] 计算二阶差分",
+        "en": "Compute delta-of-delta for periodic timestamps [100, 110, 120, 130]"
+      }
+    ],
+    "termIds": [
+      "term.tsdb-dod"
+    ],
+    "exampleIds": [
+      "ex.tsdb.comp.dod.demo"
+    ],
+    "exerciseIds": [
+      "ex.tsdb.comp.dod.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tsdb.storage.retention",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "按时间分块淘汰 Retention O(1) 删目录",
+      "en": "Time-Partitioned Retention Drop"
+    },
+    "summary": {
+      "zh-CN": "按小时或天切分不可变 TSM/Chunk 目录，过期清理直接整目录 unlink 免去逐行 DELETE。",
+      "en": "Partition chunks by time window so retention drops whole directories in O(1)."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按 7 天保留策略筛选可整块删除的过期时间分区",
+        "en": "Identify expired time partitions older than 7-day retention"
+      }
+    ],
+    "termIds": [
+      "term.tsdb-retention"
+    ],
+    "exampleIds": [
+      "ex.tsdb.storage.retention.demo"
+    ],
+    "exerciseIds": [
+      "ex.tsdb.storage.retention.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tsdb.agg.rollup",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "降采样 Rollup 长期冷数据归档",
+      "en": "Downsampling & Rollup Aggregation"
+    },
+    "summary": {
+      "zh-CN": "将 1 秒高精度热数据后台聚合为 1 分钟 max/avg/min 降采样序列，压缩长期存储。",
+      "en": "Roll up 1s hot samples into 1m min/avg/max summaries for cold retention."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对 6 个高精样本按每 3 个一组降采样输出 (min, avg, max)",
+        "en": "Downsample 6 samples into 3-sample (min, avg, max) buckets"
+      }
+    ],
+    "termIds": [
+      "term.tsdb-rollup"
+    ],
+    "exampleIds": [
+      "ex.tsdb.agg.rollup.demo"
+    ],
+    "exerciseIds": [
+      "ex.tsdb.agg.rollup.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tsdb.index.taginverted",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "高基数标签 Tag 倒排索引交集",
+      "en": "Series Tag Inverted Index"
+    },
+    "summary": {
+      "zh-CN": "将每条时间线赋予唯一 SeriesID，对 region=jp 与 svc=api 等标签建倒排集合求交集。",
+      "en": "Assign SeriesIDs and intersect tag posting sets for fast label filtering."
+    },
+    "objectives": [
+      {
+        "zh-CN": "通过标签倒排集合交集定位同时满足 region=jp 与 env=prod 的序列",
+        "en": "Intersect tag inverted sets for region=jp and env=prod"
+      }
+    ],
+    "termIds": [
+      "term.tsdb-tag-index"
+    ],
+    "exampleIds": [
+      "ex.tsdb.index.taginverted.demo"
+    ],
+    "exerciseIds": [
+      "ex.tsdb.index.taginverted.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tsdb.write.outoforder",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "乱序数据 Out-of-Order 写入缓冲合并",
+      "en": "Out-of-Order Write Buffering"
+    },
+    "summary": {
+      "zh-CN": "网络延迟导致旧时间戳样本晚到时，先暂存乱序缓冲区并在读取/合并时按时间戳重排。",
+      "en": "Buffer late-arriving timestamps and merge-sort with closed chunks on read."
+    },
+    "objectives": [
+      {
+        "zh-CN": "合并主时序块与迟到乱序点并保持时间戳严格递增",
+        "en": "Merge late out-of-order point into sorted time-series chunk"
+      }
+    ],
+    "termIds": [
+      "term.tsdb-ooo"
+    ],
+    "exampleIds": [
+      "ex.tsdb.write.outoforder.demo"
+    ],
+    "exerciseIds": [
+      "ex.tsdb.write.outoforder.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

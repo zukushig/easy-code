@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ide.lsp.jsonrpc.demo",
+    "topicId": "ide.lsp.jsonrpc",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LSP 语言服务器协议与 JSON-RPC 2.0演示",
+      "en": "LSP & JSON-RPC 2.0 Framing Demo"
+    },
+    "code": "import json\npayload = json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'textDocument/hover'})\nframe = f'Content-Length: {len(payload)}\\r\\n\\r\\n{payload}'\nprint(frame.startswith('Content-Length: '), len(payload))",
+    "explanation": {
+      "zh-CN": "IDE 与语言服务器解耦通过 Content-Length 帧头 + JSON-RPC 请求/通知通信。",
+      "en": "Editors decouple from language servers via Content-Length JSON-RPC frames."
+    },
+    "expectedOutput": "True 59",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ide.lsp.jsonrpc.exercise",
+    "topicId": "ide.lsp.jsonrpc",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LSP 语言服务器协议与 JSON-RPC 2.0自测",
+      "en": "LSP & JSON-RPC 2.0 Framing Check"
+    },
+    "code": "print(len('{\"a\":1}'))",
+    "explanation": {
+      "zh-CN": "构造带 Content-Length 字节长度头的 LSP JSON-RPC 消息帧",
+      "en": "Frame a JSON-RPC payload with Content-Length header"
+    },
+    "expectedOutput": "7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ide.lsp.sync.demo",
+    "topicId": "ide.lsp.sync",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TextDocumentContentChangeEvent 增量补丁演示",
+      "en": "Incremental Document Sync Demo"
+    },
+    "code": "buf = 'def foo():\\n    return 1'\ns, e, rep = 22, 23, '42'\nbuf = buf[:s] + rep + buf[e:]\nprint(buf.splitlines()[1].strip())",
+    "explanation": {
+      "zh-CN": "每次敲键盘仅发送 (start, end, newText) 局部区间补丁而非全文件，降低延迟。",
+      "en": "Send range-based text deltas on keystroke rather than full-file payloads."
+    },
+    "expectedOutput": "return 42",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ide.lsp.sync.exercise",
+    "topicId": "ide.lsp.sync",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TextDocumentContentChangeEvent 增量补丁自测",
+      "en": "Incremental Document Sync Check"
+    },
+    "code": "print('hello'[:2] + 'X' + 'hello'[3:])",
+    "explanation": {
+      "zh-CN": "将局部区间编辑补丁应用到内存字符串缓冲区",
+      "en": "Apply range-based text replacement to editor buffer"
+    },
+    "expectedOutput": "heXlo",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ide.dap.breakpoint.demo",
+    "topicId": "ide.dap.breakpoint",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DAP 调试适配器协议与条件断点演示",
+      "en": "Debug Adapter Protocol (DAP) Demo"
+    },
+    "code": "bp_line = 3; stopped_at = None\nfor line, x in [(1, 1), (2, 2), (3, 3), (4, 4)]:\n    if line == bp_line and x == 3:\n        stopped_at = (line, x); break\nprint(stopped_at)",
+    "explanation": {
+      "zh-CN": "前端 IDE 通过 setBreakpoints / continue / stackTrace 与各语言调试器统一交互。",
+      "en": "Standardized protocol bridging IDE UI and language debuggers for breakpoints."
+    },
+    "expectedOutput": "(3, 3)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ide.dap.breakpoint.exercise",
+    "topicId": "ide.dap.breakpoint",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DAP 调试适配器协议与条件断点自测",
+      "en": "Debug Adapter Protocol (DAP) Check"
+    },
+    "code": "print(3 == 3)",
+    "explanation": {
+      "zh-CN": "模拟调试器遍历执行行并在命中条件断点 x == 3 时暂停",
+      "en": "Pause simulated debugger when line hits conditional breakpoint x == 3"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ide.sourcemap.vlq.demo",
+    "topicId": "ide.sourcemap.vlq",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SourceMap Base64-VLQ 变长映射编码演示",
+      "en": "SourceMap VLQ Coordinate Mapping Demo"
+    },
+    "code": "to_vlq_sign = lambda v: (-v << 1) + 1 if v < 0 else (v << 1)\nprint(to_vlq_sign(5), to_vlq_sign(-5))",
+    "explanation": {
+      "zh-CN": "打包压缩后的 JS 行列偏移通过 Base64-VLQ 紧凑编码映射回原始 TS/JSX 源码行列。",
+      "en": "Map minified bundle positions back to original TS lines via compact VLQ."
+    },
+    "expectedOutput": "10 11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ide.sourcemap.vlq.exercise",
+    "topicId": "ide.sourcemap.vlq",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SourceMap Base64-VLQ 变长映射编码自测",
+      "en": "SourceMap VLQ Coordinate Mapping Check"
+    },
+    "code": "print((5 << 1) + 1)",
+    "explanation": {
+      "zh-CN": "用符号位最低位编码规则演示整数 5 与 -5 的 VLQ 预编码值",
+      "en": "Encode signed integers 5 and -5 into VLQ sign-LSB representation"
+    },
+    "expectedOutput": "11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ide.parser.treesitter.demo",
+    "topicId": "ide.parser.treesitter",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Tree-sitter 局部容错增量语法树演示",
+      "en": "Tree-sitter Incremental Parsing Demo"
+    },
+    "code": "subtrees = {'fn_a': 'v1', 'fn_b': 'v1', 'fn_c': 'v1'}\nchanged = {'fn_b'}\nreused = [k for k in subtrees if k not in changed]\nprint(len(reused), reused)",
+    "explanation": {
+      "zh-CN": "编辑未完成的半截代码时仍可生成带 ERROR 节点的语法树，并复用未改动的子树。",
+      "en": "Produce concrete syntax trees with ERROR nodes on broken code and reuse unchanged subtrees."
+    },
+    "expectedOutput": "2 ['fn_a', 'fn_c']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ide.parser.treesitter.exercise",
+    "topicId": "ide.parser.treesitter",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Tree-sitter 局部容错增量语法树自测",
+      "en": "Tree-sitter Incremental Parsing Check"
+    },
+    "code": "print(3 - 1)",
+    "explanation": {
+      "zh-CN": "验证局部文件修改后仅重解析受影响函数子树并复用其余节点",
+      "en": "Re-parse only modified AST subtree while reusing sibling subtrees"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ide.format.wadler.demo",
+    "topicId": "ide.format.wadler",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Wadler 最优断行打印代码格式化演示",
+      "en": "Wadler Pretty-Printer Line Breaking Demo"
+    },
+    "code": "args = ['alpha', 'beta', 'gamma']\ninline = 'fn(' + ', '.join(args) + ')'\nfmt = inline if len(inline) <= 20 else 'fn(\\n  ' + ',\\n  '.join(args) + '\\n)'\nprint(fmt.splitlines()[0], len(fmt.splitlines()))",
+    "explanation": {
+      "zh-CN": "在 80/100 列宽限制内优先单行排版，超出列宽时自动将整组参数展开为多行缩进。",
+      "en": "Render group inline if it fits printWidth; otherwise break all group items onto lines."
+    },
+    "expectedOutput": "fn( 5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ide.format.wadler.exercise",
+    "topicId": "ide.format.wadler",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Wadler 最优断行打印代码格式化自测",
+      "en": "Wadler Pretty-Printer Line Breaking Check"
+    },
+    "code": "print(len('fn(alpha, beta, gamma)') > 20)",
+    "explanation": {
+      "zh-CN": "根据 20 列宽上限决定函数参数列表保持单行还是自动折行",
+      "en": "Format function args inline vs multiline based on 20-col budget"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

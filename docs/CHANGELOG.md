@@ -2,6 +2,1207 @@
 
 > 说明：自 **v0.67.0** 起，原分散的 `CHG-20261128-01` ~ `CHG-20261128-62` 变更单已合并归档至本文件，按版本号倒序排列，后续迭代直接在本文件顶部追加新版本条目。
 
+## CHG-20261220-125（v2.3.23 -> v2.3.24）
+
+- **迭代主题**：Macrobenchmark 回归门禁、Medusa 典型接受过滤、KMP 流式匹配、42 项 APK/AAB 发布预检与 6 套工程知识包扩展（全库突破 **512** 套知识包与 **6,000+** 条实测 Python 示例）。
+- **Android 工程与预检升级**：
+  - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本推进至 `versionCode = 20324` / `versionName = "2.3.24"`（`iterationId = "CHG-20261220-125"`），新增 `app/src/main/assets/macrobenchmark-gate-policy.json`（P90 回归上限 10%、60Hz 帧预算 16.6ms、120Hz 帧预算 8.3ms、JankStats 状态标签与 Perfetto 追踪打点启用）及 `--verify-macrobenchmark-gate` 校验开关，发布预检增至 **42/42**，资产校验和清单增至 **24/24**。
+  - 新增 4 个 Kotlin 模块与单元测试文件（`design/android/` 共 **451** 份 Kotlin/TOML 文件）：
+    - `MacrobenchmarkRegressionGate.kt`（`core.common`）：Macrobenchmark P90 冷启动与帧耗时回归阈值门禁判定器。
+    - `MedusaTypicalAcceptFilter.kt`（`feature.ai`）：端侧 Medusa 投机解码的熵感知 Typical Acceptance 过滤与加速比计算器。
+    - `KmpStreamingMatcher.kt`（`feature.learn`）：零回退流式 KMP 前缀函数构建与重叠模式匹配器。
+    - `BenchmarkMedusaAndKmpTest.kt`（`app`）：覆盖性能回归门禁、Medusa 典型接受过滤与 KMP 流式匹配的单元测试。
+- **知识包扩展（+6 包 / +36 节点 / +72 双语 Python 示例 / +36 术语）**：
+  - 新增 `devtools.android-gradle-version-catalog-toml`、`systems.android-datastore-preferences-atomic`、`databases.sqlite-cte-recursive-graph-traversal`、`ai.mobile-kv-cache-quant-int8-per-group`、`security.android-tls-network-security-config-pin` 与 `algorithms.rabin-karp-rolling-hash-2d`。
+  - 全库总计 **512** 套知识包、**3,082** 个知识点、**6,164** 条双语示例（含 **6,039** 条实测通过的 Python 示例）与 **3,084** 条术语。
+- **文档与打包**：源文档保持 **31** 份，文本附录增至 **4,625** 份，二进制资产保持 **26** 份。
+
+## CHG-20261219-124（v2.3.22 -> v2.3.23）
+
+- **迭代主题**：AAB 分包交付策略、ViT 词元合并配对、Z 算法线性匹配、41 项 APK/AAB 发布预检与 6 套工程知识包扩展（全库突破 **506** 套知识包）。
+- **Android 工程与预检升级**：
+  - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本推进至 `versionCode = 20323` / `versionName = "2.3.23"`（`iterationId = "CHG-20261219-124"`），新增 `app/src/main/assets/aab-split-delivery-policy.json`（ABI/DPI/语言动态拆分启用、25.0 MB 基础分包预算与 150.0 MB Play 硬上限）及 `--verify-aab-splits` 校验开关，发布预检增至 **41/41**，资产校验和清单增至 **23/23**。
+  - 新增 4 个 Kotlin 模块与单元测试文件（`design/android/` 共 **447** 份 Kotlin/TOML 文件）：
+    - `AabSplitDeliveryPolicy.kt`（`core.common`）：Android App Bundle 分包开关、基础分包预算与节省比例校验器。
+    - `TokenMergingPairSelector.kt`（`feature.ai`）：端侧视觉 ViT Token Merging（ToMe）二分软匹配余弦相似度配对选择器。
+    - `ZAlgorithmPatternMatcher.kt`（`feature.learn`）：线性时间 Z 数组计算与哨兵分隔精确模式匹配器。
+    - `AabTomeAndZAlgoTest.kt`（`app`）：覆盖 AAB 分包预算、ToMe 配对选择与 Z 算法模式匹配的单元测试。
+- **知识包扩展（+6 包 / +36 节点 / +72 双语 Python 示例 / +36 术语）**：
+  - 新增 `devtools.android-macrobenchmark-jankstats`、`systems.android-notification-channels-compat`、`databases.sqlite-foreign-keys-cascade-audit`、`ai.mobile-speculative-medusa-heads`、`security.android-safetynet-to-play-integrity-migration` 与 `algorithms.kmp-failure-automaton-stream`。
+  - 全库总计 **506** 套知识包、**3,046** 个知识点、**6,092** 条双语示例（含 **5,967** 条实测通过的 Python 示例）与 **3,048** 条术语。
+- **文档与打包**：源文档保持 **31** 份，文本附录增至 **4,573** 份，二进制资产保持 **26** 份。
+
+## CHG-20261218-123（v2.3.21 -> v2.3.22）
+
+- **迭代主题**：Compose 截图回归门禁、束搜索假说剪枝、单调队列滑窗求解、40 项 APK/AAB 发布预检与 6 套工程知识包扩展（全库突破 **500** 套知识包里程碑）。
+- **Android 工程与预检升级**：
+  - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本推进至 `versionCode = 20322` / `versionName = "2.3.22"`（`iterationId = "CHG-20261218-123"`），新增 `app/src/main/assets/compose-screenshot-policy.json`（0.5% 像素差异容忍阈值、无头 JVM LayoutLib 渲染、确定性时钟要求、失败输出差异叠加图与基准图更新审批）及 `--verify-screenshot-policy` 校验开关，发布预检增至 **40/40**，资产校验和清单增至 **22/22**。
+  - 新增 4 个 Kotlin 模块与单元测试文件（`design/android/` 共 **443** 份 Kotlin/TOML 文件）：
+    - `ComposeScreenshotDiffGate.kt`（`core.common`）：Compose 预览截图回归像素差异阈值判定与黄金图更新审批门禁。
+    - `BeamSearchHypothesisPruner.kt`（`feature.ai`）：带 Wu 长度惩罚归一化的端侧束搜索 Top-K 假说剪枝器。
+    - `MonotonicQueueWindowSolver.kt`（`feature.learn`）：均摊 O(N) 的单调双端队列滑动窗口最大值求解器。
+    - `ScreenshotBeamAndQueueTest.kt`（`app`）：覆盖截图回归门禁、束搜索剪枝与单调队列滑动窗口的单元测试。
+- **知识包扩展（+6 包 / +36 节点 / +72 双语 Python 示例 / +36 术语）**：
+  - 新增 `devtools.android-aab-split-delivery`、`systems.android-shortcut-manager-dynamic`、`databases.sqlite-vacuum-into-online-compact`、`ai.mobile-token-merging-vision-vit`、`security.android-root-frida-integrity-signals` 与 `algorithms.z-algorithm-string-matching`。
+  - 全库总计 **500** 套知识包、**3,010** 个知识点、**6,020** 条双语示例（含 **5,895** 条实测通过的 Python 示例）与 **3,012** 条术语。
+- **文档与打包**：源文档保持 **31** 份，文本附录增至 **4,521** 份，二进制资产保持 **26** 份。
+
+## CHG-20261217-122（v2.3.20 -> v2.3.21）
+
+- **迭代主题**：R8 映射归档审计、受限文法词元掩码、SOS DP 子集变换、39 项 APK/AAB 发布预检与 6 套工程知识包扩展（全库突破 494 套知识包）。
+- **Android 工程与预检升级**：
+  - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本推进至 `versionCode = 20321` / `versionName = "2.3.21"`（`iterationId = "CHG-20261217-122"`），新增 `app/src/main/assets/r8-mapping-retention-policy.json`（R8 Full Mode 启用、Release `mapping.txt` 归档、行号表保留、AAB 内嵌原生调试符号与禁止宽泛 `-keep` 规则）及 `--verify-r8-mapping-policy` 校验开关，发布预检增至 **39/39**，资产校验和清单增至 **21/21**。
+  - 新增 4 个 Kotlin 模块与单元测试文件（`design/android/` 共 **439** 份 Kotlin/TOML 文件）：
+    - `R8MappingPolicyValidator.kt`（`core.common`）：R8 全量模式规则审计、禁止宽泛包级 `-keep` 检查与映射归档校验器。
+    - `GrammarTokenMaskFilter.kt`（`feature.ai`）：端侧受限文法引导 JSON 解码器的合法词元掩码过滤与确定性前缀快进器。
+    - `SosDpSubsetTransformer.kt`（`feature.learn`）：高维前缀和 SOS DP（子集和与莫比乌斯反演）变换器。
+    - `R8GrammarAndSosDpTest.kt`（`app`）：覆盖 R8 规则审计、文法词元掩码与 SOS DP 变换/反演的单元测试。
+- **知识包扩展（+6 包 / +36 节点 / +72 双语 Python 示例 / +36 术语）**：
+  - 新增 `devtools.android-compose-preview-screenshot`、`systems.android-workmanager-periodic-constraints`、`databases.sqlite-pragma-integrity-quick-check`、`ai.mobile-beam-search-length-penalty`、`security.android-biometric-strong-auth-timeout` 与 `algorithms.monotonic-queue-sliding-window-dp`。
+  - 全库总计 **494** 套知识包、**2,974** 个知识点、**5,948** 条双语示例（含 **5,823** 条实测通过的 Python 示例）与 **2,976** 条术语。
+- **文档与打包**：源文档保持 **31** 份，文本附录增至 **4,469** 份，二进制资产保持 **26** 份。
+
+## CHG-20261216-121（v2.3.19 -> v2.3.20）
+
+- **迭代主题**：Gradle 构建缓存门禁、NF4 查表反量化、FHQ Treap 区间序列、38 项 APK/AAB 发布预检与 6 套工程知识包扩展（全库突破 488 套知识包）。
+- **Android 工程与预检升级**：
+  - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本推进至 `versionCode = 20320` / `versionName = "2.3.20"`（`iterationId = "CHG-20261216-121"`），新增 `app/src/main/assets/gradle-build-cache-policy.json`（构建缓存与配置缓存启用、仅 CI 推送远程缓存、RELATIVE 路径敏感度与可重现归档要求）及 `--verify-build-cache` 校验开关，发布预检增至 **38/38**，资产校验和清单增至 **20/20**。
+  - 新增 4 个 Kotlin 模块与单元测试文件（`design/android/` 共 **435** 份 Kotlin/TOML 文件）：
+    - `BuildCacheRelocatabilityGuard.kt`（`core.common`）：Gradle 任务路径敏感度、归档可重现性与仅 CI 推送远程缓存门禁校验器。
+    - `Nf4BlockDequantizer.kt`（`feature.ai`）：端侧 QLoRA NF4 半字节解包、16 级正态分位码本查表与分组 Absmax 反量化器。
+    - `FhqTreapIntervalSequence.kt`（`feature.learn`）：无旋 Treap（FHQ Treap）按排名分裂、合并与区间懒标记翻转序列容器。
+    - `BuildCacheNf4AndTreapTest.kt`（`app`）：覆盖构建缓存门禁、NF4 分组反量化与 FHQ Treap 区间翻转的单元测试。
+- **知识包扩展（+6 包 / +36 节点 / +72 双语 Python 示例 / +36 术语）**：
+  - 新增 `devtools.android-baseline-proguard-r8-mapping`、`systems.android-memory-trim-callbacks`、`databases.sqlite-savepoint-nested-transactions`、`ai.mobile-grammar-constrained-json-decoding`、`security.android-webview-file-access-lock` 与 `algorithms.bitmask-sos-dp-subsets`。
+  - 全库总计 **488** 套知识包、**2,938** 个知识点、**5,876** 条双语示例（含 **5,751** 条实测通过的 Python 示例）与 **2,940** 条术语。
+- **文档与打包**：源文档保持 **31** 份，文本附录增至 **4,417** 份，二进制资产保持 **26** 份。
+
+## CHG-20261215-120（v2.3.18 -> v2.3.19）
+
+- **迭代主题**：SQLite WAL 检查点策略、PagedAttention 块表写时复制、重链剖分路径求解、37 项 APK/AAB 发布预检与 6 套工程知识包扩展（全库突破 482 套知识包）。
+- **Android 工程与预检升级**：
+  - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本推进至 `versionCode = 20319` / `versionName = "2.3.19"`（`iterationId = "CHG-20261215-120"`），新增 `app/src/main/assets/sqlite-wal-checkpoint-policy.json`（WAL 日志模式、NORMAL 同步级别、1000 页自动检查点、5000ms 忙等待超时与增量真空清理）及 `--verify-wal-policy` 校验开关，发布预检增至 **37/37**，资产校验和清单增至 **19/19**。
+  - 新增 4 个 Kotlin 模块与单元测试文件（`design/android/` 共 **431** 份 Kotlin/TOML 文件）：
+    - `SqliteWalCheckpointAdvisor.kt`（`core.common`）：SQLite WAL 日志页积压评估与 `PASSIVE`/`TRUNCATE` 检查点模式建议器。
+    - `PagedKvBlockAllocator.kt`（`feature.ai`）：端侧 PagedAttention 物理 KV 块定长分配、引用计数共享与写时复制分配器。
+    - `HeavyLightPathQuerySolver.kt`（`feature.learn`）：树链剖分（重链剖分）DFN 序映射与路径求和求解器。
+    - `WalPagedKvAndHldTest.kt`（`app`）：覆盖 WAL 检查点策略、PagedAttention 写时复制与重链剖分路径查询的单元测试。
+- **知识包扩展（+6 包 / +36 节点 / +72 双语 Python 示例 / +36 术语）**：
+  - 新增 `devtools.android-lint-custom-detectors`、`systems.android-binder-ipc-parcel-budget`、`databases.sqlite-wal-checkpoint-concurrency`、`ai.mobile-qlora-nf4-dequant-kernel`、`security.android-clipboard-sensitive-timeout` 与 `algorithms.treap-randomized-bst-split-merge`。
+  - 全库总计 **482** 套知识包、**2,902** 个知识点、**5,804** 条双语示例（含 **5,679** 条实测通过的 Python 示例）与 **2,904** 条术语。
+- **文档与打包**：源文档保持 **31** 份，文本附录增至 **4,365** 份，二进制资产保持 **26** 份。
+
+## CHG-20261214-119（v2.3.17 -> v2.3.18）
+
+- **迭代主题**：端侧温控降频门控、RoPE YaRN 频带缩放、Aho-Corasick 多模式匹配、36 项 APK/AAB 发布预检与 6 套工程知识包扩展（全库突破 476 套知识包）。
+- **Android 工程与预检升级**：
+  - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本推进至 `versionCode = 20318` / `versionName = "2.3.18"`（`iterationId = "CHG-20261214-119"`），新增 `app/src/main/assets/thermal-throttling-policy.json`（机身温度 42.0°C 降频阈值、46.0°C 临界挂起阈值、省电模式旁路检查与 2000ms 采样周期）及 `--verify-thermal-policy` 校验开关，发布预检增至 **36/36**，资产校验和清单增至 **18/18**。
+  - 新增 4 个 Kotlin 模块与单元测试文件（`design/android/` 共 **427** 份 Kotlin/TOML 文件）：
+    - `ThermalThrottlingGovernor.kt`（`core.common`）：端侧热状态评估与线程/批大小降频门控器。
+    - `RopeYarnFrequencyScaler.kt`（`feature.ai`）：端侧 RoPE YaRN 长上下文分段频带缩放与温度因子计算器。
+    - `AhoCorasickMatcher.kt`（`feature.learn`）：基于 Trie 与 Fail 指针的 Aho-Corasick 多模式线性扫描匹配器。
+    - `ThermalYarnAndAhoCorasickTest.kt`（`app`）：覆盖温控降频门控、YaRN 频率/温度缩放与 Aho-Corasick 多模式匹配的单元测试。
+- **知识包扩展（+6 包 / +36 节点 / +72 双语 Python 示例 / +36 术语）**：
+  - 新增 `devtools.android-gradle-build-cache-remote`、`systems.android-thermal-power-hint-api`、`databases.sqlite-fts5-bm25-tokenizer`、`ai.mobile-paged-attention-kv-blocks`、`security.android-tapjacking-overlay-guard` 与 `algorithms.heavy-light-decomposition-tree`。
+  - 全库总计 **476** 套知识包、**2,866** 个知识点、**5,732** 条双语示例（含 **5,607** 条实测通过的 Python 示例）与 **2,868** 条术语。
+- **文档与打包**：源文档保持 **31** 份，文本附录增至 **4,313** 份，二进制资产保持 **26** 份。
+
+## CHG-20261213-118（v2.3.16 -> v2.3.17）
+
+- **迭代主题**：MediaCodec 硬件并发守卫、FlashAttention 在线缩放、SPFA 最小费用最大流、35 项 APK/AAB 发布预检与 6 套工程知识包扩展（全库突破 470 套知识包）。
+- **Android 工程与预检升级**：
+  - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本推进至 `versionCode = 20317` / `versionName = "2.3.17"`（`iterationId = "CHG-20261213-118"`），新增 `app/src/main/assets/media-codec-hardware-policy.json`（硬件解码优先、允许 H.264/HEVC/AAC、并发上限 2 实例、低内存软件回退与 32ms 帧丢弃阈值）及 `--verify-codec-policy` 校验开关，发布预检增至 **35/35**，资产校验和清单增至 **17/17**。
+  - 新增 4 个 Kotlin 模块与单元测试文件（`design/android/` 共 **423** 份 Kotlin/TOML 文件）：
+    - `MediaCodecHardwareGuard.kt`（`core.common`）：硬件编解码实例并发限流、帧丢弃阈值检查与低内存软件回退决策。
+    - `FlashAttentionOnlineScaler.kt`（`feature.ai`）：端侧 FlashAttention 分块 Online Softmax 运行时最大值与分母重缩放计算器。
+    - `MinCostMaxFlowSpfaSolver.kt`（`feature.learn`）：基于 SPFA 增广路的最小费用最大流求解器。
+    - `CodecFlashAndMcmfTest.kt`（`app`）：覆盖硬件编解码回退、Online Softmax 重缩放与最小费用最大流求解器的单元测试。
+- **知识包扩展（+6 包 / +36 节点 / +72 双语 Python 示例 / +36 术语）**：
+  - 新增 `devtools.android-baseline-profile-art`、`systems.android-mediacodec-surface-pipeline`、`databases.sqlite-partial-covering-indexes`、`ai.mobile-rope-yarn-context-ext`、`security.android-zip-path-traversal-guard` 与 `algorithms.aho-corasick-trie-automaton`。
+  - 全库总计 **470** 套知识包、**2,830** 个知识点、**5,660** 条双语示例（含 **5,535** 条实测通过的 Python 示例）与 **2,832** 条术语。
+- **文档与打包**：源文档保持 **31** 份，文本附录增至 **4,261** 份，二进制资产保持 **26** 份。
+
+## CHG-20261213-117（v2.3.15 -> v2.3.16）
+
+- **迭代主题**：APK 体积预算闸门、AWQ 通道缩放估算、Dinic 网络流求解、34 项 APK/AAB 发布预检与 6 套工程知识包扩展（全库突破 464 套知识包）。
+- **Android 工程与预检升级**：
+  - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本推进至 `versionCode = 20316` / `versionName = "2.3.16"`（`iterationId = "CHG-20261213-117"`），新增 `app/src/main/assets/apk-size-budget-policy.json`（25 MB 基础下载预算、R8 压缩与资源裁剪、双语本地化保留、Vector/WebP 优先）及 `--verify-size-budget` 校验开关，发布预检增至 **34/34**，资产校验和清单增至 **16/16**。
+  - 新增 4 个 Kotlin 模块与单元测试文件（`design/android/` 共 **419** 份 Kotlin/TOML 文件）：
+    - `ApkSizeBudgetGate.kt`（`core.common`）：APK/AAB 分包体积预算评估与 R8/资源裁剪门禁。
+    - `AwqChannelScaleEstimator.kt`（`feature.ai`）：端侧 AWQ 激活感知权重量化通道缩放因子估算器。
+    - `DinicFlowGraphSolver.kt`（`feature.learn`）：带当前弧优化的 Dinic 最大流求解器。
+    - `SizeBudgetAwqAndDinicTest.kt`（`app`）：覆盖体积预算门禁、AWQ 缩放估算与 Dinic 最大流的单元测试。
+- **知识包扩展（+6 包 / +36 节点 / +72 双语 Python 示例 / +36 术语）**：
+  - 新增 `devtools.android-hilt-ksp-di`、`systems.android-datastore-proto-migration`、`databases.sqlite-json-schema-check-constraints`、`ai.mobile-flash-attention-tiling`、`security.android-safetynet-attestation-keys` 与 `algorithms.min-cost-max-flow-spfa`。
+  - 全库总计 **464** 套知识包、**2,794** 个知识点、**5,588** 条双语示例（含 **5,463** 条实测通过的 Python 示例）与 **2,796** 条术语。
+- **文档与打包**：源文档保持 **31** 份，文本附录增至 **4,209** 份，二进制资产保持 **26** 份。
+
+## CHG-20261213-116（v2.3.14 -> v2.3.15）
+
+- 变更单号：CHG-20261213-116
+- 发布日期：2026-12-13
+- 变更类型：增量能力扩展与知识包扩容
+- 来源版本：v2.3.14
+- 目标版本：v2.3.15
+- 变更摘要：
+  1. Android 工程引导与 APK/AAB 发布预检升级至 33 项：更新 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`，生成 `app/src/main/assets/exported-components-policy.json`（强制显式声明 `android:exported`、仅放行 `MainActivity` 导出、锁定 FileProvider 非导出、强制 `FLAG_IMMUTABLE` 与 `RECEIVER_NOT_EXPORTED`）并纳入 SHA-256 资产校验清单，新增 `--verify-exported-policy` 预检项；同步推进版本至 `versionCode = 20315` / `versionName = "2.3.15"`。
+  2. 新增 4 份原生 Android Kotlin 工程文件与单元测试：`ExportedComponentPolicyAuditor.kt`、`NucleusTopPSampler.kt`、`TarjanDependencyCycleDetector.kt` 与 `ExportedSamplerAndTarjanTest.kt`（`design/android/` 总计 415 份 Kotlin/TOML 文件），并在 `MODULE_MAP` 中完成模块路径映射。
+  3. 新增 6 套离线条目知识包（36 个主题、72 条双语 Python 示例、36 条核心术语）：`devtools.android-gradle-version-catalog`、`systems.android-workmanager-expedited`、`databases.sqlite-window-functions-rank`、`ai.mobile-awq-gptq-weight-quant`、`security.android-encrypted-shared-prefs` 与 `algorithms.edmonds-karp-dinic-flow`，全库规模达到 458 套知识包、2,758 个主题、5,516 条示例（其中 5,391 条可执行 Python 示例均已通过 `python3 -I -c` 实测校验）、2,760 条术语。
+  4. 同步升级 `design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/validate_design.py`、`content/catalog-index.json`、`content/tech-hotspots-feed.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 与 `scripts/merge_docs.py`（源文档 31 份，文本附录 4,157 份，二进制资产 26 份）。
+
+## CHG-20261213-115（v2.3.13 -> v2.3.14）
+
+- 变更单号：CHG-20261213-115
+- 发布日期：2026-12-13
+- 变更类型：增量能力扩展与知识包扩容
+- 来源版本：v2.3.13
+- 目标版本：v2.3.14
+- 变更摘要：
+  1. Android 工程引导与 APK/AAB 发布预检升级至 32 项：更新 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`，生成 `app/src/main/assets/keystore-strongbox-policy.json`（优先 StrongBox 硬件隔离、允许 TEE 回退、强制 BIOMETRIC_STRONG 认证、新录入生物特征自动作废旧密钥且最低 2048 位 RSA 密钥）并纳入 SHA-256 资产校验清单，新增 `--verify-strongbox-policy` 预检项；同步推进版本至 `versionCode = 20314` / `versionName = "2.3.14"`。
+  2. 新增 4 份原生 Android Kotlin 工程文件与单元测试：`StrongBoxKeyPolicyResolver.kt`、`TokenHealingPrefixMasker.kt`、`ManacherPalindromeScanner.kt` 与 `StrongBoxTokenHealingAndManacherTest.kt`（`design/android/` 总计 411 份 Kotlin/TOML 文件），并在 `MODULE_MAP` 中完成模块路径映射。
+  3. 新增 6 套离线条目知识包（36 个主题、72 条双语 Python 示例、36 条核心术语）：`devtools.android-apk-size-analyzer`、`systems.android-looper-messagequeue-idle`、`databases.sqlite-cte-recursive-graph`、`ai.mobile-beam-search-topp-sampling`、`security.android-exported-components-audit` 与 `algorithms.tarjan-scc-bridges`，全库规模达到 452 套知识包、2,722 个主题、5,444 条示例（其中 5,319 条可执行 Python 示例均已通过 `python3 -I -c` 实测校验）、2,724 条术语。
+  4. 同步升级 `design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/validate_design.py`、`content/catalog-index.json`、`content/tech-hotspots-feed.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 与 `scripts/merge_docs.py`（源文档 31 份，文本附录 4,105 份，二进制资产 26 份）。
+
+## CHG-20261213-114（v2.3.12 -> v2.3.13）
+
+- 变更单号：CHG-20261213-114
+- 发布日期：2026-12-13
+- 变更类型：增量能力扩展与知识包扩容
+- 来源版本：v2.3.12
+- 目标版本：v2.3.13
+- 变更摘要：
+  1. Android 工程引导与 APK/AAB 发布预检升级至 31 项：更新 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`，生成 `app/src/main/assets/tls-pinning-policy.json`（针对 `inkweave.ink` 强制 SPKI 指纹钉扎、至少 2 把主备指纹、要求备用指纹与 `2027-06-01` 过期时间控制）并纳入 SHA-256 资产校验清单，新增 `--verify-tls-pinning` 预检项；同步推进版本至 `versionCode = 20313` / `versionName = "2.3.13"`。
+  2. 新增 4 份原生 Android Kotlin 工程文件与单元测试：`SpkiPinRotationValidator.kt`、`ExecuTorchMemoryArenaPlanner.kt`、`KmpZPrefixMatcher.kt` 与 `PinningArenaAndKmpTest.kt`（`design/android/` 总计 407 份 Kotlin/TOML 文件），并在 `MODULE_MAP` 中完成模块路径映射。
+  3. 新增 6 套离线条目知识包（36 个主题、72 条双语 Python 示例、36 条核心术语）：`devtools.android-compose-metrics-compiler`、`systems.android-memory-oom-lmdk`、`databases.sqlite-fulltext-trigram-tokenizer`、`ai.mobile-token-healing-grammar`、`security.android-intent-redirection-audit` 与 `algorithms.manacher-palindrome-linear`，全库规模达到 446 套知识包、2,686 个主题、5,372 条示例（其中 5,247 条可执行 Python 示例均已通过 `python3 -I -c` 实测校验）、2,688 条术语。
+  4. 同步升级 `design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/validate_design.py`、`content/catalog-index.json`、`content/tech-hotspots-feed.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 与 `scripts/merge_docs.py`（源文档 31 份，文本附录 4,053 份，二进制资产 26 份）。
+
+## CHG-20261213-113（v2.3.11 -> v2.3.12）
+
+- 变更单号：CHG-20261213-113
+- 发布日期：2026-12-13
+- 变更类型：增量能力扩展与知识包扩容
+- 来源版本：v2.3.11
+- 目标版本：v2.3.12
+- 变更摘要：
+  1. Android 工程引导与 APK/AAB 发布预检突破 30 项：更新 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`，生成 `app/src/main/assets/strictmode-audit-policy.json`（Debug 包启用主线程磁盘读取、未关闭资源、不安全 Intent 启动审计与日志惩罚，Release 包允许旁路免崩溃）并纳入 SHA-256 资产校验清单，新增 `--verify-strictmode-policy` 预检项；同步推进版本至 `versionCode = 20312` / `versionName = "2.3.12"`。
+  2. 新增 4 份原生 Android Kotlin 工程文件与单元测试：`StrictModePolicyConfigurator.kt`、`LoraAdapterManifestVerifier.kt`、`SuffixArrayLcpIndex.kt` 与 `StrictModeLoraAndSuffixTest.kt`（`design/android/` 总计 403 份 Kotlin/TOML 文件），并在 `MODULE_MAP` 中完成模块路径映射。
+  3. 新增 6 套离线条目知识包（36 个主题、72 条双语 Python 示例、36 条核心术语）：`devtools.android-strictmode-leakcanary`、`systems.android-perfetto-trace-profiling`、`databases.sqlite-query-planner-hints`、`ai.mobile-execu-torch-delegates`、`security.android-tls-certificate-pinning` 与 `algorithms.z-algorithm-kmp-prefix`，全库规模达到 440 套知识包、2,650 个主题、5,300 条示例（其中 5,175 条可执行 Python 示例均已通过 `python3 -I -c` 实测校验）、2,652 条术语。
+  4. 同步升级 `design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/validate_design.py`、`content/catalog-index.json`、`content/tech-hotspots-feed.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 与 `scripts/merge_docs.py`（源文档 31 份，文本附录突破 4,001 份，二进制资产 26 份）。
+
+## CHG-20261213-112（v2.3.10 -> v2.3.11）
+
+- 变更单号：CHG-20261213-112
+- 发布日期：2026-12-13
+- 变更类型：增量能力扩展与知识包扩容
+- 来源版本：v2.3.10
+- 目标版本：v2.3.11
+- 变更摘要：
+  1. Android 工程引导与 APK/AAB 发布预检升级至 29 项：更新 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`，生成 `app/src/main/assets/app-startup-policy.json`（启用 AndroidX App Startup、禁用隐式 ContentProvider 自启、限定冷启动主线程 120ms 预算并划分首帧/延迟初始化器）并纳入 SHA-256 资产校验清单，新增 `--verify-startup-policy` 预检项；同步推进版本至 `versionCode = 20311` / `versionName = "2.3.11"`。
+  2. 新增 4 份原生 Android Kotlin 工程文件与单元测试：`AppStartupOrderResolver.kt`、`ThermalHeadroomRateLimiter.kt`、`AhoCorasickTermHighlighter.kt` 与 `StartupThermalAndAcTest.kt`（`design/android/` 总计 399 份 Kotlin/TOML 文件），并在 `MODULE_MAP` 中完成模块路径映射。
+  3. 新增 6 套离线条目知识包（36 个主题、72 条双语 Python 示例、36 条核心术语）：`devtools.android-app-startup-init`、`systems.android-binder-ipc-limits`、`databases.sqlite-jsonb-binary-format`、`ai.mobile-lora-adapter-hot-swap`、`security.android-clipboard-sensitive-mask` 与 `algorithms.suffix-array-lcp`，全库规模达到 434 套知识包、2,614 个主题、5,228 条示例（其中 5,103 条可执行 Python 示例均已通过 `python3 -I -c` 实测校验）、2,616 条术语。
+  4. 同步升级 `design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/validate_design.py`、`content/catalog-index.json`、`content/tech-hotspots-feed.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 与 `scripts/merge_docs.py`（源文档 31 份，文本附录 3,949 份，二进制资产 26 份）。
+
+## CHG-20261213-111（v2.3.9 -> v2.3.10）
+
+- 变更单号：CHG-20261213-111
+- 发布日期：2026-12-13
+- 变更类型：增量能力扩展与知识包扩容
+- 来源版本：v2.3.9
+- 目标版本：v2.3.10
+- 变更摘要：
+  1. Android 工程引导与 APK/AAB 发布预检升级至 28 项：更新 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`，生成 `app/src/main/assets/nnapi-gpu-delegate-policy.json`（优先 Vulkan/GPU 计算委托、允许 NNAPI 回退、4 线程 CPU 预算、2048 MB 内存上限与热降频钩子）并纳入 SHA-256 资产校验清单，新增 `--verify-delegate-policy` 预检项；同步推进版本至 `versionCode = 20310` / `versionName = "2.3.10"`。
+  2. 新增 4 份原生 Android Kotlin 工程文件与单元测试：`InferenceDelegateFallbackPlanner.kt`、`SavepointTransactionGuard.kt`、`HeavyLightPathPlanner.kt` 与 `DelegateSavepointAndHldTest.kt`（`design/android/` 总计 395 份 Kotlin/TOML 文件），并在 `MODULE_MAP` 中完成模块路径映射。
+  3. 新增 6 套离线条目知识包（36 个主题、72 条双语 Python 示例、36 条核心术语）：`devtools.gradle-build-cache-remote`、`systems.android-thermal-power-hint`、`databases.sqlite-temp-store-mmap`、`ai.mobile-vulkan-compute-shader`、`security.android-keystore-key-import` 与 `algorithms.aho-corasick-trie`，全库规模突破 428 套知识包、2,578 个主题、5,156 条示例（其中 5,031 条可执行 Python 示例均已通过 `python3 -I -c` 实测校验）、2,580 条术语。
+  4. 同步升级 `design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/validate_design.py`、`content/catalog-index.json`、`content/tech-hotspots-feed.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 与 `scripts/merge_docs.py`（源文档 31 份，文本附录 3,897 份，二进制资产 26 份）。
+
+## CHG-20261213-110（v2.3.8 -> v2.3.9）
+
+- 变更单号：CHG-20261213-110
+- 发布日期：2026-12-13
+- 变更类型：增量能力扩展与知识包扩容
+- 来源版本：v2.3.8
+- 目标版本：v2.3.9
+- 变更摘要：
+  1. Android 工程引导与 APK/AAB 发布预检升级至 27 项：更新 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`，生成 `app/src/main/assets/edge-to-edge-policy.json`（强制 `targetSdk >= 35` Edge-to-Edge、开启 `OnBackInvokedCallback` 预测性返回、启用 `imePadding` 与透明系统栏）并纳入 SHA-256 资产校验清单，新增 `--verify-edge-to-edge` 预检项；同步推进版本至 `versionCode = 20309` / `versionName = "2.3.9"`。
+  2. 新增 4 份原生 Android Kotlin 工程文件与单元测试：`EdgeToEdgeInsetsPolicyChecker.kt`、`KvCacheQuantizer.kt`、`MonotonicWindowMasteryTracker.kt` 与 `EdgeKvAndMonotonicTrackerTest.kt`（`design/android/` 总计 391 份 Kotlin/TOML 文件），并在 `MODULE_MAP` 中完成模块路径映射。
+  3. 新增 6 套离线条目知识包（36 个主题、72 条双语 Python 示例、36 条核心术语）：`devtools.android-lint-custom-checks`、`systems.android-predictive-back-insets`、`databases.sqlite-savepoint-nested-tx`、`ai.mobile-speculative-decoding`、`security.android-safetynet-play-integrity` 与 `algorithms.heavy-light-decomposition`，全库规模达到 422 套知识包、2,542 个主题、5,084 条示例（其中 4,959 条可执行 Python 示例均已通过 `python3 -I -c` 实测校验）、2,544 条术语。
+  4. 同步升级 `design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/validate_design.py`、`content/catalog-index.json`、`content/tech-hotspots-feed.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 与 `scripts/merge_docs.py`（源文档 31 份，文本附录 3,845 份，二进制资产 26 份）。
+
+## CHG-20261213-109（v2.3.7 -> v2.3.8）
+
+- 变更单号：CHG-20261213-109
+- 发布日期：2026-12-13
+- 变更类型：增量能力扩展与知识包扩容
+- 来源版本：v2.3.7
+- 目标版本：v2.3.8
+- 变更摘要：
+  1. Android 工程引导与 APK/AAB 发布预检升级至 26 项：更新 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`，生成 `app/src/main/assets/foreground-service-policy.json`（限定 `dataSync` 前台服务类型、300 秒超时配额、强制通知渠道与 `stopSelfOnTimeout`）并纳入 SHA-256 资产校验清单，新增 `--verify-fgs-policy` 预检项；同步推进版本至 `versionCode = 20308` / `versionName = "2.3.8"`。
+  2. 新增 4 份原生 Android Kotlin 工程文件与单元测试：`ForegroundServicePolicyGuard.kt`、`RopeFrequencyCacheBuilder.kt`、`RollbackDsuDependencyChecker.kt` 与 `FgsRopeAndRollbackDsuTest.kt`（`design/android/` 总计 387 份 Kotlin/TOML 文件），并在 `MODULE_MAP` 中完成模块路径映射。
+  3. 新增 6 套离线条目知识包（36 个主题、72 条双语 Python 示例、36 条核心术语）：`devtools.android-baseline-profile-gen`、`systems.android-jobscheduler-workmanager`、`databases.sqlite-partial-expression-index`、`ai.mobile-kv-cache-quantization`、`security.android-biometric-cryptoobject` 与 `algorithms.monotonic-stack-queue`，全库规模达到 416 套知识包、2,506 个主题、5,012 条示例（其中 4,887 条可执行 Python 示例均已通过 `python3 -I -c` 实测校验）、2,508 条术语。
+  4. 同步升级 `design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/validate_design.py`、`content/catalog-index.json`、`content/tech-hotspots-feed.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 与 `scripts/merge_docs.py`（源文档 31 份，文本附录 3,793 份，二进制资产 26 份）。
+
+## CHG-20261213-108（v2.3.6 -> v2.3.7）
+
+- 变更单号：CHG-20261213-108
+- 发布日期：2026-12-13
+- 变更类型：增量能力扩展与知识包扩容
+- 来源版本：v2.3.6
+- 目标版本：v2.3.7
+- 变更摘要：
+  1. Android 工程引导与 APK/AAB 发布预检升级至 25 项：更新 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`，生成 `app/src/main/assets/webview-security-policy.json`（强制禁用 `file://` 与 `content://` 访问、关闭混合内容、开启 Safe Browsing 与可信 Origin 白名单）并纳入 SHA-256 资产校验清单，新增 `--verify-webview-policy` 预检项；同步推进版本至 `versionCode = 20307` / `versionName = "2.3.7"`。
+  2. 新增 4 份原生 Android Kotlin 工程文件与单元测试：`WebViewSecurityPolicyEnforcer.kt`、`GgufHeaderMetadataReader.kt`、`SegmentTreeMasteryRangeIndex.kt` 与 `WebViewGgufAndSegmentTreeTest.kt`（`design/android/` 总计 383 份 Kotlin/TOML 文件），并在 `MODULE_MAP` 中完成模块路径映射。
+  3. 新增 6 套离线条目知识包（36 个主题、72 条双语 Python 示例、36 条核心术语）：`devtools.android-detekt-ktlint-rules`、`systems.android-mediastore-scoped-write`、`databases.sqlite-upsert-on-conflict`、`ai.mobile-rope-rotary-position`、`security.android-tapjacking-filter-touches` 与 `algorithms.disjoint-set-union-rollback`，全库规模达到 410 套知识包、2,470 个主题、4,940 条示例（其中 4,815 条可执行 Python 示例均已通过 `python3 -I -c` 实测校验）、2,472 条术语。
+  4. 同步升级 `design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/validate_design.py`、`content/catalog-index.json`、`content/tech-hotspots-feed.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 与 `scripts/merge_docs.py`（源文档 31 份，文本附录 3,741 份，二进制资产 26 份）。
+
+## CHG-20261213-107（v2.3.5 -> v2.3.6）
+
+- 变更单号：CHG-20261213-107
+- 提出日期：2026-12-13
+- 提出人：项目协调与工程团队
+- 目标版本：v2.3.6
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代突破 **400+ 知识包规模里程碑**，并聚焦 **Compose 稳定性外部配置、树状数组进度追踪、Intent 防护与 24 项 APK/AAB 发布预检**（网页端 `design/inkweave-web-app.html` 保持未修改），新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **404 套知识包、2,434 个知识节点、4,868 个双语示例与 2,436 个术语词条**（Python 示例 **4,743 条**全部为 `executed` 并实测通过），Android 工程文件增至 **379 份**：
+
+1. **Compose 稳定性配置、安全/并发组件与 24 项构建预检（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：生成 `app/compose_compiler_config.conf` 并新增 `--verify-compose-stability` 门禁，版本升至 `versionCode = 20306`、`versionName = "2.3.6"`，发布预检扩展至 **24/24**；
+   - 新增 `design/android/FenwickProgressTracker.kt`、`design/android/IntentRedirectionSanitizer.kt`、`design/android/WalCheckpointCoordinator.kt` 与 `design/android/FenwickIntentAndWalTest.kt`，Android 工程文件增至 379 份。
+2. **新增 6 套 KSP 符号处理、SAF 文档授权、SQLite 生成列、GGUF 量化、WebView 安全隔离与线段树懒惰标记知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-ksp-annotation-processing`、`systems.android-saf-documentfile-uri`、`databases.sqlite-generated-columns-check`、`ai.mobile-gguf-quant-formats`、`security.android-webview-safe-browsing`、`algorithms.segment-tree-lazy-prop`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261213-106（v2.3.4 -> v2.3.5）
+
+- 变更单号：CHG-20261213-106
+- 提出日期：2026-12-13
+- 提出人：项目协调与工程团队
+- 目标版本：v2.3.5
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代聚焦 **Passkey RP 配置清单、FTS5 加权检索、后缀自动机 SAM、外部 Agent 打包规范与 23 项 APK/AAB 发布预检**（网页端 `design/inkweave-web-app.html` 保持未修改），并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **398 套知识包、2,398 个知识节点、4,796 个双语示例与 2,400 个术语词条**（Python 示例 **4,671 条**全部为 `executed` 并实测通过），Android 工程文件增至 **375 份**：
+
+1. **Passkey RP 配置清单、Agent 打包规范与 23 项构建预检（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `docs/13-AGENT-APK-BUILD-GUIDE.md`，系统化规范外部 Agent 解压、23 项预检、Wrapper 初始化、Gradle 编译、产物校验与排错标准；
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：生成 `app/src/main/assets/passkey-rp-config.json` 并纳入 SHA-256 资产校验，新增 `--verify-passkey-config` 门禁，版本升至 `versionCode = 20305`、`versionName = "2.3.5"`，发布预检扩展至 **23/23**；
+   - 新增 `design/android/PasskeyRpConfigValidator.kt`、`design/android/Fts5Bm25QueryBuilder.kt`、`design/android/SuffixAutomatonMatcher.kt` 与 `design/android/PasskeyFts5AndSamTest.kt`，Android 工程文件增至 375 份。
+2. **新增 6 套 Compose 稳定性、WorkManager 指数退避、SQLite WAL 检查点、投机采样、Intent 重定向防护与树状数组知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-compose-stability-skippable`、`systems.android-workmanager-expedited-backoff`、`databases.sqlite-wal-checkpoint-modes`、`ai.mobile-speculative-decoding-draft`、`security.android-intent-redirection-guard`、`algorithms.fenwick-binary-indexed-tree`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261213-105（v2.3.3 -> v2.3.4）
+
+- 变更单号：CHG-20261213-105
+- 提出日期：2026-12-13
+- 提出人：项目协调与工程团队
+- 目标版本：v2.3.4
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代聚焦 **离线 TLS 证书透明度（CT）日志清单、Aho-Corasick 热点打标、KV Cache H2O 预算管理与 22 项 APK/AAB 发布预检**（网页端 `design/inkweave-web-app.html` 保持未修改），并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **392 套知识包、2,362 个知识节点、4,724 个双语示例与 2,364 个术语词条**（Python 示例 **4,599 条**全部为 `executed` 并实测通过），Android 工程文件增至 **371 份**：
+
+1. **离线 CT 日志清单、AC 热点自动打标与 22 项构建预检（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：生成 `app/src/main/assets/ct-log-list.json`（内置 Google、Cloudflare、DigiCert 三家可用 CT 日志并纳入 SHA-256 资产校验），新增 `--verify-ct-logs` 门禁，版本升至 `versionCode = 20304`、`versionName = "2.3.4"`，发布预检扩展至 **22/22**；
+   - 新增 `design/android/AhoCorasickHotspotTagger.kt`、`design/android/CertificateTransparencyLogStore.kt`、`design/android/KvCacheH2oBudgetManager.kt` 与 `design/android/AhoCorasickAndCtStoreTest.kt`，Android 工程文件增至 371 份。
+2. **新增 6 套 Baseline Profiles、预测性返回手势、SQLite FTS5 BM25 权重、LoRA 热切换、Passkeys 无密码认证与后缀自动机 SAM 知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-baseline-profiles-cloud`、`systems.android-predictive-back-gesture`、`databases.sqlite-fts5-bm25-weights`、`ai.mobile-lora-hot-swap-adapter`、`security.android-passkeys-webauthn`、`algorithms.suffix-automaton-sam`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261213-104（v2.3.2 -> v2.3.3）
+
+- 变更单号：CHG-20261213-104
+- 提出日期：2026-12-13
+- 提出人：项目协调与工程团队
+- 目标版本：v2.3.3
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代聚焦 **Android App Shortcuts 静态快捷入口、Play Integrity Nonce 防重放生成、HNSW 端侧向量检索与 21 项 APK/AAB 发布预检**（网页端 `design/inkweave-web-app.html` 保持未修改），并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **386 套知识包、2,326 个知识节点、4,652 个双语示例与 2,328 个术语词条**（Python 示例 **4,527 条**全部为 `executed` 并实测通过），Android 工程文件增至 **367 份**：
+
+1. **App Shortcuts 深层链接入口、Nonce 生成与 21 项构建预检（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：生成 `app/src/main/res/xml/shortcuts.xml`（绑定 `codetree://hotspots`、`codetree://packs` 与 `codetree://terminal` 快捷直达），新增 `--verify-shortcuts` 门禁，版本升至 `versionCode = 20303`、`versionName = "2.3.3"`，发布预检扩展至 **21/21**；
+   - 新增 `design/android/AppShortcutsRegistry.kt`、`design/android/PlayIntegrityNonceGenerator.kt`、`design/android/HnswVectorIndexStub.kt` 与 `design/android/ShortcutsAndNonceTest.kt`，Android 工程文件增至 367 份。
+2. **新增 6 套 App Shortcuts、Android 14+ 前台服务类型、SQLite json_each/json_tree、KV Cache H2O 驱逐、TLS 证书透明度与 Aho-Corasick 自动机知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-app-shortcuts-deeplink`、`systems.android-foreground-service-types`、`databases.sqlite-json-each-tree`、`ai.mobile-kv-cache-eviction-h2o`、`security.android-tls-certificate-transparency`、`algorithms.aho-corasick-multi-pattern`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261213-103（v2.3.1 -> v2.3.2）
+
+- 变更单号：CHG-20261213-103
+- 提出日期：2026-12-13
+- 提出人：项目协调与工程团队
+- 目标版本：v2.3.2
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代聚焦 **Android 12+ 数据提取规则校验、SQLite 增量清理调度、端侧 Int8 余弦检索与 20 项 APK/AAB 发布预检**（网页端 `design/inkweave-web-app.html` 保持未修改），并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **380 套知识包、2,290 个知识节点、4,580 个双语示例与 2,292 个术语词条**（Python 示例 **4,455 条**全部为 `executed` 并实测通过），Android 工程文件增至 **363 份**：
+
+1. **Android 12+ 数据提取规则、增量清理调度与 20 项构建预检（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：生成 `app/src/main/res/xml/data_extraction_rules.xml`（启用端到端加密云备份与设备迁移规则），新增 `--verify-backup-rules` 门禁，版本升至 `versionCode = 20302`、`versionName = "2.3.2"`，发布预检扩展至 **20/20**；
+   - 新增 `design/android/DataExtractionRulesVerifier.kt`、`design/android/IncrementalVacuumScheduler.kt`、`design/android/Int8EmbeddingCosineSearch.kt` 与 `design/android/DataExtractionAndInt8SearchTest.kt`，Android 工程文件增至 363 份。
+2. **新增 6 套 StrictMode 守卫、App Standby 待机桶、SQLite 部分/覆盖索引、词表前缀树 Trie、Play Integrity Nonce 防重放与 HNSW 图检索知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-strictmode-guard`、`systems.android-app-standby-buckets`、`databases.sqlite-partial-covering-index`、`ai.mobile-speculative-vocab-trie`、`security.android-safetynet-play-integrity-nonce`、`algorithms.hnsw-approximate-nearest`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261213-102（v2.3.0 -> v2.3.1）
+
+- 变更单号：CHG-20261213-102
+- 提出日期：2026-12-13
+- 提出人：项目协调与工程团队
+- 目标版本：v2.3.1
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代优化了 **语义化版本命名与 Android `versionCode` 编码规范**（常规知识包与端侧加固迭代启用 `PATCH` 递增，Android `versionCode` 升级为 `MAJOR*10000 + MINOR*100 + PATCH`，网页端 `design/inkweave-web-app.html` 保持未修改），并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **374 套知识包、2,254 个知识节点、4,508 个双语示例与 2,256 个术语词条**（Python 示例 **4,383 条**全部为 `executed` 并实测通过），Android 工程文件增至 **359 份**：
+
+1. **版本命名规范化、R8 规则门禁与 19 项构建预检（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 更新 `docs/10-UPDATE-POLICY.md` 第 2.2 节，明确常规增量迭代采用 `PATCH +1`（`v2.3.1`），并启用 5 位十进制 `versionCode = 20301`；
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：生成 `app/src/main/res/xml/backup_rules.xml`，补全 `app/proguard-rules.pro` 对 `kotlinx.serialization` 与 `$$serializer` 的保留规则并新增 `--verify-r8-rules` 门禁，发布预检扩展至 **19/19**；
+   - 新增 `design/android/SemanticVersionCodeCodec.kt`、`design/android/AndroidBackupExclusionPolicy.kt`、`design/android/R8KeepRulesVerifier.kt` 与 `design/android/VersionCodecAndBackupPolicyTest.kt`，Android 工程文件增至 359 份。
+2. **新增 6 套 R8 Full Mode、Android 自动备份规则、SQLite 增量清理、端侧 Int8 嵌入检索、生物识别 CryptoObject 与 SemVer 拓扑排序知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-r8-full-mode`、`systems.android-auto-backup-rules`、`databases.sqlite-vacuum-incremental`、`ai.mobile-embedding-int8-cosine`、`security.android-biometric-crypto-object`、`algorithms.semver-topological-sort`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261213-101（v2.2.0 -> v2.3.0）
+
+- 变更单号：CHG-20261213-101
+- 提出日期：2026-12-13
+- 提出人：项目协调与工程团队
+- 目标版本：v2.3.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代聚焦 **科技热点 WorkManager 周期同步配置、SimHash 端侧去重与 18 项 APK/AAB 发布预检**（网页端 `design/inkweave-web-app.html` 保持未修改），并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **368 套知识包、2,218 个知识节点、4,436 个双语示例与 2,220 个术语词条**（Python 示例 **4,311 条**全部为 `executed` 并实测通过），Android 工程文件增至 **355 份**：
+
+1. **科技热点周期同步配置、端侧 SimHash 去重与 18 项构建预检（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：生成 `app/src/main/res/xml/hotspot_sync_config.xml`（6 小时间隔、联网且电量充足约束、本地缓存上限 100 条），版本升至 `versionCode = 203`、`versionName = "2.3.0"`，纳入 **18/18** 发布预检；
+   - 新增 `design/android/HotspotSyncWorkScheduler.kt`、`design/android/SimHashHotspotDeduplicator.kt`、`design/android/HotspotReaderViewModel.kt` 与 `design/android/HotspotSyncAndDedupTest.kt`，Android 工程文件增至 355 份。
+2. **新增 6 套 Play Console Vitals 性能指标、Android 热节流 API、SQLite 触发器审计、端侧 Piper TTS 语音、Keystore AES-GCM 加密与计数布隆过滤器知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-play-console-vitals`、`systems.android-thermal-api-throttling`、`databases.sqlite-trigger-audit-log`、`ai.mobile-voice-tts-piper`、`security.android-keystore-aes-gcm`、`algorithms.bloom-filter-counting`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261213-100（v2.1.0 -> v2.2.0）
+
+- 变更单号：CHG-20261213-100
+- 提出日期：2026-12-13
+- 提出人：项目协调与工程团队
+- 目标版本：v2.2.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代新增 **自动获取科技热点时事与知识包智能关联能力**（网页端 `design/inkweave-web-app.html` 保持未修改），并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **362 套知识包、2,182 个知识节点、4,364 个双语示例与 2,184 个术语词条**（Python 示例 **4,239 条**全部为 `executed` 并实测通过），Android 工程文件增至 **351 份**：
+
+1. **科技热点自动抓取、离线兜底与 17 项构建预检（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `scripts/fetch_tech_hotspots.py`（支持 `--live` 联网抓取 RSS/Atom 并自动回退离线精选快照 `content/tech-hotspots-feed.json`，同时基于 `catalog-index.json` 自动计算关联知识包）；
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本升至 `versionCode = 202`、`versionName = "2.2.0"`，将 `app/src/main/assets/tech-hotspots-feed.json` 纳入资产校验与 **17/17** 发布预检；
+   - 新增 `design/android/TechHotspotsFeedClient.kt`、`design/android/HotspotTopicMatcher.kt`、`design/android/TechHotspotsScreen.kt` 与 `design/android/TechHotspotsAndMatcherTest.kt`，Android 工程文件增至 351 份。
+2. **新增 6 套 Custom Tabs 阅读器、WorkManager 周期同步、RSS 去重归档、端侧 TF-IDF 匹配、HTTP ETag 省流与 SimHash 去重知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-custom-tabs-reader`、`systems.android-periodic-sync-constraints`、`databases.sqlite-rss-atom-dedup`、`ai.mobile-tfidf-keyword-match`、`security.android-http-etag-pinning`、`algorithms.simhash-hamming-dedup`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261213-99（v2.0.0 -> v2.1.0）
+
+- 变更单号：CHG-20261213-99
+- 提出日期：2026-12-13
+- 提出人：项目协调与工程团队
+- 目标版本：v2.1.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代聚焦 **Android 15+ 16KB 内存页对齐门禁、`build-profile-report.json` 构建画像报告与 16 项 APK/AAB 发布预检**（网页端 `design/inkweave-web-app.html` 保持未修改），并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **356 套知识包、2,146 个知识节点、4,292 个双语示例与 2,148 个术语词条**（Python 示例 **4,167 条**全部为 `executed` 并实测通过），Android 工程文件增至 **347 份**：
+
+1. **Android 16KB 内存页对齐校验、构建画像报告与 16 项预检（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本升至 `versionCode = 201`、`versionName = "2.1.0"`，自动生成 `app/src/main/assets/build-profile-report.json` 并新增 `--verify-16kb-alignment` 门禁校验，APK/AAB 预检项扩至 **16/16**；
+   - 新增 `design/android/Elf16KbAlignmentChecker.kt`、`design/android/BuildProfileReportReader.kt`、`design/android/OfflinePackDeltaQueue.kt` 与 `design/android/AlignmentAndDeltaQueueTest.kt`，Android 工程文件增至 347 份。
+2. **新增 6 套 APK Analyzer/DEX、Binder 1MB 限制、SQLite WAL 热备、ONNX Runtime EP、运行时反 Hook 与莫队算法知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-apk-analyzer-dex`、`systems.android-binder-transaction-limit`、`databases.sqlite-savepoint-wal-backup`、`ai.mobile-onnx-execution-providers`、`security.android-frida-anti-hook`、`algorithms.mo-algorithm-offline-queries`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261128-98（v1.1.0 -> v2.0.0）
+
+- 变更单号：CHG-20261128-98
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v2.0.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代完成 **InkWeave 前端重设计 v2.0.0 交付包全量整合与工程化改进**，保持 **350 套知识包（2,110 主题 / 4,220 双语示例 / 2,112 术语，4,095 条 Python 示例实测通过）** 与 **343 份 Android 原生 Kotlin/TOML 工程文件**不变，并将设计系统源码、全量离线快照与页面构建工具链纳入统一门禁：
+
+1. **整合前端重设计 v2.0.0 源码与自动化构建链（对应 WBS：`CT-100-01`、`CT-000-02`）**：
+   - 新增 `design/src/` 模块化源码（`tokens.css`、`app.html/.css/.js`、`visual.html/.css/.js`、`dashboard.html/.css/.js` 共 10 份）、离线内嵌快照 `design/data/snapshot.js`（已基于 350 套知识包重新生成），以及 `scripts/build_design_snapshot.py`、`scripts/build_design_pages.py` 与 `scripts/shot_design.py`；
+   - 重建自包含页面 `design/inkweave-web-app.html`、`design/visual-language.html` 与 `design/asset-dashboard.html`。
+2. **设计校验与 Android Token 导出增强（对应 WBS：`CT-100-02`、`CT-200-01`）**：
+   - 修复并完善 `design/src/visual.html` 与 `design/src/visual.js`：更新全库统计计数（350 套 / 2,110 节点），补齐 `Enter`/`Space` 节点键盘展开交互、`aria-live="polite"` 动态播报与语义等价列表；
+   - 升级 `scripts/export_android_tokens.py` 同步导出 v2.0.0 新增浅/深色语义令牌（`BackgroundElevated`、`SurfaceTertiary`、`TextTertiary`、`Info`、`LevelBeginner`、`LevelIntermediate`、`LevelAdvanced`）至 `design/android/InkWeaveTokens.kt`；
+   - 同步升级 `scripts/bootstrap_android_project.py`（`versionCode = 200` / `versionName = "2.0.0"`）、`scripts/validate_design.py`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 与 `scripts/merge_docs.py`（文本附录增至 3,218 份）。
+
+## CHG-20261128-97（v1.0.0 -> v1.1.0）
+
+- 变更单号：CHG-20261128-97
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v1.1.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代正式突破 **350 套知识包**里程碑！聚焦 **离线打包资产 SHA-256 校验清单（`offline-assets-checksum.json`）、冷启动离线资产门禁与 15 项构建预检**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **350 套知识包、2,110 个知识节点、4,220 个双语示例与 2,112 个术语词条**（Python 示例 **4,095 条**全部为 `executed` 并实测通过），Android 工程文件增至 **343 份**：
+
+1. **离线资产校验清单生成、冷启动门禁与 15 项预检（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本升至 `versionCode = 101`、`versionName = "1.1.0"`，自动生成 `app/src/main/assets/offline-assets-checksum.json` 并在 `build_android_apk.py` 新增 `--verify-assets` 校验开关，预检项扩至 **15/15**；
+   - 新增 `design/android/OfflineAssetChecksumVerifier.kt`、`design/android/AndroidAppStartupInitializer.kt`、`design/android/OfflineReviewCadencePlanner.kt` 与 `design/android/AssetChecksumAndStartupTest.kt`，Android 工程文件增至 343 份。
+2. **新增 6 套 Compose Compiler、CameraX、SQLite 窗口函数与递归 CTE、Whisper 端侧 ASR、StrongBox 密钥证明与无旋 Treap 知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-compose-compiler-metrics`、`systems.android-camera2-camerax`、`databases.sqlite-window-cte-analytics`、`ai.mobile-whisper-asr-streaming`、`security.android-strongbox-attestation`、`algorithms.treap-fhq-rope`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261128-96（v0.99.0 -> v1.0.0）
+
+- 变更单号：CHG-20261128-96
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v1.0.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代正式达成 **CodeTree v1.0.0 正式版里程碑**！聚焦 **Android App Bundle（`.aab`）/ APK 双格式构建、正式版签名环境变量校验与 14 项发布预检**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **344 套知识包、2,074 个知识节点、4,148 个双语示例与 2,076 个术语词条**（Python 示例 **4,023 条**全部为 `executed` 并实测通过），Android 工程文件增至 **339 份**：
+
+1. **Android AAB/APK 双格式构建、签名校验与 14 项发布预检（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：版本正式升至 `versionCode = 100`、`versionName = "1.0.0"`，新增 `--format apk|aab` 参数支持 `bundleRelease`/`bundleDebug` 与 `assembleRelease`/`assembleDebug`，并将 `app/src/main/assets/apk-build-manifest.json` 纳入 **14/14** 发布预检门禁；
+   - 新增 `design/android/AndroidAppBundleReleaseSpec.kt`、`design/android/ReleaseSigningEnvValidator.kt`、`design/android/OfflineReleaseAssetManifest.kt` 与 `design/android/ReleaseBundleAndSigningTest.kt`，Android 工程文件增至 339 份。
+2. **新增 6 套 Macrobenchmark、MediaCodec、SQLite R*Tree、端侧混合 RAG、Play Integrity 与 Link-Cut Tree 知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-macrobenchmark-uiautomator`、`systems.android-mediacodec-surface`、`databases.sqlite-r-tree-spatial`、`ai.mobile-rag-hybrid-rerank`、`security.android-play-integrity`、`algorithms.link-cut-tree-dynamic`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261128-95（v0.98.0 -> v0.99.0）
+
+- 变更单号：CHG-20261128-95
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.99.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续聚焦 **Android 原生 APK 工程优化（`gradle.properties` 性能与内存调优、ABI 分包体积估算与离线包 SHA-256 完整性校验）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **338 套知识包、2,038 个知识节点、4,076 个双语示例与 2,040 个术语词条**（Python 示例 **3,951 条**全部为 `executed` 并实测通过），Android 工程文件增至 **335 份**：
+
+1. **Android Gradle 构建属性调优与 APK 预检升级（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：生成 `gradle.properties`（4GB JVM 堆、`org.gradle.parallel=true`、`org.gradle.configuration-cache=true`、`android.useAndroidX=true`、`android.nonTransitiveRClass=true`），预检项增至 **13/13**，版本升至 `versionCode = 99`、`versionName = "0.99.0"`；
+   - 新增 `design/android/GradlePropertiesOptimizer.kt`、`design/android/AndroidSplitAbiSizeEstimator.kt`、`design/android/OfflinePackIntegrityVerifier.kt` 与 `design/android/BuildPropertiesAndIntegrityTest.kt`，Android 工程文件增至 335 份。
+2. **新增 6 套 Gradle KTS 缓存、Binder IPC、SQLite PRAGMA、KV-Cache 量化、APK v3 签名与 Z/Manacher 知识包（对应 WBS：`CT-010-01`）**：
+   - `devtools.android-gradle-kts-cache`、`systems.android-binder-ipc-aidl`、`databases.sqlite-pragma-tuning`、`ai.mobile-kv-cache-quant`、`security.android-apk-signature-v3`、`algorithms.string-z-manacher`（共 +36 主题 / +72 双语示例 / +36 术语）。
+
+## CHG-20261128-94（v0.97.0 -> v0.98.0）
+
+- 变更单号：CHG-20261128-94
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.98.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代正式突破 **2,000+ 知识节点**里程碑！继续强化 **Android 原生 APK 工程能力（`--use-cn-mirrors` 国内 Maven 镜像加速开关、离线诊断面板 `AndroidOfflineDiagnosticsScreen.kt` 与间隔复习书签队列）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **332 套知识包、2,002 个知识节点、4,004 个双语示例与 2,004 个术语词条**（Python 示例 **3,879 条**全部为 `executed` 并实测通过），Android 工程文件增至 **331 份**：
+
+1. **Android 国内 Maven 镜像开关、离线诊断页与复习书签（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py`：新增 `--use-cn-mirrors` 参数支持按仓库前置阿里云 Maven 镜像源并保留官方源兜底，版本升至 `versionCode = 98`、`versionName = "0.98.0"`；
+   - 新增 `design/android/AndroidOfflineDiagnosticsScreen.kt`、`design/android/GradleMirrorRepositoryConfig.kt`、`design/android/OfflineTopicBookmarkSync.kt` 与 `design/android/DiagnosticsAndBookmarkTest.kt`，Android 工程文件增至 331 份。
+2. **新增 6 套 CI/CD APK 签名、传感器与围栏、SQLite 并发锁、端侧生图 LCM、环境风险评分与多项式/FWHT 知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.android-ci-github-apk/`（临时密钥清理、APK SHA256、测试分片、轨道晋升、CI 缓存键、镜像源，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-sensors-location/`（低通滤波、硬件 FIFO 批处理、地理围栏停留、融合定位、计步增量、生命周期注销，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.sqlite-concurrency-locks/`（BEGIN IMMEDIATE、busy_timeout、immutable=1、单写多读池、SAVEPOINT、外键开关，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.mobile-diffusion-npu/`（4 步 LCM、TinyVAE、张量内存池复用、分阶段卸载、分块注意力、确定性种子，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.android-root-emulator/`（多信号风控评分、SELinux Enforcing、只读安全属性、模拟器指纹、mountinfo 扫描、优雅降级，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.fft-polynomial-ops/`（普通生成函数、FWHT 异或卷积、拉格朗日插值、幂级数求导、牛顿求逆、秦九韶求值，6 节点 12 示例 6 术语）；
+   - 全库扩展至 332 套知识包、2,002 个知识节点、4,004 个双语示例与 2,004 个术语词条，3,879 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-93（v0.96.0 -> v0.97.0）
+
+- 变更单号：CHG-20261128-93
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.97.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续完善 **Android 原生 APK 工程能力（Android 13+ 系统级分应用语言 `locales_config.xml` 与 RTL 支持、知识包 HTTP Range 断点续传校验器、TalkBack 无障碍语义规范）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **326 套知识包、1,966 个知识节点、3,932 个双语示例与 1,968 个术语词条**（Python 示例 **3,807 条**全部为 `executed` 并实测通过），Android 工程文件增至 **327 份**：
+
+1. **Android 分应用语言配置、断点续传与 TalkBack 无障碍（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py`：生成 `app/src/main/res/xml/locales_config.xml` 并在 `AndroidManifest.xml` 中启用 `android:supportsRtl="true"` 与 `android:localeConfig="@xml/locales_config"`，版本升至 `versionCode = 97`、`versionName = "0.97.0"`；
+   - 新增 `design/android/ResumablePackDownloadVerifier.kt`、`design/android/TalkBackAccessibilitySpec.kt`、`design/android/PerAppLocaleConfigSpec.kt` 与 `design/android/ResumableAndA11ySpecTest.kt`，Android 工程文件增至 327 份。
+2. **新增 6 套分应用国际化、输入法/手写笔、SQLite 窗口函数、端侧 N-Gram 投机、生物识别认证与组合博弈论知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.android-per-app-locales/`（locales_config、BCP-47 回退、ICU 复数、Bidi 隔离、Start/End 布局、Pseudolocale，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-autofill-ime/`（BatchEdit、Composing Span、代码框 IME 标志、Autofill Hints、手写笔直输、OnReceiveContent，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.sqlite-window-functions/`（ROW_NUMBER/RANK/DENSE_RANK、LAG 连续天数、累计 SUM、滑动平均、NTILE(4)、LAST_VALUE 帧陷阱，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.mobile-speculative-n-gram/`（Prompt-Lookup N-Gram、自适应步长 K、Token Healing、Jaccard 相似、加速比估算、FIM 光标提示，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.android-biometric-prompt/`（BiometricManager、新增指纹作废密钥、5 次锁定退避、认证有效期、isDeviceSecure、显式确认，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.game-theory-grundy/`（Nim 异或、Sprague-Grundy mex、Alpha-Beta 剪枝、威佐夫博弈、反 Nim SJ 定理、DAG P/N 态，6 节点 12 示例 6 术语）；
+   - 全库扩展至 326 套知识包、1,966 个知识节点、3,932 个双语示例与 1,968 个术语词条，3,807 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-92（v0.95.0 -> v0.96.0）
+
+- 变更单号：CHG-20261128-92
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.96.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续完善 **Android 原生 APK 工程能力（离线包增量差分补丁应用器、APK 构建元数据清单 `apk-build-manifest.json` 嵌入式自述与触觉反馈规范）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **320 套知识包、1,930 个知识节点、3,860 个双语示例与 1,932 个术语词条**（Python 示例 **3,735 条**全部为 `executed` 并实测通过），Android 工程文件增至 **323 份**：
+
+1. **Android 增量补丁、APK 构建清单与触觉反馈（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py`：在 `app/src/main/assets/apk-build-manifest.json` 生成应用 ID、版本号与内嵌离线包总数元数据，版本升至 `versionCode = 96`、`versionName = "0.96.0"`；
+   - 新增 `design/android/IncrementalPackDeltaApplier.kt`、`design/android/ApkBuildManifestReader.kt`、`design/android/AndroidHapticFeedbackSpec.kt` 与 `design/android/DeltaPatchAndManifestTest.kt`，Android 工程文件增至 323 份。
+2. **新增 6 套 Baseline Profiles、Ashmem/AIDL、SQLite JSONB、端侧多 LoRA、硬件密钥证明与图最短路进阶知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.android-baseline-profiles/`（Startup Profile DEX 聚簇、Cloud PGO、JankStats、ProfileInstaller、App Startup、reportFullyDrawn，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-ipc-ashmem/`（Binder 1MB 限制、Ashmem FD 共享、AIDL oneway、goAsync()、bulkInsert、DeathRecipient，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.sqlite-jsonb-binary/`（JSONB 二进制长度头、紧凑存储、json_valid、json_each、jsonb_patch、jsonb_set，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.mobile-lora-adapter-swap/`（单基座多 LoRA、alpha/rank 缩放、LRU 缓存、静态合并、SHA-256 校验、意图路由，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.android-safetynet-attest/`（Verified Boot、SecurityLevel 分级、osPatchLevel、官方根证书、challenge 绑定、ApplicationId 核验，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.graph-shortest-paths/`（0-1 BFS、懒删除 Dijkstra、Bellman-Ford 负环、Floyd-Warshall、Johnson 重赋权、A* 第 K 短路，6 节点 12 示例 6 术语）；
+   - 全库扩展至 320 套知识包、1,930 个知识节点、3,860 个双语示例与 1,932 个术语词条，3,735 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-91（v0.94.0 -> v0.95.0）
+
+- 变更单号：CHG-20261128-91
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.95.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续强化 **Android 原生 APK 工程能力（折叠屏/外接键盘 `configChanges` 连续性保护、硬件加速开启、物理键盘快捷键分发与 5 级学习热力图聚合）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **314 套知识包、1,894 个知识节点、3,788 个双语示例与 1,896 个术语词条**（Python 示例 **3,663 条**全部为 `executed` 并实测通过），Android 工程文件增至 **319 份**：
+
+1. **Android 折叠屏连续性、外接键盘与学习热力图（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py`：在 `AndroidManifest.xml` 开启 `android:hardwareAccelerated="true"` 与 `MainActivity` `android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"`，确保折叠屏展开或插拔外接键盘时不重建销毁 IDE 编辑区，版本升至 `versionCode = 95`、`versionName = "0.95.0"`；
+   - 新增 `design/android/StudyActivityHeatmapAggregator.kt`、`design/android/HardwareKeyboardShortcutDispatcher.kt`、`design/android/ApkManifestContinuityVerifier.kt` 与 `design/android/HeatmapAndKeyboardTest.kt`，Android 工程文件增至 319 份。
+2. **新增 6 套 Gradle 约定插件、WindowInsets/折叠屏、FTS5 短语/Trigram、NPU 量化校准、Google Tink 加密与线性筛/反演知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.android-gradle-convention/`（implementation vs api、配置缓存、可重定位缓存、build-logic、并行构建、Version Catalog，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-window-insets/`（IME 边距、FoldingFeature 铰链、DisplayCutout、IME 动画、PiP 纵横比、多窗口拖放，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.sqlite-fts5-ranking/`（FTS5 短语位置、NEAR 邻近、BM25 列加权、trigram 中文分词、snippet()、外部内容表，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.mobile-npu-quant-calibration/`（Conv+BN 折叠、分位数裁剪、静态分桶、偏置校正、敏感度混合精度、SyncFence，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.android-crypto-tink/`（Tink 5 字节前缀、主密钥轮换、StreamingAEAD、AES-SIV、信封加密、AEAD AAD 绑定，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.number-theory-sieve/`（欧拉线性筛、SPF 分解、莫比乌斯函数、Lucas 定理、Pollard's Rho、整除分块，6 节点 12 示例 6 术语）；
+   - 全库扩展至 314 套知识包、1,894 个知识节点、3,788 个双语示例与 1,896 个术语词条，3,663 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-90（v0.93.0 -> v0.94.0）
+
+- 变更单号：CHG-20261128-90
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.94.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续完善 **Android 原生 APK 工程能力（Android 12+ SplashScreen 启动页依赖与冷启动预绘制、Play In-App Review 频控门禁、学习进度 RFC 4180 CSV 导出）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **308 套知识包、1,858 个知识节点、3,716 个双语示例与 1,860 个术语词条**（Python 示例 **3,591 条**全部为 `executed` 并实测通过），Android 工程文件增至 **315 份**：
+
+1. **Android SplashScreen API、评价频控与进度 CSV 导出（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `design/android/libs.versions.toml` 与 `scripts/bootstrap_android_project.py`：引入 `androidx-core-splashscreen:1.0.1` 与 `Theme.InkWeave.Splash` 启动主题，版本升至 `versionCode = 94`、`versionName = "0.94.0"`；
+   - 新增 `design/android/PlayInAppReviewGate.kt`、`design/android/StudyProgressCsvExporter.kt`、`design/android/AndroidSplashPreDrawSpec.kt` 与 `design/android/ReviewAndExportSpecTest.kt`，Android 工程文件增至 315 份。
+2. **新增 6 套 Navigation Compose、前台服务治理、SQLite 在线备份、文档版面分析、隐私防截屏与扫描线几何知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.android-navigation-deeplink/`（类型安全路由、popUpTo、launchSingleTop、多 Tab 状态保存、合成父栈、SavedStateHandle，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-foreground-service/`（foregroundServiceType、dataSync 6h 配额、setExpedited、开机限制、通知权限引导、用户主动传输，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.sqlite-backup-vacuum/`（VACUUM INTO、incremental_vacuum、sqlite3_backup_step、quick_check、wal_checkpoint TRUNCATE、4096B 对齐，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.mobile-ocr-layout-analysis/`（XY-Cut、阅读顺序、表格网格聚类、温度校准、中英间距、模糊门控，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.android-clipboard-screen/`（FLAG_SECURE、敏感剪贴板遮罩、Tapjacking 防护、后台自动锁、ScreenCaptureCallback、锁屏脱敏通知，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.geometry-sweep-line/`（区间合并、事件点并发峰值、矩形面积并、最近点对、半平面交、天际线扫描线，6 节点 12 示例 6 术语）；
+   - 全库扩展至 308 套知识包、1,858 个知识节点、3,716 个双语示例与 1,860 个术语词条，3,591 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-89（v0.92.0 -> v0.93.0）
+
+- 变更单号：CHG-20261128-89
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.93.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代正式突破 **300+ 套知识包**里程碑！继续围绕 **Android 原生 APK/AAB 工程能力（AAB 多维分包配置、中英双语免重启切换、IDE 代码片段一键导出、双语 `values-zh-rCN` 资源）**深化落地，全库扩展至 **302 套知识包、1,822 个知识节点、3,644 个双语示例与 1,824 个术语词条**（Python 示例 **3,519 条**全部为 `executed` 并实测通过），Android 工程文件增至 **311 份**：
+
+1. **Android AAB 发布分包、双语切换与 IDE 片段导出（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py`：在 `app/build.gradle.kts` 新增 `bundle` 多维分包（`language`/`density`/`abi`），并生成 `app/src/main/res/values-zh-rCN/strings.xml` 中文化资源，版本升至 `versionCode = 93`、`versionName = "0.93.0"`；
+   - 新增 `design/android/AabReleaseBundleVerifier.kt`、`design/android/BilingualLocaleSwitchSpec.kt`、`design/android/AndroidIdeSnippetExporter.kt` 与 `design/android/ReleaseBundleAndLocaleTest.kt`，Android 工程文件增至 311 份。
+2. **新增 6 套 AAB 发布、主线程 Choreographer、SQLite 递归 CTE、端侧 SLM KV 复用、R8 加固与区间/树形背包知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.android-aab-play-publish/`（阶梯灰度、versionCode 单调、Upload Key 分离、mapping.txt、Android Vitals、Universal vs Split，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-looper-choreographer/`（IdleHandler、Touch Slop、Sync Barrier、StrictMode、ViewRootImpl 遍历、VelocityTracker，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.sqlite-trigger-view/`（WITH RECURSIVE、UPSERT、WITHOUT ROWID、STRICT 表、触发器审计、生成列，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.mobile-slm-prompt-cache/`（系统 KV 复用、动态温度、离线工具调用、滚动摘要压缩、Stop Sequence、mJ/Token 能效，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.android-proguard-obfuscation/`（包名扁平化、最小化 keep、R8 Retrace、剥离调试日志、跨类内联、注解驱动保留，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.dp-interval-knapsack/`（区间 DP、多重背包二进制拆分、树上背包、Bitset 子集和、一维逆序 0-1 背包、完全背包顺序，6 节点 12 示例 6 术语）；
+   - 全库扩展至 302 套知识包、1,822 个知识节点、3,644 个双语示例与 1,824 个术语词条，3,519 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-88（v0.91.0 -> v0.92.0）
+
+- 变更单号：CHG-20261128-88
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.92.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续完善 **Android 原生 APK 工程能力（`shortcuts.xml` 桌面静态快捷方式资源、`data_extraction_rules.xml` 云备份敏感库排除、离线语音学习播放器与 Glance 桌面小组件状态）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **296 套知识包、1,786 个知识节点、3,572 个双语示例与 1,788 个术语词条**（Python 示例 **3,447 条**全部为 `executed` 并实测通过），Android 工程文件增至 **307 份**：
+
+1. **Android shortcuts.xml、备份排除策略与语音/小组件规范（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py`：生成 `app/src/main/res/xml/shortcuts.xml` 与 `data_extraction_rules.xml` 并在 `AndroidManifest.xml` 中挂载，版本升至 `versionCode = 92`、`versionName = "0.92.0"`；
+   - 新增 `design/android/AndroidAudioStudyPlayerSpec.kt`、`design/android/AndroidWidgetGlanceState.kt`、`design/android/DataExtractionPolicyVerifier.kt` 与 `design/android/AudioAndWidgetSpecTest.kt`，Android 工程文件增至 307 份。
+2. **新增 6 套 Android Lint/Detekt、Media3/ExoPlayer、SQLite R-Tree、端侧语音 TTS/RVQ、WebView 沙盒与 KMP/Lyndon 知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.android-lint-detekt/`（圈复杂度、无用资源裁剪、Lint 基线、Modifier 规则、UAST、LintFix，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-media3-exoplayer/`（AudioFocus 降音、ABR 码率、LoadControl 水位、关键帧吸附、MediaSession、Widevine L1，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.sqlite-rtree-spatial/`（R-Tree MBR、GeoHash 交错、Haversine、四叉树、KNN 堆、Douglas-Peucker，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.tts-neural-codec-mobile/`（RVQ 残差量化、时长展开、交叉淡入、神经码率、HiFi-GAN 上采样、TTFA 预算，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.android-webview-sandbox/`（URL 白名单、禁用本地文件访问、WebMessageListener、严禁混合内容、SafeBrowsing、会话清理，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.string-kmp-lyndon/`（KMP pi 数组、最小周期定理、最小循环表示、Duval Lyndon 分解、Border 链、KMP 自动机，6 节点 12 示例 6 术语）；
+   - 全库扩展至 296 套知识包、1,786 个知识节点、3,572 个双语示例与 1,788 个术语词条，3,447 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-87（v0.90.0 -> v0.91.0）
+
+- 变更单号：CHG-20261128-87
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.91.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代突破 **300+ 份 Android 原生工程文件**里程碑，新增 **APK 一键组装校验脚本（`scripts/build_android_apk.py`）、APK 预检器、桌面快捷方式（App Shortcuts）与 Android 15+ Edge-to-Edge 适配**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **290 套知识包、1,750 个知识节点、3,500 个双语示例与 1,752 个术语词条**（Python 示例 **3,375 条**全部为 `executed` 并实测通过），Android 工程文件增至 **303 份**：
+
+1. **APK 一键组装校验脚本与原生启动快捷方式（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `scripts/build_android_apk.py`：一键执行工程组装、12 项 APK 必选工程/清单/资源/资产预检，并在检测到本地 Gradle/Android SDK 时自动触发 `assembleDebug` / `assembleRelease`；
+   - 升级 `scripts/bootstrap_android_project.py`：注册 4 份新原生文件，版本升至 `versionCode = 91`、`versionName = "0.91.0"`；
+   - 新增 `design/android/ApkPreflightChecker.kt`、`design/android/AndroidAppShortcutsSpec.kt`、`design/android/ComposeEdgeToEdgeSpec.kt` 与 `design/android/PreflightAndShortcutsTest.kt`，Android 工程文件增至 303 份。
+2. **新增 6 套 KSP 编译生成、Perfetto 诊断、SQLite 优化器、GGML 手机算子、Conscrypt TLS 与欧拉回路/2-SAT 知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.kotlin-ksp-codegen/`（KSP 隔离增量、多轮延迟、KSVisitor、KotlinPoet、KSP2/K2 FIR、DI 环路检测，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-perfetto-trace/`（sched_switch、Binder 耗时、FrameTimeline、Trace.beginSection、heapprofd、Trace SQL，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.sqlite-query-planner/`（覆盖索引、最左前缀、部分索引、sqlite_stat1、表达式索引、嵌套循环连接，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.ggml-llama-cpp-kernels/`（MatVec 带宽瓶颈、RoPE、Top-P、重复惩罚、Ring KV、GBNF 语法约束，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.android-tls-conscrypt/`（SAN HostnameVerifier、Conscrypt ALPN、CT SCT、TrustManager、OCSP Stapling、Session Ticket，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.lca-euler-eulerian/`（Hierholzer 欧拉回路、Tarjan 割边、2-SAT、Kruskal、字典序 Kahn、Prim MST，6 节点 12 示例 6 术语）；
+   - 全库扩展至 290 套知识包、1,750 个知识节点、3,500 个双语示例与 1,752 个术语词条，3,375 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-86（v0.89.0 -> v0.90.0）
+
+- 变更单号：CHG-20261128-86
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.90.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续完善 **Android 原生 APK 工程能力（崩溃堆栈脱敏导出、Material You 动态取色回退、16KB ELF 页对齐校验与多语言资源过滤）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **284 套知识包、1,714 个知识节点、3,428 个双语示例与 1,716 个术语词条**（Python 示例 **3,303 条**全部为 `executed` 并实测通过），Android 工程文件增至 **299 份**：
+
+1. **Android 崩溃脱敏、Material You 动态取色与 16KB 页对齐（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py`：在 `app/build.gradle.kts` 启用 `androidResources.localeFilters`（`zh-rCN`, `en`）与 `packaging.jniLibs.useLegacyPackaging = false`（原生 `.so` 免解压直映射与 16KB 对齐就绪），版本升至 `versionCode = 90`、`versionName = "0.90.0"`；
+   - 新增 `design/android/AndroidCrashRedactor.kt`、`design/android/DynamicMaterialYouThemeSpec.kt`、`design/android/Elf16KbPageAlignmentCheck.kt` 与 `design/android/CrashAndThemeReadinessTest.kt`，Android 工程文件增至 299 份。
+2. **新增 6 套 Android 16KB NDK、移动 QUIC/Cronet、SQLCipher 加密、联邦学习、Passkey 与 ST 表/笛卡尔树知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.android-16kb-ndk/`（16KB ELF 对齐、JNI LocalRef、HWASan、免解压 SO、动态页尺寸、abiFilters，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.mobile-quic-cronet/`（QUIC CID 迁移、Happy Eyeballs、Full Jitter、Brotli、ETag 304、HTTP/3 独立流，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.mobile-sqlite-cipher/`（SQLCipher 页预留、PBKDF2 盐头、云备份排除、secure_delete、rekey、内存清零，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.federated-learning-mobile/`（FedAvg、L2 梯度裁剪、安全聚合掩码、空闲充电门控、FedProx、隐私预算，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.android-biometric-passkey/`（Passkey RP ID、signCount 防克隆、BIOMETRIC_STRONG、单次 Challenge、UP/UV 标志、Credential Manager，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.sparse-table-rmq/`（ST 表、笛卡尔树、根号分块、幂等 vs 可逆、前后缀最值、小波树第 K 小，6 节点 12 示例 6 术语）；
+   - 全库扩展至 284 套知识包、1,714 个知识节点、3,428 个双语示例与 1,716 个术语词条，3,303 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-85（v0.88.0 -> v0.89.0）
+
+- 变更单号：CHG-20261128-85
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.89.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续完善 **Android 原生 APK 工程能力（`FileProvider` 安全导出分享、平板/折叠屏三档响应式 IDE 布局、Android 14+ 预测性返回拦截）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **278 套知识包、1,678 个知识节点、3,356 个双语示例与 1,680 个术语词条**（Python 示例 **3,231 条**全部为 `executed` 并实测通过），Android 工程文件增至 **295 份**：
+
+1. **Android FileProvider、平板自适应布局与预测性返回（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py`：生成 `app/src/main/res/xml/file_paths.xml`，并在 `AndroidManifest.xml` 注册 `androidx.core.content.FileProvider` 与 `android:enableOnBackInvokedCallback="true"`，版本升至 `versionCode = 89`、`versionName = "0.89.0"`；
+   - 新增 `design/android/AndroidFileShareProvider.kt`、`design/android/AdaptiveTabletIdeScaffold.kt`、`design/android/PredictiveBackHandlerSpec.kt` 与 `design/android/AdaptiveLayoutAndShareTest.kt`，Android 工程文件增至 295 份。
+2. **新增 6 套 Android 测试、功耗 Doze、离线 CRDT、端侧视觉 OCR、OAuth PKCE 与单调栈/双指针知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.android-testing-roborazzi/`（TestDispatcher 虚拟时钟、Fake 仓库、像素回归阈值、Macrobenchmark TTID、Semantics 语义树、Flaky 隔离，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-power-doze/`（Doze 维护窗口、Standby Buckets、WakeLock 超时、闹钟对齐、UNMETERED 约束、射频尾功耗，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.crdt-offline-sync/`（G-Counter、LWW-Register、OR-Set、Vector Clock、Lamport 时钟、Delta-State CRDT，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.vision-ocr-mobile-vit/`（ViT Patchify、深度可分离卷积、NMS IoU、Letterbox 填充、中心热力图、MobileViT 混合块，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.mobile-oauth-pkce/`（PKCE S256、Custom Tabs 隔离、state CSRF、App Links 重定向、RFC 7009 吊销、Step-Up acr，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.monotonic-stack-deque/`（单调栈、直方图最大矩形、单调队列滑窗、双指针接雨水、前缀和哈希、二分答案，6 节点 12 示例 6 术语）；
+   - 全库扩展至 278 套知识包、1,678 个知识节点、3,356 个双语示例与 1,680 个术语词条，3,231 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-84（v0.87.0 -> v0.88.0）
+
+- 变更单号：CHG-20261128-84
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.88.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续强化 **Android 原生 APK 工程（`codetree://` 深链路由、同步通知权限与渠道、APK 体积预算分析器）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **272 套知识包、1,642 个知识节点、3,284 个双语示例与 1,644 个术语词条**（Python 示例 **3,159 条**全部为 `executed` 并实测通过），Android 工程文件增至 **291 份**：
+
+1. **Android 深链路由、同步通知与 APK 体积预算（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py`：在 `app/src/main/AndroidManifest.xml` 中新增 `POST_NOTIFICATIONS` 权限与 `codetree://topic/*`、`codetree://ide` 深链 `<intent-filter>`，版本升至 `versionCode = 88`、`versionName = "0.88.0"`；
+   - 新增 `design/android/AndroidDeepLinkRouter.kt`、`design/android/SyncNotificationChannelSpec.kt`、`design/android/ApkSizeBudgetAnalyzer.kt` 与 `design/android/DeepLinkAndApkBudgetTest.kt`，Android 工程文件增至 291 份。
+2. **新增 6 套 WorkManager/Paging 3、RenderThread/Vulkan、DataStore/Protobuf、端侧语音 VAD/CTC、App Links/Intent 安全与树链剖分/重心分治知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.android-workmanager-paging/`（指数退避、UniqueWork、PagingSource、RemoteMediator、ForegroundInfo、cachedIn，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-graphics-vulkan/`（RenderThread、BufferQueue 三缓冲、RenderNode、Vulkan 命令缓冲、着色器缓存、Display P3，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.datastore-protobuf/`（Varint、ZigZag、Wire Tag、AtomicFile、CorruptionHandler、未知字段跳过，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.speech-asr-vad-mobile/`（VAD 能量检测、Mel 刻度、CTC 折叠、束搜索长度惩罚、30s 时间戳偏移、SpecAugment，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.android-app-links-intent/`（FLAG_IMMUTABLE、Intent 重定向防御、Asset Links、FileProvider、exported 最小暴露、深链正则清洗，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.heavy-light-centroid/`（树链剖分、欧拉序、树重心、启发式合并、莫队排序、倍增 LCA，6 节点 12 示例 6 术语）；
+   - 全库扩展至 272 套知识包、1,642 个知识节点、3,284 个双语示例与 1,644 个术语词条，3,159 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-83（v0.86.0 -> v0.87.0）
+
+- 变更单号：CHG-20261128-83
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.87.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续完善 **Android 原生 APK 发布级工程（环境变量 Release 签名配置、多 ABI 分包 + Universal APK、ART Baseline Profile 与离线 IDE 工作区持久化）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **266 套知识包、1,606 个知识节点、3,212 个双语示例与 1,608 个术语词条**（Python 示例 **3,087 条**全部为 `executed` 并实测通过），Android 工程文件增至 **287 份**：
+
+1. **Android APK 发布签名、ABI 拆分与 Baseline Profile（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py`：在 `app/build.gradle.kts` 注入 `signingConfigs`（从 `CODETREE_KEYSTORE_PATH` 等环境变量读取正式签名并支持调试回退）、`splits.abi`（`arm64-v8a`、`armeabi-v7a`、`x86_64` + `isUniversalApk = true`）并自动生成 `app/src/main/baseline-prof.txt`，版本升至 `versionCode = 87`、`versionName = "0.87.0"`；
+   - 新增 `design/android/ApkReleaseSigningConfig.kt`、`design/android/AndroidBaselineProfileVerifier.kt`、`design/android/AndroidIdeWorkspacePersistence.kt` 与 `design/android/ApkSigningAndPersistenceTest.kt`，Android 工程文件增至 287 份。
+2. **新增 6 套 Compose 内核、Android 内存/LMKD、Room 迁移、端侧离线 RAG、反重打包与状压/SOS DP 知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.compose-rendering-internals/`（Slot Table、Skippable、Snapshot MVCC、Keyed remember、derivedStateOf、Modifier.Node，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-memory-lmkd/`（USS/PSS、LMKD PSI、ZRAM 压缩、onTrimMemory、HARDWARE 位图、WeakReference 泄漏探针，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.room-wal-migrations/`（Migration 路径、InvalidationTracker、@Transaction、createFromAsset、TypeConverter、exportSchema，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.mobile-rag-embeddings/`（1-Bit 汉明检索、RRF 融合、重叠分块、Token 预算、INT8 精排、节点 ID 溯源，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.apk-repack-tamper/`（签名指纹 Pinning、TracerPid、FLAG_DEBUGGABLE、DEX 完整性、maps 注入扫描、安装来源核验，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.bitmask-sos-dp/`（子集枚举、SOS DP、折半搜索、格雷码、状压哈密顿路径、Bitset 可达性，6 节点 12 示例 6 术语）；
+   - 全库扩展至 266 套知识包、1,606 个知识节点、3,212 个双语示例与 1,608 个术语词条，3,087 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-82（v0.85.0 -> v0.86.0）
+
+- 变更单号：CHG-20261128-82
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.86.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代持续强化 **Android 原生 APK 真实打包落地（自适应启动图标、网络安全配置、全量离线知识包嵌入选项、Native 执行桥接与资产校验）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**：全库扩展至 **260 套知识包、1,570 个知识节点、3,140 个双语示例与 1,572 个术语词条**（Python 示例 **3,015 条**全部为 `executed` 并实测通过），Android 工程文件增至 **283 份**：
+
+1. **Android 原生 APK 资源、签名校验与离线全量打包（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `scripts/bootstrap_android_project.py`：新增 `--include-all-packs` 一键嵌入全量 260 套离线知识包至 `app/src/main/assets/packs/`；自动生成自适应矢量图标 `ic_launcher.xml` / `ic_launcher_foreground.xml` / `ic_launcher_background.xml`、`network_security_config.xml`（禁用明文 HTTP）、`gradlew` 启动脚本及 `README-BUILD-APK.md`，版本升至 `versionCode = 86`、`versionName = "0.86.0"`；
+   - 新增 `design/android/OfflinePackAssetLoader.kt`、`design/android/ApkSigningAndManifestValidator.kt`、`design/android/AndroidIdeCodeRunnerBridge.kt` 与 `design/android/OfflineAssetAndRunnerTest.kt`，Android 工程文件增至 283 份。
+2. **新增 6 套 Kotlin 协程、Android Binder/ART、SQLite FTS5/JSONB、端侧 LiteRT、Android Keystore 与 AC 自动机/滚动哈希知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.kotlin-coroutines-flow/`（结构化并发、SupervisorJob、StateFlow 合并、Channel DROP_OLDEST、Dispatcher 调度、协作式超时，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.android-binder-art/`（Binder 单拷贝、Zygote fork、Looper MessageQueue、16.6ms VSync、ART Baseline Profile、ANR 5s，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.sqlite-fts5-json/`（FTS5 倒排、bm25()、prefix 索引、json_extract()、unicode61、wal_autocheckpoint，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.ondevice-litert-nnapi/`（NPU Delegate 分区、FlatBuffer mmap、逐通道 INT8、温控降级、AHardwareBuffer、Sink 滑动 KV，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.android-keystore-play/`（StrongBox、Biometric CryptoObject、AES-GCM AAD、Play Integrity、Network Security Config、SPKI 锁定，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.trie-aho-corasick/`（Trie、Aho-Corasick、Rabin-Karp 滚动哈希、双模哈希、Bitap Shift-And、哈希二分 LCP，6 节点 12 示例 6 术语）；
+   - 全库扩展至 260 套知识包、1,570 个知识节点、3,140 个双语示例与 1,572 个术语词条，3,015 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-81（v0.84.0 -> v0.85.0）
+
+- 变更单号：CHG-20261128-81
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.85.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代停止网页端改动，聚焦 **Android 原生 APK 可打包工程落地（Gradle 仓库解析、Release R8/ProGuard、Manifest/Resources/Assets 组装、格式化与快捷键映射）**，并突破 **250+ 知识包**里程碑：全库扩展至 **254 套知识包、1,534 个知识节点、3,068 个双语示例与 1,536 个术语词条**（Python 示例 **2,943 条**全部为 `executed` 并实测通过），Android 工程文件增至 **279 份**：
+
+1. **Android 原生 APK 打包就绪与 IDE 增强（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 升级 `design/android/libs.versions.toml`：补充 `androidx-activity-compose` 与 `androidx-core-ktx` 依赖声明，确保 `MainActivity.kt` 可直接通过 Gradle 编译；
+   - 升级 `scripts/bootstrap_android_project.py`：生成完整的 `pluginManagement`/`dependencyResolutionManagement`、`gradle-wrapper.properties`（Gradle 8.9）、`app/build.gradle.kts`（`applicationId`、`versionCode=85`、`versionName="0.85.0"`、`release` R8 混淆与资源压缩）、`proguard-rules.pro`、`strings.xml`、`themes.xml` 及 `assets/catalog-index.json`（并支持 `--include-all-packs` 嵌入全量离线知识包）；
+   - 新增 `design/android/IdeCodeFormatterEngine.kt`、`design/android/IdeKeymapProfile.kt`、`design/android/ApkBuildConfigSpec.kt` 与 `design/android/ApkPackagingReadinessTest.kt`，Android 工程文件增至 279 份。
+2. **新增 6 套 Android APK 打包、eBPF Maps/RingBuf、ClickHouse MergeTree、大模型量化、OIDC/JWKS 与线段树/树状数组知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.gradle-android-apk/`（AGP 变体、R8 树摇、APK v2/v3 签名、AAB 分包、zipalign、assets 离线校验，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.ebpf-maps-ringbuf/`（Verifier 边界证明、Per-CPU Hash、RingBuf、尾调用、BTF CO-RE、XDP 裁决，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.clickhouse-mergetree/`（8192 Granule 稀疏索引、Part 合并、ReplacingMergeTree、SummingMergeTree、LowCardinality、增量物化视图，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.quantization-awq-gguf/`（分组 INT4、AWQ 显著通道、GGUF Q4_K_M、GPTQ 海森补偿、FP8 E4M3、INT4 位打包，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.oidc-jwt-jwks/`（JWT 三段结构、JWKS kid 轮换、OIDC nonce、Refresh Token 重用吊销、JWK Thumbprint、alg=none 防护，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.segment-tree-fenwick/`（Fenwick lowbit、线段树区间和、Lazy 懒标记、值域离散化、逆序对、二维树状数组，6 节点 12 示例 6 术语）；
+   - 全库扩展至 254 套知识包、1,534 个知识节点、3,068 个双语示例与 1,536 个术语词条，2,943 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-80（v0.83.0 -> v0.84.0）
+
+- 变更单号：CHG-20261128-80
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.84.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续完善 **PC 级编程工作台（静态诊断 Linter / 一键修复 + 全局搜索替换）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**，Android 工程文件增至 **275 份**，全库扩展至 **248 套知识包、1,498 个知识节点、2,996 个双语示例与 1,500 个术语词条**（Python 示例 **2,871 条**全部为 `executed` 并实测通过）：
+
+1. **PC 编程工作台诊断检查与全局搜索（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/IdeDiagnosticsLinter.kt`：实现 `E711`/`W291`/`E999` 静态规则检测及一键 `quickFix` 自动修复；
+   - 新增 `design/android/IdeGlobalSearchEngine.kt`：提供跨多文件大小写敏感/不敏感搜索及全局替换能力；
+   - 新增 `design/android/IdeProblemsAndSearchPanel.kt`：Compose 问题诊断与全局搜索切换面板，支持 `Quick Fix All`；
+   - 新增 `design/android/IdeDiagnosticsAndSearchTest.kt`：验证静态诊断修复与跨文件搜索替换；Android 工程文件增至 275 份；
+   - 同步增强 `design/inkweave-web-app.html`：在「PC 编程工作台 (IDE)」底部面板新增 `Problems` 与 `Search` 页签。
+2. **新增 6 套容器/OverlayFS、OS 调度器、Redis Cluster、扩散流匹配、SPIFFE/Kerberos 与计算几何知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.docker-oci-overlayfs/`（OCI 镜像层、OverlayFS Whiteout、cgroups v2、Rootless UID 映射、多阶段构建、Seccomp-BPF，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.os-scheduler-cfs/`（CFS vruntime、EEVDF 截止时间、优先级继承、工作窃取、NUMA 亲和性、上下文切换，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.redis-cluster-resp/`（RESP 协议、16384 哈希槽、ZSet 跳表、HyperLogLog、CoW RDB fork、Streams PEL，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.diffusion-flow-matching/`（DDPM 加噪、CFG 引导、Rectified Flow、Latent VAE、DDIM 采样、Cross-Attention LoRA，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.kerberos-spiffe-mtls/`（SPIFFE ID、SVID 轮换、工作负载证明、Kerberos TGT、时钟偏差防重放、Trust Bundle，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.geometry-convex-hull/`（二维叉积、单调链凸包、跨立实验、鞋带面积、射线法、旋转卡壳，6 节点 12 示例 6 术语）；
+   - 全库扩展至 248 套知识包、1,498 个知识节点、2,996 个双语示例与 1,500 个术语词条，2,871 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-79（v0.82.0 -> v0.83.0）
+
+- 变更单号：CHG-20261128-79
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.83.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续完善 **PC 级编程工作台（Git 暂存提交面板 + 双栏分屏编辑器布局）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**，Android 工程文件增至 **271 份**，全库扩展至 **242 套知识包、1,462 个知识节点、2,924 个双语示例与 1,464 个术语词条**（Python 示例 **2,799 条**全部为 `executed` 并实测通过）：
+
+1. **PC 编程工作台 Git 暂存与分屏编辑（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/IdeGitStagingEngine.kt`：管理分支状态、文件行级增删统计、暂存/取消暂存切换与本地提交记录；
+   - 新增 `design/android/IdeSplitEditorLayoutState.kt`：管理单栏、垂直/水平分屏模式与跨栏标签页迁移；
+   - 新增 `design/android/IdeGitStagingPanel.kt`：Compose 源码管理与分屏切换面板，支持一键 Stage/Unstage 与 Commit Staged；
+   - 新增 `design/android/IdeGitAndSplitTest.kt`：覆盖文件暂存提交与垂直分屏标签页移动单元测试；Android 工程文件增至 271 份；
+   - 同步增强 `design/inkweave-web-app.html`：在「PC 编程工作台 (IDE)」底部面板新增 `Git` 页签，展示分支、暂存状态与行级变更统计。
+2. **新增 6 套 Python 打包/uv、RocksDB LSM、SQLite B-Tree、RLHF/GRPO、TLS 1.3/QUIC 与数论/NTT 知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.python-packaging-uv/`（PEP 517、Wheel 标签、PubGrub 求解、uv.lock 哈希锁定、pyvenv.cfg、PEP 660，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.storage-lsm-rocksdb/`（MemTable 刷盘、Leveled Compaction、Tombstone、L0 Write Stall、WAL 组提交、稀疏块索引，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.sqlite-btree-pager/`（页槽布局、B+Tree 分裂、WAL mxFrame、溢出页链表、五态锁升级、Freelist/VACUUM，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.rlhf-grpo-alignment/`（Bradley-Terry、PPO 裁剪、DPO、GRPO 组内相对优势、Best-of-N、Constitutional AI，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.tls13-quic-handshake/`（1-RTT ECDHE、HKDF 密钥调度、0-RTT 重放、QUIC 包头保护、Key Phase、Transcript Hash，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.number-theory-ntt/`（扩展欧几里得、CRT、Miller-Rabin、998244353 NTT、欧拉函数、Montgomery 约简，6 节点 12 示例 6 术语）；
+   - 全库扩展至 242 套知识包、1,462 个知识节点、2,924 个双语示例与 1,464 个术语词条，2,799 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-78（v0.81.0 -> v0.82.0）
+
+- 变更单号：CHG-20261128-78
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.82.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续完善 **PC 级编程工作台（集成终端 Integrated Terminal + 单元测试运行器 Test Runner）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**，Android 工程文件增至 **267 份**，全库扩展至 **236 套知识包、1,426 个知识节点、2,852 个双语示例与 1,428 个术语词条**（Python 示例 **2,727 条**全部为 `executed` 并实测通过）：
+
+1. **PC 编程工作台集成终端与测试运行器（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/IdeIntegratedTerminalEngine.kt`：提供交互式命令历史、工作目录状态及 `help` / `ls` / `pwd` / `pytest` / `git status` / `clear` 命令解析；
+   - 新增 `design/android/IdeTestRunnerState.kt`：管理单元测试用例状态（`PENDING` / `RUNNING` / `PASSED` / `FAILED`）、耗时与汇总统计；
+   - 新增 `design/android/IdeTerminalAndTestPanel.kt`：Compose 底部切换面板，支持集成终端输出流与 `Run All` 批量测试运行；
+   - 新增 `design/android/IdeTerminalAndTestTest.kt`：验证终端命令执行/清屏与测试套件统计汇总；Android 工程文件增至 267 份；
+   - 同步增强 `design/inkweave-web-app.html`：在「PC 编程工作台 (IDE)」底部面板新增 `Terminal` 与 `Test Runner` 页签。
+2. **新增 6 套 Wasm/WASI、io_uring 零拷贝、DuckDB/Parquet、投机解码/MoE、机密计算与网络流知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.wasm-wasi-runtime/`（线性内存页、单遍栈验证、Fuel 计量、WASI Canonical ABI、WasmGC、Preopen 能力沙盒，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.uring-zero-copy/`（SQ/CQ 环形队列、固定缓冲区注册、sendfile 零拷贝、O_DIRECT 对齐、iovec 聚集 I/O、SQPOLL，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.duckdb-olap-parquet/`（向量化批处理、Zone Map 裁剪、字典+RLE、延迟物化、Morsel 并行、列级布隆过滤器，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.speculative-decoding-moe/`（投机解码、Top-K 稀疏路由、负载均衡辅助损失、Medusa 多头、KV INT8 量化、FlashDecoding Split-K，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.confidential-attestation/`（PCR 扩展链、Nonce 防重放、TDX MRTD/RTMR、SEV-SNP VCEK 证书链、密封存储、Verifier JWT，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.network-flow-matching/`（Edmonds-Karp、Dinic 分层阻塞流、最大流最小割、匈牙利二分匹配、费用流 MCMF、霍尔定理，6 节点 12 示例 6 术语）；
+   - 全库扩展至 236 套知识包、1,426 个知识节点、2,852 个双语示例与 1,428 个术语词条，2,727 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-77（v0.80.0 -> v0.81.0）
+
+- 变更单号：CHG-20261128-77
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.81.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续深化 **PC 级编程工作台（IntelliSense 智能补全 + 断点调试与变量监视 Debug Watch）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**，Android 工程文件增至 **263 份**，全库扩展至 **230 套知识包、1,390 个知识节点、2,780 个双语示例与 1,392 个术语词条**（Python 示例 **2,655 条**全部为 `executed` 并实测通过）：
+
+1. **PC 编程工作台智能补全与调试面板（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/IdeIntelliSenseProvider.kt`：结合当前代码已定义符号与 Python 内置关键字提供前缀智能补全排序；
+   - 新增 `design/android/IdeDebugWatchState.kt`：管理断点行集合、单步暂停行、调用栈与变量监视状态转移；
+   - 新增 `design/android/IdeDebugWatchPanel.kt`：Compose 调试监视面板，支持 `单步 F10`、`继续 F5` 与变量类型/值实时展示；
+   - 新增 `design/android/IdeIntelliSenseAndDebugTest.kt`：覆盖智能补全排序、断点开关与调试单步恢复单元测试；Android 工程文件增至 263 份；
+   - 同步增强 `design/inkweave-web-app.html`：在「PC 编程工作台 (IDE)」中支持点击行号设置/取消断点红点、输入字母弹出 IntelliSense 补全条，并新增 `Debug Watch` 面板页签。
+2. **新增 6 套 Bazel 构建缓存、Cilium eBPF、PostgreSQL 内核、vLLM 推理、FAPI 2.0 与高阶 DP 知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.build-bazel-cache/`（Action DAG、缓存键哈希、Remote CAS、Early Cutoff、密封沙盒、Starlark，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.ebpf-net-cilium/`（Socket-Level LB、标签数字 Identity、Maglev 一致性哈希、TC EDT 整形、Hubble、Native Routing，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.postgres-internals/`（xmin/xmax MVCC、VACUUM Freeze、HOT 更新、TOAST 切片、Clock-Sweep、GIN 倒排，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.inference-vllm-paged/`（PagedAttention、Continuous Batching、Chunked Prefill、Prefix Caching、Tensor Parallelism、FP8，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.oauth-dpop-fapi/`（DPoP、PAR、PKCE S256、JARM、Token Exchange、mTLS cnf 指纹绑定，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.dp-trees-digit/`（树形 MIS、换根 DP、数位 DP、状压 TSP、单调队列优化、斜率优化 CHT，6 节点 12 示例 6 术语）；
+   - 全库扩展至 230 套知识包、1,390 个知识节点、2,780 个双语示例与 1,392 个术语词条，2,655 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-76（v0.79.0 -> v0.80.0）
+
+- 变更单号：CHG-20261128-76
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.80.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代继续增强 **PC 级编程工作台（命令面板 `Ctrl+Shift+P` + 右侧符号大纲 Outline + 逐行 Split Diff）**，并新增 **6 套知识包 + 4 份 Android 原生工程文件**，Android 工程文件增至 **259 份**，全库扩展至 **224 套知识包、1,354 个知识节点、2,708 个双语示例与 1,356 个术语词条**（Python 示例 **2,583 条**全部为 `executed` 并实测通过）：
+
+1. **PC 编程工作台进阶能力（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/IdeCommandPaletteEngine.kt`：实现 `Ctrl+Shift+P` 命令面板模糊检索与快捷键动作索引；
+   - 新增 `design/android/IdeSymbolOutlineParser.kt`：实时提取 Python/Kotlin 代码中的 `class`/`def`/`fun` 符号与 1-based 行号生成右侧大纲；
+   - 新增 `design/android/IdeSplitDiffCalculator.kt`：逐行计算当前编辑缓冲区与标准输出/原始模板的 `UNCHANGED`/`ADDED`/`REMOVED` 差异；
+   - 新增 `design/android/IdePaletteAndOutlineTest.kt`：覆盖命令面板检索、大纲提取与 Split Diff 单元测试；Android 工程文件增至 259 份；
+   - 同步增强 `design/inkweave-web-app.html`：在「PC 编程工作台 (IDE)」中集成 `Ctrl+Shift+P` 命令面板弹窗与右侧实时符号大纲（OUTLINE）。
+2. **新增 6 套 Git 底层、虚拟内存 TLB、Lucene 全文、供应链 SBOM、字符串自动机与服务网格知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.git-internals-dag/`（Blob 内容寻址、Merge-Base LCA、Packfile Delta、Rebase、Reflog、Commit-Graph Bloom，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.memory-virtual-tlb/`（四级页表切分、TLB 有效访问时间、Clock 置换、COW 写时复制、2MB 大页、NUMA 亲和，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.fulltext-lucene/`（FST 词典、Roaring Bitmap、DocValues 正排、Block SkipList、段合并、NRT 刷新，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.supplychain-sbom/`（SBOM 依赖展开、SemVer CVE 区间、SLSA 溯源、Cosign 无密钥签名、哈希钉扎、Typosquatting 检测，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.string-automata/`（Trie 前缀树、Aho-Corasick 自动机、KMP pi 表、Rabin-Karp 滚动哈希、Z-Algorithm、SAM 后缀自动机，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/cloud.service-mesh-envoy/`（Envoy xDS、MaxPendingRequests 熔断、Outlier 摘除、Retry Budget、Header 路由、Sidecar 劫持，6 节点 12 示例 6 术语）；
+   - 全库扩展至 224 套知识包、1,354 个知识节点、2,708 个双语示例与 1,356 个术语词条，2,583 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-75（v0.78.0 -> v0.79.0）
+
+- 变更单号：CHG-20261128-75
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.79.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代重点升级 **PC 级编程工作台界面（Android 平板/桌面 Compose IDE + Web 交互式工作台）**，并继续扩展 **6 套知识包 + 4 份 Android 原生工程文件**，Android 工程文件增至 **255 份**，全库扩展至 **218 套知识包、1,318 个知识节点、2,636 个双语示例与 1,320 个术语词条**（Python 示例 **2,511 条**全部为 `executed` 并实测通过）：
+
+1. **PC 风格编程工作台界面完善（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/IdeEditorBufferEngine.kt`：实现多标签文件缓冲区管理、每文件独立 Undo/Redo 栈、行列光标计算与冒号后智能缩进；
+   - 新增 `design/android/IdeQuickSymbolToolbar.kt`：提供 `▶ 运行` 与 `Tab`/`()`/`[]`/`{}`/`:`/`=`/`->`/`#` 快捷编程符号条；
+   - 新增 `design/android/DesktopIdeWorkspaceScreen.kt`：模仿 PC IDE 的三栏式工作台（可折叠左侧文件树 Explorer、顶部多标签栏、带行号槽代码编辑区、底部 `Output / Terminal / Problems / Diff` 集成多面板及状态栏）；
+   - 新增 `design/android/IdeEditorBufferEngineTest.kt`：覆盖多标签切换、Undo/Redo 与智能缩进单元测试；Android 工程文件增至 255 份；
+   - 同步升级 `design/inkweave-web-app.html`：新增交互式「PC 编程工作台 (IDE)」视图，支持左侧文件树切换、多标签页、行号同步、Tab 缩进、`Ctrl+Enter` 快捷键运行、字体缩放与底部四面板切换。
+2. **新增 6 套 IDE 内核、链接器 ABI、HTTP/2、WebAuthn、图神经网络与音频合成知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/devtools.ide-lsp-dap/`（LSP JSON-RPC、增量同步、DAP 断点、SourceMap VLQ、Tree-sitter、Wadler 格式化，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.linker-abi-elf/`（ELF 页对齐、PC-Relative 重定位、GOT/PLT 延迟绑定、强弱符号、DWARF 行号、C++ 名字修饰，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/networking.http2-hpack-push/`（9 字节二进制帧、流多路复用、HPACK 压缩表、双层流控窗口、ALPN、连接合并，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.webauthn-passkey/`（非对称挑战响应、RP ID 防钓鱼、UP/UV 标志、SignCount 防克隆、Discoverable Key、Hybrid caBLE，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.gnn-graph-learning/`（消息传递 MPNN、GCN 对称归一化、GraphSAGE 采样、GAT 注意力、Global Readout、过平滑退化，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/media.audio-synth-midi/`（MIDI 音高转 Hz、ADSR 包络、波表相位累加、FM 合成、tanh 软削波、音阶量化，6 节点 12 示例 6 术语）；
+   - 全库扩展至 218 套知识包、1,318 个知识节点、2,636 个双语示例与 1,320 个术语词条，2,511 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-74（v0.77.0 -> v0.78.0）
+
+- 变更单号：CHG-20261128-74
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.78.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代正式突破 **250+ 份 Android 原生工程文件**（共 **251 份 Kotlin/TOML**），新增 **6 套知识包 + 4 份 Android 原生工程文件**，全库扩展至 **212 套知识包、1,282 个知识节点、2,564 个双语示例与 1,284 个术语词条**（Python 示例 **2,439 条**全部为 `executed` 并实测通过）：
+
+1. **Android 原生多维过滤、掌握概览卡与终端历史上下键导航（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/PackCatalogFilterEvaluator.kt`：组合领域、安装状态与关键字多维过滤知识包目录；
+   - 新增 `design/android/TopicMasteryOverviewCard.kt`：展示已掌握/学习中/未开始三态节点计数概览的 Compose 卡片；
+   - 新增 `design/android/TerminalCommandHistoryNavigator.kt`：支持上下方向键回溯历史命令并自动保留/还原当前输入草稿；
+   - 新增 `design/android/FilterEvaluatorAndNavigatorTest.kt`：覆盖目录多维过滤与终端历史导航单元测试；Android 工程文件增至 251 份。
+2. **新增 6 套量子计算、推荐系统、寄存器分配、无锁并发、光线追踪与 Flink 流计算知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/quantum.computing-gates/`（量子叠加态、Hadamard 门、CNOT 门、Bell 纠缠态、相位干涉、Grover 搜索，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.recsys-ranking/`（双塔内积召回、ItemCF、ROC-AUC、NDCG@K、FM 交叉、Thompson Sampling，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/compilers.register-allocation/`（活跃变量分析、干涉图、Chaitin 图着色、Spill 代价、Linear Scan、流水线调度，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/concurrency.lockfree-hazards/`（CAS 自旋、ABA 版本戳、Treiber 栈、MS 无锁队列、EBR 纪元回收、Hazard Pointer，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/graphics.raytracing-bvh/`（光线球体求交、AABB Slab、SAH 启发式、蒙特卡洛路径、俄罗斯轮盘赌、Tone Mapping，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/data.flink-watermarks/`（Event-Time 水位线、滚动窗口、Allowed Lateness、Checkpoint Barrier、State TTL、信用背压，6 节点 12 示例 6 术语）；
+   - 全库扩展至 212 套知识包、1,282 个知识节点、2,564 个双语示例与 1,284 个术语词条，2,439 条 `executed` Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-73（v0.76.0 -> v0.77.0）
+
+- 变更单号：CHG-20261128-73
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.77.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代正式推进 **P1 质量门禁：全库 Python 示例实测状态全部升级为 `executed`**，并继续新增 **6 套知识包 + 4 份 Android 原生工程文件**，Android 工程文件增至 **247 份**，全库扩展至 **206 套知识包、1,246 个知识节点、2,492 个双语示例与 1,248 个术语词条**（Python 示例 **2,367 条** 全部标记为 `executed` 并实测通过）：
+
+1. **P1 质量门禁：全库 Python 示例升级 `executed`（对应 WBS：`CT-010-02`）**：
+   - 将全库（含 `core.seed` 与 205 个专题包）共 **2,367 条** Python 示例的 `verificationStatus` 统一由 `unverified` 升级为 `executed`，同步刷新所有知识包 `manifest.json` 哈希与 `live-feed.json`。
+2. **Android 原生实测进度统计、徽章组件与日志尾部截断（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/PackExampleVerificationSummary.kt`：统计知识包内 `executed` 实测示例占比；
+   - 新增 `design/android/TopicVerifiedBadgeChip.kt`：展示节点示例沙箱实测完成度的 Compose 徽章组件；
+   - 新增 `design/android/TerminalOutputTruncationHelper.kt`：离线终端只保留最近 N 行输出防止内存膨胀的尾部截断器；
+   - 新增 `design/android/VerificationSummaryAndTailTest.kt`：覆盖实测占比统计与终端尾部截断单元测试；Android 工程文件增至 247 份。
+3. **新增 6 套 API 网关、CDC、Linux 容器隔离、LoRA 微调、Tarjan 强连通与 GitOps 知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/architecture.api-gateway-ratelimit/`（Radix Trie 路由、滑动窗口、令牌桶、幂等键、JWKS 轮换、流量镜像，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.cdc-debezium/`（日志 CDC、Outbox 发件箱、LSN 水位线、增量快照、向后兼容、Tombstone 墓碑，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.linux-namespaces/`（PID Namespace、OverlayFS、seccomp-bpf、Capabilities、veth Pair、User Namespace，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.lora-peft-finetuning/`（LoRA 低秩分解、QLoRA 4-bit、权重合并、DPO 对齐、梯度累积、SFT 掩码，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.graph-scc-tarjan/`（Kahn 拓扑、Tarjan SCC、2-SAT、桥边检测、二分图染色、欧拉回路，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/cloud.gitops-argo-flux/`（声明式调谐、配置漂移自愈、Sync Wave、金丝雀阶梯、分析门禁、自动回滚，6 节点 12 示例 6 术语）；
+   - 全库扩展至 206 套知识包、1,246 个知识节点、2,492 个双语示例与 1,248 个术语词条，2,367 条 Python 示例经本地子进程门禁实测全部通过。
+4. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-72（v0.75.0 -> v0.76.0）
+
+- 变更单号：CHG-20261128-72
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.76.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代正式突破 **200 套知识包里程碑**！采用 **6 套知识包 + 4 份 Android 原生工程文件** 批次，Android 工程文件增至 **243 份**，全库扩展至 **200 套知识包、1,210 个知识节点、2,420 个双语示例与 1,212 个术语词条**（Python 示例 **2,295 条**）：
+
+1. **Android 原生依赖拓扑排序、间隔复习队列卡与工作区路径隔离（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/PackCatalogDependencyTreeBuilder.kt`：递归解析知识包依赖拓扑安装顺序并报告缺失依赖；
+   - 新增 `design/android/TopicSpacedRepetitionQueueCard.kt`：展示今日待复习节点数与预计完成耗时的 Compose 卡片；
+   - 新增 `design/android/TerminalWorkspacePathValidator.kt`：拦截绝对路径与 `../` 越界穿越的离线终端路径安全校验器；
+   - 新增 `design/android/DependencyTreeAndPathValidatorTest.kt`：覆盖依赖拓扑排序与工作区路径越界拦截单元测试；Android 工程文件增至 243 份。
+2. **新增 6 套服务发现、时序 TSDB、PKI/mTLS、随机化算法、KVM 虚拟化与模糊测试知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/distributed.service-discovery-lb/`（租约 TTL、一致性哈希、半开熔断、自我保护、gRPC Keepalive、同区亲和路由，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.time-series-tsdb/`（Gorilla XOR、Delta-of-Delta、时间块淘汰、降采样 Rollup、标签倒排、乱序合并，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/security.pki-mtls-acme/`（X.509 信任链、OCSP Stapling、ACME HTTP-01、CT 日志、mTLS SAN、SPIFFE SVID，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.randomized-lasvegas/`（Las Vegas vs Monte Carlo、随机快排、Miller-Rabin、SkipList、MinHash、LSH 分桶，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.virtualization-kvm/`（VM-Exit、EPT 二维页表、Virtio vring、内存气球、MicroVM 快照、cgroups v2 权重，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/testing.fuzzing-property/`（覆盖率引导变异、语料库精简、反例 Shrink、差分测试、往返不变量、ASAN 影子内存，6 节点 12 示例 6 术语）；
+   - 全库扩展至 200 套知识包、1,210 个知识节点、2,420 个双语示例与 1,212 个术语词条，2,295 条 Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-71（v0.74.0 -> v0.75.0）
+
+- 变更单号：CHG-20261128-71
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.75.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代采用 **6 套知识包 + 4 份 Android 原生工程文件** 批次，Android 工程文件增至 **239 份**，全库扩展至 **194 套知识包、1,174 个知识节点、2,348 个双语示例与 1,176 个术语词条**（Python 示例 **2,223 条**）：
+
+1. **Android 原生增量同步规划、连续打卡护盾与终端高危指令过滤（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/PackIncrementalSyncPlanner.kt`：基于文件 SHA-256 差异生成最小下载集合与待清理旧文件清单；
+   - 新增 `design/android/TopicStudySessionStreakGuard.kt`：处理连续学习打卡递增与断签 1 天护盾消耗判定；
+   - 新增 `design/android/TerminalCommandSafetyFilter.kt`：拦截危险系统命令与外部网络拉取指令的离线终端安全过滤器；
+   - 新增 `design/android/SyncPlannerAndSafetyFilterTest.kt`：覆盖增量同步规划、护盾消耗与高危命令拦截单元测试；Android 工程文件增至 239 份。
+2. **新增 6 套 GPU 并行、搜索引擎、生物信息、工作流引擎、加密隧道与多模态 VLM 知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/systems.gpu-cuda-parallel/`（Warp SIMT、分支发散、Bank 冲突、合并访存、树形归约、SM 占用率，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/search.bm25-vector-hybrid/`（倒排交集、BM25 饱和、TF-IDF 余弦、WAND 剪枝、编辑距离、MMR 重排，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/bioinfo.sequence-alignment/`（DNA 反向互补、Needleman-Wunsch、Smith-Waterman、k-mer 种子、De Bruijn 图、GC 含量窗口，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/architecture.workflow-temporal/`（确定性重放、Saga 补偿栈、Activity 心跳、封顶退避、父关闭策略、Signal/Query 分离，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/networking.quic-masque-tun/`（Cryptokey 路由、抗重放位图、隧道 MTU、MASQUE H3 代理、TUN/TAP 差异、NAT 保活，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.multimodal-vlm-audio/`（ViT Patch、CLIP 对比矩阵、梅尔声学 Token、2D RoPE、GQA KV Cache、投机采样，6 节点 12 示例 6 术语）；
+   - 全库扩展至 194 套知识包、1,174 个知识节点、2,348 个双语示例与 1,176 个术语词条，2,223 条 Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-70（v0.73.0 -> v0.74.0）
+
+- 变更单号：CHG-20261128-70
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.74.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代采用 **6 套知识包 + 4 份 Android 原生工程文件** 批次，Android 工程文件增至 **235 份**，全库扩展至 **188 套知识包、1,138 个知识节点、2,276 个双语示例与 1,140 个术语词条**（Python 示例 **2,151 条**）：
+
+1. **Android 原生清单巡检、学习热力图与沙盒输出限额（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/PackChecksumManifestAuditor.kt`：批量校验已安装知识包文件 SHA-256 与清单一致性，定位缺失或损坏文件；
+   - 新增 `design/android/TopicLearningHeatmapCalculator.kt`：将每日完成节点数映射为 0..4 级学习热力图强度等级；
+   - 新增 `design/android/TerminalExecutionQuotaGuard.kt`：离线终端运行时白名单校验与超长输出字节截断保护；
+   - 新增 `design/android/ChecksumAuditorAndHeatmapTest.kt`：覆盖清单哈希巡检、热力图等级与运行白名单单元测试；Android 工程文件增至 235 份。
+2. **新增 6 套 WebRTC、形式化验证、机器人 SLAM、查询优化器、FinOps 与熵编码知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/networking.webrtc-realtime/`（ICE 优先级、STUN/TURN、SDP 协商、DTLS-SRTP、TWCC、Simulcast，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/systems.formal-tla-verify/`（状态空间 BFS、Safety 不变式、Liveness 公平性、Lamport 时钟、对称归约、Hoare 三元组，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/robotics.kinematics-slam/`（SE(2) 刚体变换、两连杆逆解、PID 控制、1D 卡尔曼滤波、占据栅格、A* 搜索，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/databases.query-planner/`（Selinger 代价排序、等深直方图、Hash Join、Sort-Merge Join、覆盖索引、增量物化视图，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/cloud.finops-autoscaling/`（HPA 副本公式、Spot 优雅驱逐、承诺折扣覆盖、Karpenter 装箱、僵尸资源巡检、同区亲和路由，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.compression-entropy/`（香农熵、Huffman 前缀树、LZ77 窗口、BWT 块排序、MTF 变换、算术编码，6 节点 12 示例 6 术语）；
+   - 全库扩展至 188 套知识包、1,138 个知识节点、2,276 个双语示例与 1,140 个术语词条，2,151 条 Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
+## CHG-20261128-69（v0.72.0 -> v0.73.0）
+
+- 变更单号：CHG-20261128-69
+- 提出日期：2026-12-06
+- 提出人：项目协调与工程团队
+- 目标版本：v0.73.0
+- 审批状态：已实施并完成本地门禁自检
+
+### 1. 变更摘要
+
+本次迭代采用 **6 套知识包 + 4 份 Android 原生工程文件** 批次，Android 工程文件增至 **231 份**，全库扩展至 **182 套知识包、1,102 个知识节点、2,204 个双语示例与 1,104 个术语词条**（Python 示例 **2,079 条**）：
+
+1. **Android 原生目录差异检测、复习间隔计算与终端软换行（对应 WBS：`CT-200-01`、`CT-300-01`）**：
+   - 新增 `design/android/PackCatalogDiffDetector.kt`：比对本地已安装与远程目录版本，识别新增、可升级与已下架知识包；
+   - 新增 `design/android/TopicReviewScheduleCalculator.kt`：依据记忆评分计算下次复习间隔天数；
+   - 新增 `design/android/TerminalOutputLineWrapper.kt`：离线终端超长文本按固定列宽软换行切分器；
+   - 新增 `design/android/CatalogDiffAndWrapperTest.kt`：覆盖目录差异检测与终端软换行单元测试；Android 工程文件增至 231 份。
+2. **新增 6 套浏览器安全、物理仿真、量化风控、流式 Sketch、多租户 SaaS 与 RAG 护栏知识包（对应 WBS：`CT-010-01`）**：
+   - 新增 `content/packs/web.browser-security/`（同源三元组 SOP、CORS 预检、CSP Nonce、SameSite、CSRF Token、SRI 校验，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/physics.simulation-verlet/`（Verlet 积分、AABB 粗筛、SAT 分离轴、恢复系数冲量、阻尼弹簧、固定步长，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/quant.risk-pricing/`（夏普比率、最大回撤、EWMA 波动率、95% VaR、Kelly 准则、Delta 中性对冲，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/algorithms.streaming-sketch/`（蓄水池抽样、Count-Min Sketch、HyperLogLog、Misra-Gries、Bloom 误判率、指数衰减窗口，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/architecture.multitenant-saas/`（行级 RLS 隔离、连接池状态重置、租户令牌桶、公平队列、BYOK 信封密钥、审计哈希链，6 节点 12 示例 6 术语）；
+   - 新增 `content/packs/ai.evals-rag-guardrails/`（RRF 融合排序、忠实度核查、PII 脱敏、语义缓存、Top-P 核采样、受限 JSON 解码，6 节点 12 示例 6 术语）；
+   - 全库扩展至 182 套知识包、1,102 个知识节点、2,204 个双语示例与 1,104 个术语词条，2,079 条 Python 示例经本地子进程门禁实测全部通过。
+3. **版本同步与文档编排（对应 WBS：`CT-000-02`）**：
+   - 同步更新 `design/tokens.json`、`design/visual-language.html`、`design/asset-dashboard.html`、`content/catalog-index.json`、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md`、`scripts/validate_design.py`、`scripts/bootstrap_android_project.py` 与 `scripts/merge_docs.py`。
+
 ## CHG-20261128-68（v0.71.0 -> v0.72.0）
 
 - 变更单号：CHG-20261128-68
@@ -634,7 +1835,7 @@
 
 1. **Android 原生目录筛选栏、打卡计算与测验得分卡（对应 WBS：`CT-200-01`、`CT-300-01`）**：
    - 新增 `design/android/PackCatalogFilterChipBar.kt`：支持按领域、难度与已离线安装状态多维过滤；
-   - 新增 `design/android/OfflineStudyStreakCalculator.kt`：基于 UTC Epoch Day 去重并计算当前连续打卡、最长纪录与冻结日桥接；
+   - 新增 `design/android/OfflineReviewCadencePlanner.kt`：基于 UTC Epoch Day 去重并计算当前连续打卡、最长纪录与冻结日桥接；
    - 新增 `design/android/TopicQuizScoreSummaryCard.kt`：展示测验正确率、获得 XP 与薄弱知识点复习入口；
    - 新增 `design/android/StudyStreakAndFilterTest.kt`：覆盖连续打卡去重、冻结日桥接与空历史边界单元测试；Android 工程文件增至 131 份（`bootstrap_android_project.py` 同步映射）。
 2. **新增 3 套编译器 SSA、存储引擎与向量检索知识包（对应 WBS：`CT-010-01`）**：

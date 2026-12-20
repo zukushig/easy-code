@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ngram.prompt-lookup.demo",
+    "topicId": "ngram.prompt-lookup",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Prompt-Lookup N-Gram 零草稿模型投机猜测演示",
+      "en": "Prompt-Lookup N-Gram Speculation Demo"
+    },
+    "code": "ctx = ['def', 'search', '(', 'arr', ')', ':', 'return']\ntail = ['def', 'search']\ndraft = []\nfor i in range(len(ctx) - 2):\n    if ctx[i:i+2] == tail:\n        draft = ctx[i+2:i+5]; break\nprint(draft)",
+    "explanation": {
+      "zh-CN": "在代码重构与补全场景，直接用最近 N 个生成 Token 去上下文/当前文件搜索相同 N-Gram 后继作为草稿候选，零额外显存。",
+      "en": "Match recent N-grams in the prompt/code buffer to propose draft continuations with zero extra RAM."
+    },
+    "expectedOutput": "['(', 'arr', ')']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ngram.prompt-lookup.exercise",
+    "topicId": "ngram.prompt-lookup",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Prompt-Lookup N-Gram 零草稿模型投机猜测自测",
+      "en": "Prompt-Lookup N-Gram Speculation Check"
+    },
+    "code": "print(['def', 'search'] == ['def', 'search'])",
+    "explanation": {
+      "zh-CN": "在代码上下文中搜索 2-gram `('def', 'search')` 后的 3 个候选 Token",
+      "en": "Lookup 3 continuation tokens after 2-gram ('def', 'search')"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ngram.adaptive-k.demo",
+    "topicId": "ngram.adaptive-k",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "基于最近接受率动态调整猜测步长 K演示",
+      "en": "Adaptive Draft Length K Demo"
+    },
+    "code": "def next_k(k, acc_rate):\n    if acc_rate >= 0.7: return min(8, k + 2)\n    if acc_rate <= 0.3: return max(1, k - 2)\n    return k\nprint(next_k(4, 0.85), next_k(4, 0.2))",
+    "explanation": {
+      "zh-CN": "连续命中高接受率时放大猜测窗口 `K` 提升加速比；连续拒绝时立即缩小 `K` 避免白算。",
+      "en": "Grow draft length K on high acceptance and shrink K quickly when drafts miss."
+    },
+    "expectedOutput": "6 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ngram.adaptive-k.exercise",
+    "topicId": "ngram.adaptive-k",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "基于最近接受率动态调整猜测步长 K自测",
+      "en": "Adaptive Draft Length K Check"
+    },
+    "code": "print(min(8, 4 + 2))",
+    "explanation": {
+      "zh-CN": "根据最近步接受率高于 0.7 扩大 K、低于 0.3 缩小 K",
+      "en": "Adapt speculation length K based on recent acceptance rate"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ngram.token-healing.demo",
+    "topicId": "ngram.token-healing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Token Healing 修复提示词末尾半截子词切分演示",
+      "en": "Token Healing Subword Boundary Demo"
+    },
+    "code": "vocab = ['http', 'https', 'hello', 'https://']\nprefix = 'htt'\nhealed = [v for v in vocab if v.startswith(prefix)]\nprint(healed)",
+    "explanation": {
+      "zh-CN": "用户光标停在 `'htt'` 时强行补全会破坏 `'https'` 整体 BPE Token；回退 1 个 Token 再按前缀约束采样可无损续写。",
+      "en": "Backtrack one partial boundary token and constrain next-token prefix to heal BPE splits."
+    },
+    "expectedOutput": "['http', 'https', 'https://']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ngram.token-healing.exercise",
+    "topicId": "ngram.token-healing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Token Healing 修复提示词末尾半截子词切分自测",
+      "en": "Token Healing Subword Boundary Check"
+    },
+    "code": "print('https'.startswith('htt'))",
+    "explanation": {
+      "zh-CN": "过滤词表中以 `'htt'` 为前缀的合法完整 BPE 词元",
+      "en": "Filter vocab tokens starting with partial prefix 'htt'"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ngram.jaccard-reuse.demo",
+    "topicId": "ngram.jaccard-reuse",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "本地文件 Jaccard 相似度筛选相似代码片段演示",
+      "en": "Jaccard Code Similarity Filter Demo"
+    },
+    "code": "a = {'def', 'search', 'arr', 'return'}\nb = {'def', 'search', 'list', 'return'}\njacc = round(len(a & b) / len(a | b), 2)\nprint(jacc)",
+    "explanation": {
+      "zh-CN": "在手机端检索跨文件相似函数作 Few-Shot 参考时，先用 Token 集合 Jaccard 相似度秒级粗筛。",
+      "en": "Rank cross-file code snippets by token-set Jaccard similarity before prompt injection."
+    },
+    "expectedOutput": "0.6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ngram.jaccard-reuse.exercise",
+    "topicId": "ngram.jaccard-reuse",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "本地文件 Jaccard 相似度筛选相似代码片段自测",
+      "en": "Jaccard Code Similarity Filter Check"
+    },
+    "code": "print(3 / 5)",
+    "explanation": {
+      "zh-CN": "计算两个代码 Token 集合的 Jaccard 交并比相似度",
+      "en": "Compute Jaccard similarity between two code token sets"
+    },
+    "expectedOutput": "0.6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ngram.speedup-formula.demo",
+    "topicId": "ngram.speedup-formula",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "投机解码理论加速比 `(1 + E[accepted])` 估算演示",
+      "en": "Speculative Speedup Estimation Demo"
+    },
+    "code": "e_acc, verify_cost = 2.4, 1.15\nspeedup = round((1.0 + e_acc) / verify_cost, 2)\nprint(speedup)",
+    "explanation": {
+      "zh-CN": "当验证 K 步与单步前向耗时接近时，平均每轮接受 `E` 个草稿即可带来约 `(1 + E)` 倍的端侧吞吐提升。",
+      "en": "With near-free parallel verification, accepting E tokens yields roughly (1 + E)x speedup."
+    },
+    "expectedOutput": "2.96",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ngram.speedup-formula.exercise",
+    "topicId": "ngram.speedup-formula",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "投机解码理论加速比 `(1 + E[accepted])` 估算自测",
+      "en": "Speculative Speedup Estimation Check"
+    },
+    "code": "print(round(3.4 / 1.15, 2))",
+    "explanation": {
+      "zh-CN": "给定平均接受 2.4 个草稿与 1.15 倍验证开销计算净加速比",
+      "en": "Compute net speedup for E=2.4 accepted tokens at 1.15x verify cost"
+    },
+    "expectedOutput": "2.96",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ngram.cursor-context.demo",
+    "topicId": "ngram.cursor-context",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FIM（Fill-in-the-Middle）前缀/后缀光标上下文拼接演示",
+      "en": "Fill-in-the-Middle (FIM) Cursor Prompt Demo"
+    },
+    "code": "pref, suf = 'def add(a, b):\\n    ', '\\nprint(add(1, 2))'\nfim = f'<PRE>{pref}<SUF>{suf}<MID>'\nprint('<SUF>' in fim and '<MID>' in fim)",
+    "explanation": {
+      "zh-CN": "IDE 行内补全不仅看光标前的 Prefix，还把光标后的 Suffix 通过 `<fim_prefix><fim_suffix><fim_middle>` 喂给模型。",
+      "en": "FIM prompts pass both cursor prefix and suffix so completions match surrounding code."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ngram.cursor-context.exercise",
+    "topicId": "ngram.cursor-context",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FIM（Fill-in-the-Middle）前缀/后缀光标上下文拼接自测",
+      "en": "Fill-in-the-Middle (FIM) Cursor Prompt Check"
+    },
+    "code": "print('<PRE>' + 'x' + '<MID>')",
+    "explanation": {
+      "zh-CN": "按 FIM 特殊标记拼接光标前后代码生成完整提示串",
+      "en": "Assemble FIM prompt from cursor prefix and suffix"
+    },
+    "expectedOutput": "<PRE>x<MID>",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

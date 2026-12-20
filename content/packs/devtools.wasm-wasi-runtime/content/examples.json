@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.wasm.linear-memory.demo",
+    "topicId": "wasm.linear-memory",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Wasm 线性内存页与越界检查演示",
+      "en": "Linear Memory Pages & Bounds Demo"
+    },
+    "code": "page_size = 65536\npages = 3\ncapacity = pages * page_size\noffset, width = 196600, 8\nprint(capacity, offset + width <= capacity)",
+    "explanation": {
+      "zh-CN": "Wasm 线性内存以 64KiB 为一页按需 `memory.grow`，所有访存经基址+偏移边界检查隔离宿主。",
+      "en": "Wasm linear memory grows in 64KiB pages with bounds-checked loads and stores."
+    },
+    "expectedOutput": "196608 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wasm.linear-memory.exercise",
+    "topicId": "wasm.linear-memory",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Wasm 线性内存页与越界检查自测",
+      "en": "Linear Memory Pages & Bounds Check"
+    },
+    "code": "print(2 * 65536)",
+    "explanation": {
+      "zh-CN": "计算 3 页线性内存的字节容量并校验访存范围",
+      "en": "Compute 3-page capacity and validate memory access"
+    },
+    "expectedOutput": "131072",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wasm.stack-validation.demo",
+    "topicId": "wasm.stack-validation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "单遍栈机类型验证演示",
+      "en": "Single-Pass Stack Validation Demo"
+    },
+    "code": "stack = []\nfor op in ['i32.const', 'i32.const', 'i32.add']:\n    if op == 'i32.const':\n        stack.append('i32')\n    elif op == 'i32.add':\n        b, a = stack.pop(), stack.pop()\n        assert a == 'i32' and b == 'i32'\n        stack.append('i32')\nprint(stack)",
+    "explanation": {
+      "zh-CN": "Wasm 字节码在编译前通过单遍类型栈检查操作数类型匹配，保证无未定义寄存器访问。",
+      "en": "Wasm bytecode is type-checked in a single linear pass using an operand type stack."
+    },
+    "expectedOutput": "['i32']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wasm.stack-validation.exercise",
+    "topicId": "wasm.stack-validation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单遍栈机类型验证自测",
+      "en": "Single-Pass Stack Validation Check"
+    },
+    "code": "print(['i32'] == ['i32'])",
+    "explanation": {
+      "zh-CN": "模拟 `i32.const` 与 `i32.add` 的类型栈验证过程",
+      "en": "Simulate operand type stack check for i32.add"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wasm.fuel-metering.demo",
+    "topicId": "wasm.fuel-metering",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Fuel 计量与确定性中断演示",
+      "en": "Fuel Metering & Deterministic Trap Demo"
+    },
+    "code": "fuel = 10\ncosts = [3, 4, 2, 3]\nexecuted = 0\nfor c in costs:\n    if fuel < c:\n        break\n    fuel -= c\n    executed += 1\nprint(executed, fuel)",
+    "explanation": {
+      "zh-CN": "运行时为每条指令或基本块扣除 Fuel 配额，耗尽即触发 Trap，防止无限循环占满 CPU。",
+      "en": "Runtimes deduct fuel per instruction or basic block and trap cleanly when exhausted."
+    },
+    "expectedOutput": "3 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wasm.fuel-metering.exercise",
+    "topicId": "wasm.fuel-metering",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Fuel 计量与确定性中断自测",
+      "en": "Fuel Metering & Deterministic Trap Check"
+    },
+    "code": "print(10 - (3 + 4 + 2))",
+    "explanation": {
+      "zh-CN": "模拟 10 点 Fuel 执行消耗并统计剩余配额",
+      "en": "Simulate fuel deduction across 4 basic blocks"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wasm.wasi-component-abi.demo",
+    "topicId": "wasm.wasi-component-abi",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WASI Preview 2 与 Canonical ABI演示",
+      "en": "WASI Preview 2 & Canonical ABI Demo"
+    },
+    "code": "mem = bytearray(32)\npayload = b'wasi-p2'\nptr, length = 8, len(payload)\nmem[ptr:ptr + length] = payload\nprint(ptr, length, mem[ptr:ptr + length].decode())",
+    "explanation": {
+      "zh-CN": "Component Model 通过 WIT 接口描述语言与 Canonical ABI 在宿主和跨语言组件间安全传值。",
+      "en": "Component Model uses WIT and Canonical ABI to pass rich typed values safely across boundaries."
+    },
+    "expectedOutput": "8 7 wasi-p2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wasm.wasi-component-abi.exercise",
+    "topicId": "wasm.wasi-component-abi",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WASI Preview 2 与 Canonical ABI自测",
+      "en": "WASI Preview 2 & Canonical ABI Check"
+    },
+    "code": "print(len(b'wasi-p2'))",
+    "explanation": {
+      "zh-CN": "模拟字符串切片通过 ptr+len 跨 Canonical ABI 边界传递",
+      "en": "Simulate UTF-8 string ptr+len marshaling across Canonical ABI"
+    },
+    "expectedOutput": "7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wasm.wasmgc-structs.demo",
+    "topicId": "wasm.wasmgc-structs",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WasmGC 托管结构体与引用类型演示",
+      "en": "WasmGC Managed Structs Demo"
+    },
+    "code": "heap = {1: [2], 2: [], 3: [4], 4: []}\nroots = [1]\nmarked = set()\nstack = list(roots)\nwhile stack:\n    cur = stack.pop()\n    if cur not in marked:\n        marked.add(cur)\n        stack.extend(heap[cur])\nprint(sorted(marked), sorted(set(heap) - marked))",
+    "explanation": {
+      "zh-CN": "WasmGC 允许 JVM/Dart 等语言直接复用宿主垃圾回收器管理结构体，无需自带 GC。",
+      "en": "WasmGC lets managed languages use host GC for typed structs and arrays."
+    },
+    "expectedOutput": "[1, 2] [3, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wasm.wasmgc-structs.exercise",
+    "topicId": "wasm.wasmgc-structs",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WasmGC 托管结构体与引用类型自测",
+      "en": "WasmGC Managed Structs Check"
+    },
+    "code": "print(len([3, 4]))",
+    "explanation": {
+      "zh-CN": "模拟不可达 WasmGC 对象的引用计数/标记清扫回收",
+      "en": "Simulate mark-sweep reachability on WasmGC heap objects"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wasm.capability-sandbox.demo",
+    "topicId": "wasm.capability-sandbox",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WASI 基于能力的路径沙盒演示",
+      "en": "WASI Capability-Based FS Demo"
+    },
+    "code": "def can_open(rel_path):\n    parts = rel_path.split('/')\n    return '..' not in parts and not rel_path.startswith('/')\nprint(can_open('data/cfg.json'), can_open('../etc/passwd'))",
+    "explanation": {
+      "zh-CN": "WASI 不提供全局 `/` 根目录，仅允许访问显式预打开（preopen）的目录句柄与相对路径。",
+      "en": "WASI grants file access solely through preopened directory capabilities."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wasm.capability-sandbox.exercise",
+    "topicId": "wasm.capability-sandbox",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WASI 基于能力的路径沙盒自测",
+      "en": "WASI Capability-Based FS Check"
+    },
+    "code": "print('..' not in 'a/b.txt'.split('/'))",
+    "explanation": {
+      "zh-CN": "校验并拦截包含 `..` 越权遍历的 WASI 路径请求",
+      "en": "Reject path traversal outside a preopened WASI directory"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

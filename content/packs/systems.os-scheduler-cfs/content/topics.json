@@ -1,0 +1,176 @@
+[
+  {
+    "id": "sched.cfs-vruntime",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "CFS 虚拟运行时间（vruntime）",
+      "en": "CFS Virtual Runtime (vruntime)"
+    },
+    "summary": {
+      "zh-CN": "高权重进程 `vruntime` 增长更慢，调度器总是挑选红黑树最左端最小 `vruntime` 任务运行。",
+      "en": "Higher-weight tasks accumulate vruntime slower; CFS picks the smallest vruntime task next."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算相同物理时间片下不同权重任务的 vruntime 增量",
+        "en": "Compute weighted vruntime delta for two tasks"
+      }
+    ],
+    "termIds": [
+      "term.vruntime"
+    ],
+    "exampleIds": [
+      "ex.sched.cfs-vruntime.demo"
+    ],
+    "exerciseIds": [
+      "ex.sched.cfs-vruntime.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sched.eevdf-deadline",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "EEVDF 最早合格虚拟截止时间",
+      "en": "EEVDF Eligible Virtual Deadline"
+    },
+    "summary": {
+      "zh-CN": "Linux 6.6 引入 EEVDF：在所有达到合格线（lag >= 0）的请求中挑选虚拟截止时间最早者，显著降低交互尾延迟。",
+      "en": "EEVDF picks the eligible task with the earliest virtual deadline, cutting tail latency."
+    },
+    "objectives": [
+      {
+        "zh-CN": "从合格任务列表中按虚拟截止时间 `v_d` 选出下一个执行者",
+        "en": "Select next runnable task by earliest eligible virtual deadline"
+      }
+    ],
+    "termIds": [
+      "term.eevdf"
+    ],
+    "exampleIds": [
+      "ex.sched.eevdf-deadline.demo"
+    ],
+    "exerciseIds": [
+      "ex.sched.eevdf-deadline.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sched.priority-inheritance",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "优先级反转与优先级继承（PIP）",
+      "en": "Priority Inversion & Inheritance"
+    },
+    "summary": {
+      "zh-CN": "高优先级任务等待低优先级持有的互斥锁时，临时将持锁者优先级提升至等待者级别避免被中优先级抢占。",
+      "en": "Temporarily boost a mutex holder's priority to the highest waiter to prevent unbounded inversion."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟持锁低优先级任务继承高优先级等待者的有效优先级",
+        "en": "Boost lock holder effective priority to waiting high-priority task"
+      }
+    ],
+    "termIds": [
+      "term.priority-inheritance"
+    ],
+    "exampleIds": [
+      "ex.sched.priority-inheritance.demo"
+    ],
+    "exerciseIds": [
+      "ex.sched.priority-inheritance.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sched.work-stealing",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "多核运行队列与工作窃取（Work Stealing）",
+      "en": "Per-Core Runqueue Work Stealing"
+    },
+    "summary": {
+      "zh-CN": "每个 CPU 核心优先从本地双端队列尾部 LIFO 弹任务以复用热缓存，空闲核则从他核队列头部 FIFO 窃取。",
+      "en": "Cores pop locally from LIFO tail for cache warmth while idle cores steal from remote FIFO head."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟空闲核 1 从繁忙核 0 队列头部窃取最老任务",
+        "en": "Idle core steals oldest task from busy core FIFO head"
+      }
+    ],
+    "termIds": [
+      "term.work-stealing"
+    ],
+    "exampleIds": [
+      "ex.sched.work-stealing.demo"
+    ],
+    "exerciseIds": [
+      "ex.sched.work-stealing.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sched.numa-affinity",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "NUMA 节点亲和性与跨节点访存代价",
+      "en": "NUMA Affinity & Migration Cost"
+    },
+    "summary": {
+      "zh-CN": "跨 NUMA Socket 访存延迟显著高于本地内存，调度器仅在负载失衡超过阈值时才跨节点迁移。",
+      "en": "Cross-socket NUMA access incurs higher latency; schedulers resist cross-node migration."
+    },
+    "objectives": [
+      {
+        "zh-CN": "仅当远程收益高于跨 NUMA 迁移惩罚时才迁移任务",
+        "en": "Migrate task only when load gain exceeds NUMA penalty"
+      }
+    ],
+    "termIds": [
+      "term.numa-locality"
+    ],
+    "exampleIds": [
+      "ex.sched.numa-affinity.demo"
+    ],
+    "exerciseIds": [
+      "ex.sched.numa-affinity.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sched.context-switch",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "上下文切换保存与恢复状态",
+      "en": "Context Switch Overhead"
+    },
+    "summary": {
+      "zh-CN": "切换线程需保存程序计数器、栈指针与通用寄存器，并可能间接引起 TLB/L1 缓存冷失效。",
+      "en": "Context switching swaps registers/SP/PC and incurs indirect cache and TLB warm-up cost."
+    },
+    "objectives": [
+      {
+        "zh-CN": "在两个协程/线程控制块间模拟 PC 与寄存器状态切换",
+        "en": "Swap saved PC state between two thread control blocks"
+      }
+    ],
+    "termIds": [
+      "term.context-switch"
+    ],
+    "exampleIds": [
+      "ex.sched.context-switch.demo"
+    ],
+    "exerciseIds": [
+      "ex.sched.context-switch.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

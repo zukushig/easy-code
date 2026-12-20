@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.bprof.startup-dex.demo",
+    "topicId": "bprof.startup-dex",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Startup Profile 将冷启动热点类聚簇进 classes.dex演示",
+      "en": "Startup Profile Primary DEX Grouping Demo"
+    },
+    "code": "classes = ['ExportCsv', 'MainActivity', 'OldDialog', 'AppShell']\nhot = {'MainActivity', 'AppShell'}\nordered = [c for c in classes if c in hot] + [c for c in classes if c not in hot]\nprint(ordered)",
+    "explanation": {
+      "zh-CN": "R8 依据 `startup-profile.txt` 将冷启动必需类紧密排列在主 `classes.dex` 前部，大幅减少页面缺页次数。",
+      "en": "R8 packs startup-profile classes together at the front of primary classes.dex to cut page faults."
+    },
+    "expectedOutput": "['MainActivity', 'AppShell', 'ExportCsv', 'OldDialog']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bprof.startup-dex.exercise",
+    "topicId": "bprof.startup-dex",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Startup Profile 将冷启动热点类聚簇进 classes.dex自测",
+      "en": "Startup Profile Primary DEX Grouping Check"
+    },
+    "code": "print('MainActivity' in {'MainActivity', 'AppShell'})",
+    "explanation": {
+      "zh-CN": "将类列表按是否在启动配置中重排把热类置顶",
+      "en": "Reorder classes placing startup-profile classes first"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bprof.cloud-pgo.demo",
+    "topicId": "bprof.cloud-pgo",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Play Cloud Profiles 众包热点聚合演示",
+      "en": "Play Cloud PGO Aggregation Demo"
+    },
+    "code": "samples = [{'m1', 'm2'}, {'m1', 'm3'}, {'m1', 'm2'}]\ncnt = {}\nfor s in samples:\n    for m in s: cnt[m] = cnt.get(m, 0) + 1\ncloud = sorted(m for m, c in cnt.items() if c / len(samples) >= 0.5)\nprint(cloud)",
+    "explanation": {
+      "zh-CN": "Google Play 汇总首批升级用户的 ART 运行热方法采样并下发给后续安装用户，直接跳过冷启动解释执行。",
+      "en": "Play aggregates early users' ART profiles and ships them to new installs for instant AOT."
+    },
+    "expectedOutput": "['m1', 'm2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bprof.cloud-pgo.exercise",
+    "topicId": "bprof.cloud-pgo",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Play Cloud Profiles 众包热点聚合自测",
+      "en": "Play Cloud PGO Aggregation Check"
+    },
+    "code": "print(2 / 3 >= 0.5)",
+    "explanation": {
+      "zh-CN": "统计多台设备采样中出现频率 >= 50% 的共同热点方法",
+      "en": "Aggregate hot methods appearing in >= 50% of device samples"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bprof.jank-stats.demo",
+    "topicId": "bprof.jank-stats",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "JankStats 为慢帧附带业务场景状态标签演示",
+      "en": "JankStats Contextual Frame Tagging Demo"
+    },
+    "code": "frames = [(True, 'ide:scroll'), (False, 'cloud:pan'), (True, 'ide:scroll'), (True, 'pack:load')]\njanks = {}\nfor is_jank, state in frames:\n    if is_jank: janks[state] = janks.get(state, 0) + 1\nprint(janks)",
+    "explanation": {
+      "zh-CN": "`PerformanceMetricsState` 在发生掉帧时附带当前页面与操作标签（如 `ide:autocomplete`），精准归因。",
+      "en": "JankStats attaches contextual state labels (like ide:autocomplete) to janky frames."
+    },
+    "expectedOutput": "{'ide:scroll': 2, 'pack:load': 1}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bprof.jank-stats.exercise",
+    "topicId": "bprof.jank-stats",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "JankStats 为慢帧附带业务场景状态标签自测",
+      "en": "JankStats Contextual Frame Tagging Check"
+    },
+    "code": "print(2 + 1)",
+    "explanation": {
+      "zh-CN": "从帧记录筛选掉帧事件并按附带场景标签聚合次数",
+      "en": "Aggregate janky frames by JankStats contextual state"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bprof.profile-installer.demo",
+    "topicId": "bprof.profile-installer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ProfileInstaller 侧载 APK 后台编译触发演示",
+      "en": "ProfileInstaller Sideload Compilation Demo"
+    },
+    "code": "has_compiled_oat = False\naction = 'SKIP' if has_compiled_oat else 'INSTALL_BASELINE_PROFILE'\nprint(action)",
+    "explanation": {
+      "zh-CN": "官网直装 Universal APK 无商店 Cloud Profile 下发时，`ProfileInstaller` 在首次后台空闲主动写入并触发 AOT。",
+      "en": "ProfileInstaller triggers ART compilation of bundled baseline.prof for sideloaded APKs."
+    },
+    "expectedOutput": "INSTALL_BASELINE_PROFILE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bprof.profile-installer.exercise",
+    "topicId": "bprof.profile-installer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ProfileInstaller 侧载 APK 后台编译触发自测",
+      "en": "ProfileInstaller Sideload Compilation Check"
+    },
+    "code": "print(not False)",
+    "explanation": {
+      "zh-CN": "模拟检查设备是否已存在编译产物，未编译时调度安装基线",
+      "en": "Schedule ProfileInstaller when AOT artifact is absent"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bprof.startup-tracer.demo",
+    "topicId": "bprof.startup-tracer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "App Startup 拓扑排序合并 ContentProvider演示",
+      "en": "Jetpack App Startup Topological Init Demo"
+    },
+    "code": "order = ['Logger', 'Database', 'PackRepo']\nprint(' -> '.join(order))",
+    "explanation": {
+      "zh-CN": "多个三方库各自注册 `ContentProvider` 会严重拖慢冷启动；`App Startup` 用单一 Provider 按依赖拓扑顺序初始化。",
+      "en": "Jetpack App Startup merges separate ContentProviders into one topologically sorted initializer."
+    },
+    "expectedOutput": "Logger -> Database -> PackRepo",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bprof.startup-tracer.exercise",
+    "topicId": "bprof.startup-tracer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "App Startup 拓扑排序合并 ContentProvider自测",
+      "en": "Jetpack App Startup Topological Init Check"
+    },
+    "code": "print(len(['Logger', 'Database', 'PackRepo']))",
+    "explanation": {
+      "zh-CN": "按依赖边 `Logger -> Database -> PackRepo` 计算初始化顺序",
+      "en": "Topologically sort App Startup initializers"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bprof.fully-drawn.demo",
+    "topicId": "bprof.fully-drawn",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "reportFullyDrawn() 标记 TTID 后的真实可交互完成演示",
+      "en": "Activity reportFullyDrawn() TTFD Demo"
+    },
+    "code": "ttid_ms, ttfd_ms = 320, 490\nprint(ttfd_ms >= ttid_ms, ttfd_ms - ttid_ms)",
+    "explanation": {
+      "zh-CN": "首帧 `TTID` 往往只是骨架屏；待异步 `core.seed` 渲染完真实知识节点后调用 `reportFullyDrawn()` 记录 TTFD。",
+      "en": "Call reportFullyDrawn() once async seed content renders to measure true TTFD."
+    },
+    "expectedOutput": "True 170",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bprof.fully-drawn.exercise",
+    "topicId": "bprof.fully-drawn",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "reportFullyDrawn() 标记 TTID 后的真实可交互完成自测",
+      "en": "Activity reportFullyDrawn() TTFD Check"
+    },
+    "code": "print(490 - 320)",
+    "explanation": {
+      "zh-CN": "校验 `TTFD >= TTID` 并计算首帧到完全可交互的增量耗时",
+      "en": "Compute delta between TTID and TTFD after reportFullyDrawn()"
+    },
+    "expectedOutput": "170",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,176 @@
+[
+  {
+    "id": "h2.frame.binary",
+    "domain": "networking",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "HTTP/2 9 字节定长二进制帧头结构",
+      "en": "HTTP/2 9-Byte Binary Frame Header"
+    },
+    "summary": {
+      "zh-CN": "每帧包含 24-bit Length、8-bit Type、8-bit Flags 与 31-bit StreamID，免去文本正则解析。",
+      "en": "Fixed 9-byte header encodes Length, Type, Flags, and StreamID cleanly."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 128 字节载荷封装为 HTTP/2 DATA 帧后的总字节数",
+        "en": "Compute total byte size of 128B payload in HTTP/2 frame"
+      }
+    ],
+    "termIds": [
+      "term.h2-frame"
+    ],
+    "exampleIds": [
+      "ex.h2.frame.binary.demo"
+    ],
+    "exerciseIds": [
+      "ex.h2.frame.binary.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "h2.stream.multiplex",
+    "domain": "networking",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "单 TCP 连接并发交错多路复用 Stream",
+      "en": "Stream Multiplexing (Client Odd / Server Even)"
+    },
+    "summary": {
+      "zh-CN": "客户端发起奇数 StreamID，服务端推送偶数 ID，多个请求响应帧交错传输互不阻塞。",
+      "en": "Clients use odd StreamIDs, servers even; frames interleave on one TCP socket."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按 StreamID 将交错到达的二进制帧还原重组为各请求载荷",
+        "en": "Demultiplex interleaved HTTP/2 frames by StreamID"
+      }
+    ],
+    "termIds": [
+      "term.h2-multiplex"
+    ],
+    "exampleIds": [
+      "ex.h2.stream.multiplex.demo"
+    ],
+    "exerciseIds": [
+      "ex.h2.stream.multiplex.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "h2.hpack.table",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "HPACK 静态表与 FIFO 动态表头部压缩",
+      "en": "HPACK Static & Dynamic Tables"
+    },
+    "summary": {
+      "zh-CN": "常用请求头如 :method: GET 直接用 1 字节静态索引代替，自定义鉴权头存入有界动态表。",
+      "en": "Replace common headers with 1-byte indices and cache custom headers in dynamic FIFO."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟动态表超过最大字节上限时从尾部 FIFO 淘汰最旧条目",
+        "en": "Evict oldest entries from HPACK dynamic table at max size"
+      }
+    ],
+    "termIds": [
+      "term.h2-hpack"
+    ],
+    "exampleIds": [
+      "ex.h2.hpack.table.demo"
+    ],
+    "exerciseIds": [
+      "ex.h2.hpack.table.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "h2.flow.window",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "流级与连接级 WINDOW_UPDATE 双层流控",
+      "en": "Stream & Connection Flow Control"
+    },
+    "summary": {
+      "zh-CN": "每个流及整条连接分别维护接收窗口，防止单一慢速下载流耗尽接收端全部缓冲。",
+      "en": "Enforce independent stream and connection credit windows via WINDOW_UPDATE."
+    },
+    "objectives": [
+      {
+        "zh-CN": "检查同时受限于流窗口与连接窗口时本次最多允许发送的字节数",
+        "en": "Compute max sendable bytes capped by stream and connection windows"
+      }
+    ],
+    "termIds": [
+      "term.h2-flow"
+    ],
+    "exampleIds": [
+      "ex.h2.flow.window.demo"
+    ],
+    "exerciseIds": [
+      "ex.h2.flow.window.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "h2.tls.alpn",
+    "domain": "networking",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "TLS ALPN 零额外往返协议协商",
+      "en": "TLS ALPN Protocol Negotiation"
+    },
+    "summary": {
+      "zh-CN": "在 TLS ClientHello 扩展中携带 ['h2', 'http/1.1']，握手结束即直接进入 HTTP/2。",
+      "en": "Negotiate 'h2' inside TLS handshake extensions with zero extra round trips."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按服务端偏好顺序从客户端 ALPN 列表中选定最优协议",
+        "en": "Select highest-priority matching protocol via ALPN"
+      }
+    ],
+    "termIds": [
+      "term.h2-alpn"
+    ],
+    "exampleIds": [
+      "ex.h2.tls.alpn.demo"
+    ],
+    "exerciseIds": [
+      "ex.h2.tls.alpn.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "h2.conn.coalescing",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Connection Coalescing 跨域名连接合并",
+      "en": "HTTP/2 Connection Coalescing"
+    },
+    "summary": {
+      "zh-CN": "当两域名解析到同一 IP 且服务端 TLS 证书 SAN 覆盖两者时，直接复用已有连接。",
+      "en": "Reuse one HTTP/2 socket across domains sharing an IP and valid TLS SAN."
+    },
+    "objectives": [
+      {
+        "zh-CN": "判断 api.example.com 与 cdn.example.com 是否满足连接合并条件",
+        "en": "Check if two domains qualify for HTTP/2 connection coalescing"
+      }
+    ],
+    "termIds": [
+      "term.h2-coalescing"
+    ],
+    "exampleIds": [
+      "ex.h2.conn.coalescing.demo"
+    ],
+    "exerciseIds": [
+      "ex.h2.conn.coalescing.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

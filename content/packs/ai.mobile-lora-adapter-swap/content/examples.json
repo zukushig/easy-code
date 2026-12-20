@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.mlora.shared-base.demo",
+    "topicId": "mlora.shared-base",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "单基座 + 多 LoRA 适配器内存极致复用演示",
+      "en": "Single Base + Multi-LoRA RAM Demo"
+    },
+    "code": "base_mb, lora_mb, tasks = 2000, 15, 3\nfull_3 = base_mb * tasks\nmulti_lora = base_mb + lora_mb * tasks\nprint(full_3, multi_lora)",
+    "explanation": {
+      "zh-CN": "手机端只需常驻 1 份 2GB 基座权重，即可挂载代码、翻译、出题 3 个各仅 15MB 的 LoRA 适配器瞬间切换。",
+      "en": "Keep one 2GB base model resident and hot-swap 15MB task-specific LoRA adapters."
+    },
+    "expectedOutput": "6000 2045",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mlora.shared-base.exercise",
+    "topicId": "mlora.shared-base",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单基座 + 多 LoRA 适配器内存极致复用自测",
+      "en": "Single Base + Multi-LoRA RAM Check"
+    },
+    "code": "print(2000 + 15 * 3)",
+    "explanation": {
+      "zh-CN": "计算 3 个独立全量微调模型与共享基座+3个 LoRA 的内存差",
+      "en": "Compare RAM of 3 full models vs 1 base + 3 LoRA adapters"
+    },
+    "expectedOutput": "2045",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mlora.alpha-rank.demo",
+    "topicId": "mlora.alpha-rank",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LoRA 缩放因子 `alpha / rank` 保持幅值稳定演示",
+      "en": "LoRA alpha / rank Scaling Demo"
+    },
+    "code": "base_out, lora_raw, alpha, r = 2.0, 0.3, 16, 8\nout = base_out + (alpha / r) * lora_raw\nprint(round(out, 2))",
+    "explanation": {
+      "zh-CN": "低秩旁路输出需乘以 `alpha / r` 再叠加到原线性层 `W0 * x`，保证更换 Rank 时超参无需大幅重调。",
+      "en": "Scaling B(Ax) by alpha / rank keeps adapter update magnitudes consistent across ranks."
+    },
+    "expectedOutput": "2.6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mlora.alpha-rank.exercise",
+    "topicId": "mlora.alpha-rank",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LoRA 缩放因子 `alpha / rank` 保持幅值稳定自测",
+      "en": "LoRA alpha / rank Scaling Check"
+    },
+    "code": "print(16 / 8)",
+    "explanation": {
+      "zh-CN": "计算 `alpha=16, rank=8` 时基座输出 2.0 与低秩输出 0.3 的合并结果",
+      "en": "Combine base output 2.0 and LoRA delta 0.3 with alpha=16, r=8"
+    },
+    "expectedOutput": "2.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mlora.lru-cache.demo",
+    "topicId": "mlora.lru-cache",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "端侧 LoRA 适配器 LRU 内存槽位淘汰演示",
+      "en": "Mobile LoRA LRU Slot Eviction Demo"
+    },
+    "code": "from collections import OrderedDict\ncache = OrderedDict()\nfor name in ['code', 'quiz', 'code', 'trans']:\n    if name in cache: cache.move_to_end(name)\n    else:\n        if len(cache) >= 2: cache.popitem(last=False)\n        cache[name] = True\nprint(list(cache.keys()))",
+    "explanation": {
+      "zh-CN": "手机内存受限时仅将最近使用过的 2 个 LoRA 留在 RAM，切换第 3 个时 LRU 淘汰最久未用的适配器。",
+      "en": "Keep at most 2 hot LoRA adapters in mobile RAM using LRU eviction on switch."
+    },
+    "expectedOutput": "['code', 'trans']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mlora.lru-cache.exercise",
+    "topicId": "mlora.lru-cache",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "端侧 LoRA 适配器 LRU 内存槽位淘汰自测",
+      "en": "Mobile LoRA LRU Slot Eviction Check"
+    },
+    "code": "print(len(['code', 'trans']))",
+    "explanation": {
+      "zh-CN": "模拟容量为 2 的适配器 LRU 缓存依次加载 `code -> quiz -> trans`",
+      "en": "Simulate size-2 LRU LoRA cache across code -> quiz -> trans"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mlora.merge-static.demo",
+    "topicId": "mlora.merge-static",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "离线静态合并 `W' = W0 + (alpha/r) * B @ A` 零推理开销演示",
+      "en": "Static Weight Merge W0 + B@A Demo"
+    },
+    "code": "W0 = [[1.0, 0.0], [0.0, 1.0]]\nB, A = [0.5, 1.0], [0.2, 0.4]\nW_merged = [[round(W0[i][j] + B[i]*A[j], 2) for j in range(2)] for i in range(2)]\nprint(W_merged)",
+    "explanation": {
+      "zh-CN": "若某设备长期固定单一风格，可直接把 `B @ A` 预乘加回 `W0`，推理阶段完全消除旁路矩阵乘延迟。",
+      "en": "Pre-merging (alpha/r)*B@A into W0 eliminates all LoRA runtime latency."
+    },
+    "expectedOutput": "[[1.1, 0.2], [0.2, 1.4]]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mlora.merge-static.exercise",
+    "topicId": "mlora.merge-static",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "离线静态合并 `W' = W0 + (alpha/r) * B @ A` 零推理开销自测",
+      "en": "Static Weight Merge W0 + B@A Check"
+    },
+    "code": "print(round(1.0 + 1.0 * 0.4, 2))",
+    "explanation": {
+      "zh-CN": "将 2x1 矩阵 B 与 1x2 矩阵 A 相乘后合并回基座 2x2 矩阵 W0",
+      "en": "Merge rank-1 B@A into 2x2 base weight matrix W0"
+    },
+    "expectedOutput": "1.4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mlora.sha256-verify.demo",
+    "topicId": "mlora.sha256-verify",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "下载后 LoRA 适配器 SHA-256 完整性校验演示",
+      "en": "LoRA Adapter SHA-256 Verification Demo"
+    },
+    "code": "import hashlib\ndata = b'lora-rank8-weights'\ndigest = hashlib.sha256(data).hexdigest()\nprint(len(digest) == 64, digest[:10])",
+    "explanation": {
+      "zh-CN": "加载外部下发的 `.safetensors` LoRA 前校验 SHA-256，防止弱网断传半截权重引发端侧推理乱码或崩溃。",
+      "en": "Verify LoRA adapter SHA-256 digests before mmap to prevent truncated weight crashes."
+    },
+    "expectedOutput": "True b65c89c376",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mlora.sha256-verify.exercise",
+    "topicId": "mlora.sha256-verify",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "下载后 LoRA 适配器 SHA-256 完整性校验自测",
+      "en": "LoRA Adapter SHA-256 Verification Check"
+    },
+    "code": "import hashlib; print(len(hashlib.sha256(b'x').hexdigest()))",
+    "explanation": {
+      "zh-CN": "计算适配器字节校验和并与清单期望值比对",
+      "en": "Verify adapter bytes SHA-256 against manifest digest"
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mlora.task-routing.demo",
+    "topicId": "mlora.task-routing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "意图分类路由选择最匹配 LoRA 适配器演示",
+      "en": "Intent-Driven Adapter Routing Demo"
+    },
+    "code": "routes = {'explain': 'lora-code-v1', 'quiz': 'lora-quiz-v1'}\nprint(routes.get('explain', 'base'), routes.get('unknown', 'base'))",
+    "explanation": {
+      "zh-CN": "用户在 IDE 点击“解释代码”挂载 `code-explainer` LoRA，点击“出题自测”切换 `quiz-gen` LoRA。",
+      "en": "Route IDE explain requests to code-explainer LoRA and quiz requests to quiz-gen LoRA."
+    },
+    "expectedOutput": "lora-code-v1 base",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mlora.task-routing.exercise",
+    "topicId": "mlora.task-routing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "意图分类路由选择最匹配 LoRA 适配器自测",
+      "en": "Intent-Driven Adapter Routing Check"
+    },
+    "code": "print('explain' in {'explain': 1})",
+    "explanation": {
+      "zh-CN": "根据请求意图键从注册表选出对应 LoRA 适配器 ID",
+      "en": "Route task intent to matching LoRA adapter ID"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

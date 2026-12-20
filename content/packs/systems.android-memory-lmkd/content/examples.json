@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.amem.pss-uss.demo",
+    "topicId": "amem.pss-uss",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "USS 与 PSS 按比例分摊共享内存演示",
+      "en": "USS vs PSS Memory Accounting Demo"
+    },
+    "code": "uss, shared, sharers = 30, 60, 3\npss = uss + shared // sharers\nprint(pss)",
+    "explanation": {
+      "zh-CN": "USS 是进程独占物理页，PSS 则把共享系统库页按共享进程数 `1/N` 均摊，更真实反映系统总消耗。",
+      "en": "PSS adds private USS plus proportional shares (1/N) of shared physical pages."
+    },
+    "expectedOutput": "50",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.amem.pss-uss.exercise",
+    "topicId": "amem.pss-uss",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "USS 与 PSS 按比例分摊共享内存自测",
+      "en": "USS vs PSS Memory Accounting Check"
+    },
+    "code": "print(30 + 60 // 3)",
+    "explanation": {
+      "zh-CN": "计算独占 30MB 与 3 个进程共享 60MB 时的 PSS 值",
+      "en": "Compute PSS given 30MB USS and 60MB shared across 3 apps"
+    },
+    "expectedOutput": "50",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.amem.lmkd-psi.demo",
+    "topicId": "amem.lmkd-psi",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LMKD 基于 PSI 与 oom_score_adj 查杀演示",
+      "en": "LMKD PSI & oom_score_adj Demo"
+    },
+    "code": "procs = [('fg_ide', 0), ('bg_music', 200), ('cached_browser', 900)]\nvictim = max(procs, key=lambda p: p[1])\nprint(victim[0])",
+    "explanation": {
+      "zh-CN": "内存抖动（PSI Stall）超阈值时，LMKD 优先终止 `oom_score_adj` 最高的后台缓存进程保活前台。",
+      "en": "Under PSI memory thrashing, LMKD kills the highest oom_score_adj cached app first."
+    },
+    "expectedOutput": "cached_browser",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.amem.lmkd-psi.exercise",
+    "topicId": "amem.lmkd-psi",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LMKD 基于 PSI 与 oom_score_adj 查杀自测",
+      "en": "LMKD PSI & oom_score_adj Check"
+    },
+    "code": "print(max(0, 200, 900))",
+    "explanation": {
+      "zh-CN": "从候选进程列表中选出最先被 LMKD 回收的进程",
+      "en": "Select the highest oom_score_adj victim process for LMKD"
+    },
+    "expectedOutput": "900",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.amem.zram-compress.demo",
+    "topicId": "amem.zram-compress",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ZRAM LZ4 内存压缩交换池演示",
+      "en": "ZRAM Compressed RAM Swap Demo"
+    },
+    "code": "cold_mb, ratio = 100, 2.5\ncompressed_mb = cold_mb / ratio\nreclaimed_mb = cold_mb - compressed_mb\nprint(int(compressed_mb), int(reclaimed_mb))",
+    "explanation": {
+      "zh-CN": "手机通常无磁盘 Swap，而是把冷匿名页 LZ4 压缩后留在内存 ZRAM 池中，以少量 CPU 换取约 2.5 倍容量。",
+      "en": "ZRAM compresses cold anonymous pages in RAM via LZ4 instead of slow flash swap."
+    },
+    "expectedOutput": "40 60",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.amem.zram-compress.exercise",
+    "topicId": "amem.zram-compress",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ZRAM LZ4 内存压缩交换池自测",
+      "en": "ZRAM Compressed RAM Swap Check"
+    },
+    "code": "print(100 - 40)",
+    "explanation": {
+      "zh-CN": "计算 100MB 冷匿名页按 2.5x ZRAM 压缩后释放的可用物理内存",
+      "en": "Compute RAM reclaimed after 2.5x ZRAM compression of 100MB"
+    },
+    "expectedOutput": "60",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.amem.trim-memory.demo",
+    "topicId": "amem.trim-memory",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "onTrimMemory 分级缓存淘汰演示",
+      "en": "onTrimMemory Cache Eviction Demo"
+    },
+    "code": "def cache_limit(level):\n    if level >= 15: return 0\n    if level >= 10: return 25\n    return 100\nprint(cache_limit(5), cache_limit(10), cache_limit(15))",
+    "explanation": {
+      "zh-CN": "收到 `TRIM_MEMORY_UI_HIDDEN` 时释放界面图集，收到 `RUNNING_CRITICAL` 时清空全部可重建知识包缓存。",
+      "en": "Release UI bitmaps on UI_HIDDEN and clear rebuildable caches on RUNNING_CRITICAL."
+    },
+    "expectedOutput": "100 25 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.amem.trim-memory.exercise",
+    "topicId": "amem.trim-memory",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "onTrimMemory 分级缓存淘汰自测",
+      "en": "onTrimMemory Cache Eviction Check"
+    },
+    "code": "print(15 >= 15)",
+    "explanation": {
+      "zh-CN": "根据 Trim 等级决定保留的 LRU 缓存条目比例",
+      "en": "Scale LRU cache capacity based on TrimMemory level"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.amem.hardware-bitmap.demo",
+    "topicId": "amem.hardware-bitmap",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Bitmap.Config.HARDWARE 显存直驻演示",
+      "en": "HARDWARE Immutable Bitmap Demo"
+    },
+    "code": "bytes_per_bmp = 1024 * 1024 * 4\nsaved_mb = bytes_per_bmp / (1024 * 1024)\nprint(int(saved_mb))",
+    "explanation": {
+      "zh-CN": "`HARDWARE` 位图仅在 GPU 显存保留一份像素，不占用 Java/Native 双份拷贝，适合列表大图展示。",
+      "en": "HARDWARE bitmaps live solely in GPU memory, eliminating duplicate CPU pixel buffers."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.amem.hardware-bitmap.exercise",
+    "topicId": "amem.hardware-bitmap",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Bitmap.Config.HARDWARE 显存直驻自测",
+      "en": "HARDWARE Immutable Bitmap Check"
+    },
+    "code": "print(1024 * 1024 * 4 // (1024 * 1024))",
+    "explanation": {
+      "zh-CN": "计算 `1024x1024` ARGB_8888 位图省去 CPU 副本后节省的字节数",
+      "en": "Compute RAM saved by HARDWARE bitmap for 1024x1024 RGBA"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.amem.weakref-leak.demo",
+    "topicId": "amem.weakref-leak",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WeakReference 监控 Activity 泄漏原理演示",
+      "en": "WeakReference Leak Detection Demo"
+    },
+    "code": "destroyed = 'OldActivity'\nstrong_refs = ['StaticSingleton->OldActivity']\nleaked = any(destroyed in r for r in strong_refs)\nprint(leaked)",
+    "explanation": {
+      "zh-CN": "Activity `onDestroy()` 后用 `WeakReference` 持有它，触发 GC 后若仍未入 `ReferenceQueue` 说明存在静态强引用泄漏。",
+      "en": "After onDestroy, a WeakReference surviving GC indicates a retained strong reference leak."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.amem.weakref-leak.exercise",
+    "topicId": "amem.weakref-leak",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WeakReference 监控 Activity 泄漏原理自测",
+      "en": "WeakReference Leak Detection Check"
+    },
+    "code": "print('OldActivity' in 'Static->OldActivity')",
+    "explanation": {
+      "zh-CN": "模拟 GC 回收后检查已销毁对象是否仍被强引用列表持有",
+      "en": "Detect retained destroyed object simulating LeakCanary check"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

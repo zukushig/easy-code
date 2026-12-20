@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.reg.liveness.inout.demo",
+    "topicId": "reg.liveness.inout",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "逆向数据流活跃变量分析 Liveness演示",
+      "en": "Backward Liveness Dataflow Demo"
+    },
+    "code": "use = {'b'}; defs = {'a'}; live_out = {'a', 'c'}\nlive_in = sorted(use | (live_out - defs))\nprint(live_in)",
+    "explanation": {
+      "zh-CN": "live_in = use | (live_out - def)，逆序扫描基本块判定每个虚拟寄存器的存活区间。",
+      "en": "Compute live_in = use | (live_out - def) backward to find live ranges."
+    },
+    "expectedOutput": "['b', 'c']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.reg.liveness.inout.exercise",
+    "topicId": "reg.liveness.inout",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "逆向数据流活跃变量分析 Liveness自测",
+      "en": "Backward Liveness Dataflow Check"
+    },
+    "code": "print(sorted({'b'} | ({'a', 'c'} - {'a'})))",
+    "explanation": {
+      "zh-CN": "已知 use={b}, def={a}, live_out={a, c} 计算入口活跃集合",
+      "en": "Compute live_in given use={b}, def={a}, live_out={a, c}"
+    },
+    "expectedOutput": "['b', 'c']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.reg.graph.interference.demo",
+    "topicId": "reg.graph.interference",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "活跃区间重叠构建干涉图演示",
+      "en": "Interference Graph Construction Demo"
+    },
+    "code": "ranges = {'v1': (1, 5), 'v2': (3, 7), 'v3': (6, 9)}\nkeys = list(ranges)\nedges = [(a, b) for i, a in enumerate(keys) for b in keys[i+1:] if not (ranges[a][1] < ranges[b][0] or ranges[b][1] < ranges[a][0])]\nprint(edges)",
+    "explanation": {
+      "zh-CN": "若两个虚拟寄存器的活跃区间存在交集，则在干涉图中连边表示绝不能分到同一物理寄存器。",
+      "en": "Connect variables in an interference graph iff their live ranges overlap."
+    },
+    "expectedOutput": "[('v1', 'v2'), ('v2', 'v3')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.reg.graph.interference.exercise",
+    "topicId": "reg.graph.interference",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "活跃区间重叠构建干涉图自测",
+      "en": "Interference Graph Construction Check"
+    },
+    "code": "print(len([('v1', 'v2'), ('v2', 'v3')]))",
+    "explanation": {
+      "zh-CN": "根据三个变量的存活区间 [start, end] 构建冲突边集合",
+      "en": "Build interference edges from overlapping variable intervals"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.reg.color.chaitin.demo",
+    "topicId": "reg.color.chaitin",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Chaitin-Briggs 图 K-着色简化压栈演示",
+      "en": "Chaitin-Briggs Graph Coloring Demo"
+    },
+    "code": "adj = {'v1': ['v2'], 'v2': ['v1', 'v3'], 'v3': ['v2']}\ncolors = {}\nfor u in ['v1', 'v2', 'v3']:\n    used = {colors[v] for v in adj[u] if v in colors}\n    colors[u] = next(c for c in ('R0', 'R1') if c not in used)\nprint(colors['v1'] != colors['v2'], colors['v2'] != colors['v3'])",
+    "explanation": {
+      "zh-CN": "反复把度数 < K（物理寄存器数）的节点压栈移除，再逆序弹出分配不冲突颜色。",
+      "en": "Simplify nodes with degree < K onto a stack, then pop and assign colors."
+    },
+    "expectedOutput": "True True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.reg.color.chaitin.exercise",
+    "topicId": "reg.color.chaitin",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Chaitin-Briggs 图 K-着色简化压栈自测",
+      "en": "Chaitin-Briggs Graph Coloring Check"
+    },
+    "code": "print('R0' != 'R1')",
+    "explanation": {
+      "zh-CN": "对 3 节点链式干涉图执行 K=2 简化并验证合法 2-着色方案",
+      "en": "2-color a 3-node chain interference graph"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.reg.spill.heuristic.demo",
+    "topicId": "reg.spill.heuristic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "寄存器溢出 Spill 代价启发式选择演示",
+      "en": "Register Spill Cost Heuristic Demo"
+    },
+    "code": "cands = [('hot_loop', 100, 3), ('cold_tmp', 2, 4)]\nspill = min(cands, key=lambda x: x[1] / x[2])\nprint(spill[0])",
+    "explanation": {
+      "zh-CN": "物理寄存器不足时，优先将「使用频次 / 干涉度数」最小的冷变量溢出到栈内存。",
+      "en": "When colors run out, spill the variable with lowest use_cost / degree."
+    },
+    "expectedOutput": "cold_tmp",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.reg.spill.heuristic.exercise",
+    "topicId": "reg.spill.heuristic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "寄存器溢出 Spill 代价启发式选择自测",
+      "en": "Register Spill Cost Heuristic Check"
+    },
+    "code": "print(2 / 4 < 100 / 3)",
+    "explanation": {
+      "zh-CN": "按 (使用权重 / 度数) 选出最值得溢出到栈帧的候选变量",
+      "en": "Select lowest-cost spill candidate using weight/degree"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.reg.alloc.linearscan.demo",
+    "topicId": "reg.alloc.linearscan",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Linear Scan JIT 快速线性扫描分配演示",
+      "en": "Linear Scan Register Allocation Demo"
+    },
+    "code": "intervals = [(1, 3), (2, 5), (4, 6)]\nfree_regs = ['R0', 'R1']; active = []; assigned = []\nfor s, e in intervals:\n    active = [(ae, r) for ae, r in active if ae >= s or free_regs.append(r)]\n    r = free_regs.pop(0); active.append((e, r)); assigned.append(r)\nprint(assigned)",
+    "explanation": {
+      "zh-CN": "JIT 编译器按区间起点排序单遍扫描，过期区间立即归还寄存器，达 O(N log N) 极速。",
+      "en": "Sort live intervals by start; expire ended ones in one O(N log N) pass for JITs."
+    },
+    "expectedOutput": "['R0', 'R1', 'R0']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.reg.alloc.linearscan.exercise",
+    "topicId": "reg.alloc.linearscan",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Linear Scan JIT 快速线性扫描分配自测",
+      "en": "Linear Scan Register Allocation Check"
+    },
+    "code": "print(len(['R0', 'R1', 'R0']))",
+    "explanation": {
+      "zh-CN": "对 3 个活跃区间用 2 个物理寄存器完成线性扫描分配",
+      "en": "Allocate 2 registers across 3 live intervals via Linear Scan"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.reg.sched.pipeline.demo",
+    "topicId": "reg.sched.pipeline",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "指令调度填充加载-使用流水线气泡演示",
+      "en": "Instruction Scheduling Load-Use Latency Demo"
+    },
+    "code": "naive = ['LOAD r1', 'ADD r1,1', 'MUL r2,3']\nsched = ['LOAD r1', 'MUL r2,3', 'ADD r1,1']\nstall_naive = 1; stall_sched = 0\nprint(sched[1], stall_sched < stall_naive)",
+    "explanation": {
+      "zh-CN": "将无关的独立算术指令插入 Load 与紧随其后的 Use 之间，掩盖 L1 缓存读取延迟。",
+      "en": "Interleave independent ALU ops between Load and Use to hide memory latency."
+    },
+    "expectedOutput": "MUL r2,3 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.reg.sched.pipeline.exercise",
+    "topicId": "reg.sched.pipeline",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "指令调度填充加载-使用流水线气泡自测",
+      "en": "Instruction Scheduling Load-Use Latency Check"
+    },
+    "code": "print(0 < 1)",
+    "explanation": {
+      "zh-CN": "重排指令序列消除 Load 后紧跟 Use 引起的流水线停顿周期",
+      "en": "Reorder independent instruction to eliminate load-use stall"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

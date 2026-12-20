@@ -1,0 +1,176 @@
+[
+  {
+    "id": "sens.low-pass-filter",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "加速度计低通滤波分离重力与线性抖动",
+      "en": "Accelerometer Low-Pass Gravity Filter"
+    },
+    "summary": {
+      "zh-CN": "用 `g = alpha * g + (1 - alpha) * raw` 平滑提取重力分量，再用 `raw - g` 得到纯线性加速度。",
+      "en": "Isolate gravity with g = alpha*g + (1-alpha)*raw, then subtract from raw readings."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对突变读数 `12.0` 在 `alpha=0.8, prev_g=9.8` 下计算平滑重力值",
+        "en": "Compute low-pass filtered gravity estimate"
+      }
+    ],
+    "termIds": [
+      "term.low-pass-sensor"
+    ],
+    "exampleIds": [
+      "ex.sens.low-pass-filter.demo"
+    ],
+    "exerciseIds": [
+      "ex.sens.low-pass-filter.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sens.fifo-batching",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SensorManager `maxReportLatencyUs` 硬件 FIFO 批处理",
+      "en": "Sensor Hardware FIFO Batching"
+    },
+    "summary": {
+      "zh-CN": "允许传感器将事件暂存在低功耗 Sensor Hub FIFO 中批量唤醒 AP，显著降低计步与姿态监测功耗。",
+      "en": "Batch sensor samples in the hardware Sensor Hub FIFO to cut main-CPU wakeups."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 100Hz 采样配置 5 秒批处理延迟一次批量交付的事件数",
+        "en": "Compute batched event count for 100Hz over 5s maxReportLatency"
+      }
+    ],
+    "termIds": [
+      "term.sensor-fifo"
+    ],
+    "exampleIds": [
+      "ex.sens.fifo-batching.demo"
+    ],
+    "exerciseIds": [
+      "ex.sens.fifo-batching.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sens.geofence-dwell",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Geofence 滞回半径与 Dwell 停留防误触",
+      "en": "Geofence Dwell Hysteresis"
+    },
+    "summary": {
+      "zh-CN": "路过半径边缘 GPS 漂移易反复触发进出事件；设置 `LOITERING_DELAY` 停留确认后再触发情景提醒。",
+      "en": "Require a minimum dwell duration inside the geofence to suppress boundary GPS jitter."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验用户进入围栏持续停留时间是否达到 120 秒触发门槛",
+        "en": "Trigger geofence dwell event only when inside >= 120 seconds"
+      }
+    ],
+    "termIds": [
+      "term.geofence-dwell"
+    ],
+    "exampleIds": [
+      "ex.sens.geofence-dwell.demo"
+    ],
+    "exerciseIds": [
+      "ex.sens.geofence-dwell.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sens.fused-location",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "FusedLocationProvider 功耗与精度分级",
+      "en": "FusedLocation Priority Tiers"
+    },
+    "summary": {
+      "zh-CN": "日常学习打卡用 `PRIORITY_BALANCED_POWER_ACCURACY`（Wi-Fi/基站 ~100m），避免无故开启高耗电 GPS。",
+      "en": "Use BALANCED_POWER_ACCURACY (~100m Wi-Fi/cell) unless turn-by-turn GPS is needed."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据业务场景（打卡 vs 导航）匹配定位优先级",
+        "en": "Select location priority tier for checkin vs navigation"
+      }
+    ],
+    "termIds": [
+      "term.fused-location"
+    ],
+    "exampleIds": [
+      "ex.sens.fused-location.demo"
+    ],
+    "exerciseIds": [
+      "ex.sens.fused-location.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sens.step-delta",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "`TYPE_STEP_COUNTER` 开机累计步数差分计算",
+      "en": "TYPE_STEP_COUNTER Reboot-Safe Delta"
+    },
+    "summary": {
+      "zh-CN": "硬件计步传感器返回自上次设备重启以来的总步数，应用需记录基线并处理重启归零重置。",
+      "en": "TYPE_STEP_COUNTER reports total steps since boot; compute deltas and handle reboots."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据上一次基线步数与当前读数（含重启归零分支）求今日增量",
+        "en": "Compute step delta handling both normal increment and reboot reset"
+      }
+    ],
+    "termIds": [
+      "term.step-counter"
+    ],
+    "exampleIds": [
+      "ex.sens.step-delta.demo"
+    ],
+    "exerciseIds": [
+      "ex.sens.step-delta.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sens.unregister-lifecycle",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "`onPause` / `DisposableEffect` 必注销传感器防耗电",
+      "en": "Lifecycle Sensor Unregistration"
+    },
+    "summary": {
+      "zh-CN": "注册传感器监听后必须在组件离开前台时通过 `onDispose { unregisterListener() }` 释放，防后台空转。",
+      "en": "Always unregister sensor listeners in onPause or Compose DisposableEffect.onDispose."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟进入界面注册、退出释放后活跃监听器集合归零",
+        "en": "Verify active sensor listener set empties on dispose"
+      }
+    ],
+    "termIds": [
+      "term.sensor-dispose"
+    ],
+    "exampleIds": [
+      "ex.sens.unregister-lifecycle.demo"
+    ],
+    "exerciseIds": [
+      "ex.sens.unregister-lifecycle.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

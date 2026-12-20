@@ -1,0 +1,176 @@
+[
+  {
+    "id": "kattest.verified-boot",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Android Verified Boot 状态与 Bootloader 锁校验",
+      "en": "Verified Boot & Bootloader Lock"
+    },
+    "summary": {
+      "zh-CN": "硬件证明扩展记录 `deviceLocked == true` 与 `verifiedBootState == VERIFIED`，确认系统镜像未被解 Bootloader 篡改。",
+      "en": "Key attestation reports deviceLocked=true and verifiedBootState=VERIFIED for intact OS."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验证明声明中的 Bootloader 锁定状态与启动验证等级",
+        "en": "Verify deviceLocked and verifiedBootState == VERIFIED"
+      }
+    ],
+    "termIds": [
+      "term.verified-boot"
+    ],
+    "exampleIds": [
+      "ex.kattest.verified-boot.demo"
+    ],
+    "exerciseIds": [
+      "ex.kattest.verified-boot.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "kattest.security-level",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Attestation SecurityLevel 软件/TEE/StrongBox 分级",
+      "en": "Attestation SecurityLevel Tiers"
+    },
+    "summary": {
+      "zh-CN": "硬件证明包含 `attestationSecurityLevel` 枚举，后端应拒绝 `SOFTWARE` 伪造，仅信任 `TRUSTED_ENVIRONMENT` 或 `STRONGBOX`。",
+      "en": "Reject SOFTWARE-level attestations; require TRUSTED_ENVIRONMENT or STRONGBOX hardware."
+    },
+    "objectives": [
+      {
+        "zh-CN": "过滤安全等级仅放行 TEE 与 StrongBox 硬件证明",
+        "en": "Accept only TEE or STRONGBOX attestation security levels"
+      }
+    ],
+    "termIds": [
+      "term.attest-level"
+    ],
+    "exampleIds": [
+      "ex.kattest.security-level.demo"
+    ],
+    "exerciseIds": [
+      "ex.kattest.security-level.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "kattest.os-patch-level",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "强制最低 OS Patch Level 防已知内核漏洞",
+      "en": "Minimum OS Patch Level Policy"
+    },
+    "summary": {
+      "zh-CN": "证明扩展携带 `osPatchLevel`（如 `202611`），企业或金融接口可拒绝低于最低安全补丁月份的旧系统设备。",
+      "en": "Attestation osPatchLevel (YYYYMM) lets backends enforce minimum security patch dates."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验设备系统安全补丁月份不早于基线 `202606`",
+        "en": "Check device osPatchLevel >= 202606 baseline"
+      }
+    ],
+    "termIds": [
+      "term.os-patch-level"
+    ],
+    "exampleIds": [
+      "ex.kattest.os-patch-level.demo"
+    ],
+    "exerciseIds": [
+      "ex.kattest.os-patch-level.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "kattest.google-root-ca",
+    "domain": "security",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "校验证书链根证书匹配 Google Hardware Attestation Root",
+      "en": "Hardware Attestation Root CA Pin"
+    },
+    "summary": {
+      "zh-CN": "必须将证明证书链逐级验签至官方预埋的 Google Hardware Attestation Root CA 公钥，防自签伪造链。",
+      "en": "Verify the attestation X.509 chain all the way to the pinned Google Hardware Root CA."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证 3 级证书链签名链接与最终根证书指纹",
+        "en": "Verify 3-cert attestation chain reaches pinned Google Root CA"
+      }
+    ],
+    "termIds": [
+      "term.google-attest-root"
+    ],
+    "exampleIds": [
+      "ex.kattest.google-root-ca.demo"
+    ],
+    "exerciseIds": [
+      "ex.kattest.google-root-ca.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "kattest.challenge-bind",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "attestationChallenge 防重放绑定",
+      "en": "attestationChallenge Freshness"
+    },
+    "summary": {
+      "zh-CN": "生成硬件密钥对时传入服务端下发的一次性 `attestationChallenge`，TEE 将其直接签入 X.509 扩展防重放。",
+      "en": "Pass server-issued attestationChallenge at key generation so TEE signs it into X.509."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验解析出的 `attestationChallenge` 与服务端下发挑战一致",
+        "en": "Verify X.509 attestationChallenge equals server challenge"
+      }
+    ],
+    "termIds": [
+      "term.attest-challenge"
+    ],
+    "exampleIds": [
+      "ex.kattest.challenge-bind.demo"
+    ],
+    "exerciseIds": [
+      "ex.kattest.challenge-bind.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "kattest.app-id-match",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "teeEnforced ApplicationId 包名与签名核验",
+      "en": "Attestation ApplicationId Match"
+    },
+    "summary": {
+      "zh-CN": "证明扩展中的 `attestationApplicationId` 由系统安全环境写入请求包名与 APK 签名摘要，防冒充包名。",
+      "en": "attestationApplicationId records the calling package name and APK cert digest inside TEE."
+    },
+    "objectives": [
+      {
+        "zh-CN": "核对证明内记录的包名与官方包名 `ink.inkweave.codetree` 一致",
+        "en": "Verify attested package name matches ink.inkweave.codetree"
+      }
+    ],
+    "termIds": [
+      "term.attest-appid"
+    ],
+    "exampleIds": [
+      "ex.kattest.app-id-match.demo"
+    ],
+    "exerciseIds": [
+      "ex.kattest.app-id-match.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

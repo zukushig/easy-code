@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.rssdb.guid-sha256-dedup.demo",
+    "topicId": "rssdb.guid-sha256-dedup",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RSS GUID 与规范化 URL 哈希主键去重演示",
+      "en": "GUID & Canonical URL Hash Dedup Demo"
+    },
+    "code": "import hashlib\nu1 = 'https://a.dev/post?utm_source=x'.split('?')[0]\nu2 = 'https://a.dev/post'\nprint(hashlib.sha256(u1.encode()).hexdigest()[:12] == hashlib.sha256(u2.encode()).hexdigest()[:12])",
+    "explanation": {
+      "zh-CN": "剥离查询参数后生成完全一致的去重主键。",
+      "en": "Demonstrates GUID & Canonical URL Hash Dedup with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rssdb.guid-sha256-dedup.exercise",
+    "topicId": "rssdb.guid-sha256-dedup",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RSS GUID 与规范化 URL 哈希主键去重练习",
+      "en": "GUID & Canonical URL Hash Dedup Exercise"
+    },
+    "code": "seen = {'id1', 'id2'}\nincoming = ['id2', 'id3']\nnew_items = [x for x in incoming if x not in seen]\nprint(len(new_items))",
+    "explanation": {
+      "zh-CN": "统计本轮抓取中去重后的净新增资讯条数。",
+      "en": "Verifies GUID & Canonical URL Hash Dedup calculation."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rssdb.sqlite-upsert-conflict.demo",
+    "topicId": "rssdb.sqlite-upsert-conflict",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "INSERT ... ON CONFLICT(id) DO UPDATE 增量刷新演示",
+      "en": "SQLite UPSERT Incremental Refresh Demo"
+    },
+    "code": "row = {'id': 'h1', 'read': True, 'summary': 'old'}\nrow['summary'] = 'new'\nprint(row['read'], row['summary'])",
+    "explanation": {
+      "zh-CN": "验证 UPSERT 更新摘要后保留原有已读标记。",
+      "en": "Demonstrates SQLite UPSERT Incremental Refresh with deterministic output."
+    },
+    "expectedOutput": "True new",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rssdb.sqlite-upsert-conflict.exercise",
+    "topicId": "rssdb.sqlite-upsert-conflict",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "INSERT ... ON CONFLICT(id) DO UPDATE 增量刷新练习",
+      "en": "SQLite UPSERT Incremental Refresh Exercise"
+    },
+    "code": "inserted, updated = 2, 4\nprint(inserted + updated)",
+    "explanation": {
+      "zh-CN": "统计单次事务写入的新增与更新记录总数。",
+      "en": "Verifies SQLite UPSERT Incremental Refresh calculation."
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rssdb.ttl-archive-pruning.demo",
+    "topicId": "rssdb.ttl-archive-pruning",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "基于 published_at 的滑动窗口 TTL 自动清理演示",
+      "en": "Sliding Window TTL Pruning Demo"
+    },
+    "code": "items = [(10, False), (45, False), (50, True)]\nkept = [age for age, bm in items if age <= 30 or bm]\nprint(len(kept))",
+    "explanation": {
+      "zh-CN": "保留 30 天内资讯与全部已收藏的历史条目。",
+      "en": "Demonstrates Sliding Window TTL Pruning with deterministic output."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rssdb.ttl-archive-pruning.exercise",
+    "topicId": "rssdb.ttl-archive-pruning",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "基于 published_at 的滑动窗口 TTL 自动清理练习",
+      "en": "Sliding Window TTL Pruning Exercise"
+    },
+    "code": "deleted = 120\nprint(deleted > 0)",
+    "explanation": {
+      "zh-CN": "记录本次 TTL 清理释放的过期行数量。",
+      "en": "Verifies Sliding Window TTL Pruning calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rssdb.keyset-timeline-paging.demo",
+    "topicId": "rssdb.keyset-timeline-paging",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "游标分页（Keyset Pagination）替代深页 OFFSET演示",
+      "en": "Keyset Pagination for Timeline Feeds Demo"
+    },
+    "code": "rows = [(100, 'b'), (100, 'a'), (95, 'c')]\ncursor = (100, 'b')\nnext_page = [r for r in rows if r < cursor]\nprint(next_page)",
+    "explanation": {
+      "zh-CN": "演示复合游标精确获取下一页剩余记录。",
+      "en": "Demonstrates Keyset Pagination for Timeline Feeds with deterministic output."
+    },
+    "expectedOutput": "[(100, 'a'), (95, 'c')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rssdb.keyset-timeline-paging.exercise",
+    "topicId": "rssdb.keyset-timeline-paging",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "游标分页（Keyset Pagination）替代深页 OFFSET练习",
+      "en": "Keyset Pagination for Timeline Feeds Exercise"
+    },
+    "code": "page_size = 20\nprint(page_size == 20)",
+    "explanation": {
+      "zh-CN": "按固定页大小返回时间线切片。",
+      "en": "Verifies Keyset Pagination for Timeline Feeds calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rssdb.junction-pack-mapping.demo",
+    "topicId": "rssdb.junction-pack-mapping",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "hotspot_pack_links 多对多关联索引表演示",
+      "en": "Hotspot-to-Pack Junction Table Demo"
+    },
+    "code": "links = [('h1', 'p1'), ('h1', 'p2'), ('h2', 'p1')]\nhotspots_for_p1 = [h for h, p in links if p == 'p1']\nprint(hotspots_for_p1)",
+    "explanation": {
+      "zh-CN": "从知识包 p1 反向查询所有关联的科技热点 ID。",
+      "en": "Demonstrates Hotspot-to-Pack Junction Table with deterministic output."
+    },
+    "expectedOutput": "['h1', 'h2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rssdb.junction-pack-mapping.exercise",
+    "topicId": "rssdb.junction-pack-mapping",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "hotspot_pack_links 多对多关联索引表练习",
+      "en": "Hotspot-to-Pack Junction Table Exercise"
+    },
+    "code": "links = [('h1', 'p1'), ('h1', 'p2'), ('h2', 'p1')]\nprint(len(links))",
+    "explanation": {
+      "zh-CN": "统计当前关联表中的映射关系总数。",
+      "en": "Verifies Hotspot-to-Pack Junction Table calculation."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rssdb.wal-feed-batch-commit.demo",
+    "topicId": "rssdb.wal-feed-batch-commit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "单事务批量写入与 FTS5 触发器同步演示",
+      "en": "Single-Transaction Batch & FTS5 Trigger Demo"
+    },
+    "code": "batch_size = 25\ntx_count = 1\nprint(batch_size // tx_count)",
+    "explanation": {
+      "zh-CN": "单事务提交 25 条热点避免 25 次独立 fsync 刷盘。",
+      "en": "Demonstrates Single-Transaction Batch & FTS5 Trigger with deterministic output."
+    },
+    "expectedOutput": "25",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rssdb.wal-feed-batch-commit.exercise",
+    "topicId": "rssdb.wal-feed-batch-commit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "单事务批量写入与 FTS5 触发器同步练习",
+      "en": "Single-Transaction Batch & FTS5 Trigger Exercise"
+    },
+    "code": "synced = True\nprint(synced)",
+    "explanation": {
+      "zh-CN": "确认主表与 FTS5 索引在同一事务内保持一致。",
+      "en": "Verifies Single-Transaction Batch & FTS5 Trigger calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

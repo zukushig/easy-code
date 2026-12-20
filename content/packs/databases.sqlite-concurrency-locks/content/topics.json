@@ -1,0 +1,176 @@
+[
+  {
+    "id": "sqlc2.begin-immediate",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "`BEGIN IMMEDIATE` 预防读写升级死锁（SQLITE_BUSY）",
+      "en": "BEGIN IMMEDIATE Prevents Upgrade Deadlock"
+    },
+    "summary": {
+      "zh-CN": "两个事务同时 `BEGIN DEFERRED` 先读后写，升级写锁时会互相死锁并立即返回 `SQLITE_BUSY`；写事务应直接用 `BEGIN IMMEDIATE`。",
+      "en": "Two DEFERRED transactions upgrading from read to write deadlock; use BEGIN IMMEDIATE for writers."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟两个并发写事务用 `BEGIN IMMEDIATE` 排队而非升级死锁",
+        "en": "Serialize two writers cleanly using BEGIN IMMEDIATE"
+      }
+    ],
+    "termIds": [
+      "term.begin-immediate"
+    ],
+    "exampleIds": [
+      "ex.sqlc2.begin-immediate.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlc2.begin-immediate.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqlc2.busy-timeout",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "`PRAGMA busy_timeout = 5000` 退避重试等待写锁",
+      "en": "PRAGMA busy_timeout Lock Retry"
+    },
+    "summary": {
+      "zh-CN": "默认 `busy_timeout = 0` 遇到竞争立刻失败；设为 5000ms 让 SQLite 自动休眠重试等待短暂写事务完成。",
+      "en": "Setting busy_timeout=5000ms lets SQLite sleep-retry brief write lock contention."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟写锁在 30ms 后释放，在 5000ms 超时内重试成功",
+        "en": "Retry lock acquisition until writer releases at 30ms"
+      }
+    ],
+    "termIds": [
+      "term.busy-timeout"
+    ],
+    "exampleIds": [
+      "ex.sqlc2.busy-timeout.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlc2.busy-timeout.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqlc2.immutable-ro",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "`immutable=1` 零锁打开只读离线种子库",
+      "en": "SQLite immutable=1 Zero-Lock Read"
+    },
+    "summary": {
+      "zh-CN": "随 APK 只读目录分发的种子库加上 `?immutable=1` URI 参数，SQLite 完全跳过文件锁与 WAL 检查。",
+      "en": "Opening read-only bundled DBs with immutable=1 skips all file locking and WAL checks."
+    },
+    "objectives": [
+      {
+        "zh-CN": "构造带 `immutable=1` 的 SQLite 只读 URI 并校验模式",
+        "en": "Build and verify SQLite URI with immutable=1"
+      }
+    ],
+    "termIds": [
+      "term.sqlite-immutable"
+    ],
+    "exampleIds": [
+      "ex.sqlc2.immutable-ro.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlc2.immutable-ro.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqlc2.single-writer-pool",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Room 单写连接 + 多读连接池架构",
+      "en": "Single-Writer + Multi-Reader Pool"
+    },
+    "summary": {
+      "zh-CN": "WAL 模式下配置 1 个写连接队列与多个并发读连接，既消除线程写竞争又保持 UI 列表查询毫秒响应。",
+      "en": "WAL mode pairs 1 serialized writer with multiple concurrent reader connections."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证读写池配置满足 `writers == 1` 且 `readers >= 2`",
+        "en": "Verify WAL pool uses 1 writer and multiple concurrent readers"
+      }
+    ],
+    "termIds": [
+      "term.wal-pool"
+    ],
+    "exampleIds": [
+      "ex.sqlc2.single-writer-pool.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlc2.single-writer-pool.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqlc2.savepoint-nested",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "`SAVEPOINT` 嵌套子事务局部回滚",
+      "en": "SQLite SAVEPOINT Partial Rollback"
+    },
+    "summary": {
+      "zh-CN": "批量导入 10 个知识包时为每个包创建 `SAVEPOINT sp_i`；单个包损坏仅 `ROLLBACK TO sp_i` 而不丢掉前 9 个。",
+      "en": "SAVEPOINT lets batch imports roll back one failing pack without aborting prior packs."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟第 2 个包失败回滚到 SAVEPOINT 而保留第 1 个包提交",
+        "en": "Rollback failing pack 2 to SAVEPOINT while keeping pack 1"
+      }
+    ],
+    "termIds": [
+      "term.sqlite-savepoint"
+    ],
+    "exampleIds": [
+      "ex.sqlc2.savepoint-nested.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlc2.savepoint-nested.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqlc2.foreign-keys",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "`PRAGMA foreign_keys = ON` 连接级外键级联开启",
+      "en": "Per-Connection foreign_keys=ON"
+    },
+    "summary": {
+      "zh-CN": "SQLite 为历史兼容默认关闭外键约束，必须在每个新打开的数据库连接显式执行 `PRAGMA foreign_keys = ON`。",
+      "en": "SQLite disables foreign key checks by default; enable PRAGMA foreign_keys=ON per connection."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟外键约束启用时阻止插入指向不存在 `packId` 的孤儿主题",
+        "en": "Reject orphan topic referencing missing packId when FK is enabled"
+      }
+    ],
+    "termIds": [
+      "term.sqlite-fk"
+    ],
+    "exampleIds": [
+      "ex.sqlc2.foreign-keys.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqlc2.foreign-keys.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

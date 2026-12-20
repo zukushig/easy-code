@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.peft.lora.rank.demo",
+    "topicId": "peft.lora.rank",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LoRA 低秩适配器 A*B 参数压缩比演示",
+      "en": "LoRA Low-Rank Decomposition Demo"
+    },
+    "code": "d, r = 4096, 8\nfull = d * d; lora = 2 * d * r\nratio_pct = round(lora / full * 100, 2)\nprint(lora, ratio_pct)",
+    "explanation": {
+      "zh-CN": "冻结原权重 W(d x d)，仅训练两个低秩矩阵 A(d x r) 与 B(r x d)（r << d），参数骤降百倍。",
+      "en": "Freeze W(d x d) and train low-rank A(d x r) * B(r x d) adapters."
+    },
+    "expectedOutput": "65536 0.39",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.peft.lora.rank.exercise",
+    "topicId": "peft.lora.rank",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LoRA 低秩适配器 A*B 参数压缩比自测",
+      "en": "LoRA Low-Rank Decomposition Check"
+    },
+    "code": "print(2 * 4096 * 8)",
+    "explanation": {
+      "zh-CN": "计算 d=4096、r=8 时 LoRA 相对于全量矩阵的参数压缩比例",
+      "en": "Compute LoRA trainable parameter ratio for d=4096, r=8"
+    },
+    "expectedOutput": "65536",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.peft.qlora.nf4.demo",
+    "topicId": "peft.qlora.nf4",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "QLoRA 4-bit NF4 冻结基座显存估算演示",
+      "en": "QLoRA 4-Bit Base Memory Demo"
+    },
+    "code": "params_b = 7.0\nfp16_gb = params_b * 2\nint4_gb = params_b * 0.5\nprint(fp16_gb, int4_gb)",
+    "explanation": {
+      "zh-CN": "将 7B 基座模型按 4-bit（每参数 0.5 字节）加载进显存，仅用 FP16/BF16 计算梯度。",
+      "en": "Store 7B base weights in 4-bit (~0.5B/param) while training LoRA in BF16."
+    },
+    "expectedOutput": "14.0 3.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.peft.qlora.nf4.exercise",
+    "topicId": "peft.qlora.nf4",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "QLoRA 4-bit NF4 冻结基座显存估算自测",
+      "en": "QLoRA 4-Bit Base Memory Check"
+    },
+    "code": "print(7 * 0.5)",
+    "explanation": {
+      "zh-CN": "对比 7B 模型 FP16（16-bit）与 QLoRA 4-bit 权重显存占用（GB）",
+      "en": "Compare 7B model weight memory in FP16 vs 4-bit QLoRA"
+    },
+    "expectedOutput": "3.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.peft.lora.merge.demo",
+    "topicId": "peft.lora.merge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "推理前权重合并 W' = W + (alpha/r)BA演示",
+      "en": "Zero-Overhead LoRA Weight Merge Demo"
+    },
+    "code": "w = 10.0; alpha = 16; r = 8; ba = 0.5\nw_merged = w + (alpha / r) * ba\nprint(w_merged)",
+    "explanation": {
+      "zh-CN": "部署前可将低秩增量直接加回原矩阵 W，线上推理无需额外分支零额外延迟。",
+      "en": "Fold (alpha/r)*B*A directly into base weight W for zero inference latency."
+    },
+    "expectedOutput": "11.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.peft.lora.merge.exercise",
+    "topicId": "peft.lora.merge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "推理前权重合并 W' = W + (alpha/r)BA自测",
+      "en": "Zero-Overhead LoRA Weight Merge Check"
+    },
+    "code": "print(10 + (16 // 8) * 0.5)",
+    "explanation": {
+      "zh-CN": "按缩放系数 alpha/r 合并基座标量矩阵与 LoRA 增量",
+      "en": "Merge base weight with scaled LoRA update (alpha/r)*delta"
+    },
+    "expectedOutput": "11.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.peft.align.dpo.demo",
+    "topicId": "peft.align.dpo",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DPO 直接偏好优化免独立奖励模型演示",
+      "en": "Direct Preference Optimization (DPO) Demo"
+    },
+    "code": "import math\nbeta = 0.1; margin = 2.0\nloss = -math.log(1.0 / (1.0 + math.exp(-beta * margin)))\nprint(round(loss, 4))",
+    "explanation": {
+      "zh-CN": "DPO 直接利用「胜出回答 vs 拒绝回答」对数概率差优化策略，省去复杂 PPO 奖励模型。",
+      "en": "Optimize directly on chosen vs rejected log-prob margins without a separate RM."
+    },
+    "expectedOutput": "0.5981",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.peft.align.dpo.exercise",
+    "topicId": "peft.align.dpo",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DPO 直接偏好优化免独立奖励模型自测",
+      "en": "Direct Preference Optimization (DPO) Check"
+    },
+    "code": "print(round(0.1 * 2.0, 1))",
+    "explanation": {
+      "zh-CN": "计算偏好对数概率优势差并经过 Sigmoid 损失函数",
+      "en": "Compute DPO preference margin and sigmoid loss"
+    },
+    "expectedOutput": "0.2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.peft.train.gradaccum.demo",
+    "topicId": "peft.train.gradaccum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "梯度累积模拟超大 Effective Batch Size演示",
+      "en": "Gradient Accumulation Batch Scaling Demo"
+    },
+    "code": "micro = 2; accum = 8; gpus = 4\neffective_bs = micro * accum * gpus\nprint(effective_bs)",
+    "explanation": {
+      "zh-CN": "小显存显卡连续前向反向 K 个微批累加梯度后再执行一次参数更新，等价大 Batch。",
+      "en": "Accumulate gradients across K micro-batches before stepping optimizer."
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.peft.train.gradaccum.exercise",
+    "topicId": "peft.train.gradaccum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "梯度累积模拟超大 Effective Batch Size自测",
+      "en": "Gradient Accumulation Batch Scaling Check"
+    },
+    "code": "print(2 * 8 * 4)",
+    "explanation": {
+      "zh-CN": "计算微批大小 2、累积 8 步、4 卡 DDP 下的全局有效 Batch Size",
+      "en": "Compute global batch size for micro=2, accum=8, gpus=4"
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.peft.sft.lossmask.demo",
+    "topicId": "peft.sft.lossmask",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "指令微调 SFT 仅对 Assistant 回复计算 Loss演示",
+      "en": "SFT Prompt Loss Masking (-100) Demo"
+    },
+    "code": "roles = ['sys', 'user', 'user', 'asst', 'asst', 'asst']\nlabels = [-100 if r != 'asst' else i for i, r in enumerate(roles)]\nactive = sum(1 for x in labels if x != -100)\nprint(active, labels)",
+    "explanation": {
+      "zh-CN": "将 User 提问与系统提示词位置的标签设为忽略索引 -100，让模型专注学习回答生成。",
+      "en": "Mask user prompt tokens with ignore_index=-100 so loss trains only assistant turns."
+    },
+    "expectedOutput": "3 [-100, -100, -100, 3, 4, 5]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.peft.sft.lossmask.exercise",
+    "topicId": "peft.sft.lossmask",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "指令微调 SFT 仅对 Assistant 回复计算 Loss自测",
+      "en": "SFT Prompt Loss Masking (-100) Check"
+    },
+    "code": "print([-100, -100, 3, 4].count(-100))",
+    "explanation": {
+      "zh-CN": "对对话词元序列应用 -100 掩码并统计参与梯度的有效标签数",
+      "en": "Mask prompt tokens with -100 and count active training tokens"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

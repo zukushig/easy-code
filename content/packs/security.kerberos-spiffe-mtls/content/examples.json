@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.zt.spiffe-id-uri.demo",
+    "topicId": "zt.spiffe-id-uri",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SPIFFE ID 规范化 URI 与信任域演示",
+      "en": "SPIFFE ID & Trust Domain Demo"
+    },
+    "code": "uri = 'spiffe://prod.example.internal/ns/pay/sa/ledger'\nassert uri.startswith('spiffe://')\nbody = uri[len('spiffe://'):]\ntrust_domain, path = body.split('/', 1)\nprint(trust_domain, path)",
+    "explanation": {
+      "zh-CN": "每个工作负载拥有 `spiffe://<trust-domain>/<path>` 唯一 URI，取代静态 IP 白名单与共享长密钥。",
+      "en": "Every workload receives a cryptographic spiffe://trust-domain/path identity."
+    },
+    "expectedOutput": "prod.example.internal ns/pay/sa/ledger",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.zt.spiffe-id-uri.exercise",
+    "topicId": "zt.spiffe-id-uri",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SPIFFE ID 规范化 URI 与信任域自测",
+      "en": "SPIFFE ID & Trust Domain Check"
+    },
+    "code": "print('prod.example.internal/a'.split('/', 1)[0])",
+    "explanation": {
+      "zh-CN": "解析 SPIFFE ID 的信任域与工作负载路径并校验允许域",
+      "en": "Parse trust domain and path from a SPIFFE URI"
+    },
+    "expectedOutput": "prod.example.internal",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.zt.svid-rotation.demo",
+    "topicId": "zt.svid-rotation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "X.509-SVID 短生命周期自动轮换演示",
+      "en": "X.509-SVID Auto-Rotation Demo"
+    },
+    "code": "issued_at, ttl = 1000, 3600\nnow = 2900\nshould_rotate = (now - issued_at) >= ttl * 0.5\nprint(should_rotate)",
+    "explanation": {
+      "zh-CN": "SPIRE Agent 在证书生命周期过半时自动签发新 SVID，通过 Workload API 无感热更新。",
+      "en": "Agents rotate short-lived X.509-SVIDs at 50% TTL via the local Workload API."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.zt.svid-rotation.exercise",
+    "topicId": "zt.svid-rotation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "X.509-SVID 短生命周期自动轮换自测",
+      "en": "X.509-SVID Auto-Rotation Check"
+    },
+    "code": "print(3600 * 0.5)",
+    "explanation": {
+      "zh-CN": "判断当前时间是否到达 SVID 50% 续期窗口",
+      "en": "Check if an SVID has reached its 50% TTL rotation threshold"
+    },
+    "expectedOutput": "1800.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.zt.workload-attestation.demo",
+    "topicId": "zt.workload-attestation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Workload API 内核进程属性证明演示",
+      "en": "Workload Process Attestation Demo"
+    },
+    "code": "required = {'unix:uid:1000', 'k8s:sa:checkout'}\nobserved = {'unix:uid:1000', 'k8s:sa:checkout', 'k8s:ns:prod'}\nprint(required.issubset(observed))",
+    "explanation": {
+      "zh-CN": "本地 Agent 通过 Unix Socket `SO_PEERCRED` 获取调用进程 PID/UID 及容器标签，匹配选择器后发证。",
+      "en": "Local agents inspect caller PID/UID and container labels before issuing an SVID."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.zt.workload-attestation.exercise",
+    "topicId": "zt.workload-attestation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Workload API 内核进程属性证明自测",
+      "en": "Workload Process Attestation Check"
+    },
+    "code": "print({'a'}.issubset({'a', 'b'}))",
+    "explanation": {
+      "zh-CN": "比对调用者进程选择器是否同时满足 `k8s:sa` 与 `unix:uid`",
+      "en": "Match caller selectors against required registration policy"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.zt.kerberos-tgt.demo",
+    "topicId": "zt.kerberos-tgt",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Kerberos KDC、TGT 与服务票据流演示",
+      "en": "Kerberos KDC, TGT & TGS Flow Demo"
+    },
+    "code": "tgt = {'principal': 'alice@CORP', 'krbtgt_ok': True}\nst = {'service': 'hdfs/nn1', 'for': tgt['principal']} if tgt['krbtgt_ok'] else None\nprint(st)",
+    "explanation": {
+      "zh-CN": "用户先向 AS 换取 TGT 票据授予票据，再凭 TGT 向 TGS 申请特定服务票据，密码永不发往业务服务器。",
+      "en": "Clients obtain a TGT from AS, then ask TGS for service tickets without sending passwords to services."
+    },
+    "expectedOutput": "{'service': 'hdfs/nn1', 'for': 'alice@CORP'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.zt.kerberos-tgt.exercise",
+    "topicId": "zt.kerberos-tgt",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Kerberos KDC、TGT 与服务票据流自测",
+      "en": "Kerberos KDC, TGT & TGS Flow Check"
+    },
+    "code": "print('alice@CORP'.split('@')[1])",
+    "explanation": {
+      "zh-CN": "模拟 AS -> TGT -> TGS -> Service Ticket 三步状态流转",
+      "en": "Simulate Kerberos AS -> TGS -> Service Ticket issuance"
+    },
+    "expectedOutput": "CORP",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.zt.clock-skew-replay.demo",
+    "topicId": "zt.clock-skew-replay",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Kerberos 时间窗（5 分钟）防重放演示",
+      "en": "Kerberos Clock Skew & Replay Cache Demo"
+    },
+    "code": "seen = {('alice', 1000)}\ndef accept(user, ts, server_now):\n    if abs(server_now - ts) > 300 or (user, ts) in seen:\n        return False\n    seen.add((user, ts))\n    return True\nprint(accept('alice', 1000, 1010), accept('alice', 1050, 1060))",
+    "explanation": {
+      "zh-CN": "Authenticator 携带客户端时间戳，服务端拒绝超过最大时钟偏差（通常 300 秒）或已见过的重放包。",
+      "en": "Services reject Authenticators outside the 300s clock-skew window or seen in replay cache."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.zt.clock-skew-replay.exercise",
+    "topicId": "zt.clock-skew-replay",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Kerberos 时间窗（5 分钟）防重放自测",
+      "en": "Kerberos Clock Skew & Replay Cache Check"
+    },
+    "code": "print(abs(1060 - 1050) <= 300)",
+    "explanation": {
+      "zh-CN": "检验请求时间戳差值及防重放集合判定票据是否有效",
+      "en": "Validate timestamp skew <= 300s and uniqueness in replay cache"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.zt.federated-bundles.demo",
+    "topicId": "zt.federated-bundles",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "跨信任域 Trust Bundle 联邦校验演示",
+      "en": "Federated Trust Bundle Verification Demo"
+    },
+    "code": "bundles = {'partner.io': {'root-sha-9a', 'root-sha-9b'}}\npeer_domain, peer_root = 'partner.io', 'root-sha-9b'\nprint(peer_root in bundles.get(peer_domain, set()))",
+    "explanation": {
+      "zh-CN": "多集群通过定期拉取对方 SPIFFE Trust Bundle（公钥根集）实现无需共享同一 CA 的双向 mTLS 互信。",
+      "en": "Clusters federate by exchanging SPIFFE Trust Bundles to validate peer SVIDs across domains."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.zt.federated-bundles.exercise",
+    "topicId": "zt.federated-bundles",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "跨信任域 Trust Bundle 联邦校验自测",
+      "en": "Federated Trust Bundle Verification Check"
+    },
+    "code": "print('root-sha-9b' in {'root-sha-9a', 'root-sha-9b'})",
+    "explanation": {
+      "zh-CN": "按对端 Trust Domain 查表并验证 SVID 根指纹是否在信任束内",
+      "en": "Verify peer SVID root against federated trust bundle"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

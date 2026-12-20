@@ -1,0 +1,176 @@
+[
+  {
+    "id": "pg.mvcc.xminmax",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Tuple 头部 xmin/xmax 快照可见性判定",
+      "en": "Tuple xmin/xmax Snapshot Visibility"
+    },
+    "summary": {
+      "zh-CN": "每行元组记录创建事务 xmin 与删除事务 xmax，事务仅能看见快照前已提交且未删行。",
+      "en": "Rows store xmin/xmax XIDs; snapshots see rows created before and not yet deleted."
+    },
+    "objectives": [
+      {
+        "zh-CN": "给定当前事务快照活跃列表，判定行版本是否对当前查询可见",
+        "en": "Evaluate MVCC row visibility from xmin, xmax, and snapshot"
+      }
+    ],
+    "termIds": [
+      "term.pg-xmin-xmax"
+    ],
+    "exampleIds": [
+      "ex.pg.mvcc.xminmax.demo"
+    ],
+    "exerciseIds": [
+      "ex.pg.mvcc.xminmax.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pg.vacuum.freeze",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "VACUUM 死元组清理与 XID 事务号防回卷",
+      "en": "VACUUM Dead Tuples & XID Wraparound"
+    },
+    "summary": {
+      "zh-CN": "PostgreSQL 32-bit 事务号循环使用，Autovacuum 须将老旧已提交行 Freeze 防止回卷。",
+      "en": "Autovacuum reclaims dead tuples and freezes old XIDs to prevent 32-bit wraparound."
+    },
+    "objectives": [
+      {
+        "zh-CN": "筛选超过 freeze_min_age 阈值的老旧事务行标记为 Frozen",
+        "en": "Identify rows older than freeze_min_age for VACUUM FREEZE"
+      }
+    ],
+    "termIds": [
+      "term.pg-vacuum"
+    ],
+    "exampleIds": [
+      "ex.pg.vacuum.freeze.demo"
+    ],
+    "exerciseIds": [
+      "ex.pg.vacuum.freeze.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pg.update.hot",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "HOT (Heap-Only Tuple) 更新免写索引",
+      "en": "HOT (Heap-Only Tuple) Updates"
+    },
+    "summary": {
+      "zh-CN": "当 UPDATE 未改任何索引列且同一 8KB 页有空闲空间时，原索引指针通过页内链复用免更新。",
+      "en": "Reuse index entries via intra-page chain when indexed columns stay unchanged."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验更新条件是否同时满足未改索引列且同页余量充足从而触发 HOT",
+        "en": "Check if update qualifies for HOT (no indexed col change + page space)"
+      }
+    ],
+    "termIds": [
+      "term.pg-hot"
+    ],
+    "exampleIds": [
+      "ex.pg.update.hot.demo"
+    ],
+    "exerciseIds": [
+      "ex.pg.update.hot.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pg.storage.toast",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "TOAST 超大字段行外压缩切片存储",
+      "en": "TOAST Out-of-Line Compression"
+    },
+    "summary": {
+      "zh-CN": "单个元组超过 ~2KB 阈值时自动压缩或切片移入旁路 TOAST 表，保持主堆页高密度。",
+      "en": "Compress or slice attributes > ~2KB into side TOAST tables to keep heap pages dense."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按 2000 字节切片大小将 4500 字节大 JSON 拆分为 TOAST 块列表",
+        "en": "Chunk a 4500-byte payload into 2000-byte TOAST segments"
+      }
+    ],
+    "termIds": [
+      "term.pg-toast"
+    ],
+    "exampleIds": [
+      "ex.pg.storage.toast.demo"
+    ],
+    "exerciseIds": [
+      "ex.pg.storage.toast.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pg.buffer.clocksweep",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Shared Buffers 时钟扫描使用计数淘汰",
+      "en": "Shared Buffers Clock-Sweep"
+    },
+    "summary": {
+      "zh-CN": "缓冲池页框维护 0..5 使用计数 usage_count，时钟指针扫过递减，归零才可被替换。",
+      "en": "Decrement usage_count (0..5) on sweep; evict first unpinned page reaching 0."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟时钟指针递减使用计数直至选出首个可淘汰缓冲页",
+        "en": "Simulate Clock-Sweep decrementing usage_count to evict victim"
+      }
+    ],
+    "termIds": [
+      "term.pg-clocksweep"
+    ],
+    "exampleIds": [
+      "ex.pg.buffer.clocksweep.demo"
+    ],
+    "exerciseIds": [
+      "ex.pg.buffer.clocksweep.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pg.index.gin",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "GIN 通用倒排索引加速 JSONB 与数组查询",
+      "en": "GIN Inverted Index for JSONB"
+    },
+    "summary": {
+      "zh-CN": "为 JSONB/数组内部每个键值对元素建倒排键指向 Tuple TID，支持 @> 包含查询。",
+      "en": "Index every key/element inside JSONB or arrays for fast @> containment."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用 GIN 倒排映射表求交集匹配同时包含两个标签的文档 TID",
+        "en": "Intersect GIN posting lists for JSONB @> tag containment"
+      }
+    ],
+    "termIds": [
+      "term.pg-gin"
+    ],
+    "exampleIds": [
+      "ex.pg.index.gin.demo"
+    ],
+    "exerciseIds": [
+      "ex.pg.index.gin.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.kcoro.structured-scope.demo",
+    "topicId": "kcoro.structured-scope",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "结构化并发父子协程生命周期演示",
+      "en": "Structured Concurrency Scope Demo"
+    },
+    "code": "children = {'fetch_pack': 'ACTIVE', 'sync_feed': 'ACTIVE'}\ndef cancel_scope():\n    return {k: 'CANCELLED' for k in children}\nprint(cancel_scope())",
+    "explanation": {
+      "zh-CN": "父作用域取消或退出前必须等待全部子协程结束，彻底避免后台任务泄漏。",
+      "en": "Parent scopes await or cancel all child coroutines before completing, preventing leaks."
+    },
+    "expectedOutput": "{'fetch_pack': 'CANCELLED', 'sync_feed': 'CANCELLED'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kcoro.structured-scope.exercise",
+    "topicId": "kcoro.structured-scope",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "结构化并发父子协程生命周期自测",
+      "en": "Structured Concurrency Scope Check"
+    },
+    "code": "print(len({'a': 1, 'b': 2}))",
+    "explanation": {
+      "zh-CN": "模拟父作用域取消时级联取消所有活跃子任务",
+      "en": "Cascade cancellation from parent scope to child jobs"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kcoro.supervisor-job.demo",
+    "topicId": "kcoro.supervisor-job",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SupervisorJob 单向异常隔离演示",
+      "en": "SupervisorJob Fault Isolation Demo"
+    },
+    "code": "jobs = {'A': 'FAILED', 'B': 'ACTIVE'}\nsupervisor = True\nif not supervisor and 'FAILED' in jobs.values():\n    jobs = {k: 'CANCELLED' for k in jobs}\nprint(jobs['B'])",
+    "explanation": {
+      "zh-CN": "普通 Job 中一个子协程失败会取消兄弟协程；`SupervisorJob` 仅令失败任务退出而不波及同级。",
+      "en": "SupervisorJob isolates child failures so sibling coroutines keep running undisturbed."
+    },
+    "expectedOutput": "ACTIVE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kcoro.supervisor-job.exercise",
+    "topicId": "kcoro.supervisor-job",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SupervisorJob 单向异常隔离自测",
+      "en": "SupervisorJob Fault Isolation Check"
+    },
+    "code": "print('FAILED' != 'CANCELLED')",
+    "explanation": {
+      "zh-CN": "模拟 SupervisorJob 下子任务 A 失败时子任务 B 仍正常完成",
+      "en": "Keep sibling job B active when job A fails under SupervisorJob"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kcoro.stateflow-conflate.demo",
+    "topicId": "kcoro.stateflow-conflate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "StateFlow 状态去重合并（Conflation）演示",
+      "en": "StateFlow Conflation & Equality Demo"
+    },
+    "code": "updates = ['LOADING', 'LOADING', 'READY', 'READY', 'ERROR']\nemitted = []\nfor u in updates:\n    if not emitted or emitted[-1] != u:\n        emitted.append(u)\nprint(emitted)",
+    "explanation": {
+      "zh-CN": "`StateFlow` 仅保留最新状态值并对连续相等发射去重，天然适配 Compose UI 状态订阅。",
+      "en": "StateFlow holds the latest value and skips consecutive equal emissions for UI state."
+    },
+    "expectedOutput": "['LOADING', 'READY', 'ERROR']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kcoro.stateflow-conflate.exercise",
+    "topicId": "kcoro.stateflow-conflate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "StateFlow 状态去重合并（Conflation）自测",
+      "en": "StateFlow Conflation & Equality Check"
+    },
+    "code": "print(len(['LOADING', 'READY', 'ERROR']))",
+    "explanation": {
+      "zh-CN": "过滤连续重复状态并保留最新 UI 状态序列",
+      "en": "Emit only distinct consecutive StateFlow updates"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kcoro.channel-backpressure.demo",
+    "topicId": "kcoro.channel-backpressure",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Channel 缓冲与 DROP_OLDEST 背压演示",
+      "en": "Channel DROP_OLDEST Backpressure Demo"
+    },
+    "code": "from collections import deque\nbuf = deque(maxlen=2)\nfor msg in ['m1', 'm2', 'm3', 'm4']:\n    buf.append(msg)\nprint(list(buf))",
+    "explanation": {
+      "zh-CN": "生产者快于消费者时，`DROP_OLDEST` 策略丢弃最旧元素以保留最新实时指令而不阻塞发送方。",
+      "en": "DROP_OLDEST evicts stale buffered items so fast producers never stall."
+    },
+    "expectedOutput": "['m3', 'm4']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kcoro.channel-backpressure.exercise",
+    "topicId": "kcoro.channel-backpressure",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Channel 缓冲与 DROP_OLDEST 背压自测",
+      "en": "Channel DROP_OLDEST Backpressure Check"
+    },
+    "code": "print(len(['m3', 'm4']))",
+    "explanation": {
+      "zh-CN": "用容量为 2 的队列模拟 `DROP_OLDEST` 写入 4 条消息",
+      "en": "Simulate capacity-2 DROP_OLDEST buffer over 4 sends"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kcoro.dispatchers-io.demo",
+    "topicId": "kcoro.dispatchers-io",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Dispatchers.Main / Default / IO 线程切换演示",
+      "en": "Coroutine Dispatcher Pools Demo"
+    },
+    "code": "routes = {'ui': 'Main', 'parse_json': 'Default', 'disk_read': 'IO'}\nprint([routes[k] for k in ['ui', 'parse_json', 'disk_read']])",
+    "explanation": {
+      "zh-CN": "UI 渲染固定在 Main 线程，CPU 密集用 Default（核心数），磁盘/网络阻塞切到可弹性扩容的 IO 池。",
+      "en": "Route UI to Main, CPU work to Default, and blocking I/O to Dispatchers.IO."
+    },
+    "expectedOutput": "['Main', 'Default', 'IO']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kcoro.dispatchers-io.exercise",
+    "topicId": "kcoro.dispatchers-io",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Dispatchers.Main / Default / IO 线程切换自测",
+      "en": "Coroutine Dispatcher Pools Check"
+    },
+    "code": "print('IO' != 'Main')",
+    "explanation": {
+      "zh-CN": "将任务类型路由到对应的 Kotlin 协程调度器名称",
+      "en": "Route task categories to Main, Default, or IO dispatchers"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kcoro.timeout-cancel.demo",
+    "topicId": "kcoro.timeout-cancel",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "withTimeoutOrNull 协作式超时取消演示",
+      "en": "withTimeoutOrNull Cooperative Cancel Demo"
+    },
+    "code": "def run_with_timeout(steps_ms, limit_ms=100):\n    elapsed = 0\n    for s in steps_ms:\n        elapsed += s\n        if elapsed > limit_ms:\n            return None\n    return elapsed\nprint(run_with_timeout([40, 50]), run_with_timeout([40, 70]))",
+    "explanation": {
+      "zh-CN": "协程取消是协作式的，必须在挂起点或循环中检查 `isActive` 才能及时响应超时并返回 null。",
+      "en": "Cancellation is cooperative; loops must check isActive or yield to honor timeouts."
+    },
+    "expectedOutput": "90 None",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kcoro.timeout-cancel.exercise",
+    "topicId": "kcoro.timeout-cancel",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "withTimeoutOrNull 协作式超时取消自测",
+      "en": "withTimeoutOrNull Cooperative Cancel Check"
+    },
+    "code": "print(40 + 70 > 100)",
+    "explanation": {
+      "zh-CN": "模拟超过 100ms 预算时返回 None 的协作式超时检查",
+      "en": "Return None when simulated step cost exceeds 100ms timeout"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,176 @@
+[
+  {
+    "id": "perf.sched-switch",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "ftrace sched_switch 统计线程运行 vs 抢占等待",
+      "en": "ftrace sched_switch Slice"
+    },
+    "summary": {
+      "zh-CN": "Perfetto 通过内核 `sched_switch` 事件精确区分线程是正在 CPU 执行（Running）还是处于就绪等待（Runnable）。",
+      "en": "sched_switch traces separate actual CPU Running time from Runnable scheduling wait."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算主线程在片段内的 Running 与 Runnable 占比",
+        "en": "Compute Running vs Runnable milliseconds from trace states"
+      }
+    ],
+    "termIds": [
+      "term.sched-switch"
+    ],
+    "exampleIds": [
+      "ex.perf.sched-switch.demo"
+    ],
+    "exerciseIds": [
+      "ex.perf.sched-switch.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "perf.binder-span",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Binder 跨进程调用往返耗时定位",
+      "en": "Binder Transaction Span"
+    },
+    "summary": {
+      "zh-CN": "主线程调用 `PackageManager` 等系统服务若耗时 >5ms，Trace 中会清晰标出 `binder transaction` 阻塞区间。",
+      "en": "Perfetto links client binder transaction spans to server-side binder_reply execution."
+    },
+    "objectives": [
+      {
+        "zh-CN": "筛选超过 5ms 预算的主线程同步 Binder 调用事件",
+        "en": "Filter main-thread synchronous Binder calls exceeding 5ms"
+      }
+    ],
+    "termIds": [
+      "term.binder-span"
+    ],
+    "exampleIds": [
+      "ex.perf.binder-span.demo"
+    ],
+    "exerciseIds": [
+      "ex.perf.binder-span.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "perf.frame-timeline",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "FrameTimeline 区分 App 掉帧 vs SurfaceFlinger 掉帧",
+      "en": "FrameTimeline App vs SF Jank"
+    },
+    "summary": {
+      "zh-CN": "Android 12+ FrameTimeline 对比期望截止时间与实际完成时间，精准区分应用超时还是系统合成阻塞。",
+      "en": "FrameTimeline compares actual vs expected deadlines to isolate App vs SurfaceFlinger jank."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据应用完成时间、SF 合成时间与截止线判定掉帧归因",
+        "en": "Classify jank source as APP_JANK, SF_JANK, or ON_TIME"
+      }
+    ],
+    "termIds": [
+      "term.frame-timeline"
+    ],
+    "exampleIds": [
+      "ex.perf.frame-timeline.demo"
+    ],
+    "exerciseIds": [
+      "ex.perf.frame-timeline.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "perf.custom-trace",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Trace.beginSection 自定义代码区间打点",
+      "en": "Custom Trace.beginSection Spans"
+    },
+    "summary": {
+      "zh-CN": "在知识包 JSON 解析与 SQLite 建索引外包裹 `trace(\"parsePack\")`，在 Perfetto 火焰图中直观定位热点。",
+      "en": "Wrap heavy pack parsing in Trace.beginSection/endSection for flamegraph visibility."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用栈模拟嵌套 `beginSection/endSection` 计算各区间净耗时",
+        "en": "Compute inclusive duration for nested trace sections"
+      }
+    ],
+    "termIds": [
+      "term.trace-section"
+    ],
+    "exampleIds": [
+      "ex.perf.custom-trace.demo"
+    ],
+    "exerciseIds": [
+      "ex.perf.custom-trace.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "perf.heap-flamegraph",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "heapprofd 原生/Java 堆分配采样归因",
+      "en": "heapprofd Allocation Flamegraph"
+    },
+    "summary": {
+      "zh-CN": "`heapprofd` 低开销采样未释放的 `malloc`/ART 分配调用栈，定位大对象与频繁临时数组抖动。",
+      "en": "heapprofd samples unreleased allocations with call stacks to pinpoint memory bloat."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按调用栈路径聚合未释放字节数并找出 Top-1 分配热点",
+        "en": "Aggregate live allocation bytes by call stack and find Top-1"
+      }
+    ],
+    "termIds": [
+      "term.heapprofd"
+    ],
+    "exampleIds": [
+      "ex.perf.heap-flamegraph.demo"
+    ],
+    "exerciseIds": [
+      "ex.perf.heap-flamegraph.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "perf.trace-sql",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Trace Processor SQL 自动化回归门禁",
+      "en": "Trace Processor SQL Metrics"
+    },
+    "summary": {
+      "zh-CN": "在 CI 中用 Perfetto Trace Processor SQL 批量统计 Trace 文件的掉帧率与最大 Binder 延迟，自动拦截退化。",
+      "en": "Query recorded Perfetto traces via SQL in CI to gate startup and jank regressions."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 Trace 切片列表中耗时大于 10ms 的异常切片占比",
+        "en": "Compute ratio of trace slices exceeding 10ms"
+      }
+    ],
+    "termIds": [
+      "term.trace-processor"
+    ],
+    "exampleIds": [
+      "ex.perf.trace-sql.demo"
+    ],
+    "exerciseIds": [
+      "ex.perf.trace-sql.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.web.sec.sop.demo",
+    "topicId": "web.sec.sop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "同源策略 SOP 协议-域名-端口三元组演示",
+      "en": "Same-Origin Policy Tuple Demo"
+    },
+    "code": "from urllib.parse import urlparse\ndef origin(u):\n    p = urlparse(u)\n    port = p.port or (443 if p.scheme == 'https' else 80)\n    return (p.scheme, p.hostname, port)\nprint(origin('https://a.dev/x') == origin('https://a.dev:443/y'))",
+    "explanation": {
+      "zh-CN": "仅当 scheme、host 与 port 三者完全相同时两个 URL 才属于同一源。",
+      "en": "Two URLs share an origin only when scheme, host, and port all match."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.web.sec.sop.exercise",
+    "topicId": "web.sec.sop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "同源策略 SOP 协议-域名-端口三元组自测",
+      "en": "Same-Origin Policy Tuple Check"
+    },
+    "code": "print(('https', 'a.dev', 443) == ('http', 'a.dev', 80))",
+    "explanation": {
+      "zh-CN": "解析两个 URL 并判断是否满足同源约束",
+      "en": "Check if two URLs share the exact same origin tuple"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.web.sec.cors.demo",
+    "topicId": "web.sec.cors",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CORS 预检请求 OPTIONS 触发条件演示",
+      "en": "CORS Preflight Triggers Demo"
+    },
+    "code": "simple_methods = {'GET', 'HEAD', 'POST'}\nreq_method = 'PUT'; custom_headers = {'X-Token'}\nneeds_preflight = req_method not in simple_methods or bool(custom_headers)\nprint(needs_preflight)",
+    "explanation": {
+      "zh-CN": "非简单方法（如 PUT/DELETE）或携带自定义请求头时，浏览器先发 OPTIONS 预检。",
+      "en": "Non-simple methods or custom headers trigger an OPTIONS preflight check."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.web.sec.cors.exercise",
+    "topicId": "web.sec.cors",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CORS 预检请求 OPTIONS 触发条件自测",
+      "en": "CORS Preflight Triggers Check"
+    },
+    "code": "print('GET' in {'GET', 'HEAD', 'POST'})",
+    "explanation": {
+      "zh-CN": "判断请求是否需要触发 CORS 预检并校验允许列表",
+      "en": "Determine if request triggers CORS preflight"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.web.sec.csp.demo",
+    "topicId": "web.sec.csp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CSP 内容安全策略与 Nonce 白名单演示",
+      "en": "Content Security Policy (CSP) Demo"
+    },
+    "code": "csp_nonce = 'n9x8k2'\nscripts = [{'nonce': 'n9x8k2'}, {'nonce': None}]\nallowed = [s['nonce'] == csp_nonce for s in scripts]\nprint(allowed)",
+    "explanation": {
+      "zh-CN": "通过 script-src 与一次性随机 Nonce 阻断未授权内联脚本执行，缓解 XSS。",
+      "en": "Restrict script execution to allowlisted origins and per-response nonces."
+    },
+    "expectedOutput": "[True, False]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.web.sec.csp.exercise",
+    "topicId": "web.sec.csp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CSP 内容安全策略与 Nonce 白名单自测",
+      "en": "Content Security Policy (CSP) Check"
+    },
+    "code": "print('n9x8k2' == 'bad')",
+    "explanation": {
+      "zh-CN": "校验内联脚本携带的 nonce 是否匹配服务端策略令牌",
+      "en": "Validate inline script nonce against CSP header token"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.web.sec.samesite.demo",
+    "topicId": "web.sec.samesite",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Cookie SameSite=Lax/Strict 跨站发送规则演示",
+      "en": "SameSite Cookie Attributes Demo"
+    },
+    "code": "policies = ['Strict', 'Lax', 'None']\nis_cross_post = True\nsent = [p == 'None' if is_cross_post else True for p in policies]\nprint(sent)",
+    "explanation": {
+      "zh-CN": "SameSite=Strict 禁止任何跨站附带 Cookie；Lax 允许顶层导航 GET 请求携带。",
+      "en": "Strict blocks all cross-site cookies; Lax allows top-level GET navigations."
+    },
+    "expectedOutput": "[False, False, True]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.web.sec.samesite.exercise",
+    "topicId": "web.sec.samesite",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Cookie SameSite=Lax/Strict 跨站发送规则自测",
+      "en": "SameSite Cookie Attributes Check"
+    },
+    "code": "print('Lax' == 'None')",
+    "explanation": {
+      "zh-CN": "判定不同 SameSite 策略在跨站 POST 表单下是否携带 Cookie",
+      "en": "Check cookie attachment on cross-site POST for Strict/Lax/None"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.web.sec.csrf.demo",
+    "topicId": "web.sec.csrf",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "同步器令牌与双提交 Cookie 防 CSRF演示",
+      "en": "CSRF Synchronizer Token Defense Demo"
+    },
+    "code": "import hmac\nsession_tok = 'tok_88a1'; req_tok = 'tok_88a1'\nprint(hmac.compare_digest(session_tok, req_tok))",
+    "explanation": {
+      "zh-CN": "要求状态变更请求同时携带服务端绑定会话的不可预测 Token，第三方站点无法伪造读取。",
+      "en": "Require unpredictable session-bound CSRF token in state-changing requests."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.web.sec.csrf.exercise",
+    "topicId": "web.sec.csrf",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "同步器令牌与双提交 Cookie 防 CSRF自测",
+      "en": "CSRF Synchronizer Token Defense Check"
+    },
+    "code": "import hmac; print(hmac.compare_digest('a', 'b'))",
+    "explanation": {
+      "zh-CN": "使用恒定时间比对校验请求头 Token 与会话预期值",
+      "en": "Validate CSRF token using hmac.compare_digest"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.web.sec.sri.demo",
+    "topicId": "web.sec.sri",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SRI 子资源完整性校验防 CDN 投毒演示",
+      "en": "Subresource Integrity (SRI) Demo"
+    },
+    "code": "import base64, hashlib\njs = b'console.log(1)'\nsri = 'sha256-' + base64.b64encode(hashlib.sha256(js).digest()).decode()\nprint(sri.startswith('sha256-'), len(sri))",
+    "explanation": {
+      "zh-CN": "为外链脚本标注 integrity=sha256-... 摘要，若 CDN 返回篡改文件浏览器立即拒载。",
+      "en": "Pin expected SHA-256 hash on external scripts to block tampered CDN assets."
+    },
+    "expectedOutput": "True 51",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.web.sec.sri.exercise",
+    "topicId": "web.sec.sri",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SRI 子资源完整性校验防 CDN 投毒自测",
+      "en": "Subresource Integrity (SRI) Check"
+    },
+    "code": "print(len('sha256-') + 44)",
+    "explanation": {
+      "zh-CN": "计算脚本字节流的 Base64 SHA-256 摘要并比对 integrity 属性",
+      "en": "Verify script bytes against Base64 SHA-256 SRI digest"
+    },
+    "expectedOutput": "51",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

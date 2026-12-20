@@ -1,0 +1,176 @@
+[
+  {
+    "id": "reg.liveness.inout",
+    "domain": "compilers",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "逆向数据流活跃变量分析 Liveness",
+      "en": "Backward Liveness Dataflow"
+    },
+    "summary": {
+      "zh-CN": "live_in = use | (live_out - def)，逆序扫描基本块判定每个虚拟寄存器的存活区间。",
+      "en": "Compute live_in = use | (live_out - def) backward to find live ranges."
+    },
+    "objectives": [
+      {
+        "zh-CN": "已知 use={b}, def={a}, live_out={a, c} 计算入口活跃集合",
+        "en": "Compute live_in given use={b}, def={a}, live_out={a, c}"
+      }
+    ],
+    "termIds": [
+      "term.reg-liveness"
+    ],
+    "exampleIds": [
+      "ex.reg.liveness.inout.demo"
+    ],
+    "exerciseIds": [
+      "ex.reg.liveness.inout.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "reg.graph.interference",
+    "domain": "compilers",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "活跃区间重叠构建干涉图",
+      "en": "Interference Graph Construction"
+    },
+    "summary": {
+      "zh-CN": "若两个虚拟寄存器的活跃区间存在交集，则在干涉图中连边表示绝不能分到同一物理寄存器。",
+      "en": "Connect variables in an interference graph iff their live ranges overlap."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据三个变量的存活区间 [start, end] 构建冲突边集合",
+        "en": "Build interference edges from overlapping variable intervals"
+      }
+    ],
+    "termIds": [
+      "term.reg-interference"
+    ],
+    "exampleIds": [
+      "ex.reg.graph.interference.demo"
+    ],
+    "exerciseIds": [
+      "ex.reg.graph.interference.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "reg.color.chaitin",
+    "domain": "compilers",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Chaitin-Briggs 图 K-着色简化压栈",
+      "en": "Chaitin-Briggs Graph Coloring"
+    },
+    "summary": {
+      "zh-CN": "反复把度数 < K（物理寄存器数）的节点压栈移除，再逆序弹出分配不冲突颜色。",
+      "en": "Simplify nodes with degree < K onto a stack, then pop and assign colors."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对 3 节点链式干涉图执行 K=2 简化并验证合法 2-着色方案",
+        "en": "2-color a 3-node chain interference graph"
+      }
+    ],
+    "termIds": [
+      "term.reg-chaitin"
+    ],
+    "exampleIds": [
+      "ex.reg.color.chaitin.demo"
+    ],
+    "exerciseIds": [
+      "ex.reg.color.chaitin.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "reg.spill.heuristic",
+    "domain": "compilers",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "寄存器溢出 Spill 代价启发式选择",
+      "en": "Register Spill Cost Heuristic"
+    },
+    "summary": {
+      "zh-CN": "物理寄存器不足时，优先将「使用频次 / 干涉度数」最小的冷变量溢出到栈内存。",
+      "en": "When colors run out, spill the variable with lowest use_cost / degree."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按 (使用权重 / 度数) 选出最值得溢出到栈帧的候选变量",
+        "en": "Select lowest-cost spill candidate using weight/degree"
+      }
+    ],
+    "termIds": [
+      "term.reg-spill"
+    ],
+    "exampleIds": [
+      "ex.reg.spill.heuristic.demo"
+    ],
+    "exerciseIds": [
+      "ex.reg.spill.heuristic.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "reg.alloc.linearscan",
+    "domain": "compilers",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Linear Scan JIT 快速线性扫描分配",
+      "en": "Linear Scan Register Allocation"
+    },
+    "summary": {
+      "zh-CN": "JIT 编译器按区间起点排序单遍扫描，过期区间立即归还寄存器，达 O(N log N) 极速。",
+      "en": "Sort live intervals by start; expire ended ones in one O(N log N) pass for JITs."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对 3 个活跃区间用 2 个物理寄存器完成线性扫描分配",
+        "en": "Allocate 2 registers across 3 live intervals via Linear Scan"
+      }
+    ],
+    "termIds": [
+      "term.reg-linear-scan"
+    ],
+    "exampleIds": [
+      "ex.reg.alloc.linearscan.demo"
+    ],
+    "exerciseIds": [
+      "ex.reg.alloc.linearscan.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "reg.sched.pipeline",
+    "domain": "compilers",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "指令调度填充加载-使用流水线气泡",
+      "en": "Instruction Scheduling Load-Use Latency"
+    },
+    "summary": {
+      "zh-CN": "将无关的独立算术指令插入 Load 与紧随其后的 Use 之间，掩盖 L1 缓存读取延迟。",
+      "en": "Interleave independent ALU ops between Load and Use to hide memory latency."
+    },
+    "objectives": [
+      {
+        "zh-CN": "重排指令序列消除 Load 后紧跟 Use 引起的流水线停顿周期",
+        "en": "Reorder independent instruction to eliminate load-use stall"
+      }
+    ],
+    "termIds": [
+      "term.reg-sched"
+    ],
+    "exampleIds": [
+      "ex.reg.sched.pipeline.demo"
+    ],
+    "exerciseIds": [
+      "ex.reg.sched.pipeline.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

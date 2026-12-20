@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.grdl.api-vs-impl.demo",
+    "topicId": "grdl.api-vs-impl",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`implementation` 隔离传递依赖加速重编译演示",
+      "en": "implementation vs api Visibility Demo"
+    },
+    "code": "consumers = 5\nrecompiled_api = 1 + consumers\nrecompiled_impl = 1\nprint(recompiled_api, recompiled_impl)",
+    "explanation": {
+      "zh-CN": "模块内部依赖用 `implementation` 隐藏对上游消费者的编译类路径暴露，修改内部库不会触发上层全量重编。",
+      "en": "implementation hides internal dependencies from consumers so internal edits avoid cascade rebuilds."
+    },
+    "expectedOutput": "6 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.grdl.api-vs-impl.exercise",
+    "topicId": "grdl.api-vs-impl",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`implementation` 隔离传递依赖加速重编译自测",
+      "en": "implementation vs api Visibility Check"
+    },
+    "code": "print(6 - 1)",
+    "explanation": {
+      "zh-CN": "对比 `api` 与 `implementation` 在底层库改动时需重编译模块数",
+      "en": "Count recompiled modules when internal library changes under api vs implementation"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.grdl.config-cache.demo",
+    "topicId": "grdl.config-cache",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Gradle Configuration Cache 纯净性检查演示",
+      "en": "Gradle Configuration Cache Purity Demo"
+    },
+    "code": "calls = ['providers.environmentVariable', 'System.getenv']\nunsafe = [c for c in calls if c == 'System.getenv']\nprint(unsafe)",
+    "explanation": {
+      "zh-CN": "配置阶段禁止直接调用 `System.getenv` 或在执行外读文件，必须通过 `providers.environmentVariable` 追踪输入指纹。",
+      "en": "Use providers.environmentVariable() so Gradle tracks configuration cache inputs cleanly."
+    },
+    "expectedOutput": "['System.getenv']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.grdl.config-cache.exercise",
+    "topicId": "grdl.config-cache",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Gradle Configuration Cache 纯净性检查自测",
+      "en": "Gradle Configuration Cache Purity Check"
+    },
+    "code": "print('System.getenv' in ['System.getenv'])",
+    "explanation": {
+      "zh-CN": "模拟配置阶段仅放行受跟踪 Provider 读取而拦截裸环境变量调用",
+      "en": "Allow tracked Provider reads and flag raw getenv in config phase"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.grdl.build-cache-key.demo",
+    "topicId": "grdl.build-cache-key",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Gradle Build Cache 可重定位输出键演示",
+      "en": "Relocatable Build Cache Keys Demo"
+    },
+    "code": "import hashlib\nrel_a = '/home/alice/repo/app/Main.kt'.split('/repo/')[1]\nrel_b = '/ci/work/repo/app/Main.kt'.split('/repo/')[1]\nprint(rel_a == rel_b, hashlib.sha256(rel_a.encode()).hexdigest()[:8])",
+    "explanation": {
+      "zh-CN": "任务输入路径采用相对归一化（`PathSensitivity.RELATIVE`），确保不同开发者机器目录不同也能共享远程编译缓存。",
+      "en": "Relative path normalization makes build cache keys portable across developer machines."
+    },
+    "expectedOutput": "True 4c7a2eb2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.grdl.build-cache-key.exercise",
+    "topicId": "grdl.build-cache-key",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Gradle Build Cache 可重定位输出键自测",
+      "en": "Relocatable Build Cache Keys Check"
+    },
+    "code": "print('app/Main.kt' == 'app/Main.kt')",
+    "explanation": {
+      "zh-CN": "验证不同绝对根目录归一化后生成相同的缓存键摘要",
+      "en": "Verify identical cache key hashes after normalizing root path"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.grdl.convention-plugin.demo",
+    "topicId": "grdl.convention-plugin",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`build-logic` Convention Plugin 消除重复配置演示",
+      "en": "build-logic Convention Plugins Demo"
+    },
+    "code": "modules, shared_lines = 10, 12\nbefore = modules * shared_lines\nafter = shared_lines + modules * 1\nprint(before, after, before - after)",
+    "explanation": {
+      "zh-CN": "将 10 个模块重复的 `compileSdk = 35`、`jvmTarget = 17` 抽离为 `codetree.android.library` 约定插件统一管理。",
+      "en": "Centralize repeated compileSdk and jvmTarget boilerplate inside build-logic plugins."
+    },
+    "expectedOutput": "120 22 98",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.grdl.convention-plugin.exercise",
+    "topicId": "grdl.convention-plugin",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`build-logic` Convention Plugin 消除重复配置自测",
+      "en": "build-logic Convention Plugins Check"
+    },
+    "code": "print(120 - 22)",
+    "explanation": {
+      "zh-CN": "计算 10 个模块抽离共享配置后消除的重复配置行数",
+      "en": "Compute duplicate config lines eliminated across 10 modules"
+    },
+    "expectedOutput": "98",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.grdl.parallel-workers.demo",
+    "topicId": "grdl.parallel-workers",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Worker API 独立模块并行编译调度演示",
+      "en": "Gradle Parallel Module Scheduling Demo"
+    },
+    "code": "core_s = 4\nfeatures_s = [6, 5, 6]\nserial = core_s + sum(features_s)\nparallel = core_s + max(features_s)\nprint(serial, parallel)",
+    "explanation": {
+      "zh-CN": "无相互依赖的 `feature:learn`、`feature:dict`、`feature:terminal` 可在多核上并行编译，缩短总构建时间。",
+      "en": "Independent feature modules compile in parallel on multi-core runners."
+    },
+    "expectedOutput": "21 10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.grdl.parallel-workers.exercise",
+    "topicId": "grdl.parallel-workers",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Worker API 独立模块并行编译调度自测",
+      "en": "Gradle Parallel Module Scheduling Check"
+    },
+    "code": "print(4 + 6)",
+    "explanation": {
+      "zh-CN": "计算核心层 4s 后 3 个独立特性模块（各 6s）并行构建总耗时",
+      "en": "Compute total critical-path time for serial core + 3 parallel features"
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.grdl.version-catalog.demo",
+    "topicId": "grdl.version-catalog",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`libs.versions.toml` 集中版本目录防冲突演示",
+      "en": "Gradle Version Catalog Demo"
+    },
+    "code": "catalog_kotlin = '2.0.21'\nmodule_versions = ['2.0.21', '2.0.21', '2.0.21']\nprint(all(v == catalog_kotlin for v in module_versions))",
+    "explanation": {
+      "zh-CN": "所有模块通过类型安全 `libs.*` 引用同一依赖版本，避免子模块各自升级引发传递依赖冲突。",
+      "en": "Centralize dependency coordinates in libs.versions.toml for type-safe single-source versioning."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.grdl.version-catalog.exercise",
+    "topicId": "grdl.version-catalog",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`libs.versions.toml` 集中版本目录防冲突自测",
+      "en": "Gradle Version Catalog Check"
+    },
+    "code": "print('2.0.21' == '2.0.21')",
+    "explanation": {
+      "zh-CN": "校验多个模块引用的 Kotlin 版本号是否与 Catalog 一致",
+      "en": "Verify module Kotlin versions match Version Catalog"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,176 @@
+[
+  {
+    "id": "vllm.kv.paged",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "PagedAttention 非连续分页 KV 块表",
+      "en": "PagedAttention Non-Contiguous KV Blocks"
+    },
+    "summary": {
+      "zh-CN": "借鉴 OS 虚拟内存分页思想按固定 Block（如 16 Token）动态按需分配 KV，消除预留碎片。",
+      "en": "Allocate fixed-size KV blocks dynamically via block tables, cutting VRAM waste."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算生成 50 个 Token 按块大小 16 分配所需的物理块数与尾部余量",
+        "en": "Compute physical KV blocks needed for 50 tokens at block_size=16"
+      }
+    ],
+    "termIds": [
+      "term.vllm-paged"
+    ],
+    "exampleIds": [
+      "ex.vllm.kv.paged.demo"
+    ],
+    "exerciseIds": [
+      "ex.vllm.kv.paged.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "vllm.sched.continuous",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Continuous Batching 迭代级连续批处理",
+      "en": "Continuous Iteration-Level Batching"
+    },
+    "summary": {
+      "zh-CN": "不等整批最慢请求结束，只要某请求吐出 EOS 结束符，下一微步立即插入新等待请求。",
+      "en": "Slot new waiting requests immediately upon EOS at every decoding iteration."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟迭代步结束时移除已生成 EOS 的请求并补入新排队请求",
+        "en": "Evict finished EOS request and admit queued request at step end"
+      }
+    ],
+    "termIds": [
+      "term.vllm-continuous"
+    ],
+    "exampleIds": [
+      "ex.vllm.sched.continuous.demo"
+    ],
+    "exerciseIds": [
+      "ex.vllm.sched.continuous.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "vllm.prefill.chunked",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Chunked Prefill 长上下文分块防止 Decode 卡顿",
+      "en": "Chunked Prefill Scheduling"
+    },
+    "summary": {
+      "zh-CN": "把超长 Prompt 拆成 512 Token 小块与在途 Decode 步骤混排，消除尾部延迟尖刺。",
+      "en": "Split long prefills into 512-token chunks interleaved with decodes to bound ITL."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将 1200 Token 长输入按 512 上限切分为均匀 Chunk 批次",
+        "en": "Split 1200-token prefill into <=512 token chunks"
+      }
+    ],
+    "termIds": [
+      "term.vllm-chunked-prefill"
+    ],
+    "exampleIds": [
+      "ex.vllm.prefill.chunked.demo"
+    ],
+    "exerciseIds": [
+      "ex.vllm.prefill.chunked.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "vllm.cache.prefix",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Automatic Prefix Caching 系统提示词共享",
+      "en": "Automatic Prefix Caching (APC)"
+    },
+    "summary": {
+      "zh-CN": "多个请求共享相同 System Prompt 时直接复用已算好的 KV 物理块（COW 只读共享），首字零重算。",
+      "en": "Share immutable KV blocks across requests with identical system prompt prefixes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 1024 Token 系统前缀被 4 并发请求共享时节省的 KV 块数量",
+        "en": "Compute KV blocks saved when 4 requests share a 64-block prefix"
+      }
+    ],
+    "termIds": [
+      "term.vllm-prefix-cache"
+    ],
+    "exampleIds": [
+      "ex.vllm.cache.prefix.demo"
+    ],
+    "exerciseIds": [
+      "ex.vllm.cache.prefix.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "vllm.dist.tp",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Tensor Parallelism 张量模型并行多卡切分",
+      "en": "Tensor Parallelism (Megatron-LM)"
+    },
+    "summary": {
+      "zh-CN": "将超大权重矩阵按列/行切分到多张 GPU 并行计算，每层通过两次 AllReduce 同步。",
+      "en": "Shard huge linear layers across GPUs with AllReduce synchronization per layer."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 70B FP16 模型（140GB）切分到 4 卡 TP 每张卡分摊的权重显存",
+        "en": "Compute per-GPU weight memory for 70B FP16 across 4-way TP"
+      }
+    ],
+    "termIds": [
+      "term.vllm-tp"
+    ],
+    "exampleIds": [
+      "ex.vllm.dist.tp.demo"
+    ],
+    "exerciseIds": [
+      "ex.vllm.dist.tp.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "vllm.quant.fp8",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "FP8 量化将权重与 KV Cache 显存减半",
+      "en": "FP8 Weight & KV Cache Quantization"
+    },
+    "summary": {
+      "zh-CN": "从 FP16 (2B) 量化到 FP8 (1B) 几乎无损精度，显存带宽压力直接减半吞吐倍增。",
+      "en": "Quantizing FP16 (2B) to FP8 (1B) halves memory footprint and bandwidth pressure."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 80GB 显存卡在 FP16 与 FP8 下分别可容纳的 KV 缓存倍增空间",
+        "en": "Compare remaining KV headroom on 80GB GPU under FP16 vs FP8 weights"
+      }
+    ],
+    "termIds": [
+      "term.vllm-fp8"
+    ],
+    "exampleIds": [
+      "ex.vllm.quant.fp8.demo"
+    ],
+    "exerciseIds": [
+      "ex.vllm.quant.fp8.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

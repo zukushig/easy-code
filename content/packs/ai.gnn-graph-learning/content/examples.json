@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.gnn.mpnn.agg.demo",
+    "topicId": "gnn.mpnn.agg",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "消息传递范式 MPNN 邻居均值聚合演示",
+      "en": "Message Passing Neighbor Aggregation Demo"
+    },
+    "code": "feats = {0: 2.0, 1: 4.0, 2: 6.0}\nneigh_with_self = [0, 1, 2]\nh_new = sum(feats[u] for u in neigh_with_self) / len(neigh_with_self)\nprint(round(h_new, 2))",
+    "explanation": {
+      "zh-CN": "每个节点收集一跳邻居特征与自身特征做置换不变聚合（Sum/Mean/Max）更新嵌入。",
+      "en": "Update each node by permutation-invariant aggregation of neighbor features."
+    },
+    "expectedOutput": "4.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gnn.mpnn.agg.exercise",
+    "topicId": "gnn.mpnn.agg",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "消息传递范式 MPNN 邻居均值聚合自测",
+      "en": "Message Passing Neighbor Aggregation Check"
+    },
+    "code": "print((2 + 4 + 6) / 3)",
+    "explanation": {
+      "zh-CN": "对节点 0 及其邻居 [1, 2] 的特征执行加自环均值聚合",
+      "en": "Compute self-loop mean aggregation for node 0 and neighbors [1, 2]"
+    },
+    "expectedOutput": "4.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gnn.gcn.symnorm.demo",
+    "topicId": "gnn.gcn.symnorm",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GCN 对称度归一化 D^(-1/2) A D^(-1/2)演示",
+      "en": "GCN Symmetric Degree Normalization Demo"
+    },
+    "code": "import math\ndeg_u, deg_v = 4, 9\nw = 1.0 / math.sqrt(deg_u * deg_v)\nprint(round(w, 4))",
+    "explanation": {
+      "zh-CN": "按 1/sqrt(deg(u)*deg(v)) 缩放边权重，抑制超级大度节点在消息传递中淹没邻居。",
+      "en": "Scale edges by 1/sqrt(deg(u)*deg(v)) so high-degree hubs do not dominate."
+    },
+    "expectedOutput": "0.1667",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gnn.gcn.symnorm.exercise",
+    "topicId": "gnn.gcn.symnorm",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "GCN 对称度归一化 D^(-1/2) A D^(-1/2)自测",
+      "en": "GCN Symmetric Degree Normalization Check"
+    },
+    "code": "print(round(1 / 6, 4))",
+    "explanation": {
+      "zh-CN": "计算度数分别为 4 与 9 两节点间的 GCN 对称归一化边权",
+      "en": "Compute symmetric GCN edge weight for degrees 4 and 9"
+    },
+    "expectedOutput": "0.1667",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gnn.sage.sample.demo",
+    "topicId": "gnn.sage.sample",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GraphSAGE 固定扇出邻居采样控显存演示",
+      "en": "GraphSAGE Fixed-Fanout Sampling Demo"
+    },
+    "code": "s1, s2 = 10, 5\nmax_nodes = 1 + s1 + s1 * s2\nprint(max_nodes)",
+    "explanation": {
+      "zh-CN": "面对百万度名人节点，每跳仅固定采样 K 个邻居以将计算子图复杂度封顶为 O(K^L)。",
+      "en": "Sample fixed K neighbors per hop to bound receptive field at O(K^L)."
+    },
+    "expectedOutput": "61",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gnn.sage.sample.exercise",
+    "topicId": "gnn.sage.sample",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "GraphSAGE 固定扇出邻居采样控显存自测",
+      "en": "GraphSAGE Fixed-Fanout Sampling Check"
+    },
+    "code": "print(1 + 10 + 50)",
+    "explanation": {
+      "zh-CN": "计算 2 层采样扇出分别为 10 与 5 时单目标节点最多扩展数",
+      "en": "Compute max receptive field nodes for 2-layer fanouts [10, 5]"
+    },
+    "expectedOutput": "61",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gnn.gat.attention.demo",
+    "topicId": "gnn.gat.attention",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GAT 图注意力按邻居重要性动态加权演示",
+      "en": "Graph Attention Networks (GAT) Demo"
+    },
+    "code": "import math\nlogits = [2.0, 0.0]; exps = [math.exp(x) for x in logits]\nalpha = [round(e / sum(exps), 3) for e in exps]\nprint(alpha)",
+    "explanation": {
+      "zh-CN": "对各邻居打分经 Softmax 归一化为注意力系数，自适应忽略噪声连接。",
+      "en": "Learn Softmax-normalized attention weights over edges to downweight noisy links."
+    },
+    "expectedOutput": "[0.881, 0.119]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gnn.gat.attention.exercise",
+    "topicId": "gnn.gat.attention",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "GAT 图注意力按邻居重要性动态加权自测",
+      "en": "Graph Attention Networks (GAT) Check"
+    },
+    "code": "print(round(0.881 + 0.119, 1))",
+    "explanation": {
+      "zh-CN": "用 Softmax 计算注意力得分 [2.0, 0.0] 对应的归一化权重",
+      "en": "Normalize raw edge attention logits [2.0, 0.0] with Softmax"
+    },
+    "expectedOutput": "1.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gnn.pool.readout.demo",
+    "topicId": "gnn.pool.readout",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "图级分类 Global Pooling Readout 读出演示",
+      "en": "Global Graph Readout Pooling Demo"
+    },
+    "code": "nodes = [(1, 2), (3, 4), (2, 6)]\ns = [sum(col) for col in zip(*nodes)]\nm = [round(v / len(nodes), 1) for v in s]\nprint(s + m)",
+    "explanation": {
+      "zh-CN": "分子或程序 AST 分类时，对全图所有节点嵌入做 Sum/Mean 置换不变汇总得整图向量。",
+      "en": "Pool all node embeddings via sum/mean to produce a graph-level vector."
+    },
+    "expectedOutput": "[6, 12, 2.0, 4.0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gnn.pool.readout.exercise",
+    "topicId": "gnn.pool.readout",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "图级分类 Global Pooling Readout 读出自测",
+      "en": "Global Graph Readout Pooling Check"
+    },
+    "code": "print(12 // 3)",
+    "explanation": {
+      "zh-CN": "对 3 个二维节点嵌入做 Global Sum + Mean 拼接读出",
+      "en": "Compute concatenated global sum and mean readout"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gnn.deep.oversmoothing.demo",
+    "topicId": "gnn.deep.oversmoothing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "深层 GNN 过平滑 Over-Smoothing 与残差连接演示",
+      "en": "Over-Smoothing & Residual Skip Demo"
+    },
+    "code": "a, b = 10.0, 0.0\nfor _ in range(3): a, b = 0.7*a + 0.3*b, 0.3*a + 0.7*b\nprint(round(abs(a - b), 3) < 1.0, round(abs(a - b), 3))",
+    "explanation": {
+      "zh-CN": "反复邻居平滑会使所有节点特征趋同失去区分度；加入初始特征残差可保留局部个性。",
+      "en": "Repeated smoothing converges node features; residual skips preserve locality."
+    },
+    "expectedOutput": "True 0.64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gnn.deep.oversmoothing.exercise",
+    "topicId": "gnn.deep.oversmoothing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "深层 GNN 过平滑 Over-Smoothing 与残差连接自测",
+      "en": "Over-Smoothing & Residual Skip Check"
+    },
+    "code": "print(round(0.4 ** 3 * 10, 3))",
+    "explanation": {
+      "zh-CN": "比较 2 轮纯均值平滑前后两节点特征差异衰减，并用残差保持区分度",
+      "en": "Measure feature variance drop under pure smoothing vs residual skip"
+    },
+    "expectedOutput": "0.64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

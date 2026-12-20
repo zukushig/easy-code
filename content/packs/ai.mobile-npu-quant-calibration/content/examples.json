@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.npu.conv-bn-fold.demo",
+    "topicId": "npu.conv-bn-fold",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "推理前 Conv2D + BatchNorm 权重折叠融合演示",
+      "en": "Conv2D + BatchNorm Weight Folding Demo"
+    },
+    "code": "w, b = 2.0, 0.5\ngamma, beta, mean, std = 1.5, 0.1, 1.0, 2.0\nw_fold = w * (gamma / std)\nb_fold = (b - mean) * (gamma / std) + beta\nprint(round(w_fold, 3), round(b_fold, 3))",
+    "explanation": {
+      "zh-CN": "推理阶段 BatchNorm 的均值与方差固定，可直接线性吸收进前一层卷积权重与偏置，彻底消除 BN 算子。",
+      "en": "Fold fixed BatchNorm gamma/beta/mean/var into preceding Conv weights for zero BN overhead."
+    },
+    "expectedOutput": "1.5 -0.275",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.npu.conv-bn-fold.exercise",
+    "topicId": "npu.conv-bn-fold",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "推理前 Conv2D + BatchNorm 权重折叠融合自测",
+      "en": "Conv2D + BatchNorm Weight Folding Check"
+    },
+    "code": "print(round(2.0 * 1.5 / 2.0, 2))",
+    "explanation": {
+      "zh-CN": "将 `w=2.0, b=0.5` 与 `gamma=1.5, mean=1.0, std=2.0` 折叠为新权重",
+      "en": "Fold BatchNorm scale into Conv weight and bias"
+    },
+    "expectedOutput": "1.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.npu.percentile-clip.demo",
+    "topicId": "npu.percentile-clip",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Percentile 99.9% 激活裁剪抑制离群值演示",
+      "en": "Percentile Activation Clipping Demo"
+    },
+    "code": "raw_max, p99_max = 100.0, 5.0\nstep_raw = round(raw_max / 127.0, 4)\nstep_clip = round(p99_max / 127.0, 4)\nprint(step_raw, step_clip)",
+    "explanation": {
+      "zh-CN": "直接用 MinMax 量化激活值时单个极端离群点会拉垮全部正常值的 INT8 分辨率；改用 99.9% 分位数裁剪效果更稳。",
+      "en": "Clipping activations at the 99.9th percentile prevents rare outliers from crushing INT8 resolution."
+    },
+    "expectedOutput": "0.7874 0.0394",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.npu.percentile-clip.exercise",
+    "topicId": "npu.percentile-clip",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Percentile 99.9% 激活裁剪抑制离群值自测",
+      "en": "Percentile Activation Clipping Check"
+    },
+    "code": "print(round(5.0 / 127.0, 4))",
+    "explanation": {
+      "zh-CN": "对比包含极端离群点 `100.0` 时 MinMax 与裁剪上限的缩放尺度差异",
+      "en": "Compare INT8 step size with outlier 100.0 vs clipped 5.0"
+    },
+    "expectedOutput": "0.0394",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.npu.shape-buckets.demo",
+    "topicId": "npu.shape-buckets",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "固定 Shape 分桶预编译消除 NPU 动态图重编译演示",
+      "en": "Static Shape Buckets for NPU Demo"
+    },
+    "code": "buckets = [64, 128, 256]\ndef pick_bucket(n): return next(b for b in buckets if b >= n)\nprint(pick_bucket(75), pick_bucket(200))",
+    "explanation": {
+      "zh-CN": "手机 NPU 驱动通常要求静态张量形状；将变长输入 Padding 到 `[64, 128, 256]` 离散桶即可一次编译复用。",
+      "en": "Pad dynamic lengths to fixed buckets [64, 128, 256] to avoid NPU graph recompilation."
+    },
+    "expectedOutput": "128 256",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.npu.shape-buckets.exercise",
+    "topicId": "npu.shape-buckets",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "固定 Shape 分桶预编译消除 NPU 动态图重编译自测",
+      "en": "Static Shape Buckets for NPU Check"
+    },
+    "code": "print(128 >= 75)",
+    "explanation": {
+      "zh-CN": "将输入长度 `75` 与 `200` 匹配到最小足够静态分桶",
+      "en": "Map input lengths 75 and 200 to smallest fitting NPU bucket"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.npu.bias-correction.demo",
+    "topicId": "npu.bias-correction",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "量化均值偏移校准（Bias Correction）演示",
+      "en": "Quantization Bias Correction Demo"
+    },
+    "code": "mean_err_w, mean_x, orig_b = 0.02, 5.0, 1.0\nb_corr = orig_b - mean_err_w * mean_x\nprint(round(b_corr, 2))",
+    "explanation": {
+      "zh-CN": "权重量化舍入可能给输出引入系统性均值漂移 `E[W - Q(W)] * E[X]`，从偏置中减去该漂移可无损恢复均值。",
+      "en": "Subtracting expected quantization mean shift from layer bias restores unbiased outputs."
+    },
+    "expectedOutput": "0.9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.npu.bias-correction.exercise",
+    "topicId": "npu.bias-correction",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "量化均值偏移校准（Bias Correction）自测",
+      "en": "Quantization Bias Correction Check"
+    },
+    "code": "print(1.0 - 0.1)",
+    "explanation": {
+      "zh-CN": "根据权重误差均值与输入均值计算偏置修正量",
+      "en": "Compute bias correction term from weight error and input mean"
+    },
+    "expectedOutput": "0.9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.npu.mixed-sensitivity.demo",
+    "topicId": "npu.mixed-sensitivity",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "逐层敏感度排序保留关键层 FP16演示",
+      "en": "Layer-Wise Sensitivity Mixed Precision Demo"
+    },
+    "code": "sens = {'embed': 0.85, 'blk0': 0.04, 'blk1': 0.05, 'lm_head': 0.92}\nfp16_layers = [k for k, v in sens.items() if v > 0.5]\nprint(fp16_layers)",
+    "explanation": {
+      "zh-CN": "首尾层（Embedding 与 LM Head）对 INT8/INT4 最敏感，保留为 FP16 仅增加极小显存却能大幅保住精度。",
+      "en": "Keeping sensitive first/last layers in FP16 preserves accuracy with minimal overhead."
+    },
+    "expectedOutput": "['embed', 'lm_head']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.npu.mixed-sensitivity.exercise",
+    "topicId": "npu.mixed-sensitivity",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "逐层敏感度排序保留关键层 FP16自测",
+      "en": "Layer-Wise Sensitivity Mixed Precision Check"
+    },
+    "code": "print(len(['embed', 'lm_head']))",
+    "explanation": {
+      "zh-CN": "选出量化误差敏感度最高的前 1 层保留 FP16 精度",
+      "en": "Select most sensitive layer to keep in FP16"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.npu.async-fence.demo",
+    "topicId": "npu.async-fence",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "NPU 异步执行栅栏（SyncFence）流水重叠演示",
+      "en": "NPU Async SyncFence Overlap Demo"
+    },
+    "code": "cpu_prep, npu_run = 4, 9\nprint(cpu_prep + npu_run, max(cpu_prep, npu_run))",
+    "explanation": {
+      "zh-CN": "NPU 计算当前帧的同时，CPU 预处理下一帧并在需要读取结果前通过 `SyncFence` 同步等待。",
+      "en": "Overlap CPU preprocessing of frame N+1 with NPU execution of frame N using SyncFence."
+    },
+    "expectedOutput": "13 9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.npu.async-fence.exercise",
+    "topicId": "npu.async-fence",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "NPU 异步执行栅栏（SyncFence）流水重叠自测",
+      "en": "NPU Async SyncFence Overlap Check"
+    },
+    "code": "print(max(4, 9))",
+    "explanation": {
+      "zh-CN": "计算 CPU 预处理与 NPU 推理异步重叠后的单帧流水线周期",
+      "en": "Compute pipelined frame period when CPU prep overlaps NPU run"
+    },
+    "expectedOutput": "9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

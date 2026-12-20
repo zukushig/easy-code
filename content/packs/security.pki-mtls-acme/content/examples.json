@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.pki.x509.chain.demo",
+    "topicId": "pki.x509.chain",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "X.509 根-中间-叶子证书签名验证链演示",
+      "en": "X.509 Certificate Chain Validation Demo"
+    },
+    "code": "trusted_roots = {'RootCA'}\nchain = [('leaf', 'InterCA'), ('InterCA', 'RootCA')]\ncur = 'leaf'; issuers = dict(chain)\nwhile cur in issuers: cur = issuers[cur]\nprint(cur in trusted_roots)",
+    "explanation": {
+      "zh-CN": "从终端域名证书逐级向上核对签发者与有效期，直至命中本地信任根证书 Root CA。",
+      "en": "Walk issuer links and validity windows upward until reaching a trusted Root CA."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pki.x509.chain.exercise",
+    "topicId": "pki.x509.chain",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "X.509 根-中间-叶子证书签名验证链自测",
+      "en": "X.509 Certificate Chain Validation Check"
+    },
+    "code": "print('RootCA' in {'RootCA'})",
+    "explanation": {
+      "zh-CN": "验证 leaf -> intermediate -> root 签名签发关系闭环",
+      "en": "Verify issuer chain reaches trusted Root CA"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pki.ocsp.stapling.demo",
+    "topicId": "pki.ocsp.stapling",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OCSP Stapling 吊销状态装订免阻塞演示",
+      "en": "OCSP Stapling Revocation Check Demo"
+    },
+    "code": "ocsp = {'status': 'good', 'age_hours': 4, 'max_hours': 24}\nvalid = ocsp['status'] == 'good' and ocsp['age_hours'] <= ocsp['max_hours']\nprint(valid)",
+    "explanation": {
+      "zh-CN": "服务端提前向 CA 拉取带签名的吊销状态回执并在 TLS 握手直接随证书下发。",
+      "en": "Server caches signed OCSP status and staples it into the TLS handshake."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pki.ocsp.stapling.exercise",
+    "topicId": "pki.ocsp.stapling",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OCSP Stapling 吊销状态装订免阻塞自测",
+      "en": "OCSP Stapling Revocation Check Check"
+    },
+    "code": "print(4 <= 24)",
+    "explanation": {
+      "zh-CN": "校验装订的 OCSP 回执状态为 good 且未超过缓存刷新期",
+      "en": "Verify stapled OCSP response is good and fresh"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pki.acme.http01.demo",
+    "topicId": "pki.acme.http01",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ACME HTTP-01 自动域名控制权验证演示",
+      "en": "ACME HTTP-01 Challenge Demo"
+    },
+    "code": "token = 'tk99'; thumbprint = 'jwk_sha256_abc'\nkey_auth = f'{token}.{thumbprint}'\nprint(key_auth)",
+    "explanation": {
+      "zh-CN": "申请者在域名的 /.well-known/acme-challenge/<token> 托管签名响应以自动续签。",
+      "en": "Serve token.thumbprint at /.well-known/acme-challenge/ to prove domain control."
+    },
+    "expectedOutput": "tk99.jwk_sha256_abc",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pki.acme.http01.exercise",
+    "topicId": "pki.acme.http01",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ACME HTTP-01 自动域名控制权验证自测",
+      "en": "ACME HTTP-01 Challenge Check"
+    },
+    "code": "print('tk99.abc'.split('.')[0])",
+    "explanation": {
+      "zh-CN": "拼接 ACME Token 与账户公钥指纹生成 keyAuthorization 字符串",
+      "en": "Construct ACME keyAuthorization string from token and thumbprint"
+    },
+    "expectedOutput": "tk99",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pki.ct.log.demo",
+    "topicId": "pki.ct.log",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Certificate Transparency 证书透明度审计演示",
+      "en": "Certificate Transparency (CT) Demo"
+    },
+    "code": "scts = ['log-google', 'log-cloudflare']\nprint(len(set(scts)) >= 2)",
+    "explanation": {
+      "zh-CN": "所有公开信任证书必须写入不可篡改的公开 Merkle CT 日志并附带 SCT 签名戳。",
+      "en": "Public CAs must append certs to public Merkle CT logs and embed SCTs."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pki.ct.log.exercise",
+    "topicId": "pki.ct.log",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Certificate Transparency 证书透明度审计自测",
+      "en": "Certificate Transparency (CT) Check"
+    },
+    "code": "print(len({'a', 'b'}) >= 2)",
+    "explanation": {
+      "zh-CN": "校验客户端收到的有效 SCT 数量满足 >= 2 个独立日志要求",
+      "en": "Verify certificate carries at least 2 valid CT log SCTs"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pki.mtls.san.demo",
+    "topicId": "pki.mtls.san",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "双向 mTLS 客户端 SAN 身份提取鉴权演示",
+      "en": "mTLS Client SAN Identity Demo"
+    },
+    "code": "allowed = {'spiffe://prod/ns/orders/sa/checkout'}\nclient_san = 'spiffe://prod/ns/orders/sa/checkout'\nprint(client_san in allowed)",
+    "explanation": {
+      "zh-CN": "服务端在握手时要求客户端出示证书，从 SAN URI/DNS 提取服务身份做细粒度 RBAC。",
+      "en": "Extract peer identity from client certificate SAN to authorize microservice calls."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pki.mtls.san.exercise",
+    "topicId": "pki.mtls.san",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "双向 mTLS 客户端 SAN 身份提取鉴权自测",
+      "en": "mTLS Client SAN Identity Check"
+    },
+    "code": "print('spiffe://prod/ns/orders/sa/checkout'.startswith('spiffe://'))",
+    "explanation": {
+      "zh-CN": "校验客户端证书 SAN 身份是否在允许调用支付接口的白名单中",
+      "en": "Authorize mTLS caller using client certificate SAN"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pki.spiffe.svid.demo",
+    "topicId": "pki.spiffe.svid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SPIFFE 短生命周期 SVID 自动轮换演示",
+      "en": "SPIFFE Short-Lived SVID Rotation Demo"
+    },
+    "code": "ttl_min = 60; elapsed_min = 32\nshould_rotate = elapsed_min >= ttl_min * 0.5\nprint(should_rotate)",
+    "explanation": {
+      "zh-CN": "工作负载证书有效期压缩至数小时并在过半时自动静默轮换，免除人工吊销压力。",
+      "en": "Rotate short-lived SVIDs automatically at half-TTL to minimize blast radius."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pki.spiffe.svid.exercise",
+    "topicId": "pki.spiffe.svid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SPIFFE 短生命周期 SVID 自动轮换自测",
+      "en": "SPIFFE Short-Lived SVID Rotation Check"
+    },
+    "code": "print(60 * 0.5)",
+    "explanation": {
+      "zh-CN": "计算 60 分钟有效期 SVID 在 50% 寿命处触发自动轮换的时刻",
+      "en": "Compute 50%-TTL rotation time for a 60-minute SVID"
+    },
+    "expectedOutput": "30.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

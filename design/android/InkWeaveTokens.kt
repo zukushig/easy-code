@@ -2,7 +2,7 @@
 package ink.inkweave.codetree.core.designsystem
 
 object InkWeaveTokens {
-    const val DOCUMENT_VERSION = "v0.72.0"
+    const val DOCUMENT_VERSION = "v2.3.24"
     const val BRAND_NAME = "玄猫格致 InkWeave"
 
     object LightColor {
@@ -13,6 +13,13 @@ object InkWeaveTokens {
         val TextSecondary = 0xFF636366
         val Border = 0xFFD2D2D7
         val Focus = 0xFF0A84FF
+        val BackgroundElevated = 0xFFFFFFFF
+        val SurfaceTertiary = 0xFFE3E3E8
+        val TextTertiary = 0xFF8E8E93
+        val Info = 0xFF0A84FF
+        val LevelBeginner = 0xFF248A3D
+        val LevelIntermediate = 0xFF9A6700
+        val LevelAdvanced = 0xFFD70015
     }
 
     object DarkColor {
@@ -23,6 +30,13 @@ object InkWeaveTokens {
         val TextSecondary = 0xFFAEAEB2
         val Border = 0xFF48484A
         val Focus = 0xFF64D2FF
+        val BackgroundElevated = 0xFF161618
+        val SurfaceTertiary = 0xFF3A3A3C
+        val TextTertiary = 0xFF8E8E93
+        val Info = 0xFF64D2FF
+        val LevelBeginner = 0xFF30D158
+        val LevelIntermediate = 0xFFFFD60A
+        val LevelAdvanced = 0xFFFF6961
     }
 
     object Motion {

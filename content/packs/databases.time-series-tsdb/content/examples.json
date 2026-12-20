@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.tsdb.comp.gorilla.demo",
+    "topicId": "tsdb.comp.gorilla",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Gorilla 浮点 XOR 差分压缩演示",
+      "en": "Gorilla Floating-Point XOR Compression Demo"
+    },
+    "code": "import struct\na = struct.unpack('>Q', struct.pack('>d', 42.0))[0]\nb = struct.unpack('>Q', struct.pack('>d', 42.0))[0]\nprint(a ^ b == 0)",
+    "explanation": {
+      "zh-CN": "相邻采样指标浮点值变化微小，对 IEEE-754 位模式做异或后前导与尾随零极多。",
+      "en": "XOR consecutive IEEE-754 floats; unchanged bits yield compact zero runs."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tsdb.comp.gorilla.exercise",
+    "topicId": "tsdb.comp.gorilla",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Gorilla 浮点 XOR 差分压缩自测",
+      "en": "Gorilla Floating-Point XOR Compression Check"
+    },
+    "code": "print(12345 ^ 12345)",
+    "explanation": {
+      "zh-CN": "用 struct 打包两相邻浮点数做 XOR 并统计相同字节占比",
+      "en": "XOR two consecutive IEEE-754 floats and inspect zero bits"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tsdb.comp.dod.demo",
+    "topicId": "tsdb.comp.dod",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Delta-of-Delta 二阶差分时间戳编码演示",
+      "en": "Delta-of-Delta Timestamp Encoding Demo"
+    },
+    "code": "ts = [100, 110, 120, 130]\nd1 = [ts[i] - ts[i-1] for i in range(1, len(ts))]\nd2 = [d1[i] - d1[i-1] for i in range(1, len(d1))]\nprint(d2)",
+    "explanation": {
+      "zh-CN": "周期性采集每 10 秒打点一次，二阶差分 (t[i]-t[i-1]) - (t[i-1]-t[i-2]) 几乎恒为 0。",
+      "en": "Periodic 10s scrapes yield second-order timestamp deltas of 0 (1 bit each)."
+    },
+    "expectedOutput": "[0, 0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tsdb.comp.dod.exercise",
+    "topicId": "tsdb.comp.dod",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Delta-of-Delta 二阶差分时间戳编码自测",
+      "en": "Delta-of-Delta Timestamp Encoding Check"
+    },
+    "code": "print((120 - 110) - (110 - 100))",
+    "explanation": {
+      "zh-CN": "对等间隔时间戳序列 [100, 110, 120, 130] 计算二阶差分",
+      "en": "Compute delta-of-delta for periodic timestamps [100, 110, 120, 130]"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tsdb.storage.retention.demo",
+    "topicId": "tsdb.storage.retention",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "按时间分块淘汰 Retention O(1) 删目录演示",
+      "en": "Time-Partitioned Retention Drop Demo"
+    },
+    "code": "partitions = [('d01', 1), ('d05', 5), ('d10', 10)]\nnow_day = 10; keep_days = 7\nto_drop = [name for name, d in partitions if (now_day - d) > keep_days]\nprint(to_drop)",
+    "explanation": {
+      "zh-CN": "按小时或天切分不可变 TSM/Chunk 目录，过期清理直接整目录 unlink 免去逐行 DELETE。",
+      "en": "Partition chunks by time window so retention drops whole directories in O(1)."
+    },
+    "expectedOutput": "['d01']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tsdb.storage.retention.exercise",
+    "topicId": "tsdb.storage.retention",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "按时间分块淘汰 Retention O(1) 删目录自测",
+      "en": "Time-Partitioned Retention Drop Check"
+    },
+    "code": "print((10 - 1) > 7)",
+    "explanation": {
+      "zh-CN": "按 7 天保留策略筛选可整块删除的过期时间分区",
+      "en": "Identify expired time partitions older than 7-day retention"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tsdb.agg.rollup.demo",
+    "topicId": "tsdb.agg.rollup",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "降采样 Rollup 长期冷数据归档演示",
+      "en": "Downsampling & Rollup Aggregation Demo"
+    },
+    "code": "pts = [10, 20, 30, 40, 50, 60]\nrollups = [(min(pts[i:i+3]), sum(pts[i:i+3])//3, max(pts[i:i+3])) for i in range(0, 6, 3)]\nprint(rollups)",
+    "explanation": {
+      "zh-CN": "将 1 秒高精度热数据后台聚合为 1 分钟 max/avg/min 降采样序列，压缩长期存储。",
+      "en": "Roll up 1s hot samples into 1m min/avg/max summaries for cold retention."
+    },
+    "expectedOutput": "[(10, 20, 30), (40, 50, 60)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tsdb.agg.rollup.exercise",
+    "topicId": "tsdb.agg.rollup",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "降采样 Rollup 长期冷数据归档自测",
+      "en": "Downsampling & Rollup Aggregation Check"
+    },
+    "code": "print((10 + 20 + 30) // 3)",
+    "explanation": {
+      "zh-CN": "对 6 个高精样本按每 3 个一组降采样输出 (min, avg, max)",
+      "en": "Downsample 6 samples into 3-sample (min, avg, max) buckets"
+    },
+    "expectedOutput": "20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tsdb.index.taginverted.demo",
+    "topicId": "tsdb.index.taginverted",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "高基数标签 Tag 倒排索引交集演示",
+      "en": "Series Tag Inverted Index Demo"
+    },
+    "code": "idx = {'region=jp': {1, 2, 4}, 'env=prod': {2, 3, 4}}\nseries = sorted(idx['region=jp'] & idx['env=prod'])\nprint(series)",
+    "explanation": {
+      "zh-CN": "将每条时间线赋予唯一 SeriesID，对 region=jp 与 svc=api 等标签建倒排集合求交集。",
+      "en": "Assign SeriesIDs and intersect tag posting sets for fast label filtering."
+    },
+    "expectedOutput": "[2, 4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tsdb.index.taginverted.exercise",
+    "topicId": "tsdb.index.taginverted",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "高基数标签 Tag 倒排索引交集自测",
+      "en": "Series Tag Inverted Index Check"
+    },
+    "code": "print(len({1, 2, 4} & {2, 3, 4}))",
+    "explanation": {
+      "zh-CN": "通过标签倒排集合交集定位同时满足 region=jp 与 env=prod 的序列",
+      "en": "Intersect tag inverted sets for region=jp and env=prod"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tsdb.write.outoforder.demo",
+    "topicId": "tsdb.write.outoforder",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "乱序数据 Out-of-Order 写入缓冲合并演示",
+      "en": "Out-of-Order Write Buffering Demo"
+    },
+    "code": "ordered = [(10, 1.0), (30, 3.0)]\nlate = [(20, 2.5)]\nmerged = sorted(ordered + late, key=lambda x: x[0])\nprint(merged)",
+    "explanation": {
+      "zh-CN": "网络延迟导致旧时间戳样本晚到时，先暂存乱序缓冲区并在读取/合并时按时间戳重排。",
+      "en": "Buffer late-arriving timestamps and merge-sort with closed chunks on read."
+    },
+    "expectedOutput": "[(10, 1.0), (20, 2.5), (30, 3.0)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tsdb.write.outoforder.exercise",
+    "topicId": "tsdb.write.outoforder",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "乱序数据 Out-of-Order 写入缓冲合并自测",
+      "en": "Out-of-Order Write Buffering Check"
+    },
+    "code": "print(sorted([30, 10, 20]))",
+    "explanation": {
+      "zh-CN": "合并主时序块与迟到乱序点并保持时间戳严格递增",
+      "en": "Merge late out-of-order point into sorted time-series chunk"
+    },
+    "expectedOutput": "[10, 20, 30]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

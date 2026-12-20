@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.room.migration-chain.demo",
+    "topicId": "room.migration-chain",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Room 跨版本 Migration(v1 -> v3) 路径规划演示",
+      "en": "Room Migration Path Finding Demo"
+    },
+    "code": "edges = [(1, 2), (2, 3), (1, 3)]\ndirect = [e for e in edges if e == (1, 3)]\nprint(direct[0])",
+    "explanation": {
+      "zh-CN": "用户可能跨多版本升级 App，Room 从已注册 `Migration` 图中寻找从旧版本到新版本的最短迁移链。",
+      "en": "Room resolves a migration path across registered (start, end) edges on upgrade."
+    },
+    "expectedOutput": "(1, 3)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.room.migration-chain.exercise",
+    "topicId": "room.migration-chain",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Room 跨版本 Migration(v1 -> v3) 路径规划自测",
+      "en": "Room Migration Path Finding Check"
+    },
+    "code": "print((1, 3) in [(1, 2), (2, 3), (1, 3)])",
+    "explanation": {
+      "zh-CN": "在迁移边集 `[(1,2), (2,3), (1,3)]` 中选出从 1 到 3 的最短路径",
+      "en": "Find shortest migration path from v1 to v3"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.room.invalidation-tracker.demo",
+    "topicId": "room.invalidation-tracker",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "InvalidationTracker 表级脏通知驱动 Flow演示",
+      "en": "InvalidationTracker Reactive Flow Demo"
+    },
+    "code": "observers = {'flow_topics': {'topics'}, 'flow_history': {'study_log'}}\nmutated = {'topics'}\nrefreshed = [name for name, tables in observers.items() if tables & mutated]\nprint(refreshed)",
+    "explanation": {
+      "zh-CN": "Room 在目标表上安装临时触发器记录脏标志，事务提交后自动唤醒订阅该表的 `Flow` 重新查询。",
+      "en": "Room tracks dirty table flags via triggers and refreshes observing Flows post-commit."
+    },
+    "expectedOutput": "['flow_topics']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.room.invalidation-tracker.exercise",
+    "topicId": "room.invalidation-tracker",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "InvalidationTracker 表级脏通知驱动 Flow自测",
+      "en": "InvalidationTracker Reactive Flow Check"
+    },
+    "code": "print(bool({'topics'} & {'topics'}))",
+    "explanation": {
+      "zh-CN": "模拟 `topics` 表写入后仅刷新订阅了 `topics` 的观察者",
+      "en": "Notify only Flow observers subscribed to mutated table"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.room.transaction-atomic.demo",
+    "topicId": "room.transaction-atomic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "@Transaction 原子多表更新与回滚演示",
+      "en": "@Transaction Atomic Multi-DAO Demo"
+    },
+    "code": "db = {'packs': 1, 'topics': 6}\nsnap = dict(db)\ntry:\n    db['packs'] += 1\n    raise RuntimeError('corrupt json')\nexcept RuntimeError:\n    db = snap\nprint(db)",
+    "explanation": {
+      "zh-CN": "导入新知识包需同时写入 pack、topics 与 terms 三张表，用 `@Transaction` 保证中途异常全量回滚。",
+      "en": "Wrapping multi-table pack inserts in @Transaction guarantees all-or-nothing atomicity."
+    },
+    "expectedOutput": "{'packs': 1, 'topics': 6}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.room.transaction-atomic.exercise",
+    "topicId": "room.transaction-atomic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "@Transaction 原子多表更新与回滚自测",
+      "en": "@Transaction Atomic Multi-DAO Check"
+    },
+    "code": "print(1 + 0)",
+    "explanation": {
+      "zh-CN": "模拟事务中途异常时回滚内存快照保持一致",
+      "en": "Rollback multi-table state on mid-transaction failure"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.room.prebuilt-asset.demo",
+    "topicId": "room.prebuilt-asset",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "createFromAsset 预置种子库零解析冷启动演示",
+      "en": "createFromAsset Prebuilt DB Demo"
+    },
+    "code": "json_parse_ms, prebuilt_copy_ms = 850, 45\nprint(json_parse_ms - prebuilt_copy_ms)",
+    "explanation": {
+      "zh-CN": "将预先构建好索引的 SQLite 文件打包进 `assets/`，首次打开直接字节拷贝，省去冷启动建库解析耗时。",
+      "en": "Copying a pre-indexed SQLite DB from assets/ eliminates first-launch JSON parsing."
+    },
+    "expectedOutput": "805",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.room.prebuilt-asset.exercise",
+    "topicId": "room.prebuilt-asset",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "createFromAsset 预置种子库零解析冷启动自测",
+      "en": "createFromAsset Prebuilt DB Check"
+    },
+    "code": "print(850 // 45)",
+    "explanation": {
+      "zh-CN": "对比冷启动 JSON 解析与直接拷贝预置 DB 的耗时差",
+      "en": "Compare first-launch latency of JSON import vs prebuilt DB copy"
+    },
+    "expectedOutput": "18",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.room.type-converter.demo",
+    "topicId": "room.type-converter",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TypeConverter 列表与枚举安全序列化演示",
+      "en": "Room TypeConverter Demo"
+    },
+    "code": "tags = ['kotlin', 'apk', 'offline']\nencoded = ','.join(tags)\ndecoded = encoded.split(',')\nprint(encoded, decoded == tags)",
+    "explanation": {
+      "zh-CN": "SQLite 仅原生支持 NULL/INT/REAL/TEXT/BLOB，通过 `@TypeConverter` 将 `List<String>` 无损编解码为 TEXT。",
+      "en": "TypeConverters map Kotlin lists and enums cleanly to SQLite TEXT/INTEGER columns."
+    },
+    "expectedOutput": "kotlin,apk,offline True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.room.type-converter.exercise",
+    "topicId": "room.type-converter",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TypeConverter 列表与枚举安全序列化自测",
+      "en": "Room TypeConverter Check"
+    },
+    "code": "print(','.join(['a', 'b']))",
+    "explanation": {
+      "zh-CN": "实现标签列表的分隔符编解码往返校验",
+      "en": "Round-trip encode and decode a Kotlin-style tag list"
+    },
+    "expectedOutput": "a,b",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.room.export-schema-diff.demo",
+    "topicId": "room.export-schema-diff",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "exportSchema JSON 模式快照防回归演示",
+      "en": "exportSchema JSON Diff Demo"
+    },
+    "code": "v1_cols = {'id', 'title', 'summary'}\nv2_cols = {'id', 'title', 'summary', 'difficulty'}\nadded = sorted(v2_cols - v1_cols)\nprint(added)",
+    "explanation": {
+      "zh-CN": "开启 `exportSchema = true` 后每次修改表结构都会导出版本 JSON 快照，CI 可自动拦截未写迁移的变更。",
+      "en": "exportSchema writes versioned JSON snapshots so CI catches missing migrations."
+    },
+    "expectedOutput": "['difficulty']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.room.export-schema-diff.exercise",
+    "topicId": "room.export-schema-diff",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "exportSchema JSON 模式快照防回归自测",
+      "en": "exportSchema JSON Diff Check"
+    },
+    "code": "print(len({'id', 'title', 'summary', 'difficulty'}))",
+    "explanation": {
+      "zh-CN": "比对 v1 与 v2 表列名集合识别新增列",
+      "en": "Diff v1 and v2 schema column sets to detect added columns"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

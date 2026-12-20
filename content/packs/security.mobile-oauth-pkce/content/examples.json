@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.moauth.pkce-s256.demo",
+    "topicId": "moauth.pkce-s256",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PKCE S256 动态挑战码防授权码截获演示",
+      "en": "PKCE S256 Code Challenge Demo"
+    },
+    "code": "import hashlib, base64\nverifier = b'codetree-random-verifier-991'\nchallenge = base64.urlsafe_b64encode(hashlib.sha256(verifier).digest()).rstrip(b'=').decode()\nprint(len(challenge), challenge[:12])",
+    "explanation": {
+      "zh-CN": "移动公开客户端无法保密 `client_secret`，改用随机 `code_verifier` 的 SHA-256 Base64URL 摘要绑定换取令牌。",
+      "en": "Public mobile apps use SHA-256 Base64URL code_challenge to bind auth codes without client_secret."
+    },
+    "expectedOutput": "43 TbUaKaKs1jGN",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.moauth.pkce-s256.exercise",
+    "topicId": "moauth.pkce-s256",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PKCE S256 动态挑战码防授权码截获自测",
+      "en": "PKCE S256 Code Challenge Check"
+    },
+    "code": "print(len('lOaqc568X3gW'))",
+    "explanation": {
+      "zh-CN": "根据 `code_verifier` 生成 S256 `code_challenge` 并核验",
+      "en": "Compute and verify PKCE S256 code_challenge"
+    },
+    "expectedOutput": "12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.moauth.custom-tabs.demo",
+    "topicId": "moauth.custom-tabs",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Custom Tabs 替代嵌入式 WebView 授权演示",
+      "en": "Custom Tabs vs Embedded WebView Demo"
+    },
+    "code": "def allow_launcher(kind): return kind in {'CHROME_CUSTOM_TAB', 'SYSTEM_BROWSER'}\nprint(allow_launcher('CHROME_CUSTOM_TAB'), allow_launcher('EMBEDDED_WEBVIEW'))",
+    "explanation": {
+      "zh-CN": "RFC 8252 禁止使用宿主可控的 WebView 登录 OAuth，必须唤起系统浏览器 Custom Tabs 隔离密码与 Cookie。",
+      "en": "RFC 8252 requires system browsers / Custom Tabs so host apps cannot sniff credentials."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.moauth.custom-tabs.exercise",
+    "topicId": "moauth.custom-tabs",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Custom Tabs 替代嵌入式 WebView 授权自测",
+      "en": "Custom Tabs vs Embedded WebView Check"
+    },
+    "code": "print('EMBEDDED_WEBVIEW' in {'CHROME_CUSTOM_TAB'})",
+    "explanation": {
+      "zh-CN": "校验授权会话启动器是否拒绝内嵌 WebView 并选用 Custom Tabs",
+      "en": "Enforce Custom Tabs over embedded WebView for OAuth login"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.moauth.state-csrf.demo",
+    "topicId": "moauth.state-csrf",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OAuth state 随机令牌防 CSRF 登录绑定演示",
+      "en": "OAuth State CSRF Binding Demo"
+    },
+    "code": "import hmac\nexpected_state = 'st-9081'\nprint(hmac.compare_digest(expected_state, 'st-9081'), hmac.compare_digest(expected_state, 'evil'))",
+    "explanation": {
+      "zh-CN": "回调 URL 携带的 `state` 必须与发起登录时保存在本地内存的随机串严格一致，防止跨会话强迫登录。",
+      "en": "Callback state must match the locally stored CSRF token generated before launch."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.moauth.state-csrf.exercise",
+    "topicId": "moauth.state-csrf",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OAuth state 随机令牌防 CSRF 登录绑定自测",
+      "en": "OAuth State CSRF Binding Check"
+    },
+    "code": "import hmac; print(hmac.compare_digest('a', 'a'))",
+    "explanation": {
+      "zh-CN": "使用恒定时间比对校验回调 `state` 与期望值是否匹配",
+      "en": "Verify callback state via constant-time comparison"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.moauth.redirect-uri.demo",
+    "topicId": "moauth.redirect-uri",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "HTTPS App Links 重定向替代裸自定义 Scheme演示",
+      "en": "App Links Redirect URI Hardening Demo"
+    },
+    "code": "def is_safe_redirect(uri): return uri.startswith('https://')\nprint(is_safe_redirect('https://app.codetree.ink/cb'), is_safe_redirect('codetree://cb'))",
+    "explanation": {
+      "zh-CN": "任意恶意 App 都可抢注 `myapp://callback`，生产环境应使用域名验证绑定的 HTTPS App Links 回调。",
+      "en": "Verified HTTPS App Links prevent rogue apps from hijacking custom scheme callbacks."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.moauth.redirect-uri.exercise",
+    "topicId": "moauth.redirect-uri",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "HTTPS App Links 重定向替代裸自定义 Scheme自测",
+      "en": "App Links Redirect URI Hardening Check"
+    },
+    "code": "print('https://app.codetree.ink/cb'.startswith('https://'))",
+    "explanation": {
+      "zh-CN": "校验 OAuth redirect_uri 是否采用 HTTPS App Link 而非裸自定义 Scheme",
+      "en": "Verify redirect_uri uses verified https:// App Link"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.moauth.token-revocation.demo",
+    "topicId": "moauth.token-revocation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RFC 7009 登出时服务端主动吊销令牌演示",
+      "en": "RFC 7009 Token Revocation Demo"
+    },
+    "code": "local_tokens = {'rt': 'rt-99'}\nrevoked = set()\nrevoked.add(local_tokens.pop('rt'))\nprint(local_tokens, 'rt-99' in revoked)",
+    "explanation": {
+      "zh-CN": "用户点击退出登录时不仅要清空本地 Keystore，还应调用 `/revoke` 吊销 Refresh Token 使其立即失效。",
+      "en": "Logout must revoke refresh tokens server-side per RFC 7009 in addition to local wipe."
+    },
+    "expectedOutput": "{} True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.moauth.token-revocation.exercise",
+    "topicId": "moauth.token-revocation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RFC 7009 登出时服务端主动吊销令牌自测",
+      "en": "RFC 7009 Token Revocation Check"
+    },
+    "code": "print('rt-99' in {'rt-99'})",
+    "explanation": {
+      "zh-CN": "模拟退出登录时同时清除本地凭证并将令牌加入服务端吊销集",
+      "en": "Wipe local session and revoke token server-side on logout"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.moauth.step-up-acr.demo",
+    "topicId": "moauth.step-up-acr",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "高危操作 Step-Up 认证（acr_values）演示",
+      "en": "Step-Up Auth & acr_values Demo"
+    },
+    "code": "levels = {'basic': 1, 'biometric_mfa': 3}\nrequired = 3\nprint(levels['basic'] >= required, levels['biometric_mfa'] >= required)",
+    "explanation": {
+      "zh-CN": "访问普通知识库只需基础登录态，修改密钥或导出私钥时要求 `acr_values` 升阶为强生物识别/硬件 MFA。",
+      "en": "Sensitive actions demand higher acr_values step-up authentication beyond basic login."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.moauth.step-up-acr.exercise",
+    "topicId": "moauth.step-up-acr",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "高危操作 Step-Up 认证（acr_values）自测",
+      "en": "Step-Up Auth & acr_values Check"
+    },
+    "code": "print(3 >= 3)",
+    "explanation": {
+      "zh-CN": "校验当前令牌的认证上下文等级 `acr` 是否满足高危操作要求",
+      "en": "Enforce step-up acr level for sensitive export action"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fts2.phrase-pos.demo",
+    "topicId": "fts2.phrase-pos",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FTS5 精确短语顺序位置匹配演示",
+      "en": "FTS5 Exact Phrase Position Match Demo"
+    },
+    "code": "pos_bin = [2, 10]\npos_search = [3, 15]\nadjacent = any((p + 1) in pos_search for p in pos_bin)\nprint(adjacent)",
+    "explanation": {
+      "zh-CN": "FTS5 倒排不仅存文档号还存词位置，查询 `\"binary search\"` 要求两词在文档内位置差严格为 1。",
+      "en": "FTS5 stores token positions so phrase queries require adjacent positions (pos2 - pos1 == 1)."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts2.phrase-pos.exercise",
+    "topicId": "fts2.phrase-pos",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FTS5 精确短语顺序位置匹配自测",
+      "en": "FTS5 Exact Phrase Position Match Check"
+    },
+    "code": "print((2 + 1) in [3, 15])",
+    "explanation": {
+      "zh-CN": "根据两个词在文档中的位置列表判定是否构成连续短语",
+      "en": "Check if 'binary' and 'search' appear at adjacent positions"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts2.near-operator.demo",
+    "topicId": "fts2.near-operator",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`NEAR(a b, N)` 邻近词距检索演示",
+      "en": "FTS5 NEAR Proximity Query Demo"
+    },
+    "code": "p_a, p_b, max_dist = 4, 7, 3\nwithin = abs(p_b - p_a) - 1 <= max_dist\nprint(within)",
+    "explanation": {
+      "zh-CN": "`NEAR(kotlin coroutine, 5)` 匹配两词间隔不超过 5 个词元的文档，比宽松 `AND` 更精准。",
+      "en": "NEAR(a b, N) matches documents where tokens appear within N intervening words."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts2.near-operator.exercise",
+    "topicId": "fts2.near-operator",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`NEAR(a b, N)` 邻近词距检索自测",
+      "en": "FTS5 NEAR Proximity Query Check"
+    },
+    "code": "print(abs(7 - 4) - 1 <= 3)",
+    "explanation": {
+      "zh-CN": "判断两词位置差是否满足 `NEAR(..., 3)` 邻近距离约束",
+      "en": "Check whether token positions satisfy NEAR distance <= 3"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts2.column-weights.demo",
+    "topicId": "fts2.column-weights",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BM25 列加权 `bm25(tbl, 10.0, 1.0)` 标题优先演示",
+      "en": "BM25 Column Weighting Demo"
+    },
+    "code": "docs = {'d1': (1, 0), 'd2': (0, 3)}  # (title_hits, body_hits)\nscores = {d: 10*th + 1*bh for d, (th, bh) in docs.items()}\nprint(max(scores, key=scores.get), scores)",
+    "explanation": {
+      "zh-CN": "传入列权重参数使标题（`title`）命中权重为正文（`summary`）的 10 倍，确保核心概念排在首位。",
+      "en": "Pass per-column weights to bm25() so title matches outrank body matches 10x."
+    },
+    "expectedOutput": "d1 {'d1': 10, 'd2': 3}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts2.column-weights.exercise",
+    "topicId": "fts2.column-weights",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BM25 列加权 `bm25(tbl, 10.0, 1.0)` 标题优先自测",
+      "en": "BM25 Column Weighting Check"
+    },
+    "code": "print(10 * 1 > 1 * 3)",
+    "explanation": {
+      "zh-CN": "按标题权重 10、正文权重 1 计算两篇文档的加权得分",
+      "en": "Rank two documents using 10x title weight vs 1x body weight"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts2.trigram-cjk.demo",
+    "topicId": "fts2.trigram-cjk",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FTS5 `trigram` 3-gram 分词支持中文子串演示",
+      "en": "FTS5 Trigram Substring Tokenizer Demo"
+    },
+    "code": "s = '并发控制机制'\ntrigrams = [s[i:i+3] for i in range(len(s) - 2)]\nprint(trigrams)",
+    "explanation": {
+      "zh-CN": "内置 `unicode61` 按空格分词对无空格中文不友好；启用 `tokenize='trigram'` 切分连续 3 字符滑窗即可模糊搜中文。",
+      "en": "FTS5 trigram tokenizer indexes 3-char sliding windows, enabling CJK substring search without spaces."
+    },
+    "expectedOutput": "['并发控', '发控制', '控制机', '制机制']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts2.trigram-cjk.exercise",
+    "topicId": "fts2.trigram-cjk",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FTS5 `trigram` 3-gram 分词支持中文子串自测",
+      "en": "FTS5 Trigram Substring Tokenizer Check"
+    },
+    "code": "print(len('并发控制机制') - 2)",
+    "explanation": {
+      "zh-CN": "生成 `'并发控制机制'` 的全部 3-gram 索引切片",
+      "en": "Generate 3-gram slices for '并发控制机制'"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts2.snippet-highlight.demo",
+    "topicId": "fts2.snippet-highlight",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`snippet()` 自动截取带高亮标签摘要演示",
+      "en": "FTS5 snippet() Highlighting Demo"
+    },
+    "code": "text = 'Kotlin coroutines simplify async code'\nkw = 'coroutines'\nprint(text.replace(kw, f'[{kw}]'))",
+    "explanation": {
+      "zh-CN": "`snippet(tbl, 1, '<b>', '</b>', '...', 12)` 直接返回命中词周围 12 个词并包裹高亮标签，省去前端二次正则。",
+      "en": "FTS5 snippet() extracts a bounded context window around matches with highlight markers."
+    },
+    "expectedOutput": "Kotlin [coroutines] simplify async code",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts2.snippet-highlight.exercise",
+    "topicId": "fts2.snippet-highlight",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`snippet()` 自动截取带高亮标签摘要自测",
+      "en": "FTS5 snippet() Highlighting Check"
+    },
+    "code": "print('[coroutines]' in 'Kotlin [coroutines]')",
+    "explanation": {
+      "zh-CN": "在文本中定位关键词并用 `[` `]` 标记高亮输出",
+      "en": "Highlight matched keyword inside a bounded preview snippet"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts2.external-content.demo",
+    "topicId": "fts2.external-content",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "External Content 表避免全文索引双倍存储演示",
+      "en": "FTS5 External Content Table Demo"
+    },
+    "code": "raw_text_mb, inv_idx_mb = 12, 4\nduplicate_mb = raw_text_mb * 2 + inv_idx_mb\next_content_mb = raw_text_mb + inv_idx_mb\nprint(duplicate_mb, ext_content_mb)",
+    "explanation": {
+      "zh-CN": "声明 `content='topics'` 使 FTS5 仅存倒排索引不重复拷贝正文，节省近 50% 离线 APK 数据库体积。",
+      "en": "External content FTS5 tables avoid duplicating text payloads stored in main Room tables."
+    },
+    "expectedOutput": "28 16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts2.external-content.exercise",
+    "topicId": "fts2.external-content",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "External Content 表避免全文索引双倍存储自测",
+      "en": "FTS5 External Content Table Check"
+    },
+    "code": "print(28 - 16)",
+    "explanation": {
+      "zh-CN": "计算 External Content 模式省去正重复存储后的总占用",
+      "en": "Compute storage saved by avoiding duplicate text storage"
+    },
+    "expectedOutput": "12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

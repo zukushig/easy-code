@@ -1,0 +1,4 @@
+-keep class ink.inkweave.codetree.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses
+-keepclassmembers class * { kotlinx.serialization.KSerializer serializer(...); }
+-keepnames class **.$$serializer

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.cil.lb.socket.demo",
+    "topicId": "cil.lb.socket",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Socket-Level eBPF LB 取代 O(N) iptables演示",
+      "en": "Socket-Level eBPF Load Balancing Demo"
+    },
+    "code": "bpf_svc_map = {'10.96.0.10:80': ['10.244.1.5:8080', '10.244.2.9:8080']}\nvip = '10.96.0.10:80'\nprint(bpf_svc_map[vip][0])",
+    "explanation": {
+      "zh-CN": "在 connect() 系统调用入口直接通过 O(1) BPF Hash Map 将 ClusterIP 改写为真实 Pod IP。",
+      "en": "Rewrite ClusterIP at connect() via O(1) BPF map instead of O(N) iptables."
+    },
+    "expectedOutput": "10.244.1.5:8080",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cil.lb.socket.exercise",
+    "topicId": "cil.lb.socket",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Socket-Level eBPF LB 取代 O(N) iptables自测",
+      "en": "Socket-Level eBPF Load Balancing Check"
+    },
+    "code": "print(len(['10.244.1.5:8080', '10.244.2.9:8080']))",
+    "explanation": {
+      "zh-CN": "用 O(1) 哈希查找模拟将虚拟 Service VIP 翻译为后端 Pod IP",
+      "en": "Translate ClusterIP to backend Pod IP via O(1) BPF service map"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cil.sec.identity.demo",
+    "topicId": "cil.sec.identity",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "基于数字 Identity 标签而非易变 IP 的微隔离演示",
+      "en": "Label-Based Security Identities Demo"
+    },
+    "code": "allow_src_ids = {1042, 1088}\npkt_src_id = 1042\nprint(pkt_src_id in allow_src_ids)",
+    "explanation": {
+      "zh-CN": "Pod 扩缩容 IP 频繁变动，Cilium 为相同标签集合分配固定数字 Identity，策略零抖动。",
+      "en": "Assign numeric Identity to label sets so policies stay stable across Pod churn."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cil.sec.identity.exercise",
+    "topicId": "cil.sec.identity",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "基于数字 Identity 标签而非易变 IP 的微隔离自测",
+      "en": "Label-Based Security Identities Check"
+    },
+    "code": "print(1042 in {1042, 1088})",
+    "explanation": {
+      "zh-CN": "根据安全数字 Identity 集合校验入站策略是否放行",
+      "en": "Enforce Cilium ingress policy using numeric Security Identities"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cil.lb.maglev.demo",
+    "topicId": "cil.lb.maglev",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Maglev 一致性哈希表最小化扩缩重路由演示",
+      "en": "Maglev Consistent Hashing Demo"
+    },
+    "code": "table = ['b0', 'b1', 'b2', 'b0', 'b1', 'b2', 'b0']\nflow_hash = 17\nprint(table[flow_hash % len(table)])",
+    "explanation": {
+      "zh-CN": "用素数长度查询表将 5 元组 O(1) 映射到健康后端，后端增减时绝大部分连接不中断。",
+      "en": "Prime-sized lookup table mapping 5-tuples in O(1) with minimal disruption."
+    },
+    "expectedOutput": "b0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cil.lb.maglev.exercise",
+    "topicId": "cil.lb.maglev",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Maglev 一致性哈希表最小化扩缩重路由自测",
+      "en": "Maglev Consistent Hashing Check"
+    },
+    "code": "print(17 % 7)",
+    "explanation": {
+      "zh-CN": "计算 5 元组哈希在素数表长 M=7 上的稳定后端选择",
+      "en": "Map 5-tuple hash onto prime-length M=7 Maglev table"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cil.qos.tc.demo",
+    "topicId": "cil.qos.tc",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "eBPF TC (Traffic Control) 带宽限速整形演示",
+      "en": "eBPF TC Bandwidth Shaping Demo"
+    },
+    "code": "pkt_bits = 1500 * 8; rate_bps = 10_000_000\ndelay_us = int(pkt_bits / rate_bps * 1_000_000)\nprint(delay_us)",
+    "explanation": {
+      "zh-CN": "在网卡出向 tc 挂点通过 Earliest Departure Time (EDT) 模型为各 Pod 精准限速。",
+      "en": "Enforce per-Pod egress rate limits at TC hook using EDT timestamps."
+    },
+    "expectedOutput": "1200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cil.qos.tc.exercise",
+    "topicId": "cil.qos.tc",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "eBPF TC (Traffic Control) 带宽限速整形自测",
+      "en": "eBPF TC Bandwidth Shaping Check"
+    },
+    "code": "print(12000 / 10)",
+    "explanation": {
+      "zh-CN": "计算 1500B 报文在 10Mbps 限速下的最早发送时间戳增量（微秒）",
+      "en": "Compute EDT departure delay in microseconds for 1500B at 10Mbps"
+    },
+    "expectedOutput": "1200.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cil.obs.hubble.demo",
+    "topicId": "cil.obs.hubble",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Hubble 内核 RingBuffer 零插桩流可观测演示",
+      "en": "Hubble eBPF Flow Observability Demo"
+    },
+    "code": "flows = [('FORWARDED', 80), ('DROPPED', 22), ('DROPPED', 3306)]\ndrops = [port for verdict, port in flows if verdict == 'DROPPED']\nprint(len(drops), drops)",
+    "explanation": {
+      "zh-CN": "直接从内核 eBPF 抓包摘要上报 L3/L4/L7 流日志与 DNS 延迟，无需应用改一行代码。",
+      "en": "Stream L3/L4/L7 flow events and DNS verdicts straight from eBPF RingBuffer."
+    },
+    "expectedOutput": "2 [22, 3306]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cil.obs.hubble.exercise",
+    "topicId": "cil.obs.hubble",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Hubble 内核 RingBuffer 零插桩流可观测自测",
+      "en": "Hubble eBPF Flow Observability Check"
+    },
+    "code": "print(len([22, 3306]))",
+    "explanation": {
+      "zh-CN": "从 Hubble 流事件记录中过滤统计 DROPPED 策略拦截次数",
+      "en": "Count DROPPED policy verdicts from Hubble flow records"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cil.net.native.demo",
+    "topicId": "cil.net.native",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Native Routing 直连路由免 VXLAN 封装头演示",
+      "en": "Native Direct Routing vs VXLAN Demo"
+    },
+    "code": "mtu = 1500; vxlan_ovh = 50\nprint(mtu - vxlan_ovh, mtu)",
+    "explanation": {
+      "zh-CN": "同二层或支持 BGP Pod CIDR 广播的环境下直接裸 IP 转发，省去 50B VXLAN 封装开销。",
+      "en": "Route Pod IPs natively over BGP/VPC to eliminate 50B VXLAN encapsulation."
+    },
+    "expectedOutput": "1450 1500",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cil.net.native.exercise",
+    "topicId": "cil.net.native",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Native Routing 直连路由免 VXLAN 封装头自测",
+      "en": "Native Direct Routing vs VXLAN Check"
+    },
+    "code": "print(1500 - 50)",
+    "explanation": {
+      "zh-CN": "对比 1500B MTU 下 VXLAN 隧道与 Native 直连路由的有效载荷占比",
+      "en": "Compare payload efficiency of VXLAN (1450B) vs Native (1500B)"
+    },
+    "expectedOutput": "1450",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

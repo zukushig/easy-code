@@ -1,0 +1,176 @@
+[
+  {
+    "id": "redis.resp-protocol",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "RESP 线协议帧编码（*数组/$定长串）",
+      "en": "RESP Wire Protocol Framing"
+    },
+    "summary": {
+      "zh-CN": "RESP 用首字节类型前缀（`+` 状态、`-` 错误、`:` 整数、`$` 批量串、`*` 数组）配合 `\\r\\n` 分隔。",
+      "en": "RESP prefixes frames with type sigils (+, -, :, $, *) terminated by CRLF."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将 `['SET', 'k', '42']` 编码为标准 RESP 数组命令",
+        "en": "Encode SET k 42 into a RESP bulk-string array"
+      }
+    ],
+    "termIds": [
+      "term.resp-protocol"
+    ],
+    "exampleIds": [
+      "ex.redis.resp-protocol.demo"
+    ],
+    "exerciseIds": [
+      "ex.redis.resp-protocol.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "redis.cluster-slots",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Cluster 16384 哈希槽与 Hash Tag",
+      "en": "16384 Hash Slots & Hash Tags"
+    },
+    "summary": {
+      "zh-CN": "Redis Cluster 固定划分 16384 个槽；若键含 `{tag}` 则仅对花括号内子串做 CRC16，保证多键同槽。",
+      "en": "Cluster maps keys to 16384 slots via CRC16, hashing only {tag} substrings for co-location."
+    },
+    "objectives": [
+      {
+        "zh-CN": "提取 Hash Tag 并验证两个同标签键落入同一槽位",
+        "en": "Extract hash tag and verify co-located slot assignment"
+      }
+    ],
+    "termIds": [
+      "term.redis-hash-tag"
+    ],
+    "exampleIds": [
+      "ex.redis.cluster-slots.demo"
+    ],
+    "exerciseIds": [
+      "ex.redis.cluster-slots.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "redis.zset-skiplist",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "ZSet 字典 + 跳表双索引结构",
+      "en": "ZSet Dict + SkipList"
+    },
+    "summary": {
+      "zh-CN": "字典保证 `ZSCORE` O(1) 查询，多层概率跳表保证 `ZRANGE` 按分值区间 O(log N) 有序遍历。",
+      "en": "Pairing a hash table with a skiplist supports O(1) ZSCORE and O(log N) ZRANGE."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按 `(score, member)` 排序并返回分值区间内的成员",
+        "en": "Query ordered members within a score range"
+      }
+    ],
+    "termIds": [
+      "term.zset-skiplist"
+    ],
+    "exampleIds": [
+      "ex.redis.zset-skiplist.demo"
+    ],
+    "exerciseIds": [
+      "ex.redis.zset-skiplist.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "redis.hyperloglog",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "HyperLogLog 固定 12KB 基数估算",
+      "en": "HyperLogLog Cardinality"
+    },
+    "summary": {
+      "zh-CN": "分桶记录哈希前导零最大位置并取调和平均数，仅用 12KB 即可统计上亿 UV 且误差约 0.81%。",
+      "en": "Tracking max leading zeros across buckets estimates huge cardinalities in ~12KB."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用 4 个分桶模拟前导零最大值更新与调和平均估算",
+        "en": "Simulate 4-bucket HyperLogLog register updates"
+      }
+    ],
+    "termIds": [
+      "term.hyperloglog"
+    ],
+    "exampleIds": [
+      "ex.redis.hyperloglog.demo"
+    ],
+    "exerciseIds": [
+      "ex.redis.hyperloglog.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "redis.cow-rdb-fork",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "BGSAVE fork 写时复制（CoW）内存放大",
+      "en": "BGSAVE Fork Copy-on-Write"
+    },
+    "summary": {
+      "zh-CN": "子进程与父进程共享物理页生成 RDB 快照，仅当父进程修改某页时内核才复制该 4KB 脏页。",
+      "en": "fork shares memory pages for RDB snapshots; CoW duplicates only pages modified during save."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算快照期间修改 30% 页造成的额外物理内存峰值",
+        "en": "Compute CoW memory overhead when 30% of pages mutate"
+      }
+    ],
+    "termIds": [
+      "term.cow-bgsave"
+    ],
+    "exampleIds": [
+      "ex.redis.cow-rdb-fork.demo"
+    ],
+    "exerciseIds": [
+      "ex.redis.cow-rdb-fork.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "redis.stream-consumer-group",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Redis Streams 消费者组与 PEL 确认",
+      "en": "Streams Consumer Group & ACK"
+    },
+    "summary": {
+      "zh-CN": "消息投递给消费者后进入待确认列表（PEL），处理完调用 `XACK` 移除，宕机时可 `XAUTOCLAIM` 接管。",
+      "en": "Delivered messages enter the Pending Entries List until XACK or XAUTOCLAIM recovery."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟消息入 PEL 后经 XACK 确认移除",
+        "en": "Track message ID entering PEL and clearing on XACK"
+      }
+    ],
+    "termIds": [
+      "term.redis-pel"
+    ],
+    "exampleIds": [
+      "ex.redis.stream-consumer-group.demo"
+    ],
+    "exerciseIds": [
+      "ex.redis.stream-consumer-group.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

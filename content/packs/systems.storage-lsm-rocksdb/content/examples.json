@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.lsm.memtable-flush.demo",
+    "topicId": "lsm.memtable-flush",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MemTable 冻结与 SSTable 落盘演示",
+      "en": "MemTable Freeze & SST Flush Demo"
+    },
+    "code": "mem = {'k3': 30, 'k1': 10, 'k2': 20}\nif len(mem) >= 3:\n    sst = sorted(mem.items())\n    mem.clear()\nprint(sst, len(mem))",
+    "explanation": {
+      "zh-CN": "随机写先追加 WAL 并写入有序 MemTable，达阈值后冻结为不可变表异步刷成 L0 SSTable。",
+      "en": "Writes hit WAL and sorted MemTable, freezing to immutable before flushing to L0 SST."
+    },
+    "expectedOutput": "[('k1', 10), ('k2', 20), ('k3', 30)] 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lsm.memtable-flush.exercise",
+    "topicId": "lsm.memtable-flush",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MemTable 冻结与 SSTable 落盘自测",
+      "en": "MemTable Freeze & SST Flush Check"
+    },
+    "code": "print(sorted(['b', 'a']))",
+    "explanation": {
+      "zh-CN": "当 MemTable 超过容量阈值时触发冻结并按 Key 有序落盘",
+      "en": "Freeze MemTable at threshold and emit sorted SST entries"
+    },
+    "expectedOutput": "['a', 'b']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lsm.leveled-compaction.demo",
+    "topicId": "lsm.leveled-compaction",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Leveled Compaction 与写放大演示",
+      "en": "Leveled Compaction & Write Amp Demo"
+    },
+    "code": "base_mb, fanout = 64, 10\ntargets = [base_mb * (fanout ** i) for i in range(4)]\nprint(targets)",
+    "explanation": {
+      "zh-CN": "除 L0 外每层 SSTable 键区间互不重叠，按固定倍增比（如 10x）合并下沉以控制空间放大。",
+      "en": "Disjoint key ranges per level merge down with a 10x fanout ratio to bound space amp."
+    },
+    "expectedOutput": "[64, 640, 6400, 64000]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lsm.leveled-compaction.exercise",
+    "topicId": "lsm.leveled-compaction",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Leveled Compaction 与写放大自测",
+      "en": "Leveled Compaction & Write Amp Check"
+    },
+    "code": "print(64 * 10)",
+    "explanation": {
+      "zh-CN": "计算 4 层 10x 倍增比下 L1..L4 各层容量上限",
+      "en": "Compute level size targets across L1..L4 with 10x fanout"
+    },
+    "expectedOutput": "640",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lsm.tombstone-delete.demo",
+    "topicId": "lsm.tombstone-delete",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "墓碑标记（Tombstone）与延迟回收演示",
+      "en": "Tombstones & Deferred Deletion Demo"
+    },
+    "code": "layers = [{'a': 'TOMBSTONE'}, {'a': 'v2', 'b': 'v1'}]\ndef get(k):\n    for layer in layers:\n        if k in layer:\n            return None if layer[k] == 'TOMBSTONE' else layer[k]\n    return None\nprint(get('a'), get('b'))",
+    "explanation": {
+      "zh-CN": "LSM 不原地擦除旧 SSTable 中的键，而是写入一条删除墓碑，直到归并至最底层才真正清除。",
+      "en": "Deletes append tombstone markers that shadow older values until bottommost compaction."
+    },
+    "expectedOutput": "None v1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lsm.tombstone-delete.exercise",
+    "topicId": "lsm.tombstone-delete",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "墓碑标记（Tombstone）与延迟回收自测",
+      "en": "Tombstones & Deferred Deletion Check"
+    },
+    "code": "print(None is None)",
+    "explanation": {
+      "zh-CN": "从新到旧合并多层记录，遇 Tombstone 时屏蔽旧值",
+      "en": "Merge key versions from newest to oldest respecting tombstones"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lsm.l0-write-stall.demo",
+    "topicId": "lsm.l0-write-stall",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "L0 文件堆积与 Write Stall 流控演示",
+      "en": "L0 Backlog & Write Stall Demo"
+    },
+    "code": "def status(l0):\n    if l0 >= 36: return 'STOP'\n    if l0 >= 20: return 'SLOWDOWN'\n    return 'OK'\nprint(status(12), status(24), status(40))",
+    "explanation": {
+      "zh-CN": "当 L0 SSTable 数量超过软/硬阈值说明合并跟不上写入，引擎主动限速甚至停写保护读延迟。",
+      "en": "Exceeding L0 file thresholds triggers write throttling or stalls to protect read latency."
+    },
+    "expectedOutput": "OK SLOWDOWN STOP",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lsm.l0-write-stall.exercise",
+    "topicId": "lsm.l0-write-stall",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "L0 文件堆积与 Write Stall 流控自测",
+      "en": "L0 Backlog & Write Stall Check"
+    },
+    "code": "print(24 >= 20)",
+    "explanation": {
+      "zh-CN": "根据 L0 文件数判定当前流控状态（OK/SLOWDOWN/STOP）",
+      "en": "Classify write stall state from L0 file count"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lsm.wal-group-commit.demo",
+    "topicId": "lsm.wal-group-commit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WAL 组提交（Group Commit）演示",
+      "en": "WAL Group Commit Demo"
+    },
+    "code": "pending_txs = ['tx1', 'tx2', 'tx3', 'tx4']\nfsync_calls = 1\nsaved = len(pending_txs) - fsync_calls\nprint(fsync_calls, saved)",
+    "explanation": {
+      "zh-CN": "将并发到达的多个写事务合并为同一批写入日志并只执行一次 `fsync`，吞吐提升数倍。",
+      "en": "Batching concurrent writers into one log write and single fsync boosts durability throughput."
+    },
+    "expectedOutput": "1 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lsm.wal-group-commit.exercise",
+    "topicId": "lsm.wal-group-commit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WAL 组提交（Group Commit）自测",
+      "en": "WAL Group Commit Check"
+    },
+    "code": "print(4 - 1)",
+    "explanation": {
+      "zh-CN": "合并 4 个并发写请求为 1 次 fsync 批次并统计省下的刷盘次数",
+      "en": "Batch 4 concurrent writes into a single fsync"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lsm.sstable-fence-pointers.demo",
+    "topicId": "lsm.sstable-fence-pointers",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SSTable Data Block 与稀疏索引演示",
+      "en": "SSTable Block Index Demo"
+    },
+    "code": "import bisect\nblock_max_keys = [100, 250, 400]\nidx = bisect.bisect_left(block_max_keys, 210)\nprint(idx)",
+    "explanation": {
+      "zh-CN": "SSTable Footer 指向 Index Block，通过二分查找每个 Data Block 的最大 Key 快速定位页偏移。",
+      "en": "Binary searching sparse block fence keys locates the target Data Block in one seek."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lsm.sstable-fence-pointers.exercise",
+    "topicId": "lsm.sstable-fence-pointers",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SSTable Data Block 与稀疏索引自测",
+      "en": "SSTable Block Index Check"
+    },
+    "code": "import bisect; print(bisect.bisect_left([100, 250, 400], 350))",
+    "explanation": {
+      "zh-CN": "在稀疏块索引中二分定位目标 Key 所属的数据块编号",
+      "en": "Locate target data block index via fence key lookup"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

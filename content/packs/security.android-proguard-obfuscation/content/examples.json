@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.r8.repackage-classes.demo",
+    "topicId": "r8.repackage-classes",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`-repackageclasses` 扁平化包结构缩短 DEX演示",
+      "en": "R8 -repackageclasses Flattening Demo"
+    },
+    "code": "classes = ['ink.inkweave.feature.ide.Formatter', 'ink.inkweave.feature.ide.Linter']\nflattened = {c: f'o.{chr(97 + i)}' for i, c in enumerate(classes)}\nprint(flattened)",
+    "explanation": {
+      "zh-CN": "将原本深层嵌套的内部类统一重打包到单字母根包（如 `o.a`），隐藏模块分层语义并缩小 DEX 字符串池。",
+      "en": "Flatten deep package hierarchies into a compact root package to shrink DEX and hide layout."
+    },
+    "expectedOutput": "{'ink.inkweave.feature.ide.Formatter': 'o.a', 'ink.inkweave.feature.ide.Linter': 'o.b'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.r8.repackage-classes.exercise",
+    "topicId": "r8.repackage-classes",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`-repackageclasses` 扁平化包结构缩短 DEX自测",
+      "en": "R8 -repackageclasses Flattening Check"
+    },
+    "code": "print(chr(97), chr(98))",
+    "explanation": {
+      "zh-CN": "将完整内部类名列表重映射为紧凑扁平化短名",
+      "en": "Map verbose package class names to flattened short identifiers"
+    },
+    "expectedOutput": "a b",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.r8.minimal-keep.demo",
+    "topicId": "r8.minimal-keep",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "精确 `-keepclassmembers` 替代宽泛 `-keep class **`演示",
+      "en": "Minimal -keepclassmembers Rules Demo"
+    },
+    "code": "total_cls, model_cls = 100, 12\nbroad_kept, minimal_kept = 100, 12\nprint(total_cls - broad_kept, total_cls - minimal_kept)",
+    "explanation": {
+      "zh-CN": "滥用 `-keep class com.app.** { *; }` 会废掉全模块树摇裁剪；仅保留被 JSON 反射/JNI 访问的具体成员。",
+      "en": "Avoid broad -keep wildcards; keep only specific serialized or JNI-bound members."
+    },
+    "expectedOutput": "0 88",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.r8.minimal-keep.exercise",
+    "topicId": "r8.minimal-keep",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "精确 `-keepclassmembers` 替代宽泛 `-keep class **`自测",
+      "en": "Minimal -keepclassmembers Rules Check"
+    },
+    "code": "print(100 - 12)",
+    "explanation": {
+      "zh-CN": "对比全保留与仅保留注解模型类的可裁剪率差异",
+      "en": "Compare shrink ratio of broad keep vs targeted model keep"
+    },
+    "expectedOutput": "88",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.r8.stack-retrace.demo",
+    "topicId": "r8.stack-retrace",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "R8 Retrace 混淆堆栈行号还原演示",
+      "en": "R8 Retrace Stack Unmangling Demo"
+    },
+    "code": "map_tbl = {('o.a', 'b'): ('IdeGitStagingEngine', 'commitStaged')}\nobf = ('o.a', 'b', 12)\ncls_name, m_name = map_tbl[(obf[0], obf[1])]\nprint(f'{cls_name}.{m_name}:{obf[2]}')",
+    "explanation": {
+      "zh-CN": "依据 `mapping.txt` 中的 `(混淆类, 混淆方法, 行号区间)` 自动将线上崩溃栈还原为可读源码位置。",
+      "en": "Retrace maps obfuscated (class, method, line) triples back to original source locations."
+    },
+    "expectedOutput": "IdeGitStagingEngine.commitStaged:12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.r8.stack-retrace.exercise",
+    "topicId": "r8.stack-retrace",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "R8 Retrace 混淆堆栈行号还原自测",
+      "en": "R8 Retrace Stack Unmangling Check"
+    },
+    "code": "print(('o.a', 'b') in {('o.a', 'b'): 1})",
+    "explanation": {
+      "zh-CN": "用映射字典将混淆堆栈帧 `o.a.b(SourceFile:12)` 还原为源码方法",
+      "en": "Retrace obfuscated frame o.a.b:12 to original method"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.r8.assumenosideeffects.demo",
+    "topicId": "r8.assumenosideeffects",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`-assumenosideeffects` Release 移除调试日志演示",
+      "en": "Strip Debug Logs in Release Demo"
+    },
+    "code": "ops = ['loadPack', 'Log.d(secret)', 'renderUI', 'Log.v(trace)']\nrelease_ops = [op for op in ops if not op.startswith(('Log.d', 'Log.v'))]\nprint(release_ops)",
+    "explanation": {
+      "zh-CN": "在 Release R8 规则中标记 `Log.d` / `Log.v` 无副作用，编译器直接整句移除日志调用与字符串拼接。",
+      "en": "Marking Log.d/Log.v via -assumenosideeffects strips debug logging and string formatting."
+    },
+    "expectedOutput": "['loadPack', 'renderUI']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.r8.assumenosideeffects.exercise",
+    "topicId": "r8.assumenosideeffects",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`-assumenosideeffects` Release 移除调试日志自测",
+      "en": "Strip Debug Logs in Release Check"
+    },
+    "code": "print('Log.d(x)'.startswith(('Log.d', 'Log.v')))",
+    "explanation": {
+      "zh-CN": "从 Release 指令流中剔除所有 `Log.d` 与 `Log.v` 调试调用",
+      "en": "Strip Log.d and Log.v instructions in Release pass"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.r8.method-inlining.demo",
+    "topicId": "r8.method-inlining",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "R8 跨类方法内联消除小包装开销演示",
+      "en": "R8 Cross-Class Method Inlining Demo"
+    },
+    "code": "methods = {'main': 'call(helper)', 'helper': 'x + 1'}\ninlined_main = methods['main'].replace('call(helper)', methods['helper'])\nprint(inlined_main, 1)",
+    "explanation": {
+      "zh-CN": "R8 全程序优化可将单行 Getter/Helper 直接内联进调用点，既减少 DEX 方法数又消除虚调用开销。",
+      "en": "Whole-program R8 inlines tiny helpers into callers, cutting DEX method counts and calls."
+    },
+    "expectedOutput": "x + 1 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.r8.method-inlining.exercise",
+    "topicId": "r8.method-inlining",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "R8 跨类方法内联消除小包装开销自测",
+      "en": "R8 Cross-Class Method Inlining Check"
+    },
+    "code": "print('a'.replace('a', 'b'))",
+    "explanation": {
+      "zh-CN": "模拟将单行包装函数内联至调用点并减少方法计数",
+      "en": "Inline a 1-line helper and count remaining methods"
+    },
+    "expectedOutput": "b",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.r8.reflection-keep-ann.demo",
+    "topicId": "r8.reflection-keep-ann",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "基于 `@Keep` / `@Serializable` 注解驱动保留演示",
+      "en": "Annotation-Driven Keep Rules Demo"
+    },
+    "code": "classes = [('TopicModel', {'@Serializable'}), ('InternalHelper', set()), ('JniBridge', {'@Keep'})]\nkept = [c for c, anns in classes if anns & {'@Serializable', '@Keep'}]\nprint(kept)",
+    "explanation": {
+      "zh-CN": "优先使用 kotlinx.serialization 编译期生成适配器或显式 `@Keep` 注解，避免隐式反射导致 Release 崩溃。",
+      "en": "Prefer compile-time @Serializable codegen or @Keep annotations over fragile reflection."
+    },
+    "expectedOutput": "['TopicModel', 'JniBridge']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.r8.reflection-keep-ann.exercise",
+    "topicId": "r8.reflection-keep-ann",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "基于 `@Keep` / `@Serializable` 注解驱动保留自测",
+      "en": "Annotation-Driven Keep Rules Check"
+    },
+    "code": "print(bool({'@Keep'} & {'@Serializable', '@Keep'}))",
+    "explanation": {
+      "zh-CN": "筛选带有 `@Serializable` 或 `@Keep` 注解的类生成保留清单",
+      "en": "Collect classes annotated with @Serializable or @Keep"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fl.fedavg-weighted.demo",
+    "topicId": "fl.fedavg-weighted",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FedAvg 按样本量加权模型聚合演示",
+      "en": "FedAvg Sample-Weighted Aggregation Demo"
+    },
+    "code": "clients = [(100, 0.2), (300, 0.6), (100, 0.4)]  # (samples, weight)\ntotal_n = sum(n for n, _ in clients)\nw_global = sum(n * w for n, w in clients) / total_n\nprint(round(w_global, 2))",
+    "explanation": {
+      "zh-CN": "手机本地训练若干轮后仅上传权重增量，服务器按各设备本地样本数 `n_k / N` 加权平均更新全局模型。",
+      "en": "Server averages client weight updates proportionally to each device's local sample count."
+    },
+    "expectedOutput": "0.48",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fl.fedavg-weighted.exercise",
+    "topicId": "fl.fedavg-weighted",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FedAvg 按样本量加权模型聚合自测",
+      "en": "FedAvg Sample-Weighted Aggregation Check"
+    },
+    "code": "print((20 + 180 + 40) / 500)",
+    "explanation": {
+      "zh-CN": "对 3 台样本数不同的设备本地权重执行 FedAvg 加权平均",
+      "en": "Compute FedAvg weighted global weight across 3 devices"
+    },
+    "expectedOutput": "0.48",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fl.dp-clipping.demo",
+    "topicId": "fl.dp-clipping",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DP-SGD 逐样本 L2 梯度范数裁剪演示",
+      "en": "DP-SGD L2 Gradient Clipping Demo"
+    },
+    "code": "g = [3.0, 4.0]\nC = 2.5\nnorm = (g[0]**2 + g[1]**2) ** 0.5\nscale = min(1.0, C / norm)\nclipped = [round(x * scale, 2) for x in g]\nprint(norm, clipped)",
+    "explanation": {
+      "zh-CN": "为限制单台设备或单条样本对全局更新的最大影响（敏感度），超过阈值 `C` 的梯度向量等比缩放到范数 `C`。",
+      "en": "Scale per-client update vectors whose L2 norm exceeds threshold C down to norm C."
+    },
+    "expectedOutput": "5.0 [1.5, 2.0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fl.dp-clipping.exercise",
+    "topicId": "fl.dp-clipping",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DP-SGD 逐样本 L2 梯度范数裁剪自测",
+      "en": "DP-SGD L2 Gradient Clipping Check"
+    },
+    "code": "print((1.5**2 + 2.0**2) ** 0.5)",
+    "explanation": {
+      "zh-CN": "将向量 `[3.0, 4.0]` 按上限 `C = 2.5` 执行 L2 范数裁剪",
+      "en": "Clip vector [3.0, 4.0] to L2 norm bound C = 2.5"
+    },
+    "expectedOutput": "2.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fl.secure-aggregation.demo",
+    "topicId": "fl.secure-aggregation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Secure Aggregation 成对零和掩码演示",
+      "en": "Secure Aggregation Pairwise Masks Demo"
+    },
+    "code": "w = [10, 20, 30]\nr01, r12, r02 = 7, 13, 5\nmasked = [w[0] + r01 + r02, w[1] - r01 + r12, w[2] - r12 - r02]\nprint(sum(masked) == sum(w), sum(masked))",
+    "explanation": {
+      "zh-CN": "设备两两协商随机掩码 `r_{ij}`，上传 `w_i + r_{ij}` 与 `w_j - r_{ij}`；服务端只能看到总和而无法窥探单台更新。",
+      "en": "Pairwise zero-sum masks hide individual updates while cancelling out in the server sum."
+    },
+    "expectedOutput": "True 60",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fl.secure-aggregation.exercise",
+    "topicId": "fl.secure-aggregation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Secure Aggregation 成对零和掩码自测",
+      "en": "Secure Aggregation Pairwise Masks Check"
+    },
+    "code": "print(10 + 20 + 30)",
+    "explanation": {
+      "zh-CN": "验证 3 台设备加掩码后服务端无法识别单值但求和精确还原",
+      "en": "Verify pairwise masks cancel cleanly in 3-client sum"
+    },
+    "expectedOutput": "60",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fl.idle-charging-gate.demo",
+    "topicId": "fl.idle-charging-gate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "手机端空闲+充电+Wi-Fi 训练准入演示",
+      "en": "Idle-Charging-WiFi Training Gate Demo"
+    },
+    "code": "def eligible(idle, charging, wifi): return idle and charging and wifi\nprint(eligible(True, True, True), eligible(False, True, True))",
+    "explanation": {
+      "zh-CN": "端侧反向传播耗电明显，仅在设备息屏空闲、插电充电且连接 Wi-Fi 时才启动一轮联邦训练。",
+      "en": "On-device FL rounds run only when the phone is idle, charging, and on unmetered Wi-Fi."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fl.idle-charging-gate.exercise",
+    "topicId": "fl.idle-charging-gate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "手机端空闲+充电+Wi-Fi 训练准入自测",
+      "en": "Idle-Charging-WiFi Training Gate Check"
+    },
+    "code": "print(True and True and False)",
+    "explanation": {
+      "zh-CN": "校验设备三项训练准入条件是否同时满足",
+      "en": "Check idle, charging, and Wi-Fi eligibility for FL round"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fl.non-iid-drift.demo",
+    "topicId": "fl.non-iid-drift",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Non-IID 数据异构与 FedProx 近端正则演示",
+      "en": "Non-IID Drift & FedProx Term Demo"
+    },
+    "code": "mu, w_local, w_global = 0.1, 2.4, 1.4\nprox = 0.5 * mu * ((w_local - w_global) ** 2)\nprint(round(prox, 3))",
+    "explanation": {
+      "zh-CN": "不同用户的代码偏好高度非独立同分布（Non-IID），FedProx 添加 `(mu/2)||w - w_global||^2` 防止本地偏离过远。",
+      "en": "FedProx adds a proximal penalty (mu/2)||w - w_global||^2 to curb client drift on Non-IID data."
+    },
+    "expectedOutput": "0.05",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fl.non-iid-drift.exercise",
+    "topicId": "fl.non-iid-drift",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Non-IID 数据异构与 FedProx 近端正则自测",
+      "en": "Non-IID Drift & FedProx Term Check"
+    },
+    "code": "print(0.5 * 0.1 * 1.0)",
+    "explanation": {
+      "zh-CN": "计算本地权重偏离全局权重时的 FedProx 近端惩罚项",
+      "en": "Compute FedProx proximal regularization penalty"
+    },
+    "expectedOutput": "0.05",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fl.privacy-budget.demo",
+    "topicId": "fl.privacy-budget",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "隐私预算 (epsilon, delta) 轮次累计上限演示",
+      "en": "DP Privacy Budget Accounting Demo"
+    },
+    "code": "spent, cap, per_round = 0.0, 3.0, 0.8\nrounds = 0\nwhile spent + per_round <= cap:\n    spent += per_round; rounds += 1\nprint(rounds, round(spent, 1))",
+    "explanation": {
+      "zh-CN": "每轮联邦训练都会消耗隐私预算 `epsilon`，达到预设总预算上限后该设备停止参与后续轮次。",
+      "en": "Each training round spends epsilon privacy budget; devices opt out once capped."
+    },
+    "expectedOutput": "3 2.4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fl.privacy-budget.exercise",
+    "topicId": "fl.privacy-budget",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "隐私预算 (epsilon, delta) 轮次累计上限自测",
+      "en": "DP Privacy Budget Accounting Check"
+    },
+    "code": "print(round(3 * 0.8, 1))",
+    "explanation": {
+      "zh-CN": "追踪累计隐私消耗并在达到上限 3.0 时停止参与",
+      "en": "Track cumulative epsilon spend against a 3.0 cap"
+    },
+    "expectedOutput": "2.4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

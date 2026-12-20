@@ -1,0 +1,176 @@
+[
+  {
+    "id": "tun.wg.cryptokey",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "WireGuard Cryptokey Routing 公钥绑路由",
+      "en": "WireGuard Cryptokey Routing"
+    },
+    "summary": {
+      "zh-CN": "将对端公钥直接映射到 AllowedIPs CIDR 网段，收包同时校验解密身份与源 IP 合法性。",
+      "en": "Bind peer public keys to AllowedIPs CIDRs for unified crypto + routing checks."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按最长前缀匹配查找目标 IP 对应的对端隧道公钥",
+        "en": "Resolve destination IP to peer public key via AllowedIPs"
+      }
+    ],
+    "termIds": [
+      "term.tun-cryptokey"
+    ],
+    "exampleIds": [
+      "ex.tun.wg.cryptokey.demo"
+    ],
+    "exerciseIds": [
+      "ex.tun.wg.cryptokey.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tun.sec.antireplay",
+    "domain": "networking",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "滑动窗口位图防御隧道报文重放",
+      "en": "Sliding-Window Anti-Replay Bitmap"
+    },
+    "summary": {
+      "zh-CN": "维护最大已收序号与 64 位接收位图，拒绝落出窗口左边界或位图已置 1 的重放包。",
+      "en": "Track highest nonce and bitmap; drop duplicates or stale packets below window."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用位掩码拒绝重复序号包并接受窗口内乱序新包",
+        "en": "Accept out-of-order new packet and reject duplicate nonce"
+      }
+    ],
+    "termIds": [
+      "term.tun-antireplay"
+    ],
+    "exampleIds": [
+      "ex.tun.sec.antireplay.demo"
+    ],
+    "exerciseIds": [
+      "ex.tun.sec.antireplay.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tun.mtu.overhead",
+    "domain": "networking",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "隧道封装开销与内层 MTU 安全上限",
+      "en": "Tunnel Encapsulation Overhead & MTU"
+    },
+    "summary": {
+      "zh-CN": "外层 IP + UDP + 加密头会占用 60~80B，内层虚拟网卡 MTU 须扣减开销防分片黑洞。",
+      "en": "Subtract outer IP/UDP/crypto headers from 1500B path MTU to avoid fragmentation."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 IPv4(20)+UDP(8)+WG(32) 封装后 1500B 链路的最大内层 MTU",
+        "en": "Compute inner tunnel MTU for 1500B link minus 60B overhead"
+      }
+    ],
+    "termIds": [
+      "term.tun-mtu"
+    ],
+    "exampleIds": [
+      "ex.tun.mtu.overhead.demo"
+    ],
+    "exerciseIds": [
+      "ex.tun.mtu.overhead.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tun.masque.capsule",
+    "domain": "networking",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "MASQUE HTTP/3 CONNECT-UDP 代理隧道",
+      "en": "MASQUE HTTP/3 CONNECT-UDP"
+    },
+    "summary": {
+      "zh-CN": "通过标准 HTTPS/QUIC 443 端口复用 HTTP/3 Datagram 帧转发任意 UDP 流量，穿透严苛防火墙。",
+      "en": "Tunnel UDP over HTTP/3 QUIC port 443 using CONNECT-UDP and Datagram frames."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟在单一 QUIC 连接上按流 ID 复用的两个代理 UDP 报文",
+        "en": "Multiplex two proxied UDP datagrams by stream ID over QUIC"
+      }
+    ],
+    "termIds": [
+      "term.tun-masque"
+    ],
+    "exampleIds": [
+      "ex.tun.masque.capsule.demo"
+    ],
+    "exerciseIds": [
+      "ex.tun.masque.capsule.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tun.nic.l3l2",
+    "domain": "networking",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "TUN 三层 IP 隧道 vs TAP 二层以太网隧道",
+      "en": "TUN (L3 IP) vs TAP (L2 Ethernet)"
+    },
+    "summary": {
+      "zh-CN": "TUN 仅封装三层 IP 包省去 14B 以太网帧头，适合路由型 VPN；TAP 仿真二层支持广播。",
+      "en": "TUN carries L3 IP packets without 14B Ethernet headers; TAP emulates L2 frames."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比 64B IP 包在 TUN 与 TAP 模式下的封装总字节数",
+        "en": "Compare packet byte size in TUN vs L2 TAP encapsulation"
+      }
+    ],
+    "termIds": [
+      "term.tun-l3"
+    ],
+    "exampleIds": [
+      "ex.tun.nic.l3l2.demo"
+    ],
+    "exerciseIds": [
+      "ex.tun.nic.l3l2.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tun.nat.keepalive",
+    "domain": "networking",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "PersistentKeepalive 维持 NAT 映射保活",
+      "en": "PersistentKeepalive NAT Binding"
+    },
+    "summary": {
+      "zh-CN": "家用/蜂窝 NAT 通常 30～60 秒回收空闲 UDP 映射，每 25 秒发空保活包维持入站可达。",
+      "en": "Send 25s keepalive packets so NAT state tables do not expire idle UDP mappings."
+    },
+    "objectives": [
+      {
+        "zh-CN": "判断 25s 保活周期是否严格小于 30s 最短 NAT 超时",
+        "en": "Verify 25s keepalive interval stays below 30s NAT timeout"
+      }
+    ],
+    "termIds": [
+      "term.tun-keepalive"
+    ],
+    "exampleIds": [
+      "ex.tun.nat.keepalive.demo"
+    ],
+    "exerciseIds": [
+      "ex.tun.nat.keepalive.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

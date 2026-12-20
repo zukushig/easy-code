@@ -1,0 +1,176 @@
+[
+  {
+    "id": "bioc.class3-strong-biometric",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "强生物识别 Class 3 与可信认证等级",
+      "en": "BIOMETRIC_STRONG (Class 3) Requirement"
+    },
+    "summary": {
+      "zh-CN": "只有达到 Class 3 强生物识别标准的传感器才允许解锁 Keystore 中的 CryptoObject 密钥。",
+      "en": "Only Class 3 BIOMETRIC_STRONG authenticators are permitted to unlock Keystore CryptoObjects."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解强生物识别 Class 3 与可信认证等级的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of BIOMETRIC_STRONG (Class 3) Requirement"
+      }
+    ],
+    "termIds": [
+      "term.bioc.biometric-strong"
+    ],
+    "exampleIds": [
+      "ex.bioc.class3-strong-biometric.demo"
+    ],
+    "exerciseIds": [
+      "ex.bioc.class3-strong-biometric.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "bioc.keystore-auth-binding",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "KeyGenParameterSpec 生物识别授权绑定",
+      "en": "Binding Keystore Keys to User Authentication"
+    },
+    "summary": {
+      "zh-CN": "设置 setUserAuthenticationRequired(true) 与 AUTH_BIOMETRIC_STRONG 确保每次加解密均需活体认证。",
+      "en": "Configure setUserAuthenticationRequired(true) with AUTH_BIOMETRIC_STRONG for per-use gating."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解KeyGenParameterSpec 生物识别授权绑定的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Binding Keystore Keys to User Authentication"
+      }
+    ],
+    "termIds": [
+      "term.bioc.auth-required-key"
+    ],
+    "exampleIds": [
+      "ex.bioc.keystore-auth-binding.demo"
+    ],
+    "exerciseIds": [
+      "ex.bioc.keystore-auth-binding.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "bioc.cryptoobject-unlock-flow",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "CryptoObject 防止 UI 回调伪造绕过",
+      "en": "Preventing Hook Bypass with CryptoObject"
+    },
+    "summary": {
+      "zh-CN": "仅依赖 onAuthenticationSucceeded 布尔回调易被 Frida 注入绕过；用返回的 Cipher 解密令牌才安全。",
+      "en": "Passing a Cipher in CryptoObject defeats UI callback hooking since decryption fails without TEE unlock."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解CryptoObject 防止 UI 回调伪造绕过的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Preventing Hook Bypass with CryptoObject"
+      }
+    ],
+    "termIds": [
+      "term.bioc.crypto-object"
+    ],
+    "exampleIds": [
+      "ex.bioc.cryptoobject-unlock-flow.demo"
+    ],
+    "exerciseIds": [
+      "ex.bioc.cryptoobject-unlock-flow.exercise"
+    ],
+    "estimatedMinutes": 25
+  },
+  {
+    "id": "bioc.enrollment-invalidation",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "新录入指纹导致密钥自动失效处理",
+      "en": "Handling KeyPermanentlyInvalidatedException"
+    },
+    "summary": {
+      "zh-CN": "开启 setInvalidatedByBiometricEnrollment(true) 后，新增生物特征会作废旧密钥并触发重新授权。",
+      "en": "With setInvalidatedByBiometricEnrollment(true), new enrollments invalidate old keys safely."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解新录入指纹导致密钥自动失效处理的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Handling KeyPermanentlyInvalidatedException"
+      }
+    ],
+    "termIds": [
+      "term.bioc.enrollment-invalidation"
+    ],
+    "exampleIds": [
+      "ex.bioc.enrollment-invalidation.demo"
+    ],
+    "exerciseIds": [
+      "ex.bioc.enrollment-invalidation.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "bioc.device-credential-fallback",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "DEVICE_CREDENTIAL 降级与密钥兼容性",
+      "en": "Device Credential Fallback & Key Compatibility"
+    },
+    "summary": {
+      "zh-CN": "若业务允许 PIN/图案降级，密钥生成时需同时包含 AUTH_DEVICE_CREDENTIAL 否则认证后仍抛异常。",
+      "en": "Allowing DEVICE_CREDENTIAL fallback requires including AUTH_DEVICE_CREDENTIAL in key parameters."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解DEVICE_CREDENTIAL 降级与密钥兼容性的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Device Credential Fallback & Key Compatibility"
+      }
+    ],
+    "termIds": [
+      "term.bioc.device-credential"
+    ],
+    "exampleIds": [
+      "ex.bioc.device-credential-fallback.demo"
+    ],
+    "exerciseIds": [
+      "ex.bioc.device-credential-fallback.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "bioc.auth-validity-duration",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "单次认证与超时窗口密钥策略权衡",
+      "en": "Per-Use vs. Timeout Validity Window"
+    },
+    "summary": {
+      "zh-CN": "validityDurationSeconds = -1 要求每次操作都弹窗认证；正数窗口适用于连续批量签名场景。",
+      "en": "Set validityDurationSeconds to -1 for per-operation prompts, or positive seconds for batch ops."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解单次认证与超时窗口密钥策略权衡的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Per-Use vs. Timeout Validity Window"
+      }
+    ],
+    "termIds": [
+      "term.bioc.auth-timeout"
+    ],
+    "exampleIds": [
+      "ex.bioc.auth-validity-duration.demo"
+    ],
+    "exerciseIds": [
+      "ex.bioc.auth-validity-duration.exercise"
+    ],
+    "estimatedMinutes": 25
+  }
+]

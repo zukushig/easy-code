@@ -1,0 +1,176 @@
+[
+  {
+    "id": "walc.wal-passive-nonblocking",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "PASSIVE 模式零等待安全刷盘",
+      "en": "PASSIVE Non-Blocking Checkpoint"
+    },
+    "summary": {
+      "zh-CN": "PASSIVE 尽最大努力把 WAL 页写回主库，遇到并发活跃读事务时立即停止而不阻塞任何线程。",
+      "en": "PASSIVE flushes as many WAL frames as possible without waiting on active readers or writers."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解PASSIVE 模式零等待安全刷盘的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of PASSIVE Non-Blocking Checkpoint"
+      }
+    ],
+    "termIds": [
+      "term.walc.passive-ckpt"
+    ],
+    "exampleIds": [
+      "ex.walc.wal-passive-nonblocking.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.wal-passive-nonblocking.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "walc.wal-full-vs-restart",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "FULL 与 RESTART 模式的写者等待语义",
+      "en": "FULL vs RESTART Blocking Semantics"
+    },
+    "summary": {
+      "zh-CN": "FULL 会等待所有当前写者完成并推进检查点，而 RESTART 进一步等待旧读事务结束以把 WAL 指针归零。",
+      "en": "FULL waits for writers to finish, whereas RESTART also waits for old readers to reset WAL."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解FULL 与 RESTART 模式的写者等待语义的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of FULL vs RESTART Blocking Semantics"
+      }
+    ],
+    "termIds": [
+      "term.walc.restart-ckpt"
+    ],
+    "exampleIds": [
+      "ex.walc.wal-full-vs-restart.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.wal-full-vs-restart.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "walc.wal-truncate-reclaim",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "TRUNCATE 模式在空闲窗口截断 -wal 文件",
+      "en": "TRUNCATE Reclaiming -wal Disk Space"
+    },
+    "summary": {
+      "zh-CN": "批量导入知识包后在后台空闲期执行 PRAGMA wal_checkpoint(TRUNCATE)，可将膨胀的 -wal 文件归零截断。",
+      "en": "Run wal_checkpoint(TRUNCATE) during idle windows after bulk imports to shrink -wal to 0 bytes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解TRUNCATE 模式在空闲窗口截断 -wal 文件的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of TRUNCATE Reclaiming -wal Disk Space"
+      }
+    ],
+    "termIds": [
+      "term.walc.truncate-ckpt"
+    ],
+    "exampleIds": [
+      "ex.walc.wal-truncate-reclaim.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.wal-truncate-reclaim.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "walc.long-reader-wal-bloat",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "长事务只读连接导致 WAL 无法回绕",
+      "en": "Long-Lived Readers Causing WAL Bloat"
+    },
+    "summary": {
+      "zh-CN": "若 UI 线程持有未关闭的 Cursor 长时间不释放读快照，新写入只能持续追加到 -wal 尾部导致文件暴涨。",
+      "en": "An unclosed cursor pins an old WAL read mark, forcing new writes to append indefinitely."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解长事务只读连接导致 WAL 无法回绕的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Long-Lived Readers Causing WAL Bloat"
+      }
+    ],
+    "termIds": [
+      "term.walc.read-mark"
+    ],
+    "exampleIds": [
+      "ex.walc.long-reader-wal-bloat.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.long-reader-wal-bloat.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "walc.wal-autocheckpoint-pages",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "PRAGMA wal_autocheckpoint=1000 阈值",
+      "en": "Tuning wal_autocheckpoint Threshold"
+    },
+    "summary": {
+      "zh-CN": "默认每提交 1000 页（约 4MB）自动触发一次 PASSIVE 检查点，可根据端侧写入频率微调。",
+      "en": "SQLite auto-checkpoints passively every 1000 WAL pages (~4MB) by default."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解PRAGMA wal_autocheckpoint=1000 阈值的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Tuning wal_autocheckpoint Threshold"
+      }
+    ],
+    "termIds": [
+      "term.walc.autocheckpoint"
+    ],
+    "exampleIds": [
+      "ex.walc.wal-autocheckpoint-pages.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.wal-autocheckpoint-pages.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "walc.checkpoint-busy-return",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "检查点三元组返回值 (busy, log, checkpointed)",
+      "en": "Checkpoint Result Tuple Inspection"
+    },
+    "summary": {
+      "zh-CN": "检查返回的 (busy, log, checkpointed)：当 busy==0 且 log==checkpointed 时表示全部帧已安全落盘。",
+      "en": "Inspect (busy, log, checkpointed): busy==0 and log==checkpointed confirms full flush."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解检查点三元组返回值 (busy, log, checkpointed)的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Checkpoint Result Tuple Inspection"
+      }
+    ],
+    "termIds": [
+      "term.walc.ckpt-tuple"
+    ],
+    "exampleIds": [
+      "ex.walc.checkpoint-busy-return.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.checkpoint-busy-return.exercise"
+    ],
+    "estimatedMinutes": 20
+  }
+]

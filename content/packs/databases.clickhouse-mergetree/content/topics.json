@@ -1,0 +1,176 @@
+[
+  {
+    "id": "ch.sparse-granule",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "8192 行 Granule 与稀疏主键索引",
+      "en": "8192-Row Granule Sparse Index"
+    },
+    "summary": {
+      "zh-CN": "MergeTree 不为每行建 B-Tree，而是每 8192 行（一个 Granule）记录一条主键 Mark 放到常驻内存的 `primary.idx`。",
+      "en": "MergeTree indexes one primary-key mark per 8192-row granule so primary.idx fits in RAM."
+    },
+    "objectives": [
+      {
+        "zh-CN": "在稀疏主键索引中二分定位需扫描的 Granule 区间",
+        "en": "Locate target granule range from a sparse primary index"
+      }
+    ],
+    "termIds": [
+      "term.ch-granule"
+    ],
+    "exampleIds": [
+      "ex.ch.sparse-granule.demo"
+    ],
+    "exerciseIds": [
+      "ex.ch.sparse-granule.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ch.part-merge",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "不可变 Part 写入与后台多路归并",
+      "en": "Immutable Parts & Background Merge"
+    },
+    "summary": {
+      "zh-CN": "每次批量 `INSERT` 生成独立有序 Part 目录，后台线程定期按主键多路归并小 Part 为大 Part。",
+      "en": "Each INSERT writes an immutable sorted Part directory merged asynchronously in background."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将两个按主键排序的 Part 归并为单个有序大 Part",
+        "en": "Merge two sorted MergeTree parts into one ordered part"
+      }
+    ],
+    "termIds": [
+      "term.mergetree-part"
+    ],
+    "exampleIds": [
+      "ex.ch.part-merge.demo"
+    ],
+    "exerciseIds": [
+      "ex.ch.part-merge.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ch.replacing-mergetree",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "ReplacingMergeTree 最终去重语义",
+      "en": "ReplacingMergeTree Deduplication"
+    },
+    "summary": {
+      "zh-CN": "合并同一排序键的多条记录时仅保留最新版本号（或最后写入行）；查询需加 `FINAL` 才立即可见去重。",
+      "en": "Merges keep the highest version row per sort key; queries use FINAL for immediate deduplication."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟合并阶段按排序键保留最高版本记录",
+        "en": "Keep highest-version row per key during ReplacingMergeTree merge"
+      }
+    ],
+    "termIds": [
+      "term.replacing-mergetree"
+    ],
+    "exampleIds": [
+      "ex.ch.replacing-mergetree.demo"
+    ],
+    "exerciseIds": [
+      "ex.ch.replacing-mergetree.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ch.summing-mergetree",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "SummingMergeTree 指标预聚合",
+      "en": "SummingMergeTree Pre-Aggregation"
+    },
+    "summary": {
+      "zh-CN": "后台合并时自动把相同维度键的数值列累加压缩为单行，极大减少明细存储与看板查询扫描量。",
+      "en": "Collapses rows with identical sort keys by summing numeric metric columns during merges."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按 `(date, svc)` 维度对多批指标行执行合并累加",
+        "en": "Sum numeric metrics grouped by dimension key"
+      }
+    ],
+    "termIds": [
+      "term.summing-mergetree"
+    ],
+    "exampleIds": [
+      "ex.ch.summing-mergetree.demo"
+    ],
+    "exerciseIds": [
+      "ex.ch.summing-mergetree.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ch.low-cardinality",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "LowCardinality 字典编码列类型",
+      "en": "LowCardinality Dictionary Column"
+    },
+    "summary": {
+      "zh-CN": "对唯一值少于数万的字符串列使用 `LowCardinality(String)`，用整数索引执行 `GROUP BY` 与过滤加速数倍。",
+      "en": "LowCardinality(String) dictionary-encodes strings so GROUP BY runs on compact integer IDs."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将 HTTP 方法字符串列编码为字典与紧凑整数数组",
+        "en": "Dictionary-encode an HTTP method column"
+      }
+    ],
+    "termIds": [
+      "term.low-cardinality"
+    ],
+    "exampleIds": [
+      "ex.ch.low-cardinality.demo"
+    ],
+    "exerciseIds": [
+      "ex.ch.low-cardinality.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ch.incremental-mv",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "增量物化视图（INSERT 触发器）",
+      "en": "Incremental Materialized View"
+    },
+    "summary": {
+      "zh-CN": "ClickHouse 物化视图并非定时全表重算，而是仅针对每次 `INSERT` 进来的新数据块增量计算并写入目标表。",
+      "en": "ClickHouse MVs act as insert triggers computing aggregates only over newly inserted blocks."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟两批新数据插入时物化视图的增量状态合并",
+        "en": "Simulate incremental MV state merge across two insert batches"
+      }
+    ],
+    "termIds": [
+      "term.ch-mv"
+    ],
+    "exampleIds": [
+      "ex.ch.incremental-mv.demo"
+    ],
+    "exerciseIds": [
+      "ex.ch.incremental-mv.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

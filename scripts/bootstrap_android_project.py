@@ -139,7 +139,7 @@ MODULE_MAP = {
     "TerminalOutputHighlighter.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/TerminalOutputHighlighter.kt",
     "GraphValidatorAndHighlighterTest.kt": "feature/terminal/src/test/kotlin/ink/inkweave/codetree/feature/terminal/GraphValidatorAndHighlighterTest.kt",
     "PackCatalogFilterChipBar.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/PackCatalogFilterChipBar.kt",
-    "OfflineStudyStreakCalculator.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/OfflineStudyStreakCalculator.kt",
+    "OfflineReviewCadencePlanner.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/OfflineReviewCadencePlanner.kt",
     "TopicQuizScoreSummaryCard.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/ui/TopicQuizScoreSummaryCard.kt",
     "StudyStreakAndFilterTest.kt": "core/common/src/test/kotlin/ink/inkweave/codetree/core/common/StudyStreakAndFilterTest.kt",
     "AiTutorContextBuilder.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/AiTutorContextBuilder.kt",
@@ -238,6 +238,231 @@ MODULE_MAP = {
     "TopicQuizDifficultyBadge.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/TopicQuizDifficultyBadge.kt",
     "TerminalExitCodeFormatter.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/TerminalExitCodeFormatter.kt",
     "StorageBudgetAndExitCodeTest.kt": "core/common/src/test/kotlin/ink/inkweave/codetree/core/common/StorageBudgetAndExitCodeTest.kt",
+    "PackCatalogDiffDetector.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/PackCatalogDiffDetector.kt",
+    "TopicReviewScheduleCalculator.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/TopicReviewScheduleCalculator.kt",
+    "TerminalOutputLineWrapper.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/TerminalOutputLineWrapper.kt",
+    "CatalogDiffAndWrapperTest.kt": "core/common/src/test/kotlin/ink/inkweave/codetree/core/common/CatalogDiffAndWrapperTest.kt",
+    "PackChecksumManifestAuditor.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/PackChecksumManifestAuditor.kt",
+    "TopicLearningHeatmapCalculator.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/TopicLearningHeatmapCalculator.kt",
+    "TerminalExecutionQuotaGuard.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/TerminalExecutionQuotaGuard.kt",
+    "ChecksumAuditorAndHeatmapTest.kt": "core/common/src/test/kotlin/ink/inkweave/codetree/core/common/ChecksumAuditorAndHeatmapTest.kt",
+    "PackIncrementalSyncPlanner.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/PackIncrementalSyncPlanner.kt",
+    "TopicStudySessionStreakGuard.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/TopicStudySessionStreakGuard.kt",
+    "TerminalCommandSafetyFilter.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/TerminalCommandSafetyFilter.kt",
+    "SyncPlannerAndSafetyFilterTest.kt": "core/common/src/test/kotlin/ink/inkweave/codetree/core/common/SyncPlannerAndSafetyFilterTest.kt",
+    "PackCatalogDependencyTreeBuilder.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/PackCatalogDependencyTreeBuilder.kt",
+    "TopicSpacedRepetitionQueueCard.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/TopicSpacedRepetitionQueueCard.kt",
+    "TerminalWorkspacePathValidator.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/TerminalWorkspacePathValidator.kt",
+    "DependencyTreeAndPathValidatorTest.kt": "core/common/src/test/kotlin/ink/inkweave/codetree/core/common/DependencyTreeAndPathValidatorTest.kt",
+    "PackExampleVerificationSummary.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/PackExampleVerificationSummary.kt",
+    "TopicVerifiedBadgeChip.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/TopicVerifiedBadgeChip.kt",
+    "TerminalOutputTruncationHelper.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/TerminalOutputTruncationHelper.kt",
+    "VerificationSummaryAndTailTest.kt": "core/common/src/test/kotlin/ink/inkweave/codetree/core/common/VerificationSummaryAndTailTest.kt",
+    "PackCatalogFilterEvaluator.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/PackCatalogFilterEvaluator.kt",
+    "TopicMasteryOverviewCard.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/TopicMasteryOverviewCard.kt",
+    "TerminalCommandHistoryNavigator.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/TerminalCommandHistoryNavigator.kt",
+    "FilterEvaluatorAndNavigatorTest.kt": "core/common/src/test/kotlin/ink/inkweave/codetree/core/common/FilterEvaluatorAndNavigatorTest.kt",
+    "IdeEditorBufferEngine.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeEditorBufferEngine.kt",
+    "IdeQuickSymbolToolbar.kt": "feature/ui/src/main/kotlin/ink/inkweave/codetree/feature/ui/IdeQuickSymbolToolbar.kt",
+    "DesktopIdeWorkspaceScreen.kt": "feature/ui/src/main/kotlin/ink/inkweave/codetree/feature/ui/DesktopIdeWorkspaceScreen.kt",
+    "IdeEditorBufferEngineTest.kt": "feature/terminal/src/test/kotlin/ink/inkweave/codetree/feature/terminal/IdeEditorBufferEngineTest.kt",
+    "IdeCommandPaletteEngine.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeCommandPaletteEngine.kt",
+    "IdeSymbolOutlineParser.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeSymbolOutlineParser.kt",
+    "IdeSplitDiffCalculator.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeSplitDiffCalculator.kt",
+    "IdePaletteAndOutlineTest.kt": "feature/terminal/src/test/kotlin/ink/inkweave/codetree/feature/terminal/IdePaletteAndOutlineTest.kt",
+    "IdeIntelliSenseProvider.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeIntelliSenseProvider.kt",
+    "IdeDebugWatchState.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeDebugWatchState.kt",
+    "IdeDebugWatchPanel.kt": "feature/ui/src/main/kotlin/ink/inkweave/codetree/feature/ui/IdeDebugWatchPanel.kt",
+    "IdeIntelliSenseAndDebugTest.kt": "feature/terminal/src/test/kotlin/ink/inkweave/codetree/feature/terminal/IdeIntelliSenseAndDebugTest.kt",
+    "IdeIntegratedTerminalEngine.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeIntegratedTerminalEngine.kt",
+    "IdeTestRunnerState.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeTestRunnerState.kt",
+    "IdeTerminalAndTestPanel.kt": "feature/ui/src/main/kotlin/ink/inkweave/codetree/feature/ui/IdeTerminalAndTestPanel.kt",
+    "IdeTerminalAndTestTest.kt": "feature/terminal/src/test/kotlin/ink/inkweave/codetree/feature/terminal/IdeTerminalAndTestTest.kt",
+    "IdeGitStagingEngine.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeGitStagingEngine.kt",
+    "IdeSplitEditorLayoutState.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeSplitEditorLayoutState.kt",
+    "IdeGitStagingPanel.kt": "feature/ui/src/main/kotlin/ink/inkweave/codetree/feature/ui/IdeGitStagingPanel.kt",
+    "IdeGitAndSplitTest.kt": "feature/terminal/src/test/kotlin/ink/inkweave/codetree/feature/terminal/IdeGitAndSplitTest.kt",
+    "IdeDiagnosticsLinter.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeDiagnosticsLinter.kt",
+    "IdeGlobalSearchEngine.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeGlobalSearchEngine.kt",
+    "IdeProblemsAndSearchPanel.kt": "feature/ui/src/main/kotlin/ink/inkweave/codetree/feature/ui/IdeProblemsAndSearchPanel.kt",
+    "IdeDiagnosticsAndSearchTest.kt": "feature/terminal/src/test/kotlin/ink/inkweave/codetree/feature/terminal/IdeDiagnosticsAndSearchTest.kt",
+    "IdeCodeFormatterEngine.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeCodeFormatterEngine.kt",
+    "IdeKeymapProfile.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/IdeKeymapProfile.kt",
+    "ApkBuildConfigSpec.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/ApkBuildConfigSpec.kt",
+    "ApkPackagingReadinessTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/ApkPackagingReadinessTest.kt",
+    "OfflinePackAssetLoader.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/OfflinePackAssetLoader.kt",
+    "ApkSigningAndManifestValidator.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/ApkSigningAndManifestValidator.kt",
+    "AndroidIdeCodeRunnerBridge.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/AndroidIdeCodeRunnerBridge.kt",
+    "OfflineAssetAndRunnerTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/OfflineAssetAndRunnerTest.kt",
+    "ApkReleaseSigningConfig.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/ApkReleaseSigningConfig.kt",
+    "AndroidBaselineProfileVerifier.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/AndroidBaselineProfileVerifier.kt",
+    "AndroidIdeWorkspacePersistence.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/AndroidIdeWorkspacePersistence.kt",
+    "ApkSigningAndPersistenceTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/ApkSigningAndPersistenceTest.kt",
+    "AndroidDeepLinkRouter.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/AndroidDeepLinkRouter.kt",
+    "SyncNotificationChannelSpec.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/SyncNotificationChannelSpec.kt",
+    "ApkSizeBudgetAnalyzer.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/ApkSizeBudgetAnalyzer.kt",
+    "DeepLinkAndApkBudgetTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/DeepLinkAndApkBudgetTest.kt",
+    "AndroidFileShareProvider.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/AndroidFileShareProvider.kt",
+    "AdaptiveTabletIdeScaffold.kt": "feature/ui/src/main/kotlin/ink/inkweave/codetree/feature/ui/AdaptiveTabletIdeScaffold.kt",
+    "PredictiveBackHandlerSpec.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/PredictiveBackHandlerSpec.kt",
+    "AdaptiveLayoutAndShareTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/AdaptiveLayoutAndShareTest.kt",
+    "AndroidCrashRedactor.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/AndroidCrashRedactor.kt",
+    "DynamicMaterialYouThemeSpec.kt": "core/designsystem/src/main/kotlin/ink/inkweave/codetree/core/designsystem/DynamicMaterialYouThemeSpec.kt",
+    "Elf16KbPageAlignmentCheck.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/Elf16KbPageAlignmentCheck.kt",
+    "CrashAndThemeReadinessTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/CrashAndThemeReadinessTest.kt",
+    "ApkPreflightChecker.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/ApkPreflightChecker.kt",
+    "AndroidAppShortcutsSpec.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/AndroidAppShortcutsSpec.kt",
+    "ComposeEdgeToEdgeSpec.kt": "core/designsystem/src/main/kotlin/ink/inkweave/codetree/core/designsystem/ComposeEdgeToEdgeSpec.kt",
+    "PreflightAndShortcutsTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/PreflightAndShortcutsTest.kt",
+    "AndroidAudioStudyPlayerSpec.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/AndroidAudioStudyPlayerSpec.kt",
+    "AndroidWidgetGlanceState.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/AndroidWidgetGlanceState.kt",
+    "DataExtractionPolicyVerifier.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/DataExtractionPolicyVerifier.kt",
+    "AudioAndWidgetSpecTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/AudioAndWidgetSpecTest.kt",
+    "AabReleaseBundleVerifier.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/AabReleaseBundleVerifier.kt",
+    "BilingualLocaleSwitchSpec.kt": "core/designsystem/src/main/kotlin/ink/inkweave/codetree/core/designsystem/BilingualLocaleSwitchSpec.kt",
+    "AndroidIdeSnippetExporter.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/AndroidIdeSnippetExporter.kt",
+    "ReleaseBundleAndLocaleTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/ReleaseBundleAndLocaleTest.kt",
+    "PlayInAppReviewGate.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/PlayInAppReviewGate.kt",
+    "StudyProgressCsvExporter.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/StudyProgressCsvExporter.kt",
+    "AndroidSplashPreDrawSpec.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/AndroidSplashPreDrawSpec.kt",
+    "ReviewAndExportSpecTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/ReviewAndExportSpecTest.kt",
+    "StudyActivityHeatmapAggregator.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/StudyActivityHeatmapAggregator.kt",
+    "HardwareKeyboardShortcutDispatcher.kt": "feature/terminal/src/main/kotlin/ink/inkweave/codetree/feature/terminal/HardwareKeyboardShortcutDispatcher.kt",
+    "ApkManifestContinuityVerifier.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/ApkManifestContinuityVerifier.kt",
+    "HeatmapAndKeyboardTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/HeatmapAndKeyboardTest.kt",
+    "IncrementalPackDeltaApplier.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/IncrementalPackDeltaApplier.kt",
+    "ApkBuildManifestReader.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/ApkBuildManifestReader.kt",
+    "AndroidHapticFeedbackSpec.kt": "core/designsystem/src/main/kotlin/ink/inkweave/codetree/core/designsystem/AndroidHapticFeedbackSpec.kt",
+    "DeltaPatchAndManifestTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/DeltaPatchAndManifestTest.kt",
+    "ResumablePackDownloadVerifier.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/ResumablePackDownloadVerifier.kt",
+    "TalkBackAccessibilitySpec.kt": "core/designsystem/src/main/kotlin/ink/inkweave/codetree/core/designsystem/TalkBackAccessibilitySpec.kt",
+    "PerAppLocaleConfigSpec.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/PerAppLocaleConfigSpec.kt",
+    "ResumableAndA11ySpecTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/ResumableAndA11ySpecTest.kt",
+    "AndroidOfflineDiagnosticsScreen.kt": "feature/ui/src/main/kotlin/ink/inkweave/codetree/feature/ui/AndroidOfflineDiagnosticsScreen.kt",
+    "GradleMirrorRepositoryConfig.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/GradleMirrorRepositoryConfig.kt",
+    "OfflineTopicBookmarkSync.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/OfflineTopicBookmarkSync.kt",
+    "DiagnosticsAndBookmarkTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/DiagnosticsAndBookmarkTest.kt",
+    "AndroidAppBundleReleaseSpec.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/AndroidAppBundleReleaseSpec.kt",
+    "ReleaseSigningEnvValidator.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/ReleaseSigningEnvValidator.kt",
+    "OfflineReleaseAssetManifest.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/OfflineReleaseAssetManifest.kt",
+    "ReleaseBundleAndSigningTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/ReleaseBundleAndSigningTest.kt",
+    "OfflineAssetChecksumVerifier.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/OfflineAssetChecksumVerifier.kt",
+    "AndroidAppStartupInitializer.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/AndroidAppStartupInitializer.kt",
+    "OfflineReviewCadencePlanner.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/OfflineReviewCadencePlanner.kt",
+    "AssetChecksumAndStartupTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/AssetChecksumAndStartupTest.kt",
+    "Elf16KbAlignmentChecker.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/Elf16KbAlignmentChecker.kt",
+    "BuildProfileReportReader.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/BuildProfileReportReader.kt",
+    "OfflinePackDeltaQueue.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/OfflinePackDeltaQueue.kt",
+    "AlignmentAndDeltaQueueTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/AlignmentAndDeltaQueueTest.kt",
+    "TechHotspotsFeedClient.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/TechHotspotsFeedClient.kt",
+    "HotspotTopicMatcher.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/HotspotTopicMatcher.kt",
+    "TechHotspotsScreen.kt": "feature/ui/src/main/kotlin/ink/inkweave/codetree/feature/ui/TechHotspotsScreen.kt",
+    "TechHotspotsAndMatcherTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/TechHotspotsAndMatcherTest.kt",
+    "HotspotSyncWorkScheduler.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/HotspotSyncWorkScheduler.kt",
+    "SimHashHotspotDeduplicator.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/SimHashHotspotDeduplicator.kt",
+    "HotspotReaderViewModel.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/HotspotReaderViewModel.kt",
+    "HotspotSyncAndDedupTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/HotspotSyncAndDedupTest.kt",
+    "SemanticVersionCodeCodec.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/SemanticVersionCodeCodec.kt",
+    "AndroidBackupExclusionPolicy.kt": "core/data/src/main/kotlin/ink/inkweave/codetree/core/data/AndroidBackupExclusionPolicy.kt",
+    "R8KeepRulesVerifier.kt": "feature/packs/src/main/kotlin/ink/inkweave/codetree/feature/packs/R8KeepRulesVerifier.kt",
+    "VersionCodecAndBackupPolicyTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/VersionCodecAndBackupPolicyTest.kt",
+    "DataExtractionRulesVerifier.kt": "core/data/src/main/kotlin/ink/inkweave/codetree/core/data/DataExtractionRulesVerifier.kt",
+    "IncrementalVacuumScheduler.kt": "core/data/src/main/kotlin/ink/inkweave/codetree/core/data/IncrementalVacuumScheduler.kt",
+    "Int8EmbeddingCosineSearch.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/Int8EmbeddingCosineSearch.kt",
+    "DataExtractionAndInt8SearchTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/DataExtractionAndInt8SearchTest.kt",
+    "AppShortcutsRegistry.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/AppShortcutsRegistry.kt",
+    "PlayIntegrityNonceGenerator.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/PlayIntegrityNonceGenerator.kt",
+    "HnswVectorIndexStub.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/HnswVectorIndexStub.kt",
+    "ShortcutsAndNonceTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/ShortcutsAndNonceTest.kt",
+    "AhoCorasickHotspotTagger.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/AhoCorasickHotspotTagger.kt",
+    "CertificateTransparencyLogStore.kt": "core/network/src/main/kotlin/ink/inkweave/codetree/core/network/CertificateTransparencyLogStore.kt",
+    "KvCacheH2oBudgetManager.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/KvCacheH2oBudgetManager.kt",
+    "AhoCorasickAndCtStoreTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/AhoCorasickAndCtStoreTest.kt",
+    "PasskeyRpConfigValidator.kt": "core/network/src/main/kotlin/ink/inkweave/codetree/core/network/PasskeyRpConfigValidator.kt",
+    "Fts5Bm25QueryBuilder.kt": "core/data/src/main/kotlin/ink/inkweave/codetree/core/data/Fts5Bm25QueryBuilder.kt",
+    "SuffixAutomatonMatcher.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/SuffixAutomatonMatcher.kt",
+    "PasskeyFts5AndSamTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/PasskeyFts5AndSamTest.kt",
+    "FenwickProgressTracker.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/FenwickProgressTracker.kt",
+    "IntentRedirectionSanitizer.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/IntentRedirectionSanitizer.kt",
+    "WalCheckpointCoordinator.kt": "core/data/src/main/kotlin/ink/inkweave/codetree/core/data/WalCheckpointCoordinator.kt",
+    "FenwickIntentAndWalTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/FenwickIntentAndWalTest.kt",
+    "WebViewSecurityPolicyEnforcer.kt": "core/network/src/main/kotlin/ink/inkweave/codetree/core/network/WebViewSecurityPolicyEnforcer.kt",
+    "GgufHeaderMetadataReader.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/GgufHeaderMetadataReader.kt",
+    "SegmentTreeMasteryRangeIndex.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/SegmentTreeMasteryRangeIndex.kt",
+    "WebViewGgufAndSegmentTreeTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/WebViewGgufAndSegmentTreeTest.kt",
+    "ForegroundServicePolicyGuard.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/ForegroundServicePolicyGuard.kt",
+    "RopeFrequencyCacheBuilder.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/RopeFrequencyCacheBuilder.kt",
+    "RollbackDsuDependencyChecker.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/RollbackDsuDependencyChecker.kt",
+    "FgsRopeAndRollbackDsuTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/FgsRopeAndRollbackDsuTest.kt",
+    "EdgeToEdgeInsetsPolicyChecker.kt": "core/designsystem/src/main/kotlin/ink/inkweave/codetree/core/designsystem/EdgeToEdgeInsetsPolicyChecker.kt",
+    "KvCacheQuantizer.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/KvCacheQuantizer.kt",
+    "MonotonicWindowMasteryTracker.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/MonotonicWindowMasteryTracker.kt",
+    "EdgeKvAndMonotonicTrackerTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/EdgeKvAndMonotonicTrackerTest.kt",
+    "InferenceDelegateFallbackPlanner.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/InferenceDelegateFallbackPlanner.kt",
+    "SavepointTransactionGuard.kt": "core/data/src/main/kotlin/ink/inkweave/codetree/core/data/SavepointTransactionGuard.kt",
+    "HeavyLightPathPlanner.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/HeavyLightPathPlanner.kt",
+    "DelegateSavepointAndHldTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/DelegateSavepointAndHldTest.kt",
+    "AppStartupOrderResolver.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/AppStartupOrderResolver.kt",
+    "ThermalHeadroomRateLimiter.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/ThermalHeadroomRateLimiter.kt",
+    "AhoCorasickTermHighlighter.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/AhoCorasickTermHighlighter.kt",
+    "StartupThermalAndAcTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/StartupThermalAndAcTest.kt",
+    "StrictModePolicyConfigurator.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/StrictModePolicyConfigurator.kt",
+    "LoraAdapterManifestVerifier.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/LoraAdapterManifestVerifier.kt",
+    "SuffixArrayLcpIndex.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/SuffixArrayLcpIndex.kt",
+    "StrictModeLoraAndSuffixTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/StrictModeLoraAndSuffixTest.kt",
+    "SpkiPinRotationValidator.kt": "core/network/src/main/kotlin/ink/inkweave/codetree/core/network/SpkiPinRotationValidator.kt",
+    "ExecuTorchMemoryArenaPlanner.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/ExecuTorchMemoryArenaPlanner.kt",
+    "KmpZPrefixMatcher.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/KmpZPrefixMatcher.kt",
+    "PinningArenaAndKmpTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/PinningArenaAndKmpTest.kt",
+    "StrongBoxKeyPolicyResolver.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/StrongBoxKeyPolicyResolver.kt",
+    "TokenHealingPrefixMasker.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/TokenHealingPrefixMasker.kt",
+    "ManacherPalindromeScanner.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/ManacherPalindromeScanner.kt",
+    "StrongBoxTokenHealingAndManacherTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/StrongBoxTokenHealingAndManacherTest.kt",
+    "ExportedComponentPolicyAuditor.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/ExportedComponentPolicyAuditor.kt",
+    "NucleusTopPSampler.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/NucleusTopPSampler.kt",
+    "TarjanDependencyCycleDetector.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/TarjanDependencyCycleDetector.kt",
+    "ExportedSamplerAndTarjanTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/ExportedSamplerAndTarjanTest.kt",
+    "ApkSizeBudgetGate.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/ApkSizeBudgetGate.kt",
+    "AwqChannelScaleEstimator.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/AwqChannelScaleEstimator.kt",
+    "DinicFlowGraphSolver.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/DinicFlowGraphSolver.kt",
+    "SizeBudgetAwqAndDinicTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/SizeBudgetAwqAndDinicTest.kt",
+    "MediaCodecHardwareGuard.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/MediaCodecHardwareGuard.kt",
+    "FlashAttentionOnlineScaler.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/FlashAttentionOnlineScaler.kt",
+    "MinCostMaxFlowSpfaSolver.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/MinCostMaxFlowSpfaSolver.kt",
+    "CodecFlashAndMcmfTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/CodecFlashAndMcmfTest.kt",
+    "ThermalThrottlingGovernor.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/ThermalThrottlingGovernor.kt",
+    "RopeYarnFrequencyScaler.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/RopeYarnFrequencyScaler.kt",
+    "AhoCorasickMatcher.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/AhoCorasickMatcher.kt",
+    "ThermalYarnAndAhoCorasickTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/ThermalYarnAndAhoCorasickTest.kt",
+    "SqliteWalCheckpointAdvisor.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/SqliteWalCheckpointAdvisor.kt",
+    "PagedKvBlockAllocator.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/PagedKvBlockAllocator.kt",
+    "HeavyLightPathQuerySolver.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/HeavyLightPathQuerySolver.kt",
+    "WalPagedKvAndHldTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/WalPagedKvAndHldTest.kt",
+    "BuildCacheRelocatabilityGuard.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/BuildCacheRelocatabilityGuard.kt",
+    "Nf4BlockDequantizer.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/Nf4BlockDequantizer.kt",
+    "FhqTreapIntervalSequence.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/FhqTreapIntervalSequence.kt",
+    "BuildCacheNf4AndTreapTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/BuildCacheNf4AndTreapTest.kt",
+    "R8MappingPolicyValidator.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/R8MappingPolicyValidator.kt",
+    "GrammarTokenMaskFilter.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/GrammarTokenMaskFilter.kt",
+    "SosDpSubsetTransformer.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/SosDpSubsetTransformer.kt",
+    "R8GrammarAndSosDpTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/R8GrammarAndSosDpTest.kt",
+    "ComposeScreenshotDiffGate.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/ComposeScreenshotDiffGate.kt",
+    "BeamSearchHypothesisPruner.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/BeamSearchHypothesisPruner.kt",
+    "MonotonicQueueWindowSolver.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/MonotonicQueueWindowSolver.kt",
+    "ScreenshotBeamAndQueueTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/ScreenshotBeamAndQueueTest.kt",
+    "AabSplitDeliveryPolicy.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/AabSplitDeliveryPolicy.kt",
+    "TokenMergingPairSelector.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/TokenMergingPairSelector.kt",
+    "ZAlgorithmPatternMatcher.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/ZAlgorithmPatternMatcher.kt",
+    "AabTomeAndZAlgoTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/AabTomeAndZAlgoTest.kt",
+    "MacrobenchmarkRegressionGate.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/MacrobenchmarkRegressionGate.kt",
+    "MedusaTypicalAcceptFilter.kt": "feature/ai/src/main/kotlin/ink/inkweave/codetree/feature/ai/MedusaTypicalAcceptFilter.kt",
+    "KmpStreamingMatcher.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/KmpStreamingMatcher.kt",
+    "BenchmarkMedusaAndKmpTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/BenchmarkMedusaAndKmpTest.kt",
+    "AndroidSplitAbiSizeEstimator.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/AndroidSplitAbiSizeEstimator.kt",
+    "GradlePropertiesOptimizer.kt": "app/src/main/kotlin/ink/inkweave/codetree/app/GradlePropertiesOptimizer.kt",
+    "OfflinePackIntegrityVerifier.kt": "feature/learn/src/main/kotlin/ink/inkweave/codetree/feature/learn/OfflinePackIntegrityVerifier.kt",
+    "OfflineStudyStreakCalculator.kt": "core/common/src/main/kotlin/ink/inkweave/codetree/core/common/OfflineStudyStreakCalculator.kt",
+    "BuildPropertiesAndIntegrityTest.kt": "app/src/test/kotlin/ink/inkweave/codetree/app/BuildPropertiesAndIntegrityTest.kt",
 }
 
 MODULE_DEPS = {
@@ -254,7 +479,7 @@ MODULE_DEPS = {
 }
 
 
-def bootstrap(out_dir: Path) -> None:
+def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bool = False) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "gradle").mkdir(exist_ok=True)
     shutil.copy2(ANDROID_SRC / "libs.versions.toml", out_dir / "gradle/libs.versions.toml")
@@ -273,8 +498,46 @@ def bootstrap(out_dir: Path) -> None:
         "}\n"
     )
 
+    (out_dir / "gradle.properties").write_text(
+        "org.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8\n"
+        "org.gradle.parallel=true\n"
+        "org.gradle.configuration-cache=true\n"
+        "android.useAndroidX=true\n"
+        "android.nonTransitiveRClass=true\n"
+        "kotlin.code.style=official\n"
+    )
+
+    wrapper_dir = out_dir / "gradle/wrapper"
+    wrapper_dir.mkdir(parents=True, exist_ok=True)
+    (wrapper_dir / "gradle-wrapper.properties").write_text(
+        "distributionBase=GRADLE_USER_HOME\n"
+        "distributionPath=wrapper/dists\n"
+        "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.9-bin.zip\n"
+        "zipStoreBase=GRADLE_USER_HOME\n"
+        "zipStorePath=wrapper/dists\n"
+    )
+
     includes = "\n".join(f'include(":{m.replace("/", ":")}")' for m in sorted(MODULE_DEPS))
-    (out_dir / "settings.gradle.kts").write_text(f'rootProject.name = "InkWeave"\n{includes}\n')
+    mirror_repos = (
+        '        maven { url = uri("https://maven.aliyun.com/repository/google") }\n'
+        '        maven { url = uri("https://maven.aliyun.com/repository/public") }\n'
+    ) if use_cn_mirrors else ""
+    (out_dir / "settings.gradle.kts").write_text(
+        "pluginManagement {\n"
+        "    repositories {\n"
+        f"{mirror_repos}"
+        "        google(); mavenCentral(); gradlePluginPortal()\n"
+        "    }\n"
+        "}\n"
+        "dependencyResolutionManagement {\n"
+        "    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n"
+        "    repositories {\n"
+        f"{mirror_repos}"
+        "        google(); mavenCentral()\n"
+        "    }\n"
+        "}\n"
+        f'rootProject.name = "InkWeave"\n{includes}\n'
+    )
 
     for mod, deps in MODULE_DEPS.items():
         mod_dir = out_dir / mod
@@ -283,10 +546,60 @@ def bootstrap(out_dir: Path) -> None:
         plugin_id = "alias(libs.plugins.android.application)" if is_app else "alias(libs.plugins.android.library)"
         ns = f"ink.inkweave.codetree.{mod.replace('/', '.')}"
         dep_lines = "\n".join(f'    implementation(project("{d}"))' for d in deps)
+        app_extra = (
+            '        applicationId = "ink.inkweave.codetree"\n'
+            '        targetSdk = 35\n'
+            '        versionCode = 20324\n'
+            '        versionName = "2.3.24"\n'
+        ) if is_app else ""
+        release_block = (
+            "    signingConfigs {\n"
+            '        create("release") {\n'
+            '            val ksPath = System.getenv("CODETREE_KEYSTORE_PATH")\n'
+            "            if (!ksPath.isNullOrBlank()) {\n"
+            "                storeFile = file(ksPath)\n"
+            '                storePassword = System.getenv("CODETREE_STORE_PASSWORD")\n'
+            '                keyAlias = System.getenv("CODETREE_KEY_ALIAS")\n'
+            '                keyPassword = System.getenv("CODETREE_KEY_PASSWORD")\n'
+            "            }\n"
+            "        }\n"
+            "    }\n"
+            "    bundle {\n"
+            "        language { enableSplit = true }\n"
+        "        density { enableSplit = true }\n"
+        "        abi { enableSplit = true }\n"
+            "    }\n"
+            "    splits {\n"
+            "        abi {\n"
+            "            isEnable = true\n"
+            "            reset()\n"
+            '            include("arm64-v8a", "armeabi-v7a", "x86_64")\n'
+            "            isUniversalApk = true\n"
+            "        }\n"
+            "    }\n"
+            "    androidResources { localeFilters += listOf(\"zh-rCN\", \"en\") }\n"
+            "    packaging { jniLibs { useLegacyPackaging = false } }\n"
+            "    buildTypes {\n"
+            "        release {\n"
+            '            signingConfig = signingConfigs.getByName(if (System.getenv("CODETREE_KEYSTORE_PATH").isNullOrBlank()) "debug" else "release")\n'
+            "            isMinifyEnabled = true\n"
+            "            isShrinkResources = true\n"
+            '            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")\n'
+            "        }\n"
+            "    }\n"
+        ) if is_app else ""
+        app_deps = (
+            "    implementation(libs.androidx.activity.compose)\n"
+            "    implementation(libs.androidx.core.ktx)\n"
+            "    implementation(libs.androidx.core.splashscreen)\n"
+        ) if is_app else ""
         (mod_dir / "build.gradle.kts").write_text(
             f"plugins {{\n    {plugin_id}\n    alias(libs.plugins.kotlin.android)\n    alias(libs.plugins.kotlin.compose)\n}}\n\n"
-            f"android {{\n    namespace = \"{ns}\"\n    compileSdk = 35\n    defaultConfig {{ minSdk = 26 }}\n}}\n\n"
-            f"dependencies {{\n    implementation(platform(libs.androidx.compose.bom))\n    implementation(libs.androidx.compose.ui)\n    implementation(libs.androidx.compose.material3)\n"
+            f"android {{\n    namespace = \"{ns}\"\n    compileSdk = 35\n    defaultConfig {{\n        minSdk = 26\n{app_extra}    }}\n{release_block}"
+            "    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n"
+            '    kotlinOptions { jvmTarget = "17" }\n'
+            f"}}\n\n"
+            f"dependencies {{\n    implementation(platform(libs.androidx.compose.bom))\n    implementation(libs.androidx.compose.ui)\n    implementation(libs.androidx.compose.material3)\n{app_deps}"
             f"{dep_lines}\n    testImplementation(libs.junit4)\n}}\n"
         )
 
@@ -299,29 +612,451 @@ def bootstrap(out_dir: Path) -> None:
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(
         '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
-        '    <application android:name="ink.inkweave.codetree.app.InkWeaveApplication" android:label="玄猫格致 InkWeave">\n'
-        '        <activity android:name="ink.inkweave.codetree.app.MainActivity" android:exported="true">\n'
+        '    <uses-permission android:name="android.permission.INTERNET" />\n'
+        '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n'
+        '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n'
+        '    <application\n'
+        '        android:name="ink.inkweave.codetree.app.InkWeaveApplication"\n'
+        '        android:icon="@mipmap/ic_launcher"\n'
+        '        android:roundIcon="@mipmap/ic_launcher_round"\n'
+        '        android:allowBackup="true"\n'
+        '        android:supportsRtl="true"\n'
+        '        android:localeConfig="@xml/locales_config"\n'
+        '        android:hardwareAccelerated="true"\n'
+        '        android:dataExtractionRules="@xml/data_extraction_rules"\n'
+        '        android:enableOnBackInvokedCallback="true"\n'
+        '        android:label="@string/app_name"\n'
+        '        android:theme="@style/Theme.InkWeave">\n'
+        '        <activity android:name="ink.inkweave.codetree.app.MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">\n'
         '            <intent-filter>\n'
         '                <action android:name="android.intent.action.MAIN" />\n'
         '                <category android:name="android.intent.category.LAUNCHER" />\n'
         '            </intent-filter>\n'
+        '            <intent-filter>\n'
+        '                <action android:name="android.intent.action.VIEW" />\n'
+        '                <category android:name="android.intent.category.DEFAULT" />\n'
+        '                <category android:name="android.intent.category.BROWSABLE" />\n'
+        '                <data android:scheme="codetree" />\n'
+        '            </intent-filter>\n'
+        '            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />\n'
         '        </activity>\n'
+        '        <provider\n'
+        '            android:name="androidx.core.content.FileProvider"\n'
+        '            android:authorities="${applicationId}.fileprovider"\n'
+        '            android:exported="false"\n'
+        '            android:grantUriPermissions="true">\n'
+        '            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />\n'
+        '        </provider>\n'
         '    </application>\n'
         '</manifest>\n'
+    )
+    (out_dir / "app/compose_compiler_config.conf").write_text(
+        "// CodeTree Compose Stability Configuration\n"
+        "java.time.*\n"
+        "kotlinx.collections.immutable.*\n"
+        "ink.inkweave.codetree.core.model.*\n"
+    )
+    (out_dir / "app/proguard-rules.pro").write_text(
+        "-keep class ink.inkweave.codetree.** { *; }\n"
+        "-keepattributes *Annotation*,Signature,InnerClasses\n"
+        "-keepclassmembers class * { kotlinx.serialization.KSerializer serializer(...); }\n"
+        "-keepnames class **.$$serializer\n"
+    )
+    (out_dir / "app/src/main/baseline-prof.txt").write_text(
+        "HSPL/ink/inkweave/codetree/app/MainActivity;->onCreate(Landroid/os/Bundle;)V\n"
+        "HSPL/ink/inkweave/codetree/app/InkWeaveAppShellKt;->InkWeaveAppShell()V\n"
+        "HSPL/ink/inkweave/codetree/feature/ui/DesktopIdeWorkspaceScreenKt;->DesktopIdeWorkspaceScreen()V\n"
+    )
+    res_values = out_dir / "app/src/main/res/values"
+    res_values.mkdir(parents=True, exist_ok=True)
+    res_zh = out_dir / "app/src/main/res/values-zh-rCN"
+    res_zh.mkdir(parents=True, exist_ok=True)
+    (res_zh / "strings.xml").write_text(
+        '<resources>\n    <string name="app_name">玄猫格致 CodeTree</string>\n</resources>\n'
+    )
+    (res_values / "strings.xml").write_text(
+        '<resources>\n    <string name="app_name">玄猫格致 CodeTree</string>\n</resources>\n'
+    )
+    (res_values / "themes.xml").write_text(
+        '<resources>\n    <style name="Theme.InkWeave" parent="android:Theme.Material.Light.NoActionBar" />\n</resources>\n'
+    )
+    res_xml = out_dir / "app/src/main/res/xml"
+    res_xml.mkdir(parents=True, exist_ok=True)
+    (res_xml / "locales_config.xml").write_text(
+        '<locale-config xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <locale android:name="zh-CN" />\n'
+        '    <locale android:name="en" />\n'
+        '</locale-config>\n'
+    )
+    (res_xml / "shortcuts.xml").write_text(
+        '<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <shortcut android:shortcutId="open_ide" android:enabled="true" android:shortcutShortLabel="@string/app_name">\n'
+        '        <intent android:action="android.intent.action.VIEW" android:data="codetree://ide?file=main.py" />\n'
+        '    </shortcut>\n'
+        '</shortcuts>\n'
+    )
+    (res_xml / "data_extraction_rules.xml").write_text(
+        '<data-extraction-rules>\n'
+        '    <cloud-backup><exclude domain="database" path="secret_vault.db" /></cloud-backup>\n'
+        '</data-extraction-rules>\n'
+    )
+    (res_xml / "file_paths.xml").write_text(
+        '<paths>\n'
+        '    <files-path name="ide_exports" path="exports/" />\n'
+        '    <cache-path name="shared_logs" path="logs/" />\n'
+        '</paths>\n'
+    )
+    (res_xml / "network_security_config.xml").write_text(
+        '<network-security-config>\n'
+        '    <base-config cleartextTrafficPermitted="false" />\n'
+        '</network-security-config>\n'
+    )
+    (res_xml / "hotspot_sync_config.xml").write_text(
+        '<hotspot-sync-config>\n'
+        '    <periodic-sync intervalSeconds="21600" requiresConnected="true" requiresBatteryNotLow="true" maxCachedItems="100" />\n'
+        '</hotspot-sync-config>\n'
+    )
+    (res_xml / "backup_rules.xml").write_text(
+        '<full-backup-content>\n'
+        '    <exclude domain="sharedpref" path="keystore_auth_prefs.xml" />\n'
+        '    <exclude domain="file" path="secrets/" />\n'
+        '    <include domain="database" path="learning_progress.db" />\n'
+        '    <include domain="file" path="hotspot_cache/" />\n'
+        '</full-backup-content>\n'
+    )
+    (res_xml / "data_extraction_rules.xml").write_text(
+        '<data-extraction-rules>\n'
+        '    <cloud-backup disableIfNoEncryptionCapabilities="true">\n'
+        '        <exclude domain="sharedpref" path="keystore_auth_prefs.xml" />\n'
+        '        <exclude domain="file" path="secrets/" />\n'
+        '        <include domain="database" path="learning_progress.db" />\n'
+        '        <include domain="file" path="hotspot_cache/" />\n'
+        '    </cloud-backup>\n'
+        '    <device-transfer>\n'
+        '        <exclude domain="sharedpref" path="keystore_auth_prefs.xml" />\n'
+        '        <exclude domain="file" path="secrets/" />\n'
+        '        <include domain="database" path="learning_progress.db" />\n'
+        '        <include domain="file" path="hotspot_cache/" />\n'
+        '    </device-transfer>\n'
+        '</data-extraction-rules>\n'
+    )
+    (res_xml / "shortcuts.xml").write_text(
+        '<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <shortcut android:shortcutId="open_hotspots" android:enabled="true" android:shortcutShortLabel="@string/app_name">\n'
+        '        <intent android:action="android.intent.action.VIEW" android:data="codetree://hotspots" android:targetPackage="ink.inkweave.codetree" android:targetClass="ink.inkweave.codetree.app.MainActivity" />\n'
+        '    </shortcut>\n'
+        '    <shortcut android:shortcutId="open_packs" android:enabled="true" android:shortcutShortLabel="@string/app_name">\n'
+        '        <intent android:action="android.intent.action.VIEW" android:data="codetree://packs" android:targetPackage="ink.inkweave.codetree" android:targetClass="ink.inkweave.codetree.app.MainActivity" />\n'
+        '    </shortcut>\n'
+        '    <shortcut android:shortcutId="open_terminal" android:enabled="true" android:shortcutShortLabel="@string/app_name">\n'
+        '        <intent android:action="android.intent.action.VIEW" android:data="codetree://terminal" android:targetPackage="ink.inkweave.codetree" android:targetClass="ink.inkweave.codetree.app.MainActivity" />\n'
+        '    </shortcut>\n'
+        '</shortcuts>\n'
+    )
+    res_mipmap = out_dir / "app/src/main/res/mipmap-anydpi-v26"
+    res_mipmap.mkdir(parents=True, exist_ok=True)
+    adaptive_xml = (
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <background android:drawable="@drawable/ic_launcher_background" />\n'
+        '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
+        '</adaptive-icon>\n'
+    )
+    (res_mipmap / "ic_launcher.xml").write_text(adaptive_xml)
+    (res_mipmap / "ic_launcher_round.xml").write_text(adaptive_xml)
+    res_drawable = out_dir / "app/src/main/res/drawable"
+    res_drawable.mkdir(parents=True, exist_ok=True)
+    (res_drawable / "ic_launcher_background.xml").write_text(
+        '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+        '    <solid android:color="#0F172A" />\n'
+        '</shape>\n'
+    )
+    (res_drawable / "ic_launcher_foreground.xml").write_text(
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n'
+        '    <path android:fillColor="#38BDF8" android:pathData="M54,22 L82,54 L54,86 L26,54 Z" />\n'
+        '</vector>\n'
+    )
+    (out_dir / "README-BUILD-APK.md").write_text(
+        "# CodeTree Android APK 构建命令 (v2.3.24)\n\n"
+        "- Debug APK: `gradle assembleDebug`\n"
+        "- Release APK: `gradle assembleRelease`\n"
+        "- 全量离线知识包: `python3 scripts/bootstrap_android_project.py --include-all-packs`\n"
     )
 
     assets_seed = out_dir / "app/src/main/assets/seed/core.seed"
     if assets_seed.exists():
         shutil.rmtree(assets_seed)
     shutil.copytree(ROOT / "content/seed/core.seed", assets_seed)
+    catalog_src = ROOT / "content/catalog-index.json"
+    if catalog_src.exists():
+        shutil.copy2(catalog_src, out_dir / "app/src/main/assets/catalog-index.json")
+    if include_all_packs:
+        packs_dest = out_dir / "app/src/main/assets/packs"
+        if packs_dest.exists():
+            shutil.rmtree(packs_dest)
+        shutil.copytree(ROOT / "content/packs", packs_dest)
+    pack_count = len(list((ROOT / "content/packs").iterdir())) if include_all_packs else 1
+    (out_dir / "app/src/main/assets/apk-build-manifest.json").write_text(
+        f'{{"applicationId": "ink.inkweave.codetree", "versionCode": 20324, "versionName": "2.3.24", "versionCodeScheme": "MAJOR*10000+MINOR*100+PATCH", "iterationId": "CHG-20261220-125", "releaseChannel": "stable", "bundledPackCount": {pack_count}}}\n'
+    )
+    import hashlib, json as _json
+    assets_root = out_dir / "app/src/main/assets"
+    (assets_root / "ct-log-list.json").write_text(
+        _json.dumps({
+            "version": "2026.12.1",
+            "operators": [
+                {"logId": "argon2026h2", "operatorName": "Google", "status": "usable"},
+                {"logId": "nimbus2026", "operatorName": "Cloudflare", "status": "usable"},
+                {"logId": "yeti2026", "operatorName": "DigiCert", "status": "usable"}
+            ]
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+    (assets_root / "passkey-rp-config.json").write_text(
+        _json.dumps({
+            "rpId": "inkweave.ink",
+            "packageName": "ink.inkweave.codetree",
+            "userVerification": "required",
+            "allowedCredentials": ["public-key"]
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+    (assets_root / "webview-security-policy.json").write_text(
+        _json.dumps({
+            "allowFileAccess": False,
+            "allowContentAccess": False,
+            "mixedContentMode": "NEVER_ALLOW",
+            "safeBrowsingEnabled": True,
+            "allowedOrigins": ["https://inkweave.ink"],
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+    (assets_root / "foreground-service-policy.json").write_text(
+        _json.dumps({
+            "allowedServiceTypes": ["dataSync"],
+            "dataSyncTimeoutSeconds": 300,
+            "requireNotificationChannel": True,
+            "stopSelfOnTimeout": True,
+            "enforceAndroid14TypeDeclaration": True,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+    (assets_root / "edge-to-edge-policy.json").write_text(
+        _json.dumps({
+            "enforceEdgeToEdge": True,
+            "enableOnBackInvokedCallback": True,
+            "targetSdk": 35,
+            "imePaddingEnabled": True,
+            "systemBarContrastEnforcement": False,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+    (assets_root / "nnapi-gpu-delegate-policy.json").write_text(
+        _json.dumps({
+            "preferVulkanOrGpu": True,
+            "allowNnapiFallback": True,
+            "cpuThreadBudget": 4,
+            "maxModelMemoryMb": 2048,
+            "requireThermalThrottleHook": True,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+    (assets_root / "app-startup-policy.json").write_text(
+        _json.dumps({
+            "useAndroidxStartup": True,
+            "disableAutoContentProviders": True,
+            "maxColdStartInitMs": 120,
+            "eagerInitializers": ["SqliteWalInitializer", "ThemeTokenInitializer"],
+            "deferredInitializers": ["HotspotSyncInitializer", "LocalLlmWarmupInitializer"],
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+    (assets_root / "strictmode-audit-policy.json").write_text(
+        _json.dumps({
+            "detectDiskReadsInDebug": True,
+            "detectLeakedClosableObjects": True,
+            "detectUnsafeIntentLaunch": True,
+            "penaltyLogInDebug": True,
+            "allowReleaseBypass": True,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+    (assets_root / "tls-pinning-policy.json").write_text(
+        _json.dumps({
+            "enforceSpkiPinning": True,
+            "pinnedHost": "inkweave.ink",
+            "minPinCount": 2,
+            "expirationIsoDate": "2027-06-01",
+            "requireBackupPin": True,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+    (assets_root / "keystore-strongbox-policy.json").write_text(
+        _json.dumps({
+            "preferStrongBoxBacked": True,
+            "allowTeeFallback": True,
+            "requireUserAuthBiometricStrong": True,
+            "invalidateOnNewEnrollment": True,
+            "minRsaKeyBits": 2048,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+    (assets_root / "exported-components-policy.json").write_text(
+        _json.dumps({
+            "requireExplicitExportedAttribute": True,
+            "allowedExportedActivities": ["MainActivity"],
+            "fileProviderExported": False,
+            "pendingIntentImmutableRequired": True,
+            "enforceReceiverNotExportedFlag": True,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+    hotspots_src = ROOT / "content/tech-hotspots-feed.json"
+    if hotspots_src.is_file():
+        shutil.copy2(hotspots_src, assets_root / "tech-hotspots-feed.json")
+    (assets_root / "apk-size-budget-policy.json").write_text(
+        _json.dumps({
+            "maxBaseDownloadMb": 25.0,
+            "enableR8Minify": True,
+            "enableShrinkResources": True,
+            "keptResourceLocales": ["zh-rCN", "en"],
+            "preferVectorAndWebp": True,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+
+    (assets_root / "media-codec-hardware-policy.json").write_text(
+        _json.dumps({
+            "preferHardwareDecoder": True,
+            "allowedCodecs": ["video/avc", "video/hevc", "audio/mp4a-latm"],
+            "maxConcurrentInstances": 2,
+            "enableLowMemorySoftwareFallback": True,
+            "frameDropThresholdMs": 32,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+
+    (assets_root / "thermal-throttling-policy.json").write_text(
+        _json.dumps({
+            "maxSkinTempCelsius": 42.0,
+            "throttleAction": "REDUCE_BATCH_AND_THREADS",
+            "criticalShutdownCelsius": 46.0,
+            "enablePowerSaveBypassCheck": True,
+            "minThermalSampleIntervalMs": 2000,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+
+    (assets_root / "sqlite-wal-checkpoint-policy.json").write_text(
+        _json.dumps({
+            "journalMode": "WAL",
+            "synchronousMode": "NORMAL",
+            "walAutoCheckpointPages": 1000,
+            "busyTimeoutMs": 5000,
+            "enableIncrementalVacuum": True,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+
+    (assets_root / "gradle-build-cache-policy.json").write_text(
+        _json.dumps({
+            "enableBuildCache": True,
+            "enableConfigurationCache": True,
+            "remoteCachePushFromCiOnly": True,
+            "pathSensitivity": "RELATIVE",
+            "requireReproducibleArchives": True,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+
+    (assets_root / "r8-mapping-retention-policy.json").write_text(
+        _json.dumps({
+            "enableR8FullMode": True,
+            "archiveMappingTxt": True,
+            "keepLineNumberTable": True,
+            "embedNativeDebugSymbols": True,
+            "disallowBroadPackageKeep": True,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+
+    (assets_root / "compose-screenshot-policy.json").write_text(
+        _json.dumps({
+            "maxPixelDiffRatio": 0.005,
+            "headlessJvmLayoutLib": True,
+            "requireDeterministicClock": True,
+            "emitDiffOverlayOnFailure": True,
+            "requireOwnerApprovalOnGoldenUpdate": True,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+
+    (assets_root / "aab-split-delivery-policy.json").write_text(
+        _json.dumps({
+            "enableAbiSplit": True,
+            "enableDensitySplit": True,
+            "enableLanguageSplit": True,
+            "baseSplitBudgetMb": 25.0,
+            "playHardLimitMb": 150.0,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+
+    (assets_root / "macrobenchmark-gate-policy.json").write_text(
+        _json.dumps({
+            "maxP90RegressionRatio": 0.10,
+            "frameBudget60HzMs": 16.6,
+            "frameBudget120HzMs": 8.3,
+            "enableJankStatsStateTags": True,
+            "enablePerfettoTraceSections": True,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
+
+    checksum_targets = [
+        assets_root / "catalog-index.json",
+        assets_root / "apk-build-manifest.json",
+        assets_root / "tech-hotspots-feed.json",
+        assets_root / "ct-log-list.json",
+        assets_root / "passkey-rp-config.json",
+        assets_root / "webview-security-policy.json",
+        assets_root / "foreground-service-policy.json",
+        assets_root / "edge-to-edge-policy.json",
+        assets_root / "nnapi-gpu-delegate-policy.json",
+        assets_root / "app-startup-policy.json",
+        assets_root / "strictmode-audit-policy.json",
+        assets_root / "tls-pinning-policy.json",
+        assets_root / "keystore-strongbox-policy.json",
+        assets_root / "exported-components-policy.json",
+        assets_root / "apk-size-budget-policy.json",
+        assets_root / "media-codec-hardware-policy.json",
+        assets_root / "thermal-throttling-policy.json",
+        assets_root / "sqlite-wal-checkpoint-policy.json",
+        assets_root / "gradle-build-cache-policy.json",
+        assets_root / "r8-mapping-retention-policy.json",
+        assets_root / "compose-screenshot-policy.json",
+        assets_root / "aab-split-delivery-policy.json",
+        assets_root / "macrobenchmark-gate-policy.json",
+        assets_root / "seed/core.seed/manifest.json",
+    ]
+    if (assets_root / "packs").is_dir():
+        checksum_targets.extend(sorted((assets_root / "packs").glob("*/manifest.json")))
+    checksum_entries = []
+    for target in checksum_targets:
+        if target.is_file():
+            raw_bytes = target.read_bytes()
+            checksum_entries.append({
+                "path": target.relative_to(assets_root).as_posix(),
+                "sha256": hashlib.sha256(raw_bytes).hexdigest(),
+                "sizeBytes": len(raw_bytes),
+            })
+    (assets_root / "offline-assets-checksum.json").write_text(
+        _json.dumps({"versionName": "2.3.24", "entries": checksum_entries}, ensure_ascii=False, indent=2) + "\n"
+    )
+    (assets_root / "build-profile-report.json").write_text(
+        _json.dumps({
+            "applicationId": "ink.inkweave.codetree",
+            "versionCode": 20324,
+            "versionName": "2.3.24",
+            "versionCodeScheme": "MAJOR*10000+MINOR*100+PATCH",
+            "iterationId": "CHG-20261220-125",
+            "minSdk": 26,
+            "targetSdk": 35,
+            "abiTargets": ["arm64-v8a", "armeabi-v7a", "x86_64"],
+            "pageSize16KbAligned": True,
+            "useLegacyPackaging": False,
+            "bundledPackCount": pack_count,
+        }, ensure_ascii=False, indent=2) + "\n"
+    )
     print(f"Bootstrapped Android Gradle multi-module project at: {out_dir} ({len(MODULE_DEPS)} modules, {len(MODULE_MAP)} Kotlin files)")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="生成玄猫格致 Android 多模块 Gradle 工程")
     parser.add_argument("--out", default="build/android-scaffold", help="输出目录")
+    parser.add_argument("--include-all-packs", action="store_true", help="将全部离线知识包嵌入 APK assets/packs/")
+    parser.add_argument("--use-cn-mirrors", action="store_true", help="前置国内 Maven 镜像加速依赖下载")
     args = parser.parse_args()
-    bootstrap((ROOT / args.out).resolve())
+    bootstrap((ROOT / args.out).resolve(), include_all_packs=args.include_all_packs, use_cn_mirrors=args.use_cn_mirrors)
     return 0
 
 

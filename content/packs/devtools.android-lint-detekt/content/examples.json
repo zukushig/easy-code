@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.lint.cyclomatic-complexity.demo",
+    "topicId": "lint.cyclomatic-complexity",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Detekt 圈复杂度（Cyclomatic Complexity）阈值演示",
+      "en": "Detekt Cyclomatic Complexity Demo"
+    },
+    "code": "branches = ['if', 'else if', 'for', '&&']\ncomplexity = 1 + len(branches)\nprint(complexity, complexity <= 15)",
+    "explanation": {
+      "zh-CN": "函数内分支数（`if`/`when`/`for`/`&&`）决定独立测试路径数，默认超过 15 应拆分职责。",
+      "en": "Branch count + 1 estimates test paths; functions over complexity 15 should be split."
+    },
+    "expectedOutput": "5 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lint.cyclomatic-complexity.exercise",
+    "topicId": "lint.cyclomatic-complexity",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Detekt 圈复杂度（Cyclomatic Complexity）阈值自测",
+      "en": "Detekt Cyclomatic Complexity Check"
+    },
+    "code": "print(1 + 4)",
+    "explanation": {
+      "zh-CN": "统计函数分支关键字数量并判定是否超出阈值 15",
+      "en": "Compute cyclomatic complexity from branch tokens"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lint.unused-resources.demo",
+    "topicId": "lint.unused-resources",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Android 资源可达性与 unused resource 裁剪演示",
+      "en": "Unused Resource Reachability Demo"
+    },
+    "code": "all_res = {'ic_launcher', 'ic_old_banner', 'strings.xml'}\nused = {'ic_launcher', 'strings.xml'}\nremoved = sorted(all_res - used)\nprint(removed)",
+    "explanation": {
+      "zh-CN": "R8 `isShrinkResources = true` 从代码与 Manifest 引用的 `R.*` 集合出发剔除未引用图片与 XML。",
+      "en": "R8 shrinkResources prunes drawable and XML files unreachable from code or Manifest."
+    },
+    "expectedOutput": "['ic_old_banner']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lint.unused-resources.exercise",
+    "topicId": "lint.unused-resources",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Android 资源可达性与 unused resource 裁剪自测",
+      "en": "Unused Resource Reachability Check"
+    },
+    "code": "print(len({'ic_launcher', 'ic_old_banner', 'strings.xml'}) - 2)",
+    "explanation": {
+      "zh-CN": "从总资源集减去代码及 Manifest 引用集得到可裁剪冗余资源",
+      "en": "Identify unused resources by set difference"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lint.baseline-debt.demo",
+    "topicId": "lint.baseline-debt",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "lint-baseline.xml 存量债务冻结与增量清零演示",
+      "en": "Lint Baseline Debt Ratcheting Demo"
+    },
+    "code": "baseline = {'W1:Main.kt', 'W2:Old.kt'}\ncurrent = {'W1:Main.kt', 'W3:NewScreen.kt'}\nnew_issues = sorted(current - baseline)\nprint(new_issues)",
+    "explanation": {
+      "zh-CN": "引入新 Lint 规则时将历史告警写入 `lint-baseline.xml` 冻结，CI 仅阻断新增告警实现平稳治理。",
+      "en": "Freeze legacy warnings in lint-baseline.xml so CI blocks only newly introduced issues."
+    },
+    "expectedOutput": "['W3:NewScreen.kt']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lint.baseline-debt.exercise",
+    "topicId": "lint.baseline-debt",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "lint-baseline.xml 存量债务冻结与增量清零自测",
+      "en": "Lint Baseline Debt Ratcheting Check"
+    },
+    "code": "print('W3:NewScreen.kt' not in {'W1:Main.kt'})",
+    "explanation": {
+      "zh-CN": "比对当前扫描告警与基线告警集合找出新增违规项",
+      "en": "Diff current warnings against lint baseline to find new issues"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lint.compose-modifier.demo",
+    "topicId": "lint.compose-modifier",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Compose Lint Modifier 参数默认置首规范演示",
+      "en": "Compose Modifier Parameter Rule Demo"
+    },
+    "code": "sig = ['title: String', 'modifier: Modifier = Modifier']\nhas_mod = any('Modifier = Modifier' in p for p in sig)\nprint(has_mod)",
+    "explanation": {
+      "zh-CN": "对外暴露的 `@Composable` 应接收默认 `modifier: Modifier = Modifier` 作为首个可选参数以保证可组合性。",
+      "en": "Public Composables must accept modifier: Modifier = Modifier as their first optional parameter."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lint.compose-modifier.exercise",
+    "topicId": "lint.compose-modifier",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Compose Lint Modifier 参数默认置首规范自测",
+      "en": "Compose Modifier Parameter Rule Check"
+    },
+    "code": "print('Modifier = Modifier' in 'modifier: Modifier = Modifier')",
+    "explanation": {
+      "zh-CN": "检查组件签名列表是否包含默认 `Modifier` 参数",
+      "en": "Verify public Composable signature includes Modifier parameter"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lint.uast-detector.demo",
+    "topicId": "lint.uast-detector",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "UAST 跨 Kotlin/Java 统一抽象语法树检查演示",
+      "en": "UAST Cross-Language Detector Demo"
+    },
+    "code": "calls = [('DateTimeFormatter', 'kt'), ('SimpleDateFormat', 'java'), ('SimpleDateFormat', 'kt')]\nbanned = [lang for fn, lang in calls if fn == 'SimpleDateFormat']\nprint(banned)",
+    "explanation": {
+      "zh-CN": "Android Lint 基于 UAST，使同一条 Detector 规则能同时扫描 Kotlin 与 Java 中的不安全 API 调用。",
+      "en": "UAST lets one Android Lint Detector inspect both Kotlin and Java call sites."
+    },
+    "expectedOutput": "['java', 'kt']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lint.uast-detector.exercise",
+    "topicId": "lint.uast-detector",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "UAST 跨 Kotlin/Java 统一抽象语法树检查自测",
+      "en": "UAST Cross-Language Detector Check"
+    },
+    "code": "print(len(['java', 'kt']))",
+    "explanation": {
+      "zh-CN": "在 AST 调用节点列表中拦截禁用 API `SimpleDateFormat`",
+      "en": "Flag banned SimpleDateFormat calls across UAST nodes"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lint.quickfix-replace.demo",
+    "topicId": "lint.quickfix-replace",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LintFix 自动替换过时 API 建议演示",
+      "en": "LintFix Automated Quick-Fix Demo"
+    },
+    "code": "src = 'val d = Html.fromHtml(txt)'\nfixed = src.replace('Html.fromHtml(txt)', 'HtmlCompat.fromHtml(txt, 0)')\nprint(fixed)",
+    "explanation": {
+      "zh-CN": "Lint 检查不仅报错，还能附带 `LintFix.replace()` 在 Android Studio 提供一键 Alt+Enter 修复。",
+      "en": "LintFix descriptors enable one-click IDE Alt+Enter automated refactoring."
+    },
+    "expectedOutput": "val d = HtmlCompat.fromHtml(txt, 0)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.lint.quickfix-replace.exercise",
+    "topicId": "lint.quickfix-replace",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LintFix 自动替换过时 API 建议自测",
+      "en": "LintFix Automated Quick-Fix Check"
+    },
+    "code": "print('HtmlCompat' in 'HtmlCompat.fromHtml(txt, 0)')",
+    "explanation": {
+      "zh-CN": "将源码中已废弃调用自动替换为推荐新 API",
+      "en": "Apply LintFix string replacement to deprecated API call"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

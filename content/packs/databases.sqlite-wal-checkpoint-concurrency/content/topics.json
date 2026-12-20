@@ -1,0 +1,176 @@
+[
+  {
+    "id": "walc.wal-readers-do-not-block-writers",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "WAL 模式下读者不阻塞写者与快照隔离",
+      "en": "WAL Snapshot Isolation"
+    },
+    "summary": {
+      "zh-CN": "读者读取主库与 WAL 截止标记前的帧，写者同时追加新帧互不阻塞。",
+      "en": "WAL readers view a consistent snapshot while a concurrent writer appends new frames."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解WAL 模式下读者不阻塞写者与快照隔离的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of WAL Snapshot Isolation"
+      }
+    ],
+    "termIds": [
+      "term.walc.snapshot-isolation"
+    ],
+    "exampleIds": [
+      "ex.walc.wal-readers-do-not-block-writers.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.wal-readers-do-not-block-writers.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "walc.wal-index-shm-file",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "-shm 共享内存索引加速页号到 WAL 帧定位",
+      "en": "WAL-Index (-shm) Hash Lookup"
+    },
+    "summary": {
+      "zh-CN": "SQLite 通过 -shm 内存映射哈希表在 O(1) 内判断某页最新副本是否在 WAL 中。",
+      "en": "The -shm mmap index lets SQLite locate the latest page frame in WAL in O(1)."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解-shm 共享内存索引加速页号到 WAL 帧定位的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of WAL-Index (-shm) Hash Lookup"
+      }
+    ],
+    "termIds": [
+      "term.walc.wal-index"
+    ],
+    "exampleIds": [
+      "ex.walc.wal-index-shm-file.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.wal-index-shm-file.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "walc.passive-vs-truncate-checkpoint",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "PASSIVE、RESTART 与 TRUNCATE 检查点语义对比",
+      "en": "PASSIVE vs RESTART vs TRUNCATE Checkpoints"
+    },
+    "summary": {
+      "zh-CN": "PASSIVE 不阻塞活跃读者，TRUNCATE 仅在无阻塞时将 -wal 文件截断归零。",
+      "en": "PASSIVE never blocks readers; TRUNCATE resets -wal to zero bytes when unblocked."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解PASSIVE、RESTART 与 TRUNCATE 检查点语义对比的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of PASSIVE vs RESTART vs TRUNCATE Checkpoints"
+      }
+    ],
+    "termIds": [
+      "term.walc.truncate-checkpoint"
+    ],
+    "exampleIds": [
+      "ex.walc.passive-vs-truncate-checkpoint.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.passive-vs-truncate-checkpoint.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "walc.long-running-reader-wal-bloat",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "长事务只读游标未关闭导致 WAL 无限膨胀",
+      "en": "Unclosed Cursor Causing WAL Bloat"
+    },
+    "summary": {
+      "zh-CN": "未关闭的 Cursor 会钉住旧检查点标记，导致后续写入持续追加无法覆盖回绕。",
+      "en": "An unclosed Cursor pins the WAL reset mark, preventing checkpoint wrap-around."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解长事务只读游标未关闭导致 WAL 无限膨胀的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Unclosed Cursor Causing WAL Bloat"
+      }
+    ],
+    "termIds": [
+      "term.walc.wal-bloat"
+    ],
+    "exampleIds": [
+      "ex.walc.long-running-reader-wal-bloat.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.long-running-reader-wal-bloat.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "walc.synchronous-normal-fsync-tradeoff",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "WAL 下 synchronous=NORMAL 省去每次提交 fsync",
+      "en": "synchronous=NORMAL in WAL Mode"
+    },
+    "summary": {
+      "zh-CN": "在 WAL 模式下 NORMAL 仅在检查点同步主库，普通事务提交延迟大幅下降。",
+      "en": "In WAL mode, synchronous=NORMAL skips per-commit fsync while staying crash-safe."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解WAL 下 synchronous=NORMAL 省去每次提交 fsync的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of synchronous=NORMAL in WAL Mode"
+      }
+    ],
+    "termIds": [
+      "term.walc.sync-normal"
+    ],
+    "exampleIds": [
+      "ex.walc.synchronous-normal-fsync-tradeoff.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.synchronous-normal-fsync-tradeoff.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "walc.busy-timeout-single-writer-lock",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "busy_timeout 配合单写者协程串行化防 SQLITE_BUSY",
+      "en": "busy_timeout & Single-Writer Serialization"
+    },
+    "summary": {
+      "zh-CN": "多写者竞争时设置 busy_timeout 并用单线程/Mutex 串行写入彻底消除锁冲突。",
+      "en": "Set busy_timeout and serialize writes through a single dispatcher to avoid SQLITE_BUSY."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解busy_timeout 配合单写者协程串行化防 SQLITE_BUSY的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of busy_timeout & Single-Writer Serialization"
+      }
+    ],
+    "termIds": [
+      "term.walc.busy-timeout"
+    ],
+    "exampleIds": [
+      "ex.walc.busy-timeout-single-writer-lock.demo"
+    ],
+    "exerciseIds": [
+      "ex.walc.busy-timeout-single-writer-lock.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

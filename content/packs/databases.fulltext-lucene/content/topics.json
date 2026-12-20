@@ -1,0 +1,176 @@
+[
+  {
+    "id": "luc.dict.fst",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "FST 有限状态转换器共享前后缀词典",
+      "en": "Finite State Transducer (FST)"
+    },
+    "summary": {
+      "zh-CN": "FST 同时压缩共享前缀与共享后缀并将输出值沿边叠加，可全量驻留内存做 O(词长) 查找。",
+      "en": "FST compresses both prefixes and suffixes while mapping terms to disk offsets."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证带边权累加的简单 FST 状态转移输出精确词汇索引值",
+        "en": "Walk FST edges summing weights to resolve term posting offset"
+      }
+    ],
+    "termIds": [
+      "term.luc-fst"
+    ],
+    "exampleIds": [
+      "ex.luc.dict.fst.demo"
+    ],
+    "exerciseIds": [
+      "ex.luc.dict.fst.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "luc.filter.roaring",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Roaring Bitmap 混合容器压缩位图",
+      "en": "Roaring Bitmap Hybrid Containers"
+    },
+    "summary": {
+      "zh-CN": "将 32-bit DocID 按高 16 位分块，稀疏块用有序数组（每元素 2B），稠密块用 8KB 位图。",
+      "en": "Partition 32-bit ints by top 16 bits into Array (<4096) or Bitmap (>=4096) chunks."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据 16 位块内元素个数 4096 阈值自动选择 Array 或 Bitmap 容器",
+        "en": "Choose Array vs Bitmap Roaring container at 4096-item threshold"
+      }
+    ],
+    "termIds": [
+      "term.luc-roaring"
+    ],
+    "exampleIds": [
+      "ex.luc.filter.roaring.demo"
+    ],
+    "exerciseIds": [
+      "ex.luc.filter.roaring.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "luc.sort.docvalues",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "DocValues 列式正排支持高效排序聚合",
+      "en": "DocValues Columnar Forward Index"
+    },
+    "summary": {
+      "zh-CN": "倒排索引擅长 Term->DocID，而排序与分桶聚合依赖 DocID->Value 的列式正排 DocValues。",
+      "en": "DocValues store DocID->Value column arrays for fast sorting and aggregations."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按命中 DocID 列表从 DocValues 正排数组读取价格并降序排列",
+        "en": "Sort matched DocIDs by reading prices from DocValues array"
+      }
+    ],
+    "termIds": [
+      "term.luc-docvalues"
+    ],
+    "exampleIds": [
+      "ex.luc.sort.docvalues.demo"
+    ],
+    "exerciseIds": [
+      "ex.luc.sort.docvalues.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "luc.skip.blocks",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "BlockMax / SkipList 跳表块加速交集",
+      "en": "SkipList Block Acceleration"
+    },
+    "summary": {
+      "zh-CN": "将 128 个 DocID 打包为块并记录块最大 DocID，advance(target) 可直接跃过整块。",
+      "en": "Pack 128 DocIDs per block with maxDoc header so advance() skips whole blocks."
+    },
+    "objectives": [
+      {
+        "zh-CN": "定位首个最大 DocID >= 目标值 260 的块编号以跳过前序块",
+        "en": "Skip blocks whose max DocID < target 260"
+      }
+    ],
+    "termIds": [
+      "term.luc-skiplist"
+    ],
+    "exampleIds": [
+      "ex.luc.skip.blocks.demo"
+    ],
+    "exerciseIds": [
+      "ex.luc.skip.blocks.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "luc.seg.merge",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "不可变 Segment 后台分层合并与墓碑清理",
+      "en": "Tiered Segment Merge & Purge"
+    },
+    "summary": {
+      "zh-CN": "Lucene 段一经写入永不修改；后台合并多个小段成大段时顺便物理清除已删除文档。",
+      "en": "Segments are immutable; tiered background merges physically drop deleted docs."
+    },
+    "objectives": [
+      {
+        "zh-CN": "合并两个含软删标记的段文件并统计合并后净文档数",
+        "en": "Merge two segments while purging soft-deleted doc IDs"
+      }
+    ],
+    "termIds": [
+      "term.luc-merge"
+    ],
+    "exampleIds": [
+      "ex.luc.seg.merge.demo"
+    ],
+    "exerciseIds": [
+      "ex.luc.seg.merge.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "luc.nrt.refresh",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "近实时 NRT Refresh 与 Translog 持久化",
+      "en": "Near Real-Time Refresh & Translog"
+    },
+    "summary": {
+      "zh-CN": "写入先入内存缓冲与顺序 Translog；每秒 Refresh 生成 OS PageCache 新段即可搜免 fsync。",
+      "en": "Write to buffer + Translog; 1s refresh opens OS-cached segments for search."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟写入缓冲后执行 Refresh 将文档变为可检索状态",
+        "en": "Simulate NRT refresh promoting buffered docs to searchable"
+      }
+    ],
+    "termIds": [
+      "term.luc-nrt"
+    ],
+    "exampleIds": [
+      "ex.luc.nrt.refresh.demo"
+    ],
+    "exerciseIds": [
+      "ex.luc.nrt.refresh.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

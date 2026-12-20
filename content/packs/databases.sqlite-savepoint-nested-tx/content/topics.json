@@ -1,0 +1,176 @@
+[
+  {
+    "id": "svpt.savepoint-stack-semantics",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SAVEPOINT 栈式嵌套事务语义",
+      "en": "Stack-Based SAVEPOINT Nesting Semantics"
+    },
+    "summary": {
+      "zh-CN": "SQLite 不支持嵌套 BEGIN，而是通过命名 SAVEPOINT sp1 / RELEASE sp1 实现可嵌套事务栈。",
+      "en": "SQLite uses named SAVEPOINT and RELEASE commands to emulate stack-based nested transactions."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解SAVEPOINT 栈式嵌套事务语义的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Stack-Based SAVEPOINT Nesting Semantics"
+      }
+    ],
+    "termIds": [
+      "term.svpt.sqlite-savepoint"
+    ],
+    "exampleIds": [
+      "ex.svpt.savepoint-stack-semantics.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.savepoint-stack-semantics.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "svpt.rollback-to-savepoint",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "ROLLBACK TO 局部回滚而不中止外层事务",
+      "en": "ROLLBACK TO for Partial Undo"
+    },
+    "summary": {
+      "zh-CN": "执行 ROLLBACK TO sp_item 仅撤销该保存点之后的失败写入，外层批量导入仍可继续提交。",
+      "en": "ROLLBACK TO sp_item undoes only work after that point while keeping the outer transaction alive."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解ROLLBACK TO 局部回滚而不中止外层事务的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of ROLLBACK TO for Partial Undo"
+      }
+    ],
+    "termIds": [
+      "term.svpt.rollback-to"
+    ],
+    "exampleIds": [
+      "ex.svpt.rollback-to-savepoint.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.rollback-to-savepoint.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "svpt.release-vs-commit",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "RELEASE SAVEPOINT 与外层提交时机",
+      "en": "RELEASE SAVEPOINT vs. Outer Commit"
+    },
+    "summary": {
+      "zh-CN": "RELEASE 仅从保存点栈弹出并合并至父事务；只有最外层事务完成时才真正落盘提交。",
+      "en": "RELEASE merges changes into the parent savepoint; disk commit happens only on the outermost release."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解RELEASE SAVEPOINT 与外层提交时机的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of RELEASE SAVEPOINT vs. Outer Commit"
+      }
+    ],
+    "termIds": [
+      "term.svpt.release-savepoint"
+    ],
+    "exampleIds": [
+      "ex.svpt.release-vs-commit.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.release-vs-commit.exercise"
+    ],
+    "estimatedMinutes": 25
+  },
+  {
+    "id": "svpt.room-with-transaction",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Android Room withTransaction 嵌套行为",
+      "en": "Room withTransaction & Savepoint Fallback"
+    },
+    "summary": {
+      "zh-CN": "Room 在同一线程嵌套调用 withTransaction 时复用外层事务，需局部回滚时应显式使用 SAVEPOINT。",
+      "en": "Room's nested withTransaction shares the outer transaction; use explicit SAVEPOINT for partial undo."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解Android Room withTransaction 嵌套行为的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Room withTransaction & Savepoint Fallback"
+      }
+    ],
+    "termIds": [
+      "term.svpt.room-transaction"
+    ],
+    "exampleIds": [
+      "ex.svpt.room-with-transaction.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.room-with-transaction.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "svpt.wal-savepoint-overhead",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "WAL 模式下保存点的内存与页锁开销",
+      "en": "Savepoint Overhead in WAL Mode"
+    },
+    "summary": {
+      "zh-CN": "频繁创建数千个细粒度保存点会增加回滚日志页跟踪开销，批量导入建议按知识包粒度设点。",
+      "en": "Creating thousands of tiny savepoints adds undo-log overhead; scope savepoints per pack batch."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解WAL 模式下保存点的内存与页锁开销的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Savepoint Overhead in WAL Mode"
+      }
+    ],
+    "termIds": [
+      "term.svpt.undo-log-overhead"
+    ],
+    "exampleIds": [
+      "ex.svpt.wal-savepoint-overhead.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.wal-savepoint-overhead.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "svpt.exception-safe-wrapper",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Kotlin try-finally 异常安全保存点封装",
+      "en": "Exception-Safe Savepoint Wrapper in Kotlin"
+    },
+    "summary": {
+      "zh-CN": "在 try 块执行子步骤，异常时先 ROLLBACK TO sp 再 RELEASE sp，确保事务栈不泄漏。",
+      "en": "On exception, execute ROLLBACK TO sp followed by RELEASE sp so the savepoint stack never leaks."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解Kotlin try-finally 异常安全保存点封装的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Exception-Safe Savepoint Wrapper in Kotlin"
+      }
+    ],
+    "termIds": [
+      "term.svpt.savepoint-leak"
+    ],
+    "exampleIds": [
+      "ex.svpt.exception-safe-wrapper.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.exception-safe-wrapper.exercise"
+    ],
+    "estimatedMinutes": 25
+  }
+]

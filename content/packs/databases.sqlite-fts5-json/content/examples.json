@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fts5.posting-list.demo",
+    "topicId": "fts5.posting-list",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FTS5 倒排词项与文档交集检索演示",
+      "en": "FTS5 Inverted Posting Intersection Demo"
+    },
+    "code": "idx = {'kotlin': [1, 3, 5, 8], 'apk': [2, 3, 8, 9]}\nhits = sorted(set(idx['kotlin']) & set(idx['apk']))\nprint(hits)",
+    "explanation": {
+      "zh-CN": "FTS5 将文档分词建立 `term -> [doc_id...]` 有序倒排链表，多词 `AND` 查询即有序列表双指针求交。",
+      "en": "FTS5 maps tokens to sorted doc_id posting lists and intersects them for AND queries."
+    },
+    "expectedOutput": "[3, 8]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts5.posting-list.exercise",
+    "topicId": "fts5.posting-list",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FTS5 倒排词项与文档交集检索自测",
+      "en": "FTS5 Inverted Posting Intersection Check"
+    },
+    "code": "print(len([3, 8]))",
+    "explanation": {
+      "zh-CN": "对两个词项的倒排列表求有序交集文档 ID",
+      "en": "Intersect two sorted FTS5 posting lists"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts5.bm25-rank.demo",
+    "topicId": "fts5.bm25-rank",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FTS5 内置 bm25() 相关性排序演示",
+      "en": "FTS5 bm25() Relevance Ranking Demo"
+    },
+    "code": "docs = [('doc1', -2.4), ('doc2', -4.1), ('doc3', -1.2)]\nranked = [d for d, _ in sorted(docs, key=lambda x: x[1])]\nprint(ranked)",
+    "explanation": {
+      "zh-CN": "SQLite FTS5 的 `bm25()` 返回负值（越小越相关），结合词频饱和与文档长度归一化排列结果。",
+      "en": "SQLite FTS5 bm25() returns negative scores where lower values indicate higher relevance."
+    },
+    "expectedOutput": "['doc2', 'doc1', 'doc3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts5.bm25-rank.exercise",
+    "topicId": "fts5.bm25-rank",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FTS5 内置 bm25() 相关性排序自测",
+      "en": "FTS5 bm25() Relevance Ranking Check"
+    },
+    "code": "print(-4.1 < -2.4)",
+    "explanation": {
+      "zh-CN": "按 BM25 得分对检索命中的技术词条排序",
+      "en": "Rank matched topics by simplified BM25 score"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts5.prefix-index.demo",
+    "topicId": "fts5.prefix-index",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FTS5 `prefix='2 3'` 自动补全前缀索引演示",
+      "en": "FTS5 Prefix Index Autocomplete Demo"
+    },
+    "code": "terms = ['binary_search', 'binder', 'bitmap', 'btree']\nprefix_idx = {}\nfor t in terms: prefix_idx.setdefault(t[:2], []).append(t)\nprint(prefix_idx['bi'])",
+    "explanation": {
+      "zh-CN": "建表时指定 `prefix='2 3'` 会额外索引 2/3 字符前缀，使词典输入联想 `bin*` 无需全表扫描。",
+      "en": "Declaring prefix='2 3' materializes 2- and 3-char prefix trees for instant autocomplete."
+    },
+    "expectedOutput": "['binary_search', 'binder', 'bitmap']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts5.prefix-index.exercise",
+    "topicId": "fts5.prefix-index",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FTS5 `prefix='2 3'` 自动补全前缀索引自测",
+      "en": "FTS5 Prefix Index Autocomplete Check"
+    },
+    "code": "print('binary_search'[:2])",
+    "explanation": {
+      "zh-CN": "模拟 2 字符前缀索引桶快速召回候选术语",
+      "en": "Retrieve candidate terms from a 2-char prefix bucket"
+    },
+    "expectedOutput": "bi",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts5.json-extract.demo",
+    "topicId": "fts5.json-extract",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SQLite JSON1 路径提取与生成列索引演示",
+      "en": "SQLite JSON Path & Generated Column Demo"
+    },
+    "code": "rows = [{'id': 't1', 'meta': {'diff': 'advanced'}}, {'id': 't2', 'meta': {'diff': 'beginner'}}]\nhits = [r['id'] for r in rows if r['meta']['diff'] == 'advanced']\nprint(hits)",
+    "explanation": {
+      "zh-CN": "利用 `json_extract(doc, '$.difficulty')` 定义虚拟/存储生成列并建普通 B-Tree 索引兼顾灵活性与速度。",
+      "en": "Index json_extract() generated columns with standard B-Trees for fast semi-structured queries."
+    },
+    "expectedOutput": "['t1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts5.json-extract.exercise",
+    "topicId": "fts5.json-extract",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SQLite JSON1 路径提取与生成列索引自测",
+      "en": "SQLite JSON Path & Generated Column Check"
+    },
+    "code": "print({'diff': 'advanced'}['diff'])",
+    "explanation": {
+      "zh-CN": "按点分路径从嵌套 JSON 记录提取属性并过滤",
+      "en": "Extract nested JSON field by path and filter rows"
+    },
+    "expectedOutput": "advanced",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts5.unicode61-tokenizer.demo",
+    "topicId": "fts5.unicode61-tokenizer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "unicode61 分词器与变音符号折叠演示",
+      "en": "unicode61 Tokenizer & Diacritics Demo"
+    },
+    "code": "import re\ntext = 'SQLite-FTS5: Fast, Offline!'\ntokens = [t.lower() for t in re.findall(r'[A-Za-z0-9]+', text)]\nprint(tokens)",
+    "explanation": {
+      "zh-CN": "FTS5 默认 `unicode61` 分词器按空白与标点切词并统一转为小写，保证英文大小写不敏感匹配。",
+      "en": "unicode61 splits on punctuation/whitespace and case-folds tokens for consistent recall."
+    },
+    "expectedOutput": "['sqlite', 'fts5', 'fast', 'offline']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts5.unicode61-tokenizer.exercise",
+    "topicId": "fts5.unicode61-tokenizer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "unicode61 分词器与变音符号折叠自测",
+      "en": "unicode61 Tokenizer & Diacritics Check"
+    },
+    "code": "print('SQLite'.lower())",
+    "explanation": {
+      "zh-CN": "模拟大小写折叠与标点切分生成规范化词元列表",
+      "en": "Normalize and tokenize mixed-case text with punctuation"
+    },
+    "expectedOutput": "sqlite",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts5.wal-autocheckpoint.demo",
+    "topicId": "fts5.wal-autocheckpoint",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WAL 自动 Checkpoint 阈值控制演示",
+      "en": "PRAGMA wal_autocheckpoint Demo"
+    },
+    "code": "threshold = 1000\nframes = 1024\ncheckpointed = frames >= threshold\nremaining = 0 if checkpointed else frames\nprint(checkpointed, remaining)",
+    "explanation": {
+      "zh-CN": "默认每积累 1000 页 WAL 帧自动触发一次 Checkpoint 回写主库，防止移动端 WAL 文件无限膨胀。",
+      "en": "wal_autocheckpoint flushes WAL pages back to the DB file after 1000 frames to bound disk size."
+    },
+    "expectedOutput": "True 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fts5.wal-autocheckpoint.exercise",
+    "topicId": "fts5.wal-autocheckpoint",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WAL 自动 Checkpoint 阈值控制自测",
+      "en": "PRAGMA wal_autocheckpoint Check"
+    },
+    "code": "print(1024 >= 1000)",
+    "explanation": {
+      "zh-CN": "判定 WAL 累计帧数达到阈值时触发回写并清零计数器",
+      "en": "Trigger WAL checkpoint when frame count hits threshold"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

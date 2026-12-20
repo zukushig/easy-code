@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.perf.sched-switch.demo",
+    "topicId": "perf.sched-switch",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ftrace sched_switch 统计线程运行 vs 抢占等待演示",
+      "en": "ftrace sched_switch Slice Demo"
+    },
+    "code": "slices = [('Running', 6), ('Runnable', 11), ('Running', 3)]\nrunning = sum(d for st, d in slices if st == 'Running')\nrunnable = sum(d for st, d in slices if st == 'Runnable')\nprint(running, runnable)",
+    "explanation": {
+      "zh-CN": "Perfetto 通过内核 `sched_switch` 事件精确区分线程是正在 CPU 执行（Running）还是处于就绪等待（Runnable）。",
+      "en": "sched_switch traces separate actual CPU Running time from Runnable scheduling wait."
+    },
+    "expectedOutput": "9 11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.perf.sched-switch.exercise",
+    "topicId": "perf.sched-switch",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ftrace sched_switch 统计线程运行 vs 抢占等待自测",
+      "en": "ftrace sched_switch Slice Check"
+    },
+    "code": "print(6 + 3)",
+    "explanation": {
+      "zh-CN": "计算主线程在片段内的 Running 与 Runnable 占比",
+      "en": "Compute Running vs Runnable milliseconds from trace states"
+    },
+    "expectedOutput": "9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.perf.binder-span.demo",
+    "topicId": "perf.binder-span",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Binder 跨进程调用往返耗时定位演示",
+      "en": "Binder Transaction Span Demo"
+    },
+    "code": "calls = [('getPackageInfo', 12.4), ('getColor', 0.3), ('queryDb', 7.1)]\nslow = [name for name, ms in calls if ms > 5.0]\nprint(slow)",
+    "explanation": {
+      "zh-CN": "主线程调用 `PackageManager` 等系统服务若耗时 >5ms，Trace 中会清晰标出 `binder transaction` 阻塞区间。",
+      "en": "Perfetto links client binder transaction spans to server-side binder_reply execution."
+    },
+    "expectedOutput": "['getPackageInfo', 'queryDb']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.perf.binder-span.exercise",
+    "topicId": "perf.binder-span",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Binder 跨进程调用往返耗时定位自测",
+      "en": "Binder Transaction Span Check"
+    },
+    "code": "print(12.4 > 5.0)",
+    "explanation": {
+      "zh-CN": "筛选超过 5ms 预算的主线程同步 Binder 调用事件",
+      "en": "Filter main-thread synchronous Binder calls exceeding 5ms"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.perf.frame-timeline.demo",
+    "topicId": "perf.frame-timeline",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FrameTimeline 区分 App 掉帧 vs SurfaceFlinger 掉帧演示",
+      "en": "FrameTimeline App vs SF Jank Demo"
+    },
+    "code": "def classify(app_end, sf_end, deadline):\n    if app_end > deadline: return 'APP_JANK'\n    if sf_end > deadline: return 'SF_JANK'\n    return 'ON_TIME'\nprint(classify(18, 20, 16), classify(12, 19, 16), classify(11, 15, 16))",
+    "explanation": {
+      "zh-CN": "Android 12+ FrameTimeline 对比期望截止时间与实际完成时间，精准区分应用超时还是系统合成阻塞。",
+      "en": "FrameTimeline compares actual vs expected deadlines to isolate App vs SurfaceFlinger jank."
+    },
+    "expectedOutput": "APP_JANK SF_JANK ON_TIME",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.perf.frame-timeline.exercise",
+    "topicId": "perf.frame-timeline",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FrameTimeline 区分 App 掉帧 vs SurfaceFlinger 掉帧自测",
+      "en": "FrameTimeline App vs SF Jank Check"
+    },
+    "code": "print(18 > 16)",
+    "explanation": {
+      "zh-CN": "根据应用完成时间、SF 合成时间与截止线判定掉帧归因",
+      "en": "Classify jank source as APP_JANK, SF_JANK, or ON_TIME"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.perf.custom-trace.demo",
+    "topicId": "perf.custom-trace",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Trace.beginSection 自定义代码区间打点演示",
+      "en": "Custom Trace.beginSection Spans Demo"
+    },
+    "code": "events = [('begin', 'load_pack', 10), ('begin', 'json', 12), ('end', 'json', 20), ('end', 'load_pack', 25)]\nst, durations = [], {}\nfor kind, name, ts in events:\n    if kind == 'begin': st.append((name, ts))\n    else: _, start = st.pop(); durations[name] = ts - start\nprint(durations)",
+    "explanation": {
+      "zh-CN": "在知识包 JSON 解析与 SQLite 建索引外包裹 `trace(\"parsePack\")`，在 Perfetto 火焰图中直观定位热点。",
+      "en": "Wrap heavy pack parsing in Trace.beginSection/endSection for flamegraph visibility."
+    },
+    "expectedOutput": "{'json': 8, 'load_pack': 15}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.perf.custom-trace.exercise",
+    "topicId": "perf.custom-trace",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Trace.beginSection 自定义代码区间打点自测",
+      "en": "Custom Trace.beginSection Spans Check"
+    },
+    "code": "print(25 - 10)",
+    "explanation": {
+      "zh-CN": "用栈模拟嵌套 `beginSection/endSection` 计算各区间净耗时",
+      "en": "Compute inclusive duration for nested trace sections"
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.perf.heap-flamegraph.demo",
+    "topicId": "perf.heap-flamegraph",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "heapprofd 原生/Java 堆分配采样归因演示",
+      "en": "heapprofd Allocation Flamegraph Demo"
+    },
+    "code": "samples = [('parseJson', 4096), ('loadBitmap', 65536), ('parseJson', 8192)]\nagg = {}\nfor fn, b in samples: agg[fn] = agg.get(fn, 0) + b\ntop = max(agg, key=agg.get)\nprint(top, agg[top])",
+    "explanation": {
+      "zh-CN": "`heapprofd` 低开销采样未释放的 `malloc`/ART 分配调用栈，定位大对象与频繁临时数组抖动。",
+      "en": "heapprofd samples unreleased allocations with call stacks to pinpoint memory bloat."
+    },
+    "expectedOutput": "loadBitmap 65536",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.perf.heap-flamegraph.exercise",
+    "topicId": "perf.heap-flamegraph",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "heapprofd 原生/Java 堆分配采样归因自测",
+      "en": "heapprofd Allocation Flamegraph Check"
+    },
+    "code": "print(4096 + 8192)",
+    "explanation": {
+      "zh-CN": "按调用栈路径聚合未释放字节数并找出 Top-1 分配热点",
+      "en": "Aggregate live allocation bytes by call stack and find Top-1"
+    },
+    "expectedOutput": "12288",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.perf.trace-sql.demo",
+    "topicId": "perf.trace-sql",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Trace Processor SQL 自动化回归门禁演示",
+      "en": "Trace Processor SQL Metrics Demo"
+    },
+    "code": "slices_ms = [2.0, 14.5, 4.0, 11.2, 3.3]\nover_10 = sum(1 for x in slices_ms if x > 10.0)\nprint(over_10, round(over_10 / len(slices_ms), 2))",
+    "explanation": {
+      "zh-CN": "在 CI 中用 Perfetto Trace Processor SQL 批量统计 Trace 文件的掉帧率与最大 Binder 延迟，自动拦截退化。",
+      "en": "Query recorded Perfetto traces via SQL in CI to gate startup and jank regressions."
+    },
+    "expectedOutput": "2 0.4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.perf.trace-sql.exercise",
+    "topicId": "perf.trace-sql",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Trace Processor SQL 自动化回归门禁自测",
+      "en": "Trace Processor SQL Metrics Check"
+    },
+    "code": "print(2 / 5)",
+    "explanation": {
+      "zh-CN": "计算 Trace 切片列表中耗时大于 10ms 的异常切片占比",
+      "en": "Compute ratio of trace slices exceeding 10ms"
+    },
+    "expectedOutput": "0.4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

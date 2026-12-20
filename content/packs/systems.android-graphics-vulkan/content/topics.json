@@ -1,0 +1,176 @@
+[
+  {
+    "id": "gfx.render-thread",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "UI 线程录制 DisplayList + RenderThread 提交",
+      "en": "DisplayList & RenderThread"
+    },
+    "summary": {
+      "zh-CN": "主线程仅录制轻量绘制指令树（DisplayList），随后立即释放主线程由 RenderThread 异步提交 GPU。",
+      "en": "Main thread records lightweight DisplayLists while RenderThread submits GPU work asynchronously."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比串行阻塞与双线程流水线下的帧间隔吞吐",
+        "en": "Compare frame latency in serial vs pipelined UI/RenderThread"
+      }
+    ],
+    "termIds": [
+      "term.render-thread"
+    ],
+    "exampleIds": [
+      "ex.gfx.render-thread.demo"
+    ],
+    "exerciseIds": [
+      "ex.gfx.render-thread.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "gfx.triple-buffer",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SurfaceFlinger BufferQueue 三缓冲机制",
+      "en": "BufferQueue Triple Buffering"
+    },
+    "summary": {
+      "zh-CN": "当 GPU 偶发超时时，第 3 块缓冲区允许应用继续绘制下一帧而不被 SurfaceFlinger 阻塞等待合成。",
+      "en": "A third buffer lets the app render ahead when SurfaceFlinger still holds the previous frame."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 3 个图形缓冲区在 App、Queue 与 Display 间轮转",
+        "en": "Simulate 3-slot BufferQueue rotation across producer and consumer"
+      }
+    ],
+    "termIds": [
+      "term.triple-buffer"
+    ],
+    "exampleIds": [
+      "ex.gfx.triple-buffer.demo"
+    ],
+    "exerciseIds": [
+      "ex.gfx.triple-buffer.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "gfx.rendernode-layer",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "RenderNode 脏区域局部重绘",
+      "en": "RenderNode Dirty Region Cache"
+    },
+    "summary": {
+      "zh-CN": "未修改属性的 `RenderNode` 仅当 `alpha`/`translation` 变更时直接更新变换矩阵而无需重录绘制命令。",
+      "en": "Unchanged RenderNodes skip DisplayList re-recording when only transform/alpha updates."
+    },
+    "objectives": [
+      {
+        "zh-CN": "判定仅改变透明度时是否跳过 DisplayList 重录",
+        "en": "Skip DisplayList re-record when only alpha property changes"
+      }
+    ],
+    "termIds": [
+      "term.render-node"
+    ],
+    "exampleIds": [
+      "ex.gfx.rendernode-layer.demo"
+    ],
+    "exerciseIds": [
+      "ex.gfx.rendernode-layer.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "gfx.vulkan-cmdbuf",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Vulkan 显式命令缓冲与多线程录制",
+      "en": "Vulkan Multi-Threaded Command Buffers"
+    },
+    "summary": {
+      "zh-CN": "Vulkan 取消全局状态机，允许多个工作线程并行录制 Secondary CommandBuffer 再统一提交队列。",
+      "en": "Vulkan removes global context locks so threads record command buffers in parallel."
+    },
+    "objectives": [
+      {
+        "zh-CN": "合并 2 个工作线程录制的 Vulkan 命令列表提交到主队列",
+        "en": "Merge two worker-recorded command lists into primary queue"
+      }
+    ],
+    "termIds": [
+      "term.vulkan-cmdbuf"
+    ],
+    "exampleIds": [
+      "ex.gfx.vulkan-cmdbuf.demo"
+    ],
+    "exerciseIds": [
+      "ex.gfx.vulkan-cmdbuf.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "gfx.shader-warmup",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Skia/Impeller 着色器管线预编译缓存",
+      "en": "Shader Pipeline Cache Warmup"
+    },
+    "summary": {
+      "zh-CN": "首次动画触发未知 GLSL/SPIR-V 着色器编译会导致数百毫秒卡顿，提前预热并落盘二进制缓存可彻底消除。",
+      "en": "Pre-compiling and caching SPIR-V/shader pipelines eliminates first-frame shader jank."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟命中本地着色器缓存时耗时从 120ms 降至 1ms",
+        "en": "Simulate shader cache hit reducing compile stall"
+      }
+    ],
+    "termIds": [
+      "term.shader-cache"
+    ],
+    "exampleIds": [
+      "ex.gfx.shader-warmup.demo"
+    ],
+    "exerciseIds": [
+      "ex.gfx.shader-warmup.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "gfx.display-p3",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Display P3 广色域与线性混合",
+      "en": "Display P3 Wide Color Gamut"
+    },
+    "summary": {
+      "zh-CN": "OLED 旗舰屏支持 Display P3 色域（比 sRGB 多约 25% 色彩体积），需正确设置 Window ColorMode 避免过饱和。",
+      "en": "Display P3 covers ~25% more color volume than sRGB; proper color management avoids oversaturation."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对超 sRGB 范围的线性通道值在 P3 空间内安全裁剪",
+        "en": "Clamp linear RGB channels to valid [0.0, 1.0] P3 bounds"
+      }
+    ],
+    "termIds": [
+      "term.display-p3"
+    ],
+    "exampleIds": [
+      "ex.gfx.display-p3.demo"
+    ],
+    "exerciseIds": [
+      "ex.gfx.display-p3.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

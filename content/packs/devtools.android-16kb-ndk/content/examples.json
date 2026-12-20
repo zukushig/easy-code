@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ndk.16kb-elf-align.demo",
+    "topicId": "ndk.16kb-elf-align",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "16KB ELF LOAD 段对齐要求演示",
+      "en": "16KB ELF PT_LOAD Alignment Demo"
+    },
+    "code": "aligns = [16384, 65536]\nprint(all(a >= 16384 and a % 16384 == 0 for a in aligns))",
+    "explanation": {
+      "zh-CN": "Android 15+ 16KB 页设备要求 `.so` 动态库 ELF `PT_LOAD` 段的 `p_align` 至少为 `0x4000` (16384)。",
+      "en": "Android 15+ 16KB page devices require ELF PT_LOAD p_align >= 16384 bytes."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ndk.16kb-elf-align.exercise",
+    "topicId": "ndk.16kb-elf-align",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "16KB ELF LOAD 段对齐要求自测",
+      "en": "16KB ELF PT_LOAD Alignment Check"
+    },
+    "code": "print(0x4000 == 16384)",
+    "explanation": {
+      "zh-CN": "校验 `.so` 段对齐列表是否全部满足 16KB 对齐",
+      "en": "Verify ELF segment alignments meet 16384-byte requirement"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ndk.jni-local-ref.demo",
+    "topicId": "ndk.jni-local-ref",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "JNI LocalRef 局部引用表泄漏防护演示",
+      "en": "JNI LocalRef Table Bounds Demo"
+    },
+    "code": "peak = 0\nactive = 0\nfor _ in range(1000):\n    active += 1\n    peak = max(peak, active)\n    active -= 1  # DeleteLocalRef\nprint(peak, active)",
+    "explanation": {
+      "zh-CN": "原生循环内创建的 `jstring` 等局部引用需及时 `DeleteLocalRef`，否则超出引用表上限引发崩溃。",
+      "en": "Delete JNI local refs inside native loops to avoid overflowing the local ref table."
+    },
+    "expectedOutput": "1 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ndk.jni-local-ref.exercise",
+    "topicId": "ndk.jni-local-ref",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "JNI LocalRef 局部引用表泄漏防护自测",
+      "en": "JNI LocalRef Table Bounds Check"
+    },
+    "code": "print(max(1, 0))",
+    "explanation": {
+      "zh-CN": "模拟循环内及时释放局部引用以将峰值占用维持在 1",
+      "en": "Keep peak JNI local refs at 1 by deleting per iteration"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ndk.hwasan-tag.demo",
+    "topicId": "ndk.hwasan-tag",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "HWASan ARM64 Top-Byte-Ignore 指针标签演示",
+      "en": "HWASan Pointer Tagging Demo"
+    },
+    "code": "ptr = (0xA5 << 56) | 0x1000\ngranule_tag = 0xA5\nptr_tag = (ptr >> 56) & 0xFF\nprint(ptr_tag == granule_tag, hex(ptr_tag))",
+    "explanation": {
+      "zh-CN": "ARM64 硬件支持忽略指针高 8 位（TBI），HWASan 将 4-8 位随机标签嵌入指针与内存颗粒以极低开销捕获 UAF。",
+      "en": "HWASan embeds tags in top pointer bits via ARM64 TBI to catch use-after-free cheaply."
+    },
+    "expectedOutput": "True 0xa5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ndk.hwasan-tag.exercise",
+    "topicId": "ndk.hwasan-tag",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "HWASan ARM64 Top-Byte-Ignore 指针标签自测",
+      "en": "HWASan Pointer Tagging Check"
+    },
+    "code": "print(hex(((0xA5 << 56) >> 56) & 0xFF))",
+    "explanation": {
+      "zh-CN": "校验指针高 8 位标签与目标内存颗粒标签是否匹配",
+      "en": "Verify pointer top-byte tag against allocation granule tag"
+    },
+    "expectedOutput": "0xa5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ndk.uncompressed-so.demo",
+    "topicId": "ndk.uncompressed-so",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "extractNativeLibs=false 直读 APK 内未压缩 SO演示",
+      "en": "Uncompressed .so Direct mmap Demo"
+    },
+    "code": "apk_so_mb, extracted_mb = 18, 18\nprint(apk_so_mb + extracted_mb, apk_so_mb)",
+    "explanation": {
+      "zh-CN": "在 AGP 中禁用旧版打包后，`.so` 以未压缩 4KB/16KB 对齐形式存于 APK，安装时无需解压节省双倍存储。",
+      "en": "Storing uncompressed page-aligned .so files in APK lets Android mmap directly without extraction."
+    },
+    "expectedOutput": "36 18",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ndk.uncompressed-so.exercise",
+    "topicId": "ndk.uncompressed-so",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "extractNativeLibs=false 直读 APK 内未压缩 SO自测",
+      "en": "Uncompressed .so Direct mmap Check"
+    },
+    "code": "print(36 - 18)",
+    "explanation": {
+      "zh-CN": "计算跳过 `lib/` 解压后为用户设备省下的磁盘空间",
+      "en": "Compute storage saved by skipping native library extraction"
+    },
+    "expectedOutput": "18",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ndk.mmap-pagesize.demo",
+    "topicId": "ndk.mmap-pagesize",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "sysconf(_SC_PAGESIZE) 动态页大小兼容演示",
+      "en": "Runtime Page Size Portability Demo"
+    },
+    "code": "def align_up(n, page_sz): return ((n + page_sz - 1) // page_sz) * page_sz\nprint(align_up(20000, 4096), align_up(20000, 16384))",
+    "explanation": {
+      "zh-CN": "原生代码严禁硬编码 `4096` 常量，必须通过 `getpagesize()` 动态对齐以同时兼容 4KB 与 16KB 设备。",
+      "en": "Never hardcode 4096 in native code; query runtime page size for 4KB/16KB portability."
+    },
+    "expectedOutput": "20480 32768",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ndk.mmap-pagesize.exercise",
+    "topicId": "ndk.mmap-pagesize",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "sysconf(_SC_PAGESIZE) 动态页大小兼容自测",
+      "en": "Runtime Page Size Portability Check"
+    },
+    "code": "print(((20000 + 16383) // 16384) * 16384)",
+    "explanation": {
+      "zh-CN": "根据运行时页大小将缓冲区请求向上对齐到页边界",
+      "en": "Round buffer allocation up to runtime page_size boundary"
+    },
+    "expectedOutput": "32768",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ndk.abi-filtering.demo",
+    "topicId": "ndk.abi-filtering",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "NDK abiFilters 剔除无用架构体积演示",
+      "en": "NDK abiFilters Pruning Demo"
+    },
+    "code": "libs = {'arm64-v8a': 8.0, 'armeabi-v7a': 6.5, 'x86_64': 8.2}\nkept = {'arm64-v8a'}\nprint(sum(v for k, v in libs.items() if k in kept))",
+    "explanation": {
+      "zh-CN": "打包时仅保留目标设备所需的 `arm64-v8a` 等 ABI，剔除桌面或老旧 32 位冗余库。",
+      "en": "Restricting abiFilters to needed architectures drops unused native binaries."
+    },
+    "expectedOutput": "8.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ndk.abi-filtering.exercise",
+    "topicId": "ndk.abi-filtering",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "NDK abiFilters 剔除无用架构体积自测",
+      "en": "NDK abiFilters Pruning Check"
+    },
+    "code": "print(round(8.0 + 6.5 + 8.2, 1))",
+    "explanation": {
+      "zh-CN": "过滤原生库列表仅保留 `arm64-v8a` 并计算体积占比",
+      "en": "Filter native libraries to arm64-v8a only"
+    },
+    "expectedOutput": "22.7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,176 @@
+[
+  {
+    "id": "lmqi.epoll-wait-wake",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "nativePollOnce 与 Linux epoll_wait 阻塞唤醒原理",
+      "en": "nativePollOnce & Linux epoll_wait Blocking"
+    },
+    "summary": {
+      "zh-CN": "主线程 MessageQueue 无消息时在 nativePollOnce 通过 epoll_wait 让出 CPU，新消息写入 eventfd 即刻唤醒。",
+      "en": "When idle, MessageQueue sleeps in nativePollOnce via epoll_wait until eventfd signals new work."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解nativePollOnce 与 Linux epoll_wait 阻塞唤醒原理的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of nativePollOnce & Linux epoll_wait Blocking"
+      }
+    ],
+    "termIds": [
+      "term.lmqi.native-poll-once"
+    ],
+    "exampleIds": [
+      "ex.lmqi.epoll-wait-wake.demo"
+    ],
+    "exerciseIds": [
+      "ex.lmqi.epoll-wait-wake.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lmqi.sync-barrier-vsync",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "同步屏障（SyncBarrier）与异步 VSync 消息优先插队",
+      "en": "Sync Barriers & Asynchronous VSync Priority"
+    },
+    "summary": {
+      "zh-CN": "Choreographer 投递 target == null 的同步屏障，使标记 async 的绘制消息跳过普通同步消息优先执行。",
+      "en": "Choreographer posts a target-null sync barrier so async VSync draw messages jump ahead of sync work."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解同步屏障（SyncBarrier）与异步 VSync 消息优先插队的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Sync Barriers & Asynchronous VSync Priority"
+      }
+    ],
+    "termIds": [
+      "term.lmqi.sync-barrier"
+    ],
+    "exampleIds": [
+      "ex.lmqi.sync-barrier-vsync.demo"
+    ],
+    "exerciseIds": [
+      "ex.lmqi.sync-barrier-vsync.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "lmqi.idle-handler-window",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "IdleHandler 在主线程空闲窗口执行预热任务",
+      "en": "Running Deferred Warmup via IdleHandler"
+    },
+    "summary": {
+      "zh-CN": "当队列暂无立即到期消息时触发 queueIdle()，适合执行词典前缀索引构建而不抢占首帧绘制。",
+      "en": "queueIdle() fires only when the main queue has no imminent messages, ideal for non-urgent warmup."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解IdleHandler 在主线程空闲窗口执行预热任务的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Running Deferred Warmup via IdleHandler"
+      }
+    ],
+    "termIds": [
+      "term.lmqi.idle-handler"
+    ],
+    "exampleIds": [
+      "ex.lmqi.idle-handler-window.demo"
+    ],
+    "exerciseIds": [
+      "ex.lmqi.idle-handler-window.exercise"
+    ],
+    "estimatedMinutes": 25
+  },
+  {
+    "id": "lmqi.message-obtain-pool",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Message.obtain() 对象池复用降低 GC 抖动",
+      "en": "Message.obtain() Object Pool Recycling"
+    },
+    "summary": {
+      "zh-CN": "系统内部维护最高 50 个可复用 Message 链表节点，优先调用 obtain() 而非直接 new Message()。",
+      "en": "Use Message.obtain() to recycle pooled Message nodes (up to 50) instead of allocating new objects."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解Message.obtain() 对象池复用降低 GC 抖动的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Message.obtain() Object Pool Recycling"
+      }
+    ],
+    "termIds": [
+      "term.lmqi.message-pool"
+    ],
+    "exampleIds": [
+      "ex.lmqi.message-obtain-pool.demo"
+    ],
+    "exerciseIds": [
+      "ex.lmqi.message-obtain-pool.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lmqi.handler-thread-looper",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "HandlerThread 独立后台串行消息循环",
+      "en": "HandlerThread Dedicated Serial Looper"
+    },
+    "summary": {
+      "zh-CN": "HandlerThread 自带 Looper 线程，适合顺序执行数据库写入或蓝牙帧解析且退出时需调用 quitSafely()。",
+      "en": "HandlerThread pairs a background thread with a serial Looper; call quitSafely() on teardown."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解HandlerThread 独立后台串行消息循环的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of HandlerThread Dedicated Serial Looper"
+      }
+    ],
+    "termIds": [
+      "term.lmqi.handler-thread"
+    ],
+    "exampleIds": [
+      "ex.lmqi.handler-thread-looper.demo"
+    ],
+    "exerciseIds": [
+      "ex.lmqi.handler-thread-looper.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "lmqi.looper-printer-watchdog",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Looper.setMessageLogging 监控长耗时消息卡顿",
+      "en": "Detecting Slow Dispatches via MessageLogging"
+    },
+    "summary": {
+      "zh-CN": "在 Debug 期挂载 Printer 统计 '>>>>> Dispatching' 到 '<<<<< Finished' 耗时，抓出超 16ms 阻塞。",
+      "en": "Attach a Debug Looper Printer to measure Dispatching-to-Finished intervals over 16ms."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解Looper.setMessageLogging 监控长耗时消息卡顿的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Detecting Slow Dispatches via MessageLogging"
+      }
+    ],
+    "termIds": [
+      "term.lmqi.looper-printer"
+    ],
+    "exampleIds": [
+      "ex.lmqi.looper-printer-watchdog.demo"
+    ],
+    "exerciseIds": [
+      "ex.lmqi.looper-printer-watchdog.exercise"
+    ],
+    "estimatedMinutes": 25
+  }
+]

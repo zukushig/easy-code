@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.apk.agp-variants.demo",
+    "topicId": "apk.agp-variants",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BuildType 与 ProductFlavor 变体矩阵演示",
+      "en": "BuildType x Flavor Variants Demo"
+    },
+    "code": "build_types = ['debug', 'release']\nflavors = ['foss', 'play', 'cn']\nvariants = [f'{f}{b.capitalize()}' for f in flavors for b in build_types]\nprint(len(variants), variants[:2])",
+    "explanation": {
+      "zh-CN": "AGP 将 buildType（debug/release）与 productFlavor 笛卡尔积组合为独立 BuildVariant 与任务树。",
+      "en": "AGP combines buildTypes and productFlavors into isolated BuildVariant task graphs."
+    },
+    "expectedOutput": "6 ['fossDebug', 'fossRelease']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apk.agp-variants.exercise",
+    "topicId": "apk.agp-variants",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BuildType 与 ProductFlavor 变体矩阵自测",
+      "en": "BuildType x Flavor Variants Check"
+    },
+    "code": "print(2 * 3)",
+    "explanation": {
+      "zh-CN": "计算 2 种 BuildType 与 3 种渠道 Flavor 的变体总数",
+      "en": "Compute total BuildVariants for 2 buildTypes and 3 flavors"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apk.r8-treeshake.demo",
+    "topicId": "apk.r8-treeshake",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "D8/R8 代码裁剪与 ProGuard Keep 规则演示",
+      "en": "D8/R8 Shrinking & Keep Rules Demo"
+    },
+    "code": "graph = {'MainActivity': ['AppShell'], 'AppShell': ['Tokens'], 'UnusedDemo': ['OldHelper'], 'Tokens': [], 'OldHelper': []}\nkept = set()\nq = ['MainActivity']\nwhile q:\n    c = q.pop()\n    if c not in kept: kept.add(c); q.extend(graph[c])\nprint(sorted(kept), len(graph) - len(kept))",
+    "explanation": {
+      "zh-CN": "R8 从 Manifest/Activity 入口与 `-keep` 规则出发执行全程序可达性分析，删除未引用类与方法。",
+      "en": "R8 traces reachability from Manifest roots and -keep rules to strip dead bytecode."
+    },
+    "expectedOutput": "['AppShell', 'MainActivity', 'Tokens'] 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apk.r8-treeshake.exercise",
+    "topicId": "apk.r8-treeshake",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "D8/R8 代码裁剪与 ProGuard Keep 规则自测",
+      "en": "D8/R8 Shrinking & Keep Rules Check"
+    },
+    "code": "print(5 - 3)",
+    "explanation": {
+      "zh-CN": "从入口类集沿调用图遍历保留可达类并统计裁剪数",
+      "en": "Trace reachable classes from MainActivity root and count stripped classes"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apk.signing-v2-v3.demo",
+    "topicId": "apk.signing-v2-v3",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "APK Signature Scheme v2/v3 全文件摘要演示",
+      "en": "APK Signing Scheme v2/v3 Demo"
+    },
+    "code": "import hashlib\nsections = [b'dex+res', b'central-dir', b'eocd']\ndigest = hashlib.sha256(b''.join(sections)).hexdigest()[:12]\nprint(digest)",
+    "explanation": {
+      "zh-CN": "v2/v3 将签名块置于 ZIP 中央目录之前对整个 ZIP 字节流签名，防止安装后被篡改任何条目。",
+      "en": "APK v2/v3 signs whole-file ZIP sections via the APK Signing Block before Central Directory."
+    },
+    "expectedOutput": "e353f67279f7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apk.signing-v2-v3.exercise",
+    "topicId": "apk.signing-v2-v3",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "APK Signature Scheme v2/v3 全文件摘要自测",
+      "en": "APK Signing Scheme v2/v3 Check"
+    },
+    "code": "import hashlib; print(len(hashlib.sha256(b'apk').hexdigest()))",
+    "explanation": {
+      "zh-CN": "计算 ZIP 三大区域拼接后的全文件 SHA-256 摘要并校验完整性",
+      "en": "Compute whole-APK signing block digest across ZIP sections"
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apk.aab-split-apks.demo",
+    "topicId": "apk.aab-split-apks",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AAB 动态分包与 ABI/DPI 按需下发演示",
+      "en": "AAB Split APKs by ABI & Density Demo"
+    },
+    "code": "splits = {'base': 12.0, 'abi:arm64-v8a': 6.5, 'abi:armeabi-v7a': 5.8, 'dpi:xxhdpi': 2.1, 'dpi:mdpi': 0.9}\ntotal = splits['base'] + splits['abi:arm64-v8a'] + splits['dpi:xxhdpi']\nprint(round(total, 1))",
+    "explanation": {
+      "zh-CN": "Google Play 根据设备架构（arm64-v8a）和屏幕密度按需组合 Base + Config Split APK，大幅减小下载体积。",
+      "en": "Bundletool serves only device-matching ABI and density config APKs from an AAB."
+    },
+    "expectedOutput": "20.6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apk.aab-split-apks.exercise",
+    "topicId": "apk.aab-split-apks",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AAB 动态分包与 ABI/DPI 按需下发自测",
+      "en": "AAB Split APKs by ABI & Density Check"
+    },
+    "code": "print(round(12.0 + 6.5 + 2.1, 1))",
+    "explanation": {
+      "zh-CN": "计算按 arm64-v8a + xxhdpi 设备过滤后需下载的总体积",
+      "en": "Compute split APK download size for arm64-v8a + xxhdpi device"
+    },
+    "expectedOutput": "20.6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apk.zipalign-4byte.demo",
+    "topicId": "apk.zipalign-4byte",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "zipalign 4 字节对齐与 mmap 直读演示",
+      "en": "zipalign 4-Byte Alignment Demo"
+    },
+    "code": "offset = 103\npad = (4 - (offset % 4)) % 4\nprint(pad, offset + pad)",
+    "explanation": {
+      "zh-CN": "未压缩资源按 4 字节边界对齐后，Android 运行时可直接 `mmap()` 内存映射读取而无需拷贝到堆。",
+      "en": "Aligning uncompressed APK entries to 4-byte boundaries enables zero-copy mmap()."
+    },
+    "expectedOutput": "1 104",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apk.zipalign-4byte.exercise",
+    "topicId": "apk.zipalign-4byte",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "zipalign 4 字节对齐与 mmap 直读自测",
+      "en": "zipalign 4-Byte Alignment Check"
+    },
+    "code": "print(104 % 4)",
+    "explanation": {
+      "zh-CN": "计算非对齐偏移量按 4 字节对齐需要填充的 padding 字节数",
+      "en": "Compute padding bytes needed for 4-byte zipalign"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apk.assets-bundle.demo",
+    "topicId": "apk.assets-bundle",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "APK assets/ 离线种子包嵌入校验演示",
+      "en": "APK assets/ Offline Seed Verification Demo"
+    },
+    "code": "apk_assets = {'seed/core.seed/manifest.json', 'catalog-index.json'}\nrequired = {'seed/core.seed/manifest.json', 'catalog-index.json'}\nprint(required.issubset(apk_assets))",
+    "explanation": {
+      "zh-CN": "将 `core.seed` 与 `catalog-index.json` 打包进 `app/src/main/assets/`，保证首次冷启动零网络即可完整学习。",
+      "en": "Bundling core.seed and catalog-index.json in assets/ enables instant offline cold-start."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apk.assets-bundle.exercise",
+    "topicId": "apk.assets-bundle",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "APK assets/ 离线种子包嵌入校验自测",
+      "en": "APK assets/ Offline Seed Verification Check"
+    },
+    "code": "print(len({'seed/core.seed/manifest.json', 'catalog-index.json'}))",
+    "explanation": {
+      "zh-CN": "校验 APK 离线资产清单是否包含必需的 seed 与目录索引",
+      "en": "Validate required offline seed and catalog paths in APK assets"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

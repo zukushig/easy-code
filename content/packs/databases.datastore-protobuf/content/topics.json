@@ -1,0 +1,176 @@
+[
+  {
+    "id": "pb.varint-base128",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Protobuf Base-128 Varint 变长整数",
+      "en": "Protobuf Base-128 Varint"
+    },
+    "summary": {
+      "zh-CN": "每字节低 7 位存有效比特，最高位 MSB 为 1 表示后续还有字节，小整数仅占 1 字节。",
+      "en": "Each byte carries 7 payload bits plus a continuation MSB, packing small ints in 1 byte."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将整数 300 编码为 Base-128 Varint 字节列表",
+        "en": "Encode integer 300 into Base-128 Varint bytes"
+      }
+    ],
+    "termIds": [
+      "term.varint"
+    ],
+    "exampleIds": [
+      "ex.pb.varint-base128.demo"
+    ],
+    "exerciseIds": [
+      "ex.pb.varint-base128.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pb.zigzag-signed",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "ZigZag 有符号整数映射（sint32）",
+      "en": "ZigZag Signed Integer Encoding"
+    },
+    "summary": {
+      "zh-CN": "普通 Varint 编码负数 `-1` 会占满 10 字节；ZigZag 通过 `(n << 1) ^ (n >> 31)` 把小负数映射为小正整数。",
+      "en": "ZigZag maps signed integers so small negatives like -1 encode as tiny 1-byte unsigned ints."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 `[0, -1, 1, -2]` 的 ZigZag 映射结果",
+        "en": "Map [0, -1, 1, -2] via ZigZag encoding"
+      }
+    ],
+    "termIds": [
+      "term.zigzag"
+    ],
+    "exampleIds": [
+      "ex.pb.zigzag-signed.demo"
+    ],
+    "exerciseIds": [
+      "ex.pb.zigzag-signed.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pb.wire-tag",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Field Tag `(field_number << 3) | wire_type`",
+      "en": "Protobuf Field Tag Multiplexing"
+    },
+    "summary": {
+      "zh-CN": "每个字段前仅用 1 个 Varint 标签同时编码字段编号与 Wire Type（0=Varint, 2=Length-Delimited）。",
+      "en": "Each field tag packs field_number and 3-bit wire_type so unknown fields can be skipped."
+    },
+    "objectives": [
+      {
+        "zh-CN": "编码字段 2（String 类型 WireType=2）的标签字节并反向解码",
+        "en": "Encode and decode tag for field 2 with wire_type 2"
+      }
+    ],
+    "termIds": [
+      "term.pb-wire-tag"
+    ],
+    "exampleIds": [
+      "ex.pb.wire-tag.demo"
+    ],
+    "exerciseIds": [
+      "ex.pb.wire-tag.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pb.datastore-atomic",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Proto DataStore 临时文件原子替换",
+      "en": "DataStore Atomic File Swap"
+    },
+    "summary": {
+      "zh-CN": "相比 `SharedPreferences` 易在崩溃时损坏 XML，DataStore 先写 `.tmp` 并 `fsync` 再原子 `rename` 覆盖。",
+      "en": "DataStore writes to a temp file and atomically renames over the target to prevent corruption."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟写入临时缓冲区成功后再原子切换活动版本",
+        "en": "Simulate atomic swap from staging buffer to active config"
+      }
+    ],
+    "termIds": [
+      "term.datastore-atomic"
+    ],
+    "exampleIds": [
+      "ex.pb.datastore-atomic.demo"
+    ],
+    "exerciseIds": [
+      "ex.pb.datastore-atomic.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pb.corruption-handler",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "ReplaceFileCorruptionHandler 损坏自愈",
+      "en": "DataStore CorruptionHandler"
+    },
+    "summary": {
+      "zh-CN": "若本地 Proto 文件因磁盘坏块反序列化抛出 `CorruptionException`，处理器自动回退安全默认配置避免闪退。",
+      "en": "ReplaceFileCorruptionHandler recovers from malformed Proto files by emitting defaults."
+    },
+    "objectives": [
+      {
+        "zh-CN": "捕获反序列化损坏异常并返回默认设置对象",
+        "en": "Catch corruption error and return safe default preferences"
+      }
+    ],
+    "termIds": [
+      "term.corruption-handler"
+    ],
+    "exampleIds": [
+      "ex.pb.corruption-handler.demo"
+    ],
+    "exerciseIds": [
+      "ex.pb.corruption-handler.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pb.unknown-fields",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "前后向兼容跳过未知 Wire 字段",
+      "en": "Forward-Compatible Unknown Skip"
+    },
+    "summary": {
+      "zh-CN": "旧版 App 收到新版知识包新增字段时，依据 Wire Type 长度跳过未知字节而不报错崩溃。",
+      "en": "Older clients skip unknown fields cleanly using wire_type length rules."
+    },
+    "objectives": [
+      {
+        "zh-CN": "解析混合已知字段 1 与未知字段 9 的简化 TLV 流",
+        "en": "Skip unknown field 9 in a simple TLV stream"
+      }
+    ],
+    "termIds": [
+      "term.unknown-fields"
+    ],
+    "exampleIds": [
+      "ex.pb.unknown-fields.demo"
+    ],
+    "exerciseIds": [
+      "ex.pb.unknown-fields.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

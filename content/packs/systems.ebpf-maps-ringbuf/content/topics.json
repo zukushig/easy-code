@@ -1,0 +1,176 @@
+[
+  {
+    "id": "ebpf.verifier-bounds",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "eBPF Verifier 指针边界与有界循环证明",
+      "en": "eBPF Verifier Bounds Check"
+    },
+    "summary": {
+      "zh-CN": "内核验证器通过抽象解释追踪每个寄存器的 `[min, max]` 值域，拒绝任何可能越界或无限循环的程序。",
+      "en": "The verifier tracks register [min, max] intervals via abstract interpretation to reject unsafe loads."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验数据包指针加法偏移是否落在 `[data, data_end]` 范围内",
+        "en": "Verify packet pointer offset stays within [data, data_end]"
+      }
+    ],
+    "termIds": [
+      "term.ebpf-verifier"
+    ],
+    "exampleIds": [
+      "ex.ebpf.verifier-bounds.demo"
+    ],
+    "exerciseIds": [
+      "ex.ebpf.verifier-bounds.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ebpf.percpu-hash",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Per-CPU Hash Map 无锁高频计数",
+      "en": "Per-CPU Hash Map Aggregation"
+    },
+    "summary": {
+      "zh-CN": "每个 CPU 核心维护独立槽位副本，内核态写计数零原子锁竞争，用户态读取时再求和聚合。",
+      "en": "Each core updates its own slot lock-free; userspace sums across all cores on read."
+    },
+    "objectives": [
+      {
+        "zh-CN": "聚合 4 个 CPU 核心上的同一 Key 局部计数",
+        "en": "Aggregate per-CPU counter slots across 4 cores"
+      }
+    ],
+    "termIds": [
+      "term.percpu-map"
+    ],
+    "exampleIds": [
+      "ex.ebpf.percpu-hash.demo"
+    ],
+    "exerciseIds": [
+      "ex.ebpf.percpu-hash.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ebpf.ringbuf-events",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "BPF RingBuf 跨核保序事件流",
+      "en": "BPF Ring Buffer Zero-Copy Events"
+    },
+    "summary": {
+      "zh-CN": "相比旧 PerfEventArray 每核独立环形区导致乱序，RingBuf 共享单一有序环形区且支持 `reserve/submit` 零拷贝。",
+      "en": "RingBuf shares one ordered buffer across CPUs with reserve/submit zero-copy semantics."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 `reserve` 预留槽位写入后 `submit` 推进消费者可见位置",
+        "en": "Simulate RingBuf reserve, write, and submit cursor advance"
+      }
+    ],
+    "termIds": [
+      "term.bpf-ringbuf"
+    ],
+    "exampleIds": [
+      "ex.ebpf.ringbuf-events.demo"
+    ],
+    "exerciseIds": [
+      "ex.ebpf.ringbuf-events.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ebpf.tail-calls",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "bpf_tail_call 程序链式跳转",
+      "en": "bpf_tail_call Program Chaining"
+    },
+    "summary": {
+      "zh-CN": "通过 `BPF_MAP_TYPE_PROG_ARRAY` 在不增加内核栈深度的前提下跳转至下一阶段 eBPF 程序（最多 33 跳）。",
+      "en": "Tail calls jump into another eBPF program via PROG_ARRAY without growing stack frames."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 3 阶段协议解析尾调用链并限制最大跳转深度",
+        "en": "Simulate 3-stage tail-call pipeline within 33-jump limit"
+      }
+    ],
+    "termIds": [
+      "term.bpf-tail-call"
+    ],
+    "exampleIds": [
+      "ex.ebpf.tail-calls.demo"
+    ],
+    "exerciseIds": [
+      "ex.ebpf.tail-calls.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ebpf.btf-core",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "BTF CO-RE 一次编译到处运行",
+      "en": "BTF CO-RE Field Relocations"
+    },
+    "summary": {
+      "zh-CN": "libbpf 依据目标内核 `/sys/kernel/btf/vmlinux` 中的结构体字段偏移在加载期重定位，无需在生产机装 Clang。",
+      "en": "libbpf relocates struct field offsets at load time using kernel BTF metadata."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将编译器记录的字段名在两版内核 BTF 偏移表中重定位",
+        "en": "Relocate struct field offset across two kernel BTF layouts"
+      }
+    ],
+    "termIds": [
+      "term.btf-core"
+    ],
+    "exampleIds": [
+      "ex.ebpf.btf-core.demo"
+    ],
+    "exerciseIds": [
+      "ex.ebpf.btf-core.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ebpf.xdp-verdict",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "XDP 网卡驱动层动作裁决",
+      "en": "XDP Driver-Layer Verdicts"
+    },
+    "summary": {
+      "zh-CN": "XDP 在 `sk_buff` 分配前直接裁决 `XDP_DROP`、`XDP_PASS` 或 `XDP_TX`，单核可线速丢弃千万级 DDoS 包。",
+      "en": "XDP returns XDP_DROP, XDP_PASS, or XDP_TX before sk_buff allocation for line-rate filtering."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对入站报文按源 IP 黑名单返回 XDP_DROP 或 XDP_PASS",
+        "en": "Classify packets into XDP_DROP or XDP_PASS using a blocklist"
+      }
+    ],
+    "termIds": [
+      "term.xdp-drop"
+    ],
+    "exampleIds": [
+      "ex.ebpf.xdp-verdict.demo"
+    ],
+    "exerciseIds": [
+      "ex.ebpf.xdp-verdict.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.mvis.vit-patch.demo",
+    "topicId": "mvis.vit-patch",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ViT 图像切块（Patchify）Token 序列演示",
+      "en": "ViT Image Patch Tokenization Demo"
+    },
+    "code": "img, patch = 224, 16\nnum_patches = (img // patch) ** 2\nprint(num_patches)",
+    "explanation": {
+      "zh-CN": "将 `224x224` 图像按 `16x16` 切分为 `14x14 = 196` 个线性投影 Patch Token 送入 Transformer 编码器。",
+      "en": "Splitting 224x224 images into 16x16 patches yields 196 visual tokens for self-attention."
+    },
+    "expectedOutput": "196",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mvis.vit-patch.exercise",
+    "topicId": "mvis.vit-patch",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ViT 图像切块（Patchify）Token 序列自测",
+      "en": "ViT Image Patch Tokenization Check"
+    },
+    "code": "print(14 * 14)",
+    "explanation": {
+      "zh-CN": "计算 `224x224` 图像按 `16x16` 切分后的 Patch Token 总数",
+      "en": "Compute patch token count for 224x224 with patch size 16"
+    },
+    "expectedOutput": "196",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mvis.depthwise-conv.demo",
+    "topicId": "mvis.depthwise-conv",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "深度可分离卷积 FLOPs 极致压缩演示",
+      "en": "Depthwise Separable Conv FLOPs Demo"
+    },
+    "code": "cin, cout, k = 64, 64, 3\nstd_p = k * k * cin * cout\ndw_p = k * k * cin + cin * cout\nprint(std_p, dw_p, round(std_p / dw_p, 2))",
+    "explanation": {
+      "zh-CN": "MobileNet 将标准 `3x3` 卷积拆为逐通道 `3x3` 空间卷积 + `1x1` 逐点融合，计算量降至约 1/8。",
+      "en": "Factoring 3x3 conv into depthwise 3x3 + pointwise 1x1 cuts FLOPs by ~8x."
+    },
+    "expectedOutput": "36864 4672 7.89",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mvis.depthwise-conv.exercise",
+    "topicId": "mvis.depthwise-conv",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "深度可分离卷积 FLOPs 极致压缩自测",
+      "en": "Depthwise Separable Conv FLOPs Check"
+    },
+    "code": "print(9 * 64 + 64 * 64)",
+    "explanation": {
+      "zh-CN": "对比 `Cin=64, Cout=64` 时标准 3x3 与可分离卷积的参数比例",
+      "en": "Compare params of standard 3x3 vs depthwise separable conv"
+    },
+    "expectedOutput": "4672",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mvis.nms-iou.demo",
+    "topicId": "mvis.nms-iou",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "IoU 交并比与非极大值抑制（NMS）演示",
+      "en": "IoU & Non-Maximum Suppression Demo"
+    },
+    "code": "def iou(a, b):\n    x1, y1 = max(a[0], b[0]), max(a[1], b[1])\n    x2, y2 = min(a[2], b[2]), min(a[3], b[3])\n    inter = max(0, x2 - x1) * max(0, y2 - y1)\n    area = (a[2]-a[0])*(a[3]-a[1]) + (b[2]-b[0])*(b[3]-b[1]) - inter\n    return round(inter / area, 3)\nprint(iou((0,0,4,4), (1,1,5,5)))",
+    "explanation": {
+      "zh-CN": "OCR 文本框检测常输出重叠候选框，NMS 按置信度降序保留最高框并抑制 IoU 超阈值的冗余框。",
+      "en": "NMS keeps highest-confidence boxes and suppresses overlapping candidates above IoU threshold."
+    },
+    "expectedOutput": "0.391",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mvis.nms-iou.exercise",
+    "topicId": "mvis.nms-iou",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "IoU 交并比与非极大值抑制（NMS）自测",
+      "en": "IoU & Non-Maximum Suppression Check"
+    },
+    "code": "print(round(9 / (16 + 16 - 9), 3))",
+    "explanation": {
+      "zh-CN": "计算两个矩形框的 IoU 并执行简单 NMS 过滤",
+      "en": "Compute box IoU and suppress overlapping box above 0.5"
+    },
+    "expectedOutput": "0.391",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mvis.aspect-pad.demo",
+    "topicId": "mvis.aspect-pad",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "保持纵横比 Letterbox 缩放填充演示",
+      "en": "Aspect-Preserving Letterbox Resize Demo"
+    },
+    "code": "w, h, dst = 800, 400, 320\nscale = min(dst / w, dst / h)\nnw, nh = int(w * scale), int(h * scale)\npad_y = (dst - nh) // 2\nprint(nw, nh, pad_y)",
+    "explanation": {
+      "zh-CN": "直接拉伸图片会扭曲文字识别比例；Letterbox 按短边等比缩放并在边缘补零填充至固定输入尺寸。",
+      "en": "Letterbox scales proportionally and pads edges so text/object geometry stays undistorted."
+    },
+    "expectedOutput": "320 160 80",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mvis.aspect-pad.exercise",
+    "topicId": "mvis.aspect-pad",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "保持纵横比 Letterbox 缩放填充自测",
+      "en": "Aspect-Preserving Letterbox Resize Check"
+    },
+    "code": "print((320 - 160) // 2)",
+    "explanation": {
+      "zh-CN": "计算 `800x400` 图像装入 `320x320` 输入框后的缩放尺寸与上下填充",
+      "en": "Compute letterbox target size and vertical padding for 800x400 -> 320x320"
+    },
+    "expectedOutput": "80",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mvis.center-heatmap.demo",
+    "topicId": "mvis.center-heatmap",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Anchor-Free 中心点热力图极值提取演示",
+      "en": "Anchor-Free Center Heatmap Demo"
+    },
+    "code": "grid = [[0.1, 0.2, 0.1], [0.2, 0.95, 0.3], [0.1, 0.2, 0.1]]\ncenter = grid[1][1]\nis_peak = all(center >= grid[r][c] for r in range(3) for c in range(3))\nprint(is_peak, center)",
+    "explanation": {
+      "zh-CN": "无需手工设定锚框比例，直接预测 2D 高斯中心热力图并在 3x3 邻域提取局部极大值作为目标中心。",
+      "en": "Anchor-free detectors locate objects via 3x3 local maxima on predicted center heatmaps."
+    },
+    "expectedOutput": "True 0.95",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mvis.center-heatmap.exercise",
+    "topicId": "mvis.center-heatmap",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Anchor-Free 中心点热力图极值提取自测",
+      "en": "Anchor-Free Center Heatmap Check"
+    },
+    "code": "print(0.95 >= 0.3)",
+    "explanation": {
+      "zh-CN": "在 3x3 网格中找到严格中心局部峰值位置",
+      "en": "Detect local maximum peak in a 3x3 heatmap patch"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mvis.mobile-vit-hybrid.demo",
+    "topicId": "mvis.mobile-vit-hybrid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MobileViT 局部卷积 + 全局注意力混合块演示",
+      "en": "MobileViT Local-Global Hybrid Demo"
+    },
+    "code": "H, W, ph, pw = 16, 16, 2, 2\nseq_len = (H // ph) * (W // pw)\nprint(seq_len)",
+    "explanation": {
+      "zh-CN": "先用 3x3 卷积提取局部纹理，再将空间 unfold 成非重叠块做轻量 Self-Attention 建模长距依赖。",
+      "en": "MobileViT pairs 3x3 local convs with unfolded block self-attention for mobile efficiency."
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mvis.mobile-vit-hybrid.exercise",
+    "topicId": "mvis.mobile-vit-hybrid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MobileViT 局部卷积 + 全局注意力混合块自测",
+      "en": "MobileViT Local-Global Hybrid Check"
+    },
+    "code": "print(8 * 8)",
+    "explanation": {
+      "zh-CN": "计算 `16x16` 特征图展开为 `2x2` 块后每个子位置注意力序列长度",
+      "en": "Compute attention sequence length for 16x16 feature map with 2x2 patches"
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

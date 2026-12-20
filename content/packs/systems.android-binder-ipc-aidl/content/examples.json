@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.binder.mmap-single-copy.demo",
+    "topicId": "binder.mmap-single-copy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Binder mmap 一次拷贝模型演示",
+      "en": "Binder mmap Single-Copy Model Demo"
+    },
+    "code": "socket_copies = 2\nbinder_copies = 1\nprint(socket_copies - binder_copies)",
+    "explanation": {
+      "zh-CN": "对比传统 Socket 两次拷贝，Binder 减少了一次内核到用户态拷贝。",
+      "en": "Demonstrates Binder mmap Single-Copy Model with deterministic output."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.binder.mmap-single-copy.exercise",
+    "topicId": "binder.mmap-single-copy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Binder mmap 一次拷贝模型验证",
+      "en": "Binder mmap Single-Copy Model Exercise"
+    },
+    "code": "payload_kb = 64\nbinder_copies = 1\nprint(payload_kb * binder_copies)",
+    "explanation": {
+      "zh-CN": "计算单次 64KB IPC 在 Binder 下的内核拷贝量。",
+      "en": "Verifies edge case behavior for Binder mmap Single-Copy Model."
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.binder.buffer-1mb-limit.demo",
+    "topicId": "binder.buffer-1mb-limit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "1MB 事务缓冲区与共享限制演示",
+      "en": "1MB Binder Transaction Limit Demo"
+    },
+    "code": "limit_kb = 1024\nconcurrent = [300, 450, 320]\nprint(sum(concurrent) > limit_kb)",
+    "explanation": {
+      "zh-CN": "三个并发事务合计 1070KB，超过 1024KB 限制。",
+      "en": "Demonstrates 1MB Binder Transaction Limit with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.binder.buffer-1mb-limit.exercise",
+    "topicId": "binder.buffer-1mb-limit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "1MB 事务缓冲区与共享限制验证",
+      "en": "1MB Binder Transaction Limit Exercise"
+    },
+    "code": "chunk_kb = 128\nprint((512 + chunk_kb - 1) // chunk_kb)",
+    "explanation": {
+      "zh-CN": "将 512KB 大对象拆分为 128KB 分片传输所需次数。",
+      "en": "Verifies edge case behavior for 1MB Binder Transaction Limit."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.binder.oneway-async.demo",
+    "topicId": "binder.oneway-async",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "oneway 异步调用与死锁规避演示",
+      "en": "oneway Async Calls & Deadlocks Demo"
+    },
+    "code": "threads = 16\nin_flight_sync = 16\nprint('BLOCKED' if in_flight_sync >= threads else 'OK')",
+    "explanation": {
+      "zh-CN": "当 16 个 Binder 线程全部阻塞在同步嵌套调用时发生线程池耗尽。",
+      "en": "Demonstrates oneway Async Calls & Deadlocks with deterministic output."
+    },
+    "expectedOutput": "BLOCKED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.binder.oneway-async.exercise",
+    "topicId": "binder.oneway-async",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "oneway 异步调用与死锁规避验证",
+      "en": "oneway Async Calls & Deadlocks Exercise"
+    },
+    "code": "async_calls = 100\nprint('OK' if async_calls > 0 else 'FAIL')",
+    "explanation": {
+      "zh-CN": "oneway 调用在写入驱动缓冲区后立即返回，不占用线程等待。",
+      "en": "Verifies edge case behavior for oneway Async Calls & Deadlocks."
+    },
+    "expectedOutput": "OK",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.binder.aidl-parcelable.demo",
+    "topicId": "binder.aidl-parcelable",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AIDL Parcelable 序列化契约演示",
+      "en": "AIDL Parcelable Contract Demo"
+    },
+    "code": "fields = [('id', 8), ('ver', 4), ('flag', 1)]\nprint(sum(sz for _, sz in fields))",
+    "explanation": {
+      "zh-CN": "计算紧凑 Parcelable 结构的总字节数。",
+      "en": "Demonstrates AIDL Parcelable Contract with deterministic output."
+    },
+    "expectedOutput": "13",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.binder.aidl-parcelable.exercise",
+    "topicId": "binder.aidl-parcelable",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AIDL Parcelable 序列化契约验证",
+      "en": "AIDL Parcelable Contract Exercise"
+    },
+    "code": "aligned = ((13 + 3) // 4) * 4\nprint(aligned)",
+    "explanation": {
+      "zh-CN": "Binder Parcel 按 4 字节对齐后的实际占用大小。",
+      "en": "Verifies edge case behavior for AIDL Parcelable Contract."
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.binder.link-to-death.demo",
+    "topicId": "binder.link-to-death",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DeathRecipient 死亡通知与重连演示",
+      "en": "DeathRecipient & Reconnect Demo"
+    },
+    "code": "delays = [100 * (2 ** i) for i in range(4)]\nprint(delays)",
+    "explanation": {
+      "zh-CN": "生成断连后的指数退避重连延迟序列（ms）。",
+      "en": "Demonstrates DeathRecipient & Reconnect with deterministic output."
+    },
+    "expectedOutput": "[100, 200, 400, 800]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.binder.link-to-death.exercise",
+    "topicId": "binder.link-to-death",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DeathRecipient 死亡通知与重连验证",
+      "en": "DeathRecipient & Reconnect Exercise"
+    },
+    "code": "delays = [100 * (2 ** i) for i in range(4)]\nprint(sum(delays))",
+    "explanation": {
+      "zh-CN": "四次重连尝试的总等待毫秒数。",
+      "en": "Verifies edge case behavior for DeathRecipient & Reconnect."
+    },
+    "expectedOutput": "1500",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.binder.ashmem-fd-passing.demo",
+    "topicId": "binder.ashmem-fd-passing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ParcelFileDescriptor 跨进程传大块数据演示",
+      "en": "Passing File Descriptors via Binder Demo"
+    },
+    "code": "inline_limit_kb = 256\npayload_kb = 4096\nprint('FD' if payload_kb > inline_limit_kb else 'INLINE')",
+    "explanation": {
+      "zh-CN": "4MB 载荷超过内联阈值，应走文件描述符传递。",
+      "en": "Demonstrates Passing File Descriptors via Binder with deterministic output."
+    },
+    "expectedOutput": "FD",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.binder.ashmem-fd-passing.exercise",
+    "topicId": "binder.ashmem-fd-passing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ParcelFileDescriptor 跨进程传大块数据验证",
+      "en": "Passing File Descriptors via Binder Exercise"
+    },
+    "code": "fd_meta_bytes = 24\nprint(fd_meta_bytes < 1024)",
+    "explanation": {
+      "zh-CN": "文件描述符元数据仅占极小 Binder 缓冲区。",
+      "en": "Verifies edge case behavior for Passing File Descriptors via Binder."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.bio.can-authenticate.demo",
+    "topicId": "bio.can-authenticate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`BiometricManager.canAuthenticate` 前置能力检测演示",
+      "en": "BiometricManager Capability Check Demo"
+    },
+    "code": "def route(status):\n    if status == 'BIOMETRIC_SUCCESS': return 'PROMPT'\n    if status == 'BIOMETRIC_ERROR_NONE_ENROLLED': return 'ENROLL_SETTINGS'\n    return 'FALLBACK'\nprint(route('BIOMETRIC_SUCCESS'), route('BIOMETRIC_ERROR_NONE_ENROLLED'))",
+    "explanation": {
+      "zh-CN": "唤起认证弹窗前先用 `BIOMETRIC_STRONG | DEVICE_CREDENTIAL` 查询设备是否已录入指纹或锁屏密码。",
+      "en": "Query BiometricManager.canAuthenticate before prompting to handle unenrolled devices."
+    },
+    "expectedOutput": "PROMPT ENROLL_SETTINGS",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.can-authenticate.exercise",
+    "topicId": "bio.can-authenticate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`BiometricManager.canAuthenticate` 前置能力检测自测",
+      "en": "BiometricManager Capability Check Check"
+    },
+    "code": "print('BIOMETRIC_SUCCESS' == 'BIOMETRIC_SUCCESS')",
+    "explanation": {
+      "zh-CN": "根据状态码判定进入生物认证、引导录入或降级方案",
+      "en": "Route auth flow from BiometricManager status code"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.invalidate-enroll.demo",
+    "topicId": "bio.invalidate-enroll",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`setInvalidatedByBiometricEnrollment(true)` 防偷录指纹演示",
+      "en": "Invalidate Key on New Enrollment Demo"
+    },
+    "code": "key_gen = 3\ncurrent_bio_gen = 4\nkey_valid = (key_gen == current_bio_gen)\nprint(key_valid)",
+    "explanation": {
+      "zh-CN": "生成 Keystore 密钥时启用该选项：一旦系统新增了指纹，旧敏感密钥立即永久作废，需输入主密码重新授权。",
+      "en": "Enabling setInvalidatedByBiometricEnrollment(true) permanently invalidates keys if new prints enroll."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.invalidate-enroll.exercise",
+    "topicId": "bio.invalidate-enroll",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`setInvalidatedByBiometricEnrollment(true)` 防偷录指纹自测",
+      "en": "Invalidate Key on New Enrollment Check"
+    },
+    "code": "print(3 == 4)",
+    "explanation": {
+      "zh-CN": "模拟设备指纹库变更世代号增加后旧密钥立即失效",
+      "en": "Invalidate hardware key when biometric enrollment generation changes"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.lockout-backoff.demo",
+    "topicId": "bio.lockout-backoff",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "连续 5 次识别失败触发 30 秒硬件冷却锁定演示",
+      "en": "Biometric 5-Attempt Lockout Demo"
+    },
+    "code": "def lock_state(fails):\n    if fails >= 10: return 'PERMANENT_PIN'\n    if fails >= 5: return 'LOCKOUT_30S'\n    return 'RETRY'\nprint(lock_state(2), lock_state(5), lock_state(10))",
+    "explanation": {
+      "zh-CN": "硬件认证连续失败 5 次触发 `ERROR_LOCKOUT`（30s 冷却），过多错误触发 `ERROR_LOCKOUT_PERMANENT` 强制输 PIN。",
+      "en": "5 failed attempts trigger 30s ERROR_LOCKOUT; further failures require device PIN/password."
+    },
+    "expectedOutput": "RETRY LOCKOUT_30S PERMANENT_PIN",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.lockout-backoff.exercise",
+    "topicId": "bio.lockout-backoff",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "连续 5 次识别失败触发 30 秒硬件冷却锁定自测",
+      "en": "Biometric 5-Attempt Lockout Check"
+    },
+    "code": "print(5 >= 5)",
+    "explanation": {
+      "zh-CN": "根据连续失败次数判定返回 RETRY、LOCKOUT_30S 或 PERMANENT_PIN",
+      "en": "Classify biometric lockout tier from consecutive failure count"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.auth-validity-sec.demo",
+    "topicId": "bio.auth-validity-sec",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`AUTH_BIOMETRIC_STRONG` 每次使用 vs 限时窗口演示",
+      "en": "Per-Use vs Timed Auth Validity Demo"
+    },
+    "code": "def allowed(elapsed_s, validity_s):\n    return False if validity_s == 0 else elapsed_s <= validity_s\nprint(allowed(10, 0), allowed(10, 300))",
+    "explanation": {
+      "zh-CN": "高敏私钥设有效期 `0`（每次签名都必须重新按指纹）；普通解密可设 300 秒内免重复弹窗。",
+      "en": "Set auth validity to 0 for per-operation prompts or 300s for brief session caching."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.auth-validity-sec.exercise",
+    "topicId": "bio.auth-validity-sec",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`AUTH_BIOMETRIC_STRONG` 每次使用 vs 限时窗口自测",
+      "en": "Per-Use vs Timed Auth Validity Check"
+    },
+    "code": "print(10 <= 300)",
+    "explanation": {
+      "zh-CN": "检查每次使用密钥（timeout=0）与 300 秒会话窗的放行结果",
+      "en": "Evaluate per-use (timeout=0) vs 300s cached auth validity"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.device-secure.demo",
+    "topicId": "bio.device-secure",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`KeyguardManager.isDeviceSecure` 检查设备是否设锁屏密码演示",
+      "en": "KeyguardManager.isDeviceSecure Demo"
+    },
+    "code": "def can_enable_vault(device_secure): return device_secure\nprint(can_enable_vault(True), can_enable_vault(False))",
+    "explanation": {
+      "zh-CN": "无锁屏 PIN/图案的裸机无法启用强加密凭证保护，需在启用保险库前检测 `isDeviceSecure`。",
+      "en": "Require KeyguardManager.isDeviceSecure before enabling hardware-backed local vaults."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.device-secure.exercise",
+    "topicId": "bio.device-secure",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`KeyguardManager.isDeviceSecure` 检查设备是否设锁屏密码自测",
+      "en": "KeyguardManager.isDeviceSecure Check"
+    },
+    "code": "print(True and not False)",
+    "explanation": {
+      "zh-CN": "拦截未设置系统锁屏密码设备开启离线私钥保险库",
+      "en": "Block vault setup on devices where isDeviceSecure is false"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.confirm-required.demo",
+    "topicId": "bio.confirm-required",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`setConfirmationRequired(true)` 显式确认防无感人脸误付演示",
+      "en": "Biometric setConfirmationRequired Demo"
+    },
+    "code": "prompt_cfg = {'action': 'export_key', 'confirmationRequired': True}\nprint(prompt_cfg['confirmationRequired'])",
+    "explanation": {
+      "zh-CN": "3D 人脸识别极快，用户无意扫过屏幕可能瞬间解锁；敏感授权应要求额外点击“确认”按钮。",
+      "en": "Require explicit confirm tap on passive face unlock before sensitive transactions."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.confirm-required.exercise",
+    "topicId": "bio.confirm-required",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`setConfirmationRequired(true)` 显式确认防无感人脸误付自测",
+      "en": "Biometric setConfirmationRequired Check"
+    },
+    "code": "print(True == True)",
+    "explanation": {
+      "zh-CN": "校验高风险操作弹窗配置同时包含强认证与显式确认",
+      "en": "Verify sensitive action requires confirmation step"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.quant.group-int4.demo",
+    "topicId": "quant.group-int4",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "分组对称 INT4 量化与反量化演示",
+      "en": "Group-Wise Symmetric INT4 Demo"
+    },
+    "code": "w = [-0.7, 0.1, 0.35, 0.7]\nscale = max(abs(x) for x in w) / 7.0\nq = [round(x / scale) for x in w]\nw_hat = [round(v * scale, 2) for v in q]\nprint(q, w_hat)",
+    "explanation": {
+      "zh-CN": "按每 64 或 128 个权重共享一个 FP16 `scale`，避免整行离群值拉垮普通权重的 4 比特精度。",
+      "en": "Sharing an FP16 scale per 64/128 weights prevents outliers from ruining 4-bit precision."
+    },
+    "expectedOutput": "[-7, 1, 4, 7] [-0.7, 0.1, 0.4, 0.7]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.quant.group-int4.exercise",
+    "topicId": "quant.group-int4",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "分组对称 INT4 量化与反量化自测",
+      "en": "Group-Wise Symmetric INT4 Check"
+    },
+    "code": "print(round(0.7 / 7.0, 2))",
+    "explanation": {
+      "zh-CN": "对 4 个权重执行 `[-7, 7]` 对称 INT4 量化并计算还原误差",
+      "en": "Quantize 4 weights symmetrically to [-7, 7] and dequantize"
+    },
+    "expectedOutput": "0.1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.quant.awq-salient.demo",
+    "topicId": "quant.awq-salient",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AWQ 激活感知显著权重保护演示",
+      "en": "AWQ Activation-Aware Scaling Demo"
+    },
+    "code": "x, w, s = 10.0, 0.05, 4.0\norig = x * w\nscaled = (x / s) * (w * s)\nprint(round(orig, 4), round(scaled, 4))",
+    "explanation": {
+      "zh-CN": "约 1% 对应大激活特征的权重通道对精度至关重要，AWQ 通过等价缩放 `s` 放大显著通道以减少量化舍入误差。",
+      "en": "Scaling salient weight channels aligned with large activations preserves accuracy under INT4."
+    },
+    "expectedOutput": "0.5 0.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.quant.awq-salient.exercise",
+    "topicId": "quant.awq-salient",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AWQ 激活感知显著权重保护自测",
+      "en": "AWQ Activation-Aware Scaling Check"
+    },
+    "code": "print(round((10.0 / 4.0) * (0.05 * 4.0), 2))",
+    "explanation": {
+      "zh-CN": "验证等价缩放 `W*s` 与 `X/s` 在乘积不变下缩小量化误差",
+      "en": "Verify AWQ equivalent scaling W*s and X/s preserves output"
+    },
+    "expectedOutput": "0.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.quant.gguf-vram.demo",
+    "topicId": "quant.gguf-vram",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GGUF Q4_K_M 端侧内存预算估算演示",
+      "en": "GGUF Q4_K_M Memory Estimation Demo"
+    },
+    "code": "def size_gb(params_b, bpw=4.85):\n    return round(params_b * 1e9 * bpw / 8 / (1024**3), 2)\nprint(size_gb(1.5), size_gb(7.0))",
+    "explanation": {
+      "zh-CN": "Q4_K_M 平均每参数约 4.85 比特，使 7B 模型权重仅占约 4.2GB，可在手机 NPU/CPU 流畅本地运行。",
+      "en": "Q4_K_M averages ~4.85 bits/param, fitting a 7B model into ~4.2GB for mobile inference."
+    },
+    "expectedOutput": "0.85 3.95",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.quant.gguf-vram.exercise",
+    "topicId": "quant.gguf-vram",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "GGUF Q4_K_M 端侧内存预算估算自测",
+      "en": "GGUF Q4_K_M Memory Estimation Check"
+    },
+    "code": "print(round(7e9 * 4.85 / 8 / (1024**3), 2))",
+    "explanation": {
+      "zh-CN": "估算 7B 与 1.5B 模型在 Q4_K_M 下的权重内存占用（GB）",
+      "en": "Estimate Q4_K_M weight footprint in GB for 7B and 1.5B models"
+    },
+    "expectedOutput": "3.95",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.quant.gptq-hessian.demo",
+    "topicId": "quant.gptq-hessian",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GPTQ 基于海森矩阵的误差补偿演示",
+      "en": "GPTQ Hessian Error Compensation Demo"
+    },
+    "code": "x0, x1 = 2.0, 1.0\nw0, w1 = 0.6, 0.5\nq0 = 1.0  # rounding error = -0.4\ndw1 = (w0 - q0) * (x0 / x1)\nnew_out = x0 * q0 + x1 * (w1 + dw1)\nprint(round(x0*w0 + x1*w1, 2), round(new_out, 2))",
+    "explanation": {
+      "zh-CN": "逐列量化权重时利用校准集输入二阶海森逆矩阵将当前列舍入误差分摊补偿到未量化的剩余列。",
+      "en": "GPTQ compensates per-column quantization rounding error onto remaining unquantized columns."
+    },
+    "expectedOutput": "1.7 1.7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.quant.gptq-hessian.exercise",
+    "topicId": "quant.gptq-hessian",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "GPTQ 基于海森矩阵的误差补偿自测",
+      "en": "GPTQ Hessian Error Compensation Check"
+    },
+    "code": "print(round(2.0 * 1.0 + 1.0 * (0.5 - 0.8), 2))",
+    "explanation": {
+      "zh-CN": "模拟两列线性输出下将第 1 列的舍入误差补偿到第 2 列",
+      "en": "Compensate column-0 quantization error onto column-1 weight"
+    },
+    "expectedOutput": "1.7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.quant.fp8-e4m3.demo",
+    "topicId": "quant.fp8-e4m3",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FP8 E4M3 硬件原生动态范围演示",
+      "en": "FP8 E4M3 Dynamic Range Demo"
+    },
+    "code": "amax, fp8_max = 112.0, 448.0\nscale = fp8_max / amax\nprint(scale, amax * scale)",
+    "explanation": {
+      "zh-CN": "H100/B200 Tensor Core 原生支持 1 符号+4 指数+3 尾数的 FP8 E4M3（最大正数 448），兼顾吞吐与精度。",
+      "en": "FP8 E4M3 (1 sign, 4 exponent, 3 mantissa, max 448) runs natively on modern Tensor Cores."
+    },
+    "expectedOutput": "4.0 448.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.quant.fp8-e4m3.exercise",
+    "topicId": "quant.fp8-e4m3",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FP8 E4M3 硬件原生动态范围自测",
+      "en": "FP8 E4M3 Dynamic Range Check"
+    },
+    "code": "print(448.0 / 112.0)",
+    "explanation": {
+      "zh-CN": "计算张量映射到 E4M3 安全上限 448 的动态缩放因子",
+      "en": "Compute dynamic scaling factor mapping tensor max to 448.0"
+    },
+    "expectedOutput": "4.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.quant.int4-packing.demo",
+    "topicId": "quant.int4-packing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "双 INT4 权重位打包进单字节演示",
+      "en": "Packing Two INT4s per Byte Demo"
+    },
+    "code": "lo, hi = 5, 11\npacked = (hi << 4) | lo\nprint(packed, packed & 0xF, (packed >> 4) & 0xF)",
+    "explanation": {
+      "zh-CN": "硬件最小寻址单位为字节，推理核将两个无符号 4 比特权重打包进 1 个 `uint8` 并在寄存器内位解包。",
+      "en": "Two 4-bit weights pack into one uint8 byte and unpack via bit-shifts in registers."
+    },
+    "expectedOutput": "181 5 11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.quant.int4-packing.exercise",
+    "topicId": "quant.int4-packing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "双 INT4 权重位打包进单字节自测",
+      "en": "Packing Two INT4s per Byte Check"
+    },
+    "code": "print((11 << 4) | 5)",
+    "explanation": {
+      "zh-CN": "将两个 0..15 整数打包进单字节并位运算还原",
+      "en": "Pack two 4-bit nibbles into a uint8 and unpack them"
+    },
+    "expectedOutput": "181",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

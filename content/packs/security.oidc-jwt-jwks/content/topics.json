@@ -1,0 +1,176 @@
+[
+  {
+    "id": "oidc.jwt-structure",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "JWT Header.Payload.Signature 解码",
+      "en": "JWT Three-Part Structure"
+    },
+    "summary": {
+      "zh-CN": "JWT 由 Base64URL 编码的 Header、Claims 载荷与签名三段点分组成；验签前绝不可信任载荷中的 `alg`。",
+      "en": "JWTs join Base64URL header, claims, and signature; always pin expected alg before verifying."
+    },
+    "objectives": [
+      {
+        "zh-CN": "编码 JSON 声明为 Base64URL 无填充字符串并解码核验",
+        "en": "Encode and decode an unpadded Base64URL JWT payload"
+      }
+    ],
+    "termIds": [
+      "term.jwt"
+    ],
+    "exampleIds": [
+      "ex.oidc.jwt-structure.demo"
+    ],
+    "exerciseIds": [
+      "ex.oidc.jwt-structure.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "oidc.jwks-rotation",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "JWKS `kid` 双密钥平滑轮换",
+      "en": "JWKS kid Graceful Key Rotation"
+    },
+    "summary": {
+      "zh-CN": "认证服务发布含新旧两把公钥的 JWKS 端点，客户端按 JWT Header 的 `kid` 精准选钥验签实现零停机轮换。",
+      "en": "Publishing old and new keys under distinct kid values enables zero-downtime key rotation."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据令牌 Header 中的 `kid` 从 JWKS 集合检索对应公钥",
+        "en": "Lookup verification key by kid from a JWKS key set"
+      }
+    ],
+    "termIds": [
+      "term.jwks-kid"
+    ],
+    "exampleIds": [
+      "ex.oidc.jwks-rotation.demo"
+    ],
+    "exerciseIds": [
+      "ex.oidc.jwks-rotation.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "oidc.nonce-at-hash",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "OIDC ID Token `nonce` 防重放绑定",
+      "en": "OIDC ID Token Nonce Binding"
+    },
+    "summary": {
+      "zh-CN": "客户端在 `/authorize` 请求发送随机 `nonce` 哈希，并核对返回的 ID Token 中 `nonce` 声明防令牌替换。",
+      "en": "Clients bind authorization requests to ID tokens by verifying the returned nonce claim."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证 ID Token 的 `iss`、`aud`、`exp` 与 `nonce` 四项必须声明",
+        "en": "Validate ID token issuer, audience, expiry, and nonce"
+      }
+    ],
+    "termIds": [
+      "term.oidc-nonce"
+    ],
+    "exampleIds": [
+      "ex.oidc.nonce-at-hash.demo"
+    ],
+    "exerciseIds": [
+      "ex.oidc.nonce-at-hash.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "oidc.refresh-reuse",
+    "domain": "security",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Refresh Token 轮换与重用家族吊销",
+      "en": "Refresh Token Reuse Detection"
+    },
+    "summary": {
+      "zh-CN": "每次刷新使旧 Refresh Token 立即作废并签发新令牌；若旧令牌再次出现说明泄露，立即吊销整个令牌家族。",
+      "en": "Rotating refresh tokens invalidates predecessors; replaying a spent token revokes the family."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟已消费 Refresh Token 被重放时触发整族会话吊销",
+        "en": "Trigger family revocation when a spent refresh token is replayed"
+      }
+    ],
+    "termIds": [
+      "term.refresh-reuse"
+    ],
+    "exampleIds": [
+      "ex.oidc.refresh-reuse.demo"
+    ],
+    "exerciseIds": [
+      "ex.oidc.refresh-reuse.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "oidc.jwk-thumbprint",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "RFC 7638 JWK 公钥规范指纹",
+      "en": "RFC 7638 JWK Thumbprint"
+    },
+    "summary": {
+      "zh-CN": "按字典序提取 JWK 必选成员序列化并计算 SHA-256，用于 DPoP 与客户端证书指纹绑定。",
+      "en": "Canonical lexicographic JSON serialization + SHA-256 yields deterministic JWK thumbprints."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对 EC 公钥必选成员按字母序紧凑序列化并求 SHA-256 指纹",
+        "en": "Compute deterministic RFC 7638 JWK thumbprint"
+      }
+    ],
+    "termIds": [
+      "term.jwk-thumbprint"
+    ],
+    "exampleIds": [
+      "ex.oidc.jwk-thumbprint.demo"
+    ],
+    "exerciseIds": [
+      "ex.oidc.jwk-thumbprint.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "oidc.alg-none-defense",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "防御 JWT `alg=none` 与密钥混淆攻击",
+      "en": "JWT alg=none & Confusion Defense"
+    },
+    "summary": {
+      "zh-CN": "验签器必须由服务端白名单强制指定算法（如只允许 `EdDSA`），绝不依据未验签 Header 切换为 `none` 或 `HS256`。",
+      "en": "Verifiers must enforce an explicit server-side algorithm allowlist rather than trusting header.alg."
+    },
+    "objectives": [
+      {
+        "zh-CN": "拒绝 Header 声明为 `none` 或 `HS256` 的非白名单令牌",
+        "en": "Reject tokens whose header alg is outside allowlist {'EdDSA'}"
+      }
+    ],
+    "termIds": [
+      "term.jwt-alg-pin"
+    ],
+    "exampleIds": [
+      "ex.oidc.alg-none-defense.demo"
+    ],
+    "exerciseIds": [
+      "ex.oidc.alg-none-defense.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

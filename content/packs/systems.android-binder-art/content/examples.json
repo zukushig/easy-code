@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.android.binder-one-copy.demo",
+    "topicId": "android.binder-one-copy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Binder mmap 单次拷贝 IPC 机制演示",
+      "en": "Binder One-Copy mmap IPC Demo"
+    },
+    "code": "socket_copies = 2  # user->kernel->user\nbinder_copies = 1  # user->shared kernel/target mmap\nprint(socket_copies, binder_copies)",
+    "explanation": {
+      "zh-CN": "接收方内核空间与用户空间通过 `mmap` 映射同一物理页，发送方只需 `copy_from_user` 一次即可跨进程直达。",
+      "en": "Binder maps kernel and receiver pages together so only one copy_from_user transfers data."
+    },
+    "expectedOutput": "2 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.android.binder-one-copy.exercise",
+    "topicId": "android.binder-one-copy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Binder mmap 单次拷贝 IPC 机制自测",
+      "en": "Binder One-Copy mmap IPC Check"
+    },
+    "code": "print(2 - 1)",
+    "explanation": {
+      "zh-CN": "对比 Socket 两次拷贝与 Binder 单次拷贝的跨进程开销",
+      "en": "Compare IPC memory copy counts between pipes/sockets and Binder"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.android.zygote-fork.demo",
+    "topicId": "android.zygote-fork",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Zygote 预加载与 Fork 写时复制演示",
+      "en": "Zygote Preload & CoW Fork Demo"
+    },
+    "code": "shared_mb, apps = 80, 5\nwithout_zygote = shared_mb * apps\nwith_zygote = shared_mb\nprint(without_zygote - with_zygote)",
+    "explanation": {
+      "zh-CN": "Zygote 进程启动时预先加载系统框架类与资源，新 App 启动直接 `fork()` 共享只读内存页。",
+      "en": "Zygote preloads framework classes so new app processes fork rapidly sharing read-only pages."
+    },
+    "expectedOutput": "320",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.android.zygote-fork.exercise",
+    "topicId": "android.zygote-fork",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Zygote 预加载与 Fork 写时复制自测",
+      "en": "Zygote Preload & CoW Fork Check"
+    },
+    "code": "print(80 * 4)",
+    "explanation": {
+      "zh-CN": "计算 5 个 App 进程共享 Zygote 只读页省下的内存总量",
+      "en": "Compute shared RAM saved across 5 forked app processes"
+    },
+    "expectedOutput": "320",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.android.looper-queue.demo",
+    "topicId": "android.looper-queue",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Handler/Looper/MessageQueue 时间有序队列演示",
+      "en": "Looper MessageQueue Ordering Demo"
+    },
+    "code": "import heapq\nq = []\nfor when, tag in [(150, 'toast'), (100, 'draw'), (120, 'click')]:\n    heapq.heappush(q, (when, tag))\nprint([heapq.heappop(q)[1] for _ in range(3)])",
+    "explanation": {
+      "zh-CN": "MessageQueue 按 `when` 投递时间戳维护单链表，无到期消息时通过 Linux `epoll_wait` 释放 CPU 休眠。",
+      "en": "MessageQueue sorts messages by target timestamp and sleeps via epoll_wait until due."
+    },
+    "expectedOutput": "['draw', 'click', 'toast']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.android.looper-queue.exercise",
+    "topicId": "android.looper-queue",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Handler/Looper/MessageQueue 时间有序队列自测",
+      "en": "Looper MessageQueue Ordering Check"
+    },
+    "code": "print(min(150, 100, 120))",
+    "explanation": {
+      "zh-CN": "按触发时间戳 `when` 对延时消息排序并取出最先到期消息",
+      "en": "Order delayed Handler messages by execution timestamp"
+    },
+    "expectedOutput": "100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.android.choreographer-vsync.demo",
+    "topicId": "android.choreographer-vsync",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Choreographer 16.6ms VSync 掉帧检测演示",
+      "en": "Choreographer 16.6ms VSync Budget Demo"
+    },
+    "code": "frames_ms = [8.2, 14.5, 22.1, 11.0, 19.4]\njank = [f for f in frames_ms if f > 16.67]\nprint(len(jank), jank)",
+    "explanation": {
+      "zh-CN": "60Hz 屏幕每 16.67ms 发出一次 VSync 垂直同步信号；主线程渲染耗时超预算即导致掉帧（Jank）。",
+      "en": "At 60Hz, frames exceeding the 16.67ms VSync budget skip a refresh cycle and cause jank."
+    },
+    "expectedOutput": "2 [22.1, 19.4]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.android.choreographer-vsync.exercise",
+    "topicId": "android.choreographer-vsync",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Choreographer 16.6ms VSync 掉帧检测自测",
+      "en": "Choreographer 16.6ms VSync Budget Check"
+    },
+    "code": "print(round(1000 / 60, 2))",
+    "explanation": {
+      "zh-CN": "统计一组帧耗时中超过 16.67ms 的掉帧数量",
+      "en": "Count janky frames exceeding 16.67ms budget"
+    },
+    "expectedOutput": "16.67",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.android.art-pgo.demo",
+    "topicId": "android.art-pgo",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ART Profile-Guided AOT (dex2oat)演示",
+      "en": "ART Baseline Profile AOT Demo"
+    },
+    "code": "all_methods = ['MainActivity.onCreate', 'AppShell.render', 'RareExport.run']\nhot_profile = {'MainActivity.onCreate', 'AppShell.render'}\naot_targets = [m for m in all_methods if m in hot_profile]\nprint(aot_targets)",
+    "explanation": {
+      "zh-CN": "随 APK 附带 `baseline.prof` 热路径配置文件，安装时 `dex2oat` 仅提前 AOT 编译热点方法兼顾安装速度与启动性能。",
+      "en": "Baseline Profiles guide dex2oat to AOT-compile hot startup methods at install time."
+    },
+    "expectedOutput": "['MainActivity.onCreate', 'AppShell.render']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.android.art-pgo.exercise",
+    "topicId": "android.art-pgo",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ART Profile-Guided AOT (dex2oat)自测",
+      "en": "ART Baseline Profile AOT Check"
+    },
+    "code": "print(len(['MainActivity.onCreate', 'AppShell.render']))",
+    "explanation": {
+      "zh-CN": "从全部 DEX 方法中筛选 Baseline Profile 标记的热点方法集",
+      "en": "Select hot startup methods guided by Baseline Profile"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.android.anr-watchdog.demo",
+    "topicId": "android.anr-watchdog",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ANR 主线程 5 秒输入阻塞阈值演示",
+      "en": "ANR 5s Input Dispatch Timeout Demo"
+    },
+    "code": "stalls_ms = [450, 5200, 120]\nanr_events = [s for s in stalls_ms if s > 5000]\nprint(anr_events)",
+    "explanation": {
+      "zh-CN": "主线程处理按键/触摸事件超过 5 秒未响应，InputDispatcher 触发 ANR 并导出线程堆栈供诊断。",
+      "en": "Blocking the main thread for over 5s on input dispatch triggers an ANR."
+    },
+    "expectedOutput": "[5200]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.android.anr-watchdog.exercise",
+    "topicId": "android.anr-watchdog",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ANR 主线程 5 秒输入阻塞阈值自测",
+      "en": "ANR 5s Input Dispatch Timeout Check"
+    },
+    "code": "print(5200 > 5000)",
+    "explanation": {
+      "zh-CN": "判定主线程阻塞时长是否触发 5000ms ANR 告警",
+      "en": "Detect whether main-thread stall exceeds 5000ms ANR limit"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

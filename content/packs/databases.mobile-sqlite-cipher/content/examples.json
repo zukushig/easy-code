@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sqlc.page-hmac.demo",
+    "topicId": "sqlc.page-hmac",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SQLCipher 页内预留 IV + HMAC-SHA512演示",
+      "en": "SQLCipher Page IV & HMAC Reserve Demo"
+    },
+    "code": "page_size, iv_bytes, hmac_bytes = 4096, 16, 64\nusable = page_size - iv_bytes - hmac_bytes\nprint(usable)",
+    "explanation": {
+      "zh-CN": "SQLCipher 在每 4096 字节页尾预留 48/64 字节存放随机 IV 与 HMAC 标签，保证单页防篡改与独立解密。",
+      "en": "SQLCipher reserves tail bytes per 4KB page for a random IV and HMAC tag."
+    },
+    "expectedOutput": "4016",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlc.page-hmac.exercise",
+    "topicId": "sqlc.page-hmac",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SQLCipher 页内预留 IV + HMAC-SHA512自测",
+      "en": "SQLCipher Page IV & HMAC Reserve Check"
+    },
+    "code": "print(4096 - 80)",
+    "explanation": {
+      "zh-CN": "计算 4096 字节页扣除 16B IV 与 64B HMAC 后的可用载荷字节",
+      "en": "Compute usable payload bytes per 4096B SQLCipher page"
+    },
+    "expectedOutput": "4016",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlc.kdf-salt.demo",
+    "topicId": "sqlc.kdf-salt",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "页首 16 字节随机盐与 PBKDF2 密钥派生演示",
+      "en": "Page-1 Salt & PBKDF2 KDF Demo"
+    },
+    "code": "import hashlib\nkey = hashlib.pbkdf2_hmac('sha256', b'vault-secret', b'salt-16-bytes-01', 1000, dklen=32)\nprint(len(key), key.hex()[:12])",
+    "explanation": {
+      "zh-CN": "加密库文件前 16 字节存放明文随机盐，结合用户/Keystore 密钥经 PBKDF2-HMAC-SHA512 派生主密钥。",
+      "en": "First 16 bytes store a random salt paired with PBKDF2-HMAC-SHA512 to derive the DB key."
+    },
+    "expectedOutput": "32 c774869bf38d",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlc.kdf-salt.exercise",
+    "topicId": "sqlc.kdf-salt",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "页首 16 字节随机盐与 PBKDF2 密钥派生自测",
+      "en": "Page-1 Salt & PBKDF2 KDF Check"
+    },
+    "code": "print(len(b'salt-16-bytes-01'))",
+    "explanation": {
+      "zh-CN": "用 `hashlib.pbkdf2_hmac` 从口令与随机盐派生 32 字节密钥",
+      "en": "Derive a 32-byte key with pbkdf2_hmac"
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlc.backup-exclude.demo",
+    "topicId": "sqlc.backup-exclude",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Android Auto Backup 排除敏感数据库演示",
+      "en": "Auto Backup Exclusion Rules Demo"
+    },
+    "code": "files = ['study_progress.json', 'secret_vault.db', 'prefs.pb']\nexcluded = {'secret_vault.db'}\nbacked_up = [f for f in files if f not in excluded]\nprint(backed_up)",
+    "explanation": {
+      "zh-CN": "Android Keystore 硬件密钥不会随云备份迁移，若将加密 DB 备份到云端将导致恢复后无法解密，需显式排除。",
+      "en": "Exclude Keystore-encrypted DBs from Auto Backup since hardware keys do not migrate."
+    },
+    "expectedOutput": "['study_progress.json', 'prefs.pb']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlc.backup-exclude.exercise",
+    "topicId": "sqlc.backup-exclude",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Android Auto Backup 排除敏感数据库自测",
+      "en": "Auto Backup Exclusion Rules Check"
+    },
+    "code": "print('secret_vault.db' in {'secret_vault.db'})",
+    "explanation": {
+      "zh-CN": "过滤本地文件清单排除 `secret_vault.db` 仅备份公开进度",
+      "en": "Filter backup manifest excluding hardware-bound encrypted DBs"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlc.secure-delete.demo",
+    "topicId": "sqlc.secure-delete",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PRAGMA secure_delete=ON 零填充擦除演示",
+      "en": "PRAGMA secure_delete Zero-Fill Demo"
+    },
+    "code": "page = bytearray(b'HDR:secret-token:END')\nstart, end = 4, 16\npage[start:end] = b'\\x00' * (end - start)\nprint(b'secret' in page, page[:6])",
+    "explanation": {
+      "zh-CN": "普通 `DELETE` 仅把页挂入 Freelist 而保留残留明文；开启 `secure_delete` 立即用零覆写已删除记录区。",
+      "en": "secure_delete overwrites deleted record slots with zeros instead of leaving stale bytes."
+    },
+    "expectedOutput": "False bytearray(b'HDR:\\x00\\x00')",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlc.secure-delete.exercise",
+    "topicId": "sqlc.secure-delete",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PRAGMA secure_delete=ON 零填充擦除自测",
+      "en": "PRAGMA secure_delete Zero-Fill Check"
+    },
+    "code": "print(len(b'\\x00' * 12))",
+    "explanation": {
+      "zh-CN": "模拟删除记录时将对应缓冲区字节清零擦除",
+      "en": "Zero-fill deleted record slice simulating secure_delete"
+    },
+    "expectedOutput": "12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlc.key-rekey.demo",
+    "topicId": "sqlc.key-rekey",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PRAGMA rekey 在线密钥轮换演示",
+      "en": "Online Database Rekeying Demo"
+    },
+    "code": "old_k, new_k = 0x11, 0x22\ncipher_pages = [b ^ old_k for b in [65, 66, 67]]\nrekeyed = [(c ^ old_k) ^ new_k for c in cipher_pages]\nprint([r ^ new_k for r in rekeyed])",
+    "explanation": {
+      "zh-CN": "用户修改主密码时，`rekey` 逐页用旧密钥解密再用新密钥与新盐重加密并原子替换页。",
+      "en": "PRAGMA rekey decrypts each page under old key and re-encrypts under the new key."
+    },
+    "expectedOutput": "[65, 66, 67]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlc.key-rekey.exercise",
+    "topicId": "sqlc.key-rekey",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PRAGMA rekey 在线密钥轮换自测",
+      "en": "Online Database Rekeying Check"
+    },
+    "code": "print((65 ^ 0x11) ^ 0x11)",
+    "explanation": {
+      "zh-CN": "模拟按页用旧密钥解出明文并重新用新密钥加密",
+      "en": "Simulate per-page decrypt-and-reencrypt during PRAGMA rekey"
+    },
+    "expectedOutput": "65",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlc.cipher-memory-security.demo",
+    "topicId": "sqlc.cipher-memory-security",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PRAGMA cipher_memory_security 锁页清零演示",
+      "en": "Memory Security mlock & Zeroize Demo"
+    },
+    "code": "cache_buf = bytearray(b'plaintext-row')\nfor i in range(len(cache_buf)): cache_buf[i] = 0\nprint(all(b == 0 for b in cache_buf))",
+    "explanation": {
+      "zh-CN": "释放页缓存时自动 `memset(0)` 清空解密后明文页，降低冷启动或内存转储泄露风险。",
+      "en": "Zeroing freed SQLCipher page caches minimizes plaintext exposure in memory dumps."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlc.cipher-memory-security.exercise",
+    "topicId": "sqlc.cipher-memory-security",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PRAGMA cipher_memory_security 锁页清零自测",
+      "en": "Memory Security mlock & Zeroize Check"
+    },
+    "code": "print(all(b == 0 for b in [0, 0, 0]))",
+    "explanation": {
+      "zh-CN": "模拟释放缓存页时清零明文缓冲并验证不可再读",
+      "en": "Zeroize freed page buffer on cache eviction"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

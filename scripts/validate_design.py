@@ -142,8 +142,8 @@ def png_size(path: Path) -> tuple[int, int]:
 
 def validate_tokens(data: dict) -> list[str]:
     errors: list[str] = []
-    if data.get("meta", {}).get("documentVersion") != "v0.72.0":
-        errors.append("设计令牌 documentVersion 必须为 v0.72.0")
+    if data.get("meta", {}).get("documentVersion") != "v2.3.24":
+        errors.append("设计令牌 documentVersion 必须为 v2.3.24")
     icon = data.get("color", {}).get("icon", {})
     expected = ["#4B4E53", "#24262A", "#0B0C0E"]
     actual = [icon.get("backgroundStart"), icon.get("backgroundMiddle"), icon.get("backgroundEnd")]
@@ -302,7 +302,7 @@ def self_test() -> None:
 
     # —— 加固新增：令牌预算、缺失令牌、SVG 外部 url()、按主题回退 ——
     base_tokens = {
-        "meta": {"documentVersion": "v0.72.0"},
+        "meta": {"documentVersion": "v2.3.24"},
         "color": {
             "icon": {
                 "backgroundStart": "#4B4E53",

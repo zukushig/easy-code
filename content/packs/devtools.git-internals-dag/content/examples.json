@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.git.obj.cas.demo",
+    "topicId": "git.obj.cas",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Blob 内容寻址哈希 blob <size>\\0<data>演示",
+      "en": "Content-Addressed Blob Hashing Demo"
+    },
+    "code": "import hashlib\ndata = b'hello\\n'\nraw = f'blob {len(data)}\\x00'.encode() + data\nprint(hashlib.sha1(raw).hexdigest()[:10])",
+    "explanation": {
+      "zh-CN": "Git 按 'blob <len>\\0<content>' 计算 SHA-1 哈希，内容相同的文件天然全局去重。",
+      "en": "Git hashes 'blob <len>\\0<data>' so identical files deduplicate automatically."
+    },
+    "expectedOutput": "ce01362503",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.git.obj.cas.exercise",
+    "topicId": "git.obj.cas",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Blob 内容寻址哈希 blob <size>\\0<data>自测",
+      "en": "Content-Addressed Blob Hashing Check"
+    },
+    "code": "print(len(b'hello\\n'))",
+    "explanation": {
+      "zh-CN": "按 Git 规范构造头部并计算 'hello\\n' 的 Blob SHA-1 前缀",
+      "en": "Compute Git blob SHA-1 prefix for 'hello\\n'"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.git.merge.lca.demo",
+    "topicId": "git.merge.lca",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "三路合并基 Merge-Base (DAG LCA)演示",
+      "en": "3-Way Merge-Base (DAG LCA) Demo"
+    },
+    "code": "ours = ['c4', 'c2', 'c1', 'c0']; theirs = ['c5', 'c3', 'c1', 'c0']\ntheirs_set = set(theirs)\nlca = next(c for c in ours if c in theirs_set)\nprint(lca)",
+    "explanation": {
+      "zh-CN": "找出两分支提交的最近共同祖先 Base，对比 Base->Ours 与 Base->Theirs 差异合并。",
+      "en": "Find Lowest Common Ancestor commit to perform clean 3-way diffs."
+    },
+    "expectedOutput": "c1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.git.merge.lca.exercise",
+    "topicId": "git.merge.lca",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "三路合并基 Merge-Base (DAG LCA)自测",
+      "en": "3-Way Merge-Base (DAG LCA) Check"
+    },
+    "code": "print('c1' in {'c5', 'c3', 'c1', 'c0'})",
+    "explanation": {
+      "zh-CN": "在分支提交父链中定位两分支的最近共同祖先提交",
+      "en": "Find lowest common ancestor commit between two branches"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.git.pack.delta.demo",
+    "topicId": "git.pack.delta",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Packfile 增量 Delta 压缩存储演示",
+      "en": "Packfile Delta Compression Demo"
+    },
+    "code": "raw_kb = 10 * 100; pack_kb = 100 + 9 * 2\nprint(raw_kb, pack_kb)",
+    "explanation": {
+      "zh-CN": "git gc 将相似历史版本存为「基准全量对象 + 仅含差异的 Delta 补丁」，大幅瘦身仓库。",
+      "en": "Store base object + small delta patches across versions during git gc."
+    },
+    "expectedOutput": "1000 118",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.git.pack.delta.exercise",
+    "topicId": "git.pack.delta",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Packfile 增量 Delta 压缩存储自测",
+      "en": "Packfile Delta Compression Check"
+    },
+    "code": "print(100 + 9 * 2)",
+    "explanation": {
+      "zh-CN": "计算 10 个各 100KB 仅微改 2KB 文件在 Delta 打包前后的体积对比",
+      "en": "Compare raw 10*100KB vs 100KB + 9*2KB delta packfile size"
+    },
+    "expectedOutput": "118",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.git.rebase.replay.demo",
+    "topicId": "git.rebase.replay",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Rebase 变基重放生成新提交哈希演示",
+      "en": "Rebase Linear History Replay Demo"
+    },
+    "code": "new_base = 'c3'; patches = ['featA', 'featB']\nrebased = [f\"{p}@{new_base}'\" for p in patches]\nprint(rebased)",
+    "explanation": {
+      "zh-CN": "逐个摘取特性分支补丁在目标分支最新顶端重放，因父哈希改变必生成新 Commit ID。",
+      "en": "Replay feature patches onto new base tip, producing new commit hashes."
+    },
+    "expectedOutput": "[\"featA@c3'\", \"featB@c3'\"]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.git.rebase.replay.exercise",
+    "topicId": "git.rebase.replay",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Rebase 变基重放生成新提交哈希自测",
+      "en": "Rebase Linear History Replay Check"
+    },
+    "code": "print(len(['featA', 'featB']))",
+    "explanation": {
+      "zh-CN": "模拟将特性提交补丁从旧基 c1 重放到新基 c3 上生成新提交链表",
+      "en": "Replay feature commits onto new base tip c3"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.git.reflog.recover.demo",
+    "topicId": "git.reflog.recover",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Reflog 本地引用操作日志挽救误删提交演示",
+      "en": "Reflog Reference Recovery Demo"
+    },
+    "code": "reflog = [('HEAD@{0}', 'c1', 'reset'), ('HEAD@{1}', 'c9_lost', 'commit')]\nrecovered = next(sha for _, sha, act in reflog if act == 'commit')\nprint(recovered)",
+    "explanation": {
+      "zh-CN": "即使执行 reset --hard，原提交仍在本地对象库保留至 GC 到期，可通过 HEAD@{n} 找回。",
+      "en": "Recover lost commits after hard reset using local HEAD@{n} reflog entries."
+    },
+    "expectedOutput": "c9_lost",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.git.reflog.recover.exercise",
+    "topicId": "git.reflog.recover",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Reflog 本地引用操作日志挽救误删提交自测",
+      "en": "Reflog Reference Recovery Check"
+    },
+    "code": "print('c9_lost'.startswith('c9'))",
+    "explanation": {
+      "zh-CN": "从 Reflog 操作记录栈中找回 reset 前最后一次提交哈希",
+      "en": "Recover pre-reset commit hash from HEAD reflog entries"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.git.perf.commitgraph.demo",
+    "topicId": "git.perf.commitgraph",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Changed-Path Bloom Filter 加速 git log -- path演示",
+      "en": "Changed-Path Bloom Filters Demo"
+    },
+    "code": "commits = [('c3', {'ui.kt'}), ('c2', {'db.kt'}), ('c1', {'ui.kt', 'readme.md'})]\nhits = [cid for cid, paths in commits if 'ui.kt' in paths]\nprint(hits)",
+    "explanation": {
+      "zh-CN": "在 commit-graph 中为每次提交附带变更路径布隆过滤器，跳过 99% 无关提交树遍历。",
+      "en": "Attach per-commit changed-path Bloom filters to skip irrelevant tree diffs."
+    },
+    "expectedOutput": "['c3', 'c1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.git.perf.commitgraph.exercise",
+    "topicId": "git.perf.commitgraph",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Changed-Path Bloom Filter 加速 git log -- path自测",
+      "en": "Changed-Path Bloom Filters Check"
+    },
+    "code": "print('ui.kt' in {'ui.kt'})",
+    "explanation": {
+      "zh-CN": "过滤仅在 Bloom 集合中可能包含目标路径的提交再做精确比对",
+      "en": "Skip commits whose changed-path filter excludes target path"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

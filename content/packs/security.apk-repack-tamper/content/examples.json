@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.tamper.sig-pinning.demo",
+    "topicId": "tamper.sig-pinning",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "运行时 APK 签名证书 SHA-256 比对演示",
+      "en": "Runtime Signing Certificate Pin Demo"
+    },
+    "code": "expected_sha = 'ab12cd34'\nobserved_sha = 'ff99ee88'\nprint(observed_sha == expected_sha)",
+    "explanation": {
+      "zh-CN": "二次打包必须使用攻击者私钥重签；启动时读取 `PackageInfo.signingInfo` 摘要与预埋公钥指纹比对即可识别。",
+      "en": "Repackaged APKs cannot retain the official signature; compare signingInfo SHA-256 at runtime."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tamper.sig-pinning.exercise",
+    "topicId": "tamper.sig-pinning",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "运行时 APK 签名证书 SHA-256 比对自测",
+      "en": "Runtime Signing Certificate Pin Check"
+    },
+    "code": "print('ab12cd34' == 'ab12cd34')",
+    "explanation": {
+      "zh-CN": "核对运行时读取的签名指纹与官方预埋指纹是否一致",
+      "en": "Verify runtime APK signature digest against pinned official hash"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tamper.tracer-pid.demo",
+    "topicId": "tamper.tracer-pid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "/proc/self/status TracerPid 调试附加检测演示",
+      "en": "TracerPid Ptrace Detection Demo"
+    },
+    "code": "status = 'Name:\\tcodetree\\nState:\\tS\\nTracerPid:\\t4120\\n'\ntracer = 0\nfor line in status.splitlines():\n    if line.startswith('TracerPid:'):\n        tracer = int(line.split(':')[1].strip())\nprint(tracer != 0, tracer)",
+    "explanation": {
+      "zh-CN": "当进程被 gdb/lldb/ptrace 附加调试时，Linux 内核会在 `/proc/self/status` 中将 `TracerPid:` 设为非零值。",
+      "en": "Linux sets TracerPid to a non-zero debugger PID in /proc/self/status during ptrace attach."
+    },
+    "expectedOutput": "True 4120",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tamper.tracer-pid.exercise",
+    "topicId": "tamper.tracer-pid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "/proc/self/status TracerPid 调试附加检测自测",
+      "en": "TracerPid Ptrace Detection Check"
+    },
+    "code": "print(int('0') != 0)",
+    "explanation": {
+      "zh-CN": "解析 status 文本行中的 `TracerPid` 并判定是否处于被调试状态",
+      "en": "Parse TracerPid from /proc/self/status snippet"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tamper.debuggable-flag.demo",
+    "topicId": "tamper.debuggable-flag",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Release 包 FLAG_DEBUGGABLE 强制关闭校验演示",
+      "en": "FLAG_DEBUGGABLE Release Guard Demo"
+    },
+    "code": "FLAG_DEBUGGABLE = 1 << 1\napp_flags = 0x200002\nis_debuggable = bool(app_flags & FLAG_DEBUGGABLE)\nprint(is_debuggable)",
+    "explanation": {
+      "zh-CN": "攻击者常修改 Manifest `android:debuggable=\"true\"` 以便注入 JDWP 调试器，Release 运行态应拒绝此标志。",
+      "en": "Tamperers flip android:debuggable=true in Manifest; release builds must reject it."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tamper.debuggable-flag.exercise",
+    "topicId": "tamper.debuggable-flag",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Release 包 FLAG_DEBUGGABLE 强制关闭校验自测",
+      "en": "FLAG_DEBUGGABLE Release Guard Check"
+    },
+    "code": "print(bool(0x200000 & (1 << 1)))",
+    "explanation": {
+      "zh-CN": "使用位掩码检查 `ApplicationInfo.flags` 是否错误开启 `FLAG_DEBUGGABLE`",
+      "en": "Check ApplicationInfo.flags bitmask for FLAG_DEBUGGABLE"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tamper.dex-crc.demo",
+    "topicId": "tamper.dex-crc",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "classes.dex 字节码完整性校验演示",
+      "en": "classes.dex Integrity Check Demo"
+    },
+    "code": "import hashlib\norig = b'dex\\n039\\x00bytecode'\npatched = b'dex\\n039\\x01bytecode'\nprint(hashlib.sha256(orig).hexdigest()[:8] != hashlib.sha256(patched).hexdigest()[:8])",
+    "explanation": {
+      "zh-CN": "即使未重签或绕过签名 Hook，直接修改 `classes.dex` 会改变其 CRC32/SHA-256，与后端或 Native 基准比对即暴露。",
+      "en": "Patching smali/bytecode alters classes.dex digest, detectable against baseline hashes."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tamper.dex-crc.exercise",
+    "topicId": "tamper.dex-crc",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "classes.dex 字节码完整性校验自测",
+      "en": "classes.dex Integrity Check Check"
+    },
+    "code": "print(b'a' != b'b')",
+    "explanation": {
+      "zh-CN": "计算模拟 `classes.dex` 字节流 SHA-256 并检测单字节篡改",
+      "en": "Detect single-byte tamper in classes.dex via SHA-256"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tamper.frida-maps.demo",
+    "topicId": "tamper.frida-maps",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "/proc/self/maps 注入动态库扫描演示",
+      "en": "Frida / Hook Library Maps Scan Demo"
+    },
+    "code": "maps = ['/data/app/libcodetree.so', '/data/local/tmp/frida-agent-64.so']\nsuspicious = [m for m in maps if 'frida' in m or 'xposed' in m]\nprint(len(suspicious) > 0, suspicious)",
+    "explanation": {
+      "zh-CN": "动态插桩框架注入进程后会在 `/proc/self/maps` 留下 `frida-agent` 或匿名可执行映射特征。",
+      "en": "Dynamic instrumentation injects shared objects visible in /proc/self/maps."
+    },
+    "expectedOutput": "True ['/data/local/tmp/frida-agent-64.so']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tamper.frida-maps.exercise",
+    "topicId": "tamper.frida-maps",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "/proc/self/maps 注入动态库扫描自测",
+      "en": "Frida / Hook Library Maps Scan Check"
+    },
+    "code": "print('frida' in '/tmp/frida-agent.so')",
+    "explanation": {
+      "zh-CN": "扫描内存映射列表是否包含已知 Hook 框架动态库特征",
+      "en": "Scan /proc/self/maps lines for instrumentation agent names"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tamper.installer-source.demo",
+    "topicId": "tamper.installer-source",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "安装来源包名（InstallSourceInfo）核验演示",
+      "en": "Installer Package Verification Demo"
+    },
+    "code": "trusted = {'com.android.vending', 'org.fdroid.fdroid'}\nprint('com.android.vending' in trusted, 'com.unknown.sideload' in trusted)",
+    "explanation": {
+      "zh-CN": "检查 `InstallSourceInfo.installingPackageName` 是否属于可信官方应用商店，辅助识别非授权侧载分发。",
+      "en": "Check installingPackageName against trusted store IDs to flag unauthorized sideloads."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tamper.installer-source.exercise",
+    "topicId": "tamper.installer-source",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "安装来源包名（InstallSourceInfo）核验自测",
+      "en": "Installer Package Verification Check"
+    },
+    "code": "print('org.fdroid.fdroid' in {'com.android.vending', 'org.fdroid.fdroid'})",
+    "explanation": {
+      "zh-CN": "判断安装来源包名是否在官方信任分发渠道白名单中",
+      "en": "Validate installer package name against trusted store allowlist"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

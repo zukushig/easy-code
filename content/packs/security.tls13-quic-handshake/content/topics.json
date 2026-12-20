@@ -1,0 +1,176 @@
+[
+  {
+    "id": "tls.1rtt-ecdhe",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "TLS 1.3 1-RTT 握手与废除静态 RSA",
+      "en": "TLS 1.3 1-RTT ECDHE Handshake"
+    },
+    "summary": {
+      "zh-CN": "客户端在 `ClientHello` 直接携带 `key_share` 椭圆曲线公钥，1 个 RTT 即完成密钥协商并加密后续消息。",
+      "en": "ClientHello carries key_share upfront, establishing forward-secret keys in 1 RTT."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟双方交换临时公钥计算同一共享会话密钥",
+        "en": "Simulate Diffie-Hellman shared secret agreement"
+      }
+    ],
+    "termIds": [
+      "term.tls-key-share"
+    ],
+    "exampleIds": [
+      "ex.tls.1rtt-ecdhe.demo"
+    ],
+    "exerciseIds": [
+      "ex.tls.1rtt-ecdhe.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tls.hkdf-schedule",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "HKDF Extract-Expand 密钥派生链",
+      "en": "HKDF Key Schedule"
+    },
+    "summary": {
+      "zh-CN": "TLS 1.3 通过 `HKDF-Extract` 与 `HKDF-Expand-Label` 依次派生握手密钥、应用流量密钥与导出密钥。",
+      "en": "TLS 1.3 derives handshake and traffic secrets sequentially using HKDF-Extract and Expand."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用 HMAC 模拟 HKDF 从共享密钥派生读写两个方向的流量密钥",
+        "en": "Derive distinct client/server traffic keys via labeled HMAC"
+      }
+    ],
+    "termIds": [
+      "term.hkdf"
+    ],
+    "exampleIds": [
+      "ex.tls.hkdf-schedule.demo"
+    ],
+    "exerciseIds": [
+      "ex.tls.hkdf-schedule.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tls.0rtt-replay",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "0-RTT Early Data 重放攻击风险",
+      "en": "0-RTT Early Data Replay Risk"
+    },
+    "summary": {
+      "zh-CN": "0-RTT 复用 PSK 在首包直接发业务数据，但缺乏服务端新鲜随机贡献，仅限幂等 GET 请求使用。",
+      "en": "0-RTT lacks server freshness and is vulnerable to replay, restricting it to idempotent requests."
+    },
+    "objectives": [
+      {
+        "zh-CN": "拦截非幂等 POST 请求使用 0-RTT Early Data",
+        "en": "Reject non-idempotent POST requests over 0-RTT"
+      }
+    ],
+    "termIds": [
+      "term.zero-rtt"
+    ],
+    "exampleIds": [
+      "ex.tls.0rtt-replay.demo"
+    ],
+    "exerciseIds": [
+      "ex.tls.0rtt-replay.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tls.quic-header-protection",
+    "domain": "security",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "QUIC 包号加密与包头保护",
+      "en": "QUIC Header Protection"
+    },
+    "summary": {
+      "zh-CN": "QUIC 使用密文采样生成掩码对包号（Packet Number）与标志位异或加扰，防止中间人追踪流。",
+      "en": "QUIC masks packet numbers and flags using ciphertext samples to thwart middlebox ossification."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟用 5 字节掩码对包号字节异或加扰并可逆还原",
+        "en": "XOR-mask a QUIC packet number and unmask it symmetrically"
+      }
+    ],
+    "termIds": [
+      "term.quic-hp"
+    ],
+    "exampleIds": [
+      "ex.tls.quic-header-protection.demo"
+    ],
+    "exerciseIds": [
+      "ex.tls.quic-header-protection.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tls.key-phase-rotation",
+    "domain": "security",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Key Update 与 QUIC 密钥相位位",
+      "en": "Key Update & Key Phase Bit"
+    },
+    "summary": {
+      "zh-CN": "长连接无需重新握手即可轮换对称流量密钥，QUIC 仅用短包头 1 比特 Key Phase 指示当前密钥代。",
+      "en": "Connections rotate traffic keys in-band using a 1-bit Key Phase toggle in QUIC headers."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟密钥轮换时 Key Phase 比特在 0 与 1 间翻转",
+        "en": "Toggle Key Phase bit across two key rotations"
+      }
+    ],
+    "termIds": [
+      "term.key-phase"
+    ],
+    "exampleIds": [
+      "ex.tls.key-phase-rotation.demo"
+    ],
+    "exerciseIds": [
+      "ex.tls.key-phase-rotation.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tls.transcript-finished",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Transcript Hash 与 Finished MAC 验证",
+      "en": "Transcript Hash & Finished"
+    },
+    "summary": {
+      "zh-CN": "握手结束前双方对全部历史握手报文做累计哈希并交换 Finished MAC，防降级篡改攻击。",
+      "en": "Both peers exchange Finished MACs over the full handshake transcript to prevent downgrade."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验服务端与客户端累计握手报文哈希是否一致",
+        "en": "Verify client and server handshake transcript hashes match"
+      }
+    ],
+    "termIds": [
+      "term.transcript-hash"
+    ],
+    "exampleIds": [
+      "ex.tls.transcript-finished.demo"
+    ],
+    "exerciseIds": [
+      "ex.tls.transcript-finished.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

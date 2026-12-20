@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.therm.thermal-status-levels.demo",
+    "topicId": "therm.thermal-status-levels",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PowerManager THERMAL_STATUS_MODERATE 到 SHUTDOWN演示",
+      "en": "Thermal Status Levels Overview Demo"
+    },
+    "code": "status = {'NONE': 0, 'LIGHT': 1, 'MODERATE': 2, 'SEVERE': 3}\nprint(status['SEVERE'] >= 3)",
+    "explanation": {
+      "zh-CN": "当温控等级达到 SEVERE(3) 时触发重负载降级。",
+      "en": "Demonstrates Thermal Status Levels Overview with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.therm.thermal-status-levels.exercise",
+    "topicId": "therm.thermal-status-levels",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PowerManager THERMAL_STATUS_MODERATE 到 SHUTDOWN练习",
+      "en": "Thermal Status Levels Overview Exercise"
+    },
+    "code": "cur = 2\nprint('THROTTLE' if cur >= 3 else 'NORMAL')",
+    "explanation": {
+      "zh-CN": "处于 MODERATE(2) 时保持正常调度并准备预降频。",
+      "en": "Verifies Thermal Status Levels Overview calculation."
+    },
+    "expectedOutput": "NORMAL",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.therm.thermal-headroom-forecast.demo",
+    "topicId": "therm.thermal-headroom-forecast",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "getThermalHeadroom(forecastSeconds) 提前预测降频演示",
+      "en": "getThermalHeadroom Predictive Budget Demo"
+    },
+    "code": "headroom = 0.92\nprint(headroom >= 0.85)",
+    "explanation": {
+      "zh-CN": "当散热余量比值达到 0.85 预警线时提前减少并发数。",
+      "en": "Demonstrates getThermalHeadroom Predictive Budget with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.therm.thermal-headroom-forecast.exercise",
+    "topicId": "therm.thermal-headroom-forecast",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "getThermalHeadroom(forecastSeconds) 提前预测降频练习",
+      "en": "getThermalHeadroom Predictive Budget Exercise"
+    },
+    "code": "headroom = 0.92\nthreads = 4 if headroom < 0.85 else 2\nprint(threads)",
+    "explanation": {
+      "zh-CN": "高热预警时将端侧推理线程由 4 核平滑降至 2 核。",
+      "en": "Verifies getThermalHeadroom Predictive Budget calculation."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.therm.on-thermal-status-listener.demo",
+    "topicId": "therm.on-thermal-status-listener",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "addThermalStatusChangedListener 异步注销防泄漏演示",
+      "en": "ThermalStatusChangedListener Lifecycle Demo"
+    },
+    "code": "registered, removed = True, True\nprint(registered and removed)",
+    "explanation": {
+      "zh-CN": "验证监听器在组件销毁时已成对注销。",
+      "en": "Demonstrates ThermalStatusChangedListener Lifecycle with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.therm.on-thermal-status-listener.exercise",
+    "topicId": "therm.on-thermal-status-listener",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "addThermalStatusChangedListener 异步注销防泄漏练习",
+      "en": "ThermalStatusChangedListener Lifecycle Exercise"
+    },
+    "code": "events = ['NONE->LIGHT', 'LIGHT->MODERATE']\nprint(len(events))",
+    "explanation": {
+      "zh-CN": "统计一次长会话期间捕获的温控状态跃迁次数。",
+      "en": "Verifies ThermalStatusChangedListener Lifecycle calculation."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.therm.ai-inference-degrade.demo",
+    "topicId": "therm.ai-inference-degrade",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "端侧推理与离线索引构建的温控降级矩阵演示",
+      "en": "On-Device AI & Indexing Degradation Matrix Demo"
+    },
+    "code": "is_severe = True\ntasks = {'ui_scroll': True, 'fts_rebuild': not is_severe}\nprint(tasks['ui_scroll'], tasks['fts_rebuild'])",
+    "explanation": {
+      "zh-CN": "过热时保留前台滚动交互并挂起后台全量索引任务。",
+      "en": "Demonstrates On-Device AI & Indexing Degradation Matrix with deterministic output."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.therm.ai-inference-degrade.exercise",
+    "topicId": "therm.ai-inference-degrade",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "端侧推理与离线索引构建的温控降级矩阵练习",
+      "en": "On-Device AI & Indexing Degradation Matrix Exercise"
+    },
+    "code": "is_severe = True\nbatch = 1 if is_severe else 8\nprint(batch)",
+    "explanation": {
+      "zh-CN": "严重过热时将批量推理批大小缩减至 1。",
+      "en": "Verifies On-Device AI & Indexing Degradation Matrix calculation."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.therm.adpf-performance-hint.demo",
+    "topicId": "therm.adpf-performance-hint",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ADPF PerformanceHintManager 帧耗时反馈调频演示",
+      "en": "ADPF PerformanceHintManager Sessions Demo"
+    },
+    "code": "target_ns = 16_666_666\nactual_ns = 11_200_000\nprint(actual_ns < target_ns)",
+    "explanation": {
+      "zh-CN": "实际渲染耗时低于 16.6ms 目标，可维持较低节能频率。",
+      "en": "Demonstrates ADPF PerformanceHintManager Sessions with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.therm.adpf-performance-hint.exercise",
+    "topicId": "therm.adpf-performance-hint",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ADPF PerformanceHintManager 帧耗时反馈调频练习",
+      "en": "ADPF PerformanceHintManager Sessions Exercise"
+    },
+    "code": "target_ns = 16_666_666\nactual_ns = 11_200_000\nmargin_ms = (target_ns - actual_ns) / 1_000_000\nprint(round(margin_ms, 2))",
+    "explanation": {
+      "zh-CN": "计算距离帧预算上限的富余毫秒数。",
+      "en": "Verifies ADPF PerformanceHintManager Sessions calculation."
+    },
+    "expectedOutput": "5.47",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.therm.battery-temp-telemetry.demo",
+    "topicId": "therm.battery-temp-telemetry",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BatteryManager 电池温度遥测与安全上限保护演示",
+      "en": "Battery Temperature Telemetry Guard Demo"
+    },
+    "code": "raw_temp = 462\ncelsius = raw_temp / 10.0\nprint(celsius >= 45.0)",
+    "explanation": {
+      "zh-CN": "将原始值 462 换算为 46.2°C 并触发高温延后保护。",
+      "en": "Demonstrates Battery Temperature Telemetry Guard with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.therm.battery-temp-telemetry.exercise",
+    "topicId": "therm.battery-temp-telemetry",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BatteryManager 电池温度遥测与安全上限保护练习",
+      "en": "Battery Temperature Telemetry Guard Exercise"
+    },
+    "code": "cool_temp = 345 / 10.0\nprint(cool_temp < 40.0)",
+    "explanation": {
+      "zh-CN": "温度回落至 40°C 以下后恢复离线包批量解压。",
+      "en": "Verifies Battery Temperature Telemetry Guard calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

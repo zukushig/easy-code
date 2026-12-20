@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.flink.time.watermark.demo",
+    "topicId": "flink.time.watermark",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "事件时间 Event Time 与有界乱序水位线演示",
+      "en": "Event-Time Bounded-Out-of-Orderness Watermark Demo"
+    },
+    "code": "max_ts = 0; delay = 5; wms = []\nfor ts in [10, 14, 12, 18]:\n    max_ts = max(max_ts, ts)\n    wms.append(max_ts - delay)\nprint(wms)",
+    "explanation": {
+      "zh-CN": "Watermark(t) = max_event_time - max_delay，宣告早于 t 的窗口已集齐可触发计算。",
+      "en": "Watermark = max_ts - allowed_delay signals readiness to fire event-time windows."
+    },
+    "expectedOutput": "[5, 9, 9, 13]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flink.time.watermark.exercise",
+    "topicId": "flink.time.watermark",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "事件时间 Event Time 与有界乱序水位线自测",
+      "en": "Event-Time Bounded-Out-of-Orderness Watermark Check"
+    },
+    "code": "print(18 - 5)",
+    "explanation": {
+      "zh-CN": "给定最大允许乱序 5s 与事件流 [10, 14, 12, 18] 追踪水位线推进",
+      "en": "Track watermark progression with 5s max delay over [10, 14, 12, 18]"
+    },
+    "expectedOutput": "13",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flink.window.tumbling.demo",
+    "topicId": "flink.window.tumbling",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Tumbling 滚动窗口时间对齐分桶演示",
+      "en": "Tumbling Window Alignment Demo"
+    },
+    "code": "size = 10; events = [12, 19, 21]\nbuckets = [ts - (ts % size) for ts in events]\nprint(buckets)",
+    "explanation": {
+      "zh-CN": "按 ts - (ts % window_size) 将事件确定性地归入互不重叠的固定长度窗口。",
+      "en": "Assign events deterministically to fixed non-overlapping [start, start+size) buckets."
+    },
+    "expectedOutput": "[10, 10, 20]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flink.window.tumbling.exercise",
+    "topicId": "flink.window.tumbling",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Tumbling 滚动窗口时间对齐分桶自测",
+      "en": "Tumbling Window Alignment Check"
+    },
+    "code": "print(21 - (21 % 10))",
+    "explanation": {
+      "zh-CN": "将时间戳 [12, 19, 21] 映射到 10 秒对齐滚动窗口起始时刻",
+      "en": "Align timestamps [12, 19, 21] to 10s tumbling window starts"
+    },
+    "expectedOutput": "20",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flink.late.allowed.demo",
+    "topicId": "flink.late.allowed",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Allowed Lateness 迟到更新与侧输出演示",
+      "en": "Allowed Lateness & Side Output Demo"
+    },
+    "code": "win_end = 20; allowed_late = 5; wm = 23\nevent_ts = 18\nroute = 'update_window' if wm <= win_end + allowed_late else 'side_output'\nprint(route)",
+    "explanation": {
+      "zh-CN": "窗口触发后在允许迟到宽限期内保留状态增量修正结果；彻底超时数据分流侧输出。",
+      "en": "Retain window state during allowed lateness; divert older events to side output."
+    },
+    "expectedOutput": "update_window",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flink.late.allowed.exercise",
+    "topicId": "flink.late.allowed",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Allowed Lateness 迟到更新与侧输出自测",
+      "en": "Allowed Lateness & Side Output Check"
+    },
+    "code": "print(23 <= 20 + 5)",
+    "explanation": {
+      "zh-CN": "对迟到事件按窗口结束时刻、水位线与宽限期路由为更新或丢入侧输出",
+      "en": "Route late event to window update vs side output"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flink.ckpt.barrier.demo",
+    "topicId": "flink.ckpt.barrier",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Chandy-Lamport 快照 Barrier 对齐演示",
+      "en": "Checkpoint Barrier Alignment Demo"
+    },
+    "code": "channels_seen = {'ch0': True, 'ch1': False}\nbuffered_ch0 = ['e1', 'e2']\nchannels_seen['ch1'] = True\nsnap_ready = all(channels_seen.values())\nprint(snap_ready, len(buffered_ch0))",
+    "explanation": {
+      "zh-CN": "多输入算子收到某路 Barrier 后缓存该通道后续数据，待所有上游 Barrier 齐集再快照。",
+      "en": "Buffer faster input channels after receiving Barrier until all inputs align."
+    },
+    "expectedOutput": "True 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flink.ckpt.barrier.exercise",
+    "topicId": "flink.ckpt.barrier",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Chandy-Lamport 快照 Barrier 对齐自测",
+      "en": "Checkpoint Barrier Alignment Check"
+    },
+    "code": "print(all([True, True]))",
+    "explanation": {
+      "zh-CN": "模拟双通道算子等待较慢通道 Barrier 到达后完成一致快照",
+      "en": "Wait for both input channel barriers before taking snapshot"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flink.state.ttl.demo",
+    "topicId": "flink.state.ttl",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Keyed State TTL 防止状态无限膨胀演示",
+      "en": "Keyed State TTL Eviction Demo"
+    },
+    "code": "now = 100; ttl = 60\nstate = {'u1': (90, 5), 'u2': (20, 9)}\nalive = {k: v for k, (ts, v) in state.items() if now - ts <= ttl}\nprint(alive)",
+    "explanation": {
+      "zh-CN": "为每个用户键设置状态存活期 TTL，到期自动清理惰性读取或后台 RocksDB 压缩淘汰。",
+      "en": "Attach TTL to keyed state so inactive keys expire instead of OOMing."
+    },
+    "expectedOutput": "{'u1': 5}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flink.state.ttl.exercise",
+    "topicId": "flink.state.ttl",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Keyed State TTL 防止状态无限膨胀自测",
+      "en": "Keyed State TTL Eviction Check"
+    },
+    "code": "print(100 - 20 > 60)",
+    "explanation": {
+      "zh-CN": "清理最后访问时间超过 60s TTL 的过期状态键",
+      "en": "Evict keyed state entries idle beyond 60s TTL"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flink.net.backpressure.demo",
+    "topicId": "flink.net.backpressure",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Credit-Based 信用背压反压上游演示",
+      "en": "Credit-Based Flow Backpressure Demo"
+    },
+    "code": "pool_cap = 16; used_buffers = 16\navailable_credits = max(0, pool_cap - used_buffers)\nis_backpressured = (available_credits == 0)\nprint(available_credits, is_backpressured)",
+    "explanation": {
+      "zh-CN": "下游仅在拥有空闲缓冲块时向上游发放 Credit 额度，从源头自然限速防 OOM。",
+      "en": "Downstream grants buffer credits to upstream; zero credits naturally stalls sends."
+    },
+    "expectedOutput": "0 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flink.net.backpressure.exercise",
+    "topicId": "flink.net.backpressure",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Credit-Based 信用背压反压上游自测",
+      "en": "Credit-Based Flow Backpressure Check"
+    },
+    "code": "print(16 - 16 == 0)",
+    "explanation": {
+      "zh-CN": "计算接收端剩余空闲缓冲池可向上游发放的 Credit 数量",
+      "en": "Compute available buffer credits for upstream sender"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

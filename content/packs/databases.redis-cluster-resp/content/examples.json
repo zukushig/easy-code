@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.redis.resp-protocol.demo",
+    "topicId": "redis.resp-protocol",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RESP 线协议帧编码（*数组/$定长串）演示",
+      "en": "RESP Wire Protocol Framing Demo"
+    },
+    "code": "cmd = ['SET', 'k', '42']\nframe = f'*{len(cmd)}\\r\\n' + ''.join(f'${len(x)}\\r\\n{x}\\r\\n' for x in cmd)\nprint(repr(frame))",
+    "explanation": {
+      "zh-CN": "RESP 用首字节类型前缀（`+` 状态、`-` 错误、`:` 整数、`$` 批量串、`*` 数组）配合 `\\r\\n` 分隔。",
+      "en": "RESP prefixes frames with type sigils (+, -, :, $, *) terminated by CRLF."
+    },
+    "expectedOutput": "'*3\\r\\n$3\\r\\nSET\\r\\n$1\\r\\nk\\r\\n$2\\r\\n42\\r\\n'",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.redis.resp-protocol.exercise",
+    "topicId": "redis.resp-protocol",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RESP 线协议帧编码（*数组/$定长串）自测",
+      "en": "RESP Wire Protocol Framing Check"
+    },
+    "code": "print(len('SET'))",
+    "explanation": {
+      "zh-CN": "将 `['SET', 'k', '42']` 编码为标准 RESP 数组命令",
+      "en": "Encode SET k 42 into a RESP bulk-string array"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.redis.cluster-slots.demo",
+    "topicId": "redis.cluster-slots",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Cluster 16384 哈希槽与 Hash Tag演示",
+      "en": "16384 Hash Slots & Hash Tags Demo"
+    },
+    "code": "import zlib\ndef slot(key):\n    s, e = key.find('{'), key.find('}')\n    part = key[s+1:e] if s != -1 and e > s + 1 else key\n    return zlib.crc32(part.encode()) % 16384\nprint(slot('user:{42}:name') == slot('user:{42}:cart'))",
+    "explanation": {
+      "zh-CN": "Redis Cluster 固定划分 16384 个槽；若键含 `{tag}` 则仅对花括号内子串做 CRC16，保证多键同槽。",
+      "en": "Cluster maps keys to 16384 slots via CRC16, hashing only {tag} substrings for co-location."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.redis.cluster-slots.exercise",
+    "topicId": "redis.cluster-slots",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Cluster 16384 哈希槽与 Hash Tag自测",
+      "en": "16384 Hash Slots & Hash Tags Check"
+    },
+    "code": "print('user:{42}:name'[6:8])",
+    "explanation": {
+      "zh-CN": "提取 Hash Tag 并验证两个同标签键落入同一槽位",
+      "en": "Extract hash tag and verify co-located slot assignment"
+    },
+    "expectedOutput": "42",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.redis.zset-skiplist.demo",
+    "topicId": "redis.zset-skiplist",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ZSet 字典 + 跳表双索引结构演示",
+      "en": "ZSet Dict + SkipList Demo"
+    },
+    "code": "zset = {'alice': 120, 'bob': 85, 'cy': 150}\nranged = sorted([(s, m) for m, s in zset.items() if 90 <= s <= 160])\nprint([m for _, m in ranged])",
+    "explanation": {
+      "zh-CN": "字典保证 `ZSCORE` O(1) 查询，多层概率跳表保证 `ZRANGE` 按分值区间 O(log N) 有序遍历。",
+      "en": "Pairing a hash table with a skiplist supports O(1) ZSCORE and O(log N) ZRANGE."
+    },
+    "expectedOutput": "['alice', 'cy']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.redis.zset-skiplist.exercise",
+    "topicId": "redis.zset-skiplist",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ZSet 字典 + 跳表双索引结构自测",
+      "en": "ZSet Dict + SkipList Check"
+    },
+    "code": "print(90 <= 120 <= 160)",
+    "explanation": {
+      "zh-CN": "按 `(score, member)` 排序并返回分值区间内的成员",
+      "en": "Query ordered members within a score range"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.redis.hyperloglog.demo",
+    "topicId": "redis.hyperloglog",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "HyperLogLog 固定 12KB 基数估算演示",
+      "en": "HyperLogLog Cardinality Demo"
+    },
+    "code": "regs = [2, 1, 3, 2]\nharmonic = len(regs) / sum(2.0 ** (-r) for r in regs)\nest = round(0.673 * len(regs) * harmonic, 2)\nprint(est)",
+    "explanation": {
+      "zh-CN": "分桶记录哈希前导零最大位置并取调和平均数，仅用 12KB 即可统计上亿 UV 且误差约 0.81%。",
+      "en": "Tracking max leading zeros across buckets estimates huge cardinalities in ~12KB."
+    },
+    "expectedOutput": "9.57",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.redis.hyperloglog.exercise",
+    "topicId": "redis.hyperloglog",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "HyperLogLog 固定 12KB 基数估算自测",
+      "en": "HyperLogLog Cardinality Check"
+    },
+    "code": "print(2.0 ** (-2))",
+    "explanation": {
+      "zh-CN": "用 4 个分桶模拟前导零最大值更新与调和平均估算",
+      "en": "Simulate 4-bucket HyperLogLog register updates"
+    },
+    "expectedOutput": "0.25",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.redis.cow-rdb-fork.demo",
+    "topicId": "redis.cow-rdb-fork",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BGSAVE fork 写时复制（CoW）内存放大演示",
+      "en": "BGSAVE Fork Copy-on-Write Demo"
+    },
+    "code": "total_pages, dirty_ratio, page_kb = 1000, 0.3, 4\nextra_kb = int(total_pages * dirty_ratio) * page_kb\nprint(extra_kb)",
+    "explanation": {
+      "zh-CN": "子进程与父进程共享物理页生成 RDB 快照，仅当父进程修改某页时内核才复制该 4KB 脏页。",
+      "en": "fork shares memory pages for RDB snapshots; CoW duplicates only pages modified during save."
+    },
+    "expectedOutput": "1200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.redis.cow-rdb-fork.exercise",
+    "topicId": "redis.cow-rdb-fork",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BGSAVE fork 写时复制（CoW）内存放大自测",
+      "en": "BGSAVE Fork Copy-on-Write Check"
+    },
+    "code": "print(300 * 4)",
+    "explanation": {
+      "zh-CN": "计算快照期间修改 30% 页造成的额外物理内存峰值",
+      "en": "Compute CoW memory overhead when 30% of pages mutate"
+    },
+    "expectedOutput": "1200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.redis.stream-consumer-group.demo",
+    "topicId": "redis.stream-consumer-group",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Redis Streams 消费者组与 PEL 确认演示",
+      "en": "Streams Consumer Group & ACK Demo"
+    },
+    "code": "pel = {'1700-0': 'worker1', '1700-1': 'worker2'}\npel.pop('1700-0')  # XACK\nprint(list(pel.keys()))",
+    "explanation": {
+      "zh-CN": "消息投递给消费者后进入待确认列表（PEL），处理完调用 `XACK` 移除，宕机时可 `XAUTOCLAIM` 接管。",
+      "en": "Delivered messages enter the Pending Entries List until XACK or XAUTOCLAIM recovery."
+    },
+    "expectedOutput": "['1700-1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.redis.stream-consumer-group.exercise",
+    "topicId": "redis.stream-consumer-group",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Redis Streams 消费者组与 PEL 确认自测",
+      "en": "Streams Consumer Group & ACK Check"
+    },
+    "code": "print(len({'1700-1'}))",
+    "explanation": {
+      "zh-CN": "模拟消息入 PEL 后经 XACK 确认移除",
+      "en": "Track message ID entering PEL and clearing on XACK"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

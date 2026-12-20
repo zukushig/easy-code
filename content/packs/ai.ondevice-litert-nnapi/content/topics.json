@@ -1,0 +1,176 @@
+[
+  {
+    "id": "edgeai.delegate-partition",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "NPU/GPU Delegate 计算图子图切分",
+      "en": "NPU/GPU Delegate Graph Partitioning"
+    },
+    "summary": {
+      "zh-CN": "运行时将支持的卷积/矩阵乘连续子图打包交给 NPU Delegate，不支持的稀疏控制流回退 CPU 执行。",
+      "en": "Delegates fuse supported contiguous ops for NPU/GPU while unsupported ops fall back to CPU."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将算子列表切分为连续 NPU 子图与 CPU 回退节点",
+        "en": "Partition model ops into NPU delegate vs CPU fallback"
+      }
+    ],
+    "termIds": [
+      "term.nn-delegate"
+    ],
+    "exampleIds": [
+      "ex.edgeai.delegate-partition.demo"
+    ],
+    "exerciseIds": [
+      "ex.edgeai.delegate-partition.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "edgeai.flatbuffer-mmap",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "FlatBuffer 模型 mmap 零反序列化加载",
+      "en": "FlatBuffer Zero-Copy Mmap"
+    },
+    "summary": {
+      "zh-CN": "`.tflite` 采用 FlatBuffer 格式，可直接 `mmap` 只读映射到虚拟地址空间按页缺页加载，几乎零启动开销。",
+      "en": "FlatBuffer models mmap directly from flash without parsing or heap copying."
+    },
+    "objectives": [
+      {
+        "zh-CN": "估算按需缺页加载仅读取首层权重时的冷启动内存占用",
+        "en": "Compare eager load vs lazy mmap cold-start page reads"
+      }
+    ],
+    "termIds": [
+      "term.flatbuffer-mmap"
+    ],
+    "exampleIds": [
+      "ex.edgeai.flatbuffer-mmap.demo"
+    ],
+    "exerciseIds": [
+      "ex.edgeai.flatbuffer-mmap.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "edgeai.per-channel-int8",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "卷积核 Per-Channel 逐通道 INT8 量化",
+      "en": "Per-Channel INT8 Quantization"
+    },
+    "summary": {
+      "zh-CN": "为每个输出卷积通道单独计算缩放因子，消除不同通道权重幅值悬殊导致的端侧精度骤降。",
+      "en": "Assigning one scale per output channel preserves accuracy across varying filter magnitudes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对两个尺度相差 10 倍的通道分别计算独立 INT8 scale",
+        "en": "Compute independent per-channel INT8 scales for 2 filters"
+      }
+    ],
+    "termIds": [
+      "term.per-channel-quant"
+    ],
+    "exampleIds": [
+      "ex.edgeai.per-channel-int8.demo"
+    ],
+    "exerciseIds": [
+      "ex.edgeai.per-channel-int8.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "edgeai.thermal-throttle",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "移动端 Thermal 状态监控与推理降级",
+      "en": "Mobile Thermal Throttling Fallback"
+    },
+    "summary": {
+      "zh-CN": "监听 Android `PowerManager.getCurrentThermalStatus()`，进入 `SEVERE` 时自动切换更小草稿模型或限制线程数。",
+      "en": "Downgrade to smaller models or fewer threads when Android thermal status hits SEVERE."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据设备温度等级动态选择推理配置（NPU-Full / CPU-Eco）",
+        "en": "Select inference profile based on device thermal status"
+      }
+    ],
+    "termIds": [
+      "term.thermal-fallback"
+    ],
+    "exampleIds": [
+      "ex.edgeai.thermal-throttle.demo"
+    ],
+    "exerciseIds": [
+      "ex.edgeai.thermal-throttle.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "edgeai.hardware-buffer",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "AHardwareBuffer 相机到 GPU/NPU 零拷贝",
+      "en": "AHardwareBuffer Zero-Copy Tensor"
+    },
+    "summary": {
+      "zh-CN": "直接把相机输出或图形纹理句柄绑定为推理输入张量，避免 YUV->RGB 回到 CPU 再上传的带宽浪费。",
+      "en": "Bind AHardwareBuffer directly as tensor memory to skip CPU round-trips."
+    },
+    "objectives": [
+      {
+        "zh-CN": "统计启用零拷贝后省去的 CPU 图像缓冲区拷贝次数",
+        "en": "Compute memory copy savings with AHardwareBuffer"
+      }
+    ],
+    "termIds": [
+      "term.hardware-buffer"
+    ],
+    "exampleIds": [
+      "ex.edgeai.hardware-buffer.demo"
+    ],
+    "exerciseIds": [
+      "ex.edgeai.hardware-buffer.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "edgeai.sliding-kv-window",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "手机端长对话 Sink + 滑动窗口 KV",
+      "en": "Mobile Sink + Sliding KV Cache"
+    },
+    "summary": {
+      "zh-CN": "保留首部 4 个 Attention Sink Token 与最近 W 个滑动窗口 Token，使手机端可无限轮对话而不 OOM。",
+      "en": "Retain initial attention sinks plus a fixed sliding window to cap mobile RAM."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对长度为 8 的历史序列保留前 2 个 Sink 与最近 3 个窗口 Token",
+        "en": "Keep 2 sink tokens plus 3 recent window tokens"
+      }
+    ],
+    "termIds": [
+      "term.attention-sink"
+    ],
+    "exampleIds": [
+      "ex.edgeai.sliding-kv-window.demo"
+    ],
+    "exerciseIds": [
+      "ex.edgeai.sliding-kv-window.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

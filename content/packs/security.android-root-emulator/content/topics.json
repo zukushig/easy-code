@@ -1,0 +1,176 @@
+[
+  {
+    "id": "envsec.weighted-risk",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "多信号加权风险评分替代脆弱单点拦截",
+      "en": "Weighted Multi-Signal Risk Scoring"
+    },
+    "summary": {
+      "zh-CN": "仅因开启 USB 调试（开发者日常用）就闪退会误伤正常工程师；结合 Root/Hook/签名失配等加权打分才合理。",
+      "en": "Combine signals into a weighted risk score instead of blocking developers solely for ADB."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算开发者开启 ADB（10 分）与真正签名失配+Frida（90 分）的风险等级",
+        "en": "Evaluate weighted risk score for benign ADB vs active tamper"
+      }
+    ],
+    "termIds": [
+      "term.risk-scoring"
+    ],
+    "exampleIds": [
+      "ex.envsec.weighted-risk.demo"
+    ],
+    "exerciseIds": [
+      "ex.envsec.weighted-risk.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "envsec.selinux-enforcing",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "SELinux Enforcing 强制访问控制状态校验",
+      "en": "SELinux Enforcing Mode Check"
+    },
+    "summary": {
+      "zh-CN": "生产 Android 设备 SELinux 处于 `Enforcing` 模式；若被刷机切换为 `Permissive` 或 `Disabled` 则沙盒降级。",
+      "en": "Production Android runs SELinux in Enforcing mode; Permissive indicates weakened MAC."
+    },
+    "objectives": [
+      {
+        "zh-CN": "解析 `getenforce` 输出判定设备是否处于强制安全模式",
+        "en": "Check SELinux mode string equals Enforcing"
+      }
+    ],
+    "termIds": [
+      "term.selinux-enforcing"
+    ],
+    "exampleIds": [
+      "ex.envsec.selinux-enforcing.demo"
+    ],
+    "exerciseIds": [
+      "ex.envsec.selinux-enforcing.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "envsec.ro-debuggable",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "系统属性 `ro.debuggable` 与 `ro.secure` 检查",
+      "en": "ro.debuggable & ro.secure Props"
+    },
+    "summary": {
+      "zh-CN": "正式量产 ROM 的 `ro.debuggable=0` 且 `ro.secure=1`；工程调试版镜像会开启 root adbd 权限。",
+      "en": "Production user builds set ro.debuggable=0 and ro.secure=1."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验系统属性字典是否符合量产用户版（user build）基线",
+        "en": "Verify system properties match production user-build baseline"
+      }
+    ],
+    "termIds": [
+      "term.ro-secure"
+    ],
+    "exampleIds": [
+      "ex.envsec.ro-debuggable.demo"
+    ],
+    "exerciseIds": [
+      "ex.envsec.ro-debuggable.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "envsec.emulator-fingerprint",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "模拟器特征（`goldfish` / `ranchu` / QEMU）识别",
+      "en": "Emulator Hardware Fingerprints"
+    },
+    "summary": {
+      "zh-CN": "Android 官方模拟器内核硬件名常含 `ranchu`/`goldfish`；结合传感器缺失信号识别自动化农场环境。",
+      "en": "Emulators expose ranchu/goldfish hardware strings and lack real hardware sensors."
+    },
+    "objectives": [
+      {
+        "zh-CN": "扫描设备硬件标识串检测常见模拟器特征关键字",
+        "en": "Detect emulator hardware markers in device build string"
+      }
+    ],
+    "termIds": [
+      "term.emulator-detect"
+    ],
+    "exampleIds": [
+      "ex.envsec.emulator-fingerprint.demo"
+    ],
+    "exerciseIds": [
+      "ex.envsec.emulator-fingerprint.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "envsec.mount-namespace",
+    "domain": "security",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "`/proc/self/mountinfo` 检测挂载点隐藏篡改",
+      "en": "/proc/self/mountinfo Tamper Scan"
+    },
+    "summary": {
+      "zh-CN": "无系统修改的 Root 工具常通过 overlay/bind mount 替换系统二进制，可在 `mountinfo` 中发现异常挂载项。",
+      "en": "Systemless root overlays appear as unexpected bind/tmpfs mounts in /proc/self/mountinfo."
+    },
+    "objectives": [
+      {
+        "zh-CN": "检查挂载点路径列表是否出现可疑的 `magisk` 或 `su` 覆盖层",
+        "en": "Scan mountinfo entries for suspicious overlay paths"
+      }
+    ],
+    "termIds": [
+      "term.mountinfo-scan"
+    ],
+    "exampleIds": [
+      "ex.envsec.mount-namespace.demo"
+    ],
+    "exerciseIds": [
+      "ex.envsec.mount-namespace.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "envsec.graceful-degrade",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "高风险环境下优雅降级而非暴力闪退",
+      "en": "Graceful Security Degradation"
+    },
+    "summary": {
+      "zh-CN": "检测到环境异常时禁止云端密钥同步与导出，但仍保留本地纯离线学习与代码阅读功能。",
+      "en": "Restrict sensitive cloud sync on risky devices while keeping offline learning usable."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据风险等级决定关闭敏感同步功能并保留基础离线模式",
+        "en": "Disable sensitive sync on high risk while keeping offline mode"
+      }
+    ],
+    "termIds": [
+      "term.graceful-degrade"
+    ],
+    "exampleIds": [
+      "ex.envsec.graceful-degrade.demo"
+    ],
+    "exerciseIds": [
+      "ex.envsec.graceful-degrade.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]
