@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.crdt.g-counter.demo",
+    "topicId": "crdt.g-counter",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "G-Counter 只增分布式计数器演示",
+      "en": "G-Counter Grow-Only Merge Demo"
+    },
+    "code": "phone = {'phone': 12, 'tablet': 5}\ntablet = {'phone': 10, 'tablet': 9}\nmerged = {k: max(phone[k], tablet[k]) for k in phone}\nprint(merged, sum(merged.values()))",
+    "explanation": {
+      "zh-CN": "每台设备维护各自槽位计数，合并时对每个槽位取 `max()`，满足交换律、结合律与幂等律。",
+      "en": "Each device increments its own slot; merging takes elementwise max() for idempotence."
+    },
+    "expectedOutput": "{'phone': 12, 'tablet': 9} 21",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.crdt.g-counter.exercise",
+    "topicId": "crdt.g-counter",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "G-Counter 只增分布式计数器自测",
+      "en": "G-Counter Grow-Only Merge Check"
+    },
+    "code": "print(12 + 9)",
+    "explanation": {
+      "zh-CN": "合并手机与平板两端的学习完成计数向量并求总和",
+      "en": "Merge phone and tablet G-Counter states and compute total"
+    },
+    "expectedOutput": "21",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.crdt.lww-register.demo",
+    "topicId": "crdt.lww-register",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LWW-Register 最后写入胜出与节点破局演示",
+      "en": "LWW-Register Timestamp Tie-Break Demo"
+    },
+    "code": "a = (100, 'nodeA', 'dark')\nb = (100, 'nodeB', 'light')\nwinner = max(a, b)\nprint(winner[2])",
+    "explanation": {
+      "zh-CN": "每个值携带 `(timestamp, node_id)`，合并取最大时间戳，时间戳相同时按 `node_id` 字典序确定性破局。",
+      "en": "LWW-Register picks highest (timestamp, node_id) so concurrent writes converge identically."
+    },
+    "expectedOutput": "light",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.crdt.lww-register.exercise",
+    "topicId": "crdt.lww-register",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LWW-Register 最后写入胜出与节点破局自测",
+      "en": "LWW-Register Timestamp Tie-Break Check"
+    },
+    "code": "print((100, 'nodeB') > (100, 'nodeA'))",
+    "explanation": {
+      "zh-CN": "对两个同时间戳并发修改按节点 ID 破局合并",
+      "en": "Resolve equal-timestamp concurrent writes deterministically"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.crdt.or-set.demo",
+    "topicId": "crdt.or-set",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OR-Set（Observed-Remove Set）增删无冲突演示",
+      "en": "OR-Set Add-Wins Semantics Demo"
+    },
+    "code": "adds_a = {('main.py', 't1'), ('utils.py', 't2')}\nrems_a = {('main.py', 't1')}\nadds_b = {('main.py', 't3')}\nlive = {e for e, t in (adds_a | adds_b) - rems_a}\nprint(sorted(live))",
+    "explanation": {
+      "zh-CN": "每次添加赋予唯一标签 `(elem, tag)`，删除仅移除当时已观测到的标签，保证并发添加不会被旧删除误杀。",
+      "en": "Each add tags elements uniquely; remove deletes only observed tags so concurrent adds survive."
+    },
+    "expectedOutput": "['main.py', 'utils.py']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.crdt.or-set.exercise",
+    "topicId": "crdt.or-set",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OR-Set（Observed-Remove Set）增删无冲突自测",
+      "en": "OR-Set Add-Wins Semantics Check"
+    },
+    "code": "print(len({('main.py', 't3'), ('utils.py', 't2')}))",
+    "explanation": {
+      "zh-CN": "模拟并发添加与旧删除合并时 OR-Set 保留新标签元素",
+      "en": "Verify OR-Set preserves concurrently added tag on merge"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.crdt.vector-clock.demo",
+    "topicId": "crdt.vector-clock",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Vector Clock 因果先后与并发冲突判定演示",
+      "en": "Vector Clock Causal Ordering Demo"
+    },
+    "code": "def leq(a, b): return all(a[k] <= b[k] for k in a)\nv1 = {'A': 2, 'B': 1}\nv2 = {'A': 1, 'B': 2}\nconcurrent = not leq(v1, v2) and not leq(v2, v1)\nprint(concurrent)",
+    "explanation": {
+      "zh-CN": "若 `V1 <= V2` 则 V1 因果早于 V2；若互不包含则说明两设备在离线期间产生了并发分支。",
+      "en": "V1 precedes V2 iff V1[i] <= V2[i] for all i; incomparable vectors signal concurrency."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.crdt.vector-clock.exercise",
+    "topicId": "crdt.vector-clock",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Vector Clock 因果先后与并发冲突判定自测",
+      "en": "Vector Clock Causal Ordering Check"
+    },
+    "code": "print(2 <= 1)",
+    "explanation": {
+      "zh-CN": "判定两组向量时钟是因果先后还是离线并发冲突",
+      "en": "Determine whether two vector clocks are ordered or concurrent"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.crdt.lamport-clock.demo",
+    "topicId": "crdt.lamport-clock",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Lamport 逻辑时钟单调递增规则演示",
+      "en": "Lamport Logical Clock Demo"
+    },
+    "code": "a_clk = 4\nb_clk = 2\nb_clk = max(b_clk, a_clk) + 1\nprint(b_clk)",
+    "explanation": {
+      "zh-CN": "本地事件加 1，收到消息时更新为 `max(local, msg_ts) + 1`，确保因果传递方向时间戳严格递增。",
+      "en": "Increment on local events and take max(local, msg_ts) + 1 on receive."
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.crdt.lamport-clock.exercise",
+    "topicId": "crdt.lamport-clock",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Lamport 逻辑时钟单调递增规则自测",
+      "en": "Lamport Logical Clock Check"
+    },
+    "code": "print(max(2, 4) + 1)",
+    "explanation": {
+      "zh-CN": "模拟节点 A 发送时间戳 4 后节点 B（本地 2）的时钟更新",
+      "en": "Update node B Lamport clock upon receiving timestamp 4"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.crdt.delta-state.demo",
+    "topicId": "crdt.delta-state",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Delta-State CRDT 增量状态同步演示",
+      "en": "Delta-State CRDT Sync Demo"
+    },
+    "code": "local = {'t1': 5, 't2': 3, 't3': 8}\nacked_ver = 4\ndelta = {k: v for k, v in local.items() if v > acked_ver}\nprint(delta)",
+    "explanation": {
+      "zh-CN": "不必每次全量发送整个状态表，仅发送自上次确认以来变更的 Delta 增量切片，大幅省电省流量。",
+      "en": "Ship only changed state deltas since last sync instead of full CRDT payloads."
+    },
+    "expectedOutput": "{'t1': 5, 't3': 8}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.crdt.delta-state.exercise",
+    "topicId": "crdt.delta-state",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Delta-State CRDT 增量状态同步自测",
+      "en": "Delta-State CRDT Sync Check"
+    },
+    "code": "print(len({'t1': 5, 't3': 8}))",
+    "explanation": {
+      "zh-CN": "提取本地相对远端已同步水位的增量更新键集合",
+      "en": "Extract only changed delta keys since last synced version"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

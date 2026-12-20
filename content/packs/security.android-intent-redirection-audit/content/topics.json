@@ -1,0 +1,176 @@
+[
+  {
+    "id": "iraa.nested-intent-escalation",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "嵌套 Intent 提权访问私有非导出组件原理",
+      "en": "Privilege Escalation via Nested Intent Forwarding"
+    },
+    "summary": {
+      "zh-CN": "若导出 Activity 直接取出 getParcelableExtra('next') 并调用 startActivity，攻击者可借此打开私有组件。",
+      "en": "Forwarding an untrusted nested Parcelable Intent from an exported Activity exposes private components."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解嵌套 Intent 提权访问私有非导出组件原理的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Privilege Escalation via Nested Intent Forwarding"
+      }
+    ],
+    "termIds": [
+      "term.iraa.intent-redirection"
+    ],
+    "exampleIds": [
+      "ex.iraa.nested-intent-escalation.demo"
+    ],
+    "exerciseIds": [
+      "ex.iraa.nested-intent-escalation.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "iraa.calling-package-check",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "校验 getCallingActivity() 与签名一致调用方",
+      "en": "Verifying getCallingActivity() & Caller Signature"
+    },
+    "summary": {
+      "zh-CN": "仅当 getCallingActivity()?.packageName 等于自身包名或受信任签名包名时才允许内部中转。",
+      "en": "Only forward nested Intents when getCallingActivity()?.packageName matches a trusted caller."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解校验 getCallingActivity() 与签名一致调用方的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Verifying getCallingActivity() & Caller Signature"
+      }
+    ],
+    "termIds": [
+      "term.iraa.calling-package"
+    ],
+    "exampleIds": [
+      "ex.iraa.calling-package-check.demo"
+    ],
+    "exerciseIds": [
+      "ex.iraa.calling-package-check.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "iraa.grant-uri-flags-strip",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "剥离 FLAG_GRANT_READ/WRITE_URI_PERMISSION 标志",
+      "en": "Stripping URI Permission Grant Flags"
+    },
+    "summary": {
+      "zh-CN": "转发外部 Intent 前必须使用 removeFlags 清除 READ/WRITE/PERSISTABLE URI 授权标志防止文件泄露。",
+      "en": "Strip FLAG_GRANT_READ_URI_PERMISSION and WRITE flags before forwarding external Intents."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解剥离 FLAG_GRANT_READ/WRITE_URI_PERMISSION 标志的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Stripping URI Permission Grant Flags"
+      }
+    ],
+    "termIds": [
+      "term.iraa.uri-flag-strip"
+    ],
+    "exampleIds": [
+      "ex.iraa.grant-uri-flags-strip.demo"
+    ],
+    "exerciseIds": [
+      "ex.iraa.grant-uri-flags-strip.exercise"
+    ],
+    "estimatedMinutes": 25
+  },
+  {
+    "id": "iraa.component-allowlist",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "显式 ComponentName 包名与类名白名单过滤",
+      "en": "Explicit ComponentName Allowlist Enforcement"
+    },
+    "summary": {
+      "zh-CN": "校验 target.component?.packageName 必须等于自身应用包名，且 className 位于公开路由白名单内。",
+      "en": "Require target.component.packageName == appPackage and className in an explicit allowlist."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解显式 ComponentName 包名与类名白名单过滤的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Explicit ComponentName Allowlist Enforcement"
+      }
+    ],
+    "termIds": [
+      "term.iraa.component-allowlist"
+    ],
+    "exampleIds": [
+      "ex.iraa.component-allowlist.demo"
+    ],
+    "exerciseIds": [
+      "ex.iraa.component-allowlist.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "iraa.pending-intent-mutability",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "PendingIntent FLAG_IMMUTABLE 防止中间人篡改",
+      "en": "Enforcing FLAG_IMMUTABLE on PendingIntents"
+    },
+    "summary": {
+      "zh-CN": "通知与快捷方式创建的 PendingIntent 必须使用 FLAG_IMMUTABLE，阻断第三方修改内部 Intent。",
+      "en": "Always build PendingIntents with FLAG_IMMUTABLE so receivers cannot mutate wrapped Intents."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解PendingIntent FLAG_IMMUTABLE 防止中间人篡改的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Enforcing FLAG_IMMUTABLE on PendingIntents"
+      }
+    ],
+    "termIds": [
+      "term.iraa.pending-intent-immutable"
+    ],
+    "exampleIds": [
+      "ex.iraa.pending-intent-mutability.demo"
+    ],
+    "exerciseIds": [
+      "ex.iraa.pending-intent-mutability.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "iraa.play-console-remediation",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Google Play 预检与静态检测规则对齐",
+      "en": "Aligning with Play Console Intent Redirection Checks"
+    },
+    "summary": {
+      "zh-CN": "对所有 getParcelableExtra 取出后再转发的路径收口至 IntentRedirectionSanitizer 统一审计。",
+      "en": "Route all forwarded Intents through IntentRedirectionSanitizer to pass Play security audits."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解Google Play 预检与静态检测规则对齐的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Aligning with Play Console Intent Redirection Checks"
+      }
+    ],
+    "termIds": [
+      "term.iraa.intent-sanitizer"
+    ],
+    "exampleIds": [
+      "ex.iraa.play-console-remediation.demo"
+    ],
+    "exerciseIds": [
+      "ex.iraa.play-console-remediation.exercise"
+    ],
+    "estimatedMinutes": 25
+  }
+]

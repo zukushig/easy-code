@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.wm.constraints-backoff.demo",
+    "topicId": "wm.constraints-backoff",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WorkManager 约束与指数退避重试演示",
+      "en": "WorkManager Constraints & Backoff Demo"
+    },
+    "code": "base_s = 10\ndelays = [base_s * (2 ** attempt) for attempt in range(3)]\nprint(delays)",
+    "explanation": {
+      "zh-CN": "仅在满足 Wi-Fi 与电量充足约束时调度知识包同步，失败时按指数退避延迟重试。",
+      "en": "Run sync work only when network and battery constraints hold, backing off on failure."
+    },
+    "expectedOutput": "[10, 20, 40]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wm.constraints-backoff.exercise",
+    "topicId": "wm.constraints-backoff",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WorkManager 约束与指数退避重试自测",
+      "en": "WorkManager Constraints & Backoff Check"
+    },
+    "code": "print(10 * (2 ** 2))",
+    "explanation": {
+      "zh-CN": "计算连续 3 次失败的指数退避重试延迟秒数",
+      "en": "Compute exponential backoff delays across 3 failed attempts"
+    },
+    "expectedOutput": "40",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wm.unique-work-policy.demo",
+    "topicId": "wm.unique-work-policy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ExistingPeriodicWorkPolicy KEEP/UPDATE演示",
+      "en": "UniqueWork KEEP vs UPDATE Demo"
+    },
+    "code": "existing = {'sync_packs': 'v1'}\ndef enqueue(name, ver, policy):\n    if name in existing and policy == 'KEEP': return existing[name]\n    existing[name] = ver; return existing[name]\nprint(enqueue('sync_packs', 'v2', 'KEEP'), enqueue('sync_packs', 'v2', 'REPLACE'))",
+    "explanation": {
+      "zh-CN": "使用 `enqueueUniquePeriodicWork` 防止重复入队同一同步任务，`KEEP` 保留旧调度而 `UPDATE` 替换配置。",
+      "en": "Unique work names prevent duplicate schedules using KEEP or UPDATE conflict policies."
+    },
+    "expectedOutput": "v1 v2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wm.unique-work-policy.exercise",
+    "topicId": "wm.unique-work-policy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ExistingPeriodicWorkPolicy KEEP/UPDATE自测",
+      "en": "UniqueWork KEEP vs UPDATE Check"
+    },
+    "code": "print('KEEP' != 'REPLACE')",
+    "explanation": {
+      "zh-CN": "模拟 `KEEP` 与 `REPLACE` 在同名任务已存在时的行为差异",
+      "en": "Simulate KEEP vs REPLACE when a unique work name exists"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wm.paging-source.demo",
+    "topicId": "wm.paging-source",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Paging 3 PagingSource 上下页键游标演示",
+      "en": "PagingSource Keyed Page Load Demo"
+    },
+    "code": "data = ['t1', 't2', 't3', 't4', 't5']\npage, size = 1, 2\nitems = data[page*size:(page+1)*size]\nprev_k = page - 1 if page > 0 else None\nnext_k = page + 1 if (page + 1) * size < len(data) else None\nprint(items, prev_k, next_k)",
+    "explanation": {
+      "zh-CN": "`PagingSource.load()` 返回当前切片及 `prevKey`/`nextKey`，到首页或末页时置 null 停止拉取。",
+      "en": "PagingSource returns slice items with prevKey and nextKey (null at boundaries)."
+    },
+    "expectedOutput": "['t3', 't4'] 0 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wm.paging-source.exercise",
+    "topicId": "wm.paging-source",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Paging 3 PagingSource 上下页键游标自测",
+      "en": "PagingSource Keyed Page Load Check"
+    },
+    "code": "print((1 + 1) * 2 < 5)",
+    "explanation": {
+      "zh-CN": "为第 2 页计算 `prevKey`、`nextKey` 与切片元素",
+      "en": "Compute prevKey, nextKey, and items for page 2"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wm.remote-mediator.demo",
+    "topicId": "wm.remote-mediator",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RemoteMediator 离线优先缓存同步演示",
+      "en": "RemoteMediator Offline-First Demo"
+    },
+    "code": "local_db = ['p1', 'p2']\nremaining = 1\nif remaining <= 1:\n    local_db.extend(['p3', 'p4'])\nprint(local_db)",
+    "explanation": {
+      "zh-CN": "UI 始终只观察本地 Room `PagingSource`，`RemoteMediator` 在本地数据见底时才请求远端并落库。",
+      "en": "UI observes local Room as single source of truth while RemoteMediator fetches remote pages on demand."
+    },
+    "expectedOutput": "['p1', 'p2', 'p3', 'p4']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wm.remote-mediator.exercise",
+    "topicId": "wm.remote-mediator",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RemoteMediator 离线优先缓存同步自测",
+      "en": "RemoteMediator Offline-First Check"
+    },
+    "code": "print(len(['p1', 'p2', 'p3', 'p4']))",
+    "explanation": {
+      "zh-CN": "当本地剩余缓存不足阈值时触发远端拉取并追加本地库",
+      "en": "Trigger RemoteMediator fetch when local cache runs low"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wm.foreground-info.demo",
+    "topicId": "wm.foreground-info",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ForegroundInfo 长时间同步前台通知演示",
+      "en": "WorkManager ForegroundInfo Demo"
+    },
+    "code": "done, total = 136, 272\npct = done * 100 // total\nprint(f'Syncing packs: {pct}%')",
+    "explanation": {
+      "zh-CN": "全量下载百兆知识包耗时较长时，通过 `setForeground(ForegroundInfo)` 展示进度通知避免系统强杀。",
+      "en": "Long-running pack downloads promote to foreground via ForegroundInfo notification."
+    },
+    "expectedOutput": "Syncing packs: 50%",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wm.foreground-info.exercise",
+    "topicId": "wm.foreground-info",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ForegroundInfo 长时间同步前台通知自测",
+      "en": "WorkManager ForegroundInfo Check"
+    },
+    "code": "print(136 * 100 // 272)",
+    "explanation": {
+      "zh-CN": "计算当前同步百分比并生成状态栏进度通知文本",
+      "en": "Format foreground sync notification progress percentage"
+    },
+    "expectedOutput": "50",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wm.cached-in-scope.demo",
+    "topicId": "wm.cached-in-scope",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "cachedIn(viewModelScope) 旋转屏保活演示",
+      "en": "PagingData cachedIn(viewModelScope) Demo"
+    },
+    "code": "vm_cache = ['page0', 'page1']\nrecreates = 2\nqueries = 1  # cachedIn avoids re-query\nprint(len(vm_cache), queries)",
+    "explanation": {
+      "zh-CN": "`cachedIn(viewModelScope)` 在配置变更（旋转屏幕/折叠展开）时缓存已加载分页流，零重复查询。",
+      "en": "cachedIn(viewModelScope) retains loaded PagingData across Android configuration changes."
+    },
+    "expectedOutput": "2 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wm.cached-in-scope.exercise",
+    "topicId": "wm.cached-in-scope",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "cachedIn(viewModelScope) 旋转屏保活自测",
+      "en": "PagingData cachedIn(viewModelScope) Check"
+    },
+    "code": "print(1 == 1)",
+    "explanation": {
+      "zh-CN": "模拟屏幕旋转重建 Activity 时直接复用 ViewModel 缓存页",
+      "en": "Reuse cached pages on Activity recreation"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

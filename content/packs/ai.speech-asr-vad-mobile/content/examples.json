@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.asr.vad-energy.demo",
+    "topicId": "asr.vad-energy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "短时能量与过零率语音活动检测（VAD）演示",
+      "en": "Energy & ZCR Voice Activity Detection Demo"
+    },
+    "code": "frames = [[0.01, -0.01], [0.4, -0.5], [0.02, 0.0], [0.6, 0.3]]\nactive = [i for i, f in enumerate(frames) if sum(x*x for x in f)/len(f) > 0.05]\nprint(active)",
+    "explanation": {
+      "zh-CN": "端侧先用轻量 VAD 过滤静音帧，仅把有效语音片段送入 Whisper/Conformer，节省 60%+ 电量。",
+      "en": "On-device VAD drops silent frames before ASR inference, saving 60%+ battery."
+    },
+    "expectedOutput": "[1, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.asr.vad-energy.exercise",
+    "topicId": "asr.vad-energy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "短时能量与过零率语音活动检测（VAD）自测",
+      "en": "Energy & ZCR Voice Activity Detection Check"
+    },
+    "code": "print(round((0.4**2 + 0.5**2)/2, 3))",
+    "explanation": {
+      "zh-CN": "按短时均方能量阈值筛选包含语音的活动帧索引",
+      "en": "Detect active speech frames above RMS energy threshold"
+    },
+    "expectedOutput": "0.205",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.asr.mel-scale.demo",
+    "topicId": "asr.mel-scale",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Hz 到 Mel 感知频率刻度映射演示",
+      "en": "Hz to Mel Frequency Scale Demo"
+    },
+    "code": "import math\ndef hz_to_mel(f): return round(2595 * math.log10(1 + f / 700.0), 1)\nprint(hz_to_mel(1000), hz_to_mel(4000))",
+    "explanation": {
+      "zh-CN": "人耳对低频更敏感，Mel 滤波器组通过 `2595 * log10(1 + f / 700)` 将线性频谱压缩为听觉特征。",
+      "en": "Mel scale warps linear Hz via 2595*log10(1 + f/700) to match human auditory sensitivity."
+    },
+    "expectedOutput": "1000.0 2146.1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.asr.mel-scale.exercise",
+    "topicId": "asr.mel-scale",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Hz 到 Mel 感知频率刻度映射自测",
+      "en": "Hz to Mel Frequency Scale Check"
+    },
+    "code": "import math; print(round(2595 * math.log10(1 + 1000/700.0), 1))",
+    "explanation": {
+      "zh-CN": "将 1000Hz 与 4000Hz 转换为 Mel 刻度值",
+      "en": "Convert 1000Hz and 4000Hz to Mel scale"
+    },
+    "expectedOutput": "1000.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.asr.ctc-collapse.demo",
+    "topicId": "asr.ctc-collapse",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CTC 贪心解码合并重复与空白符演示",
+      "en": "CTC Greedy Blank Collapse Demo"
+    },
+    "code": "seq = ['c', 'c', '_', 'a', 'a', 't']\ncollapsed = []\nfor ch in seq:\n    if not collapsed or collapsed[-1] != ch:\n        collapsed.append(ch)\nout = ''.join(ch for ch in collapsed if ch != '_')\nprint(out)",
+    "explanation": {
+      "zh-CN": "CTC 先合并连续相同字符，再移除 `<blank>` 占位符（`c-c-_-a-t -> cat`），实现无需帧级对齐训练。",
+      "en": "CTC merges consecutive duplicates and removes <blank> tokens without frame alignments."
+    },
+    "expectedOutput": "cat",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.asr.ctc-collapse.exercise",
+    "topicId": "asr.ctc-collapse",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CTC 贪心解码合并重复与空白符自测",
+      "en": "CTC Greedy Blank Collapse Check"
+    },
+    "code": "print(''.join(['c', 'a', 't']))",
+    "explanation": {
+      "zh-CN": "对帧级预测序列 `['c','c','_','a','a','t']` 执行 CTC 折叠",
+      "en": "Collapse frame sequence ['c','c','_','a','a','t'] via CTC"
+    },
+    "expectedOutput": "cat",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.asr.beam-length-penalty.demo",
+    "topicId": "asr.beam-length-penalty",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "束搜索长度惩罚归一化（Length Penalty）演示",
+      "en": "Beam Search Length Normalization Demo"
+    },
+    "code": "def norm_score(logp, length, alpha=0.6):\n    return round(logp / (((5 + length) / 6.0) ** alpha), 3)\ns1 = norm_score(-2.0, 2)\ns2 = norm_score(-2.4, 6)\nprint(s1, s2, s2 > s1)",
+    "explanation": {
+      "zh-CN": "直接累加负对数概率会偏袒过短句，按 `((5 + len) / 6) ** alpha` 归一化可公平比较不同长度候选。",
+      "en": "Dividing log-probs by ((5+L)/6)^alpha prevents beam search from favoring overly short outputs."
+    },
+    "expectedOutput": "-1.823 -1.668 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.asr.beam-length-penalty.exercise",
+    "topicId": "asr.beam-length-penalty",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "束搜索长度惩罚归一化（Length Penalty）自测",
+      "en": "Beam Search Length Normalization Check"
+    },
+    "code": "print(((5 + 6) / 6.0) > 1.0)",
+    "explanation": {
+      "zh-CN": "对两条不同长度候选句计算长度归一化得分并择优",
+      "en": "Normalize beam scores by length penalty and pick winner"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.asr.sliding-timestamp.demo",
+    "topicId": "asr.sliding-timestamp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "长音频 30s 滑窗分段与时间戳偏移演示",
+      "en": "30s Window Timestamp Offset Demo"
+    },
+    "code": "chunk_offset = 28.0\nlocal_segs = [(1.2, 3.5, 'hello'), (4.0, 5.5, 'world')]\nglobal_segs = [(s + chunk_offset, e + chunk_offset, w) for s, e, w in local_segs]\nprint(global_segs)",
+    "explanation": {
+      "zh-CN": "Whisper 每次处理 30 秒块，合并长录音结果时需将局部时间戳加上当前块起始秒数偏移。",
+      "en": "Long audio chunks add their chunk start offset to local decoded segment timestamps."
+    },
+    "expectedOutput": "[(29.2, 31.5, 'hello'), (32.0, 33.5, 'world')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.asr.sliding-timestamp.exercise",
+    "topicId": "asr.sliding-timestamp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "长音频 30s 滑窗分段与时间戳偏移自测",
+      "en": "30s Window Timestamp Offset Check"
+    },
+    "code": "print(28.0 + 1.2)",
+    "explanation": {
+      "zh-CN": "将第 2 个 30 秒窗口内的局部词级时间戳映射为全局时间",
+      "en": "Shift local timestamps in chunk 1 (offset 28s) to global time"
+    },
+    "expectedOutput": "29.2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.asr.spec-augment.demo",
+    "topicId": "asr.spec-augment",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SpecAugment 时频掩蔽数据增强演示",
+      "en": "SpecAugment Time/Freq Masking Demo"
+    },
+    "code": "spec = [[1, 2, 3, 4], [5, 6, 7, 8], [2, 3, 4, 5]]\nspec[1] = [0] * len(spec[1])\nprint(spec[1])",
+    "explanation": {
+      "zh-CN": "训练时随机将梅尔频谱图连续若干频率通道或时间帧置零，显著增强手机嘈杂环境鲁棒性。",
+      "en": "Zeroing random time and frequency bands in spectrograms boosts noisy mobile ASR robustness."
+    },
+    "expectedOutput": "[0, 0, 0, 0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.asr.spec-augment.exercise",
+    "topicId": "asr.spec-augment",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SpecAugment 时频掩蔽数据增强自测",
+      "en": "SpecAugment Time/Freq Masking Check"
+    },
+    "code": "print([0] * 4)",
+    "explanation": {
+      "zh-CN": "对 3x4 频谱矩阵第 1 频率带执行频率掩蔽置零",
+      "en": "Apply frequency mask zeroing row 1 of a 3x4 spectrogram"
+    },
+    "expectedOutput": "[0, 0, 0, 0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

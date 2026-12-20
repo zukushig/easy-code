@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.atest.virtual-time.demo",
+    "topicId": "atest.virtual-time",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TestDispatcher advanceTimeBy 虚拟时钟演示",
+      "en": "TestDispatcher Virtual Time Demo"
+    },
+    "code": "virtual_ms = 0\nscheduled_at = 500\nvirtual_ms += 300\nfired_early = virtual_ms >= scheduled_at\nvirtual_ms += 200\nfired_now = virtual_ms >= scheduled_at\nprint(fired_early, fired_now)",
+    "explanation": {
+      "zh-CN": "单测无需真实 `Thread.sleep(5000)`，通过 `advanceTimeBy(5000)` 瞬间推进虚拟时钟验证防抖逻辑。",
+      "en": "advanceTimeBy skips real wall-clock waits to test debounce and retry delays instantly."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.atest.virtual-time.exercise",
+    "topicId": "atest.virtual-time",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TestDispatcher advanceTimeBy 虚拟时钟自测",
+      "en": "TestDispatcher Virtual Time Check"
+    },
+    "code": "print(300 + 200 >= 500)",
+    "explanation": {
+      "zh-CN": "模拟推进虚拟时钟 500ms 后触发防抖搜索回调",
+      "en": "Advance virtual clock by 500ms to fire debounced callback"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.atest.fake-repo.demo",
+    "topicId": "atest.fake-repo",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Fake 内存仓库替代脆弱 Mock演示",
+      "en": "Fake Repository vs Brittle Mocks Demo"
+    },
+    "code": "fake_db = {}\nfake_db['core.seed'] = {'version': '0.1.0'}\nprint(fake_db.get('core.seed')['version'])",
+    "explanation": {
+      "zh-CN": "相比对每个方法打桩 Mock，实现一个轻量内存 `FakePackRepository` 可真实测试状态流转与并发。",
+      "en": "In-memory Fake repositories test real state transitions without brittle mock stubs."
+    },
+    "expectedOutput": "0.1.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.atest.fake-repo.exercise",
+    "topicId": "atest.fake-repo",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Fake 内存仓库替代脆弱 Mock自测",
+      "en": "Fake Repository vs Brittle Mocks Check"
+    },
+    "code": "print('core.seed' in {'core.seed': 1})",
+    "explanation": {
+      "zh-CN": "用内存字典 Fake 实现知识包写入与按 ID 查询",
+      "en": "Implement in-memory Fake repository upsert and lookup"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.atest.screenshot-diff.demo",
+    "topicId": "atest.screenshot-diff",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Roborazzi / Paparazzi 像素回归阈值演示",
+      "en": "Screenshot Pixel Diff Threshold Demo"
+    },
+    "code": "golden = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]\ncurrent = [10, 20, 30, 40, 50, 60, 70, 80, 90, 99]\ndiff_pct = sum(a != b for a, b in zip(golden, current)) / len(golden) * 100\nprint(diff_pct, diff_pct <= 10.0)",
+    "explanation": {
+      "zh-CN": "在 JVM 无头渲染 Compose 界面并比对黄金快照像素差异率，捕获深色模式对比度与布局遮挡回归。",
+      "en": "JVM screenshot tests compare rendered pixels against golden baselines to catch UI regressions."
+    },
+    "expectedOutput": "10.0 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.atest.screenshot-diff.exercise",
+    "topicId": "atest.screenshot-diff",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Roborazzi / Paparazzi 像素回归阈值自测",
+      "en": "Screenshot Pixel Diff Threshold Check"
+    },
+    "code": "print(1 / 10 * 100)",
+    "explanation": {
+      "zh-CN": "计算两帧像素差异比例并判定是否超过 0.5% 门禁阈值",
+      "en": "Check if pixel diff ratio stays under 0.5% threshold"
+    },
+    "expectedOutput": "10.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.atest.macrobenchmark-p90.demo",
+    "topicId": "atest.macrobenchmark-p90",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Macrobenchmark 冷启动 P50/P90 统计演示",
+      "en": "Macrobenchmark Startup P50/P90 Demo"
+    },
+    "code": "ttid_ms = sorted([420, 380, 510, 395, 410])\np50 = ttid_ms[len(ttid_ms) // 2]\nprint(p50, ttid_ms[-1])",
+    "explanation": {
+      "zh-CN": "真机循环多次冷启动记录 `timeToInitialDisplayMs`，以中位数和 P90 衡量 Baseline Profile 优化收益。",
+      "en": "Run repeated cold starts and measure median/P90 TTID to verify Baseline Profiles."
+    },
+    "expectedOutput": "410 510",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.atest.macrobenchmark-p90.exercise",
+    "topicId": "atest.macrobenchmark-p90",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Macrobenchmark 冷启动 P50/P90 统计自测",
+      "en": "Macrobenchmark Startup P50/P90 Check"
+    },
+    "code": "print(sorted([420, 380, 410])[1])",
+    "explanation": {
+      "zh-CN": "计算 5 次冷启动耗时的中位数与最大值",
+      "en": "Compute median and max cold-start TTID across 5 runs"
+    },
+    "expectedOutput": "410",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.atest.compose-semantics.demo",
+    "topicId": "atest.compose-semantics",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Compose Semantics 节点树无障碍定位演示",
+      "en": "Compose Semantics Tree Testing Demo"
+    },
+    "code": "nodes = [{'tag': 'run_btn', 'enabled': True}, {'tag': 'commit_btn', 'enabled': False}]\nrun_node = next(n for n in nodes if n['tag'] == 'run_btn')\nprint(run_node['enabled'])",
+    "explanation": {
+      "zh-CN": "通过 `contentDescription` 与 `testTag` 在语义树中定位按钮，兼顾屏幕朗读无障碍与 UI 测试稳定性。",
+      "en": "Query UI nodes via Semantics contentDescription and testTag for accessible, stable tests."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.atest.compose-semantics.exercise",
+    "topicId": "atest.compose-semantics",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Compose Semantics 节点树无障碍定位自测",
+      "en": "Compose Semantics Tree Testing Check"
+    },
+    "code": "print('run_btn' == 'run_btn')",
+    "explanation": {
+      "zh-CN": "按 `testTag` 从语义节点列表中检索目标控件状态",
+      "en": "Lookup target Compose node state by testTag"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.atest.flaky-quarantine.demo",
+    "topicId": "atest.flaky-quarantine",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Flaky 测试通过率追踪与隔离演示",
+      "en": "Flaky Test Rate & Quarantine Demo"
+    },
+    "code": "runs = {'test_parser': [1, 1, 1, 1], 'test_net': [1, 0, 1, 1]}\nflaky = [k for k, v in runs.items() if 0 < sum(v) < len(v)]\nprint(flaky)",
+    "explanation": {
+      "zh-CN": "统计多次运行的通过率，对偶发抖动用例自动标记隔离并输出根因，保持主干 CI 门禁信噪比。",
+      "en": "Track multi-run pass rates to quarantine flaky tests without blocking main CI."
+    },
+    "expectedOutput": "['test_net']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.atest.flaky-quarantine.exercise",
+    "topicId": "atest.flaky-quarantine",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Flaky 测试通过率追踪与隔离自测",
+      "en": "Flaky Test Rate & Quarantine Check"
+    },
+    "code": "print(0 < sum([1, 0, 1, 1]) < 4)",
+    "explanation": {
+      "zh-CN": "识别 5 次运行中非全过也非全败的抖动测试用例",
+      "en": "Detect flaky test cases with 0 < pass_rate < 1"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

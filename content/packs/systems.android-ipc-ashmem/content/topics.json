@@ -1,0 +1,176 @@
+[
+  {
+    "id": "ipc.binder-1mb-limit",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Binder 进程共享缓冲区 1MB TransactionTooLarge",
+      "en": "Binder 1MB Buffer Limit"
+    },
+    "summary": {
+      "zh-CN": "同一进程内所有并发 Binder 事务共享约 1MB 内核映射区；大知识包绝不可直接放 Intent/Bundle 传递。",
+      "en": "All active Binder transactions share ~1MB per process; never pass large blobs in Bundles."
+    },
+    "objectives": [
+      {
+        "zh-CN": "判定载荷大小是否超出安全 Binder 阈值（如 256KB）应改用文件 FD",
+        "en": "Route payloads exceeding 256KB to shared FD instead of Binder Bundle"
+      }
+    ],
+    "termIds": [
+      "term.transaction-too-large"
+    ],
+    "exampleIds": [
+      "ex.ipc.binder-1mb-limit.demo"
+    ],
+    "exerciseIds": [
+      "ex.ipc.binder-1mb-limit.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ipc.ashmem-shared-fd",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Ashmem / SharedMemory 传递大块匿名共享内存",
+      "en": "Ashmem SharedMemory FD Passing"
+    },
+    "summary": {
+      "zh-CN": "通过 `SharedMemory.create()` 分配匿名内存并仅跨 Binder 传递文件描述符 FD，接收方 `mapReadOnly()` 零拷贝读取。",
+      "en": "Pass a SharedMemory file descriptor across Binder so receivers mapReadOnly() zero-copy."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟通过共享内存句柄在双进程间共享大字节块而无需 Binder 拷贝",
+        "en": "Share large byte slice via SharedMemory handle without Binder copy"
+      }
+    ],
+    "termIds": [
+      "term.ashmem"
+    ],
+    "exampleIds": [
+      "ex.ipc.ashmem-shared-fd.demo"
+    ],
+    "exerciseIds": [
+      "ex.ipc.ashmem-shared-fd.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ipc.aidl-oneway",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "AIDL `oneway` 异步非阻塞调用防主线程卡死",
+      "en": "AIDL oneway Non-Blocking Calls"
+    },
+    "summary": {
+      "zh-CN": "普通同步 Binder 调用会阻塞等待远端返回；标记 `oneway` 后客户端入队即刻返回不阻塞 UI。",
+      "en": "Marking AIDL methods oneway returns immediately after enqueueing without blocking the caller."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比同步等待耗时与 `oneway` 客户端即时返回耗时",
+        "en": "Compare synchronous vs oneway caller wait latency"
+      }
+    ],
+    "termIds": [
+      "term.aidl-oneway"
+    ],
+    "exampleIds": [
+      "ex.ipc.aidl-oneway.demo"
+    ],
+    "exerciseIds": [
+      "ex.ipc.aidl-oneway.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ipc.go-async",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "BroadcastReceiver `goAsync()` 异步延长 10s 窗口",
+      "en": "BroadcastReceiver goAsync()"
+    },
+    "summary": {
+      "zh-CN": "`onReceive` 运行在主线程且限时极短；调用 `goAsync()` 获取 `PendingResult` 可在后台线程处理完再 `finish()`。",
+      "en": "goAsync() detaches broadcast completion onto a worker thread before calling finish()."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟后台线程完成广播处理后调用 `finish()` 释放接收器",
+        "en": "Complete async broadcast work on worker and call finish()"
+      }
+    ],
+    "termIds": [
+      "term.go-async"
+    ],
+    "exampleIds": [
+      "ex.ipc.go-async.demo"
+    ],
+    "exerciseIds": [
+      "ex.ipc.go-async.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ipc.bulk-insert",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "ContentProvider `bulkInsert` 批量事务合并",
+      "en": "ContentProvider bulkInsert Batching"
+    },
+    "summary": {
+      "zh-CN": "循环调用千次 `insert()` 会产生千次跨进程 Binder 往返；改用 `bulkInsert` 单次跨进程+单事务落库。",
+      "en": "bulkInsert replaces N cross-process insert() round-trips with one Binder call + transaction."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比逐条插入 500 行与 `bulkInsert` 的跨进程 IPC 往返次数",
+        "en": "Compare IPC round-trips for 500 single inserts vs bulkInsert"
+      }
+    ],
+    "termIds": [
+      "term.bulk-insert"
+    ],
+    "exampleIds": [
+      "ex.ipc.bulk-insert.demo"
+    ],
+    "exerciseIds": [
+      "ex.ipc.bulk-insert.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ipc.death-recipient",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Binder `linkToDeath` 远端进程崩溃重连",
+      "en": "Binder DeathRecipient Reconnect"
+    },
+    "summary": {
+      "zh-CN": "客户端向服务端 Binder 注册 `DeathRecipient`，对端进程被系统回收时立即收到 `binderDied()` 触发重连。",
+      "en": "Registering linkToDeath triggers binderDied() immediately when the remote service dies."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟远端服务死亡回调触发状态重置与重连标志",
+        "en": "Trigger reconnect flag on binderDied() notification"
+      }
+    ],
+    "termIds": [
+      "term.death-recipient"
+    ],
+    "exampleIds": [
+      "ex.ipc.death-recipient.demo"
+    ],
+    "exerciseIds": [
+      "ex.ipc.death-recipient.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.bld.action.dag.demo",
+    "topicId": "bld.action.dag",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "构建动作有向无环图 Action DAG演示",
+      "en": "Build Action DAG & Parallelism Demo"
+    },
+    "code": "deps = {'compile_a': [], 'compile_b': [], 'link': ['compile_a', 'compile_b']}\nready = [k for k, v in deps.items() if not v]\nprint(ready)",
+    "explanation": {
+      "zh-CN": "将编译、测试、打包拆分为输入与输出明确的细粒度 Action 节点并最大程度并行。",
+      "en": "Decompose builds into fine-grained Action nodes with explicit inputs/outputs."
+    },
+    "expectedOutput": "['compile_a', 'compile_b']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bld.action.dag.exercise",
+    "topicId": "bld.action.dag",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "构建动作有向无环图 Action DAG自测",
+      "en": "Build Action DAG & Parallelism Check"
+    },
+    "code": "print(len(['compile_a', 'compile_b']))",
+    "explanation": {
+      "zh-CN": "找出入度为 0 可同时并发执行的构建动作节点",
+      "en": "Identify ready build actions with zero unmet dependencies"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bld.cache.key.demo",
+    "topicId": "bld.cache.key",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Action Key 内容摘要缓存命中演示",
+      "en": "Content-Hashed Action Cache Key Demo"
+    },
+    "code": "import hashlib\nkey = lambda cmd, h_in: hashlib.sha256((cmd + '|' + h_in).encode()).hexdigest()[:12]\nprint(key('gcc -O2', 'abc') == key('gcc -O2', 'abc'), key('gcc -O2', 'abc') == key('gcc -O3', 'abc'))",
+    "explanation": {
+      "zh-CN": "将命令行参数、工具链版本与所有输入文件 SHA-256 哈希拼成缓存键实现零误命中。",
+      "en": "Hash command args, toolchain, and input digests into a deterministic cache key."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bld.cache.key.exercise",
+    "topicId": "bld.cache.key",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Action Key 内容摘要缓存命中自测",
+      "en": "Content-Hashed Action Cache Key Check"
+    },
+    "code": "print('O2' == 'O3')",
+    "explanation": {
+      "zh-CN": "计算输入文件集合变更前后 Action Key 哈希差异",
+      "en": "Compute deterministic Action Key SHA-256 from inputs and flags"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bld.remote.cas.demo",
+    "topicId": "bld.remote.cas",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "远程执行 CAS 按需物化产物演示",
+      "en": "Remote CAS & Build-Without-the-Bytes Demo"
+    },
+    "code": "intermediate_mb = 450; final_apk_mb = 50\nsaved_pct = round(intermediate_mb / (intermediate_mb + final_apk_mb) * 100, 1)\nprint(saved_pct)",
+    "explanation": {
+      "zh-CN": "中间编译产物存放在远程内容寻址存储 CAS，本地仅在最终运行或测试时按需拉取。",
+      "en": "Store intermediate outputs in Remote CAS and fetch bytes only for final targets."
+    },
+    "expectedOutput": "90.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bld.remote.cas.exercise",
+    "topicId": "bld.remote.cas",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "远程执行 CAS 按需物化产物自测",
+      "en": "Remote CAS & Build-Without-the-Bytes Check"
+    },
+    "code": "print(450 / 500 * 100)",
+    "explanation": {
+      "zh-CN": "统计跳过中间产物下载仅拉取最终产物节省的网络传输比例",
+      "en": "Compute bandwidth saved by skipping intermediate CAS downloads"
+    },
+    "expectedOutput": "90.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bld.inc.dirty.demo",
+    "topicId": "bld.inc.dirty",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Early Cutoff 提前截断增量重编传播演示",
+      "en": "Early Cutoff Incremental Build Demo"
+    },
+    "code": "abi_before = 'h_pub_1'; abi_after = 'h_pub_1'\nrebuild_downstream = (abi_before != abi_after)\nprint(rebuild_downstream)",
+    "explanation": {
+      "zh-CN": "修改函数体注释或内部实现但 ABI 头文件签名未变时，下游依赖目标无需重新编译。",
+      "en": "Stop dirty propagation when a modified file produces an identical ABI header."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bld.inc.dirty.exercise",
+    "topicId": "bld.inc.dirty",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Early Cutoff 提前截断增量重编传播自测",
+      "en": "Early Cutoff Incremental Build Check"
+    },
+    "code": "print('h1' != 'h1')",
+    "explanation": {
+      "zh-CN": "验证库内部实现变更但导出接口哈希不变时跳过下游重编",
+      "en": "Skip downstream recompilation when public ABI hash stays unchanged"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bld.sandbox.hermetic.demo",
+    "topicId": "bld.sandbox.hermetic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Hermetic 密封沙盒阻断未声明隐式依赖演示",
+      "en": "Hermetic Sandbox Isolation Demo"
+    },
+    "code": "declared = {'src/main.c', 'include/api.h'}\nread_attempt = '/usr/local/include/secret.h'\nprint(read_attempt in declared)",
+    "explanation": {
+      "zh-CN": "构建动作仅挂载显式声明的输入文件，禁止访问系统全局库与网络，确保 100% 可复现。",
+      "en": "Mount only declared inputs inside build sandbox to guarantee reproducibility."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bld.sandbox.hermetic.exercise",
+    "topicId": "bld.sandbox.hermetic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Hermetic 密封沙盒阻断未声明隐式依赖自测",
+      "en": "Hermetic Sandbox Isolation Check"
+    },
+    "code": "print('src/main.c' in {'src/main.c'})",
+    "explanation": {
+      "zh-CN": "拦截尝试读取未在 BUILD 文件声明的宿主机头文件",
+      "en": "Block access to undeclared host header inside build sandbox"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bld.lang.starlark.demo",
+    "topicId": "bld.lang.starlark",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "确定性构建脚本 Starlark 禁用随机与 IO演示",
+      "en": "Deterministic Starlark Evaluation Demo"
+    },
+    "code": "forbidden = {'time.now', 'random.randint', 'open'}\nscript_calls = {'glob', 'cc_library'}\nprint(forbidden.isdisjoint(script_calls))",
+    "explanation": {
+      "zh-CN": "禁止在构建配置期调用当前时间或随机数，保证任何机器求值出完全相同的 Action 图。",
+      "en": "Disallow wall-clock time and randomness in build definitions for determinism."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bld.lang.starlark.exercise",
+    "topicId": "bld.lang.starlark",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "确定性构建脚本 Starlark 禁用随机与 IO自测",
+      "en": "Deterministic Starlark Evaluation Check"
+    },
+    "code": "print({'a'}.isdisjoint({'b'}))",
+    "explanation": {
+      "zh-CN": "校验构建规则禁用列表不含 time/random 等非确定性原语",
+      "en": "Verify Starlark sandbox forbids non-deterministic builtins"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

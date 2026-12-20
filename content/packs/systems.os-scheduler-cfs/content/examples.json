@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sched.cfs-vruntime.demo",
+    "topicId": "sched.cfs-vruntime",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CFS 虚拟运行时间（vruntime）演示",
+      "en": "CFS Virtual Runtime (vruntime) Demo"
+    },
+    "code": "nice0_weight = 1024\ndelta_ns = 1000\nv_normal = delta_ns * (nice0_weight / 1024)\nv_high = delta_ns * (nice0_weight / 2048)\nprint(int(v_normal), int(v_high))",
+    "explanation": {
+      "zh-CN": "高权重进程 `vruntime` 增长更慢，调度器总是挑选红黑树最左端最小 `vruntime` 任务运行。",
+      "en": "Higher-weight tasks accumulate vruntime slower; CFS picks the smallest vruntime task next."
+    },
+    "expectedOutput": "1000 500",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sched.cfs-vruntime.exercise",
+    "topicId": "sched.cfs-vruntime",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CFS 虚拟运行时间（vruntime）自测",
+      "en": "CFS Virtual Runtime (vruntime) Check"
+    },
+    "code": "print(1000 * 1024 // 2048)",
+    "explanation": {
+      "zh-CN": "计算相同物理时间片下不同权重任务的 vruntime 增量",
+      "en": "Compute weighted vruntime delta for two tasks"
+    },
+    "expectedOutput": "500",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sched.eevdf-deadline.demo",
+    "topicId": "sched.eevdf-deadline",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "EEVDF 最早合格虚拟截止时间演示",
+      "en": "EEVDF Eligible Virtual Deadline Demo"
+    },
+    "code": "tasks = [('t1', True, 120), ('t2', False, 80), ('t3', True, 95)]\neligible = [t for t in tasks if t[1]]\nchosen = min(eligible, key=lambda t: t[2])\nprint(chosen[0], chosen[2])",
+    "explanation": {
+      "zh-CN": "Linux 6.6 引入 EEVDF：在所有达到合格线（lag >= 0）的请求中挑选虚拟截止时间最早者，显著降低交互尾延迟。",
+      "en": "EEVDF picks the eligible task with the earliest virtual deadline, cutting tail latency."
+    },
+    "expectedOutput": "t3 95",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sched.eevdf-deadline.exercise",
+    "topicId": "sched.eevdf-deadline",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "EEVDF 最早合格虚拟截止时间自测",
+      "en": "EEVDF Eligible Virtual Deadline Check"
+    },
+    "code": "print(min(120, 95))",
+    "explanation": {
+      "zh-CN": "从合格任务列表中按虚拟截止时间 `v_d` 选出下一个执行者",
+      "en": "Select next runnable task by earliest eligible virtual deadline"
+    },
+    "expectedOutput": "95",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sched.priority-inheritance.demo",
+    "topicId": "sched.priority-inheritance",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "优先级反转与优先级继承（PIP）演示",
+      "en": "Priority Inversion & Inheritance Demo"
+    },
+    "code": "holder_prio, waiter_prio = 10, 90\neffective = max(holder_prio, waiter_prio)\nprint(effective)",
+    "explanation": {
+      "zh-CN": "高优先级任务等待低优先级持有的互斥锁时，临时将持锁者优先级提升至等待者级别避免被中优先级抢占。",
+      "en": "Temporarily boost a mutex holder's priority to the highest waiter to prevent unbounded inversion."
+    },
+    "expectedOutput": "90",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sched.priority-inheritance.exercise",
+    "topicId": "sched.priority-inheritance",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "优先级反转与优先级继承（PIP）自测",
+      "en": "Priority Inversion & Inheritance Check"
+    },
+    "code": "print(max(10, 90))",
+    "explanation": {
+      "zh-CN": "模拟持锁低优先级任务继承高优先级等待者的有效优先级",
+      "en": "Boost lock holder effective priority to waiting high-priority task"
+    },
+    "expectedOutput": "90",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sched.work-stealing.demo",
+    "topicId": "sched.work-stealing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "多核运行队列与工作窃取（Work Stealing）演示",
+      "en": "Per-Core Runqueue Work Stealing Demo"
+    },
+    "code": "core0_q = ['taskA', 'taskB', 'taskC']\ncore1_local = core0_q.pop(0)  # steal from head\ncore0_local = core0_q.pop()   # pop from tail\nprint(core1_local, core0_local, core0_q)",
+    "explanation": {
+      "zh-CN": "每个 CPU 核心优先从本地双端队列尾部 LIFO 弹任务以复用热缓存，空闲核则从他核队列头部 FIFO 窃取。",
+      "en": "Cores pop locally from LIFO tail for cache warmth while idle cores steal from remote FIFO head."
+    },
+    "expectedOutput": "taskA taskC ['taskB']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sched.work-stealing.exercise",
+    "topicId": "sched.work-stealing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "多核运行队列与工作窃取（Work Stealing）自测",
+      "en": "Per-Core Runqueue Work Stealing Check"
+    },
+    "code": "print(['a', 'b', 'c'][0])",
+    "explanation": {
+      "zh-CN": "模拟空闲核 1 从繁忙核 0 队列头部窃取最老任务",
+      "en": "Idle core steals oldest task from busy core FIFO head"
+    },
+    "expectedOutput": "a",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sched.numa-affinity.demo",
+    "topicId": "sched.numa-affinity",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "NUMA 节点亲和性与跨节点访存代价演示",
+      "en": "NUMA Affinity & Migration Cost Demo"
+    },
+    "code": "local_wait, remote_wait, numa_penalty = 50, 20, 35\nshould_migrate = (local_wait - remote_wait) > numa_penalty\nprint(should_migrate)",
+    "explanation": {
+      "zh-CN": "跨 NUMA Socket 访存延迟显著高于本地内存，调度器仅在负载失衡超过阈值时才跨节点迁移。",
+      "en": "Cross-socket NUMA access incurs higher latency; schedulers resist cross-node migration."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sched.numa-affinity.exercise",
+    "topicId": "sched.numa-affinity",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "NUMA 节点亲和性与跨节点访存代价自测",
+      "en": "NUMA Affinity & Migration Cost Check"
+    },
+    "code": "print((50 - 20) > 35)",
+    "explanation": {
+      "zh-CN": "仅当远程收益高于跨 NUMA 迁移惩罚时才迁移任务",
+      "en": "Migrate task only when load gain exceeds NUMA penalty"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sched.context-switch.demo",
+    "topicId": "sched.context-switch",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "上下文切换保存与恢复状态演示",
+      "en": "Context Switch Overhead Demo"
+    },
+    "code": "tcb = {'A': {'pc': 104, 'sp': 4096}, 'B': {'pc': 208, 'sp': 8192}}\ncurrent = 'A'\ntcb[current]['pc'] += 4\ncurrent = 'B'\nprint(current, tcb['A']['pc'], tcb['B']['pc'])",
+    "explanation": {
+      "zh-CN": "切换线程需保存程序计数器、栈指针与通用寄存器，并可能间接引起 TLB/L1 缓存冷失效。",
+      "en": "Context switching swaps registers/SP/PC and incurs indirect cache and TLB warm-up cost."
+    },
+    "expectedOutput": "B 108 208",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sched.context-switch.exercise",
+    "topicId": "sched.context-switch",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "上下文切换保存与恢复状态自测",
+      "en": "Context Switch Overhead Check"
+    },
+    "code": "print(104 + 4)",
+    "explanation": {
+      "zh-CN": "在两个协程/线程控制块间模拟 PC 与寄存器状态切换",
+      "en": "Swap saved PC state between two thread control blocks"
+    },
+    "expectedOutput": "108",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

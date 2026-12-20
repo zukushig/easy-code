@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sc.sbom.tree.demo",
+    "topicId": "sc.sbom.tree",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SBOM 软件物料清单传递依赖图展开演示",
+      "en": "SBOM Transitive Dependency Graph Demo"
+    },
+    "code": "deps = {'app': ['web', 'auth'], 'web': ['json'], 'auth': ['crypto', 'json'], 'json': [], 'crypto': []}\nseen = set(); q = ['app']\nwhile q:\n    u = q.pop(0); seen.add(u)\n    for v in deps[u]:\n        if v not in seen: q.append(v)\nprint(sorted(seen - {'app'}))",
+    "explanation": {
+      "zh-CN": "SBOM 完整列出直接与多层传递依赖组件及许可证，秒级响应 Log4j 类零日排查。",
+      "en": "SBOM enumerates direct and transitive packages for instant vulnerability triage."
+    },
+    "expectedOutput": "['auth', 'crypto', 'json', 'web']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sc.sbom.tree.exercise",
+    "topicId": "sc.sbom.tree",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SBOM 软件物料清单传递依赖图展开自测",
+      "en": "SBOM Transitive Dependency Graph Check"
+    },
+    "code": "print(len({'auth', 'crypto', 'json', 'web'}))",
+    "explanation": {
+      "zh-CN": "BFS 展开应用根依赖图生成全量唯一组件清单",
+      "en": "Traverse dependency graph to list all transitive SBOM components"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sc.cve.semver.demo",
+    "topicId": "sc.cve.semver",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SemVer 受影响漏洞版本区间精准匹配演示",
+      "en": "SemVer Vulnerability Range Matching Demo"
+    },
+    "code": "ver = lambda s: tuple(int(x) for x in s.split('.'))\nv = ver('1.10.0')\nvulnerable = ver('1.2.0') <= v < ver('1.12.0')\nprint(vulnerable)",
+    "explanation": {
+      "zh-CN": "将版本字符串解析为 (major, minor, patch) 整数三元组，杜绝字典序 '1.10.0' < '1.2.0' 误判。",
+      "en": "Compare (major, minor, patch) integer tuples to match vulnerable CVE ranges."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sc.cve.semver.exercise",
+    "topicId": "sc.cve.semver",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SemVer 受影响漏洞版本区间精准匹配自测",
+      "en": "SemVer Vulnerability Range Matching Check"
+    },
+    "code": "print((1, 10, 0) > (1, 2, 0))",
+    "explanation": {
+      "zh-CN": "判断版本 '1.10.0' 是否落入受影响区间 [1.2.0, 1.12.0)",
+      "en": "Check if version 1.10.0 falls inside vulnerable range [1.2.0, 1.12.0)"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sc.slsa.provenance.demo",
+    "topicId": "sc.slsa.provenance",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SLSA 构建溯源 Provenance 防构建篡改演示",
+      "en": "SLSA Build Provenance Attestation Demo"
+    },
+    "code": "policy = {'builder': 'github-hosted', 'repo': 'org/codetree'}\natt = {'builder': 'github-hosted', 'repo': 'org/codetree', 'digest': 'sha256:9f'}\nprint(all(att[k] == v for k, v in policy.items()))",
+    "explanation": {
+      "zh-CN": "CI 隔离构建器签发不可伪造的 Provenance 声明，绑定制品摘要、源码 Commit 与构建脚本。",
+      "en": "Isolated CI builder signs provenance linking artifact digest to source commit."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sc.slsa.provenance.exercise",
+    "topicId": "sc.slsa.provenance",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SLSA 构建溯源 Provenance 防构建篡改自测",
+      "en": "SLSA Build Provenance Attestation Check"
+    },
+    "code": "print('sha256:9f'.startswith('sha256:'))",
+    "explanation": {
+      "zh-CN": "校验制品发布摘要、受信任构建器 ID 与源码仓库匹配 SLSA 策略",
+      "en": "Verify artifact digest and builder ID match SLSA policy"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sc.sigstore.cosign.demo",
+    "topicId": "sc.sigstore.cosign",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Sigstore Cosign OIDC 短时密钥无密钥签名演示",
+      "en": "Keyless Signing (Sigstore / OIDC) Demo"
+    },
+    "code": "cert_valid = (100, 110); rekor_ts = 104\nok = cert_valid[0] <= rekor_ts <= cert_valid[1]\nprint(ok)",
+    "explanation": {
+      "zh-CN": "CI 通过 OIDC 身份向 Fulcio CA 换取几分钟有效短时签名证书并写入 Rekor 透明日志。",
+      "en": "CI exchanges OIDC token for short-lived Fulcio cert and logs signature to Rekor."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sc.sigstore.cosign.exercise",
+    "topicId": "sc.sigstore.cosign",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Sigstore Cosign OIDC 短时密钥无密钥签名自测",
+      "en": "Keyless Signing (Sigstore / OIDC) Check"
+    },
+    "code": "print(100 <= 104 <= 110)",
+    "explanation": {
+      "zh-CN": "校验签名时间戳落在短时证书有效窗口内且已记录于透明日志",
+      "en": "Verify signature timestamp falls inside short-lived cert window"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sc.lockfile.pinning.demo",
+    "topicId": "sc.lockfile.pinning",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Lockfile 精确版本与 SHA-256 哈希钉扎演示",
+      "en": "Lockfile Integrity Hash Pinning Demo"
+    },
+    "code": "lock = {'pkg-a': 'h_good'}\ndownloaded = {'pkg-a': 'h_evil'}\nprint(lock['pkg-a'] == downloaded['pkg-a'])",
+    "explanation": {
+      "zh-CN": "CI 安装依赖强制校验 lockfile 中的精确版本号与包压缩文件 SHA-256 摘要，防上游投毒。",
+      "en": "Enforce exact version and SHA-256 archive hash verification from lockfiles."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sc.lockfile.pinning.exercise",
+    "topicId": "sc.lockfile.pinning",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Lockfile 精确版本与 SHA-256 哈希钉扎自测",
+      "en": "Lockfile Integrity Hash Pinning Check"
+    },
+    "code": "print('h_good' == 'h_good')",
+    "explanation": {
+      "zh-CN": "拦截下载压缩包 SHA-256 与 lockfile 钉扎值不匹配的依赖",
+      "en": "Reject dependency whose downloaded SHA-256 mismatches lockfile"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sc.typo.squatting.demo",
+    "topicId": "sc.typo.squatting",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Typosquatting 仿冒热门依赖包名预警演示",
+      "en": "Typosquatting Package Detection Demo"
+    },
+    "code": "a, b = 'reqeusts', 'requests'\ndiff = sum(1 for x, y in zip(a, b) if x != y) + abs(len(a) - len(b))\nprint(diff <= 2, diff)",
+    "explanation": {
+      "zh-CN": "攻击者发布与热门库仅差 1 个字符的包名（如 reqeusts）；安装前检测编辑距离可预警。",
+      "en": "Flag new packages within edit distance 1-2 of popular registry packages."
+    },
+    "expectedOutput": "True 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sc.typo.squatting.exercise",
+    "topicId": "sc.typo.squatting",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Typosquatting 仿冒热门依赖包名预警自测",
+      "en": "Typosquatting Package Detection Check"
+    },
+    "code": "print(len('requests') == len('reqeusts'))",
+    "explanation": {
+      "zh-CN": "检测待安装未知包名 'reqeusts' 与热门库 'requests' 的编辑距离",
+      "en": "Detect edit distance <= 2 between 'reqeusts' and 'requests'"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

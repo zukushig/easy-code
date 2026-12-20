@@ -1,0 +1,176 @@
+[
+  {
+    "id": "diff.ddpm-forward",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "DDPM 前向闭式加噪公式",
+      "en": "DDPM Closed-Form Forward Noising"
+    },
+    "summary": {
+      "zh-CN": "利用累计信号保留率 `alpha_bar_t` 可在 O(1) 步内直接由原图和标准高斯噪声算出任意步 `x_t`。",
+      "en": "Closed-form alpha_bar_t jumps directly from x_0 to any noisy step x_t in one step."
+    },
+    "objectives": [
+      {
+        "zh-CN": "给定 `x0`、噪声 `eps` 与 `alpha_bar=0.64` 计算 `x_t`",
+        "en": "Compute noisy latent x_t at alpha_bar=0.64"
+      }
+    ],
+    "termIds": [
+      "term.ddpm-forward"
+    ],
+    "exampleIds": [
+      "ex.diff.ddpm-forward.demo"
+    ],
+    "exerciseIds": [
+      "ex.diff.ddpm-forward.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "diff.cfg-guidance",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Classifier-Free Guidance (CFG) 条件外推",
+      "en": "Classifier-Free Guidance (CFG)"
+    },
+    "summary": {
+      "zh-CN": "将条件预测与无条件预测的差值按引导尺度 `w` 放大外推，显著提升图文一致性。",
+      "en": "CFG extrapolates conditional predictions away from unconditional predictions by scale w."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算引导系数 `w=7.5` 下的组合噪声预测值",
+        "en": "Compute CFG combined prediction for guidance scale 7.5"
+      }
+    ],
+    "termIds": [
+      "term.cfg"
+    ],
+    "exampleIds": [
+      "ex.diff.cfg-guidance.demo"
+    ],
+    "exerciseIds": [
+      "ex.diff.cfg-guidance.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "diff.rectified-flow",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Rectified Flow 直线插值速度场",
+      "en": "Rectified Flow Straight-Line ODE"
+    },
+    "summary": {
+      "zh-CN": "Flow Matching 直接沿数据 `x1` 与噪声 `x0` 之间的直线 `(1-t)x0 + t*x1` 回归恒定速度 `x1 - x0`，大幅减少采样步数。",
+      "en": "Rectified Flow regresses constant velocity x1 - x0 along straight interpolations for few-step sampling."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算直线插值点与欧拉积分 4 步恢复的目标值",
+        "en": "Simulate 4-step Euler ODE integration along constant velocity"
+      }
+    ],
+    "termIds": [
+      "term.rectified-flow"
+    ],
+    "exampleIds": [
+      "ex.diff.rectified-flow.demo"
+    ],
+    "exerciseIds": [
+      "ex.diff.rectified-flow.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "diff.latent-vae",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Latent Diffusion VAE 空间压缩比",
+      "en": "Latent Diffusion VAE Compression"
+    },
+    "summary": {
+      "zh-CN": "先用 VAE 将 `1024x1024x3` 像素压缩 8 倍空间尺度至 `128x128x4` 潜空间，再运行扩散去噪。",
+      "en": "VAE compresses images 8x spatially before diffusion, slashing attention compute."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 `1024x1024x3` 图像映射到 8x 下采样 4 通道潜空间的压缩率",
+        "en": "Compute compression ratio of 8x downsampled 4-channel latent"
+      }
+    ],
+    "termIds": [
+      "term.latent-diffusion"
+    ],
+    "exampleIds": [
+      "ex.diff.latent-vae.demo"
+    ],
+    "exerciseIds": [
+      "ex.diff.latent-vae.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "diff.ddim-deterministic",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "DDIM 非马尔可夫确定性跳步采样",
+      "en": "DDIM Deterministic Sampling"
+    },
+    "summary": {
+      "zh-CN": "DDIM 将随机项方差 `sigma_t` 设为 0，允许从 1000 步训练模型中跳步（如 20 步）确定性反演与重建。",
+      "en": "Setting stochasticity sigma_t=0 enables deterministic 20-step sampling and inversion."
+    },
+    "objectives": [
+      {
+        "zh-CN": "生成 1000 步扩散模型的 5 步均匀跳步时间序列",
+        "en": "Generate a 5-step uniform DDIM strided schedule from T=1000"
+      }
+    ],
+    "termIds": [
+      "term.ddim"
+    ],
+    "exampleIds": [
+      "ex.diff.ddim-deterministic.demo"
+    ],
+    "exerciseIds": [
+      "ex.diff.ddim-deterministic.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "diff.lora-cross-attn",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Cross-Attention LoRA 风格低秩注入",
+      "en": "Cross-Attention LoRA Injection"
+    },
+    "summary": {
+      "zh-CN": "冻结原图生模型权重，仅在交叉注意力 Q/K/V 投影旁叠加低秩 `B @ A` 矩阵快速定制画风与角色。",
+      "en": "Inject low-rank B@A adapters into cross-attention projections for lightweight style tuning."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比全量 1024x1024 矩阵与 Rank=8 LoRA 的可训练参数量",
+        "en": "Compare full 1024x1024 weight params vs Rank-8 LoRA params"
+      }
+    ],
+    "termIds": [
+      "term.diffusion-lora"
+    ],
+    "exampleIds": [
+      "ex.diff.lora-cross-attn.demo"
+    ],
+    "exerciseIds": [
+      "ex.diff.lora-cross-attn.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

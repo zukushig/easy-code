@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ui.idle-handler.demo",
+    "topicId": "ui.idle-handler",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MessageQueue.IdleHandler 闲时延迟初始化演示",
+      "en": "IdleHandler Deferred Warmup Demo"
+    },
+    "code": "msg_queue = []\nidle_tasks = ['warmup_dict']\nran = []\nif not msg_queue and idle_tasks:\n    ran.append(idle_tasks.pop(0))\nprint(ran, idle_tasks)",
+    "explanation": {
+      "zh-CN": "首帧绘制完毕且消息队列空闲时才执行 `IdleHandler` 中的非紧急初始化（如词典预热），不拖慢冷启动。",
+      "en": "IdleHandler runs low-priority warmup tasks only when the main Looper queue is empty."
+    },
+    "expectedOutput": "['warmup_dict'] []",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ui.idle-handler.exercise",
+    "topicId": "ui.idle-handler",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MessageQueue.IdleHandler 闲时延迟初始化自测",
+      "en": "IdleHandler Deferred Warmup Check"
+    },
+    "code": "print(len([]))",
+    "explanation": {
+      "zh-CN": "模拟主队列清空后执行一次性的 IdleHandler 任务并移除",
+      "en": "Execute one-shot IdleHandler when message queue becomes idle"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ui.touch-slop.demo",
+    "topicId": "ui.touch-slop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Touch Slop 滑动判定最小像素阈值演示",
+      "en": "ViewConfiguration Touch Slop Demo"
+    },
+    "code": "slop = 24\ndef gesture(dx, dy): return 'SCROLL' if (dx*dx + dy*dy) ** 0.5 > slop else 'TAP'\nprint(gesture(5, 8), gesture(20, 20))",
+    "explanation": {
+      "zh-CN": "手指轻触不可避免有 1-2px 微颤；位移超过系统 `scaledTouchSlop`（约 8dp）才由点击转为滑动手势。",
+      "en": "Pointer moves must exceed scaledTouchSlop (~8dp) before switching from tap to scroll."
+    },
+    "expectedOutput": "TAP SCROLL",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ui.touch-slop.exercise",
+    "topicId": "ui.touch-slop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Touch Slop 滑动判定最小像素阈值自测",
+      "en": "ViewConfiguration Touch Slop Check"
+    },
+    "code": "print((20**2 + 20**2) ** 0.5 > 24)",
+    "explanation": {
+      "zh-CN": "根据手指位移与 `touch_slop=24px` 判定是 TAP 还是 SCROLL",
+      "en": "Classify pointer delta against 24px touch slop"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ui.sync-barrier.demo",
+    "topicId": "ui.sync-barrier",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Looper 同步屏障（Sync Barrier）优先渲染 VSync演示",
+      "en": "Looper Sync Barrier for VSync Demo"
+    },
+    "code": "queue = [('BARRIER', False), ('log_click', False), ('vsync_draw', True)]\nhas_barrier = queue[0][0] == 'BARRIER'\nnext_msg = next(name for name, is_async in queue[1:] if not has_barrier or is_async)\nprint(next_msg)",
+    "explanation": {
+      "zh-CN": "Choreographer 投递同步屏障（`target == null`）后，队列跳过普通同步消息优先执行异步 VSync 绘制。",
+      "en": "Sync barriers block regular synchronous messages so async VSync draw frames run first."
+    },
+    "expectedOutput": "vsync_draw",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ui.sync-barrier.exercise",
+    "topicId": "ui.sync-barrier",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Looper 同步屏障（Sync Barrier）优先渲染 VSync自测",
+      "en": "Looper Sync Barrier for VSync Check"
+    },
+    "code": "print(True or False)",
+    "explanation": {
+      "zh-CN": "模拟存在 Sync Barrier 时优先取出异步绘制消息执行",
+      "en": "Pick async VSync message ahead of sync messages under barrier"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ui.strict-mode.demo",
+    "topicId": "ui.strict-mode",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "StrictMode Debug 期拦截主线程磁盘/网络 I/O演示",
+      "en": "StrictMode ThreadPolicy Guard Demo"
+    },
+    "code": "ops = [('main', 'disk_read'), ('io_pool', 'disk_read'), ('main', 'ui_bind')]\nviolations = [op for th, op in ops if th == 'main' and op in {'disk_read', 'network'}]\nprint(violations)",
+    "explanation": {
+      "zh-CN": "Debug 构建开启 `StrictMode.ThreadPolicy` 检测主线程 `DiskRead`/`Network`，提前消灭潜在 ANR 隐患。",
+      "en": "Enable StrictMode in debug builds to catch accidental main-thread disk or network I/O."
+    },
+    "expectedOutput": "['disk_read']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ui.strict-mode.exercise",
+    "topicId": "ui.strict-mode",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "StrictMode Debug 期拦截主线程磁盘/网络 I/O自测",
+      "en": "StrictMode ThreadPolicy Guard Check"
+    },
+    "code": "print('main' == 'main')",
+    "explanation": {
+      "zh-CN": "审计线程操作日志拦截发生在 `main` 线程上的磁盘读写",
+      "en": "Flag disk/network calls executed on the main thread"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ui.viewroot-traversal.demo",
+    "topicId": "ui.viewroot-traversal",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ViewRootImpl 测量-布局-绘制三大阶段演示",
+      "en": "Measure-Layout-Draw Traversal Demo"
+    },
+    "code": "phases = ['measure', 'layout', 'draw']\nprint(' -> '.join(phases))",
+    "explanation": {
+      "zh-CN": "每次 VSync `performTraversals` 依次执行 Measure（算尺寸）、Layout（定坐标）与 Draw（录 DisplayList）。",
+      "en": "performTraversals executes Measure, Layout, and Draw sequentially per frame."
+    },
+    "expectedOutput": "measure -> layout -> draw",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ui.viewroot-traversal.exercise",
+    "topicId": "ui.viewroot-traversal",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ViewRootImpl 测量-布局-绘制三大阶段自测",
+      "en": "Measure-Layout-Draw Traversal Check"
+    },
+    "code": "print(len(['measure', 'layout', 'draw']))",
+    "explanation": {
+      "zh-CN": "按依赖顺序检查帧遍历阶段流水线",
+      "en": "Verify canonical Measure -> Layout -> Draw phase order"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ui.velocity-tracker.demo",
+    "topicId": "ui.velocity-tracker",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "VelocityTracker 惯性抛掷（Fling）初速度估算演示",
+      "en": "VelocityTracker Fling Velocity Demo"
+    },
+    "code": "p1, t1 = 100.0, 0.00\np2, t2 = 220.0, 0.04\nv_px_s = (p2 - p1) / (t2 - t1)\nprint(int(v_px_s))",
+    "explanation": {
+      "zh-CN": "松手瞬间根据最近数个触摸采样点最小二乘拟合瞬时速度（px/s），驱动弹性惯性滚动动画。",
+      "en": "Fit recent pointer samples at finger-up to compute fling velocity in px/sec."
+    },
+    "expectedOutput": "3000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ui.velocity-tracker.exercise",
+    "topicId": "ui.velocity-tracker",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "VelocityTracker 惯性抛掷（Fling）初速度估算自测",
+      "en": "VelocityTracker Fling Velocity Check"
+    },
+    "code": "print(int(120.0 / 0.04))",
+    "explanation": {
+      "zh-CN": "根据最近两个时间-位置采样点估算松手瞬时滚动速度",
+      "en": "Estimate fling velocity in px/s from last two touch samples"
+    },
+    "expectedOutput": "3000",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

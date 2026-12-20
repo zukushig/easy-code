@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.docai.xy-cut.demo",
+    "topicId": "docai.xy-cut",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "递归 XY-Cut 投影轮廓多栏版面切分演示",
+      "en": "Recursive XY-Cut Column Split Demo"
+    },
+    "code": "left_box = (10, 100)\nright_box = (140, 230)\nvalley_gap = right_box[0] - left_box[1]\nprint(valley_gap >= 20, valley_gap)",
+    "explanation": {
+      "zh-CN": "沿 X/Y 轴统计像素或文本框投影空白谷（Gap），递归将双栏论文切分为左右独立阅读区域。",
+      "en": "Project text boxes onto X/Y axes to split multi-column pages at empty valleys."
+    },
+    "expectedOutput": "True 40",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.docai.xy-cut.exercise",
+    "topicId": "docai.xy-cut",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "递归 XY-Cut 投影轮廓多栏版面切分自测",
+      "en": "Recursive XY-Cut Column Split Check"
+    },
+    "code": "print(140 - 100)",
+    "explanation": {
+      "zh-CN": "检测两个文本框在 X 轴投影间是否存在明显分栏空白谷",
+      "en": "Detect column split valley between left and right text boxes"
+    },
+    "expectedOutput": "40",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.docai.reading-order.demo",
+    "topicId": "docai.reading-order",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "分栏感知阅读顺序排序（先栏后行）演示",
+      "en": "Column-Aware Reading Order Demo"
+    },
+    "code": "blocks = [(1, 10, 'R1'), (0, 50, 'L2'), (0, 10, 'L1')]\nordered = [txt for _, _, txt in sorted(blocks)]\nprint(ordered)",
+    "explanation": {
+      "zh-CN": "按所属栏号升序、同栏内按 `y` 坐标升序排序，避免双栏跨栏横向错乱拼接。",
+      "en": "Sort regions by (column_id, y_top, x_left) to prevent cross-column line interleaving."
+    },
+    "expectedOutput": "['L1', 'L2', 'R1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.docai.reading-order.exercise",
+    "topicId": "docai.reading-order",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "分栏感知阅读顺序排序（先栏后行）自测",
+      "en": "Column-Aware Reading Order Check"
+    },
+    "code": "print(sorted([(1, 10), (0, 50), (0, 10)])[0])",
+    "explanation": {
+      "zh-CN": "对带有 `(col, y, text)` 的文本框列表按正确阅读顺序排序",
+      "en": "Sort text blocks into column-first reading order"
+    },
+    "expectedOutput": "(0, 10)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.docai.table-grid.demo",
+    "topicId": "docai.table-grid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "表格单元格行/列坐标聚类对齐演示",
+      "en": "Table Grid Row/Col Clustering Demo"
+    },
+    "code": "cells = [(12, 11, 'A'), (102, 9, 'B'), (10, 52, 'C'), (99, 49, 'D')]\ngrid = {(round(y/40), round(x/80)): txt for x, y, txt in cells}\nprint(grid[(0, 0)], grid[(0, 1)], grid[(1, 1)])",
+    "explanation": {
+      "zh-CN": "将检测到中心点 `(cx, cy)` 按阈值聚类为离散行索引与列索引，重建结构化 Markdown/CSV 表格。",
+      "en": "Cluster cell centers along Y and X within tolerance to reconstruct table rows and columns."
+    },
+    "expectedOutput": "A B D",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.docai.table-grid.exercise",
+    "topicId": "docai.table-grid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "表格单元格行/列坐标聚类对齐自测",
+      "en": "Table Grid Row/Col Clustering Check"
+    },
+    "code": "print(round(102 / 80), round(52 / 40))",
+    "explanation": {
+      "zh-CN": "将 4 个带微小抖动的单元格归入 2x2 网格坐标",
+      "en": "Snap 4 jittered cell centers into a 2x2 table grid"
+    },
+    "expectedOutput": "1 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.docai.temp-calibration.demo",
+    "topicId": "docai.temp-calibration",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OCR 置信度温度缩放（Temperature Scaling）演示",
+      "en": "Confidence Temperature Scaling Demo"
+    },
+    "code": "import math\ndef top_prob(T):\n    e1, e2 = math.exp(4.0 / T), math.exp(0.0)\n    return round(e1 / (e1 + e2), 4)\nprint(top_prob(1.0), top_prob(2.0))",
+    "explanation": {
+      "zh-CN": "深度网络常输出过度自信的 0.99 概率；在测试集拟合单一标量温度 `T > 1` 除以 logit 可显著改善 ECE 校准度。",
+      "en": "Dividing logits by fitted temperature T > 1 calibrates overconfident OCR probabilities."
+    },
+    "expectedOutput": "0.982 0.8808",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.docai.temp-calibration.exercise",
+    "topicId": "docai.temp-calibration",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OCR 置信度温度缩放（Temperature Scaling）自测",
+      "en": "Confidence Temperature Scaling Check"
+    },
+    "code": "import math; print(round(math.exp(2.0) / (math.exp(2.0) + 1), 4))",
+    "explanation": {
+      "zh-CN": "对 logits `[4.0, 0.0]` 分别以 `T=1` 与 `T=2` 计算 Softmax 置信度",
+      "en": "Compare Softmax confidence at T=1 vs calibrated T=2"
+    },
+    "expectedOutput": "0.8808",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.docai.cjk-latin-split.demo",
+    "topicId": "docai.cjk-latin-split",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "中英混排 OCR 文本自动空格排版演示",
+      "en": "CJK-Latin Spacing Normalization Demo"
+    },
+    "code": "import re\ns = '使用Kotlin编写APK'\ns = re.sub(r'([\\u4e00-\\u9fff])([A-Za-z0-9])', r'\\1 \\2', s)\ns = re.sub(r'([A-Za-z0-9])([\\u4e00-\\u9fff])', r'\\1 \\2', s)\nprint(s)",
+    "explanation": {
+      "zh-CN": "端侧 OCR 识别代码教材常丢掉中英文交界空格，正则在汉字与 ASCII 字母数字交界补空格提升可读性。",
+      "en": "Insert thin/ASCII spaces between CJK characters and Latin/digit tokens post-OCR."
+    },
+    "expectedOutput": "使用 Kotlin 编写 APK",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.docai.cjk-latin-split.exercise",
+    "topicId": "docai.cjk-latin-split",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "中英混排 OCR 文本自动空格排版自测",
+      "en": "CJK-Latin Spacing Normalization Check"
+    },
+    "code": "print('使用 Kotlin 编写 APK'.count(' '))",
+    "explanation": {
+      "zh-CN": "在 `'使用Kotlin编写APK'` 的中英交界处自动插入空格",
+      "en": "Insert spaces at CJK-Latin boundaries in OCR output"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.docai.blur-laplacian.demo",
+    "topicId": "docai.blur-laplacian",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "图像清晰度方差门控拒绝过糊拍照演示",
+      "en": "Blur Variance Gate before OCR Demo"
+    },
+    "code": "def is_sharp(var, thresh=100): return var >= thresh\nprint(is_sharp(240), is_sharp(35))",
+    "explanation": {
+      "zh-CN": "送入大模型前先用局部梯度方差检测拍照是否失焦，过糊直接提示重拍省去无效端侧推理。",
+      "en": "Reject blurry camera frames via edge-gradient variance before wasting OCR compute."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.docai.blur-laplacian.exercise",
+    "topicId": "docai.blur-laplacian",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "图像清晰度方差门控拒绝过糊拍照自测",
+      "en": "Blur Variance Gate before OCR Check"
+    },
+    "code": "print(240 >= 100)",
+    "explanation": {
+      "zh-CN": "根据梯度能量方差判定图像清晰度是否满足 OCR 门槛",
+      "en": "Check edge-gradient variance against blur threshold 100"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

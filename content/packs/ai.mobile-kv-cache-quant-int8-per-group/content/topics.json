@@ -1,0 +1,176 @@
+[
+  {
+    "id": "kvq8.kv-memory-bottleneck-long-ctx",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "长上下文端侧内存被 KV Cache 主导的带宽公式",
+      "en": "Long-Context KV Cache Memory Formula"
+    },
+    "summary": {
+      "zh-CN": "KV 字节数 = 2 * 层数 * KV头数 * 维度 * 序列长 * 字节宽，INT8 可直接减半。",
+      "en": "Quantizing KV cache from FP16 to INT8 halves long-context memory and read bandwidth."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解长上下文端侧内存被 KV Cache 主导的带宽公式的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Long-Context KV Cache Memory Formula"
+      }
+    ],
+    "termIds": [
+      "term.kvq8.kv-footprint"
+    ],
+    "exampleIds": [
+      "ex.kvq8.kv-memory-bottleneck-long-ctx.demo"
+    ],
+    "exerciseIds": [
+      "ex.kvq8.kv-memory-bottleneck-long-ctx.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "kvq8.symmetric-per-group-scale",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "按头/分组对称量化 scale = max(|x|) / 127",
+      "en": "Per-Group Symmetric INT8 Scale"
+    },
+    "summary": {
+      "zh-CN": "以 64 或 128 维为一组计算独立 FP16 scale，抑制单个离群通道拉大整行误差。",
+      "en": "Compute one FP16 scale per 64-128 channels to isolate outlier values accurately."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解按头/分组对称量化 scale = max(|x|) / 127的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Per-Group Symmetric INT8 Scale"
+      }
+    ],
+    "termIds": [
+      "term.kvq8.group-scale"
+    ],
+    "exampleIds": [
+      "ex.kvq8.symmetric-per-group-scale.demo"
+    ],
+    "exerciseIds": [
+      "ex.kvq8.symmetric-per-group-scale.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "kvq8.per-token-key-vs-value-axis",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Key 按通道 vs Value 按 token 的离群值分布差异",
+      "en": "Key Outlier Channels vs Value Distribution"
+    },
+    "summary": {
+      "zh-CN": "Key 张量常存在固定异常通道适合按通道量化，Value 分布较均匀适合按 token 量化。",
+      "en": "Key exhibits fixed outlier channels while Value is smoother, guiding quantization axes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解Key 按通道 vs Value 按 token 的离群值分布差异的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Key Outlier Channels vs Value Distribution"
+      }
+    ],
+    "termIds": [
+      "term.kvq8.kv-axis"
+    ],
+    "exampleIds": [
+      "ex.kvq8.per-token-key-vs-value-axis.demo"
+    ],
+    "exerciseIds": [
+      "ex.kvq8.per-token-key-vs-value-axis.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "kvq8.fused-dequant-attention-tile",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Attention 内核按 tile 实时反量化避免全量恢复 FP16",
+      "en": "Fused On-the-Fly Dequantization in Tile"
+    },
+    "summary": {
+      "zh-CN": "在分块计算 QK^T 时将 INT8 向量转回局部寄存器浮点，主内存始终保持 INT8 紧凑布局。",
+      "en": "Dequantize INT8 K/V blocks on the fly inside attention tiles to save RAM bandwidth."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解Attention 内核按 tile 实时反量化避免全量恢复 FP16的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Fused On-the-Fly Dequantization in Tile"
+      }
+    ],
+    "termIds": [
+      "term.kvq8.fused-tile"
+    ],
+    "exampleIds": [
+      "ex.kvq8.fused-dequant-attention-tile.demo"
+    ],
+    "exerciseIds": [
+      "ex.kvq8.fused-dequant-attention-tile.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "kvq8.residual-fp16-sink-window",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "首部 Attention Sink 与最新滑窗保持 FP16 混合精度",
+      "en": "Hybrid FP16 Sink & Recent Window"
+    },
+    "summary": {
+      "zh-CN": "将前 4 个 Sink token 与最近 32 个活跃 token 保留 FP16，旧历史压缩为 INT8。",
+      "en": "Keep the first 4 sink tokens and latest 32 tokens in FP16 while quantizing older history."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解首部 Attention Sink 与最新滑窗保持 FP16 混合精度的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Hybrid FP16 Sink & Recent Window"
+      }
+    ],
+    "termIds": [
+      "term.kvq8.hybrid-kv"
+    ],
+    "exampleIds": [
+      "ex.kvq8.residual-fp16-sink-window.demo"
+    ],
+    "exerciseIds": [
+      "ex.kvq8.residual-fp16-sink-window.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "kvq8.cosine-drift-eval-check",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "端侧量化回归测试校验输出余弦相似度 >= 0.99",
+      "en": "Quantized Attention Drift Check"
+    },
+    "summary": {
+      "zh-CN": "在 CI 离线基准中对比 INT8 与 FP16 注意力输出，确保余弦相似度维持 >= 0.99。",
+      "en": "Verify cosine similarity between INT8 and FP16 attention outputs stays >= 0.99."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解端侧量化回归测试校验输出余弦相似度 >= 0.99的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Quantized Attention Drift Check"
+      }
+    ],
+    "termIds": [
+      "term.kvq8.drift-check"
+    ],
+    "exampleIds": [
+      "ex.kvq8.cosine-drift-eval-check.demo"
+    ],
+    "exerciseIds": [
+      "ex.kvq8.cosine-drift-eval-check.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

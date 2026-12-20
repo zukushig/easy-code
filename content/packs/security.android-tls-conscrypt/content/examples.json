@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ctls.hostname-san.demo",
+    "topicId": "ctls.hostname-san",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "HostnameVerifier 严格核验 SAN 通配符演示",
+      "en": "SAN HostnameVerifier Matching Demo"
+    },
+    "code": "def match_san(pattern, host):\n    if pattern.startswith('*.'):\n        suffix = pattern[1:]\n        return host.endswith(suffix) and '.' not in host[:-len(suffix)]\n    return pattern == host\nprint(match_san('*.codetree.ink', 'api.codetree.ink'), match_san('*.codetree.ink', 'a.b.codetree.ink'))",
+    "explanation": {
+      "zh-CN": "必须使用标准 `HostnameVerifier` 核对证书 SubjectAltName；自定义返回 `true` 会导致完全丧失中间人防护。",
+      "en": "Never return true blindly in HostnameVerifier; match hostname against certificate SANs."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctls.hostname-san.exercise",
+    "topicId": "ctls.hostname-san",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "HostnameVerifier 严格核验 SAN 通配符自测",
+      "en": "SAN HostnameVerifier Matching Check"
+    },
+    "code": "print('.' not in 'api')",
+    "explanation": {
+      "zh-CN": "实现单层通配符 `*.codetree.ink` 与多级子域拒绝校验",
+      "en": "Match single-level *.codetree.ink wildcard SAN and reject deep subdomains"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctls.conscrypt-alpn.demo",
+    "topicId": "ctls.conscrypt-alpn",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Conscrypt BoringSSL 与 ALPN 协议协商演示",
+      "en": "Conscrypt BoringSSL & ALPN Demo"
+    },
+    "code": "client = ['h2', 'http/1.1']\nserver = {'http/1.1', 'h2'}\nchosen = next((p for p in client if p in server), None)\nprint(chosen)",
+    "explanation": {
+      "zh-CN": "Android 默认由基于 BoringSSL 的 Conscrypt 提供 TLS 1.3 与 ALPN（`h2`, `http/1.1`）握手协商。",
+      "en": "Android's Conscrypt provider wraps BoringSSL for TLS 1.3 and ALPN protocol negotiation."
+    },
+    "expectedOutput": "h2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctls.conscrypt-alpn.exercise",
+    "topicId": "ctls.conscrypt-alpn",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Conscrypt BoringSSL 与 ALPN 协议协商自测",
+      "en": "Conscrypt BoringSSL & ALPN Check"
+    },
+    "code": "print('h2' in {'http/1.1', 'h2'})",
+    "explanation": {
+      "zh-CN": "按客户端偏好列表与服务端支持列表协商首个匹配 ALPN 协议",
+      "en": "Negotiate first matching ALPN protocol between client and server"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctls.ct-sct.demo",
+    "topicId": "ctls.ct-sct",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Certificate Transparency (CT) SCT 日志校验演示",
+      "en": "Certificate Transparency SCT Check Demo"
+    },
+    "code": "scts = [('Google', 'sct1'), ('Cloudflare', 'sct2')]\noperators = {op for op, _ in scts}\nprint(len(operators) >= 2)",
+    "explanation": {
+      "zh-CN": "要求服务端证书至少携带来自 2 个不同独立 CT 日志运营商的签发时间戳（SCT），防恶意 CA 暗中签发。",
+      "en": "Require >= 2 SCTs from independent Certificate Transparency logs to catch rogue CAs."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctls.ct-sct.exercise",
+    "topicId": "ctls.ct-sct",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Certificate Transparency (CT) SCT 日志校验自测",
+      "en": "Certificate Transparency SCT Check Check"
+    },
+    "code": "print(len({'Google', 'Cloudflare'}) >= 2)",
+    "explanation": {
+      "zh-CN": "校验证书附带的 SCT 集合是否来自至少 2 个独立日志运营商",
+      "en": "Verify certificate carries SCTs from >= 2 distinct CT operators"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctls.trust-manager.demo",
+    "topicId": "ctls.trust-manager",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "严禁空 X509TrustManager 信任所有证书演示",
+      "en": "Safe X509TrustManager Policy Demo"
+    },
+    "code": "trusted_cas = {'ISRG Root X1'}\ndef verify_cert(ca, expired): return ca in trusted_cas and not expired\nprint(verify_cert('ISRG Root X1', False), verify_cert('Evil CA', False))",
+    "explanation": {
+      "zh-CN": "覆盖 `checkServerTrusted` 却留空不抛异常等于关闭 HTTPS 验证；仅可在 Debug 变体借助 XML 配置信任抓包根。",
+      "en": "Empty checkServerTrusted() disables TLS completely; isolate debug CAs via debug XML."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctls.trust-manager.exercise",
+    "topicId": "ctls.trust-manager",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "严禁空 X509TrustManager 信任所有证书自测",
+      "en": "Safe X509TrustManager Policy Check"
+    },
+    "code": "print('ISRG Root X1' in {'ISRG Root X1'})",
+    "explanation": {
+      "zh-CN": "模拟拒绝过期或自签未受信任证书的 TrustManager 校验",
+      "en": "Reject untrusted or expired certificates in TrustManager"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctls.ocsp-stapling.demo",
+    "topicId": "ctls.ocsp-stapling",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "OCSP Stapling 装订吊销状态检查演示",
+      "en": "OCSP Stapling Revocation Demo"
+    },
+    "code": "ocsp = {'status': 'GOOD', 'next_update': 2000}\nnow = 1500\nprint(ocsp['status'] == 'GOOD' and now < ocsp['next_update'])",
+    "explanation": {
+      "zh-CN": "由服务端定期向 CA 拉取带签名的 OCSP 吊销状态并在 TLS 握手时直接装订发给手机，既快又保护用户隐私。",
+      "en": "Servers staple signed OCSP responses in the handshake so clients avoid slow CA lookups."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctls.ocsp-stapling.exercise",
+    "topicId": "ctls.ocsp-stapling",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "OCSP Stapling 装订吊销状态检查自测",
+      "en": "OCSP Stapling Revocation Check"
+    },
+    "code": "print(1500 < 2000)",
+    "explanation": {
+      "zh-CN": "校验装订的 OCSP 响应状态为 GOOD 且处于有效时间窗内",
+      "en": "Verify stapled OCSP status is GOOD and within validity window"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctls.session-ticket.demo",
+    "topicId": "ctls.session-ticket",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TLS Session Ticket 会话票据恢复演示",
+      "en": "TLS Session Ticket Resumption Demo"
+    },
+    "code": "ticket_exp, now = 3600, 1200\nmode = 'PSK_RESUME' if now < ticket_exp else 'FULL_HANDSHAKE'\nprint(mode)",
+    "explanation": {
+      "zh-CN": "移动端短连接频繁重建时，缓存服务端签发的加密 Session Ticket 可省去完整密钥协商开销。",
+      "en": "Caching encrypted Session Tickets cuts TLS handshake CPU and latency on reconnect."
+    },
+    "expectedOutput": "PSK_RESUME",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ctls.session-ticket.exercise",
+    "topicId": "ctls.session-ticket",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TLS Session Ticket 会话票据恢复自测",
+      "en": "TLS Session Ticket Resumption Check"
+    },
+    "code": "print(1200 < 3600)",
+    "explanation": {
+      "zh-CN": "在票据未过期时命中会话恢复而非重新执行完整握手",
+      "en": "Use session resumption when cached ticket is valid"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

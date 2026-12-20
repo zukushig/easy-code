@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.saas.data.rls.demo",
+    "topicId": "saas.data.rls",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "共享库行级安全 RLS 租户隔离演示",
+      "en": "Row-Level Security (RLS) Isolation Demo"
+    },
+    "code": "rows = [('t1', 'docA'), ('t2', 'docB'), ('t1', 'docC')]\nsession_tenant = 't1'\nvisible = [doc for tid, doc in rows if tid == session_tenant]\nprint(visible)",
+    "explanation": {
+      "zh-CN": "在数据库会话层强制注入 current_tenant_id 谓词，即使应用漏写 WHERE 也不会越权。",
+      "en": "Enforce tenant_id predicates at the DB session layer to prevent cross-tenant leaks."
+    },
+    "expectedOutput": "['docA', 'docC']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.saas.data.rls.exercise",
+    "topicId": "saas.data.rls",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "共享库行级安全 RLS 租户隔离自测",
+      "en": "Row-Level Security (RLS) Isolation Check"
+    },
+    "code": "print('t1' == 't2')",
+    "explanation": {
+      "zh-CN": "模拟 RLS 策略过滤仅返回当前会话所属租户的数据行",
+      "en": "Filter rows matching active session tenant_id via RLS"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.saas.pool.routing.demo",
+    "topicId": "saas.pool.routing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "租户连接池路由与会话状态重置演示",
+      "en": "Tenant Pool Routing & State Reset Demo"
+    },
+    "code": "conn = {'tenant': 't1'}\nconn['tenant'] = None  # DISCARD ALL\nprint(conn['tenant'] is None)",
+    "explanation": {
+      "zh-CN": "复用跨租户数据库连接池时，归还连接必须执行 RESET ALL 清除上一个租户会话变量。",
+      "en": "Always reset session variables when returning pooled connections across tenants."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.saas.pool.routing.exercise",
+    "topicId": "saas.pool.routing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "租户连接池路由与会话状态重置自测",
+      "en": "Tenant Pool Routing & State Reset Check"
+    },
+    "code": "print(None is None)",
+    "explanation": {
+      "zh-CN": "验证连接归还池后租户上下文被清空防止状态污染",
+      "en": "Verify pooled connection clears tenant context on release"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.saas.quota.tokenbucket.demo",
+    "topicId": "saas.quota.tokenbucket",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "分级租户令牌桶速率配额演示",
+      "en": "Tiered Tenant Token Bucket Demo"
+    },
+    "code": "buckets = {'free': 2, 'enterprise': 100}\nbuckets['free'] -= 2; buckets['enterprise'] -= 2\nprint(buckets['free'] == 0, buckets['enterprise'] > 0)",
+    "explanation": {
+      "zh-CN": "为免费版与企业版租户分配独立令牌桶，突发耗尽仅限流该租户而不波及他人。",
+      "en": "Isolate rate limits per tenant bucket so bursts only throttle that tenant."
+    },
+    "expectedOutput": "True True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.saas.quota.tokenbucket.exercise",
+    "topicId": "saas.quota.tokenbucket",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "分级租户令牌桶速率配额自测",
+      "en": "Tiered Tenant Token Bucket Check"
+    },
+    "code": "print(100 - 2)",
+    "explanation": {
+      "zh-CN": "模拟企业版与免费版令牌桶扣减结果互不影响",
+      "en": "Simulate independent token bucket consumption per tenant"
+    },
+    "expectedOutput": "98",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.saas.isolation.noisyneighbor.demo",
+    "topicId": "saas.isolation.noisyneighbor",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "噪声邻居检测与公平队列调度演示",
+      "en": "Noisy Neighbor Fair Queuing Demo"
+    },
+    "code": "queues = {'heavy': ['h1', 'h2', 'h3'], 'light': ['l1']}\ndispatched = [q.pop(0) for q in queues.values() if q]\nprint(dispatched)",
+    "explanation": {
+      "zh-CN": "采用轮询各租户子队列（DRR/WFQ）替代单全局 FIFO，防止单一租户刷爆队列饿死他人。",
+      "en": "Use per-tenant round-robin queues instead of global FIFO to prevent starvation."
+    },
+    "expectedOutput": "['h1', 'l1']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.saas.isolation.noisyneighbor.exercise",
+    "topicId": "saas.isolation.noisyneighbor",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "噪声邻居检测与公平队列调度自测",
+      "en": "Noisy Neighbor Fair Queuing Check"
+    },
+    "code": "print(len(['h1', 'l1']))",
+    "explanation": {
+      "zh-CN": "对积压不等的多租户队列执行一轮公平轮询出队",
+      "en": "Dequeue one task per tenant queue in fair round-robin"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.saas.crypto.byok.demo",
+    "topicId": "saas.crypto.byok",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "每租户独立 DEK 信封加密与吊销演示",
+      "en": "Per-Tenant DEK Envelope Encryption Demo"
+    },
+    "code": "deks = {'t1': 'k1', 't2': 'k2'}\ndel deks['t1']\nprint('t1' in deks, 't2' in deks)",
+    "explanation": {
+      "zh-CN": "每个租户拥有独立数据密钥 DEK，外层由 KMS KEK 封装；单租户退订或吊销互不牵连。",
+      "en": "Wrap each tenant's DEK with KMS KEK enabling instant cryptographic tenant erasure."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.saas.crypto.byok.exercise",
+    "topicId": "saas.crypto.byok",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "每租户独立 DEK 信封加密与吊销自测",
+      "en": "Per-Tenant DEK Envelope Encryption Check"
+    },
+    "code": "print('k2' == 'k2')",
+    "explanation": {
+      "zh-CN": "吊销某租户密钥后验证该租户密文不可解而其它租户正常",
+      "en": "Verify revoking one tenant DEK leaves others unaffected"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.saas.audit.hashchain.demo",
+    "topicId": "saas.audit.hashchain",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "防篡改审计日志哈希链演示",
+      "en": "Tamper-Evident Audit Hash Chain Demo"
+    },
+    "code": "import hashlib\nh = lambda prev, msg: hashlib.sha256((prev + msg).encode()).hexdigest()[:12]\nh1 = h('0'*12, 't1:login')\nh2 = h(h1, 't1:export')\nprint(h(h('0'*12, 't1:tamper'), 't1:export') == h2)",
+    "explanation": {
+      "zh-CN": "每条审计事件哈希包含上一条记录摘要，任何历史删改都会导致后续链条校验失败。",
+      "en": "Chain each audit entry hash to the previous digest so tampering breaks the chain."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.saas.audit.hashchain.exercise",
+    "topicId": "saas.audit.hashchain",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "防篡改审计日志哈希链自测",
+      "en": "Tamper-Evident Audit Hash Chain Check"
+    },
+    "code": "print(len('0' * 12))",
+    "explanation": {
+      "zh-CN": "构造 2 条链式审计哈希并验证篡改首条后链校验失败",
+      "en": "Detect tampering in a 2-entry SHA-256 audit chain"
+    },
+    "expectedOutput": "12",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

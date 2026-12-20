@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.antihk.proc-maps-so-scan.demo",
+    "topicId": "antihk.proc-maps-so-scan",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "/proc/self/maps 可疑动态库注入扫描演示",
+      "en": "/proc/self/maps Injection Library Scan Demo"
+    },
+    "code": "maps = ['/data/app/lib/arm64/libapp.so', '/data/local/tmp/frida-agent.so']\nsuspicious = [m for m in maps if 'frida' in m or '/data/local/tmp' in m]\nprint(len(suspicious))",
+    "explanation": {
+      "zh-CN": "扫描内存映射表命中临时目录下的注入库。",
+      "en": "Demonstrates /proc/self/maps Injection Library Scan with deterministic output."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.antihk.proc-maps-so-scan.exercise",
+    "topicId": "antihk.proc-maps-so-scan",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "/proc/self/maps 可疑动态库注入扫描练习",
+      "en": "/proc/self/maps Injection Library Scan Exercise"
+    },
+    "code": "trusted_prefixes = ('/system/', '/vendor/', '/data/app/')\nprint('/data/local/tmp/x.so'.startswith(trusted_prefixes))",
+    "explanation": {
+      "zh-CN": "校验共享库路径是否位于受信系统或应用安装目录。",
+      "en": "Verifies /proc/self/maps Injection Library Scan calculation."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.antihk.tracerpid-anti-debug.demo",
+    "topicId": "antihk.tracerpid-anti-debug",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TracerPid 状态检查与 ptrace 单实例占位演示",
+      "en": "TracerPid & ptrace Anti-Debug Check Demo"
+    },
+    "code": "status = {'Name': 'codetree', 'TracerPid': 0}\nprint(status['TracerPid'] == 0)",
+    "explanation": {
+      "zh-CN": "确认正常无调试状态下 TracerPid 值为 0。",
+      "en": "Demonstrates TracerPid & ptrace Anti-Debug Check with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.antihk.tracerpid-anti-debug.exercise",
+    "topicId": "antihk.tracerpid-anti-debug",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TracerPid 状态检查与 ptrace 单实例占位练习",
+      "en": "TracerPid & ptrace Anti-Debug Check Exercise"
+    },
+    "code": "status = {'TracerPid': 14822}\nprint(status['TracerPid'] != 0)",
+    "explanation": {
+      "zh-CN": "检测到非零 TracerPid 时触发敏感功能降级。",
+      "en": "Verifies TracerPid & ptrace Anti-Debug Check calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.antihk.frida-port-thread-probe.demo",
+    "topicId": "antihk.frida-port-thread-probe",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Frida 默认端口与特征线程名检测演示",
+      "en": "Frida Port & Thread Name Detection Demo"
+    },
+    "code": "threads = ['main', 'RenderThread', 'gum-js-loop']\nsigs = {'gum-js-loop', 'gmain', 'pool-frida'}\nprint(bool(set(threads) & sigs))",
+    "explanation": {
+      "zh-CN": "通过线程名集合交集快速识别运行时注入线程。",
+      "en": "Demonstrates Frida Port & Thread Name Detection with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.antihk.frida-port-thread-probe.exercise",
+    "topicId": "antihk.frida-port-thread-probe",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Frida 默认端口与特征线程名检测练习",
+      "en": "Frida Port & Thread Name Detection Exercise"
+    },
+    "code": "ports = [27042, 27043]\nprint(27042 in ports)",
+    "explanation": {
+      "zh-CN": "识别 Frida Server 默认监听控制端口 27042。",
+      "en": "Verifies Frida Port & Thread Name Detection calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.antihk.inline-hook-prologue.demo",
+    "topicId": "antihk.inline-hook-prologue",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "原生函数序言指令与 ELF 代码段 CRC 校验演示",
+      "en": "Function Prologue & ELF .text CRC Check Demo"
+    },
+    "code": "expected_crc, actual_crc = 0xA1B2C3D4, 0xA1B2C3D4\nprint(expected_crc == actual_crc)",
+    "explanation": {
+      "zh-CN": "比对原生代码段运行时校验和与编译期基准值。",
+      "en": "Demonstrates Function Prologue & ELF .text CRC Check with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.antihk.inline-hook-prologue.exercise",
+    "topicId": "antihk.inline-hook-prologue",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "原生函数序言指令与 ELF 代码段 CRC 校验练习",
+      "en": "Function Prologue & ELF .text CRC Check Exercise"
+    },
+    "code": "arm64_ins = '58000050' # LDR X16\nprint(arm64_ins.startswith('58'))",
+    "explanation": {
+      "zh-CN": "识别典型的 ARM64 LDR+BR 跳板指令前缀。",
+      "en": "Verifies Function Prologue & ELF .text CRC Check calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.antihk.jni-register-natives.demo",
+    "topicId": "antihk.jni-register-natives",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RegisterNatives 动态绑定隐藏导出符号演示",
+      "en": "RegisterNatives Dynamic JNI Binding Demo"
+    },
+    "code": "exported = ['JNI_OnLoad']\nprint('Java_ink_inkweave_verify' not in exported)",
+    "explanation": {
+      "zh-CN": "确认发行版 .so 仅导出 JNI_OnLoad 而隐藏敏感函数名。",
+      "en": "Demonstrates RegisterNatives Dynamic JNI Binding with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.antihk.jni-register-natives.exercise",
+    "topicId": "antihk.jni-register-natives",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RegisterNatives 动态绑定隐藏导出符号练习",
+      "en": "RegisterNatives Dynamic JNI Binding Exercise"
+    },
+    "code": "methods = [('verifyLicense', '(Ljava/lang/String;)Z')]\nprint(len(methods) == 1)",
+    "explanation": {
+      "zh-CN": "校验动态注册的 JNI 方法签名表非空。",
+      "en": "Verifies RegisterNatives Dynamic JNI Binding calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.antihk.risk-signal-server-attest.demo",
+    "topicId": "antihk.risk-signal-server-attest",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "端侧风控信号聚合与离线功能无感兼容演示",
+      "en": "Signal Aggregation & Offline Compatibility Demo"
+    },
+    "code": "FRIDA, DEBUG = 1 << 0, 1 << 1\nmask = FRIDA | 0\nprint(bool(mask & FRIDA), bool(mask & DEBUG))",
+    "explanation": {
+      "zh-CN": "按位解析聚合后的风控信号掩码。",
+      "en": "Demonstrates Signal Aggregation & Offline Compatibility with deterministic output."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.antihk.risk-signal-server-attest.exercise",
+    "topicId": "antihk.risk-signal-server-attest",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "端侧风控信号聚合与离线功能无感兼容练习",
+      "en": "Signal Aggregation & Offline Compatibility Exercise"
+    },
+    "code": "offline_mode = True\nprint(offline_mode)",
+    "explanation": {
+      "zh-CN": "离线学习模式仅记录本地状态而不阻断用户学习体验。",
+      "en": "Verifies Signal Aggregation & Offline Compatibility calculation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

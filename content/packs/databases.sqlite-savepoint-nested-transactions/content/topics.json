@@ -1,0 +1,176 @@
+[
+  {
+    "id": "svpt.savepoint-stack-semantics",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SAVEPOINT 事务栈与传统 BEGIN/COMMIT 差异",
+      "en": "SAVEPOINT Stack vs Flat BEGIN"
+    },
+    "summary": {
+      "zh-CN": "SQLite 不支持嵌套 BEGIN，但允许任意层数 SAVEPOINT 命名保存点。",
+      "en": "SQLite forbids nested BEGIN transactions, but supports arbitrarily nested SAVEPOINTs."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解SAVEPOINT 事务栈与传统 BEGIN/COMMIT 差异的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of SAVEPOINT Stack vs Flat BEGIN"
+      }
+    ],
+    "termIds": [
+      "term.svpt.savepoint"
+    ],
+    "exampleIds": [
+      "ex.svpt.savepoint-stack-semantics.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.savepoint-stack-semantics.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "svpt.rollback-to-savepoint-partial",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "ROLLBACK TO sp_name 部分回滚并保留外层修改",
+      "en": "ROLLBACK TO Partial Undo"
+    },
+    "summary": {
+      "zh-CN": "ROLLBACK TO 仅撤销该保存点之后的操作，外层已执行的写入依然保留且保存点仍有效。",
+      "en": "ROLLBACK TO undoes work after the savepoint while keeping outer edits and the point active."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解ROLLBACK TO sp_name 部分回滚并保留外层修改的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of ROLLBACK TO Partial Undo"
+      }
+    ],
+    "termIds": [
+      "term.svpt.rollback-to"
+    ],
+    "exampleIds": [
+      "ex.svpt.rollback-to-savepoint-partial.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.rollback-to-savepoint-partial.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "svpt.release-savepoint-commit",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "RELEASE sp_name 将内层保存点合并入外层事务",
+      "en": "RELEASE SAVEPOINT Merge"
+    },
+    "summary": {
+      "zh-CN": "RELEASE 仅移除保存点边界并将变更合并到外层；只有最外层释放才真正提交磁盘。",
+      "en": "RELEASE merges an inner savepoint into its parent; only the outermost release commits."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解RELEASE sp_name 将内层保存点合并入外层事务的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of RELEASE SAVEPOINT Merge"
+      }
+    ],
+    "termIds": [
+      "term.svpt.release-sp"
+    ],
+    "exampleIds": [
+      "ex.svpt.release-savepoint-commit.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.release-savepoint-commit.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "svpt.room-with-transaction-nesting",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Room @Transaction 与底层 SAVEPOINT 协同机制",
+      "en": "Room Nested @Transaction Behavior"
+    },
+    "summary": {
+      "zh-CN": "在协程挂起事务或批量导入子步骤中利用保存点实现单条失败跳过而不回滚整批。",
+      "en": "Use savepoints inside batch imports to skip single bad records without aborting the batch."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解Room @Transaction 与底层 SAVEPOINT 协同机制的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Room Nested @Transaction Behavior"
+      }
+    ],
+    "termIds": [
+      "term.svpt.batch-isolation"
+    ],
+    "exampleIds": [
+      "ex.svpt.room-with-transaction-nesting.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.room-with-transaction-nesting.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "svpt.deferred-immediate-lock-upgrade",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "BEGIN IMMEDIATE 配合 SAVEPOINT 避免写升级死锁",
+      "en": "BEGIN IMMEDIATE + SAVEPOINT Lock Safety"
+    },
+    "summary": {
+      "zh-CN": "外层事务以 BEGIN IMMEDIATE 提前获取写锁，再配合内层 SAVEPOINT 杜绝 SQLITE_BUSY。",
+      "en": "Start the outer transaction with BEGIN IMMEDIATE so inner savepoints never hit lock upgrade."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解BEGIN IMMEDIATE 配合 SAVEPOINT 避免写升级死锁的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of BEGIN IMMEDIATE + SAVEPOINT Lock Safety"
+      }
+    ],
+    "termIds": [
+      "term.svpt.begin-immediate"
+    ],
+    "exampleIds": [
+      "ex.svpt.deferred-immediate-lock-upgrade.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.deferred-immediate-lock-upgrade.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "svpt.sqlite-error-constraint-recovery",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "捕获 UNIQUE/CHECK 约束异常后安全回滚子保存点",
+      "en": "Recovering from Constraint Errors via Savepoint"
+    },
+    "summary": {
+      "zh-CN": "外键或唯一约束失败后，立即 ROLLBACK TO 并 RELEASE 清理保存点继续后续流程。",
+      "en": "On constraint violation, ROLLBACK TO the savepoint and RELEASE it to keep going."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解捕获 UNIQUE/CHECK 约束异常后安全回滚子保存点的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Recovering from Constraint Errors via Savepoint"
+      }
+    ],
+    "termIds": [
+      "term.svpt.constraint-recovery"
+    ],
+    "exampleIds": [
+      "ex.svpt.sqlite-error-constraint-recovery.demo"
+    ],
+    "exerciseIds": [
+      "ex.svpt.sqlite-error-constraint-recovery.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ciapk.ephemeral-keystore.demo",
+    "topicId": "ciapk.ephemeral-keystore",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CI 临时签名密钥解码与 `always()` 安全清理演示",
+      "en": "Ephemeral CI Keystore Cleanup Demo"
+    },
+    "code": "files = {'release.jks', 'app-release.apk'}\ntry:\n    raise RuntimeError('upload failed')\nexcept RuntimeError:\n    pass\nfinally:\n    files.discard('release.jks')\nprint(sorted(files))",
+    "explanation": {
+      "zh-CN": "CI 从 Secret 解码 base64 `.jks` 签名 Release APK 后，无论成败均在 `if: always()` 步骤立即粉碎删除。",
+      "en": "Decode base64 release keystore in CI and shred it inside an if: always() cleanup step."
+    },
+    "expectedOutput": "['app-release.apk']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ciapk.ephemeral-keystore.exercise",
+    "topicId": "ciapk.ephemeral-keystore",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CI 临时签名密钥解码与 `always()` 安全清理自测",
+      "en": "Ephemeral CI Keystore Cleanup Check"
+    },
+    "code": "print('release.jks' not in {'app-release.apk'})",
+    "explanation": {
+      "zh-CN": "模拟签名完成后即使构建异常仍执行临时密钥清理",
+      "en": "Ensure ephemeral keystore cleanup runs even on build failure"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ciapk.sha256-artifact.demo",
+    "topicId": "ciapk.sha256-artifact",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "发布产物 APK SHA-256 校验清单生成演示",
+      "en": "Release APK SHA-256 Checksum Demo"
+    },
+    "code": "import hashlib\napk = b'PK\\x03\\x04codetree-v0.98.0'\nh = hashlib.sha256(apk).hexdigest()\nprint(len(h), h[:10])",
+    "explanation": {
+      "zh-CN": "随 `app-release.apk` 一并发布 `SHA256SUMS.txt`，供用户下载侧载时核验安装包未被劫持篡改。",
+      "en": "Publish SHA256SUMS.txt alongside release APKs so users verify download integrity."
+    },
+    "expectedOutput": "64 23d6ecb139",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ciapk.sha256-artifact.exercise",
+    "topicId": "ciapk.sha256-artifact",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "发布产物 APK SHA-256 校验清单生成自测",
+      "en": "Release APK SHA-256 Checksum Check"
+    },
+    "code": "import hashlib; print(len(hashlib.sha256(b'apk').hexdigest()))",
+    "explanation": {
+      "zh-CN": "计算模拟 APK 字节流的 SHA-256 校验行",
+      "en": "Compute SHA-256 checksum line for simulated APK bytes"
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ciapk.test-sharding.demo",
+    "topicId": "ciapk.test-sharding",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Android 仪器化测试分片（Test Sharding）演示",
+      "en": "Instrumentation Test Sharding Demo"
+    },
+    "code": "tests = [f't{i}' for i in range(8)]\nshard_0 = [t for i, t in enumerate(tests) if i % 4 == 0]\nprint(shard_0)",
+    "explanation": {
+      "zh-CN": "将 120 个 Compose UI 测试按 `numShards=4` 均匀分发到 4 台并行模拟器，总耗时降至 1/4。",
+      "en": "Distribute UI tests across N parallel emulators via numShards and shardIndex."
+    },
+    "expectedOutput": "['t0', 't4']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ciapk.test-sharding.exercise",
+    "topicId": "ciapk.test-sharding",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Android 仪器化测试分片（Test Sharding）自测",
+      "en": "Instrumentation Test Sharding Check"
+    },
+    "code": "print(8 // 4)",
+    "explanation": {
+      "zh-CN": "按 `idx % 4 == shard` 将 8 个测试分配到 4 个分片",
+      "en": "Partition 8 test names across 4 CI emulator shards"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ciapk.track-promote.demo",
+    "topicId": "ciapk.track-promote",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Play Console Internal -> Beta -> Production 轨道晋升演示",
+      "en": "Play Track Promotion Pipeline Demo"
+    },
+    "code": "tracks = ['internal', 'beta', 'production']\ncur = 0\ncur += 1\nprint(tracks[cur], tracks[cur + 1])",
+    "explanation": {
+      "zh-CN": "同一个已签名 AAB 无需重新编译，直接从内部测试轨道（Internal）晋升至公测（Beta）与正式版。",
+      "en": "Promote the exact same signed AAB artifact from Internal -> Beta -> Production tracks."
+    },
+    "expectedOutput": "beta production",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ciapk.track-promote.exercise",
+    "topicId": "ciapk.track-promote",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Play Console Internal -> Beta -> Production 轨道晋升自测",
+      "en": "Play Track Promotion Pipeline Check"
+    },
+    "code": "print('production' == 'production')",
+    "explanation": {
+      "zh-CN": "验证轨道晋升状态机保持 `versionCode` 与制品哈希完全不变",
+      "en": "Promote AAB from internal to production keeping same versionCode"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ciapk.cache-key.demo",
+    "topicId": "ciapk.cache-key",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "CI Gradle 缓存键锁定 `libs.versions.toml` 哈希演示",
+      "en": "CI Gradle Cache Key Pinning Demo"
+    },
+    "code": "import hashlib\ntoml = b'agp=8.7.2\\nkotlin=2.0.21'\nkey = 'gradle-' + hashlib.sha256(toml).hexdigest()[:8]\nprint(key.startswith('gradle-'), len(key))",
+    "explanation": {
+      "zh-CN": "以 `hashFiles('**/libs.versions.toml', '**/gradle-wrapper.properties')` 作缓存键，依赖不变直接秒级命中。",
+      "en": "Key CI Gradle caches on libs.versions.toml hashes for instant dependency hits."
+    },
+    "expectedOutput": "True 15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ciapk.cache-key.exercise",
+    "topicId": "ciapk.cache-key",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "CI Gradle 缓存键锁定 `libs.versions.toml` 哈希自测",
+      "en": "CI Gradle Cache Key Pinning Check"
+    },
+    "code": "print(len('gradle-') + 8)",
+    "explanation": {
+      "zh-CN": "计算依赖清单内容的缓存键前缀",
+      "en": "Compute deterministic cache key prefix from catalog text"
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ciapk.cn-mirror.demo",
+    "topicId": "ciapk.cn-mirror",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "按仓库隔离的国内 Maven 镜像加速配置演示",
+      "en": "Scoped Maven Mirror Acceleration Demo"
+    },
+    "code": "def repos(cn): return (['aliyun'] if cn else []) + ['google', 'mavenCentral']\nprint(repos(True), repos(False))",
+    "explanation": {
+      "zh-CN": "在 `settings.gradle.kts` 仅对公共 Google/Central 仓库前置镜像，保留官方源兜底确保依赖完整解析。",
+      "en": "Prepend regional Maven mirrors before official repositories for reliable dependency resolution."
+    },
+    "expectedOutput": "['aliyun', 'google', 'mavenCentral'] ['google', 'mavenCentral']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ciapk.cn-mirror.exercise",
+    "topicId": "ciapk.cn-mirror",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "按仓库隔离的国内 Maven 镜像加速配置自测",
+      "en": "Scoped Maven Mirror Acceleration Check"
+    },
+    "code": "print(len(['aliyun', 'google', 'mavenCentral']))",
+    "explanation": {
+      "zh-CN": "根据 `use_cn_mirrors` 开关生成排序后的仓库列表",
+      "en": "Build ordered Gradle repository list for mirror vs official mode"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

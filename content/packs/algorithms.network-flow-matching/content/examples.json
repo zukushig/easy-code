@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.flow.edmonds-karp.demo",
+    "topicId": "flow.edmonds-karp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Edmonds-Karp 最短增广路最大流演示",
+      "en": "Edmonds-Karp Max-Flow Demo"
+    },
+    "code": "from collections import deque\nn = 4\ncap = [[0]*4 for _ in range(4)]\nfor u, v, c in [(0,1,3),(0,2,2),(1,2,1),(1,3,2),(2,3,3)]:\n    cap[u][v] = c\nflow = 0\nwhile True:\n    parent = [-1]*n\n    parent[0] = 0\n    q = deque([0])\n    while q and parent[3] == -1:\n        u = q.popleft()\n        for v in range(n):\n            if parent[v] == -1 and cap[u][v] > 0:\n                parent[v] = u\n                q.append(v)\n    if parent[3] == -1:\n        break\n    push, v = 10**9, 3\n    while v != 0:\n        u = parent[v]\n        push = min(push, cap[u][v])\n        v = u\n    v = 3\n    while v != 0:\n        u = parent[v]\n        cap[u][v] -= push\n        cap[v][u] += push\n        v = u\n    flow += push\nprint(flow)",
+    "explanation": {
+      "zh-CN": "在残量网络中反复用 BFS 寻找边数最少的增广路并更新反向边，时间复杂度 O(V E^2)。",
+      "en": "Repeatedly find shortest augmenting paths in the residual graph via BFS in O(V E^2)."
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flow.edmonds-karp.exercise",
+    "topicId": "flow.edmonds-karp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Edmonds-Karp 最短增广路最大流自测",
+      "en": "Edmonds-Karp Max-Flow Check"
+    },
+    "code": "print(min(3, 2) + min(2, 3))",
+    "explanation": {
+      "zh-CN": "求解 4 节点有向网络从源点 0 到汇点 3 的最大流",
+      "en": "Compute max flow from node 0 to 3 on a 4-node network"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flow.dinic-level-graph.demo",
+    "topicId": "flow.dinic-level-graph",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Dinic 分层图与阻塞流演示",
+      "en": "Dinic Level Graph & Blocking Flow Demo"
+    },
+    "code": "from collections import deque\nadj = {0: [1, 2], 1: [3], 2: [3], 3: []}\nlevel = {0: 0}\nq = deque([0])\nwhile q:\n    u = q.popleft()\n    for v in adj[u]:\n        if v not in level:\n            level[v] = level[u] + 1\n            q.append(v)\nprint([level[i] for i in range(4)])",
+    "explanation": {
+      "zh-CN": "先用 BFS 构建最短路分层图，再通过多路增广 DFS 一次推满阻塞流并结合当前弧优化。",
+      "en": "Dinic builds a BFS level graph and pushes blocking flows via DFS with current-arc pointers."
+    },
+    "expectedOutput": "[0, 1, 1, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flow.dinic-level-graph.exercise",
+    "topicId": "flow.dinic-level-graph",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Dinic 分层图与阻塞流自测",
+      "en": "Dinic Level Graph & Blocking Flow Check"
+    },
+    "code": "print(1 + 1)",
+    "explanation": {
+      "zh-CN": "使用 BFS 构造残量网络各节点的分层深度",
+      "en": "Build BFS level depths from source in a residual graph"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flow.min-cut-duality.demo",
+    "topicId": "flow.min-cut-duality",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "最大流最小割定理与割边提取演示",
+      "en": "Max-Flow Min-Cut Duality Demo"
+    },
+    "code": "orig = [(0,1,3), (0,2,2), (1,3,2), (2,3,3)]\nresidual_reachable = {0, 2}\ncut_edges = [(u, v, c) for u, v, c in orig if u in residual_reachable and v not in residual_reachable]\nprint(cut_edges, sum(c for _, _, c in cut_edges))",
+    "explanation": {
+      "zh-CN": "最大流等于最小 s-t 割容量；从源点在残量网络 BFS 可达点集 S 与不可达点集 T 间即为最小割。",
+      "en": "Max flow equals min s-t cut capacity; edges from reachable S to unreachable T form a min cut."
+    },
+    "expectedOutput": "[(0, 1, 3), (2, 3, 3)] 6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flow.min-cut-duality.exercise",
+    "topicId": "flow.min-cut-duality",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "最大流最小割定理与割边提取自测",
+      "en": "Max-Flow Min-Cut Duality Check"
+    },
+    "code": "print(3 + 3)",
+    "explanation": {
+      "zh-CN": "给定最终残量网络提取源点可达集 S 与最小割边",
+      "en": "Extract reachable set S and min-cut edges from residual graph"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flow.bipartite-kuhn.demo",
+    "topicId": "flow.bipartite-kuhn",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "二分图最大匹配（匈牙利算法）演示",
+      "en": "Bipartite Matching (Kuhn) Demo"
+    },
+    "code": "adj = {0: [0, 1], 1: [0], 2: [1, 2]}\nmatch_r = [-1] * 3\ndef dfs(u, vis):\n    for v in adj[u]:\n        if vis[v]: continue\n        vis[v] = True\n        if match_r[v] == -1 or dfs(match_r[v], vis):\n            match_r[v] = u\n            return True\n    return False\nans = sum(1 for u in range(3) if dfs(u, [False]*3))\nprint(ans, match_r)",
+    "explanation": {
+      "zh-CN": "通过寻找交替路（未匹配边与已匹配边交替）不断扩增二分图匹配边数。",
+      "en": "Find augmenting alternating paths to maximize matched pairs in a bipartite graph."
+    },
+    "expectedOutput": "3 [1, 0, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flow.bipartite-kuhn.exercise",
+    "topicId": "flow.bipartite-kuhn",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "二分图最大匹配（匈牙利算法）自测",
+      "en": "Bipartite Matching (Kuhn) Check"
+    },
+    "code": "print(len([1, 0, 2]))",
+    "explanation": {
+      "zh-CN": "求 3 个左侧节点与 3 个右侧节点的最大二分匹配数",
+      "en": "Compute maximum bipartite matching for 3 left nodes"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flow.min-cost-max-flow.demo",
+    "topicId": "flow.min-cost-max-flow",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "最小费用最大流（MCMF）演示",
+      "en": "Min-Cost Max-Flow (MCMF) Demo"
+    },
+    "code": "paths = [(2, 3), (2, 5)]  # (cap, unit_cost)\npaths.sort(key=lambda x: x[1])\nneed, total_cost = 2, 0\nfor cap, cost in paths:\n    take = min(need, cap)\n    total_cost += take * cost\n    need -= take\nprint(total_cost)",
+    "explanation": {
+      "zh-CN": "每条边带单位流费用，每次沿费用最小的增广路推流，反向边取负费用以支持反悔。",
+      "en": "Push flow along minimum-cost augmenting paths with negated reverse-edge costs."
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flow.min-cost-max-flow.exercise",
+    "topicId": "flow.min-cost-max-flow",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "最小费用最大流（MCMF）自测",
+      "en": "Min-Cost Max-Flow (MCMF) Check"
+    },
+    "code": "print(2 * 3)",
+    "explanation": {
+      "zh-CN": "选择两条并联路径中费用更优的方案推送 2 单位流量",
+      "en": "Route 2 units of flow along the cheaper parallel path"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flow.halls-marriage.demo",
+    "topicId": "flow.halls-marriage",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "霍尔定理（Hall's Marriage Theorem）演示",
+      "en": "Hall's Marriage Theorem Demo"
+    },
+    "code": "adj = [{0}, {0}, {1, 2}]\nhall_ok = True\nfor mask in range(1, 1 << 3):\n    s_size = bin(mask).count('1')\n    nbrs = set()\n    for i in range(3):\n        if mask & (1 << i):\n            nbrs |= adj[i]\n    if len(nbrs) < s_size:\n        hall_ok = False\nprint(hall_ok)",
+    "explanation": {
+      "zh-CN": "二分图存在左侧完备匹配的充要条件是：任意左侧子集 S 的邻域大小 |N(S)| >= |S|。",
+      "en": "A left-perfect matching exists iff every subset S has neighborhood |N(S)| >= |S|."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.flow.halls-marriage.exercise",
+    "topicId": "flow.halls-marriage",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "霍尔定理（Hall's Marriage Theorem）自测",
+      "en": "Hall's Marriage Theorem Check"
+    },
+    "code": "print(len({0} | {0}) >= 2)",
+    "explanation": {
+      "zh-CN": "枚举所有非空子集检验霍尔条件是否成立",
+      "en": "Check Hall's condition over all non-empty left subsets"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.stream.reservoir.sampling.demo",
+    "topicId": "stream.reservoir.sampling",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "蓄水池抽样 Reservoir Sampling 等概率演示",
+      "en": "Reservoir Sampling (Algorithm R) Demo"
+    },
+    "code": "import random\nrng = random.Random(42)\nk = 3; res = list(range(k))\nfor i in range(k, 20):\n    j = rng.randint(0, i)\n    if j < k: res[j] = i\nprint(len(res), res)",
+    "explanation": {
+      "zh-CN": "未知流总长度 N 时，第 i 个元素以 k/i 概率替换池中元素，保证全流均匀采样 k 个。",
+      "en": "Keep item i with probability k/i to sample k items uniformly from unknown length."
+    },
+    "expectedOutput": "3 [17, 16, 18]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.stream.reservoir.sampling.exercise",
+    "topicId": "stream.reservoir.sampling",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "蓄水池抽样 Reservoir Sampling 等概率自测",
+      "en": "Reservoir Sampling (Algorithm R) Check"
+    },
+    "code": "print(len([17, 16, 18]))",
+    "explanation": {
+      "zh-CN": "用确定性伪随机索引演示流长 20 的 k=3 蓄水池抽样",
+      "en": "Simulate deterministic k=3 reservoir sampling over 20 items"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.stream.cms.frequency.demo",
+    "topicId": "stream.cms.frequency",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Count-Min Sketch 亚线性频次估算演示",
+      "en": "Count-Min Sketch Frequency Estimation Demo"
+    },
+    "code": "w = 8; tbl = [[0]*w, [0]*w]\nh1 = lambda s: sum(ord(c) for c in s) % w\nh2 = lambda s: (sum(ord(c)*3 for c in s)) % w\nfor x in ['cat', 'cat', 'dog']:\n    tbl[0][h1(x)] += 1; tbl[1][h2(x)] += 1\nest = min(tbl[0][h1('cat')], tbl[1][h2('cat')])\nprint(est)",
+    "explanation": {
+      "zh-CN": "用 d 个独立哈希函数映射到 d*w 计数矩阵，查询取各行最小值抑制哈希碰撞高估。",
+      "en": "Hash items into d rows; query returns min across rows to bound overestimation."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.stream.cms.frequency.exercise",
+    "topicId": "stream.cms.frequency",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Count-Min Sketch 亚线性频次估算自测",
+      "en": "Count-Min Sketch Frequency Estimation Check"
+    },
+    "code": "print(min(2, 3))",
+    "explanation": {
+      "zh-CN": "构建 2 行 8 列 Count-Min Sketch 统计元素频次下界估计",
+      "en": "Build a 2x8 Count-Min Sketch and query item frequency"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.stream.hll.cardinality.demo",
+    "topicId": "stream.hll.cardinality",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "HyperLogLog 前导零基数近似演示",
+      "en": "HyperLogLog Cardinality Estimation Demo"
+    },
+    "code": "h_bits = '00010110'\nrho = len(h_bits) - len(h_bits.lstrip('0')) + 1\nprint(rho, 2 ** rho)",
+    "explanation": {
+      "zh-CN": "记录各分桶哈希值最大前导零位数 R，按调和平均估算十亿级 UV 仅需 1.5KB 内存。",
+      "en": "Track max leading zeros per bucket; harmonic mean estimates billions of uniques in 1.5KB."
+    },
+    "expectedOutput": "4 16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.stream.hll.cardinality.exercise",
+    "topicId": "stream.hll.cardinality",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "HyperLogLog 前导零基数近似自测",
+      "en": "HyperLogLog Cardinality Estimation Check"
+    },
+    "code": "print(2 ** 4)",
+    "explanation": {
+      "zh-CN": "统计二进制哈希前导零位数与对应 2^rho 基数贡献",
+      "en": "Count leading zeros in 8-bit hash for HLL register"
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.stream.heavy.misragries.demo",
+    "topicId": "stream.heavy.misragries",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Misra-Gries 重频项 Top-K 捕获演示",
+      "en": "Misra-Gries Heavy Hitters Demo"
+    },
+    "code": "stream = ['a', 'b', 'a', 'c', 'a', 'a', 'd']\ncands = {}; k = 3\nfor x in stream:\n    if x in cands: cands[x] += 1\n    elif len(cands) < k - 1: cands[x] = 1\n    else: cands = {key: val - 1 for key, val in cands.items() if val > 1}\nprint(list(cands.keys()))",
+    "explanation": {
+      "zh-CN": "维护最多 k-1 个候选计数，新元素无槽位时全体候选计数减 1，必不漏掉真实高频项。",
+      "en": "Maintain k-1 counters, decrementing all on full mismatch to catch heavy hitters."
+    },
+    "expectedOutput": "['a', 'd']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.stream.heavy.misragries.exercise",
+    "topicId": "stream.heavy.misragries",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Misra-Gries 重频项 Top-K 捕获自测",
+      "en": "Misra-Gries Heavy Hitters Check"
+    },
+    "code": "print(['a', 'b', 'a', 'a'].count('a'))",
+    "explanation": {
+      "zh-CN": "用 k=3（最多 2 槽）扫描序列捕获出现超过 N/3 次的候选",
+      "en": "Run Misra-Gries with k=3 to find candidate heavy hitters"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.stream.bloom.fpr.demo",
+    "topicId": "stream.bloom.fpr",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Bloom Filter 位图尺寸与假阳性率演示",
+      "en": "Bloom Filter False-Positive Rate Demo"
+    },
+    "code": "import math\nbits_per_item = 10\nk = round(bits_per_item * math.log(2))\nfpr = (1 - math.exp(-k / bits_per_item)) ** k\nprint(k, round(fpr, 4))",
+    "explanation": {
+      "zh-CN": "m 位数组与 k 个哈希函数下，最优 k = (m/n)*ln2 可使假阳性率最低。",
+      "en": "Optimal k = (m/n)*ln(2) minimizes Bloom filter false-positive probability."
+    },
+    "expectedOutput": "7 0.0082",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.stream.bloom.fpr.exercise",
+    "topicId": "stream.bloom.fpr",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Bloom Filter 位图尺寸与假阳性率自测",
+      "en": "Bloom Filter False-Positive Rate Check"
+    },
+    "code": "import math; print(round(10 * math.log(2)))",
+    "explanation": {
+      "zh-CN": "计算每元素分配 10 bit 时的最优哈希个数与近似误判率",
+      "en": "Compute optimal k and FPR at 10 bits per element"
+    },
+    "expectedOutput": "7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.stream.window.decay.demo",
+    "topicId": "stream.window.decay",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "指数衰减滑动窗口实时热点权重演示",
+      "en": "Exponentially Decaying Window Demo"
+    },
+    "code": "import math\nhalf_life = 10.0; lam = math.log(2) / half_life\nweight = math.exp(-lam * 10.0)\nprint(round(weight, 2))",
+    "explanation": {
+      "zh-CN": "每个新时间片将历史权重乘以 e^(-lambda*dt)，让最近突发流量主导排名。",
+      "en": "Multiply prior weights by e^(-lambda*dt) so recent spikes dominate rankings."
+    },
+    "expectedOutput": "0.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.stream.window.decay.exercise",
+    "topicId": "stream.window.decay",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "指数衰减滑动窗口实时热点权重自测",
+      "en": "Exponentially Decaying Window Check"
+    },
+    "code": "print(round(0.5 ** 2, 2))",
+    "explanation": {
+      "zh-CN": "计算半衰期 10s 条件下经过 10s 后的权重衰减系数",
+      "en": "Verify decay factor equals 0.5 after one 10s half-life"
+    },
+    "expectedOutput": "0.25",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sqlite.slotted-page.demo",
+    "topicId": "sqlite.slotted-page",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "页槽数组布局（Slotted Page）演示",
+      "en": "Slotted Page Layout Demo"
+    },
+    "code": "page_size, header, slot_bytes = 4096, 8, 2\nrecords = [b'alice', b'bob-123']\nused = header + len(records) * slot_bytes + sum(len(r) for r in records)\nprint(page_size - used)",
+    "explanation": {
+      "zh-CN": "变长记录从页尾向页头生长，固定大小的指针槽从页头向页尾生长，两者在中间空闲区汇合。",
+      "en": "Variable-length payloads grow upward from page end while fixed slot offsets grow downward."
+    },
+    "expectedOutput": "4072",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlite.slotted-page.exercise",
+    "topicId": "sqlite.slotted-page",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "页槽数组布局（Slotted Page）自测",
+      "en": "Slotted Page Layout Check"
+    },
+    "code": "print(4096 - (8 + 4 + 12))",
+    "explanation": {
+      "zh-CN": "计算插入一条变长记录后页内剩余连续空闲字节数",
+      "en": "Compute remaining free space in a 4096-byte slotted page"
+    },
+    "expectedOutput": "4072",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlite.btree-split.demo",
+    "topicId": "sqlite.btree-split",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "B+Tree 叶子节点分裂与上推演示",
+      "en": "B+Tree Leaf Split & Promotion Demo"
+    },
+    "code": "keys = [10, 20, 30, 40, 50]\nmid = len(keys) // 2\nleft, right, sep = keys[:mid], keys[mid:], keys[mid]\nprint(left, sep, right)",
+    "explanation": {
+      "zh-CN": "叶子节点满时一分为二，并将右半区最小键（或分界键）拷贝上推至父内部节点。",
+      "en": "When a leaf overflows, split keys in half and promote the separator key to the parent."
+    },
+    "expectedOutput": "[10, 20] 30 [30, 40, 50]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlite.btree-split.exercise",
+    "topicId": "sqlite.btree-split",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "B+Tree 叶子节点分裂与上推自测",
+      "en": "B+Tree Leaf Split & Promotion Check"
+    },
+    "code": "print(5 // 2)",
+    "explanation": {
+      "zh-CN": "对容量上限为 4 的有序叶子节点执行分裂并输出分界键",
+      "en": "Split an overflowing leaf of 5 keys and emit separator"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlite.wal-checkpoint.demo",
+    "topicId": "sqlite.wal-checkpoint",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WAL 帧映射与 Checkpoint 回写演示",
+      "en": "WAL Frame Index & Checkpoint Demo"
+    },
+    "code": "wal_frames = [(1, 7, 'v1'), (2, 3, 'a1'), (3, 7, 'v2'), (4, 7, 'v3')]\nmx_frame = 3\nvisible = [val for f, pg, val in wal_frames if pg == 7 and f <= mx_frame][-1]\nprint(visible)",
+    "explanation": {
+      "zh-CN": "WAL 模式下读事务读取同一页的最新已提交帧号（不超过自己开始时的 mxFrame），实现读写不阻塞。",
+      "en": "Readers snapshot mxFrame so concurrent writers append new frames without blocking reads."
+    },
+    "expectedOutput": "v2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlite.wal-checkpoint.exercise",
+    "topicId": "sqlite.wal-checkpoint",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WAL 帧映射与 Checkpoint 回写自测",
+      "en": "WAL Frame Index & Checkpoint Check"
+    },
+    "code": "print([f for f in [1, 3, 4] if f <= 3][-1])",
+    "explanation": {
+      "zh-CN": "在给定读者快照 mxFrame 下定位页号 7 的可见帧版本",
+      "en": "Resolve visible version of page 7 for reader snapshot mxFrame"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlite.overflow-pages.demo",
+    "topicId": "sqlite.overflow-pages",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "大字段溢出页链表（Overflow Pages）演示",
+      "en": "Overflow Page Chains Demo"
+    },
+    "code": "import math\npayload, local, usable_overflow = 10000, 400, 4092\npages = math.ceil((payload - local) / usable_overflow)\nprint(pages)",
+    "explanation": {
+      "zh-CN": "当单行载荷超过页有效空间时，超出部分存入单向链接的溢出页，避免小行被大 BLOB 挤占。",
+      "en": "Payloads exceeding local B-Tree thresholds spill into singly-linked overflow pages."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlite.overflow-pages.exercise",
+    "topicId": "sqlite.overflow-pages",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "大字段溢出页链表（Overflow Pages）自测",
+      "en": "Overflow Page Chains Check"
+    },
+    "code": "import math; print(math.ceil(9600 / 4092))",
+    "explanation": {
+      "zh-CN": "计算 10000 字节 BLOB 扣除页内本地前缀后所需溢出页数",
+      "en": "Compute overflow page count for a 10KB payload"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlite.lock-escalation.demo",
+    "topicId": "sqlite.lock-escalation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Rollback 日志五态锁升级演示",
+      "en": "Rollback Mode Lock Escalation Demo"
+    },
+    "code": "def can_acquire(held_locks, req):\n    if req == 'SHARED':\n        return 'PENDING' not in held_locks and 'EXCLUSIVE' not in held_locks\n    if req == 'RESERVED':\n        return 'RESERVED' not in held_locks and 'EXCLUSIVE' not in held_locks\n    return False\nprint(can_acquire(['SHARED'], 'RESERVED'), can_acquire(['PENDING'], 'SHARED'))",
+    "explanation": {
+      "zh-CN": "传统日志模式下锁按 `UNLOCKED -> SHARED -> RESERVED -> PENDING -> EXCLUSIVE` 逐级升级防止死锁与饿死。",
+      "en": "Lock escalation through SHARED, RESERVED, PENDING, and EXCLUSIVE prevents writer starvation."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlite.lock-escalation.exercise",
+    "topicId": "sqlite.lock-escalation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Rollback 日志五态锁升级自测",
+      "en": "Rollback Mode Lock Escalation Check"
+    },
+    "code": "print('PENDING' not in ['SHARED'])",
+    "explanation": {
+      "zh-CN": "校验两个并发连接在 RESERVED 与 PENDING 阶段的兼容性",
+      "en": "Check lock compatibility between SHARED and RESERVED"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlite.vacuum-freelist.demo",
+    "topicId": "sqlite.vacuum-freelist",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Freelist 空闲页复用与 VACUUM 整理演示",
+      "en": "Freelist Reuse & VACUUM Demo"
+    },
+    "code": "total_pages, free_pages = 120, 45\nafter_vacuum = total_pages - free_pages\nprint(total_pages, after_vacuum)",
+    "explanation": {
+      "zh-CN": "删除数据产生的空闲页默认挂入 Freelist 供后续复用；`VACUUM` 则重建紧凑新库释放磁盘空间。",
+      "en": "Deleted pages enter the freelist for reuse while VACUUM rebuilds a compact file."
+    },
+    "expectedOutput": "120 75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqlite.vacuum-freelist.exercise",
+    "topicId": "sqlite.vacuum-freelist",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Freelist 空闲页复用与 VACUUM 整理自测",
+      "en": "Freelist Reuse & VACUUM Check"
+    },
+    "code": "print(120 - 45)",
+    "explanation": {
+      "zh-CN": "对比删除后页总数不变与 VACUUM 后文件页数收缩",
+      "en": "Compare page count before and after VACUUM compaction"
+    },
+    "expectedOutput": "75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

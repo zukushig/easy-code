@@ -1,0 +1,176 @@
+[
+  {
+    "id": "virt.cpu.vmexit",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "CPU 硬件辅助虚拟化 VMX Root / Non-Root",
+      "en": "Hardware-Assisted VM-Exit"
+    },
+    "summary": {
+      "zh-CN": "Guest OS 运行在 Non-Root 模式，常规指令直跑硬件，仅特权 I/O 触发 VM-Exit 交 KVM。",
+      "en": "Guest runs natively in Non-Root mode; only sensitive ops trap via VM-Exit."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟区分直接硬件执行指令与触发 VM-Exit 的特权指令",
+        "en": "Classify guest instructions into native execution vs VM-Exit"
+      }
+    ],
+    "termIds": [
+      "term.virt-vmexit"
+    ],
+    "exampleIds": [
+      "ex.virt.cpu.vmexit.demo"
+    ],
+    "exerciseIds": [
+      "ex.virt.cpu.vmexit.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "virt.mem.ept",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "EPT 二维页表 GVA -> GPA -> HPA 转换",
+      "en": "Extended Page Tables (EPT)"
+    },
+    "summary": {
+      "zh-CN": "Guest 虚拟地址先经客户机页表转为 GPA，再经硬件 EPT 页表转为宿主机物理 HPA。",
+      "en": "Hardware walks Guest Page Table (GVA->GPA) nested with EPT (GPA->HPA)."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟两级页表映射将客户机虚拟页翻译为宿主机物理页",
+        "en": "Translate GVA -> GPA -> HPA via nested page tables"
+      }
+    ],
+    "termIds": [
+      "term.virt-ept"
+    ],
+    "exampleIds": [
+      "ex.virt.mem.ept.demo"
+    ],
+    "exerciseIds": [
+      "ex.virt.mem.ept.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "virt.io.virtio",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Virtio 半虚拟化环形缓冲区 vring",
+      "en": "Virtio Paravirtualized vring"
+    },
+    "summary": {
+      "zh-CN": "Guest 与宿主机共享零拷贝描述符环形队列，批处理提交 I/O 显著减少 VM-Exit。",
+      "en": "Share zero-copy descriptor rings between guest and host to batch I/O exits."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟向容量为 4 的 Virtio 环形队列提交并消费 3 个描述符",
+        "en": "Produce and consume 3 descriptors in a 4-slot Virtio ring"
+      }
+    ],
+    "termIds": [
+      "term.virt-virtio"
+    ],
+    "exampleIds": [
+      "ex.virt.io.virtio.demo"
+    ],
+    "exerciseIds": [
+      "ex.virt.io.virtio.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "virt.mem.balloon",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Virtio Balloon 内存气球动态回收",
+      "en": "Memory Ballooning Reclamation"
+    },
+    "summary": {
+      "zh-CN": "宿主机内存吃紧时命令 Guest 内气球驱动膨胀锁定空闲页并归还物理页框给宿主机。",
+      "en": "Inflate guest balloon driver to pin free pages and return host RAM dynamically."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算总分配 4096MB 虚拟机气球膨胀 1024MB 后的实际可用内存",
+        "en": "Compute guest available RAM after 1024MB balloon inflation"
+      }
+    ],
+    "termIds": [
+      "term.virt-balloon"
+    ],
+    "exampleIds": [
+      "ex.virt.mem.balloon.demo"
+    ],
+    "exerciseIds": [
+      "ex.virt.mem.balloon.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "virt.microvm.snapshot",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Firecracker MicroVM 快照毫秒级冷启动",
+      "en": "MicroVM Snapshot Cold-Start"
+    },
+    "summary": {
+      "zh-CN": "预热好内核与运行时后保存内存快照与设备状态，按需按页缺页加载实现 <5ms 启动。",
+      "en": "Restore pre-warmed memory/device snapshots via demand paging in <5ms."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比全量启动 120ms 与快照按需恢复 4ms 的冷启动加速倍数",
+        "en": "Compute speedup of 4ms snapshot restore vs 120ms cold boot"
+      }
+    ],
+    "termIds": [
+      "term.virt-microvm"
+    ],
+    "exampleIds": [
+      "ex.virt.microvm.snapshot.demo"
+    ],
+    "exerciseIds": [
+      "ex.virt.microvm.snapshot.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "virt.cgroup.weights",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "cgroups v2 CPU 权重按比例争用分配",
+      "en": "cgroups v2 Proportional CPU Weights"
+    },
+    "summary": {
+      "zh-CN": "在 CPU 满载争用时，各容器按 cpu.weight 权重比例分摊算力；空闲时仍可突发吃满。",
+      "en": "Under contention, CPU shares scale by cpu.weight while allowing idle bursts."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算权重分别为 100 与 300 两个容器在满载时的算力占比",
+        "en": "Compute CPU share percentages for weights 100 and 300"
+      }
+    ],
+    "termIds": [
+      "term.virt-cgroups"
+    ],
+    "exampleIds": [
+      "ex.virt.cgroup.weights.demo"
+    ],
+    "exerciseIds": [
+      "ex.virt.cgroup.weights.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

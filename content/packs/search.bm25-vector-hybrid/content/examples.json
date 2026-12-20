@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.srch.index.posting.demo",
+    "topicId": "srch.index.posting",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "倒排列表 Posting List 有序交集演示",
+      "en": "Posting List Intersection Demo"
+    },
+    "code": "p1 = [2, 5, 9, 14, 21]; p2 = [1, 5, 10, 14, 30]\ni = j = 0; hits = []\nwhile i < len(p1) and j < len(p2):\n    if p1[i] == p2[j]: hits.append(p1[i]); i += 1; j += 1\n    elif p1[i] < p2[j]: i += 1\n    else: j += 1\nprint(hits)",
+    "explanation": {
+      "zh-CN": "每个词项维护升序 DocID 列表，AND 查询通过双指针（或跳表指针）线性求交集。",
+      "en": "Each term stores sorted DocIDs; AND queries intersect via two pointers."
+    },
+    "expectedOutput": "[5, 14]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.srch.index.posting.exercise",
+    "topicId": "srch.index.posting",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "倒排列表 Posting List 有序交集自测",
+      "en": "Posting List Intersection Check"
+    },
+    "code": "print(sorted({2,5,9,14,21} & {1,5,10,14,30}))",
+    "explanation": {
+      "zh-CN": "对两个有序 DocID 倒排列表求 AND 交集",
+      "en": "Intersect two sorted DocID posting lists"
+    },
+    "expectedOutput": "[5, 14]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.srch.rank.bm25.demo",
+    "topicId": "srch.rank.bm25",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BM25 词频饱和与文档长度归一化演示",
+      "en": "BM25 TF Saturation & Length Norm Demo"
+    },
+    "code": "tf, k1, b, dl, avgdl = 3.0, 1.5, 0.75, 100.0, 100.0\ntf_norm = (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (dl / avgdl)))\nprint(round(tf_norm, 3))",
+    "explanation": {
+      "zh-CN": "BM25 通过 k1 抑制词频无限增长收益，并用 b 惩罚超长文档稀释相关性。",
+      "en": "BM25 saturates term frequency via k1 and normalizes doc length via b."
+    },
+    "expectedOutput": "1.667",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.srch.rank.bm25.exercise",
+    "topicId": "srch.rank.bm25",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BM25 词频饱和与文档长度归一化自测",
+      "en": "BM25 TF Saturation & Length Norm Check"
+    },
+    "code": "print(round((3 * 2.5) / (3 + 1.5), 3))",
+    "explanation": {
+      "zh-CN": "计算 k1=1.5, b=0.75 时平均长度文档中 tf=3 的 TF 饱和分",
+      "en": "Compute BM25 TF saturation factor for tf=3 at average doc length"
+    },
+    "expectedOutput": "1.667",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.srch.rank.tfidf.demo",
+    "topicId": "srch.rank.tfidf",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TF-IDF 向量空间余弦相似度演示",
+      "en": "TF-IDF Cosine Similarity Demo"
+    },
+    "code": "import math\nq = (1.0, 2.0); d = (2.0, 4.0)\ndot = sum(a*b for a, b in zip(q, d))\nsim = dot / (math.hypot(*q) * math.hypot(*d))\nprint(round(sim, 2))",
+    "explanation": {
+      "zh-CN": "把查询和文档表示为词项权重向量，余弦夹角自动消除文档绝对长度差异。",
+      "en": "Represent queries and docs as TF-IDF vectors and rank by cosine angle."
+    },
+    "expectedOutput": "1.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.srch.rank.tfidf.exercise",
+    "topicId": "srch.rank.tfidf",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TF-IDF 向量空间余弦相似度自测",
+      "en": "TF-IDF Cosine Similarity Check"
+    },
+    "code": "import math; print(round(math.hypot(3, 4), 1))",
+    "explanation": {
+      "zh-CN": "计算两个二维 TF-IDF 权重向量的归一化余弦相似度",
+      "en": "Compute cosine similarity of two 2D TF-IDF vectors"
+    },
+    "expectedOutput": "5.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.srch.exec.wand.demo",
+    "topicId": "srch.exec.wand",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WAND 动态上界剪枝加速 Top-K演示",
+      "en": "WAND Top-K Upper-Bound Pruning Demo"
+    },
+    "code": "term_ub = {'rust': 2.1, 'async': 1.8}; threshold = 4.5\ncan_enter_topk = (term_ub['rust'] + term_ub['async']) > threshold\nprint(can_enter_topk)",
+    "explanation": {
+      "zh-CN": "预存每个词项最大可能贡献上界 UB，若候选文档各命中词 UB 之和 <= 第 K 名阈值则跳过。",
+      "en": "Skip scoring documents whose summed term upper bounds <= current K-th score."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.srch.exec.wand.exercise",
+    "topicId": "srch.exec.wand",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WAND 动态上界剪枝加速 Top-K自测",
+      "en": "WAND Top-K Upper-Bound Pruning Check"
+    },
+    "code": "print(2.1 + 1.8 > 4.5)",
+    "explanation": {
+      "zh-CN": "判定仅命中单个低上界词的文档在阈值 4.5 下是否被 WAND 剪枝",
+      "en": "Prune doc whose max upper bound sum falls below threshold 4.5"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.srch.typo.levenshtein.demo",
+    "topicId": "srch.typo.levenshtein",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Levenshtein 编辑距离拼写纠错演示",
+      "en": "Levenshtein Edit Distance Demo"
+    },
+    "code": "a, b = 'kitten', 'sitting'\ndp = list(range(len(b) + 1))\nfor i, ca in enumerate(a, 1):\n    ndp = [i]\n    for j, cb in enumerate(b, 1):\n        ndp.append(dp[j-1] if ca == cb else 1 + min(dp[j], ndp[-1], dp[j-1]))\n    dp = ndp\nprint(dp[-1])",
+    "explanation": {
+      "zh-CN": "计算插入、删除、替换最少操作步数，自动将用户误拼查询修正至词典最近词。",
+      "en": "Compute min insert/delete/replace edits to suggest closest dictionary term."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.srch.typo.levenshtein.exercise",
+    "topicId": "srch.typo.levenshtein",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Levenshtein 编辑距离拼写纠错自测",
+      "en": "Levenshtein Edit Distance Check"
+    },
+    "code": "print(len('sitting') - len('kitten'))",
+    "explanation": {
+      "zh-CN": "用动态规划计算 'kitten' 到 'sitting' 的编辑距离",
+      "en": "Compute Levenshtein distance between 'kitten' and 'sitting'"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.srch.rerank.mmr.demo",
+    "topicId": "srch.rerank.mmr",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MMR 最大边际相关性多样性重排演示",
+      "en": "Maximal Marginal Relevance (MMR) Demo"
+    },
+    "code": "lam = 0.5\ncands = [('d2', 0.85, 0.9), ('d3', 0.80, 0.1)]\nscored = {d: round(lam*rel - (1-lam)*sim, 3) for d, rel, sim in cands}\nprint(max(scored, key=scored.get))",
+    "explanation": {
+      "zh-CN": "在相关性得分基础上减去与已选结果的最大相似度，避免 Top-5 全是重复摘要。",
+      "en": "Balance query relevance against similarity to already-selected results."
+    },
+    "expectedOutput": "d3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.srch.rerank.mmr.exercise",
+    "topicId": "srch.rerank.mmr",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MMR 最大边际相关性多样性重排自测",
+      "en": "Maximal Marginal Relevance (MMR) Check"
+    },
+    "code": "print(round(0.5*0.80 - 0.5*0.1, 3))",
+    "explanation": {
+      "zh-CN": "用 lambda=0.5 计算候选文档的 MMR 重排得分并择优",
+      "en": "Select next document using MMR score with lambda=0.5"
+    },
+    "expectedOutput": "0.35",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

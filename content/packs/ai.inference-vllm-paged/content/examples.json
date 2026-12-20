@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.vllm.kv.paged.demo",
+    "topicId": "vllm.kv.paged",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PagedAttention 非连续分页 KV 块表演示",
+      "en": "PagedAttention Non-Contiguous KV Blocks Demo"
+    },
+    "code": "import math\ntokens = 50; blk_sz = 16\nblocks = math.ceil(tokens / blk_sz)\nwaste = blocks * blk_sz - tokens\nprint(blocks, waste)",
+    "explanation": {
+      "zh-CN": "借鉴 OS 虚拟内存分页思想按固定 Block（如 16 Token）动态按需分配 KV，消除预留碎片。",
+      "en": "Allocate fixed-size KV blocks dynamically via block tables, cutting VRAM waste."
+    },
+    "expectedOutput": "4 14",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vllm.kv.paged.exercise",
+    "topicId": "vllm.kv.paged",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PagedAttention 非连续分页 KV 块表自测",
+      "en": "PagedAttention Non-Contiguous KV Blocks Check"
+    },
+    "code": "print(4 * 16 - 50)",
+    "explanation": {
+      "zh-CN": "计算生成 50 个 Token 按块大小 16 分配所需的物理块数与尾部余量",
+      "en": "Compute physical KV blocks needed for 50 tokens at block_size=16"
+    },
+    "expectedOutput": "14",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vllm.sched.continuous.demo",
+    "topicId": "vllm.sched.continuous",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Continuous Batching 迭代级连续批处理演示",
+      "en": "Continuous Iteration-Level Batching Demo"
+    },
+    "code": "running = ['req1(EOS)', 'req2']; waiting = ['req3']\nrunning = [r for r in running if 'EOS' not in r]\nif waiting: running.append(waiting.pop(0))\nprint(running)",
+    "explanation": {
+      "zh-CN": "不等整批最慢请求结束，只要某请求吐出 EOS 结束符，下一微步立即插入新等待请求。",
+      "en": "Slot new waiting requests immediately upon EOS at every decoding iteration."
+    },
+    "expectedOutput": "['req2', 'req3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vllm.sched.continuous.exercise",
+    "topicId": "vllm.sched.continuous",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Continuous Batching 迭代级连续批处理自测",
+      "en": "Continuous Iteration-Level Batching Check"
+    },
+    "code": "print(len(['req2', 'req3']))",
+    "explanation": {
+      "zh-CN": "模拟迭代步结束时移除已生成 EOS 的请求并补入新排队请求",
+      "en": "Evict finished EOS request and admit queued request at step end"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vllm.prefill.chunked.demo",
+    "topicId": "vllm.prefill.chunked",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Chunked Prefill 长上下文分块防止 Decode 卡顿演示",
+      "en": "Chunked Prefill Scheduling Demo"
+    },
+    "code": "prompt_len = 1200; chunk = 512\nsizes = [min(chunk, prompt_len - i) for i in range(0, prompt_len, chunk)]\nprint(sizes)",
+    "explanation": {
+      "zh-CN": "把超长 Prompt 拆成 512 Token 小块与在途 Decode 步骤混排，消除尾部延迟尖刺。",
+      "en": "Split long prefills into 512-token chunks interleaved with decodes to bound ITL."
+    },
+    "expectedOutput": "[512, 512, 176]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vllm.prefill.chunked.exercise",
+    "topicId": "vllm.prefill.chunked",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Chunked Prefill 长上下文分块防止 Decode 卡顿自测",
+      "en": "Chunked Prefill Scheduling Check"
+    },
+    "code": "print(512 + 512 + 176)",
+    "explanation": {
+      "zh-CN": "将 1200 Token 长输入按 512 上限切分为均匀 Chunk 批次",
+      "en": "Split 1200-token prefill into <=512 token chunks"
+    },
+    "expectedOutput": "1200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vllm.cache.prefix.demo",
+    "topicId": "vllm.cache.prefix",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Automatic Prefix Caching 系统提示词共享演示",
+      "en": "Automatic Prefix Caching (APC) Demo"
+    },
+    "code": "prefix_blocks = 64; concurrent_reqs = 4\nsaved_blocks = prefix_blocks * (concurrent_reqs - 1)\nprint(saved_blocks)",
+    "explanation": {
+      "zh-CN": "多个请求共享相同 System Prompt 时直接复用已算好的 KV 物理块（COW 只读共享），首字零重算。",
+      "en": "Share immutable KV blocks across requests with identical system prompt prefixes."
+    },
+    "expectedOutput": "192",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vllm.cache.prefix.exercise",
+    "topicId": "vllm.cache.prefix",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Automatic Prefix Caching 系统提示词共享自测",
+      "en": "Automatic Prefix Caching (APC) Check"
+    },
+    "code": "print(64 * 3)",
+    "explanation": {
+      "zh-CN": "计算 1024 Token 系统前缀被 4 并发请求共享时节省的 KV 块数量",
+      "en": "Compute KV blocks saved when 4 requests share a 64-block prefix"
+    },
+    "expectedOutput": "192",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vllm.dist.tp.demo",
+    "topicId": "vllm.dist.tp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Tensor Parallelism 张量模型并行多卡切分演示",
+      "en": "Tensor Parallelism (Megatron-LM) Demo"
+    },
+    "code": "model_gb = 140.0; tp_degree = 4\nper_gpu_gb = round(model_gb / tp_degree, 1)\nprint(per_gpu_gb)",
+    "explanation": {
+      "zh-CN": "将超大权重矩阵按列/行切分到多张 GPU 并行计算，每层通过两次 AllReduce 同步。",
+      "en": "Shard huge linear layers across GPUs with AllReduce synchronization per layer."
+    },
+    "expectedOutput": "35.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vllm.dist.tp.exercise",
+    "topicId": "vllm.dist.tp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Tensor Parallelism 张量模型并行多卡切分自测",
+      "en": "Tensor Parallelism (Megatron-LM) Check"
+    },
+    "code": "print(140 // 4)",
+    "explanation": {
+      "zh-CN": "计算 70B FP16 模型（140GB）切分到 4 卡 TP 每张卡分摊的权重显存",
+      "en": "Compute per-GPU weight memory for 70B FP16 across 4-way TP"
+    },
+    "expectedOutput": "35",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vllm.quant.fp8.demo",
+    "topicId": "vllm.quant.fp8",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FP8 量化将权重与 KV Cache 显存减半演示",
+      "en": "FP8 Weight & KV Cache Quantization Demo"
+    },
+    "code": "gpu_gb = 80; w_fp16 = 60; w_fp8 = 30\nprint(gpu_gb - w_fp16, gpu_gb - w_fp8)",
+    "explanation": {
+      "zh-CN": "从 FP16 (2B) 量化到 FP8 (1B) 几乎无损精度，显存带宽压力直接减半吞吐倍增。",
+      "en": "Quantizing FP16 (2B) to FP8 (1B) halves memory footprint and bandwidth pressure."
+    },
+    "expectedOutput": "20 50",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.vllm.quant.fp8.exercise",
+    "topicId": "vllm.quant.fp8",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FP8 量化将权重与 KV Cache 显存减半自测",
+      "en": "FP8 Weight & KV Cache Quantization Check"
+    },
+    "code": "print(50 - 20)",
+    "explanation": {
+      "zh-CN": "计算 80GB 显存卡在 FP16 与 FP8 下分别可容纳的 KV 缓存倍增空间",
+      "en": "Compare remaining KV headroom on 80GB GPU under FP16 vs FP8 weights"
+    },
+    "expectedOutput": "30",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

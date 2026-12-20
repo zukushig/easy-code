@@ -1,0 +1,176 @@
+[
+  {
+    "id": "pgkv.contiguous-kv-waste",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "连续预分配 KV Cache 内部碎片与 OOM 风险",
+      "en": "Contiguous KV Allocation Fragmentation"
+    },
+    "summary": {
+      "zh-CN": "按 max_seq_len 预留连续缓冲会浪费大量未到达的槽位，挤占端侧可用内存。",
+      "en": "Pre-allocating contiguous max_seq_len buffers wastes memory on unused slots."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解连续预分配 KV Cache 内部碎片与 OOM 风险的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Contiguous KV Allocation Fragmentation"
+      }
+    ],
+    "termIds": [
+      "term.pgkv.internal-frag"
+    ],
+    "exampleIds": [
+      "ex.pgkv.contiguous-kv-waste.demo"
+    ],
+    "exerciseIds": [
+      "ex.pgkv.contiguous-kv-waste.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pgkv.logical-to-physical-block-table",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "逻辑块到物理 KV 块页表映射",
+      "en": "Logical-to-Physical KV Block Table"
+    },
+    "summary": {
+      "zh-CN": "将序列切分为固定大小 Block（如 16 token），通过页表映射非连续物理块。",
+      "en": "Split sequences into fixed-size KV blocks mapped to non-contiguous physical pages."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解逻辑块到物理 KV 块页表映射的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Logical-to-Physical KV Block Table"
+      }
+    ],
+    "termIds": [
+      "term.pgkv.block-table"
+    ],
+    "exampleIds": [
+      "ex.pgkv.logical-to-physical-block-table.demo"
+    ],
+    "exerciseIds": [
+      "ex.pgkv.logical-to-physical-block-table.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pgkv.copy-on-write-prefix-sharing",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Copy-on-Write 共享系统提示词前缀块",
+      "en": "Copy-on-Write System Prompt Prefix Sharing"
+    },
+    "summary": {
+      "zh-CN": "多轮会话或并行采样共享同一系统提示词物理块，仅在分叉写入时复制尾块。",
+      "en": "Share physical system-prompt blocks across branches with copy-on-write on divergence."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解Copy-on-Write 共享系统提示词前缀块的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Copy-on-Write System Prompt Prefix Sharing"
+      }
+    ],
+    "termIds": [
+      "term.pgkv.cow-block"
+    ],
+    "exampleIds": [
+      "ex.pgkv.copy-on-write-prefix-sharing.demo"
+    ],
+    "exerciseIds": [
+      "ex.pgkv.copy-on-write-prefix-sharing.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pgkv.free-block-pool-o1-alloc",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "定长物理块空闲链表 O(1) 分配与回收",
+      "en": "O(1) Free Block Pool Allocation"
+    },
+    "summary": {
+      "zh-CN": "预分配固定大小的物理块池并用栈维护空闲块号，杜绝运行时 malloc 抖动。",
+      "en": "Maintain a free-block stack over a fixed pool for O(1) zero-jitter allocation."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解定长物理块空闲链表 O(1) 分配与回收的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of O(1) Free Block Pool Allocation"
+      }
+    ],
+    "termIds": [
+      "term.pgkv.free-pool"
+    ],
+    "exampleIds": [
+      "ex.pgkv.free-block-pool-o1-alloc.demo"
+    ],
+    "exerciseIds": [
+      "ex.pgkv.free-block-pool-o1-alloc.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pgkv.swap-eviction-to-flash-mmap",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "端侧后台切换时冷 KV 块换出至只读映射",
+      "en": "Swapping Cold KV Blocks on Backgrounding"
+    },
+    "summary": {
+      "zh-CN": "应用退后台时将非活跃会话物理块顺序写盘并释放 RAM，切回时按页恢复。",
+      "en": "Swap inactive session KV blocks to disk on backgrounding and reload on resume."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解端侧后台切换时冷 KV 块换出至只读映射的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Swapping Cold KV Blocks on Backgrounding"
+      }
+    ],
+    "termIds": [
+      "term.pgkv.kv-swap"
+    ],
+    "exampleIds": [
+      "ex.pgkv.swap-eviction-to-flash-mmap.demo"
+    ],
+    "exerciseIds": [
+      "ex.pgkv.swap-eviction-to-flash-mmap.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "pgkv.paged-attention-gather-kernel",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "按块表索引 Gather K/V 执行分段点积",
+      "en": "Block-Table Gather in Attention Kernel"
+    },
+    "summary": {
+      "zh-CN": "Attention 内核在遍历逻辑块时查页表取物理基址，对端侧融合算子透明。",
+      "en": "Attention kernel looks up physical block pointers per tile during QK^T and PV."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解按块表索引 Gather K/V 执行分段点积的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Block-Table Gather in Attention Kernel"
+      }
+    ],
+    "termIds": [
+      "term.pgkv.gather-kernel"
+    ],
+    "exampleIds": [
+      "ex.pgkv.paged-attention-gather-kernel.demo"
+    ],
+    "exerciseIds": [
+      "ex.pgkv.paged-attention-gather-kernel.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

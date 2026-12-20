@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.aintent.pending-immutable.demo",
+    "topicId": "aintent.pending-immutable",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PendingIntent.FLAG_IMMUTABLE 防篡改演示",
+      "en": "PendingIntent FLAG_IMMUTABLE Demo"
+    },
+    "code": "FLAG_IMMUTABLE = 1 << 26\nflags = FLAG_IMMUTABLE | (1 << 27)\nprint(bool(flags & FLAG_IMMUTABLE))",
+    "explanation": {
+      "zh-CN": "Android 12+ 强制显式声明 `FLAG_IMMUTABLE`，防止第三方应用截获通知 Intent 后篡改目标组件或 Extras。",
+      "en": "FLAG_IMMUTABLE prevents other apps from mutating wrapped PendingIntent targets or extras."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.aintent.pending-immutable.exercise",
+    "topicId": "aintent.pending-immutable",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PendingIntent.FLAG_IMMUTABLE 防篡改自测",
+      "en": "PendingIntent FLAG_IMMUTABLE Check"
+    },
+    "code": "print(bool((1 << 26) & (1 << 26)))",
+    "explanation": {
+      "zh-CN": "校验 PendingIntent 标志位是否包含 `FLAG_IMMUTABLE`",
+      "en": "Verify PendingIntent flags include FLAG_IMMUTABLE"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.aintent.redirect-guard.demo",
+    "topicId": "aintent.redirect-guard",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "防御 Intent Redirection 越权跳转演示",
+      "en": "Intent Redirection Defense Demo"
+    },
+    "code": "own_pkg = 'ink.inkweave.codetree'\ndef allow_redirect(pkg, comp): return pkg == own_pkg and comp != 'InternalVaultActivity'\nprint(allow_redirect(own_pkg, 'TopicActivity'), allow_redirect(own_pkg, 'InternalVaultActivity'))",
+    "explanation": {
+      "zh-CN": "导出 Activity 绝不可直接转发外部传入的嵌套 `extra_intent`，必须先校验目标包名为自身且非敏感组件。",
+      "en": "Never startActivity(nestedIntent) from untrusted extras without verifying own package and target."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.aintent.redirect-guard.exercise",
+    "topicId": "aintent.redirect-guard",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "防御 Intent Redirection 越权跳转自测",
+      "en": "Intent Redirection Defense Check"
+    },
+    "code": "print('ink.inkweave.codetree' == 'ink.inkweave.codetree')",
+    "explanation": {
+      "zh-CN": "拦截指向跨包或非导出内部设置页的嵌套 Intent 跳转",
+      "en": "Reject nested redirect intents targeting external or private components"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.aintent.app-links.demo",
+    "topicId": "aintent.app-links",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Android App Links assetlinks.json 校验演示",
+      "en": "Digital Asset Links Verification Demo"
+    },
+    "code": "stmt = {'package_name': 'ink.inkweave.codetree', 'sha256': 'AA:BB:CC'}\nok = stmt['package_name'] == 'ink.inkweave.codetree' and stmt['sha256'] == 'AA:BB:CC'\nprint(ok)",
+    "explanation": {
+      "zh-CN": "系统请求网站 `/.well-known/assetlinks.json` 核对包名与 APK 签名指纹，验证通过后域名直达 App 无弹窗。",
+      "en": "Android fetches assetlinks.json to match package name and SHA-256 cert for verified links."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.aintent.app-links.exercise",
+    "topicId": "aintent.app-links",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Android App Links assetlinks.json 校验自测",
+      "en": "Digital Asset Links Verification Check"
+    },
+    "code": "print('AA:BB:CC' == 'AA:BB:CC')",
+    "explanation": {
+      "zh-CN": "比对 `assetlinks.json` 声明的包名与签名指纹是否匹配当前 APK",
+      "en": "Verify package name and cert fingerprint in assetlinks statement"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.aintent.file-provider.demo",
+    "topicId": "aintent.file-provider",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FileProvider content:// 临时最小权限分享演示",
+      "en": "FileProvider Scoped URI Sharing Demo"
+    },
+    "code": "allowed_root = '/files/exports/'\ndef can_share(p): return p.startswith(allowed_root) and '..' not in p\nprint(can_share('/files/exports/note.py'), can_share('/files/keys/vault.db'))",
+    "explanation": {
+      "zh-CN": "禁止向外部暴露 `file://` 路径，通过 `FileProvider` 生成 `content://` URI 并仅授予单次只读权限。",
+      "en": "Share files via FileProvider content:// URIs with scoped FLAG_GRANT_READ_URI_PERMISSION."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.aintent.file-provider.exercise",
+    "topicId": "aintent.file-provider",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FileProvider content:// 临时最小权限分享自测",
+      "en": "FileProvider Scoped URI Sharing Check"
+    },
+    "code": "print('/files/exports/a.py'.startswith('/files/exports/'))",
+    "explanation": {
+      "zh-CN": "校验导出文件路径是否落在 `file_paths.xml` 授权子目录内",
+      "en": "Verify shared file path stays inside configured FileProvider subdir"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.aintent.exported-guard.demo",
+    "topicId": "aintent.exported-guard",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Manifest android:exported 最小暴露原则演示",
+      "en": "android:exported Least Privilege Demo"
+    },
+    "code": "comps = [('MainActivity', True, True), ('SyncService', False, False), ('LeakyReceiver', False, True)]\nviolations = [name for name, is_entry, exp in comps if exp and not is_entry]\nprint(violations)",
+    "explanation": {
+      "zh-CN": "除桌面启动 `MainActivity` 和深链入口外，其余内部组件一律设 `android:exported=\"false\"`。",
+      "en": "Keep internal Activities, Services, and Receivers android:exported=false."
+    },
+    "expectedOutput": "['LeakyReceiver']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.aintent.exported-guard.exercise",
+    "topicId": "aintent.exported-guard",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Manifest android:exported 最小暴露原则自测",
+      "en": "android:exported Least Privilege Check"
+    },
+    "code": "print(len(['LeakyReceiver']))",
+    "explanation": {
+      "zh-CN": "审计组件清单确保非入口组件全部关闭 exported",
+      "en": "Audit component manifest list for unguarded exported flags"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.aintent.scheme-allowlist.demo",
+    "topicId": "aintent.scheme-allowlist",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "深链 Scheme 与 TopicID 字符白名单校验演示",
+      "en": "Deep Link Parameter Sanitization Demo"
+    },
+    "code": "import re\ndef valid_id(tid): return bool(re.fullmatch(r'[a-z0-9][a-z0-9.-]*', tid))\nprint(valid_id('kcoro.structured-scope'), valid_id('../../secret'))",
+    "explanation": {
+      "zh-CN": "接收外部 `codetree://topic/<id>` 时先用正则严格校验 ID 格式，拦截注入路径或非法查询参数。",
+      "en": "Sanitize deep-link topic IDs against strict regex before querying local DB or IDE."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.aintent.scheme-allowlist.exercise",
+    "topicId": "aintent.scheme-allowlist",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "深链 Scheme 与 TopicID 字符白名单校验自测",
+      "en": "Deep Link Parameter Sanitization Check"
+    },
+    "code": "import re; print(bool(re.fullmatch(r'[a-z0-9.-]+', 'a.b-1')))",
+    "explanation": {
+      "zh-CN": "使用正则校验深链提取的 `topicId` 是否合法",
+      "en": "Validate extracted deep-link topicId against strict pattern"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

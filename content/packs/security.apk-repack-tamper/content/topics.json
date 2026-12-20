@@ -1,0 +1,176 @@
+[
+  {
+    "id": "tamper.sig-pinning",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "运行时 APK 签名证书 SHA-256 比对",
+      "en": "Runtime Signing Certificate Pin"
+    },
+    "summary": {
+      "zh-CN": "二次打包必须使用攻击者私钥重签；启动时读取 `PackageInfo.signingInfo` 摘要与预埋公钥指纹比对即可识别。",
+      "en": "Repackaged APKs cannot retain the official signature; compare signingInfo SHA-256 at runtime."
+    },
+    "objectives": [
+      {
+        "zh-CN": "核对运行时读取的签名指纹与官方预埋指纹是否一致",
+        "en": "Verify runtime APK signature digest against pinned official hash"
+      }
+    ],
+    "termIds": [
+      "term.apk-sig-pin"
+    ],
+    "exampleIds": [
+      "ex.tamper.sig-pinning.demo"
+    ],
+    "exerciseIds": [
+      "ex.tamper.sig-pinning.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tamper.tracer-pid",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "/proc/self/status TracerPid 调试附加检测",
+      "en": "TracerPid Ptrace Detection"
+    },
+    "summary": {
+      "zh-CN": "当进程被 gdb/lldb/ptrace 附加调试时，Linux 内核会在 `/proc/self/status` 中将 `TracerPid:` 设为非零值。",
+      "en": "Linux sets TracerPid to a non-zero debugger PID in /proc/self/status during ptrace attach."
+    },
+    "objectives": [
+      {
+        "zh-CN": "解析 status 文本行中的 `TracerPid` 并判定是否处于被调试状态",
+        "en": "Parse TracerPid from /proc/self/status snippet"
+      }
+    ],
+    "termIds": [
+      "term.tracer-pid"
+    ],
+    "exampleIds": [
+      "ex.tamper.tracer-pid.demo"
+    ],
+    "exerciseIds": [
+      "ex.tamper.tracer-pid.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tamper.debuggable-flag",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Release 包 FLAG_DEBUGGABLE 强制关闭校验",
+      "en": "FLAG_DEBUGGABLE Release Guard"
+    },
+    "summary": {
+      "zh-CN": "攻击者常修改 Manifest `android:debuggable=\"true\"` 以便注入 JDWP 调试器，Release 运行态应拒绝此标志。",
+      "en": "Tamperers flip android:debuggable=true in Manifest; release builds must reject it."
+    },
+    "objectives": [
+      {
+        "zh-CN": "使用位掩码检查 `ApplicationInfo.flags` 是否错误开启 `FLAG_DEBUGGABLE`",
+        "en": "Check ApplicationInfo.flags bitmask for FLAG_DEBUGGABLE"
+      }
+    ],
+    "termIds": [
+      "term.flag-debuggable"
+    ],
+    "exampleIds": [
+      "ex.tamper.debuggable-flag.demo"
+    ],
+    "exerciseIds": [
+      "ex.tamper.debuggable-flag.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tamper.dex-crc",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "classes.dex 字节码完整性校验",
+      "en": "classes.dex Integrity Check"
+    },
+    "summary": {
+      "zh-CN": "即使未重签或绕过签名 Hook，直接修改 `classes.dex` 会改变其 CRC32/SHA-256，与后端或 Native 基准比对即暴露。",
+      "en": "Patching smali/bytecode alters classes.dex digest, detectable against baseline hashes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算模拟 `classes.dex` 字节流 SHA-256 并检测单字节篡改",
+        "en": "Detect single-byte tamper in classes.dex via SHA-256"
+      }
+    ],
+    "termIds": [
+      "term.dex-integrity"
+    ],
+    "exampleIds": [
+      "ex.tamper.dex-crc.demo"
+    ],
+    "exerciseIds": [
+      "ex.tamper.dex-crc.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tamper.frida-maps",
+    "domain": "security",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "/proc/self/maps 注入动态库扫描",
+      "en": "Frida / Hook Library Maps Scan"
+    },
+    "summary": {
+      "zh-CN": "动态插桩框架注入进程后会在 `/proc/self/maps` 留下 `frida-agent` 或匿名可执行映射特征。",
+      "en": "Dynamic instrumentation injects shared objects visible in /proc/self/maps."
+    },
+    "objectives": [
+      {
+        "zh-CN": "扫描内存映射列表是否包含已知 Hook 框架动态库特征",
+        "en": "Scan /proc/self/maps lines for instrumentation agent names"
+      }
+    ],
+    "termIds": [
+      "term.maps-scan"
+    ],
+    "exampleIds": [
+      "ex.tamper.frida-maps.demo"
+    ],
+    "exerciseIds": [
+      "ex.tamper.frida-maps.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tamper.installer-source",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "安装来源包名（InstallSourceInfo）核验",
+      "en": "Installer Package Verification"
+    },
+    "summary": {
+      "zh-CN": "检查 `InstallSourceInfo.installingPackageName` 是否属于可信官方应用商店，辅助识别非授权侧载分发。",
+      "en": "Check installingPackageName against trusted store IDs to flag unauthorized sideloads."
+    },
+    "objectives": [
+      {
+        "zh-CN": "判断安装来源包名是否在官方信任分发渠道白名单中",
+        "en": "Validate installer package name against trusted store allowlist"
+      }
+    ],
+    "termIds": [
+      "term.installer-verify"
+    ],
+    "exampleIds": [
+      "ex.tamper.installer-source.demo"
+    ],
+    "exerciseIds": [
+      "ex.tamper.installer-source.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

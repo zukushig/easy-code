@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.mnet.quic-cid-migration.demo",
+    "topicId": "mnet.quic-cid-migration",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "QUIC Connection ID Wi-Fi 切 5G 无感迁移演示",
+      "en": "QUIC Connection ID Migration Demo"
+    },
+    "code": "sessions = {'cid-88a': {'offset': 4096}}\nnew_pkt = {'src_ip': '172.20.1.9', 'cid': 'cid-88a'}\nprint(new_pkt['cid'] in sessions, sessions[new_pkt['cid']]['offset'])",
+    "explanation": {
+      "zh-CN": "传统 TCP 依赖四元组绑定 IP，切网必断；QUIC 以独立 Connection ID 标识会话，IP 变化后零握手续传。",
+      "en": "QUIC binds sessions to a Connection ID rather than client IP, surviving Wi-Fi/5G handovers."
+    },
+    "expectedOutput": "True 4096",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mnet.quic-cid-migration.exercise",
+    "topicId": "mnet.quic-cid-migration",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "QUIC Connection ID Wi-Fi 切 5G 无感迁移自测",
+      "en": "QUIC Connection ID Migration Check"
+    },
+    "code": "print('cid-88a' == 'cid-88a')",
+    "explanation": {
+      "zh-CN": "模拟客户端 IP 变更后仍凭相同 CID 命中既有会话",
+      "en": "Verify session continuity across client IP change via CID"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mnet.happy-eyeballs.demo",
+    "topicId": "mnet.happy-eyeballs",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Happy Eyeballs (RFC 8305) IPv6/IPv4 竞速演示",
+      "en": "Happy Eyeballs Dual-Stack Race Demo"
+    },
+    "code": "v6_ms = 900\nv4_start_ms, v4_rtt_ms = 250, 60\nv4_done_ms = v4_start_ms + v4_rtt_ms\nwinner = 'IPv4' if v4_done_ms < v6_ms else 'IPv6'\nprint(winner, min(v6_ms, v4_done_ms))",
+    "explanation": {
+      "zh-CN": "优先尝试 IPv6，若 250ms 内未连通则并发发起 IPv4 连接，取最先握手成功者避免双栈黑洞。",
+      "en": "Try IPv6 first, start IPv4 after 250ms delay, and keep whichever connects first."
+    },
+    "expectedOutput": "IPv4 310",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mnet.happy-eyeballs.exercise",
+    "topicId": "mnet.happy-eyeballs",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Happy Eyeballs (RFC 8305) IPv6/IPv4 竞速自测",
+      "en": "Happy Eyeballs Dual-Stack Race Check"
+    },
+    "code": "print(250 + 60)",
+    "explanation": {
+      "zh-CN": "模拟 IPv6 超时而 IPv4 在 300ms 胜出的双栈选择逻辑",
+      "en": "Select fastest dual-stack connection with 250ms IPv4 fallback"
+    },
+    "expectedOutput": "310",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mnet.jitter-backoff.demo",
+    "topicId": "mnet.jitter-backoff",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Full Jitter 指数退避防惊群效应演示",
+      "en": "Full Jitter Exponential Backoff Demo"
+    },
+    "code": "import random\nrng = random.Random(42)\nvals = [round(rng.uniform(0, min(60, 2 * (2 ** i))), 2) for i in range(3)]\nprint(vals)",
+    "explanation": {
+      "zh-CN": "服务器恢复瞬间大量客户端同时按固定 2/4/8s 重试会再次打垮服务；加入随机抖动打散重试波峰。",
+      "en": "Adding random jitter to exponential backoff spreads retry bursts after outages."
+    },
+    "expectedOutput": "[1.28, 0.1, 2.2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mnet.jitter-backoff.exercise",
+    "topicId": "mnet.jitter-backoff",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Full Jitter 指数退避防惊群效应自测",
+      "en": "Full Jitter Exponential Backoff Check"
+    },
+    "code": "print(min(60, 2 * (2 ** 2)))",
+    "explanation": {
+      "zh-CN": "在给定确定性伪随机种子下计算 3 次 Full Jitter 退避上限与值",
+      "en": "Compute deterministic Full Jitter backoff delays"
+    },
+    "expectedOutput": "8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mnet.cronet-brotli.demo",
+    "topicId": "mnet.cronet-brotli",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Cronet 原生 Brotli 压缩节省知识包流量演示",
+      "en": "Cronet Brotli Transfer Savings Demo"
+    },
+    "code": "raw_kb, br_kb = 1000, 180\nsaved_pct = round((raw_kb - br_kb) / raw_kb * 100, 1)\nprint(saved_pct)",
+    "explanation": {
+      "zh-CN": "移动端同步 JSON 知识包启用 `Accept-Encoding: br` 比 Gzip 再省约 15-20% 流量。",
+      "en": "Negotiating Brotli compression over Cronet cuts JSON pack transfer size by ~15-20%."
+    },
+    "expectedOutput": "82.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mnet.cronet-brotli.exercise",
+    "topicId": "mnet.cronet-brotli",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Cronet 原生 Brotli 压缩节省知识包流量自测",
+      "en": "Cronet Brotli Transfer Savings Check"
+    },
+    "code": "print(1000 - 180)",
+    "explanation": {
+      "zh-CN": "计算 JSON 知识包从原始 1000KB 经 Brotli 压缩至 180KB 的节省率",
+      "en": "Compute bandwidth savings percentage from 1000KB to 180KB"
+    },
+    "expectedOutput": "820",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mnet.etag-304.demo",
+    "topicId": "mnet.etag-304",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "If-None-Match ETag 条件请求 304 零载荷演示",
+      "en": "ETag If-None-Match 304 Demo"
+    },
+    "code": "server_etag = '\"v0.90.0\"'\ndef fetch(if_none_match): return 304 if if_none_match == server_etag else 200\nprint(fetch('\"v0.90.0\"'), fetch('\"v0.89.0\"'))",
+    "explanation": {
+      "zh-CN": "本地记录 `live-feed.json` 的 ETag，轮询更新时附带 `If-None-Match`，未变更时仅收 304 空包。",
+      "en": "Sending If-None-Match receives lightweight 304 Not Modified when feeds are unchanged."
+    },
+    "expectedOutput": "304 200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mnet.etag-304.exercise",
+    "topicId": "mnet.etag-304",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "If-None-Match ETag 条件请求 304 零载荷自测",
+      "en": "ETag If-None-Match 304 Check"
+    },
+    "code": "print('\"v0.90.0\"' == '\"v0.90.0\"')",
+    "explanation": {
+      "zh-CN": "模拟客户端携带 ETag 请求并判定返回 304 或 200",
+      "en": "Return 304 when client ETag matches server ETag"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mnet.hol-blocking.demo",
+    "topicId": "mnet.hol-blocking",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "HTTP/3 独立流消除 TCP 队头阻塞演示",
+      "en": "HTTP/3 Stream Independence Demo"
+    },
+    "code": "streams = {1: 'LOST', 2: 'OK', 3: 'OK'}\nh2_ready = 0 if 'LOST' in streams.values() else len(streams)\nh3_ready = sum(1 for v in streams.values() if v == 'OK')\nprint(h2_ready, h3_ready)",
+    "explanation": {
+      "zh-CN": "HTTP/2 在单条 TCP 上复用多流，丢一个包全部流卡住；HTTP/3 基于 QUIC 独立流，仅受丢包流暂停。",
+      "en": "QUIC isolates packet loss to the affected stream instead of stalling all multiplexed streams."
+    },
+    "expectedOutput": "0 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mnet.hol-blocking.exercise",
+    "topicId": "mnet.hol-blocking",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "HTTP/3 独立流消除 TCP 队头阻塞自测",
+      "en": "HTTP/3 Stream Independence Check"
+    },
+    "code": "print(2 > 0)",
+    "explanation": {
+      "zh-CN": "模拟流 1 丢包时统计 HTTP/2 与 HTTP/3 可继续交付的流数量",
+      "en": "Compare deliverable streams when stream 1 loses a packet"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

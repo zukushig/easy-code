@@ -1,0 +1,176 @@
+[
+  {
+    "id": "rssdb.guid-sha256-dedup",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "RSS GUID 与规范化 URL 哈希主键去重",
+      "en": "GUID & Canonical URL Hash Dedup"
+    },
+    "summary": {
+      "zh-CN": "对不同聚合源重复转载的同一资讯，优先用规范化 URL 的 SHA-256 前缀作为主键去重。",
+      "en": "Deduplicate cross-posted articles using a SHA-256 prefix of the canonical URL as primary key."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解RSS GUID 与规范化 URL 哈希主键去重的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of GUID & Canonical URL Hash Dedup"
+      }
+    ],
+    "termIds": [
+      "term.rssdb.canonical-hash"
+    ],
+    "exampleIds": [
+      "ex.rssdb.guid-sha256-dedup.demo"
+    ],
+    "exerciseIds": [
+      "ex.rssdb.guid-sha256-dedup.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "rssdb.sqlite-upsert-conflict",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "INSERT ... ON CONFLICT(id) DO UPDATE 增量刷新",
+      "en": "SQLite UPSERT Incremental Refresh"
+    },
+    "summary": {
+      "zh-CN": "使用 SQLite 3.24+ UPSERT 语法在热点标题或关联知识包变更时原地更新，保留用户已读状态。",
+      "en": "Use SQLite UPSERT to update summaries/matched packs in-place while preserving read flags."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解INSERT ... ON CONFLICT(id) DO UPDATE 增量刷新的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of SQLite UPSERT Incremental Refresh"
+      }
+    ],
+    "termIds": [
+      "term.rssdb.upsert"
+    ],
+    "exampleIds": [
+      "ex.rssdb.sqlite-upsert-conflict.demo"
+    ],
+    "exerciseIds": [
+      "ex.rssdb.sqlite-upsert-conflict.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "rssdb.ttl-archive-pruning",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "基于 published_at 的滑动窗口 TTL 自动清理",
+      "en": "Sliding Window TTL Pruning"
+    },
+    "summary": {
+      "zh-CN": "每次同步后删除超过 30 天且未收藏的旧热点记录，控制本地 SQLite 数据库体积恒定。",
+      "en": "Prune unbookmarked articles older than 30 days after sync to keep local DB size bounded."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解基于 published_at 的滑动窗口 TTL 自动清理的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Sliding Window TTL Pruning"
+      }
+    ],
+    "termIds": [
+      "term.rssdb.ttl-prune"
+    ],
+    "exampleIds": [
+      "ex.rssdb.ttl-archive-pruning.demo"
+    ],
+    "exerciseIds": [
+      "ex.rssdb.ttl-archive-pruning.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "rssdb.keyset-timeline-paging",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "游标分页（Keyset Pagination）替代深页 OFFSET",
+      "en": "Keyset Pagination for Timeline Feeds"
+    },
+    "summary": {
+      "zh-CN": "使用 WHERE (published_at, id) < (?, ?) ORDER BY published_at DESC, id DESC 避免 OFFSET 慢扫描。",
+      "en": "Query with WHERE (published_at, id) < (?, ?) instead of OFFSET for O(log N) timeline paging."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解游标分页（Keyset Pagination）替代深页 OFFSET的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Keyset Pagination for Timeline Feeds"
+      }
+    ],
+    "termIds": [
+      "term.rssdb.keyset-paging"
+    ],
+    "exampleIds": [
+      "ex.rssdb.keyset-timeline-paging.demo"
+    ],
+    "exerciseIds": [
+      "ex.rssdb.keyset-timeline-paging.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "rssdb.junction-pack-mapping",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "hotspot_pack_links 多对多关联索引表",
+      "en": "Hotspot-to-Pack Junction Table"
+    },
+    "summary": {
+      "zh-CN": "将热点与匹配的知识包 ID 存入关联表并建联合索引，支持从任意知识包反查相关最新热点。",
+      "en": "Store hotspot-pack links in an indexed junction table for reverse lookup from any pack."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解hotspot_pack_links 多对多关联索引表的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Hotspot-to-Pack Junction Table"
+      }
+    ],
+    "termIds": [
+      "term.rssdb.junction-table"
+    ],
+    "exampleIds": [
+      "ex.rssdb.junction-pack-mapping.demo"
+    ],
+    "exerciseIds": [
+      "ex.rssdb.junction-pack-mapping.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "rssdb.wal-feed-batch-commit",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "单事务批量写入与 FTS5 触发器同步",
+      "en": "Single-Transaction Batch & FTS5 Trigger"
+    },
+    "summary": {
+      "zh-CN": "将整批 RSS 条目包裹在单个事务中提交，由 AFTER INSERT 触发器自动同步至本地全文索引。",
+      "en": "Wrap the entire feed batch in one transaction so AFTER INSERT triggers update FTS5 atomically."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解单事务批量写入与 FTS5 触发器同步的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Single-Transaction Batch & FTS5 Trigger"
+      }
+    ],
+    "termIds": [
+      "term.rssdb.fts-trigger"
+    ],
+    "exampleIds": [
+      "ex.rssdb.wal-feed-batch-commit.demo"
+    ],
+    "exerciseIds": [
+      "ex.rssdb.wal-feed-batch-commit.exercise"
+    ],
+    "estimatedMinutes": 20
+  }
+]

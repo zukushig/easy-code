@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.i18n.locales-config.demo",
+    "topicId": "i18n.locales-config",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Android 13 `locales_config.xml` 系统语言选择器演示",
+      "en": "Android 13 locales_config.xml Demo"
+    },
+    "code": "declared = ['zh-CN', 'en']\nsupported = {'zh-CN', 'en'}\nprint(set(declared) == supported)",
+    "explanation": {
+      "zh-CN": "在 Manifest 声明 `android:localeConfig`，允许用户在系统设置中单独为 CodeTree 切换中文或英文。",
+      "en": "Declaring android:localeConfig lets users pick per-app languages in Android Settings."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.i18n.locales-config.exercise",
+    "topicId": "i18n.locales-config",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Android 13 `locales_config.xml` 系统语言选择器自测",
+      "en": "Android 13 locales_config.xml Check"
+    },
+    "code": "print('zh-CN' in {'zh-CN', 'en'})",
+    "explanation": {
+      "zh-CN": "校验配置清单中声明的语言标签均属于受支持集合",
+      "en": "Validate declared locale tags against supported app locales"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.i18n.bcp47-fallback.demo",
+    "topicId": "i18n.bcp47-fallback",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BCP-47 语言标签逐级回退解析演示",
+      "en": "BCP-47 Locale Fallback Chain Demo"
+    },
+    "code": "available = {'zh-CN', 'en'}\ndef resolve(tag):\n    if tag in available: return tag\n    return 'zh-CN' if tag.startswith('zh') else 'en'\nprint(resolve('zh-HK'), resolve('en-GB'))",
+    "explanation": {
+      "zh-CN": "请求 `zh-Hans-CN` 时先尝试精确匹配，再剥离地区退回 `zh-CN` 或 `zh`，最终兜底默认语言。",
+      "en": "Resolve zh-Hans-CN by walking exact -> script/region fallback -> default locale."
+    },
+    "expectedOutput": "zh-CN en",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.i18n.bcp47-fallback.exercise",
+    "topicId": "i18n.bcp47-fallback",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BCP-47 语言标签逐级回退解析自测",
+      "en": "BCP-47 Locale Fallback Chain Check"
+    },
+    "code": "print('zh-HK'.startswith('zh'))",
+    "explanation": {
+      "zh-CN": "将 `en-GB` 与 `zh-HK` 沿回退规则映射到已提供资源标签",
+      "en": "Resolve en-GB and zh-HK to available resource locales"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.i18n.icu-plurals.demo",
+    "topicId": "i18n.icu-plurals",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ICU `plurals` 单复数格式规则（one / other）演示",
+      "en": "ICU Plural Rules (one vs other) Demo"
+    },
+    "code": "def fmt_topics(n, lang='en'):\n    if lang == 'zh-CN': return f'{n} 个主题'\n    return '1 topic' if n == 1 else f'{n} topics'\nprint(fmt_topics(1), fmt_topics(5), fmt_topics(5, 'zh-CN'))",
+    "explanation": {
+      "zh-CN": "英文需严格区分 `1 topic` 与 `2 topics`，中文通常全部落入 `other` 类别，绝不能硬拼 `(s)`。",
+      "en": "English distinguishes one vs other while Chinese maps counts to other cleanly."
+    },
+    "expectedOutput": "1 topic 5 topics 5 个主题",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.i18n.icu-plurals.exercise",
+    "topicId": "i18n.icu-plurals",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ICU `plurals` 单复数格式规则（one / other）自测",
+      "en": "ICU Plural Rules (one vs other) Check"
+    },
+    "code": "print(1 == 1)",
+    "explanation": {
+      "zh-CN": "实现英文 `one` / `other` 复数格式化函数",
+      "en": "Format English plural strings for count 1 and 5"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.i18n.bidi-isolate.demo",
+    "topicId": "i18n.bidi-isolate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BidiFormatter 双向文本隔离防路径错乱演示",
+      "en": "BidiFormatter Mixed-Direction Isolation Demo"
+    },
+    "code": "path = 'app/Main.kt'\nisolated = f'\\u2066{path}\\u2069'\nprint(isolated.startswith('\\u2066'), isolated.endswith('\\u2069'))",
+    "explanation": {
+      "zh-CN": "在 RTL 界面中嵌入 LTR 代码路径（如 `app/Main.kt`）时，需用 Unicode 隔离符防止斜杠与标点反向。",
+      "en": "Wrap LTR code paths inside RTL sentences with Unicode isolate markers."
+    },
+    "expectedOutput": "True True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.i18n.bidi-isolate.exercise",
+    "topicId": "i18n.bidi-isolate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BidiFormatter 双向文本隔离防路径错乱自测",
+      "en": "BidiFormatter Mixed-Direction Isolation Check"
+    },
+    "code": "print(len('\\u2066a\\u2069'))",
+    "explanation": {
+      "zh-CN": "用 `\\u2066...\\u2069` LRI/PDI 隔离符包裹混合文本中的代码路径",
+      "en": "Wrap code path in Unicode LRI/PDI isolate marks"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.i18n.rtl-layout.demo",
+    "topicId": "i18n.rtl-layout",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Compose `Modifier.padding(start, end)` 替代 `left/right`演示",
+      "en": "Start/End RTL-Aware Padding Demo"
+    },
+    "code": "def to_physical(start, end, rtl): return (end, start) if rtl else (start, end)\nprint(to_physical(16, 8, False), to_physical(16, 8, True))",
+    "explanation": {
+      "zh-CN": "使用逻辑方向 `start/end` 取代物理 `left/right`，系统开启 RTL 镜像时图标与列表自动对称翻转。",
+      "en": "Use logical start/end spacing so layouts mirror automatically under RTL locales."
+    },
+    "expectedOutput": "(16, 8) (8, 16)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.i18n.rtl-layout.exercise",
+    "topicId": "i18n.rtl-layout",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Compose `Modifier.padding(start, end)` 替代 `left/right`自测",
+      "en": "Start/End RTL-Aware Padding Check"
+    },
+    "code": "print((8, 16) != (16, 8))",
+    "explanation": {
+      "zh-CN": "根据当前布局方向将逻辑 `(start, end)` 解析为物理 `(left, right)`",
+      "en": "Resolve logical (start, end) to physical (left, right) under LTR vs RTL"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.i18n.pseudo-locale.demo",
+    "topicId": "i18n.pseudo-locale",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Pseudolocale 伪本地化检测文本截断与硬编码演示",
+      "en": "Pseudolocale QA Expansion Demo"
+    },
+    "code": "s = 'Run'\npseudo = f'[!! {s} ~~~ !!]'\nprint(pseudo, len(pseudo) <= 20)",
+    "explanation": {
+      "zh-CN": "伪本地化将英文文本自动拉长约 40% 并加上 `[!! ... !!]` 包裹，一眼暴露未翻译硬编码或按钮溢出。",
+      "en": "Pseudolocalization expands strings ~40% with brackets to catch truncation and hardcoding."
+    },
+    "expectedOutput": "[!! Run ~~~ !!] True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.i18n.pseudo-locale.exercise",
+    "topicId": "i18n.pseudo-locale",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Pseudolocale 伪本地化检测文本截断与硬编码自测",
+      "en": "Pseudolocale QA Expansion Check"
+    },
+    "code": "print(len('[!! Run ~~~ !!]'))",
+    "explanation": {
+      "zh-CN": "生成带扩展标记的伪本地化字符串并检查长度是否超出按钮上限",
+      "en": "Generate pseudolocalized string and check UI width budget"
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

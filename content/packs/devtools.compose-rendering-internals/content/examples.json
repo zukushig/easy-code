@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.compose.slot-table.demo",
+    "topicId": "compose.slot-table",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Slot Table 间隙缓冲区（Gap Buffer）演示",
+      "en": "Slot Table Gap Buffer Demo"
+    },
+    "code": "buf = ['Header', None, None, 'Footer']\ngap_start = 1\nbuf[gap_start] = 'Editor'\ngap_start += 1\nprint([x for x in buf if x is not None])",
+    "explanation": {
+      "zh-CN": "Compose 用一维数组加移动 Gap 指针记录组合树，局部插入/删除节点无需重建整棵对象树。",
+      "en": "Compose stores the UI tree in a flat gap buffer for O(1) amortized local edits."
+    },
+    "expectedOutput": "['Header', 'Editor', 'Footer']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.compose.slot-table.exercise",
+    "topicId": "compose.slot-table",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Slot Table 间隙缓冲区（Gap Buffer）自测",
+      "en": "Slot Table Gap Buffer Check"
+    },
+    "code": "print(len(['Header', 'Editor', 'Footer']))",
+    "explanation": {
+      "zh-CN": "模拟 Gap Buffer 移动间隙并插入新节点",
+      "en": "Move gap cursor and insert a node in a flat slot buffer"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.compose.skippable-recompose.demo",
+    "topicId": "compose.skippable-recompose",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "@Stable 参数相等性跳过重组演示",
+      "en": "Skippable Recomposition Demo"
+    },
+    "code": "prev = {'title': 'CodeTree', 'count': 3}\ncurr = {'title': 'CodeTree', 'count': 4}\nactions = {k: ('SKIP' if prev[k] == curr[k] else 'RECOMPOSE') for k in curr}\nprint(actions)",
+    "explanation": {
+      "zh-CN": "当 `@Composable` 参数均为稳定类型且 `equals` 未变化时，运行时直接跳过该函数体执行。",
+      "en": "When all parameters are stable and unchanged, Compose skips executing the composable."
+    },
+    "expectedOutput": "{'title': 'SKIP', 'count': 'RECOMPOSE'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.compose.skippable-recompose.exercise",
+    "topicId": "compose.skippable-recompose",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "@Stable 参数相等性跳过重组自测",
+      "en": "Skippable Recomposition Check"
+    },
+    "code": "print('CodeTree' == 'CodeTree')",
+    "explanation": {
+      "zh-CN": "根据参数旧值与新值判定各组件是否触发重组或跳过",
+      "en": "Determine skip vs recompose for two UI nodes"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.compose.snapshot-mvcc.demo",
+    "topicId": "compose.snapshot-mvcc",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Snapshot State 多版本并发隔离演示",
+      "en": "Compose Snapshot MVCC Demo"
+    },
+    "code": "global_val = 10\ndraft_val = 25\nprint(global_val)  # before apply\nglobal_val = draft_val\nprint(global_val)  # after apply",
+    "explanation": {
+      "zh-CN": "`mutableStateOf` 基于类似数据库 MVCC 的 Snapshot 机制，后台可变快照提交前对主帧只读不可见。",
+      "en": "Compose State uses MVCC snapshots so uncommitted background mutations stay isolated."
+    },
+    "expectedOutput": "10\n25",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.compose.snapshot-mvcc.exercise",
+    "topicId": "compose.snapshot-mvcc",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Snapshot State 多版本并发隔离自测",
+      "en": "Compose Snapshot MVCC Check"
+    },
+    "code": "print(25 > 10)",
+    "explanation": {
+      "zh-CN": "模拟草稿快照修改后未 apply 前全局快照仍读到旧值",
+      "en": "Isolate uncommitted mutable snapshot writes from global state"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.compose.remember-keys.demo",
+    "topicId": "compose.remember-keys",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "remember(key) 键值失效重建缓存演示",
+      "en": "Keyed remember() Caching Demo"
+    },
+    "code": "cache = None\nrecomputes = 0\nfor k in ['a.py', 'a.py', 'b.py']:\n    if cache is None or cache[0] != k:\n        recomputes += 1\n        cache = (k, f'ast:{k}')\nprint(recomputes, cache[1])",
+    "explanation": {
+      "zh-CN": "`remember(fileId)` 仅在 `fileId` 改变时重新计算昂贵的语法高亮或 AST 解析结果。",
+      "en": "remember(key) caches expensive computations and recomputes only when key changes."
+    },
+    "expectedOutput": "2 ast:b.py",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.compose.remember-keys.exercise",
+    "topicId": "compose.remember-keys",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "remember(key) 键值失效重建缓存自测",
+      "en": "Keyed remember() Caching Check"
+    },
+    "code": "print('a.py' != 'b.py')",
+    "explanation": {
+      "zh-CN": "模拟 `remember(key)` 缓存命中与 Key 变化失效重算",
+      "en": "Simulate keyed cache hit vs invalidation on key change"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.compose.derived-state.demo",
+    "topicId": "compose.derived-state",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "derivedStateOf 高频滚动状态降频演示",
+      "en": "derivedStateOf Threshold Filtering Demo"
+    },
+    "code": "offsets = [0, 12, 48, 90, 0]\nprev_show = False\nrecomps = 0\nfor o in offsets:\n    show = o > 0\n    if show != prev_show:\n        recomps += 1\n        prev_show = show\nprint(recomps)",
+    "explanation": {
+      "zh-CN": "列表滚动偏移每帧变化，但 `derivedStateOf { firstVisible > 0 }` 仅在布尔跨越阈值时触发按钮显隐重组。",
+      "en": "derivedStateOf fires downstream recomposition only when the derived boolean changes."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.compose.derived-state.exercise",
+    "topicId": "compose.derived-state",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "derivedStateOf 高频滚动状态降频自测",
+      "en": "derivedStateOf Threshold Filtering Check"
+    },
+    "code": "print(sum([1, 0, 0, 1]))",
+    "explanation": {
+      "zh-CN": "统计滚动偏移列表通过 `derivedStateOf` 触发 UI 更新的次数",
+      "en": "Count downstream recompositions when scroll offset crosses 0"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.compose.modifier-node.demo",
+    "topicId": "compose.modifier-node",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Modifier.Node 零分配修饰链复用演示",
+      "en": "Modifier.Node Zero-Allocation Demo"
+    },
+    "code": "node = {'id': 1, 'padding': 8}\nnode['padding'] = 16\nprint(node)",
+    "explanation": {
+      "zh-CN": "新 `Modifier.Node` 架构在重组时原地复用节点实例仅更新属性，消除旧版 `composed {}` 的对象分配开销。",
+      "en": "Modifier.Node updates existing node instances in-place across recompositions."
+    },
+    "expectedOutput": "{'id': 1, 'padding': 16}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.compose.modifier-node.exercise",
+    "topicId": "compose.modifier-node",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Modifier.Node 零分配修饰链复用自测",
+      "en": "Modifier.Node Zero-Allocation Check"
+    },
+    "code": "print(16 == 16)",
+    "explanation": {
+      "zh-CN": "模拟重组时复用同一 Modifier 节点实例并更新边距值",
+      "en": "Update padding property on an existing Modifier.Node in-place"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

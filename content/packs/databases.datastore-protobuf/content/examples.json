@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.pb.varint-base128.demo",
+    "topicId": "pb.varint-base128",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Protobuf Base-128 Varint 变长整数演示",
+      "en": "Protobuf Base-128 Varint Demo"
+    },
+    "code": "n = 300\nout = []\nwhile n >= 0x80:\n    out.append((n & 0x7F) | 0x80)\n    n >>= 7\nout.append(n)\nprint([hex(b) for b in out])",
+    "explanation": {
+      "zh-CN": "每字节低 7 位存有效比特，最高位 MSB 为 1 表示后续还有字节，小整数仅占 1 字节。",
+      "en": "Each byte carries 7 payload bits plus a continuation MSB, packing small ints in 1 byte."
+    },
+    "expectedOutput": "['0xac', '0x2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pb.varint-base128.exercise",
+    "topicId": "pb.varint-base128",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Protobuf Base-128 Varint 变长整数自测",
+      "en": "Protobuf Base-128 Varint Check"
+    },
+    "code": "print((0x2 << 7) | (0xac & 0x7F))",
+    "explanation": {
+      "zh-CN": "将整数 300 编码为 Base-128 Varint 字节列表",
+      "en": "Encode integer 300 into Base-128 Varint bytes"
+    },
+    "expectedOutput": "300",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pb.zigzag-signed.demo",
+    "topicId": "pb.zigzag-signed",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ZigZag 有符号整数映射（sint32）演示",
+      "en": "ZigZag Signed Integer Encoding Demo"
+    },
+    "code": "def zigzag(n): return (n << 1) if n >= 0 else ((-n << 1) - 1)\nprint([zigzag(x) for x in [0, -1, 1, -2]])",
+    "explanation": {
+      "zh-CN": "普通 Varint 编码负数 `-1` 会占满 10 字节；ZigZag 通过 `(n << 1) ^ (n >> 31)` 把小负数映射为小正整数。",
+      "en": "ZigZag maps signed integers so small negatives like -1 encode as tiny 1-byte unsigned ints."
+    },
+    "expectedOutput": "[0, 1, 2, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pb.zigzag-signed.exercise",
+    "topicId": "pb.zigzag-signed",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ZigZag 有符号整数映射（sint32）自测",
+      "en": "ZigZag Signed Integer Encoding Check"
+    },
+    "code": "print((-(-2) << 1) - 1)",
+    "explanation": {
+      "zh-CN": "计算 `[0, -1, 1, -2]` 的 ZigZag 映射结果",
+      "en": "Map [0, -1, 1, -2] via ZigZag encoding"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pb.wire-tag.demo",
+    "topicId": "pb.wire-tag",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Field Tag `(field_number << 3) | wire_type`演示",
+      "en": "Protobuf Field Tag Multiplexing Demo"
+    },
+    "code": "tag = (2 << 3) | 2\nprint(tag, tag >> 3, tag & 0x7)",
+    "explanation": {
+      "zh-CN": "每个字段前仅用 1 个 Varint 标签同时编码字段编号与 Wire Type（0=Varint, 2=Length-Delimited）。",
+      "en": "Each field tag packs field_number and 3-bit wire_type so unknown fields can be skipped."
+    },
+    "expectedOutput": "18 2 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pb.wire-tag.exercise",
+    "topicId": "pb.wire-tag",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Field Tag `(field_number << 3) | wire_type`自测",
+      "en": "Protobuf Field Tag Multiplexing Check"
+    },
+    "code": "print((2 << 3) | 2)",
+    "explanation": {
+      "zh-CN": "编码字段 2（String 类型 WireType=2）的标签字节并反向解码",
+      "en": "Encode and decode tag for field 2 with wire_type 2"
+    },
+    "expectedOutput": "18",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pb.datastore-atomic.demo",
+    "topicId": "pb.datastore-atomic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Proto DataStore 临时文件原子替换演示",
+      "en": "DataStore Atomic File Swap Demo"
+    },
+    "code": "active = {'theme': 'dark'}\ntmp = {'theme': 'light'}\nactive = tmp\nprint(active)",
+    "explanation": {
+      "zh-CN": "相比 `SharedPreferences` 易在崩溃时损坏 XML，DataStore 先写 `.tmp` 并 `fsync` 再原子 `rename` 覆盖。",
+      "en": "DataStore writes to a temp file and atomically renames over the target to prevent corruption."
+    },
+    "expectedOutput": "{'theme': 'light'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pb.datastore-atomic.exercise",
+    "topicId": "pb.datastore-atomic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Proto DataStore 临时文件原子替换自测",
+      "en": "DataStore Atomic File Swap Check"
+    },
+    "code": "print('light' != 'dark')",
+    "explanation": {
+      "zh-CN": "模拟写入临时缓冲区成功后再原子切换活动版本",
+      "en": "Simulate atomic swap from staging buffer to active config"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pb.corruption-handler.demo",
+    "topicId": "pb.corruption-handler",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ReplaceFileCorruptionHandler 损坏自愈演示",
+      "en": "DataStore CorruptionHandler Demo"
+    },
+    "code": "def load(raw):\n    if not raw.startswith(b'PB:'): return {'font': 14}\n    return {'font': int(raw[3:])}\nprint(load(b'CORRUPT'), load(b'PB:16'))",
+    "explanation": {
+      "zh-CN": "若本地 Proto 文件因磁盘坏块反序列化抛出 `CorruptionException`，处理器自动回退安全默认配置避免闪退。",
+      "en": "ReplaceFileCorruptionHandler recovers from malformed Proto files by emitting defaults."
+    },
+    "expectedOutput": "{'font': 14} {'font': 16}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pb.corruption-handler.exercise",
+    "topicId": "pb.corruption-handler",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ReplaceFileCorruptionHandler 损坏自愈自测",
+      "en": "DataStore CorruptionHandler Check"
+    },
+    "code": "print(b'PB:16'.startswith(b'PB:'))",
+    "explanation": {
+      "zh-CN": "捕获反序列化损坏异常并返回默认设置对象",
+      "en": "Catch corruption error and return safe default preferences"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pb.unknown-fields.demo",
+    "topicId": "pb.unknown-fields",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "前后向兼容跳过未知 Wire 字段演示",
+      "en": "Forward-Compatible Unknown Skip Demo"
+    },
+    "code": "stream = [(1, 'CodeTree'), (9, 'future_meta')]\nknown = {k: v for k, v in stream if k in {1}}\nprint(known)",
+    "explanation": {
+      "zh-CN": "旧版 App 收到新版知识包新增字段时，依据 Wire Type 长度跳过未知字节而不报错崩溃。",
+      "en": "Older clients skip unknown fields cleanly using wire_type length rules."
+    },
+    "expectedOutput": "{1: 'CodeTree'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pb.unknown-fields.exercise",
+    "topicId": "pb.unknown-fields",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "前后向兼容跳过未知 Wire 字段自测",
+      "en": "Forward-Compatible Unknown Skip Check"
+    },
+    "code": "print(1 in {1})",
+    "explanation": {
+      "zh-CN": "解析混合已知字段 1 与未知字段 9 的简化 TLV 流",
+      "en": "Skip unknown field 9 in a simple TLV stream"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

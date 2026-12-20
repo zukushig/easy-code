@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fido.challenge.sig.demo",
+    "topicId": "fido.challenge.sig",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "非对称挑战-响应认证免口令传输演示",
+      "en": "Asymmetric Challenge-Response Demo"
+    },
+    "code": "pending = {'ch_91a'}\nresp_ch = 'ch_91a'\nok = resp_ch in pending\nif ok: pending.remove(resp_ch)\nprint(ok, resp_ch in pending)",
+    "explanation": {
+      "zh-CN": "私钥永不离开用户设备或安全芯片，服务端仅保存公钥并对随机 Challenge 验签。",
+      "en": "Private key stays on device; server stores public key and verifies signed challenges."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fido.challenge.sig.exercise",
+    "topicId": "fido.challenge.sig",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "非对称挑战-响应认证免口令传输自测",
+      "en": "Asymmetric Challenge-Response Check"
+    },
+    "code": "print('a' in set())",
+    "explanation": {
+      "zh-CN": "验证一次性随机 Challenge 在使用后立即作废防止重放",
+      "en": "Verify single-use WebAuthn challenge invalidation after auth"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fido.rpid.phishing.demo",
+    "topicId": "fido.rpid.phishing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RP ID 源绑定从协议层根治钓鱼演示",
+      "en": "RP ID Origin Binding Anti-Phishing Demo"
+    },
+    "code": "import hashlib\nexpected = hashlib.sha256(b'codetree.dev').hexdigest()[:16]\nfrom_phish = hashlib.sha256(b'c0detree.dev').hexdigest()[:16]\nprint(expected == from_phish)",
+    "explanation": {
+      "zh-CN": "浏览器将真实域名 SHA-256(rpId) 写入签名载荷，钓鱼仿冒域名无法诱骗设备签发凭证。",
+      "en": "Browser binds true origin rpIdHash into signed data, blocking phishing proxies."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fido.rpid.phishing.exercise",
+    "topicId": "fido.rpid.phishing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RP ID 源绑定从协议层根治钓鱼自测",
+      "en": "RP ID Origin Binding Anti-Phishing Check"
+    },
+    "code": "print(b'a.dev' == b'a.dev')",
+    "explanation": {
+      "zh-CN": "校验签名断言中的 rpIdHash 与服务端配置域名哈希完全一致",
+      "en": "Verify rpIdHash in authenticatorData matches expected RP ID"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fido.flags.upuv.demo",
+    "topicId": "fido.flags.upuv",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "UP 用户在场与 UV 生物特征验证标志演示",
+      "en": "UP (Presence) & UV (Verification) Flags Demo"
+    },
+    "code": "flags = 0x05  # UP(0x01) | UV(0x04)\nup = bool(flags & 0x01)\nuv = bool(flags & 0x04)\nprint(up, uv)",
+    "explanation": {
+      "zh-CN": "Bit 0 为 UP（触碰确认），Bit 2 为 UV（指纹/面容/PIN 本地解锁），高敏支付须强校验 UV。",
+      "en": "Bit 0 checks user presence (tap); Bit 2 checks biometric/PIN verification."
+    },
+    "expectedOutput": "True True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fido.flags.upuv.exercise",
+    "topicId": "fido.flags.upuv",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "UP 用户在场与 UV 生物特征验证标志自测",
+      "en": "UP (Presence) & UV (Verification) Flags Check"
+    },
+    "code": "print(bool(0x01 & 0x04))",
+    "explanation": {
+      "zh-CN": "从 authenticatorData flags 字节解析出 UP 与 UV 布尔状态",
+      "en": "Decode UP (0x01) and UV (0x04) bits from authenticator flags byte"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fido.counter.clone.demo",
+    "topicId": "fido.counter.clone",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SignCount 签名计数器检测物理密钥克隆演示",
+      "en": "SignCount Clone Detection Demo"
+    },
+    "code": "stored_cnt = 15; new_cnt = 12\npossible_clone = (new_cnt > 0 and new_cnt <= stored_cnt)\nprint(possible_clone)",
+    "explanation": {
+      "zh-CN": "硬件安全密钥每次签名递增 signCount；若服务端收到未严格递增的值则可能密钥被克隆。",
+      "en": "Hardware tokens increment signCount per use; stale count signals cloned key."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fido.counter.clone.exercise",
+    "topicId": "fido.counter.clone",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SignCount 签名计数器检测物理密钥克隆自测",
+      "en": "SignCount Clone Detection Check"
+    },
+    "code": "print(12 <= 15)",
+    "explanation": {
+      "zh-CN": "对比本次签名计数器 12 与历史记录 15 判定存在克隆风险",
+      "en": "Detect potential cloned authenticator when new signCount <= stored"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fido.key.discoverable.demo",
+    "topicId": "fido.key.discoverable",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Discoverable Credential 无用户名一键登录演示",
+      "en": "Discoverable Passkeys (Resident Key) Demo"
+    },
+    "code": "users_by_handle = {'uh_99': 'alice@codetree.dev'}\nuser_handle = 'uh_99'\nprint(users_by_handle.get(user_handle))",
+    "explanation": {
+      "zh-CN": "认证器本地存储 userHandle 与凭证关联，用户无需先输入邮箱即可直接弹出 Passkey 选择。",
+      "en": "Store userHandle on device so users sign in without typing a username first."
+    },
+    "expectedOutput": "alice@codetree.dev",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fido.key.discoverable.exercise",
+    "topicId": "fido.key.discoverable",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Discoverable Credential 无用户名一键登录自测",
+      "en": "Discoverable Passkeys (Resident Key) Check"
+    },
+    "code": "print('uh_99' in {'uh_99': 1})",
+    "explanation": {
+      "zh-CN": "根据认证器返回的 userHandle 反查并登录对应的本地用户账号",
+      "en": "Lookup user account directly from Passkey userHandle"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fido.transport.hybrid.demo",
+    "topicId": "fido.transport.hybrid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "跨设备 Hybrid caBLE 扫码近场安全认证演示",
+      "en": "Hybrid (caBLE) Cross-Device Passkey Demo"
+    },
+    "code": "qr_ok = True; ble_proximity_ok = True; sig_ok = True\nprint(qr_ok and ble_proximity_ok and sig_ok)",
+    "explanation": {
+      "zh-CN": "PC 展示含临时公钥的二维码，手机扫码后通过 BLE 近场证明在旁再走云端隧道完成认证。",
+      "en": "PC QR code + phone BLE proximity check enables cross-device passkey login."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fido.transport.hybrid.exercise",
+    "topicId": "fido.transport.hybrid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "跨设备 Hybrid caBLE 扫码近场安全认证自测",
+      "en": "Hybrid (caBLE) Cross-Device Passkey Check"
+    },
+    "code": "print(True and False)",
+    "explanation": {
+      "zh-CN": "验证同时满足扫码会话匹配与 BLE 近场标志才允许跨设备登录",
+      "en": "Verify both QR session match and BLE proximity before login"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

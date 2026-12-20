@@ -1,0 +1,176 @@
+[
+  {
+    "id": "io.uring-sq-cq",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "io_uring SQ/CQ 共享环形队列",
+      "en": "io_uring SQ/CQ Ring Buffers"
+    },
+    "summary": {
+      "zh-CN": "用户态与内核态共享提交队列（SQ）和完成队列（CQ）内存页，批量提交降低系统调用开销。",
+      "en": "Shared SQ and CQ ring buffers batch I/O submissions and completions with minimal syscalls."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 4 槽位环形队列的尾指针提交与头指针消费",
+        "en": "Simulate 4-slot ring buffer enqueue and dequeue"
+      }
+    ],
+    "termIds": [
+      "term.io-uring-ring"
+    ],
+    "exampleIds": [
+      "ex.io.uring-sq-cq.demo"
+    ],
+    "exerciseIds": [
+      "ex.io.uring-sq-cq.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "io.registered-buffers",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "固定缓冲区注册（Fixed Buffers）",
+      "en": "Registered Fixed Buffers"
+    },
+    "summary": {
+      "zh-CN": "预先通过 `IORING_REGISTER_BUFFERS` 钉住物理页，避免每次 I/O 重复 `get_user_pages`。",
+      "en": "Pinning user buffers upfront eliminates per-I/O page table pinning overhead."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按固定槽位索引分配并回收预注册缓冲区",
+        "en": "Allocate and release pre-registered buffer slots"
+      }
+    ],
+    "termIds": [
+      "term.fixed-buffers"
+    ],
+    "exampleIds": [
+      "ex.io.registered-buffers.demo"
+    ],
+    "exerciseIds": [
+      "ex.io.registered-buffers.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "io.sendfile-splice",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "sendfile 与 splice 零拷贝传输",
+      "en": "sendfile & splice Zero-Copy"
+    },
+    "summary": {
+      "zh-CN": "`sendfile` 直接把内核页缓存描述符交给网卡 DMA 引擎，跳过内核到用户态的两轮 CPU 拷贝。",
+      "en": "sendfile transfers page-cache descriptors directly to socket NIC buffers without user copies."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比传统读写与零拷贝传输的内存拷贝次数",
+        "en": "Compare CPU copy counts between standard I/O and sendfile"
+      }
+    ],
+    "termIds": [
+      "term.zero-copy"
+    ],
+    "exampleIds": [
+      "ex.io.sendfile-splice.demo"
+    ],
+    "exerciseIds": [
+      "ex.io.sendfile-splice.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "io.direct-alignment",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "O_DIRECT 扇区对齐规则",
+      "en": "O_DIRECT Sector Alignment"
+    },
+    "summary": {
+      "zh-CN": "`O_DIRECT` 绕过内核 Page Cache，要求内存地址、文件偏移和传输长度均为块大小（如 4096）整数倍。",
+      "en": "O_DIRECT bypasses page cache and requires buffer, offset, and length block alignment."
+    },
+    "objectives": [
+      {
+        "zh-CN": "检验偏移量与长度是否满足 4096 字节对齐",
+        "en": "Verify offset and length alignment to 4096 bytes"
+      }
+    ],
+    "termIds": [
+      "term.o-direct"
+    ],
+    "exampleIds": [
+      "ex.io.direct-alignment.demo"
+    ],
+    "exerciseIds": [
+      "ex.io.direct-alignment.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "io.vectored-iovec",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "分散/聚集 I/O（readv / writev）",
+      "en": "Scatter-Gather I/O (iovec)"
+    },
+    "summary": {
+      "zh-CN": "将协议头与正文多个不连续缓冲区打包进 `iovec` 数组一次写入，避免拼接内存拷贝。",
+      "en": "writev gathers disjoint header and payload buffers in a single syscall."
+    },
+    "objectives": [
+      {
+        "zh-CN": "聚合多个 iovec 片段并计算总写入字节数",
+        "en": "Sum total bytes across disjoint iovec slices"
+      }
+    ],
+    "termIds": [
+      "term.scatter-gather"
+    ],
+    "exampleIds": [
+      "ex.io.vectored-iovec.demo"
+    ],
+    "exerciseIds": [
+      "ex.io.vectored-iovec.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "io.sqpoll-kernel-thread",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "SQPOLL 内核轮询线程模式",
+      "en": "SQPOLL Kernel Polling Mode"
+    },
+    "summary": {
+      "zh-CN": "开启 `IORING_SETUP_SQPOLL` 后由内核线程主动轮询 SQ 环，常规提交可实现零系统调用。",
+      "en": "SQPOLL spawns a kernel poller thread watching SQ tail so submissions need zero syscalls."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟轮询空转超阈值后进入休眠唤醒状态",
+        "en": "Simulate SQPOLL idle timeout transitioning to wakeup-required"
+      }
+    ],
+    "termIds": [
+      "term.sqpoll"
+    ],
+    "exampleIds": [
+      "ex.io.sqpoll-kernel-thread.demo"
+    ],
+    "exerciseIds": [
+      "ex.io.sqpoll-kernel-thread.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

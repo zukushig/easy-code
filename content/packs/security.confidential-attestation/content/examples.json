@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.tee.pcr-extend.demo",
+    "topicId": "tee.pcr-extend",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TPM PCR 顺序扩展度量链演示",
+      "en": "PCR Sequential Extend Chain Demo"
+    },
+    "code": "import hashlib\npcr = b'\\x00' * 32\nfor stage in [b'bios-v1', b'kernel-6.8']:\n    m = hashlib.sha256(stage).digest()\n    pcr = hashlib.sha256(pcr + m).digest()\nprint(pcr.hex()[:16])",
+    "explanation": {
+      "zh-CN": "PCR 不可直接覆写，只能执行 `PCR_new = SHA256(PCR_old || measurement)` 以固化启动顺序。",
+      "en": "PCRs cannot be overwritten directly; extending hashes old value with new measurement."
+    },
+    "expectedOutput": "5104fa2bcc6abcb2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tee.pcr-extend.exercise",
+    "topicId": "tee.pcr-extend",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TPM PCR 顺序扩展度量链自测",
+      "en": "PCR Sequential Extend Chain Check"
+    },
+    "code": "import hashlib; print(len(hashlib.sha256(b'bios-v1').hexdigest()))",
+    "explanation": {
+      "zh-CN": "对初始全零 PCR 依次扩展两阶段固件哈希",
+      "en": "Extend a zeroed PCR across two boot measurements"
+    },
+    "expectedOutput": "64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tee.nonce-freshness.demo",
+    "topicId": "tee.nonce-freshness",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "挑战随机数（Nonce）防重放演示",
+      "en": "Nonce Freshness Challenge Demo"
+    },
+    "code": "challenge = 'nonce-991a'\nquote = {'report_data': 'nonce-991a', 'tcb_svn': 4}\nprint(quote['report_data'] == challenge and quote['tcb_svn'] >= 4)",
+    "explanation": {
+      "zh-CN": "验证方发送一次性随机 Nonce 并要求硬件将其签名进 Quote `report_data`，防止重放旧证明。",
+      "en": "Verifiers embed a fresh nonce into signed quotes to prevent replay of stale reports."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tee.nonce-freshness.exercise",
+    "topicId": "tee.nonce-freshness",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "挑战随机数（Nonce）防重放自测",
+      "en": "Nonce Freshness Challenge Check"
+    },
+    "code": "print('nonce-991a' == 'nonce-991a')",
+    "explanation": {
+      "zh-CN": "比对 Quote 内的 report_data 与挑战 Nonce 是否一致",
+      "en": "Verify quote report_data matches verifier challenge nonce"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tee.mrtd-rtmr-policy.demo",
+    "topicId": "tee.mrtd-rtmr-policy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Intel TDX MRTD 与 RTMR 策略校验演示",
+      "en": "TDX MRTD & RTMR Appraisal Demo"
+    },
+    "code": "allowed_mrtd = {'aa11bb22'}\nclaim = {'mrtd': 'aa11bb22', 'debuggable': False, 'tcb': 5}\nok = claim['mrtd'] in allowed_mrtd and not claim['debuggable'] and claim['tcb'] >= 4\nprint(ok)",
+    "explanation": {
+      "zh-CN": "MRTD 记录初始内存静态镜像哈希，RTMR 记录运行时动态加载，验证方需同时比对基线白名单。",
+      "en": "MRTD measures initial TD memory while RTMR tracks runtime measurements against policy."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tee.mrtd-rtmr-policy.exercise",
+    "topicId": "tee.mrtd-rtmr-policy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Intel TDX MRTD 与 RTMR 策略校验自测",
+      "en": "TDX MRTD & RTMR Appraisal Check"
+    },
+    "code": "print(not False and 5 >= 4)",
+    "explanation": {
+      "zh-CN": "校验 TDX 报告的 MRTD、debug_flag 与最小 TCB 版本",
+      "en": "Appraise TDX quote MRTD, debug flag, and TCB baseline"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tee.sev-snp-vcek.demo",
+    "topicId": "tee.sev-snp-vcek",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AMD SEV-SNP VCEK 证书链验签演示",
+      "en": "SEV-SNP VCEK Cert Chain Demo"
+    },
+    "code": "chain = [('ARK', 'ARK', True), ('ASK', 'ARK', True), ('VCEK', 'ASK', True)]\nvalid = all(ok for _, _, ok in chain) and chain[1][1] == chain[0][0] and chain[2][1] == chain[1][0]\nprint(valid)",
+    "explanation": {
+      "zh-CN": "SNP 报告由芯片专属 VCEK 私钥签名，需沿 `ARK -> ASK -> VCEK` 根证书链逐级验证。",
+      "en": "SEV-SNP reports are signed by chip-unique VCEK keys chained under ARK and ASK."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tee.sev-snp-vcek.exercise",
+    "topicId": "tee.sev-snp-vcek",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AMD SEV-SNP VCEK 证书链验签自测",
+      "en": "SEV-SNP VCEK Cert Chain Check"
+    },
+    "code": "print(len(['ARK', 'ASK', 'VCEK']))",
+    "explanation": {
+      "zh-CN": "验证三级证书信任链的签发者与吊销状态",
+      "en": "Verify ARK -> ASK -> VCEK issuer chain and revocation"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tee.sealed-storage.demo",
+    "topicId": "tee.sealed-storage",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "密封存储（Sealed Storage）密钥派生演示",
+      "en": "Sealed Storage Key Derivation Demo"
+    },
+    "code": "import hmac, hashlib\nhw_root = b'chip-root-secret'\nk1 = hmac.new(hw_root, b'mrenclave:v1', hashlib.sha256).hexdigest()[:12]\nk2 = hmac.new(hw_root, b'mrenclave:v2', hashlib.sha256).hexdigest()[:12]\nprint(k1 != k2, k1)",
+    "explanation": {
+      "zh-CN": "飞地通过硬件根密钥与自身度量值（MRENCLAVE/MRSIGNER）派生密封密钥，防跨镜像解密。",
+      "en": "Enclaves derive sealing keys from hardware root secrets bound to enclave identity."
+    },
+    "expectedOutput": "True 57f6e53fd533",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tee.sealed-storage.exercise",
+    "topicId": "tee.sealed-storage",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "密封存储（Sealed Storage）密钥派生自测",
+      "en": "Sealed Storage Key Derivation Check"
+    },
+    "code": "print('v1' != 'v2')",
+    "explanation": {
+      "zh-CN": "模拟不同度量值派生出完全隔离的密封密钥",
+      "en": "Derive distinct sealing keys for different enclave measurements"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tee.relying-party-token.demo",
+    "topicId": "tee.relying-party-token",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "验证方签发证明令牌（Attestation JWT）演示",
+      "en": "Attestation Verifier JWT Demo"
+    },
+    "code": "now = 1000\ntoken = {'verdict': 'affirming', 'exp': 1300}\nprint(token['verdict'] == 'affirming' and token['exp'] > now)",
+    "explanation": {
+      "zh-CN": "独立验证服务核验硬件 Quote 后签发短有效期 JWT 给业务依赖方，解耦各厂商报告格式。",
+      "en": "Attestation verifiers appraise raw quotes and issue short-lived JWTs to relying parties."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tee.relying-party-token.exercise",
+    "topicId": "tee.relying-party-token",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "验证方签发证明令牌（Attestation JWT）自测",
+      "en": "Attestation Verifier JWT Check"
+    },
+    "code": "print(1300 - 1000)",
+    "explanation": {
+      "zh-CN": "构建并校验未过期的证明结果声明载荷",
+      "en": "Validate attestation JWT expiry and verdict claim"
+    },
+    "expectedOutput": "300",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

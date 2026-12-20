@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sqltune.wal-synchronous.demo",
+    "topicId": "sqltune.wal-synchronous",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WAL 模式与 synchronous=NORMAL演示",
+      "en": "WAL Mode & synchronous=NORMAL Demo"
+    },
+    "code": "commits_full = 120\ncommits_normal = 1800\nprint(commits_normal // commits_full)",
+    "explanation": {
+      "zh-CN": "模拟 WAL + NORMAL 相比 FULL 在批量提交下的吞吐倍数。",
+      "en": "Demonstrates WAL Mode & synchronous=NORMAL with deterministic output."
+    },
+    "expectedOutput": "15",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqltune.wal-synchronous.exercise",
+    "topicId": "sqltune.wal-synchronous",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WAL 模式与 synchronous=NORMAL验证",
+      "en": "WAL Mode & synchronous=NORMAL Exercise"
+    },
+    "code": "pragmas = ['journal_mode=WAL', 'synchronous=NORMAL']\nprint(len(pragmas))",
+    "explanation": {
+      "zh-CN": "确认基础耐久性与并发写入 PRAGMA 配置项。",
+      "en": "Verifies edge case behavior for WAL Mode & synchronous=NORMAL."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqltune.cache-size-pages.demo",
+    "topicId": "sqltune.cache-size-pages",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "cache_size 负值按 KiB 分配页缓存演示",
+      "en": "cache_size in KiB Demo"
+    },
+    "code": "cache_kib = 16384\npage_kb = 4\nprint(cache_kib // page_kb)",
+    "explanation": {
+      "zh-CN": "16 MiB 缓存对应 4096 个 4KB SQLite 数据页。",
+      "en": "Demonstrates cache_size in KiB with deterministic output."
+    },
+    "expectedOutput": "4096",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqltune.cache-size-pages.exercise",
+    "topicId": "sqltune.cache-size-pages",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "cache_size 负值按 KiB 分配页缓存验证",
+      "en": "cache_size in KiB Exercise"
+    },
+    "code": "print(abs(-16384) // 1024)",
+    "explanation": {
+      "zh-CN": "将负值 PRAGMA 参数换算为 MiB 内存上限。",
+      "en": "Verifies edge case behavior for cache_size in KiB."
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqltune.mmap-size.demo",
+    "topicId": "sqltune.mmap-size",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "mmap_size 零拷贝只读热页演示",
+      "en": "mmap_size Zero-Copy Reads Demo"
+    },
+    "code": "db_mb = 24\nmmap_cap_mb = 32\nprint(min(db_mb, mmap_cap_mb) * 1024 * 1024)",
+    "explanation": {
+      "zh-CN": "计算实际映射进虚拟地址空间的字节数。",
+      "en": "Demonstrates mmap_size Zero-Copy Reads with deterministic output."
+    },
+    "expectedOutput": "25165824",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqltune.mmap-size.exercise",
+    "topicId": "sqltune.mmap-size",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "mmap_size 零拷贝只读热页验证",
+      "en": "mmap_size Zero-Copy Reads Exercise"
+    },
+    "code": "syscalls_before, syscalls_after = 1200, 40\nprint(syscalls_before - syscalls_after)",
+    "explanation": {
+      "zh-CN": "估算 mmap 后减少的 read() 系统调用次数。",
+      "en": "Verifies edge case behavior for mmap_size Zero-Copy Reads."
+    },
+    "expectedOutput": "1160",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqltune.temp-store-memory.demo",
+    "topicId": "sqltune.temp-store-memory",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "temp_store=MEMORY 消除临时盘 I/O演示",
+      "en": "temp_store=MEMORY Demo"
+    },
+    "code": "rows = 2000\nrow_bytes = 128\nprint(rows * row_bytes // 1024)",
+    "explanation": {
+      "zh-CN": "2000 行排序临时缓冲仅占 250 KiB 内存。",
+      "en": "Demonstrates temp_store=MEMORY with deterministic output."
+    },
+    "expectedOutput": "250",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqltune.temp-store-memory.exercise",
+    "topicId": "sqltune.temp-store-memory",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "temp_store=MEMORY 消除临时盘 I/O验证",
+      "en": "temp_store=MEMORY Exercise"
+    },
+    "code": "print('MEMORY' if 250 < 4096 else 'FILE')",
+    "explanation": {
+      "zh-CN": "判断临时排序表是否适合全部驻留内存。",
+      "en": "Verifies edge case behavior for temp_store=MEMORY."
+    },
+    "expectedOutput": "MEMORY",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqltune.busy-timeout.demo",
+    "topicId": "sqltune.busy-timeout",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "busy_timeout 与写锁退避演示",
+      "en": "busy_timeout & Lock Backoff Demo"
+    },
+    "code": "writer_ms = 12\ntimeout_ms = 5000\nprint(writer_ms < timeout_ms)",
+    "explanation": {
+      "zh-CN": "12ms 事务远小于 5000ms 超时阈值，可平滑等待锁释放。",
+      "en": "Demonstrates busy_timeout & Lock Backoff with deterministic output."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqltune.busy-timeout.exercise",
+    "topicId": "sqltune.busy-timeout",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "busy_timeout 与写锁退避验证",
+      "en": "busy_timeout & Lock Backoff Exercise"
+    },
+    "code": "retries = [5, 10, 20, 40]\nprint(sum(retries))",
+    "explanation": {
+      "zh-CN": "累计退避等待时间（ms）。",
+      "en": "Verifies edge case behavior for busy_timeout & Lock Backoff."
+    },
+    "expectedOutput": "75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqltune.optimize-analyze.demo",
+    "topicId": "sqltune.optimize-analyze",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PRAGMA optimize 定期更新统计信息演示",
+      "en": "PRAGMA optimize Statistics Demo"
+    },
+    "code": "tables = {'topics': 2038, 'edges': 1700, 'fts': 2038}\nanalyzed = [k for k, v in tables.items() if v > 1800]\nprint(len(analyzed))",
+    "explanation": {
+      "zh-CN": "模拟仅对规模变化较大的 2 张表执行增量统计更新。",
+      "en": "Demonstrates PRAGMA optimize Statistics with deterministic output."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sqltune.optimize-analyze.exercise",
+    "topicId": "sqltune.optimize-analyze",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PRAGMA optimize 定期更新统计信息验证",
+      "en": "PRAGMA optimize Statistics Exercise"
+    },
+    "code": "tables = {'topics': 2038, 'edges': 1700, 'fts': 2038}\nanalyzed = [k for k, v in tables.items() if v > 1800]\nprint(','.join(sorted(analyzed)))",
+    "explanation": {
+      "zh-CN": "输出被 PRAGMA optimize 选中的表名。",
+      "en": "Verifies edge case behavior for PRAGMA optimize Statistics."
+    },
+    "expectedOutput": "fts,topics",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

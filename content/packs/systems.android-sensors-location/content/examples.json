@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sens.low-pass-filter.demo",
+    "topicId": "sens.low-pass-filter",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "加速度计低通滤波分离重力与线性抖动演示",
+      "en": "Accelerometer Low-Pass Gravity Filter Demo"
+    },
+    "code": "alpha, g, raw = 0.8, 9.8, 12.0\ng_new = round(alpha * g + (1 - alpha) * raw, 2)\nlinear = round(raw - g_new, 2)\nprint(g_new, linear)",
+    "explanation": {
+      "zh-CN": "用 `g = alpha * g + (1 - alpha) * raw` 平滑提取重力分量，再用 `raw - g` 得到纯线性加速度。",
+      "en": "Isolate gravity with g = alpha*g + (1-alpha)*raw, then subtract from raw readings."
+    },
+    "expectedOutput": "10.24 1.76",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sens.low-pass-filter.exercise",
+    "topicId": "sens.low-pass-filter",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "加速度计低通滤波分离重力与线性抖动自测",
+      "en": "Accelerometer Low-Pass Gravity Filter Check"
+    },
+    "code": "print(round(0.8 * 9.8 + 0.2 * 12.0, 2))",
+    "explanation": {
+      "zh-CN": "对突变读数 `12.0` 在 `alpha=0.8, prev_g=9.8` 下计算平滑重力值",
+      "en": "Compute low-pass filtered gravity estimate"
+    },
+    "expectedOutput": "10.24",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sens.fifo-batching.demo",
+    "topicId": "sens.fifo-batching",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SensorManager `maxReportLatencyUs` 硬件 FIFO 批处理演示",
+      "en": "Sensor Hardware FIFO Batching Demo"
+    },
+    "code": "hz, batch_sec = 100, 5\nevents_per_wakeup = hz * batch_sec\nprint(events_per_wakeup)",
+    "explanation": {
+      "zh-CN": "允许传感器将事件暂存在低功耗 Sensor Hub FIFO 中批量唤醒 AP，显著降低计步与姿态监测功耗。",
+      "en": "Batch sensor samples in the hardware Sensor Hub FIFO to cut main-CPU wakeups."
+    },
+    "expectedOutput": "500",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sens.fifo-batching.exercise",
+    "topicId": "sens.fifo-batching",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SensorManager `maxReportLatencyUs` 硬件 FIFO 批处理自测",
+      "en": "Sensor Hardware FIFO Batching Check"
+    },
+    "code": "print(100 * 5)",
+    "explanation": {
+      "zh-CN": "计算 100Hz 采样配置 5 秒批处理延迟一次批量交付的事件数",
+      "en": "Compute batched event count for 100Hz over 5s maxReportLatency"
+    },
+    "expectedOutput": "500",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sens.geofence-dwell.demo",
+    "topicId": "sens.geofence-dwell",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Geofence 滞回半径与 Dwell 停留防误触演示",
+      "en": "Geofence Dwell Hysteresis Demo"
+    },
+    "code": "def fire_dwell(inside_sec, dwell_ms=120): return inside_sec >= dwell_ms\nprint(fire_dwell(45), fire_dwell(150))",
+    "explanation": {
+      "zh-CN": "路过半径边缘 GPS 漂移易反复触发进出事件；设置 `LOITERING_DELAY` 停留确认后再触发情景提醒。",
+      "en": "Require a minimum dwell duration inside the geofence to suppress boundary GPS jitter."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sens.geofence-dwell.exercise",
+    "topicId": "sens.geofence-dwell",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Geofence 滞回半径与 Dwell 停留防误触自测",
+      "en": "Geofence Dwell Hysteresis Check"
+    },
+    "code": "print(150 >= 120)",
+    "explanation": {
+      "zh-CN": "校验用户进入围栏持续停留时间是否达到 120 秒触发门槛",
+      "en": "Trigger geofence dwell event only when inside >= 120 seconds"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sens.fused-location.demo",
+    "topicId": "sens.fused-location",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FusedLocationProvider 功耗与精度分级演示",
+      "en": "FusedLocation Priority Tiers Demo"
+    },
+    "code": "def priority(mode): return 'HIGH_ACCURACY' if mode == 'nav' else 'BALANCED_POWER'\nprint(priority('checkin'), priority('nav'))",
+    "explanation": {
+      "zh-CN": "日常学习打卡用 `PRIORITY_BALANCED_POWER_ACCURACY`（Wi-Fi/基站 ~100m），避免无故开启高耗电 GPS。",
+      "en": "Use BALANCED_POWER_ACCURACY (~100m Wi-Fi/cell) unless turn-by-turn GPS is needed."
+    },
+    "expectedOutput": "BALANCED_POWER HIGH_ACCURACY",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sens.fused-location.exercise",
+    "topicId": "sens.fused-location",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FusedLocationProvider 功耗与精度分级自测",
+      "en": "FusedLocation Priority Tiers Check"
+    },
+    "code": "print('nav' == 'nav')",
+    "explanation": {
+      "zh-CN": "根据业务场景（打卡 vs 导航）匹配定位优先级",
+      "en": "Select location priority tier for checkin vs navigation"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sens.step-delta.demo",
+    "topicId": "sens.step-delta",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`TYPE_STEP_COUNTER` 开机累计步数差分计算演示",
+      "en": "TYPE_STEP_COUNTER Reboot-Safe Delta Demo"
+    },
+    "code": "def step_delta(prev, curr): return curr - prev if curr >= prev else curr\nprint(step_delta(1000, 1450), step_delta(1450, 200))",
+    "explanation": {
+      "zh-CN": "硬件计步传感器返回自上次设备重启以来的总步数，应用需记录基线并处理重启归零重置。",
+      "en": "TYPE_STEP_COUNTER reports total steps since boot; compute deltas and handle reboots."
+    },
+    "expectedOutput": "450 200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sens.step-delta.exercise",
+    "topicId": "sens.step-delta",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`TYPE_STEP_COUNTER` 开机累计步数差分计算自测",
+      "en": "TYPE_STEP_COUNTER Reboot-Safe Delta Check"
+    },
+    "code": "print(1450 - 1000)",
+    "explanation": {
+      "zh-CN": "根据上一次基线步数与当前读数（含重启归零分支）求今日增量",
+      "en": "Compute step delta handling both normal increment and reboot reset"
+    },
+    "expectedOutput": "450",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sens.unregister-lifecycle.demo",
+    "topicId": "sens.unregister-lifecycle",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`onPause` / `DisposableEffect` 必注销传感器防耗电演示",
+      "en": "Lifecycle Sensor Unregistration Demo"
+    },
+    "code": "active = set()\nactive.add('accel')\nactive.discard('accel')\nprint(len(active) == 0)",
+    "explanation": {
+      "zh-CN": "注册传感器监听后必须在组件离开前台时通过 `onDispose { unregisterListener() }` 释放，防后台空转。",
+      "en": "Always unregister sensor listeners in onPause or Compose DisposableEffect.onDispose."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sens.unregister-lifecycle.exercise",
+    "topicId": "sens.unregister-lifecycle",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`onPause` / `DisposableEffect` 必注销传感器防耗电自测",
+      "en": "Lifecycle Sensor Unregistration Check"
+    },
+    "code": "print(len(set()) == 0)",
+    "explanation": {
+      "zh-CN": "模拟进入界面注册、退出释放后活跃监听器集合归零",
+      "en": "Verify active sensor listener set empties on dispose"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

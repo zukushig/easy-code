@@ -1,0 +1,176 @@
+[
+  {
+    "id": "npu.conv-bn-fold",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "推理前 Conv2D + BatchNorm 权重折叠融合",
+      "en": "Conv2D + BatchNorm Weight Folding"
+    },
+    "summary": {
+      "zh-CN": "推理阶段 BatchNorm 的均值与方差固定，可直接线性吸收进前一层卷积权重与偏置，彻底消除 BN 算子。",
+      "en": "Fold fixed BatchNorm gamma/beta/mean/var into preceding Conv weights for zero BN overhead."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将 `w=2.0, b=0.5` 与 `gamma=1.5, mean=1.0, std=2.0` 折叠为新权重",
+        "en": "Fold BatchNorm scale into Conv weight and bias"
+      }
+    ],
+    "termIds": [
+      "term.conv-bn-fold"
+    ],
+    "exampleIds": [
+      "ex.npu.conv-bn-fold.demo"
+    ],
+    "exerciseIds": [
+      "ex.npu.conv-bn-fold.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "npu.percentile-clip",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Percentile 99.9% 激活裁剪抑制离群值",
+      "en": "Percentile Activation Clipping"
+    },
+    "summary": {
+      "zh-CN": "直接用 MinMax 量化激活值时单个极端离群点会拉垮全部正常值的 INT8 分辨率；改用 99.9% 分位数裁剪效果更稳。",
+      "en": "Clipping activations at the 99.9th percentile prevents rare outliers from crushing INT8 resolution."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比包含极端离群点 `100.0` 时 MinMax 与裁剪上限的缩放尺度差异",
+        "en": "Compare INT8 step size with outlier 100.0 vs clipped 5.0"
+      }
+    ],
+    "termIds": [
+      "term.percentile-clip"
+    ],
+    "exampleIds": [
+      "ex.npu.percentile-clip.demo"
+    ],
+    "exerciseIds": [
+      "ex.npu.percentile-clip.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "npu.shape-buckets",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "固定 Shape 分桶预编译消除 NPU 动态图重编译",
+      "en": "Static Shape Buckets for NPU"
+    },
+    "summary": {
+      "zh-CN": "手机 NPU 驱动通常要求静态张量形状；将变长输入 Padding 到 `[64, 128, 256]` 离散桶即可一次编译复用。",
+      "en": "Pad dynamic lengths to fixed buckets [64, 128, 256] to avoid NPU graph recompilation."
+    },
+    "objectives": [
+      {
+        "zh-CN": "将输入长度 `75` 与 `200` 匹配到最小足够静态分桶",
+        "en": "Map input lengths 75 and 200 to smallest fitting NPU bucket"
+      }
+    ],
+    "termIds": [
+      "term.shape-buckets"
+    ],
+    "exampleIds": [
+      "ex.npu.shape-buckets.demo"
+    ],
+    "exerciseIds": [
+      "ex.npu.shape-buckets.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "npu.bias-correction",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "量化均值偏移校准（Bias Correction）",
+      "en": "Quantization Bias Correction"
+    },
+    "summary": {
+      "zh-CN": "权重量化舍入可能给输出引入系统性均值漂移 `E[W - Q(W)] * E[X]`，从偏置中减去该漂移可无损恢复均值。",
+      "en": "Subtracting expected quantization mean shift from layer bias restores unbiased outputs."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据权重误差均值与输入均值计算偏置修正量",
+        "en": "Compute bias correction term from weight error and input mean"
+      }
+    ],
+    "termIds": [
+      "term.bias-correction"
+    ],
+    "exampleIds": [
+      "ex.npu.bias-correction.demo"
+    ],
+    "exerciseIds": [
+      "ex.npu.bias-correction.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "npu.mixed-sensitivity",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "逐层敏感度排序保留关键层 FP16",
+      "en": "Layer-Wise Sensitivity Mixed Precision"
+    },
+    "summary": {
+      "zh-CN": "首尾层（Embedding 与 LM Head）对 INT8/INT4 最敏感，保留为 FP16 仅增加极小显存却能大幅保住精度。",
+      "en": "Keeping sensitive first/last layers in FP16 preserves accuracy with minimal overhead."
+    },
+    "objectives": [
+      {
+        "zh-CN": "选出量化误差敏感度最高的前 1 层保留 FP16 精度",
+        "en": "Select most sensitive layer to keep in FP16"
+      }
+    ],
+    "termIds": [
+      "term.mixed-sensitivity"
+    ],
+    "exampleIds": [
+      "ex.npu.mixed-sensitivity.demo"
+    ],
+    "exerciseIds": [
+      "ex.npu.mixed-sensitivity.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "npu.async-fence",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "NPU 异步执行栅栏（SyncFence）流水重叠",
+      "en": "NPU Async SyncFence Overlap"
+    },
+    "summary": {
+      "zh-CN": "NPU 计算当前帧的同时，CPU 预处理下一帧并在需要读取结果前通过 `SyncFence` 同步等待。",
+      "en": "Overlap CPU preprocessing of frame N+1 with NPU execution of frame N using SyncFence."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 CPU 预处理与 NPU 推理异步重叠后的单帧流水线周期",
+        "en": "Compute pipelined frame period when CPU prep overlaps NPU run"
+      }
+    ],
+    "termIds": [
+      "term.sync-fence"
+    ],
+    "exampleIds": [
+      "ex.npu.async-fence.demo"
+    ],
+    "exerciseIds": [
+      "ex.npu.async-fence.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

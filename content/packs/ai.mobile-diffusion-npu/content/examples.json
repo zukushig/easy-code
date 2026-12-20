@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.mdiff.lcm-4step.demo",
+    "topicId": "mdiff.lcm-4step",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Latent Consistency Model (LCM) 4 步极速出图演示",
+      "en": "4-Step LCM Consistency Distillation Demo"
+    },
+    "code": "ms_per_step = 320\nprint(40 * ms_per_step, 4 * ms_per_step)",
+    "explanation": {
+      "zh-CN": "将传统 30-50 步扩散 ODE 轨迹蒸馏为自一致性映射，手机 NPU 仅需 4 步即可 1-2 秒生成配图。",
+      "en": "LCM distills 50-step diffusion ODEs into self-consistent 4-step mobile generation."
+    },
+    "expectedOutput": "12800 1280",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mdiff.lcm-4step.exercise",
+    "topicId": "mdiff.lcm-4step",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Latent Consistency Model (LCM) 4 步极速出图自测",
+      "en": "4-Step LCM Consistency Distillation Check"
+    },
+    "code": "print(4 * 320)",
+    "explanation": {
+      "zh-CN": "对比 40 步 DDIM 与 4 步 LCM 的手机端推理总耗时",
+      "en": "Compare mobile generation latency for 40-step vs 4-step LCM"
+    },
+    "expectedOutput": "1280",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mdiff.tiny-vae.demo",
+    "topicId": "mdiff.tiny-vae",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TAESD TinyVAE 替代庞大标准 VAE 解码器演示",
+      "en": "TAESD TinyVAE Mobile Decoder Demo"
+    },
+    "code": "std_mb, tiny_mb = 190.0, 2.5\nprint(round(std_mb / tiny_mb, 1))",
+    "explanation": {
+      "zh-CN": "标准 SD VAE 解码器在手机端耗时占比极高；蒸馏版 TinyVAE 参数不足 3MB，解码快 10 倍以上。",
+      "en": "Distilled TAESD TinyVAE (<3MB) decodes latents 10x faster on mobile GPUs/NPUs."
+    },
+    "expectedOutput": "76.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mdiff.tiny-vae.exercise",
+    "topicId": "mdiff.tiny-vae",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TAESD TinyVAE 替代庞大标准 VAE 解码器自测",
+      "en": "TAESD TinyVAE Mobile Decoder Check"
+    },
+    "code": "print(190.0 - 2.5)",
+    "explanation": {
+      "zh-CN": "计算标准 VAE (190MB) 替换为 TinyVAE (2.5MB) 后的体积缩减",
+      "en": "Compute memory reduction replacing 190MB VAE with 2.5MB TinyVAE"
+    },
+    "expectedOutput": "187.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mdiff.tensor-reuse.demo",
+    "topicId": "mdiff.tensor-reuse",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "推理图中间张量生命周期内存复用（Arena）演示",
+      "en": "Static Tensor Arena Liveness Reuse Demo"
+    },
+    "code": "tensors = [(0, 2, 10), (1, 3, 8), (3, 4, 12)]  # (start, end, MB)\nnaive = sum(sz for _, _, sz in tensors)\npeak = max(sum(sz for s, e, sz in tensors if s <= t < e) for t in range(4))\nprint(naive, peak)",
+    "explanation": {
+      "zh-CN": "按算子执行序分析中间激活张量生死区间，用区间图着色把不重叠张量复用同一片物理内存池。",
+      "en": "Liveness interval coloring lets non-overlapping activations share one mobile memory arena."
+    },
+    "expectedOutput": "30 18",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mdiff.tensor-reuse.exercise",
+    "topicId": "mdiff.tensor-reuse",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "推理图中间张量生命周期内存复用（Arena）自测",
+      "en": "Static Tensor Arena Liveness Reuse Check"
+    },
+    "code": "print(max(10, 18, 8, 12))",
+    "explanation": {
+      "zh-CN": "对 3 个生命周期分别为 `[0,2], [1,3], [3,4]` 的张量求最小内存池",
+      "en": "Compute peak arena memory via interval reuse across 3 tensors"
+    },
+    "expectedOutput": "18",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mdiff.clip-int8.demo",
+    "topicId": "mdiff.clip-int8",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "文本编码器与 UNet 分时卸载（Sequential Offload）演示",
+      "en": "Sequential Stage Offloading Demo"
+    },
+    "code": "stages = {'CLIP': 250, 'UNet': 950, 'VAE': 100}\nprint(sum(stages.values()), max(stages.values()))",
+    "explanation": {
+      "zh-CN": "6GB 内存手机无法同时常驻 CLIP、UNet 与 VAE；编码完提示词立即释放 CLIP 内存再加载 UNet。",
+      "en": "Encode prompt with CLIP, free CLIP RAM, then load UNet and finally VAE to stay under 2GB."
+    },
+    "expectedOutput": "1300 950",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mdiff.clip-int8.exercise",
+    "topicId": "mdiff.clip-int8",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "文本编码器与 UNet 分时卸载（Sequential Offload）自测",
+      "en": "Sequential Stage Offloading Check"
+    },
+    "code": "print(1300 - 950)",
+    "explanation": {
+      "zh-CN": "计算同时常驻与分时串行加载的峰值权重内存",
+      "en": "Compare peak RAM of simultaneous load vs sequential offload"
+    },
+    "expectedOutput": "350",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mdiff.flash-attn-tile.demo",
+    "topicId": "mdiff.flash-attn-tile",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "移动端分块注意力避免 `N x N` 中间矩阵演示",
+      "en": "Tiled Attention Avoiding N^2 Buffer Demo"
+    },
+    "code": "n = 4096\nmb = (n * n * 2) // (1024 * 1024)\nprint(mb)",
+    "explanation": {
+      "zh-CN": "64x64 潜空间有 4096 Token，FP16 注意力矩阵单头即占 32MB；分块在线 Softmax 仅需 SRAM 级小块。",
+      "en": "4096 latent tokens make N^2 attention huge; tiling keeps working memory in fast on-chip SRAM."
+    },
+    "expectedOutput": "32",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mdiff.flash-attn-tile.exercise",
+    "topicId": "mdiff.flash-attn-tile",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "移动端分块注意力避免 `N x N` 中间矩阵自测",
+      "en": "Tiled Attention Avoiding N^2 Buffer Check"
+    },
+    "code": "print(4096 * 4096 * 2 // (1024 * 1024))",
+    "explanation": {
+      "zh-CN": "计算 `4096 x 4096` FP16 矩阵占用的字节数（MB）",
+      "en": "Compute MB size of a 4096x4096 FP16 attention matrix"
+    },
+    "expectedOutput": "32",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mdiff.seed-repro.demo",
+    "topicId": "mdiff.seed-repro",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "确定性 PRNG 种子保证端侧可复现生成演示",
+      "en": "Deterministic Seed Reproducibility Demo"
+    },
+    "code": "import random\na = [round(random.Random(2026).gauss(0, 1), 4) for _ in range(1)]\nb = [round(random.Random(2026).gauss(0, 1), 4) for _ in range(1)]\nprint(a == b, a[0])",
+    "explanation": {
+      "zh-CN": "使用跨设备一致的 Philox/Random 种子生成初始高斯噪声，确保相同提示与种子在手机端结果可复现。",
+      "en": "Fixed PRNG seeds ensure reproducible initial latent noise for identical prompts."
+    },
+    "expectedOutput": "True 0.8659",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.mdiff.seed-repro.exercise",
+    "topicId": "mdiff.seed-repro",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "确定性 PRNG 种子保证端侧可复现生成自测",
+      "en": "Deterministic Seed Reproducibility Check"
+    },
+    "code": "import random; print(random.Random(2026).randint(1, 100))",
+    "explanation": {
+      "zh-CN": "验证相同种子生成的初始噪声向量完全一致",
+      "en": "Verify two runs with seed 2026 emit identical initial latents"
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

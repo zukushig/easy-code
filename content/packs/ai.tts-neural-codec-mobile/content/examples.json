@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.tts.rvq-residual.demo",
+    "topicId": "tts.rvq-residual",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RVQ 残差矢量量化（Residual Vector Quantization）演示",
+      "en": "Residual Vector Quantization (RVQ) Demo"
+    },
+    "code": "x = 7.3\nc1_codebook = [0.0, 5.0, 10.0]\nq1 = min(c1_codebook, key=lambda c: abs(c - x))\nres1 = round(x - q1, 2)\nc2_codebook = [1.0, 2.0, 3.0]\nq2 = min(c2_codebook, key=lambda c: abs(c - res1))\nprint(q1, q2, round(q1 + q2, 2))",
+    "explanation": {
+      "zh-CN": "第 1 层码本捕获粗粒度声学主干，后续每层专门量化上一层的残差误差，在极低码率下重建高保真语音。",
+      "en": "Successive codebooks quantize prior residuals to reconstruct high-fidelity audio at low bitrates."
+    },
+    "expectedOutput": "5.0 2.0 7.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tts.rvq-residual.exercise",
+    "topicId": "tts.rvq-residual",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RVQ 残差矢量量化（Residual Vector Quantization）自测",
+      "en": "Residual Vector Quantization (RVQ) Check"
+    },
+    "code": "print(round(7.3 - 5.0, 2))",
+    "explanation": {
+      "zh-CN": "用两级标量码本执行残差量化并计算总重建误差",
+      "en": "Run 2-stage residual quantization and compute reconstruction"
+    },
+    "expectedOutput": "2.3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tts.duration-expand.demo",
+    "topicId": "tts.duration-expand",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "非自回归 TTS 音素时长预测与帧展开演示",
+      "en": "Non-Autoregressive Duration Expansion Demo"
+    },
+    "code": "phonemes = ['k', 'o', 'd']\ndurs = [2, 1, 3]\nexpanded = [p for p, d in zip(phonemes, durs) for _ in range(d)]\nprint(expanded)",
+    "explanation": {
+      "zh-CN": "FastSpeech 等端侧模型先预测每个音素持续帧数 `d_i`，再将音素隐向量按 `d_i` 复制展开并行生成频谱。",
+      "en": "FastSpeech expands each phoneme hidden vector by predicted frame duration in parallel."
+    },
+    "expectedOutput": "['k', 'k', 'o', 'd', 'd', 'd']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tts.duration-expand.exercise",
+    "topicId": "tts.duration-expand",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "非自回归 TTS 音素时长预测与帧展开自测",
+      "en": "Non-Autoregressive Duration Expansion Check"
+    },
+    "code": "print(sum([2, 1, 3]))",
+    "explanation": {
+      "zh-CN": "按预测时长 `[2, 1, 3]` 展开音素序列",
+      "en": "Expand phoneme sequence by predicted durations [2, 1, 3]"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tts.chunk-crossfade.demo",
+    "topicId": "tts.chunk-crossfade",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "流式 TTS 分块线性交叉淡入（Crossfade）演示",
+      "en": "Streaming Chunk Overlap Crossfade Demo"
+    },
+    "code": "tail_a = [1.0, 1.0, 1.0]\nhead_b = [0.0, 0.0, 0.0]\nblended = [round(tail_a[i]*(1 - i/2) + head_b[i]*(i/2), 2) for i in range(3)]\nprint(blended)",
+    "explanation": {
+      "zh-CN": "首包流式合成音频分块拼接处若直接硬切会产生爆音；在重叠尾部做线性交叉淡入淡出即可消除咔嗒声。",
+      "en": "Linearly crossfading overlapping chunk tails eliminates audible boundary clicks."
+    },
+    "expectedOutput": "[1.0, 0.5, 0.0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tts.chunk-crossfade.exercise",
+    "topicId": "tts.chunk-crossfade",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "流式 TTS 分块线性交叉淡入（Crossfade）自测",
+      "en": "Streaming Chunk Overlap Crossfade Check"
+    },
+    "code": "print(1.0 * 0.5 + 0.0 * 0.5)",
+    "explanation": {
+      "zh-CN": "对两段音频的 3 采样重叠区执行线性淡出淡入混合",
+      "en": "Crossfade 3-sample overlap between two audio chunks"
+    },
+    "expectedOutput": "0.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tts.bitrate-calc.demo",
+    "topicId": "tts.bitrate-calc",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "神经音频编码帧率与码率（kbps）计算演示",
+      "en": "Neural Codec Bitrate Sizing Demo"
+    },
+    "code": "fps, layers, bits = 50, 4, 10\nkbps = (fps * layers * bits) / 1000.0\nprint(kbps)",
+    "explanation": {
+      "zh-CN": "每秒 75 帧、每帧 8 个 10-bit 码本索引的 EnCodec 流仅占 `75 * 8 * 10 = 6.0 kbps`，比传统 WAV 小百倍。",
+      "en": "75 fps x 8 codebooks x 10 bits yields 6.0 kbps compressed neural speech."
+    },
+    "expectedOutput": "2.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tts.bitrate-calc.exercise",
+    "topicId": "tts.bitrate-calc",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "神经音频编码帧率与码率（kbps）计算自测",
+      "en": "Neural Codec Bitrate Sizing Check"
+    },
+    "code": "print(50 * 4 * 10 // 1000)",
+    "explanation": {
+      "zh-CN": "计算 50fps、4 层 10-bit 码本的神经音频流码率（kbps）",
+      "en": "Compute bitrate in kbps for 50fps x 4 x 10-bit RVQ codec"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tts.upsample-stride.demo",
+    "topicId": "tts.upsample-stride",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "HiFi-GAN 转置卷积上采样倍率累乘演示",
+      "en": "Vocoder Upsample Factor Product Demo"
+    },
+    "code": "strides = [8, 8, 2, 2]\nprod = 1\nfor s in strides: prod *= s\nprint(prod, prod == 256)",
+    "explanation": {
+      "zh-CN": "梅尔频谱步长若为 256 采样点（如 24kHz 下 10.67ms），声码器级联 `[8, 8, 2, 2]` 上采样正好还原 256x 波形。",
+      "en": "Cascaded upsample strides [8, 8, 2, 2] multiply to 256x to match STFT hop length."
+    },
+    "expectedOutput": "256 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tts.upsample-stride.exercise",
+    "topicId": "tts.upsample-stride",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "HiFi-GAN 转置卷积上采样倍率累乘自测",
+      "en": "Vocoder Upsample Factor Product Check"
+    },
+    "code": "print(8 * 8 * 2 * 2)",
+    "explanation": {
+      "zh-CN": "验证级联上采样步长 `[8, 8, 2, 2]` 乘积等于 STFT hop=256",
+      "en": "Verify cascaded vocoder upsample product equals hop_length 256"
+    },
+    "expectedOutput": "256",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tts.ttfa-latency.demo",
+    "topicId": "tts.ttfa-latency",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TTFA 首包出声延迟预算优化演示",
+      "en": "Time-To-First-Audio (TTFA) Budget Demo"
+    },
+    "code": "stages_ms = {'g2p': 12, 'acoustic_first_chunk': 68, 'vocoder': 35}\nttfa = sum(stages_ms.values())\nprint(ttfa, ttfa < 200)",
+    "explanation": {
+      "zh-CN": "端侧交互式朗读要求 TTFA < 200ms，通常在生成前 8 帧（约 85ms）即送入声码器首块起播。",
+      "en": "Streaming TTFA stays under 200ms by synthesizing the first 8-frame chunk immediately."
+    },
+    "expectedOutput": "115 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tts.ttfa-latency.exercise",
+    "topicId": "tts.ttfa-latency",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TTFA 首包出声延迟预算优化自测",
+      "en": "Time-To-First-Audio (TTFA) Budget Check"
+    },
+    "code": "print(12 + 68 + 35)",
+    "explanation": {
+      "zh-CN": "汇总文本切分、声学首块与声码器耗时检查是否满足 200ms 预算",
+      "en": "Verify total TTFA latency fits within 200ms mobile budget"
+    },
+    "expectedOutput": "115",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

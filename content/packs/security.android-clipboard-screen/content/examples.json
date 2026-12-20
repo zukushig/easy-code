@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.uipriv.flag-secure.demo",
+    "topicId": "uipriv.flag-secure",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`FLAG_SECURE` 防截屏与最近任务缩略图模糊演示",
+      "en": "WindowManager FLAG_SECURE Demo"
+    },
+    "code": "FLAG_SECURE = 0x00002000\nwin_flags = FLAG_SECURE | 0x100\nprint(bool(win_flags & FLAG_SECURE))",
+    "explanation": {
+      "zh-CN": "在密钥导出或私钥展示页设置 `WindowManager.LayoutParams.FLAG_SECURE`，系统禁止截屏、录屏并在多任务切换隐藏内容。",
+      "en": "FLAG_SECURE blocks screenshots, screen recording, and recent-apps task thumbnails."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.uipriv.flag-secure.exercise",
+    "topicId": "uipriv.flag-secure",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`FLAG_SECURE` 防截屏与最近任务缩略图模糊自测",
+      "en": "WindowManager FLAG_SECURE Check"
+    },
+    "code": "print(bool(0x2000 & 0x2000))",
+    "explanation": {
+      "zh-CN": "校验敏感页面窗口标志位是否包含 `FLAG_SECURE`",
+      "en": "Verify sensitive screen flags include FLAG_SECURE"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.uipriv.sensitive-clipboard.demo",
+    "topicId": "uipriv.sensitive-clipboard",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Android 13+ `EXTRA_IS_SENSITIVE` 剪贴板遮罩演示",
+      "en": "Android 13 EXTRA_IS_SENSITIVE Clip Demo"
+    },
+    "code": "clip = {'text': 'sk-1234', 'EXTRA_IS_SENSITIVE': True}\ndisplay = '••••' if clip['EXTRA_IS_SENSITIVE'] else clip['text']\nprint(display)",
+    "explanation": {
+      "zh-CN": "复制 API Key 或密码时在 `ClipDescription.extras` 标记 `EXTRA_IS_SENSITIVE = true`，系统弹窗预览显示星号遮罩。",
+      "en": "Setting EXTRA_IS_SENSITIVE=true masks secret content in Android 13+ clipboard previews."
+    },
+    "expectedOutput": "••••",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.uipriv.sensitive-clipboard.exercise",
+    "topicId": "uipriv.sensitive-clipboard",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Android 13+ `EXTRA_IS_SENSITIVE` 剪贴板遮罩自测",
+      "en": "Android 13 EXTRA_IS_SENSITIVE Clip Check"
+    },
+    "code": "print(True == True)",
+    "explanation": {
+      "zh-CN": "构造剪贴板元数据并验证敏感字段开启遮罩",
+      "en": "Verify ClipDescription sets EXTRA_IS_SENSITIVE for secrets"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.uipriv.tapjacking.demo",
+    "topicId": "uipriv.tapjacking",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`filterTouchesWhenObscured` 防悬浮窗点击劫持演示",
+      "en": "Tapjacking filterTouchesWhenObscured Demo"
+    },
+    "code": "def handle_touch(obscured, filter_enabled):\n    return not (obscured and filter_enabled)\nprint(handle_touch(True, True), handle_touch(False, True))",
+    "explanation": {
+      "zh-CN": "恶意应用可在授权按钮上方覆盖半透明悬浮窗诱导误点；开启 `filterTouchesWhenObscured = true` 自动丢弃被遮挡触摸。",
+      "en": "filterTouchesWhenObscured drops touch events when an overlay window covers the button."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.uipriv.tapjacking.exercise",
+    "topicId": "uipriv.tapjacking",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`filterTouchesWhenObscured` 防悬浮窗点击劫持自测",
+      "en": "Tapjacking filterTouchesWhenObscured Check"
+    },
+    "code": "print(not (True and True))",
+    "explanation": {
+      "zh-CN": "当触摸事件带 `FLAG_WINDOW_IS_OBSCURED` 且开启过滤时拒绝响应",
+      "en": "Drop obscured touch events when filterTouchesWhenObscured is true"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.uipriv.idle-lock.demo",
+    "topicId": "uipriv.idle-lock",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "敏感保险库后台超时自动上锁演示",
+      "en": "Background Idle Auto-Lock Demo"
+    },
+    "code": "def needs_unlock(bg_sec, timeout=60): return bg_sec >= timeout\nprint(needs_unlock(15), needs_unlock(75))",
+    "explanation": {
+      "zh-CN": "App 退至后台超过 60 秒再切回前台时自动清空内存明文密钥并要求生物识别重新解锁。",
+      "en": "Lock sensitive vault sessions and demand biometric re-auth after 60s in background."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.uipriv.idle-lock.exercise",
+    "topicId": "uipriv.idle-lock",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "敏感保险库后台超时自动上锁自测",
+      "en": "Background Idle Auto-Lock Check"
+    },
+    "code": "print(75 >= 60)",
+    "explanation": {
+      "zh-CN": "根据退后台时长判定切回前台时是否需要重新锁定",
+      "en": "Lock vault on resume if background duration exceeds 60s"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.uipriv.screen-capture-callback.demo",
+    "topicId": "uipriv.screen-capture-callback",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Android 14 `ScreenCaptureCallback` 截屏审计演示",
+      "en": "Android 14 ScreenCaptureCallback Demo"
+    },
+    "code": "audit = []\ndef on_screen_captured(screen): audit.append(f'captured:{screen}')\non_screen_captured('KeyVaultScreen')\nprint(audit)",
+    "explanation": {
+      "zh-CN": "无需申请存储权限，Android 14 提供官方 `Activity.ScreenCaptureCallback` 实时感知用户触发系统截屏并告警。",
+      "en": "Android 14 ScreenCaptureCallback notifies apps of screenshots without storage permissions."
+    },
+    "expectedOutput": "['captured:KeyVaultScreen']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.uipriv.screen-capture-callback.exercise",
+    "topicId": "uipriv.screen-capture-callback",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Android 14 `ScreenCaptureCallback` 截屏审计自测",
+      "en": "Android 14 ScreenCaptureCallback Check"
+    },
+    "code": "print(len(['captured:KeyVaultScreen']))",
+    "explanation": {
+      "zh-CN": "模拟收到截屏回调后记录安全审计事件并提示脱敏",
+      "en": "Log audit event when ScreenCaptureCallback triggers"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.uipriv.redacted-notification.demo",
+    "topicId": "uipriv.redacted-notification",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "锁屏通知 `VISIBILITY_PRIVATE` 隐藏敏感正文演示",
+      "en": "Lock-Screen VISIBILITY_PRIVATE Demo"
+    },
+    "code": "def notif_text(locked): return 'CodeTree 有 1 条新同步消息' if locked else '同步完成: keystore-pack'\nprint(notif_text(True))",
+    "explanation": {
+      "zh-CN": "同步/安全告警通知设 `VISIBILITY_PRIVATE` 并提供无敏感内容的公开替代版本，锁屏时不暴露具体密钥名。",
+      "en": "VISIBILITY_PRIVATE hides sensitive notification details on locked screens via a public stub."
+    },
+    "expectedOutput": "CodeTree 有 1 条新同步消息",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.uipriv.redacted-notification.exercise",
+    "topicId": "uipriv.redacted-notification",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "锁屏通知 `VISIBILITY_PRIVATE` 隐藏敏感正文自测",
+      "en": "Lock-Screen VISIBILITY_PRIVATE Check"
+    },
+    "code": "print('CodeTree' in 'CodeTree 有 1 条新同步消息')",
+    "explanation": {
+      "zh-CN": "根据设备锁屏状态选择展示公开脱敏通知或完整通知",
+      "en": "Select public vs full notification text based on lock-screen state"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

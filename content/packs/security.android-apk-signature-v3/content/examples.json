@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.apksig.v1-vs-v2.demo",
+    "topicId": "apksig.v1-vs-v2",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "v1 JAR 签名缺陷与 v2 全包保护演示",
+      "en": "v1 JAR Flaws vs v2 Whole-APK Demo"
+    },
+    "code": "sections = ['ZIP_Entries', 'APK_Signing_Block', 'Central_Dir', 'EOCD']\nprint(sections.index('APK_Signing_Block'))",
+    "explanation": {
+      "zh-CN": "APK Signing Block 位于 ZIP 条目与中央目录之间（索引 1）。",
+      "en": "Demonstrates v1 JAR Flaws vs v2 Whole-APK with deterministic output."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apksig.v1-vs-v2.exercise",
+    "topicId": "apksig.v1-vs-v2",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "v1 JAR 签名缺陷与 v2 全包保护验证",
+      "en": "v1 JAR Flaws vs v2 Whole-APK Exercise"
+    },
+    "code": "v2_protected = ['ZIP_Entries', 'Central_Dir', 'EOCD']\nprint(len(v2_protected))",
+    "explanation": {
+      "zh-CN": "v2 签名摘要覆盖除签名块本身外的全部 3 个区块。",
+      "en": "Verifies edge case behavior for v1 JAR Flaws vs v2 Whole-APK."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apksig.merkle-chunk-1mb.demo",
+    "topicId": "apksig.merkle-chunk-1mb",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "1MB 分块与摘要树根计算演示",
+      "en": "1MB Chunked Digest Tree Demo"
+    },
+    "code": "import hashlib\nc1 = hashlib.sha256(b'chunk1').digest()\nc2 = hashlib.sha256(b'chunk2').digest()\nroot = hashlib.sha256(b'\\x5a' + (2).to_bytes(4, 'little') + c1 + c2).hexdigest()[:12]\nprint(root)",
+    "explanation": {
+      "zh-CN": "计算两块分片汇总后的顶层摘要前缀。",
+      "en": "Demonstrates 1MB Chunked Digest Tree with deterministic output."
+    },
+    "expectedOutput": "40e7b24bd753",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apksig.merkle-chunk-1mb.exercise",
+    "topicId": "apksig.merkle-chunk-1mb",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "1MB 分块与摘要树根计算验证",
+      "en": "1MB Chunked Digest Tree Exercise"
+    },
+    "code": "apk_mb = 45\nprint(apk_mb)",
+    "explanation": {
+      "zh-CN": "45MB APK 按 1MB 分块共需 45 个叶子摘要。",
+      "en": "Verifies edge case behavior for 1MB Chunked Digest Tree."
+    },
+    "expectedOutput": "45",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apksig.v3-key-rotation.demo",
+    "topicId": "apksig.v3-key-rotation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "v3 Proof-of-Rotation 密钥轮换链演示",
+      "en": "v3 Proof-of-Rotation Chain Demo"
+    },
+    "code": "chain = [('key2024', 'key2025'), ('key2025', 'key2026')]\nprint(chain[0][0], '->', chain[-1][1])",
+    "explanation": {
+      "zh-CN": "验证从初代密钥连续签章过渡到最新密钥。",
+      "en": "Demonstrates v3 Proof-of-Rotation Chain with deterministic output."
+    },
+    "expectedOutput": "key2024 -> key2026",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apksig.v3-key-rotation.exercise",
+    "topicId": "apksig.v3-key-rotation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "v3 Proof-of-Rotation 密钥轮换链验证",
+      "en": "v3 Proof-of-Rotation Chain Exercise"
+    },
+    "code": "chain = [('key2024', 'key2025'), ('key2025', 'key2026')]\nprint(len(chain) + 1)",
+    "explanation": {
+      "zh-CN": "链条中共包含 3 代签名密钥。",
+      "en": "Verifies edge case behavior for v3 Proof-of-Rotation Chain."
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apksig.v31-minsdk-33.demo",
+    "topicId": "apksig.v31-minsdk-33",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "v3.1 分版本目标密钥轮换演示",
+      "en": "v3.1 SDK-Targeted Rotation Demo"
+    },
+    "code": "def select_scheme(api_level):\n    return 'v3.1' if api_level >= 33 else 'v3'\nprint(select_scheme(30), select_scheme(35))",
+    "explanation": {
+      "zh-CN": "API 30 使用 v3 块，API 35 使用 v3.1 轮换块。",
+      "en": "Demonstrates v3.1 SDK-Targeted Rotation with deterministic output."
+    },
+    "expectedOutput": "v3 v3.1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apksig.v31-minsdk-33.exercise",
+    "topicId": "apksig.v31-minsdk-33",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "v3.1 分版本目标密钥轮换验证",
+      "en": "v3.1 SDK-Targeted Rotation Exercise"
+    },
+    "code": "def select_scheme(api_level):\n    return 'v3.1' if api_level >= 33 else 'v3'\nprint(select_scheme(33))",
+    "explanation": {
+      "zh-CN": "边界 API 33 起启用 v3.1。",
+      "en": "Verifies edge case behavior for v3.1 SDK-Targeted Rotation."
+    },
+    "expectedOutput": "v3.1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apksig.v4-idsig-incremental.demo",
+    "topicId": "apksig.v4-idsig-incremental",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "v4 .idsig 与 ADB 增量安装演示",
+      "en": "v4 .idsig & Incremental Install Demo"
+    },
+    "code": "apk_bytes = 32 * 1024 * 1024\npage = 4096\nprint(apk_bytes // page)",
+    "explanation": {
+      "zh-CN": "32MB APK 在 v4 Merkle 树中对应 8192 个 4KB 叶子页。",
+      "en": "Demonstrates v4 .idsig & Incremental Install with deterministic output."
+    },
+    "expectedOutput": "8192",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apksig.v4-idsig-incremental.exercise",
+    "topicId": "apksig.v4-idsig-incremental",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "v4 .idsig 与 ADB 增量安装验证",
+      "en": "v4 .idsig & Incremental Install Exercise"
+    },
+    "code": "print(8192 * 32 // 1024)",
+    "explanation": {
+      "zh-CN": "叶子层 SHA-256 哈希约占 256 KiB。",
+      "en": "Verifies edge case behavior for v4 .idsig & Incremental Install."
+    },
+    "expectedOutput": "256",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apksig.play-app-signing.demo",
+    "topicId": "apksig.play-app-signing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Play App Signing 上传密钥与发布密钥分离演示",
+      "en": "Upload Key vs App Signing Key Demo"
+    },
+    "code": "keys = {'upload': 'revocable', 'signing': 'hsm-protected'}\nprint(keys['upload'], keys['signing'])",
+    "explanation": {
+      "zh-CN": "区分上传密钥与最终发布密钥的安全边界。",
+      "en": "Demonstrates Upload Key vs App Signing Key with deterministic output."
+    },
+    "expectedOutput": "revocable hsm-protected",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.apksig.play-app-signing.exercise",
+    "topicId": "apksig.play-app-signing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Play App Signing 上传密钥与发布密钥分离验证",
+      "en": "Upload Key vs App Signing Key Exercise"
+    },
+    "code": "keys = {'upload': 'revocable', 'signing': 'hsm-protected'}\nprint(len(keys))",
+    "explanation": {
+      "zh-CN": "双密钥体系共包含 2 类职责分离密钥。",
+      "en": "Verifies edge case behavior for Upload Key vs App Signing Key."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

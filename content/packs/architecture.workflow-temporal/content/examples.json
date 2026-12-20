@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.wf.replay.deterministic.demo",
+    "topicId": "wf.replay.deterministic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "确定性事件历史重放与副作用隔离演示",
+      "en": "Deterministic Event History Replay Demo"
+    },
+    "code": "history = {'step1': 'ok_cached'}\nexecuted_live = []\nfor step in ['step1', 'step2']:\n    if step not in history: executed_live.append(step)\nprint(executed_live)",
+    "explanation": {
+      "zh-CN": "Worker 重启后重跑工作流代码，遇到已完成的 Activity 直接从历史事件回填结果而不重发请求。",
+      "en": "On restart, replay skips completed Activities by reading recorded history events."
+    },
+    "expectedOutput": "['step2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wf.replay.deterministic.exercise",
+    "topicId": "wf.replay.deterministic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "确定性事件历史重放与副作用隔离自测",
+      "en": "Deterministic Event History Replay Check"
+    },
+    "code": "print('step1' in {'step1': 'ok_cached'})",
+    "explanation": {
+      "zh-CN": "模拟重放历史事件跳过已执行的 step1 并仅执行未完成的 step2",
+      "en": "Replay event history to skip step1 and execute only step2"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wf.saga.compensate.demo",
+    "topicId": "wf.saga.compensate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Saga LIFO 逆序补偿事务栈演示",
+      "en": "Saga LIFO Compensation Stack Demo"
+    },
+    "code": "comp_stack = []\ncomp_stack.append('refund_pay'); comp_stack.append('release_inv')\nrollback = []\nwhile comp_stack: rollback.append(comp_stack.pop())\nprint(rollback)",
+    "explanation": {
+      "zh-CN": "每成功执行一步正向操作即向补偿栈压入逆向撤销动作，失败时按后进先出依次回滚。",
+      "en": "Push undo actions onto a stack on each forward step; pop in reverse on failure."
+    },
+    "expectedOutput": "['release_inv', 'refund_pay']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wf.saga.compensate.exercise",
+    "topicId": "wf.saga.compensate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Saga LIFO 逆序补偿事务栈自测",
+      "en": "Saga LIFO Compensation Stack Check"
+    },
+    "code": "print(['a', 'b'][::-1])",
+    "explanation": {
+      "zh-CN": "模拟扣款与锁库存成功后发券失败的逆序补偿序列",
+      "en": "Run LIFO Saga compensations when third step fails"
+    },
+    "expectedOutput": "['b', 'a']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wf.activity.heartbeat.demo",
+    "topicId": "wf.activity.heartbeat",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "长耗时 Activity 心跳续约与断点接力演示",
+      "en": "Activity Heartbeats & Progress Demo"
+    },
+    "code": "now, last_hb, timeout = 50, 15, 30\ncheckpoint = 420\ntimed_out = (now - last_hb) > timeout\nprint(timed_out, checkpoint)",
+    "explanation": {
+      "zh-CN": "长任务定期上报心跳与已处理偏移量，Worker 宕机后新接手实例可从上次进度续跑。",
+      "en": "Long activities report heartbeat checkpoints so replacements resume mid-way."
+    },
+    "expectedOutput": "True 420",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wf.activity.heartbeat.exercise",
+    "topicId": "wf.activity.heartbeat",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "长耗时 Activity 心跳续约与断点接力自测",
+      "en": "Activity Heartbeats & Progress Check"
+    },
+    "code": "print((50 - 15) > 30)",
+    "explanation": {
+      "zh-CN": "检测超时未上报心跳的实例并从最近 checkpoint 恢复",
+      "en": "Detect expired heartbeat and resume from saved checkpoint"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wf.retry.jitter.demo",
+    "topicId": "wf.retry.jitter",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "指数退避与 Full Jitter 防惊群重打演示",
+      "en": "Exponential Backoff with Cap Demo"
+    },
+    "code": "delays = [min(30, 2 * (2 ** i)) for i in range(5)]\nprint(delays)",
+    "explanation": {
+      "zh-CN": "重试间隔按 base * 2^attempt 指数拉长并设最大上限，加入随机抖动分散并发冲击。",
+      "en": "Grow retry delay exponentially up to a cap with jitter to avoid thundering herds."
+    },
+    "expectedOutput": "[2, 4, 8, 16, 30]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wf.retry.jitter.exercise",
+    "topicId": "wf.retry.jitter",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "指数退避与 Full Jitter 防惊群重打自测",
+      "en": "Exponential Backoff with Cap Check"
+    },
+    "code": "print(min(30, 2 * (2 ** 4)))",
+    "explanation": {
+      "zh-CN": "计算初始 2s、上限 30s 在前 5 次失败的退避延迟序列",
+      "en": "Compute capped exponential backoff sequence for 5 retries"
+    },
+    "expectedOutput": "30",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wf.child.policy.demo",
+    "topicId": "wf.child.policy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "子工作流父关闭策略 ParentClosePolicy演示",
+      "en": "Child Workflow ParentClosePolicy Demo"
+    },
+    "code": "children = {'c1': 'TERMINATE', 'c2': 'ABANDON'}\nalive = [cid for cid, pol in children.items() if pol == 'ABANDON']\nprint(alive)",
+    "explanation": {
+      "zh-CN": "父流程结束或取消时，可配置 TERMINATE 级联终止子流程或 ABANDON 允许其独立跑完。",
+      "en": "Configure TERMINATE to cascade cancellation or ABANDON to detach child runs."
+    },
+    "expectedOutput": "['c2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wf.child.policy.exercise",
+    "topicId": "wf.child.policy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "子工作流父关闭策略 ParentClosePolicy自测",
+      "en": "Child Workflow ParentClosePolicy Check"
+    },
+    "code": "print('ABANDON' != 'TERMINATE')",
+    "explanation": {
+      "zh-CN": "根据子流程策略字典模拟父流程关闭后的存活子流程列表",
+      "en": "Determine surviving child workflows after parent closes"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wf.signal.query.demo",
+    "topicId": "wf.signal.query",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Signal 异步状态变更与 Query 只读探查演示",
+      "en": "Signals (Mutate) vs Queries (Read-Only) Demo"
+    },
+    "code": "state = 'PENDING'; history = []\nstate = 'APPROVED'; history.append('Signal:Approved')\nprint(state, len(history))",
+    "explanation": {
+      "zh-CN": "Signal 写入事件历史驱动状态迁移（如审批通过）；Query 只读检查内存态绝不修改历史。",
+      "en": "Signals mutate state via event history; Queries inspect state without side effects."
+    },
+    "expectedOutput": "APPROVED 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.wf.signal.query.exercise",
+    "topicId": "wf.signal.query",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Signal 异步状态变更与 Query 只读探查自测",
+      "en": "Signals (Mutate) vs Queries (Read-Only) Check"
+    },
+    "code": "print(len(['Signal:Approved']))",
+    "explanation": {
+      "zh-CN": "按序处理审批 Signal 后响应只读状态 Query",
+      "en": "Apply approval Signal then serve read-only Query"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

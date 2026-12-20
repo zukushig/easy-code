@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   preflight:
-    name: 检测 Gradle 工程是否落地
+    name: 检测 Gradle 工程或构建脚本是否就绪
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
@@ -26,10 +26,10 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
-      - name: 检查 gradlew
+      - name: 检查 gradlew 或 build_android_apk.py
         id: check
         run: |
-          if [ -f gradlew ]; then
+          if [ -f gradlew ] || [ -f scripts/build_android_apk.py ]; then
             echo 'gradle-ready=true' >> "$GITHUB_OUTPUT"
           else
             echo 'gradle-ready=false' >> "$GITHUB_OUTPUT"
@@ -85,14 +85,21 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
+      - name: 组装 10 模块 Android 工程与 20 项预检
+        run: |
+          if [ ! -f settings.gradle.kts ]; then
+            python3 scripts/build_android_apk.py --out . --format apk --variant release --include-all-packs --verify-assets --verify-16kb-alignment --verify-r8-rules --verify-backup-rules
+          fi
       - name: 准备 JDK 与 Gradle 缓存
         uses: ./.github/actions/setup-android
         with:
           java-version: '17'
+          gradle-version: '8.9'
       - name: 干净构建 Release 制品
-        run: >-
-          ./gradlew -I "$CODETREE_GRADLE_INIT" clean assembleRelease
-          --no-daemon --build-cache
+        run: |
+          GRADLE_CMD=$([ -x ./gradlew ] && echo "./gradlew" || echo "gradle")
+          "$GRADLE_CMD" -I "$CODETREE_GRADLE_INIT" clean assembleRelease \
+            --no-daemon --build-cache
       - name: 生成制品哈希清单
         run: |
           find . -path '*/build/outputs/*' -type f \( -name '*.apk' -o -name '*.aab' \) -print0 \

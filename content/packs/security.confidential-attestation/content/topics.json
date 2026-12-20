@@ -1,0 +1,176 @@
+[
+  {
+    "id": "tee.pcr-extend",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "TPM PCR 顺序扩展度量链",
+      "en": "PCR Sequential Extend Chain"
+    },
+    "summary": {
+      "zh-CN": "PCR 不可直接覆写，只能执行 `PCR_new = SHA256(PCR_old || measurement)` 以固化启动顺序。",
+      "en": "PCRs cannot be overwritten directly; extending hashes old value with new measurement."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对初始全零 PCR 依次扩展两阶段固件哈希",
+        "en": "Extend a zeroed PCR across two boot measurements"
+      }
+    ],
+    "termIds": [
+      "term.pcr-extend"
+    ],
+    "exampleIds": [
+      "ex.tee.pcr-extend.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.pcr-extend.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tee.nonce-freshness",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "挑战随机数（Nonce）防重放",
+      "en": "Nonce Freshness Challenge"
+    },
+    "summary": {
+      "zh-CN": "验证方发送一次性随机 Nonce 并要求硬件将其签名进 Quote `report_data`，防止重放旧证明。",
+      "en": "Verifiers embed a fresh nonce into signed quotes to prevent replay of stale reports."
+    },
+    "objectives": [
+      {
+        "zh-CN": "比对 Quote 内的 report_data 与挑战 Nonce 是否一致",
+        "en": "Verify quote report_data matches verifier challenge nonce"
+      }
+    ],
+    "termIds": [
+      "term.attestation-nonce"
+    ],
+    "exampleIds": [
+      "ex.tee.nonce-freshness.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.nonce-freshness.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tee.mrtd-rtmr-policy",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Intel TDX MRTD 与 RTMR 策略校验",
+      "en": "TDX MRTD & RTMR Appraisal"
+    },
+    "summary": {
+      "zh-CN": "MRTD 记录初始内存静态镜像哈希，RTMR 记录运行时动态加载，验证方需同时比对基线白名单。",
+      "en": "MRTD measures initial TD memory while RTMR tracks runtime measurements against policy."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验 TDX 报告的 MRTD、debug_flag 与最小 TCB 版本",
+        "en": "Appraise TDX quote MRTD, debug flag, and TCB baseline"
+      }
+    ],
+    "termIds": [
+      "term.tdx-mrtd"
+    ],
+    "exampleIds": [
+      "ex.tee.mrtd-rtmr-policy.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.mrtd-rtmr-policy.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tee.sev-snp-vcek",
+    "domain": "security",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "AMD SEV-SNP VCEK 证书链验签",
+      "en": "SEV-SNP VCEK Cert Chain"
+    },
+    "summary": {
+      "zh-CN": "SNP 报告由芯片专属 VCEK 私钥签名，需沿 `ARK -> ASK -> VCEK` 根证书链逐级验证。",
+      "en": "SEV-SNP reports are signed by chip-unique VCEK keys chained under ARK and ASK."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证三级证书信任链的签发者与吊销状态",
+        "en": "Verify ARK -> ASK -> VCEK issuer chain and revocation"
+      }
+    ],
+    "termIds": [
+      "term.vcek-chain"
+    ],
+    "exampleIds": [
+      "ex.tee.sev-snp-vcek.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.sev-snp-vcek.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tee.sealed-storage",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "密封存储（Sealed Storage）密钥派生",
+      "en": "Sealed Storage Key Derivation"
+    },
+    "summary": {
+      "zh-CN": "飞地通过硬件根密钥与自身度量值（MRENCLAVE/MRSIGNER）派生密封密钥，防跨镜像解密。",
+      "en": "Enclaves derive sealing keys from hardware root secrets bound to enclave identity."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟不同度量值派生出完全隔离的密封密钥",
+        "en": "Derive distinct sealing keys for different enclave measurements"
+      }
+    ],
+    "termIds": [
+      "term.sealed-storage"
+    ],
+    "exampleIds": [
+      "ex.tee.sealed-storage.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.sealed-storage.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "tee.relying-party-token",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "验证方签发证明令牌（Attestation JWT）",
+      "en": "Attestation Verifier JWT"
+    },
+    "summary": {
+      "zh-CN": "独立验证服务核验硬件 Quote 后签发短有效期 JWT 给业务依赖方，解耦各厂商报告格式。",
+      "en": "Attestation verifiers appraise raw quotes and issue short-lived JWTs to relying parties."
+    },
+    "objectives": [
+      {
+        "zh-CN": "构建并校验未过期的证明结果声明载荷",
+        "en": "Validate attestation JWT expiry and verdict claim"
+      }
+    ],
+    "termIds": [
+      "term.relying-party"
+    ],
+    "exampleIds": [
+      "ex.tee.relying-party-token.demo"
+    ],
+    "exerciseIds": [
+      "ex.tee.relying-party-token.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

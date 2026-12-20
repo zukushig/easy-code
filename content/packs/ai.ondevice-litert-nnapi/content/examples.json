@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.edgeai.delegate-partition.demo",
+    "topicId": "edgeai.delegate-partition",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "NPU/GPU Delegate 计算图子图切分演示",
+      "en": "NPU/GPU Delegate Graph Partitioning Demo"
+    },
+    "code": "ops = ['Conv2D', 'ReLU', 'CustomPost', 'MatMul']\nnpu_supported = {'Conv2D', 'ReLU', 'MatMul'}\nassigned = [(op, 'NPU' if op in npu_supported else 'CPU') for op in ops]\nprint(assigned)",
+    "explanation": {
+      "zh-CN": "运行时将支持的卷积/矩阵乘连续子图打包交给 NPU Delegate，不支持的稀疏控制流回退 CPU 执行。",
+      "en": "Delegates fuse supported contiguous ops for NPU/GPU while unsupported ops fall back to CPU."
+    },
+    "expectedOutput": "[('Conv2D', 'NPU'), ('ReLU', 'NPU'), ('CustomPost', 'CPU'), ('MatMul', 'NPU')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.edgeai.delegate-partition.exercise",
+    "topicId": "edgeai.delegate-partition",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "NPU/GPU Delegate 计算图子图切分自测",
+      "en": "NPU/GPU Delegate Graph Partitioning Check"
+    },
+    "code": "print('CustomPost' in {'Conv2D', 'ReLU'})",
+    "explanation": {
+      "zh-CN": "将算子列表切分为连续 NPU 子图与 CPU 回退节点",
+      "en": "Partition model ops into NPU delegate vs CPU fallback"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.edgeai.flatbuffer-mmap.demo",
+    "topicId": "edgeai.flatbuffer-mmap",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FlatBuffer 模型 mmap 零反序列化加载演示",
+      "en": "FlatBuffer Zero-Copy Mmap Demo"
+    },
+    "code": "total_pages, touched_pages = 500, 45\neager_mb = total_pages * 4 / 1024\nmmap_mb = touched_pages * 4 / 1024\nprint(round(mmap_mb, 2), round(eager_mb, 2))",
+    "explanation": {
+      "zh-CN": "`.tflite` 采用 FlatBuffer 格式，可直接 `mmap` 只读映射到虚拟地址空间按页缺页加载，几乎零启动开销。",
+      "en": "FlatBuffer models mmap directly from flash without parsing or heap copying."
+    },
+    "expectedOutput": "0.18 1.95",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.edgeai.flatbuffer-mmap.exercise",
+    "topicId": "edgeai.flatbuffer-mmap",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FlatBuffer 模型 mmap 零反序列化加载自测",
+      "en": "FlatBuffer Zero-Copy Mmap Check"
+    },
+    "code": "print(round(45 * 4 / 1024, 2))",
+    "explanation": {
+      "zh-CN": "估算按需缺页加载仅读取首层权重时的冷启动内存占用",
+      "en": "Compare eager load vs lazy mmap cold-start page reads"
+    },
+    "expectedOutput": "0.18",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.edgeai.per-channel-int8.demo",
+    "topicId": "edgeai.per-channel-int8",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "卷积核 Per-Channel 逐通道 INT8 量化演示",
+      "en": "Per-Channel INT8 Quantization Demo"
+    },
+    "code": "channels = [[0.1, -0.2], [2.0, -4.0]]\nscales = [round(max(abs(x) for x in c) / 127.0, 5) for c in channels]\nprint(scales)",
+    "explanation": {
+      "zh-CN": "为每个输出卷积通道单独计算缩放因子，消除不同通道权重幅值悬殊导致的端侧精度骤降。",
+      "en": "Assigning one scale per output channel preserves accuracy across varying filter magnitudes."
+    },
+    "expectedOutput": "[0.00157, 0.0315]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.edgeai.per-channel-int8.exercise",
+    "topicId": "edgeai.per-channel-int8",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "卷积核 Per-Channel 逐通道 INT8 量化自测",
+      "en": "Per-Channel INT8 Quantization Check"
+    },
+    "code": "print(round(4.0 / 127.0, 5))",
+    "explanation": {
+      "zh-CN": "对两个尺度相差 10 倍的通道分别计算独立 INT8 scale",
+      "en": "Compute independent per-channel INT8 scales for 2 filters"
+    },
+    "expectedOutput": "0.0315",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.edgeai.thermal-throttle.demo",
+    "topicId": "edgeai.thermal-throttle",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "移动端 Thermal 状态监控与推理降级演示",
+      "en": "Mobile Thermal Throttling Fallback Demo"
+    },
+    "code": "def select_profile(thermal_level):\n    return 'CPU_ECO_2T' if thermal_level >= 3 else 'NPU_FULL'\nprint(select_profile(1), select_profile(3))",
+    "explanation": {
+      "zh-CN": "监听 Android `PowerManager.getCurrentThermalStatus()`，进入 `SEVERE` 时自动切换更小草稿模型或限制线程数。",
+      "en": "Downgrade to smaller models or fewer threads when Android thermal status hits SEVERE."
+    },
+    "expectedOutput": "NPU_FULL CPU_ECO_2T",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.edgeai.thermal-throttle.exercise",
+    "topicId": "edgeai.thermal-throttle",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "移动端 Thermal 状态监控与推理降级自测",
+      "en": "Mobile Thermal Throttling Fallback Check"
+    },
+    "code": "print(3 >= 3)",
+    "explanation": {
+      "zh-CN": "根据设备温度等级动态选择推理配置（NPU-Full / CPU-Eco）",
+      "en": "Select inference profile based on device thermal status"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.edgeai.hardware-buffer.demo",
+    "topicId": "edgeai.hardware-buffer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AHardwareBuffer 相机到 GPU/NPU 零拷贝演示",
+      "en": "AHardwareBuffer Zero-Copy Tensor Demo"
+    },
+    "code": "cpu_roundtrip_copies = 2\nhwb_copies = 0\nprint(cpu_roundtrip_copies, hwb_copies)",
+    "explanation": {
+      "zh-CN": "直接把相机输出或图形纹理句柄绑定为推理输入张量，避免 YUV->RGB 回到 CPU 再上传的带宽浪费。",
+      "en": "Bind AHardwareBuffer directly as tensor memory to skip CPU round-trips."
+    },
+    "expectedOutput": "2 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.edgeai.hardware-buffer.exercise",
+    "topicId": "edgeai.hardware-buffer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AHardwareBuffer 相机到 GPU/NPU 零拷贝自测",
+      "en": "AHardwareBuffer Zero-Copy Tensor Check"
+    },
+    "code": "print(2 > 0)",
+    "explanation": {
+      "zh-CN": "统计启用零拷贝后省去的 CPU 图像缓冲区拷贝次数",
+      "en": "Compute memory copy savings with AHardwareBuffer"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.edgeai.sliding-kv-window.demo",
+    "topicId": "edgeai.sliding-kv-window",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "手机端长对话 Sink + 滑动窗口 KV演示",
+      "en": "Mobile Sink + Sliding KV Cache Demo"
+    },
+    "code": "tokens = ['t0', 't1', 't2', 't3', 't4', 't5', 't6', 't7']\nsink, win = 2, 3\nkept = tokens[:sink] + tokens[-win:]\nprint(kept)",
+    "explanation": {
+      "zh-CN": "保留首部 4 个 Attention Sink Token 与最近 W 个滑动窗口 Token，使手机端可无限轮对话而不 OOM。",
+      "en": "Retain initial attention sinks plus a fixed sliding window to cap mobile RAM."
+    },
+    "expectedOutput": "['t0', 't1', 't5', 't6', 't7']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.edgeai.sliding-kv-window.exercise",
+    "topicId": "edgeai.sliding-kv-window",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "手机端长对话 Sink + 滑动窗口 KV自测",
+      "en": "Mobile Sink + Sliding KV Cache Check"
+    },
+    "code": "print(2 + 3)",
+    "explanation": {
+      "zh-CN": "对长度为 8 的历史序列保留前 2 个 Sink 与最近 3 个窗口 Token",
+      "en": "Keep 2 sink tokens plus 3 recent window tokens"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

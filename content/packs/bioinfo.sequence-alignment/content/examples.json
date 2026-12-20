@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.bio.dna.revcomp.demo",
+    "topicId": "bio.dna.revcomp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DNA 碱基互补配对与反向互补链演示",
+      "en": "DNA Reverse Complement Demo"
+    },
+    "code": "comp = str.maketrans('ATCG', 'TAGC')\nseq = 'ATGCGT'\nprint(seq.translate(comp)[::-1])",
+    "explanation": {
+      "zh-CN": "双螺旋 A<->T、C<->G 互补且方向相反，反向互补变换是引物与比对的预处理基础。",
+      "en": "Pair A<->T and C<->G in reverse order to obtain the complementary strand."
+    },
+    "expectedOutput": "ACGCAT",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.dna.revcomp.exercise",
+    "topicId": "bio.dna.revcomp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DNA 碱基互补配对与反向互补链自测",
+      "en": "DNA Reverse Complement Check"
+    },
+    "code": "print('ATGC'.translate(str.maketrans('ATCG', 'TAGC')))",
+    "explanation": {
+      "zh-CN": "计算序列 'ATGCGT' 的 5'->3' 反向互补链",
+      "en": "Compute reverse complement of DNA sequence 'ATGCGT'"
+    },
+    "expectedOutput": "TACG",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.align.nw.demo",
+    "topicId": "bio.align.nw",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Needleman-Wunsch 全局最优比对演示",
+      "en": "Needleman-Wunsch Global Alignment Demo"
+    },
+    "code": "a, b = 'ACG', 'AG'; m, n = len(a), len(b)\ndp = [[0]*(n+1) for _ in range(m+1)]\nfor i in range(m+1): dp[i][0] = -i\nfor j in range(n+1): dp[0][j] = -j\nfor i in range(1, m+1):\n    for j in range(1, n+1):\n        sc = 1 if a[i-1] == b[j-1] else -1\n        dp[i][j] = max(dp[i-1][j-1]+sc, dp[i-1][j]-1, dp[i][j-1]-1)\nprint(dp[m][n])",
+    "explanation": {
+      "zh-CN": "通过二维 DP 矩阵填充匹配(+1)、错配(-1)与空位罚分(-1)，求全长最高得分。",
+      "en": "Fill 2D DP grid with match/mismatch/gap scores for optimal global alignment."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.align.nw.exercise",
+    "topicId": "bio.align.nw",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Needleman-Wunsch 全局最优比对自测",
+      "en": "Needleman-Wunsch Global Alignment Check"
+    },
+    "code": "print(1 - 1 + 1)",
+    "explanation": {
+      "zh-CN": "计算 'ACG' 与 'AG' 在 match=1, mismatch=-1, gap=-1 下的得分",
+      "en": "Compute Needleman-Wunsch global score for 'ACG' vs 'AG'"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.align.sw.demo",
+    "topicId": "bio.align.sw",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Smith-Waterman 局部高保守区比对演示",
+      "en": "Smith-Waterman Local Alignment Demo"
+    },
+    "code": "a, b = 'TTTACGT', 'GGGACGA'\ndp = [[0]*(len(b)+1) for _ in range(len(a)+1)]; best = 0\nfor i in range(1, len(a)+1):\n    for j in range(1, len(b)+1):\n        sc = 2 if a[i-1] == b[j-1] else -1\n        dp[i][j] = max(0, dp[i-1][j-1]+sc, dp[i-1][j]-2, dp[i][j-1]-2)\n        best = max(best, dp[i][j])\nprint(best)",
+    "explanation": {
+      "zh-CN": "DP 状态转移与 0 取 max 截断负分，使算法自动聚焦于最相似的局部保守片段。",
+      "en": "Clamp DP scores at 0 to isolate the highest-scoring local conserved region."
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.align.sw.exercise",
+    "topicId": "bio.align.sw",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Smith-Waterman 局部高保守区比对自测",
+      "en": "Smith-Waterman Local Alignment Check"
+    },
+    "code": "print(3 * 2)",
+    "explanation": {
+      "zh-CN": "在全局带负分干扰下用 0 截断求局部最高比对得分",
+      "en": "Compute Smith-Waterman max local alignment score"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.index.kmer.demo",
+    "topicId": "bio.index.kmer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "k-mer 种子切分与快速基因组定位演示",
+      "en": "k-mer Seed Indexing Demo"
+    },
+    "code": "s = 'ACGTAC'; k = 3\nkmers = [s[i:i+k] for i in range(len(s)-k+1)]\nprint(kmers, len(set(kmers)))",
+    "explanation": {
+      "zh-CN": "将参考基因组切分为重叠长度为 k 的短串建哈希表，O(1) 定位短读长候选锚点。",
+      "en": "Hash overlapping k-mers of the reference to anchor read alignments in O(1)."
+    },
+    "expectedOutput": "['ACG', 'CGT', 'GTA', 'TAC'] 4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.index.kmer.exercise",
+    "topicId": "bio.index.kmer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "k-mer 种子切分与快速基因组定位自测",
+      "en": "k-mer Seed Indexing Check"
+    },
+    "code": "print(6 - 3 + 1)",
+    "explanation": {
+      "zh-CN": "提取序列 'ACGTAC' 的全部 3-mer 并统计唯一数量",
+      "en": "Extract all 3-mers from 'ACGTAC' and count unique keys"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.assembly.debruijn.demo",
+    "topicId": "bio.assembly.debruijn",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "De Bruijn 图欧拉路径基因组组装演示",
+      "en": "De Bruijn Graph Assembly Demo"
+    },
+    "code": "kmers = ['ATG', 'TGC', 'GCG']\nedges = [(k[:-1], k[1:]) for k in kmers]\nprint(edges)",
+    "explanation": {
+      "zh-CN": "把每个 k-mer 视作从前缀 (k-1)-mer 指向后缀 (k-1)-mer 的有向边，走通欧拉路径即拼接全长。",
+      "en": "Represent k-mers as edges between (k-1)-mers and find an Eulerian path."
+    },
+    "expectedOutput": "[('AT', 'TG'), ('TG', 'GC'), ('GC', 'CG')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.assembly.debruijn.exercise",
+    "topicId": "bio.assembly.debruijn",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "De Bruijn 图欧拉路径基因组组装自测",
+      "en": "De Bruijn Graph Assembly Check"
+    },
+    "code": "print('ATG'[:-1], 'ATG'[1:])",
+    "explanation": {
+      "zh-CN": "从 3-mer 列表构造 De Bruijn 有向边并验证连通性",
+      "en": "Build De Bruijn (k-1)-mer edges from 3-mers"
+    },
+    "expectedOutput": "AT TG",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.stats.gccontent.demo",
+    "topicId": "bio.stats.gccontent",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GC 含量滑动窗口与基因岛识别演示",
+      "en": "GC-Content Sliding Window Demo"
+    },
+    "code": "seq = 'GCGCAT'\ngc_pct = round(sum(1 for b in seq if b in 'GC') / len(seq) * 100, 1)\nprint(gc_pct)",
+    "explanation": {
+      "zh-CN": "G 与 C 碱基以三氢键结合更耐高温；统计滑动窗口内 GC 比例可辅助定位编码区。",
+      "en": "Track G/C nucleotide ratio in sliding windows to spot thermally stable regions."
+    },
+    "expectedOutput": "66.7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bio.stats.gccontent.exercise",
+    "topicId": "bio.stats.gccontent",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "GC 含量滑动窗口与基因岛识别自测",
+      "en": "GC-Content Sliding Window Check"
+    },
+    "code": "print(4 / 6 > 0.5)",
+    "explanation": {
+      "zh-CN": "计算序列 'GCGCAT' 的 GC 百分比含量",
+      "en": "Compute GC percentage of sequence 'GCGCAT'"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

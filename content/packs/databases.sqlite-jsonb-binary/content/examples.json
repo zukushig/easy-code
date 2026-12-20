@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.jsonb.binary-header.demo",
+    "topicId": "jsonb.binary-header",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "JSONB 二进制类型+长度头实现字段快速跳过演示",
+      "en": "JSONB Length-Prefixed Binary Header Demo"
+    },
+    "code": "fields = [('summary', 120), ('difficulty', 8)]\noffset = 0\noffset += fields[0][1]  # jump over summary without scanning\nprint(offset, fields[1][0])",
+    "explanation": {
+      "zh-CN": "SQLite JSONB 用 4 位类型码加字节长度头直接编码对象字段，跳过不需要的嵌套键无需逐字符词法扫描。",
+      "en": "JSONB encodes type + byte length headers so queries skip unwanted keys without lexing."
+    },
+    "expectedOutput": "120 difficulty",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.jsonb.binary-header.exercise",
+    "topicId": "jsonb.binary-header",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "JSONB 二进制类型+长度头实现字段快速跳过自测",
+      "en": "JSONB Length-Prefixed Binary Header Check"
+    },
+    "code": "print(120 + 8)",
+    "explanation": {
+      "zh-CN": "模拟按字节长度头跳过首字段直接读取第 2 个字段偏移",
+      "en": "Skip first JSONB field using its byte-length header"
+    },
+    "expectedOutput": "128",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.jsonb.size-savings.demo",
+    "topicId": "jsonb.size-savings",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "JSONB 去除冗余空白与转义缩减存储演示",
+      "en": "JSONB Compact Storage Savings Demo"
+    },
+    "code": "import json\nobj = {'id': 't1', 'mins': 15}\npretty = json.dumps(obj, indent=2)\ncompact = json.dumps(obj, separators=(',', ':'))\nprint(len(pretty), len(compact))",
+    "explanation": {
+      "zh-CN": "JSONB 移除引号外冗余空格、冒号逗号分隔符并用紧凑整数编码，通常比文本 JSON 省 5-15% 空间。",
+      "en": "Stripping whitespace, delimiters, and quotes shrinks JSONB ~5-15% below text JSON."
+    },
+    "expectedOutput": "30 21",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.jsonb.size-savings.exercise",
+    "topicId": "jsonb.size-savings",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "JSONB 去除冗余空白与转义缩减存储自测",
+      "en": "JSONB Compact Storage Savings Check"
+    },
+    "code": "print(32 - 21)",
+    "explanation": {
+      "zh-CN": "对比格式化 JSON 字符串与紧凑序列化后的字节数差",
+      "en": "Compare byte lengths of pretty JSON vs compact representation"
+    },
+    "expectedOutput": "11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.jsonb.valid-check.demo",
+    "topicId": "jsonb.valid-check",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`CHECK (json_valid(doc, 4))` 入库格式门禁演示",
+      "en": "json_valid() CHECK Constraint Demo"
+    },
+    "code": "import json\ndef json_valid(s):\n    try: json.loads(s); return True\n    except Exception: return False\nprint(json_valid('{\"ok\":true}'), json_valid('{bad'))",
+    "explanation": {
+      "zh-CN": "在表定义加 `CHECK(json_valid(payload))` 防止损坏半截 JSON 字符串落盘破坏离线知识库。",
+      "en": "Enforce CHECK(json_valid(payload)) on tables so malformed JSON never persists."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.jsonb.valid-check.exercise",
+    "topicId": "jsonb.valid-check",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`CHECK (json_valid(doc, 4))` 入库格式门禁自测",
+      "en": "json_valid() CHECK Constraint Check"
+    },
+    "code": "print('{' in '{\"ok\":true}')",
+    "explanation": {
+      "zh-CN": "用 `json.loads` 模拟 `json_valid()` 校验合法与非法 JSON 载荷",
+      "en": "Validate JSON payloads mimicking SQLite json_valid()"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.jsonb.json-each.demo",
+    "topicId": "jsonb.json-each",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`json_each()` 表值函数展开 JSON 数组做统计演示",
+      "en": "json_each() Array Unnesting Demo"
+    },
+    "code": "from collections import Counter\nrows = [['kotlin', 'apk'], ['kotlin', 'sqlite']]\ncnt = Counter(tag for tags in rows for tag in tags)\nprint(dict(cnt))",
+    "explanation": {
+      "zh-CN": "利用 `json_each(doc, '$.tags')` 把每行内嵌 JSON 数组临时展开成 SQL 行，轻松统计各标签主题分布。",
+      "en": "json_each() unnests embedded JSON arrays into relational rows for GROUP BY analytics."
+    },
+    "expectedOutput": "{'kotlin': 2, 'apk': 1, 'sqlite': 1}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.jsonb.json-each.exercise",
+    "topicId": "jsonb.json-each",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`json_each()` 表值函数展开 JSON 数组做统计自测",
+      "en": "json_each() Array Unnesting Check"
+    },
+    "code": "print(1 + 1)",
+    "explanation": {
+      "zh-CN": "展开两篇主题的标签数组并统计每个标签出现次数",
+      "en": "Unnest topic tag arrays and count tag frequencies"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.jsonb.json-patch.demo",
+    "topicId": "jsonb.json-patch",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`jsonb_patch()` RFC 7396 增量合并局部更新演示",
+      "en": "RFC 7396 jsonb_patch() Merge Demo"
+    },
+    "code": "doc = {'score': 80, 'draft': 'tmp'}\npatch = {'score': 100, 'draft': None}\nfor k, v in patch.items():\n    if v is None: doc.pop(k, None)\n    else: doc[k] = v\nprint(doc)",
+    "explanation": {
+      "zh-CN": "同步服务器下发 `{\"quizScore\": 100, \"oldNote\": null}` 时，`jsonb_patch` 原地更新指定键并删除置 null 键。",
+      "en": "jsonb_patch() applies RFC 7396 merge patches, updating keys and deleting null values."
+    },
+    "expectedOutput": "{'score': 100}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.jsonb.json-patch.exercise",
+    "topicId": "jsonb.json-patch",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`jsonb_patch()` RFC 7396 增量合并局部更新自测",
+      "en": "RFC 7396 jsonb_patch() Merge Check"
+    },
+    "code": "print({'score': 100}['score'])",
+    "explanation": {
+      "zh-CN": "实现 RFC 7396 增量补丁函数合并更新与 null 删除",
+      "en": "Apply RFC 7396 merge patch with key updates and null deletion"
+    },
+    "expectedOutput": "100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.jsonb.json-set.demo",
+    "topicId": "jsonb.json-set",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "`jsonb_set()` 路径精准更新嵌套字段演示",
+      "en": "jsonb_set() Nested Path Update Demo"
+    },
+    "code": "doc = {'prefs': {'fontSize': 14, 'dark': True}}\ndoc['prefs']['fontSize'] = 16\nprint(doc['prefs'])",
+    "explanation": {
+      "zh-CN": "无需把整段 JSON 读进 Kotlin 再重写，直接在 SQLite 引擎内按 `$.prefs.fontSize` 精准修改。",
+      "en": "Update nested JSON fields directly inside SQLite without round-tripping to Kotlin."
+    },
+    "expectedOutput": "{'fontSize': 16, 'dark': True}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.jsonb.json-set.exercise",
+    "topicId": "jsonb.json-set",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "`jsonb_set()` 路径精准更新嵌套字段自测",
+      "en": "jsonb_set() Nested Path Update Check"
+    },
+    "code": "print(16 > 14)",
+    "explanation": {
+      "zh-CN": "更新嵌套字典路径 `prefs.fontSize` 从 14 到 16",
+      "en": "Update nested prefs.fontSize from 14 to 16"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,176 @@
+[
+  {
+    "id": "cdc.binlog.capture",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "基于数据库日志的零侵入 CDC 捕获",
+      "en": "Log-Based CDC vs Polling"
+    },
+    "summary": {
+      "zh-CN": "直接订阅 MySQL Binlog 或 Postgres WAL 逻辑复制槽，毫秒级捕获增删改且无轮询压力。",
+      "en": "Stream MySQL Binlog or Postgres WAL directly without polling query overhead."
+    },
+    "objectives": [
+      {
+        "zh-CN": "从模拟 WAL 变更事件流中解析 INSERT/UPDATE/DELETE 行状态",
+        "en": "Apply WAL CDC events to maintain downstream materialized map"
+      }
+    ],
+    "termIds": [
+      "term.cdc-log"
+    ],
+    "exampleIds": [
+      "ex.cdc.binlog.capture.demo"
+    ],
+    "exerciseIds": [
+      "ex.cdc.binlog.capture.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cdc.pattern.outbox",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Transactional Outbox 事务发件箱防双写不一致",
+      "en": "Transactional Outbox Pattern"
+    },
+    "summary": {
+      "zh-CN": "在同一本地 ACID 事务内同时更新业务表与 outbox 表，再由 CDC 异步可靠投递到 MQ。",
+      "en": "Write business state and outbox event in one local DB transaction, then relay via CDC."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证业务订单写入与 Outbox 事件同事务原子提交或回滚",
+        "en": "Ensure order and outbox row commit/rollback atomically"
+      }
+    ],
+    "termIds": [
+      "term.cdc-outbox"
+    ],
+    "exampleIds": [
+      "ex.cdc.pattern.outbox.demo"
+    ],
+    "exerciseIds": [
+      "ex.cdc.pattern.outbox.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cdc.sink.idempotent",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "至少一次投递下的下游 LSN 幂等去重",
+      "en": "Idempotent Sink via LSN Watermark"
+    },
+    "summary": {
+      "zh-CN": "下游存储记录每行已应用的最大源端 LSN，忽略任何小于等于当前水位的重放事件。",
+      "en": "Track max applied source LSN per key to safely ignore replayed CDC events."
+    },
+    "objectives": [
+      {
+        "zh-CN": "过滤乱序或重复投递的旧 LSN 变更事件防止数据倒退",
+        "en": "Reject replayed CDC event with LSN <= applied watermark"
+      }
+    ],
+    "termIds": [
+      "term.cdc-watermark"
+    ],
+    "exampleIds": [
+      "ex.cdc.sink.idempotent.demo"
+    ],
+    "exerciseIds": [
+      "ex.cdc.sink.idempotent.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cdc.snapshot.watermark",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "无锁增量快照 DBLog 水位窗口去重",
+      "en": "Incremental Snapshot Watermarking"
+    },
+    "summary": {
+      "zh-CN": "分块扫描存量全表时夹带开窗/关窗水印标记，消除与并发实时 Binlog 的冲突。",
+      "en": "Bracket chunk reads with open/close watermark events to merge cleanly with live CDC."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用开窗期间捕获的实时变更覆盖存量分块中的陈旧行",
+        "en": "Overwrite chunk rows with live events captured inside watermark window"
+      }
+    ],
+    "termIds": [
+      "term.cdc-inc-snapshot"
+    ],
+    "exampleIds": [
+      "ex.cdc.snapshot.watermark.demo"
+    ],
+    "exerciseIds": [
+      "ex.cdc.snapshot.watermark.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cdc.schema.evolution",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "向后兼容 Schema 演化与默认值填充",
+      "en": "Backward-Compatible Schema Evolution"
+    },
+    "summary": {
+      "zh-CN": "上游新增可空或带默认值的列时，下游老消费者仍可按旧 Schema 无缝解析新消息。",
+      "en": "Adding optional or defaulted fields keeps new CDC events readable by old consumers."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验新版本字段字典是否对旧字段保持超集兼容",
+        "en": "Verify new schema keeps all existing required fields"
+      }
+    ],
+    "termIds": [
+      "term.cdc-schema-compat"
+    ],
+    "exampleIds": [
+      "ex.cdc.schema.evolution.demo"
+    ],
+    "exerciseIds": [
+      "ex.cdc.schema.evolution.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "cdc.kafka.tombstone",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Kafka Log Compaction 与 Tombstone 墓碑消息",
+      "en": "Kafka Compaction & Tombstones"
+    },
+    "summary": {
+      "zh-CN": "源端 DELETE 后 CDC 发送一条 value=null 的墓碑消息，触发 Kafka 日志压缩彻底物理删除该键。",
+      "en": "Emit key with null payload (tombstone) so Kafka log compaction deletes the key."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟对事件流执行按 Key 压缩并清除带有 null 墓碑的键",
+        "en": "Compact key-value log and purge keys ending in null tombstone"
+      }
+    ],
+    "termIds": [
+      "term.cdc-tombstone"
+    ],
+    "exampleIds": [
+      "ex.cdc.kafka.tombstone.demo"
+    ],
+    "exerciseIds": [
+      "ex.cdc.kafka.tombstone.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

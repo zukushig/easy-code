@@ -1,0 +1,176 @@
+[
+  {
+    "id": "android.binder-one-copy",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Binder mmap 单次拷贝 IPC 机制",
+      "en": "Binder One-Copy mmap IPC"
+    },
+    "summary": {
+      "zh-CN": "接收方内核空间与用户空间通过 `mmap` 映射同一物理页，发送方只需 `copy_from_user` 一次即可跨进程直达。",
+      "en": "Binder maps kernel and receiver pages together so only one copy_from_user transfers data."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比 Socket 两次拷贝与 Binder 单次拷贝的跨进程开销",
+        "en": "Compare IPC memory copy counts between pipes/sockets and Binder"
+      }
+    ],
+    "termIds": [
+      "term.binder-ipc"
+    ],
+    "exampleIds": [
+      "ex.android.binder-one-copy.demo"
+    ],
+    "exerciseIds": [
+      "ex.android.binder-one-copy.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "android.zygote-fork",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Zygote 预加载与 Fork 写时复制",
+      "en": "Zygote Preload & CoW Fork"
+    },
+    "summary": {
+      "zh-CN": "Zygote 进程启动时预先加载系统框架类与资源，新 App 启动直接 `fork()` 共享只读内存页。",
+      "en": "Zygote preloads framework classes so new app processes fork rapidly sharing read-only pages."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 5 个 App 进程共享 Zygote 只读页省下的内存总量",
+        "en": "Compute shared RAM saved across 5 forked app processes"
+      }
+    ],
+    "termIds": [
+      "term.zygote"
+    ],
+    "exampleIds": [
+      "ex.android.zygote-fork.demo"
+    ],
+    "exerciseIds": [
+      "ex.android.zygote-fork.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "android.looper-queue",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Handler/Looper/MessageQueue 时间有序队列",
+      "en": "Looper MessageQueue Ordering"
+    },
+    "summary": {
+      "zh-CN": "MessageQueue 按 `when` 投递时间戳维护单链表，无到期消息时通过 Linux `epoll_wait` 释放 CPU 休眠。",
+      "en": "MessageQueue sorts messages by target timestamp and sleeps via epoll_wait until due."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按触发时间戳 `when` 对延时消息排序并取出最先到期消息",
+        "en": "Order delayed Handler messages by execution timestamp"
+      }
+    ],
+    "termIds": [
+      "term.looper-queue"
+    ],
+    "exampleIds": [
+      "ex.android.looper-queue.demo"
+    ],
+    "exerciseIds": [
+      "ex.android.looper-queue.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "android.choreographer-vsync",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Choreographer 16.6ms VSync 掉帧检测",
+      "en": "Choreographer 16.6ms VSync Budget"
+    },
+    "summary": {
+      "zh-CN": "60Hz 屏幕每 16.67ms 发出一次 VSync 垂直同步信号；主线程渲染耗时超预算即导致掉帧（Jank）。",
+      "en": "At 60Hz, frames exceeding the 16.67ms VSync budget skip a refresh cycle and cause jank."
+    },
+    "objectives": [
+      {
+        "zh-CN": "统计一组帧耗时中超过 16.67ms 的掉帧数量",
+        "en": "Count janky frames exceeding 16.67ms budget"
+      }
+    ],
+    "termIds": [
+      "term.vsync-jank"
+    ],
+    "exampleIds": [
+      "ex.android.choreographer-vsync.demo"
+    ],
+    "exerciseIds": [
+      "ex.android.choreographer-vsync.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "android.art-pgo",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "ART Profile-Guided AOT (dex2oat)",
+      "en": "ART Baseline Profile AOT"
+    },
+    "summary": {
+      "zh-CN": "随 APK 附带 `baseline.prof` 热路径配置文件，安装时 `dex2oat` 仅提前 AOT 编译热点方法兼顾安装速度与启动性能。",
+      "en": "Baseline Profiles guide dex2oat to AOT-compile hot startup methods at install time."
+    },
+    "objectives": [
+      {
+        "zh-CN": "从全部 DEX 方法中筛选 Baseline Profile 标记的热点方法集",
+        "en": "Select hot startup methods guided by Baseline Profile"
+      }
+    ],
+    "termIds": [
+      "term.baseline-profile"
+    ],
+    "exampleIds": [
+      "ex.android.art-pgo.demo"
+    ],
+    "exerciseIds": [
+      "ex.android.art-pgo.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "android.anr-watchdog",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "ANR 主线程 5 秒输入阻塞阈值",
+      "en": "ANR 5s Input Dispatch Timeout"
+    },
+    "summary": {
+      "zh-CN": "主线程处理按键/触摸事件超过 5 秒未响应，InputDispatcher 触发 ANR 并导出线程堆栈供诊断。",
+      "en": "Blocking the main thread for over 5s on input dispatch triggers an ANR."
+    },
+    "objectives": [
+      {
+        "zh-CN": "判定主线程阻塞时长是否触发 5000ms ANR 告警",
+        "en": "Detect whether main-thread stall exceeds 5000ms ANR limit"
+      }
+    ],
+    "termIds": [
+      "term.android-anr"
+    ],
+    "exampleIds": [
+      "ex.android.anr-watchdog.demo"
+    ],
+    "exerciseIds": [
+      "ex.android.anr-watchdog.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

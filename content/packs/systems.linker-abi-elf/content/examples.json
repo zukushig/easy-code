@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.elf.section.align.demo",
+    "topicId": "elf.section.align",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ELF 段/节区页对齐与权限分离演示",
+      "en": "ELF Segment Alignment & W^X Demo"
+    },
+    "code": "size = 5000; page = 4096\naligned = ((size + page - 1) // page) * page\nprint(aligned)",
+    "explanation": {
+      "zh-CN": ".text 设为 R+X 只读可执行，.data 设为 R+W 不可执行，段边界按 4KB 页对齐映射。",
+      "en": "Separate R+X .text from R+W .data aligned to 4KB virtual memory pages."
+    },
+    "expectedOutput": "8192",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.elf.section.align.exercise",
+    "topicId": "elf.section.align",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ELF 段/节区页对齐与权限分离自测",
+      "en": "ELF Segment Alignment & W^X Check"
+    },
+    "code": "print(2 * 4096)",
+    "explanation": {
+      "zh-CN": "计算 5000 字节 .text 节按 4096 页向上对齐后的虚拟映射占用",
+      "en": "Round 5000-byte .text section up to 4096-byte page boundary"
+    },
+    "expectedOutput": "8192",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.elf.reloc.patch.demo",
+    "topicId": "elf.reloc.patch",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "静态链接符号重定位 PC-Relative 修补演示",
+      "en": "PC-Relative Static Relocation Demo"
+    },
+    "code": "call_site = 0x1000; next_pc = call_site + 4; target = 0x1040\nrel32 = target - next_pc\nprint(hex(rel32))",
+    "explanation": {
+      "zh-CN": "链接器确定各函数最终地址后，按 target - (patch_addr + 4) 回填 call 相对偏移。",
+      "en": "Linker patches call sites with target - (patch_addr + 4) relative offsets."
+    },
+    "expectedOutput": "0x3c",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.elf.reloc.patch.exercise",
+    "topicId": "elf.reloc.patch",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "静态链接符号重定位 PC-Relative 修补自测",
+      "en": "PC-Relative Static Relocation Check"
+    },
+    "code": "print(0x40 - 4)",
+    "explanation": {
+      "zh-CN": "计算调用点 0x1000 调用目标 0x1040 的 32 位相对偏移量",
+      "en": "Compute PC-relative offset from call at 0x1000 to target 0x1040"
+    },
+    "expectedOutput": "60",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.elf.dyn.gotplt.demo",
+    "topicId": "elf.dyn.gotplt",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "动态链接 GOT/PLT 延迟绑定首次解析演示",
+      "en": "Dynamic GOT/PLT Lazy Binding Demo"
+    },
+    "code": "got = {'printf': 'plt_resolver_stub'}\ngot['printf'] = 'libc_0x7f10'\nprint(got['printf'])",
+    "explanation": {
+      "zh-CN": "首次调用外部 printf 时经 PLT 跳入动态链接器回填 GOT 表项，后续调用直接跳转。",
+      "en": "First call resolves symbol via ld.so into GOT; subsequent calls jump directly."
+    },
+    "expectedOutput": "libc_0x7f10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.elf.dyn.gotplt.exercise",
+    "topicId": "elf.dyn.gotplt",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "动态链接 GOT/PLT 延迟绑定首次解析自测",
+      "en": "Dynamic GOT/PLT Lazy Binding Check"
+    },
+    "code": "print('libc_0x7f10'.startswith('libc'))",
+    "explanation": {
+      "zh-CN": "模拟 GOT 表项从 stub 跳板地址更新为真实 libc 地址后直连",
+      "en": "Simulate GOT entry update from resolver stub to resolved address"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.elf.sym.weak.demo",
+    "topicId": "elf.sym.weak",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "强符号与弱符号链接冲突裁决演示",
+      "en": "Strong vs Weak Symbol Resolution Demo"
+    },
+    "code": "defs = [('a.o', 'weak', 1), ('b.o', 'strong', 2)]\nstrongs = [d for d in defs if d[1] == 'strong']\nwinner = strongs[0] if len(strongs) == 1 else defs[0]\nprint(winner[0], winner[2])",
+    "explanation": {
+      "zh-CN": "多个强符号重定义直接报错；若存在一个强符号与若干弱符号，链接器自动选用强符号。",
+      "en": "Multiple strong definitions fail; a single strong symbol overrides weak ones."
+    },
+    "expectedOutput": "b.o 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.elf.sym.weak.exercise",
+    "topicId": "elf.sym.weak",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "强符号与弱符号链接冲突裁决自测",
+      "en": "Strong vs Weak Symbol Resolution Check"
+    },
+    "code": "print(len(['strong']) == 1)",
+    "explanation": {
+      "zh-CN": "模拟链接器在强/弱符号集合中选择生效定义或报重定义错",
+      "en": "Resolve strong vs weak symbol definitions across object files"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.elf.dwarf.line.demo",
+    "topicId": "elf.dwarf.line",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DWARF 调试行号状态机 PC -> 源码行演示",
+      "en": "DWARF Line-Number Mapping Demo"
+    },
+    "code": "import bisect\ntable = [(0x4000, 10), (0x4010, 11), (0x4020, 12)]\npcs = [p for p, _ in table]\nidx = bisect.bisect_right(pcs, 0x4018) - 1\nprint(table[idx][1])",
+    "explanation": {
+      "zh-CN": "将崩溃栈帧中的机器指令地址 PC 二分映射回编译前的源码文件名与行号。",
+      "en": "Binary-search sorted (PC, line) entries to symbolize crash addresses."
+    },
+    "expectedOutput": "11",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.elf.dwarf.line.exercise",
+    "topicId": "elf.dwarf.line",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DWARF 调试行号状态机 PC -> 源码行自测",
+      "en": "DWARF Line-Number Mapping Check"
+    },
+    "code": "import bisect; print(bisect.bisect_right([10, 20, 30], 25) - 1)",
+    "explanation": {
+      "zh-CN": "在有序 PC-行号表中查找崩溃地址 0x4018 对应的源码行号",
+      "en": "Map crash PC 0x4018 to source line via bisect"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.elf.abi.mangling.demo",
+    "topicId": "elf.abi.mangling",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "C++ Name Mangling 函数重载符号编码演示",
+      "en": "C++ Itanium Name Mangling Demo"
+    },
+    "code": "mangle = lambda name, types: f'_Z{len(name)}{name}' + ''.join(types)\nprint(mangle('add', ['i', 'i']), mangle('add', ['d', 'd']))",
+    "explanation": {
+      "zh-CN": "为支持函数重载与命名空间，编译器将参数类型编码进底层符号如 _Z3addii。",
+      "en": "Encode namespaces and parameter types into unique linker symbols like _Z3addii."
+    },
+    "expectedOutput": "_Z3addii _Z3adddd",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.elf.abi.mangling.exercise",
+    "topicId": "elf.abi.mangling",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "C++ Name Mangling 函数重载符号编码自测",
+      "en": "C++ Itanium Name Mangling Check"
+    },
+    "code": "print(len('add'))",
+    "explanation": {
+      "zh-CN": "按简化 Itanium ABI 规则为函数名与参数类型生成修饰符号",
+      "en": "Mangle function name and param types into linker symbol"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

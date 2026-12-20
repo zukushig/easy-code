@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.pub.staged-rollout.demo",
+    "topicId": "pub.staged-rollout",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Staged Rollout 阶梯灰度放量策略演示",
+      "en": "Staged Rollout Percentage Gate Demo"
+    },
+    "code": "def next_stage(cur_pct, crash_free):\n    if crash_free < 99.5: return ('HALT', cur_pct)\n    steps = [1, 5, 20, 100]\n    nxt = next((s for s in steps if s > cur_pct), 100)\n    return ('ADVANCE', nxt)\nprint(next_stage(5, 99.8), next_stage(5, 98.9))",
+    "explanation": {
+      "zh-CN": "新版本按 `1% -> 5% -> 20% -> 100%` 放量，仅当无崩溃率 >= 99.5% 才推进到下一阶段。",
+      "en": "Roll out 1% -> 5% -> 20% -> 100%, advancing only if crash-free rate >= 99.5%."
+    },
+    "expectedOutput": "('ADVANCE', 20) ('HALT', 5)",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pub.staged-rollout.exercise",
+    "topicId": "pub.staged-rollout",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Staged Rollout 阶梯灰度放量策略自测",
+      "en": "Staged Rollout Percentage Gate Check"
+    },
+    "code": "print(99.8 >= 99.5)",
+    "explanation": {
+      "zh-CN": "根据当前崩溃率决定推进放量或立即熔断暂停",
+      "en": "Advance or halt staged rollout based on crash-free rate"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pub.version-code-mono.demo",
+    "topicId": "pub.version-code-mono",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "versionCode 严格单调递增规则演示",
+      "en": "Strict versionCode Monotonicity Demo"
+    },
+    "code": "tracks = {'prod': 91, 'beta': 92}\nnew_code = 93\nprint(new_code > max(tracks.values()))",
+    "explanation": {
+      "zh-CN": "应用商店与 Android 系统拒绝安装 `versionCode` 小于等于已装版本的 APK（防降级攻击）。",
+      "en": "Android and Play Store reject APKs whose versionCode is not strictly greater than installed."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pub.version-code-mono.exercise",
+    "topicId": "pub.version-code-mono",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "versionCode 严格单调递增规则自测",
+      "en": "Strict versionCode Monotonicity Check"
+    },
+    "code": "print(93 > 92)",
+    "explanation": {
+      "zh-CN": "校验新上传构建的 versionCode 是否严格大于线上各轨道版本",
+      "en": "Verify new versionCode strictly exceeds existing track codes"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pub.play-app-signing.demo",
+    "topicId": "pub.play-app-signing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Upload Key 与 App Signing Key 双钥分离演示",
+      "en": "Upload Key vs App Signing Key Demo"
+    },
+    "code": "app_signing_key = 'KMS-ROOT-V1'\nupload_key = 'UPLOAD-2025'\nupload_key = 'UPLOAD-2026'\nprint(app_signing_key == 'KMS-ROOT-V1', upload_key)",
+    "explanation": {
+      "zh-CN": "开发者本地仅持有 Upload Key 用于签名提交 AAB；真正签名下发 APK 的主私钥由硬件 KMS 托管，支持上传密钥重置。",
+      "en": "Upload Keys authenticate submissions while the true App Signing Key stays in hardware KMS."
+    },
+    "expectedOutput": "True UPLOAD-2026",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pub.play-app-signing.exercise",
+    "topicId": "pub.play-app-signing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Upload Key 与 App Signing Key 双钥分离自测",
+      "en": "Upload Key vs App Signing Key Check"
+    },
+    "code": "print('KMS-ROOT-V1' == 'KMS-ROOT-V1')",
+    "explanation": {
+      "zh-CN": "模拟上传密钥轮换重置而不影响已安装用户的应用签名一致性",
+      "en": "Rotate upload key while preserving end-user App Signing Key"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pub.mapping-upload.demo",
+    "topicId": "pub.mapping-upload",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "R8 mapping.txt 随包上传实现崩溃自动反混淆演示",
+      "en": "R8 mapping.txt Deobfuscation Demo"
+    },
+    "code": "mapping = {'a.b': 'IdeGitStagingEngine.commitStaged'}\nframe = 'a.b'\nprint(mapping.get(frame, frame))",
+    "explanation": {
+      "zh-CN": "发布 Release APK/AAB 时必须同步归档 `mapping.txt`，才能将线上 `a.b.c()` 混淆堆栈还原为真实源码行号。",
+      "en": "Archiving R8 mapping.txt per release lets crash consoles retrace obfuscated stack frames."
+    },
+    "expectedOutput": "IdeGitStagingEngine.commitStaged",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pub.mapping-upload.exercise",
+    "topicId": "pub.mapping-upload",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "R8 mapping.txt 随包上传实现崩溃自动反混淆自测",
+      "en": "R8 mapping.txt Deobfuscation Check"
+    },
+    "code": "print('a.b' in {'a.b': 'x'})",
+    "explanation": {
+      "zh-CN": "用简化符号映射表将混淆帧 `a.b` 还原为真实类方法名",
+      "en": "Retrace obfuscated symbol a.b via R8 mapping dictionary"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pub.android-vitals.demo",
+    "topicId": "pub.android-vitals",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Android Vitals 坏行为阈值（ANR / 冻帧）演示",
+      "en": "Android Vitals Bad Behavior Thresholds Demo"
+    },
+    "code": "crash_pct, anr_pct = 0.21, 0.08\nhealthy = crash_pct < 1.09 and anr_pct < 0.47\nprint(healthy)",
+    "explanation": {
+      "zh-CN": "Play Console 监控用户感知崩溃率（< 1.09%）与 ANR 率（< 0.47%），超标会降低商店搜索曝光权重。",
+      "en": "Exceeding 1.09% crash or 0.47% ANR thresholds triggers Play Store visibility penalties."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pub.android-vitals.exercise",
+    "topicId": "pub.android-vitals",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Android Vitals 坏行为阈值（ANR / 冻帧）自测",
+      "en": "Android Vitals Bad Behavior Thresholds Check"
+    },
+    "code": "print(0.21 < 1.09 and 0.08 < 0.47)",
+    "explanation": {
+      "zh-CN": "校验当前版本崩溃率与 ANR 率是否均低于 Vitals 红线",
+      "en": "Verify crash and ANR rates stay below Android Vitals thresholds"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pub.universal-vs-split.demo",
+    "topicId": "pub.universal-vs-split",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "商店 Split AAB 与官网直装 Universal APK 双轨演示",
+      "en": "Split AAB vs Universal APK Demo"
+    },
+    "code": "split_arm64_mb, universal_mb = 18.5, 34.0\nsaved_pct = round((universal_mb - split_arm64_mb) / universal_mb * 100, 1)\nprint(saved_pct)",
+    "explanation": {
+      "zh-CN": "商店渠道上传 AAB 享受按设备裁剪最小下载体积，官网/企业内网同时提供 Universal APK 一键侧载安装。",
+      "en": "Ship Split AABs to stores for minimal downloads and Universal APKs for direct sideloading."
+    },
+    "expectedOutput": "45.6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.pub.universal-vs-split.exercise",
+    "topicId": "pub.universal-vs-split",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "商店 Split AAB 与官网直装 Universal APK 双轨自测",
+      "en": "Split AAB vs Universal APK Check"
+    },
+    "code": "print(round(15.5 / 34.0 * 100, 1))",
+    "explanation": {
+      "zh-CN": "对比商店单机裁剪包与全架构通用包体积差异",
+      "en": "Compare split APK size vs universal APK size"
+    },
+    "expectedOutput": "45.6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

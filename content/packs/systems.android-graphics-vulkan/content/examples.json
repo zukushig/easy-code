@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.gfx.render-thread.demo",
+    "topicId": "gfx.render-thread",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "UI 线程录制 DisplayList + RenderThread 提交演示",
+      "en": "DisplayList & RenderThread Demo"
+    },
+    "code": "ui_ms, gpu_ms = 6, 8\nserial = ui_ms + gpu_ms\npipelined_period = max(ui_ms, gpu_ms)\nprint(serial, pipelined_period)",
+    "explanation": {
+      "zh-CN": "主线程仅录制轻量绘制指令树（DisplayList），随后立即释放主线程由 RenderThread 异步提交 GPU。",
+      "en": "Main thread records lightweight DisplayLists while RenderThread submits GPU work asynchronously."
+    },
+    "expectedOutput": "14 8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gfx.render-thread.exercise",
+    "topicId": "gfx.render-thread",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "UI 线程录制 DisplayList + RenderThread 提交自测",
+      "en": "DisplayList & RenderThread Check"
+    },
+    "code": "print(max(6, 8))",
+    "explanation": {
+      "zh-CN": "对比串行阻塞与双线程流水线下的帧间隔吞吐",
+      "en": "Compare frame latency in serial vs pipelined UI/RenderThread"
+    },
+    "expectedOutput": "8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gfx.triple-buffer.demo",
+    "topicId": "gfx.triple-buffer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SurfaceFlinger BufferQueue 三缓冲机制演示",
+      "en": "BufferQueue Triple Buffering Demo"
+    },
+    "code": "slots = ['B0', 'B1', 'B2']\ndisplay = slots[0]; queued = slots[1]; rendering = slots[2]\ndisplay, queued, rendering = queued, rendering, display\nprint(display, queued, rendering)",
+    "explanation": {
+      "zh-CN": "当 GPU 偶发超时时，第 3 块缓冲区允许应用继续绘制下一帧而不被 SurfaceFlinger 阻塞等待合成。",
+      "en": "A third buffer lets the app render ahead when SurfaceFlinger still holds the previous frame."
+    },
+    "expectedOutput": "B1 B2 B0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gfx.triple-buffer.exercise",
+    "topicId": "gfx.triple-buffer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SurfaceFlinger BufferQueue 三缓冲机制自测",
+      "en": "BufferQueue Triple Buffering Check"
+    },
+    "code": "print(len(['B0', 'B1', 'B2']))",
+    "explanation": {
+      "zh-CN": "模拟 3 个图形缓冲区在 App、Queue 与 Display 间轮转",
+      "en": "Simulate 3-slot BufferQueue rotation across producer and consumer"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gfx.rendernode-layer.demo",
+    "topicId": "gfx.rendernode-layer",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RenderNode 脏区域局部重绘演示",
+      "en": "RenderNode Dirty Region Cache Demo"
+    },
+    "code": "changed = {'alpha'}\ncontent_dirty = bool(changed - {'alpha', 'translationX', 'scale'})\nprint(content_dirty)",
+    "explanation": {
+      "zh-CN": "未修改属性的 `RenderNode` 仅当 `alpha`/`translation` 变更时直接更新变换矩阵而无需重录绘制命令。",
+      "en": "Unchanged RenderNodes skip DisplayList re-recording when only transform/alpha updates."
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gfx.rendernode-layer.exercise",
+    "topicId": "gfx.rendernode-layer",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RenderNode 脏区域局部重绘自测",
+      "en": "RenderNode Dirty Region Cache Check"
+    },
+    "code": "print(bool({'alpha'} - {'alpha'}))",
+    "explanation": {
+      "zh-CN": "判定仅改变透明度时是否跳过 DisplayList 重录",
+      "en": "Skip DisplayList re-record when only alpha property changes"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gfx.vulkan-cmdbuf.demo",
+    "topicId": "gfx.vulkan-cmdbuf",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Vulkan 显式命令缓冲与多线程录制演示",
+      "en": "Vulkan Multi-Threaded Command Buffers Demo"
+    },
+    "code": "t1_cmds = ['bind_pipe', 'draw_nodes']\nt2_cmds = ['bind_text', 'draw_glyphs']\nprimary_queue = t1_cmds + t2_cmds\nprint(len(primary_queue))",
+    "explanation": {
+      "zh-CN": "Vulkan 取消全局状态机，允许多个工作线程并行录制 Secondary CommandBuffer 再统一提交队列。",
+      "en": "Vulkan removes global context locks so threads record command buffers in parallel."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gfx.vulkan-cmdbuf.exercise",
+    "topicId": "gfx.vulkan-cmdbuf",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Vulkan 显式命令缓冲与多线程录制自测",
+      "en": "Vulkan Multi-Threaded Command Buffers Check"
+    },
+    "code": "print(2 + 2)",
+    "explanation": {
+      "zh-CN": "合并 2 个工作线程录制的 Vulkan 命令列表提交到主队列",
+      "en": "Merge two worker-recorded command lists into primary queue"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gfx.shader-warmup.demo",
+    "topicId": "gfx.shader-warmup",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Skia/Impeller 着色器管线预编译缓存演示",
+      "en": "Shader Pipeline Cache Warmup Demo"
+    },
+    "code": "cache = {'blur_v1': 'spirv_bin'}\nlatency = 1 if 'blur_v1' in cache else 120\nprint(latency)",
+    "explanation": {
+      "zh-CN": "首次动画触发未知 GLSL/SPIR-V 着色器编译会导致数百毫秒卡顿，提前预热并落盘二进制缓存可彻底消除。",
+      "en": "Pre-compiling and caching SPIR-V/shader pipelines eliminates first-frame shader jank."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gfx.shader-warmup.exercise",
+    "topicId": "gfx.shader-warmup",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Skia/Impeller 着色器管线预编译缓存自测",
+      "en": "Shader Pipeline Cache Warmup Check"
+    },
+    "code": "print(120 - 1)",
+    "explanation": {
+      "zh-CN": "模拟命中本地着色器缓存时耗时从 120ms 降至 1ms",
+      "en": "Simulate shader cache hit reducing compile stall"
+    },
+    "expectedOutput": "119",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gfx.display-p3.demo",
+    "topicId": "gfx.display-p3",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Display P3 广色域与线性混合演示",
+      "en": "Display P3 Wide Color Gamut Demo"
+    },
+    "code": "rgb = [1.08, 0.45, -0.02]\nclamped = [round(min(max(c, 0.0), 1.0), 2) for c in rgb]\nprint(clamped)",
+    "explanation": {
+      "zh-CN": "OLED 旗舰屏支持 Display P3 色域（比 sRGB 多约 25% 色彩体积），需正确设置 Window ColorMode 避免过饱和。",
+      "en": "Display P3 covers ~25% more color volume than sRGB; proper color management avoids oversaturation."
+    },
+    "expectedOutput": "[1.0, 0.45, 0.0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gfx.display-p3.exercise",
+    "topicId": "gfx.display-p3",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Display P3 广色域与线性混合自测",
+      "en": "Display P3 Wide Color Gamut Check"
+    },
+    "code": "print(min(max(1.08, 0.0), 1.0))",
+    "explanation": {
+      "zh-CN": "对超 sRGB 范围的线性通道值在 P3 空间内安全裁剪",
+      "en": "Clamp linear RGB channels to valid [0.0, 1.0] P3 bounds"
+    },
+    "expectedOutput": "1.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

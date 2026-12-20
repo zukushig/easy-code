@@ -1,0 +1,176 @@
+[
+  {
+    "id": "lf.atomic.cas",
+    "domain": "concurrency",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Compare-And-Swap (CAS) 乐观自旋更新",
+      "en": "CAS Optimistic Retry Loop"
+    },
+    "summary": {
+      "zh-CN": "先读取旧值再原子比较并交换，若期间被其他线程抢改则重试直至成功无锁前进。",
+      "en": "Read current value and atomically swap if unchanged; retry on contention."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟一次 CAS 冲突失败后重读最新值并第二次 CAS 成功",
+        "en": "Simulate CAS contention retry succeeding on second attempt"
+      }
+    ],
+    "termIds": [
+      "term.lf-cas"
+    ],
+    "exampleIds": [
+      "ex.lf.atomic.cas.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.atomic.cas.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lf.trap.aba",
+    "domain": "concurrency",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "ABA 问题与单调版本戳 Tagged Pointer",
+      "en": "ABA Problem & Version Tagging"
+    },
+    "summary": {
+      "zh-CN": "地址 A 被弹出释放后又被新节点复用为 A，单靠地址比对会误判未变；需附带单调版本号。",
+      "en": "Pair pointer address with a monotonic version stamp to detect A->B->A reuse."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用 (ptr, version) 二元组成功拦截地址相同但版本已变的 ABA",
+        "en": "Reject ABA update using (pointer, monotonic_version) tuple"
+      }
+    ],
+    "termIds": [
+      "term.lf-aba"
+    ],
+    "exampleIds": [
+      "ex.lf.trap.aba.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.trap.aba.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lf.stack.treiber",
+    "domain": "concurrency",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Treiber 无锁并发栈压栈 CAS",
+      "en": "Treiber Lock-Free Stack"
+    },
+    "summary": {
+      "zh-CN": "新节点 next 指向当前栈顶 head，再用单条 CAS 将 head 指针切向新节点即可完成入栈。",
+      "en": "Point new_node.next to head and CAS head -> new_node for lock-free push."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 Treiber 栈连续压入两个节点并验证 LIFO 顺序",
+        "en": "Simulate two lock-free pushes onto Treiber stack"
+      }
+    ],
+    "termIds": [
+      "term.lf-treiber"
+    ],
+    "exampleIds": [
+      "ex.lf.stack.treiber.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.stack.treiber.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lf.queue.ms",
+    "domain": "concurrency",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "Michael-Scott 双端无锁队列哨兵节点",
+      "en": "Michael-Scott Lock-Free Queue"
+    },
+    "summary": {
+      "zh-CN": "引入永不为空的 Dummy 哨兵节点解耦 head 与 tail 竞争，并允许线程协助推进滞后 tail。",
+      "en": "Use a dummy sentinel node to decouple head/tail CAS and help lagging tails."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用哨兵节点实现入队与出队解耦验证 FIFO 顺序",
+        "en": "Verify FIFO ordering with dummy sentinel head in MS Queue"
+      }
+    ],
+    "termIds": [
+      "term.lf-ms-queue"
+    ],
+    "exampleIds": [
+      "ex.lf.queue.ms.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.queue.ms.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lf.reclaim.ebr",
+    "domain": "concurrency",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Epoch-Based Reclamation 纪元安全释放",
+      "en": "Epoch-Based Reclamation (EBR)"
+    },
+    "summary": {
+      "zh-CN": "当所有活跃线程均已跨过某废弃节点所在的全局纪元后，批量安全 free 垃圾链表。",
+      "en": "Reclaim retired objects once all active threads have advanced past their epoch."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据所有线程当前纪元最小值判断废弃纪元 4 是否可安全释放",
+        "en": "Check if retired epoch 4 is safe to free given thread epochs"
+      }
+    ],
+    "termIds": [
+      "term.lf-ebr"
+    ],
+    "exampleIds": [
+      "ex.lf.reclaim.ebr.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.reclaim.ebr.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lf.reclaim.hazard",
+    "domain": "concurrency",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Hazard Pointer 危险指针保护在用节点",
+      "en": "Hazard Pointers"
+    },
+    "summary": {
+      "zh-CN": "线程解引用无锁节点前先将其地址写入公开危险指针槽位，回收线程跳过被保护地址。",
+      "en": "Publish accessed pointer in a hazard slot so reclaimers defer freeing it."
+    },
+    "objectives": [
+      {
+        "zh-CN": "从待回收垃圾集合中过滤掉仍被 Hazard Pointer 保护的地址",
+        "en": "Retain protected pointers and free unprotected retired nodes"
+      }
+    ],
+    "termIds": [
+      "term.lf-hazard"
+    ],
+    "exampleIds": [
+      "ex.lf.reclaim.hazard.demo"
+    ],
+    "exerciseIds": [
+      "ex.lf.reclaim.hazard.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

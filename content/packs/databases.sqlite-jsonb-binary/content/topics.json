@@ -1,0 +1,176 @@
+[
+  {
+    "id": "jsonb.binary-header",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "JSONB 二进制类型+长度头实现字段快速跳过",
+      "en": "JSONB Length-Prefixed Binary Header"
+    },
+    "summary": {
+      "zh-CN": "SQLite JSONB 用 4 位类型码加字节长度头直接编码对象字段，跳过不需要的嵌套键无需逐字符词法扫描。",
+      "en": "JSONB encodes type + byte length headers so queries skip unwanted keys without lexing."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟按字节长度头跳过首字段直接读取第 2 个字段偏移",
+        "en": "Skip first JSONB field using its byte-length header"
+      }
+    ],
+    "termIds": [
+      "term.sqlite-jsonb"
+    ],
+    "exampleIds": [
+      "ex.jsonb.binary-header.demo"
+    ],
+    "exerciseIds": [
+      "ex.jsonb.binary-header.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "jsonb.size-savings",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "JSONB 去除冗余空白与转义缩减存储",
+      "en": "JSONB Compact Storage Savings"
+    },
+    "summary": {
+      "zh-CN": "JSONB 移除引号外冗余空格、冒号逗号分隔符并用紧凑整数编码，通常比文本 JSON 省 5-15% 空间。",
+      "en": "Stripping whitespace, delimiters, and quotes shrinks JSONB ~5-15% below text JSON."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比格式化 JSON 字符串与紧凑序列化后的字节数差",
+        "en": "Compare byte lengths of pretty JSON vs compact representation"
+      }
+    ],
+    "termIds": [
+      "term.jsonb-compact"
+    ],
+    "exampleIds": [
+      "ex.jsonb.size-savings.demo"
+    ],
+    "exerciseIds": [
+      "ex.jsonb.size-savings.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "jsonb.valid-check",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "`CHECK (json_valid(doc, 4))` 入库格式门禁",
+      "en": "json_valid() CHECK Constraint"
+    },
+    "summary": {
+      "zh-CN": "在表定义加 `CHECK(json_valid(payload))` 防止损坏半截 JSON 字符串落盘破坏离线知识库。",
+      "en": "Enforce CHECK(json_valid(payload)) on tables so malformed JSON never persists."
+    },
+    "objectives": [
+      {
+        "zh-CN": "用 `json.loads` 模拟 `json_valid()` 校验合法与非法 JSON 载荷",
+        "en": "Validate JSON payloads mimicking SQLite json_valid()"
+      }
+    ],
+    "termIds": [
+      "term.json-valid"
+    ],
+    "exampleIds": [
+      "ex.jsonb.valid-check.demo"
+    ],
+    "exerciseIds": [
+      "ex.jsonb.valid-check.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "jsonb.json-each",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "`json_each()` 表值函数展开 JSON 数组做统计",
+      "en": "json_each() Array Unnesting"
+    },
+    "summary": {
+      "zh-CN": "利用 `json_each(doc, '$.tags')` 把每行内嵌 JSON 数组临时展开成 SQL 行，轻松统计各标签主题分布。",
+      "en": "json_each() unnests embedded JSON arrays into relational rows for GROUP BY analytics."
+    },
+    "objectives": [
+      {
+        "zh-CN": "展开两篇主题的标签数组并统计每个标签出现次数",
+        "en": "Unnest topic tag arrays and count tag frequencies"
+      }
+    ],
+    "termIds": [
+      "term.json-each"
+    ],
+    "exampleIds": [
+      "ex.jsonb.json-each.demo"
+    ],
+    "exerciseIds": [
+      "ex.jsonb.json-each.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "jsonb.json-patch",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "`jsonb_patch()` RFC 7396 增量合并局部更新",
+      "en": "RFC 7396 jsonb_patch() Merge"
+    },
+    "summary": {
+      "zh-CN": "同步服务器下发 `{\"quizScore\": 100, \"oldNote\": null}` 时，`jsonb_patch` 原地更新指定键并删除置 null 键。",
+      "en": "jsonb_patch() applies RFC 7396 merge patches, updating keys and deleting null values."
+    },
+    "objectives": [
+      {
+        "zh-CN": "实现 RFC 7396 增量补丁函数合并更新与 null 删除",
+        "en": "Apply RFC 7396 merge patch with key updates and null deletion"
+      }
+    ],
+    "termIds": [
+      "term.json-patch"
+    ],
+    "exampleIds": [
+      "ex.jsonb.json-patch.demo"
+    ],
+    "exerciseIds": [
+      "ex.jsonb.json-patch.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "jsonb.json-set",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "`jsonb_set()` 路径精准更新嵌套字段",
+      "en": "jsonb_set() Nested Path Update"
+    },
+    "summary": {
+      "zh-CN": "无需把整段 JSON 读进 Kotlin 再重写，直接在 SQLite 引擎内按 `$.prefs.fontSize` 精准修改。",
+      "en": "Update nested JSON fields directly inside SQLite without round-tripping to Kotlin."
+    },
+    "objectives": [
+      {
+        "zh-CN": "更新嵌套字典路径 `prefs.fontSize` 从 14 到 16",
+        "en": "Update nested prefs.fontSize from 14 to 16"
+      }
+    ],
+    "termIds": [
+      "term.json-set"
+    ],
+    "exampleIds": [
+      "ex.jsonb.json-set.demo"
+    ],
+    "exerciseIds": [
+      "ex.jsonb.json-set.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

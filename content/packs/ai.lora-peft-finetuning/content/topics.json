@@ -1,0 +1,176 @@
+[
+  {
+    "id": "peft.lora.rank",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "LoRA 低秩适配器 A*B 参数压缩比",
+      "en": "LoRA Low-Rank Decomposition"
+    },
+    "summary": {
+      "zh-CN": "冻结原权重 W(d x d)，仅训练两个低秩矩阵 A(d x r) 与 B(r x d)（r << d），参数骤降百倍。",
+      "en": "Freeze W(d x d) and train low-rank A(d x r) * B(r x d) adapters."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 d=4096、r=8 时 LoRA 相对于全量矩阵的参数压缩比例",
+        "en": "Compute LoRA trainable parameter ratio for d=4096, r=8"
+      }
+    ],
+    "termIds": [
+      "term.peft-lora"
+    ],
+    "exampleIds": [
+      "ex.peft.lora.rank.demo"
+    ],
+    "exerciseIds": [
+      "ex.peft.lora.rank.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "peft.qlora.nf4",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "QLoRA 4-bit NF4 冻结基座显存估算",
+      "en": "QLoRA 4-Bit Base Memory"
+    },
+    "summary": {
+      "zh-CN": "将 7B 基座模型按 4-bit（每参数 0.5 字节）加载进显存，仅用 FP16/BF16 计算梯度。",
+      "en": "Store 7B base weights in 4-bit (~0.5B/param) while training LoRA in BF16."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对比 7B 模型 FP16（16-bit）与 QLoRA 4-bit 权重显存占用（GB）",
+        "en": "Compare 7B model weight memory in FP16 vs 4-bit QLoRA"
+      }
+    ],
+    "termIds": [
+      "term.peft-qlora"
+    ],
+    "exampleIds": [
+      "ex.peft.qlora.nf4.demo"
+    ],
+    "exerciseIds": [
+      "ex.peft.qlora.nf4.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "peft.lora.merge",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "推理前权重合并 W' = W + (alpha/r)BA",
+      "en": "Zero-Overhead LoRA Weight Merge"
+    },
+    "summary": {
+      "zh-CN": "部署前可将低秩增量直接加回原矩阵 W，线上推理无需额外分支零额外延迟。",
+      "en": "Fold (alpha/r)*B*A directly into base weight W for zero inference latency."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按缩放系数 alpha/r 合并基座标量矩阵与 LoRA 增量",
+        "en": "Merge base weight with scaled LoRA update (alpha/r)*delta"
+      }
+    ],
+    "termIds": [
+      "term.peft-merge"
+    ],
+    "exampleIds": [
+      "ex.peft.lora.merge.demo"
+    ],
+    "exerciseIds": [
+      "ex.peft.lora.merge.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "peft.align.dpo",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "DPO 直接偏好优化免独立奖励模型",
+      "en": "Direct Preference Optimization (DPO)"
+    },
+    "summary": {
+      "zh-CN": "DPO 直接利用「胜出回答 vs 拒绝回答」对数概率差优化策略，省去复杂 PPO 奖励模型。",
+      "en": "Optimize directly on chosen vs rejected log-prob margins without a separate RM."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算偏好对数概率优势差并经过 Sigmoid 损失函数",
+        "en": "Compute DPO preference margin and sigmoid loss"
+      }
+    ],
+    "termIds": [
+      "term.peft-dpo"
+    ],
+    "exampleIds": [
+      "ex.peft.align.dpo.demo"
+    ],
+    "exerciseIds": [
+      "ex.peft.align.dpo.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "peft.train.gradaccum",
+    "domain": "ai",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "梯度累积模拟超大 Effective Batch Size",
+      "en": "Gradient Accumulation Batch Scaling"
+    },
+    "summary": {
+      "zh-CN": "小显存显卡连续前向反向 K 个微批累加梯度后再执行一次参数更新，等价大 Batch。",
+      "en": "Accumulate gradients across K micro-batches before stepping optimizer."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算微批大小 2、累积 8 步、4 卡 DDP 下的全局有效 Batch Size",
+        "en": "Compute global batch size for micro=2, accum=8, gpus=4"
+      }
+    ],
+    "termIds": [
+      "term.peft-grad-accum"
+    ],
+    "exampleIds": [
+      "ex.peft.train.gradaccum.demo"
+    ],
+    "exerciseIds": [
+      "ex.peft.train.gradaccum.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "peft.sft.lossmask",
+    "domain": "ai",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "指令微调 SFT 仅对 Assistant 回复计算 Loss",
+      "en": "SFT Prompt Loss Masking (-100)"
+    },
+    "summary": {
+      "zh-CN": "将 User 提问与系统提示词位置的标签设为忽略索引 -100，让模型专注学习回答生成。",
+      "en": "Mask user prompt tokens with ignore_index=-100 so loss trains only assistant turns."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对对话词元序列应用 -100 掩码并统计参与梯度的有效标签数",
+        "en": "Mask prompt tokens with -100 and count active training tokens"
+      }
+    ],
+    "termIds": [
+      "term.peft-loss-mask"
+    ],
+    "exampleIds": [
+      "ex.peft.sft.lossmask.demo"
+    ],
+    "exerciseIds": [
+      "ex.peft.sft.lossmask.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

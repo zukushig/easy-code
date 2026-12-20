@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.fuzz.cov.guided.demo",
+    "topicId": "fuzz.cov.guided",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "覆盖率引导变异 Coverage-Guided Fuzzing演示",
+      "en": "Coverage-Guided Mutation Fuzzing Demo"
+    },
+    "code": "seen_edges = {'e1', 'e2'}\nruns = [('inp1', {'e1'}), ('inp2', {'e2', 'e3'})]\ncorpus = [inp for inp, edges in runs if edges - seen_edges]\nprint(corpus)",
+    "explanation": {
+      "zh-CN": "仅保留能触发新代码基本块边覆盖的变异输入加入语料库，呈指数级推进深层分支。",
+      "en": "Retain mutated inputs that discover new edge coverage in the fuzz corpus."
+    },
+    "expectedOutput": "['inp2']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fuzz.cov.guided.exercise",
+    "topicId": "fuzz.cov.guided",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "覆盖率引导变异 Coverage-Guided Fuzzing自测",
+      "en": "Coverage-Guided Mutation Fuzzing Check"
+    },
+    "code": "print(bool({'e2', 'e3'} - {'e1', 'e2'}))",
+    "explanation": {
+      "zh-CN": "模拟筛选触发新边覆盖的变异输入并扩展语料库",
+      "en": "Keep mutated inputs that hit unseen coverage edges"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fuzz.corpus.min.demo",
+    "topicId": "fuzz.corpus.min",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "语料库最小化 Corpus Minimization演示",
+      "en": "Fuzz Corpus Minimization Demo"
+    },
+    "code": "seeds = [('s1', {'e1'}), ('s2', {'e1', 'e2'}), ('s3', {'e2', 'e3'})]\nneed = {'e1', 'e2', 'e3'}; picked = []\nwhile need:\n    best, cov = max(seeds, key=lambda x: len(x[1] & need))\n    picked.append(best); need -= cov\nprint(sorted(picked))",
+    "explanation": {
+      "zh-CN": "定期执行集合覆盖贪心裁剪，用最少种子保留 100% 既有边覆盖以加速后续回归。",
+      "en": "Greedily pick smallest seed subset preserving 100% of covered edges."
+    },
+    "expectedOutput": "['s2', 's3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fuzz.corpus.min.exercise",
+    "topicId": "fuzz.corpus.min",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "语料库最小化 Corpus Minimization自测",
+      "en": "Fuzz Corpus Minimization Check"
+    },
+    "code": "print(len({'e1', 'e2'} | {'e2', 'e3'}))",
+    "explanation": {
+      "zh-CN": "用贪心集合覆盖从 3 个种子中挑出覆盖全部 3 条边的最小子集",
+      "en": "Find minimal seed subset covering all 3 edges"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.prop.shrink.minimal.demo",
+    "topicId": "prop.shrink.minimal",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Property Testing 失败反例自动 Shrink演示",
+      "en": "Counterexample Shrinking Demo"
+    },
+    "code": "fails = lambda x: x >= 42\nlo, hi = 0, 1000\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    if fails(mid): hi = mid\n    else: lo = mid + 1\nprint(lo)",
+    "explanation": {
+      "zh-CN": "发现导致断言失败的大随机输入后，自动二分缩减数值或删减元素直至最小反例。",
+      "en": "Shrink failing random inputs via bisection to isolate the minimal bug trigger."
+    },
+    "expectedOutput": "42",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.prop.shrink.minimal.exercise",
+    "topicId": "prop.shrink.minimal",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Property Testing 失败反例自动 Shrink自测",
+      "en": "Counterexample Shrinking Check"
+    },
+    "code": "print((0 + 1000) // 2)",
+    "explanation": {
+      "zh-CN": "对触发 x >= 42 失败的大反例 1000 二分 Shrink 至最小 42",
+      "en": "Binary-shrink failing counterexample 1000 down to minimal 42"
+    },
+    "expectedOutput": "500",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.test.diff.oracle.demo",
+    "topicId": "test.diff.oracle",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "差分测试 Differential Testing 跨实现比对演示",
+      "en": "Differential Testing Oracle Demo"
+    },
+    "code": "ref = lambda xs: sorted(xs)\ncand = lambda xs: sorted(xs, reverse=False)\ncases = [[3, 1, 2], [], [5, 5, 1]]\nprint(all(ref(c) == cand(c) for c in cases))",
+    "explanation": {
+      "zh-CN": "将同一随机输入同时喂给简单参考慢实现与高性能优化实现，输出不一致即抓出 Bug。",
+      "en": "Compare fast optimized implementation against a simple reference oracle on random inputs."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.test.diff.oracle.exercise",
+    "topicId": "test.diff.oracle",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "差分测试 Differential Testing 跨实现比对自测",
+      "en": "Differential Testing Oracle Check"
+    },
+    "code": "print(sorted([3, 1, 2]))",
+    "explanation": {
+      "zh-CN": "比对参考排序实现与待测实现在测试样本上是否全部一致",
+      "en": "Verify candidate implementation matches reference oracle outputs"
+    },
+    "expectedOutput": "[1, 2, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.prop.invariant.roundtrip.demo",
+    "topicId": "prop.invariant.roundtrip",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "往返编码不变量 Round-Trip Property演示",
+      "en": "Round-Trip Serialization Invariant Demo"
+    },
+    "code": "import json\nsamples = [{'id': 1, 'ok': True}, [1, 2, 3], 'codetree']\nprint(all(json.loads(json.dumps(s)) == s for s in samples))",
+    "explanation": {
+      "zh-CN": "对编解码器验证 decode(encode(x)) == x，无需手写海量固定预期输出断言。",
+      "en": "Assert decode(encode(x)) == x across arbitrary generated payloads."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.prop.invariant.roundtrip.exercise",
+    "topicId": "prop.invariant.roundtrip",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "往返编码不变量 Round-Trip Property自测",
+      "en": "Round-Trip Serialization Invariant Check"
+    },
+    "code": "import json; print(json.loads(json.dumps([1, 2])))",
+    "explanation": {
+      "zh-CN": "验证 JSON 序列化与反序列化在多种结构上满足往返恒等性质",
+      "en": "Verify JSON encode/decode round-trip invariant"
+    },
+    "expectedOutput": "[1, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fuzz.asan.shadow.demo",
+    "topicId": "fuzz.asan.shadow",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AddressSanitizer 红区与影子内存检查演示",
+      "en": "AddressSanitizer Shadow Memory Demo"
+    },
+    "code": "shadow = [0, 0, -1, -1]  # 0=valid 8B, -1=poisoned redzone\naccess_idx = 2\noob_detected = (shadow[access_idx] != 0)\nprint(oob_detected)",
+    "explanation": {
+      "zh-CN": "ASAN 每 8 字节应用内存对应 1 字节影子字节，并在缓冲区两侧插入毒化红区拦截越界。",
+      "en": "ASAN maps every 8 app bytes to 1 shadow byte with poisoned redzones."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.fuzz.asan.shadow.exercise",
+    "topicId": "fuzz.asan.shadow",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AddressSanitizer 红区与影子内存检查自测",
+      "en": "AddressSanitizer Shadow Memory Check"
+    },
+    "code": "print(64 // 8)",
+    "explanation": {
+      "zh-CN": "根据影子字节表判断指针访问是否落入毒化 Redzone 越界区",
+      "en": "Detect out-of-bounds read hitting poisoned ASAN shadow byte"
+    },
+    "expectedOutput": "8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

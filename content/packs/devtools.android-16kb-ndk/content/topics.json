@@ -1,0 +1,176 @@
+[
+  {
+    "id": "ndk.16kb-elf-align",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "16KB ELF LOAD 段对齐要求",
+      "en": "16KB ELF PT_LOAD Alignment"
+    },
+    "summary": {
+      "zh-CN": "Android 15+ 16KB 页设备要求 `.so` 动态库 ELF `PT_LOAD` 段的 `p_align` 至少为 `0x4000` (16384)。",
+      "en": "Android 15+ 16KB page devices require ELF PT_LOAD p_align >= 16384 bytes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验 `.so` 段对齐列表是否全部满足 16KB 对齐",
+        "en": "Verify ELF segment alignments meet 16384-byte requirement"
+      }
+    ],
+    "termIds": [
+      "term.16kb-elf"
+    ],
+    "exampleIds": [
+      "ex.ndk.16kb-elf-align.demo"
+    ],
+    "exerciseIds": [
+      "ex.ndk.16kb-elf-align.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ndk.jni-local-ref",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "JNI LocalRef 局部引用表泄漏防护",
+      "en": "JNI LocalRef Table Bounds"
+    },
+    "summary": {
+      "zh-CN": "原生循环内创建的 `jstring` 等局部引用需及时 `DeleteLocalRef`，否则超出引用表上限引发崩溃。",
+      "en": "Delete JNI local refs inside native loops to avoid overflowing the local ref table."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟循环内及时释放局部引用以将峰值占用维持在 1",
+        "en": "Keep peak JNI local refs at 1 by deleting per iteration"
+      }
+    ],
+    "termIds": [
+      "term.jni-localref"
+    ],
+    "exampleIds": [
+      "ex.ndk.jni-local-ref.demo"
+    ],
+    "exerciseIds": [
+      "ex.ndk.jni-local-ref.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ndk.hwasan-tag",
+    "domain": "systems",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "HWASan ARM64 Top-Byte-Ignore 指针标签",
+      "en": "HWASan Pointer Tagging"
+    },
+    "summary": {
+      "zh-CN": "ARM64 硬件支持忽略指针高 8 位（TBI），HWASan 将 4-8 位随机标签嵌入指针与内存颗粒以极低开销捕获 UAF。",
+      "en": "HWASan embeds tags in top pointer bits via ARM64 TBI to catch use-after-free cheaply."
+    },
+    "objectives": [
+      {
+        "zh-CN": "校验指针高 8 位标签与目标内存颗粒标签是否匹配",
+        "en": "Verify pointer top-byte tag against allocation granule tag"
+      }
+    ],
+    "termIds": [
+      "term.hwasan"
+    ],
+    "exampleIds": [
+      "ex.ndk.hwasan-tag.demo"
+    ],
+    "exerciseIds": [
+      "ex.ndk.hwasan-tag.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ndk.uncompressed-so",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "extractNativeLibs=false 直读 APK 内未压缩 SO",
+      "en": "Uncompressed .so Direct mmap"
+    },
+    "summary": {
+      "zh-CN": "在 AGP 中禁用旧版打包后，`.so` 以未压缩 4KB/16KB 对齐形式存于 APK，安装时无需解压节省双倍存储。",
+      "en": "Storing uncompressed page-aligned .so files in APK lets Android mmap directly without extraction."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算跳过 `lib/` 解压后为用户设备省下的磁盘空间",
+        "en": "Compute storage saved by skipping native library extraction"
+      }
+    ],
+    "termIds": [
+      "term.uncompressed-so"
+    ],
+    "exampleIds": [
+      "ex.ndk.uncompressed-so.demo"
+    ],
+    "exerciseIds": [
+      "ex.ndk.uncompressed-so.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ndk.mmap-pagesize",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "sysconf(_SC_PAGESIZE) 动态页大小兼容",
+      "en": "Runtime Page Size Portability"
+    },
+    "summary": {
+      "zh-CN": "原生代码严禁硬编码 `4096` 常量，必须通过 `getpagesize()` 动态对齐以同时兼容 4KB 与 16KB 设备。",
+      "en": "Never hardcode 4096 in native code; query runtime page size for 4KB/16KB portability."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据运行时页大小将缓冲区请求向上对齐到页边界",
+        "en": "Round buffer allocation up to runtime page_size boundary"
+      }
+    ],
+    "termIds": [
+      "term.runtime-pagesize"
+    ],
+    "exampleIds": [
+      "ex.ndk.mmap-pagesize.demo"
+    ],
+    "exerciseIds": [
+      "ex.ndk.mmap-pagesize.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "ndk.abi-filtering",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "NDK abiFilters 剔除无用架构体积",
+      "en": "NDK abiFilters Pruning"
+    },
+    "summary": {
+      "zh-CN": "打包时仅保留目标设备所需的 `arm64-v8a` 等 ABI，剔除桌面或老旧 32 位冗余库。",
+      "en": "Restricting abiFilters to needed architectures drops unused native binaries."
+    },
+    "objectives": [
+      {
+        "zh-CN": "过滤原生库列表仅保留 `arm64-v8a` 并计算体积占比",
+        "en": "Filter native libraries to arm64-v8a only"
+      }
+    ],
+    "termIds": [
+      "term.abi-filters"
+    ],
+    "exampleIds": [
+      "ex.ndk.abi-filtering.demo"
+    ],
+    "exerciseIds": [
+      "ex.ndk.abi-filtering.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

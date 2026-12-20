@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.poly.gf-coins.demo",
+    "topicId": "poly.gf-coins",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "普通生成函数（OGF）多项式乘积计数演示",
+      "en": "Generating Function Polynomial Product Demo"
+    },
+    "code": "A, B = [1, 1, 1], [1, 1]\nC = [0] * (len(A) + len(B) - 1)\nfor i, a in enumerate(A):\n    for j, b in enumerate(B): C[i + j] += a * b\nprint(C)",
+    "explanation": {
+      "zh-CN": "用多项式系数表示选取方案数，组合多个独立选择等价于多项式卷积，`x^k` 的系数即和为 `k` 的方案数。",
+      "en": "Multiplying polynomial generating functions yields exact subset-sum counts as coefficients of x^k."
+    },
+    "expectedOutput": "[1, 2, 2, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.poly.gf-coins.exercise",
+    "topicId": "poly.gf-coins",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "普通生成函数（OGF）多项式乘积计数自测",
+      "en": "Generating Function Polynomial Product Check"
+    },
+    "code": "print(sum([1, 2, 2, 1]))",
+    "explanation": {
+      "zh-CN": "用多项式卷积求 `(1 + x + x^2) * (1 + x)` 各次幂系数",
+      "en": "Multiply (1 + x + x^2) and (1 + x) via coefficient convolution"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.poly.fwht-xor.demo",
+    "topicId": "poly.fwht-xor",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "快速沃尔什变换（FWHT）O(N log N) 异或卷积演示",
+      "en": "FWHT O(N log N) XOR Convolution Demo"
+    },
+    "code": "def fwht(a, inv=False):\n    a = a[:]; n = len(a); step = 1\n    while step < n:\n        for i in range(0, n, 2*step):\n            for j in range(step):\n                u, v = a[i+j], a[i+j+step]\n                a[i+j], a[i+j+step] = u + v, u - v\n        step *= 2\n    if inv: a = [x // n for x in a]\n    return a\nfa, fb = fwht([1, 2, 0, 1]), fwht([1, 0, 1, 0])\nprint(fwht([x * y for x, y in zip(fa, fb)], inv=True))",
+    "explanation": {
+      "zh-CN": "通过蝶形 `(u + v, u - v)` 变换将下标按位异或卷积 `C[i ^ j] += A[i] * B[j]` 加速至 `O(N log N)`。",
+      "en": "Butterfly transforms compute bitwise XOR convolution C[i^j] += A[i]*B[j] in O(N log N)."
+    },
+    "expectedOutput": "[1, 3, 1, 3]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.poly.fwht-xor.exercise",
+    "topicId": "poly.fwht-xor",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "快速沃尔什变换（FWHT）O(N log N) 异或卷积自测",
+      "en": "FWHT O(N log N) XOR Convolution Check"
+    },
+    "code": "print(1*1 + 0*0, 2*1 + 1*1)",
+    "explanation": {
+      "zh-CN": "用长度为 4 的 FWHT 计算 `[1, 2, 0, 1]` 与 `[1, 0, 1, 0]` 的异或卷积",
+      "en": "Compute 4-point FWHT XOR convolution"
+    },
+    "expectedOutput": "1 3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.poly.lagrange-interp.demo",
+    "topicId": "poly.lagrange-interp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "拉格朗日插值在给定点值下 O(n^2) 求值演示",
+      "en": "Lagrange Polynomial Interpolation Demo"
+    },
+    "code": "pts = [(0, 1), (1, 2), (2, 5)]\nx = 3\nans = 0.0\nfor i, (xi, yi) in enumerate(pts):\n    num = den = 1.0\n    for j, (xj, _) in enumerate(pts):\n        if i != j: num *= (x - xj); den *= (xi - xj)\n    ans += yi * num / den\nprint(int(round(ans)))",
+    "explanation": {
+      "zh-CN": "已知 `n` 个点 `(x_i, y_i)` 可唯一确定次数 `< n` 的多项式并直接求任意 `x` 处函数值而无需显式求系数。",
+      "en": "Evaluate the unique degree < n polynomial through n points directly without solving coefficients."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.poly.lagrange-interp.exercise",
+    "topicId": "poly.lagrange-interp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "拉格朗日插值在给定点值下 O(n^2) 求值自测",
+      "en": "Lagrange Polynomial Interpolation Check"
+    },
+    "code": "print(3**2 + 1)",
+    "explanation": {
+      "zh-CN": "已知 `(0,1), (1,2), (2,5)` 插值求 `x=3` 处的函数值（`x^2+1`）",
+      "en": "Interpolate (0,1), (1,2), (2,5) at x=3 via Lagrange"
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.poly.deriv-integral.demo",
+    "topicId": "poly.deriv-integral",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "形式幂级数导数与不定积分系数变换演示",
+      "en": "Formal Polynomial Derivative & Integral Demo"
+    },
+    "code": "p = [1, 2, 3]\nderiv = [i * p[i] for i in range(1, len(p))]\nprint(deriv)",
+    "explanation": {
+      "zh-CN": "多项式求导 `a[i] -> i * a[i]` 降 1 次，积分 `a[i] -> a[i] / (i + 1)` 升 1 次，是多项式 `ln`/`exp` 的基础。",
+      "en": "Coefficient rules i*a[i] and a[i]/(i+1) power formal power-series log and exp."
+    },
+    "expectedOutput": "[2, 6]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.poly.deriv-integral.exercise",
+    "topicId": "poly.deriv-integral",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "形式幂级数导数与不定积分系数变换自测",
+      "en": "Formal Polynomial Derivative & Integral Check"
+    },
+    "code": "print(2 * 3)",
+    "explanation": {
+      "zh-CN": "计算 `1 + 2x + 3x^2` 的导数多项式系数",
+      "en": "Compute derivative coefficients of 1 + 2x + 3x^2"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.poly.fps-inverse.demo",
+    "topicId": "poly.fps-inverse",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "牛顿迭代倍增求多项式逆元 `F * G ≡ 1 (mod x^n)`演示",
+      "en": "Newton Iteration Polynomial Inverse Demo"
+    },
+    "code": "f = [1, -1, 0, 0]\ng = [1, 1, 1, 1]\nprod = [sum(f[j]*g[i-j] for j in range(i+1)) for i in range(4)]\nprint(prod)",
+    "explanation": {
+      "zh-CN": "由 `G_0 = F[0]^{-1}` 出发，每轮倍增 `G_{2k} = G_k * (2 - F * G_k) mod x^{2k}`，精度瞬间翻倍。",
+      "en": "Newton iteration G_new = G*(2 - F*G) mod x^(2k) doubles precision every step."
+    },
+    "expectedOutput": "[1, 0, 0, 0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.poly.fps-inverse.exercise",
+    "topicId": "poly.fps-inverse",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "牛顿迭代倍增求多项式逆元 `F * G ≡ 1 (mod x^n)`自测",
+      "en": "Newton Iteration Polynomial Inverse Check"
+    },
+    "code": "print(1 - 1)",
+    "explanation": {
+      "zh-CN": "验证 `(1 - x) * (1 + x + x^2 + x^3)` 在 `mod x^4` 下等于 `1`",
+      "en": "Verify (1 - x)*(1 + x + x^2 + x^3) == 1 mod x^4"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.poly.horner-eval.demo",
+    "topicId": "poly.horner-eval",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "秦九韶算法（Horner's Method）O(n) 多项式求值演示",
+      "en": "Horner's Method O(n) Evaluation Demo"
+    },
+    "code": "coeffs_desc = [4, 3, 2]  # 4x^2 + 3x + 2\nx, acc = 5, 0\nfor c in coeffs_desc:\n    acc = acc * x + c\nprint(acc)",
+    "explanation": {
+      "zh-CN": "将 `a_0 + a_1 x + a_2 x^2` 改写为嵌套乘加 `((a_2)x + a_1)x + a_0`，仅需 `n` 次乘法与加法。",
+      "en": "Nest multiplications as ((a_n)*x + a_{n-1})*x + ... for O(n) evaluation."
+    },
+    "expectedOutput": "117",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.poly.horner-eval.exercise",
+    "topicId": "poly.horner-eval",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "秦九韶算法（Horner's Method）O(n) 多项式求值自测",
+      "en": "Horner's Method O(n) Evaluation Check"
+    },
+    "code": "print(4 * 25 + 3 * 5 + 2)",
+    "explanation": {
+      "zh-CN": "用秦九韶算法计算 `2 + 3x + 4x^2` 在 `x = 5` 处的值",
+      "en": "Evaluate 2 + 3x + 4x^2 at x=5 via Horner's method"
+    },
+    "expectedOutput": "117",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

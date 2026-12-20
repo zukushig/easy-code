@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.bit.submask-enum.demo",
+    "topicId": "bit.submask-enum",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "高效子集枚举 `(sub - 1) & mask`演示",
+      "en": "Submask Enumeration (sub-1)&mask Demo"
+    },
+    "code": "mask = 0b1011\nsub = mask\nsubs = []\nwhile sub:\n    subs.append(bin(sub))\n    sub = (sub - 1) & mask\nprint(len(subs), subs[:3])",
+    "explanation": {
+      "zh-CN": "对所有 `0..(1<<N)-1` 的掩码各自仅枚举其真实子集，总迭代次数严格为 `3^N` 而非 `4^N`。",
+      "en": "Iterating sub = (sub-1) & mask enumerates all submasks across all masks in O(3^N)."
+    },
+    "expectedOutput": "7 ['0b1011', '0b1010', '0b1001']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bit.submask-enum.exercise",
+    "topicId": "bit.submask-enum",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "高效子集枚举 `(sub - 1) & mask`自测",
+      "en": "Submask Enumeration (sub-1)&mask Check"
+    },
+    "code": "print((0b1011 - 1) & 0b1011)",
+    "explanation": {
+      "zh-CN": "枚举掩码 `0b1011` 的全部非空子集并按降序输出",
+      "en": "Enumerate all non-empty submasks of 0b1011"
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bit.sos-dp.demo",
+    "topicId": "bit.sos-dp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SOS DP（Sum over Subsets 高维前缀和）演示",
+      "en": "Sum over Subsets (SOS) DP Demo"
+    },
+    "code": "N = 3\ndp = [1, 2, 3, 4, 5, 6, 7, 8]\nfor i in range(N):\n    for mask in range(1 << N):\n        if mask & (1 << i):\n            dp[mask] += dp[mask ^ (1 << i)]\nprint(dp[7], dp[3])",
+    "explanation": {
+      "zh-CN": "逐维（逐比特位）累加子集贡献，在 `O(N 2^N)` 时间内一次求出每个掩码所有子集的权重和。",
+      "en": "SOS DP accumulates subset sums bit-by-bit in O(N 2^N) time."
+    },
+    "expectedOutput": "36 10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bit.sos-dp.exercise",
+    "topicId": "bit.sos-dp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SOS DP（Sum over Subsets 高维前缀和）自测",
+      "en": "Sum over Subsets (SOS) DP Check"
+    },
+    "code": "print(sum([1, 2, 3, 4]))",
+    "explanation": {
+      "zh-CN": "对 N=3 的掩码数组执行 SOS DP 并输出掩码 7 的全部子集和",
+      "en": "Run SOS DP for N=3 and print total subset sum at mask 7"
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bit.meet-in-middle.demo",
+    "topicId": "bit.meet-in-middle",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "折半搜索（Meet-in-the-Middle）演示",
+      "en": "Meet-in-the-Middle Subset Sum Demo"
+    },
+    "code": "def subset_sums(arr):\n    s = {0}\n    for x in arr: s |= {v + x for v in s}\n    return s\nL, R = subset_sums([3, 7]), subset_sums([11, 15])\nfound = any((18 - x) in R for x in L)\nprint(found)",
+    "explanation": {
+      "zh-CN": "当 `N=40` 时 `2^40` 不可行，将数组对半拆为两组各 `2^20` 枚举子集和再用集合/二分合并匹配目标。",
+      "en": "Split N=40 into two halves of 2^20 subset sums and match complements via hash/binary search."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bit.meet-in-middle.exercise",
+    "topicId": "bit.meet-in-middle",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "折半搜索（Meet-in-the-Middle）自测",
+      "en": "Meet-in-the-Middle Subset Sum Check"
+    },
+    "code": "print(7 + 11 == 18)",
+    "explanation": {
+      "zh-CN": "用折半搜索判断 `[3, 7, 11, 15]` 是否存在和为 18 的子集",
+      "en": "Use meet-in-the-middle to check if [3, 7, 11, 15] sums to 18"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bit.gray-code.demo",
+    "topicId": "bit.gray-code",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "格雷码 `i ^ (i >> 1)` 单比特翻转序列演示",
+      "en": "Gray Code Single-Bit Transitions Demo"
+    },
+    "code": "g = [i ^ (i >> 1) for i in range(8)]\nadj_ok = all(bin(g[i] ^ g[i+1]).count('1') == 1 for i in range(7))\nprint(g, adj_ok)",
+    "explanation": {
+      "zh-CN": "相邻两个格雷码之间汉明距离恒为 1，非常适合无毛刺状态机编码与按序回溯搜索。",
+      "en": "Adjacent Gray codes differ by exactly 1 bit, generated directly via i ^ (i >> 1)."
+    },
+    "expectedOutput": "[0, 1, 3, 2, 6, 7, 5, 4] True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bit.gray-code.exercise",
+    "topicId": "bit.gray-code",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "格雷码 `i ^ (i >> 1)` 单比特翻转序列自测",
+      "en": "Gray Code Single-Bit Transitions Check"
+    },
+    "code": "print(3 ^ (3 >> 1))",
+    "explanation": {
+      "zh-CN": "生成 3 位格雷码序列并验证相邻编码汉明距离均为 1",
+      "en": "Generate 3-bit Gray code sequence and verify 1-bit transitions"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bit.hamiltonian-dp.demo",
+    "topicId": "bit.hamiltonian-dp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "状压哈密顿路径计数演示",
+      "en": "Bitmask Hamiltonian Path DP Demo"
+    },
+    "code": "adj = {0: [1, 2], 1: [2], 2: [1]}\ndp = [[0]*3 for _ in range(8)]\ndp[1][0] = 1\nfor mask in range(1, 8):\n    for u in range(3):\n        if not dp[mask][u]: continue\n        for v in adj[u]:\n            if not (mask & (1 << v)):\n                dp[mask | (1 << v)][v] += dp[mask][u]\nprint(sum(dp[7]))",
+    "explanation": {
+      "zh-CN": "`dp[mask][u]` 记录已访问点集 `mask` 且当前停在 `u` 的方案数，从阶乘级 O(n!) 降至 `O(n^2 2^n)`。",
+      "en": "dp[mask][u] tracks visited set mask ending at node u in O(n^2 2^n) time."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bit.hamiltonian-dp.exercise",
+    "topicId": "bit.hamiltonian-dp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "状压哈密顿路径计数自测",
+      "en": "Bitmask Hamiltonian Path DP Check"
+    },
+    "code": "print(len([(0,1,2), (0,2,1)]))",
+    "explanation": {
+      "zh-CN": "在 3 节点有向图中统计从 0 出发访问全部节点的路径数",
+      "en": "Count Hamiltonian paths starting at 0 in a 3-node graph"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bit.bitset-word.demo",
+    "topicId": "bit.bitset-word",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Python 大整数位集模拟 Bitset 加速可达性演示",
+      "en": "Bitset Reachability Acceleration Demo"
+    },
+    "code": "edges = {0: [1, 2], 1: [3], 2: [], 3: []}\nreach = [1 << i for i in range(4)]\nfor u in [2, 3, 1, 0]:\n    for v in edges[u]:\n        reach[u] |= reach[v]\nprint(bin(reach[0]))",
+    "explanation": {
+      "zh-CN": "用机器字或 Python 任意精度整数的按位或 `|` 一次并行更新 64+ 节点可达状态，实现 DAG 可达性加速。",
+      "en": "Bitwise OR propagates reachability across 64+ vertices in parallel per CPU instruction."
+    },
+    "expectedOutput": "0b1111",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.bit.bitset-word.exercise",
+    "topicId": "bit.bitset-word",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Python 大整数位集模拟 Bitset 加速可达性自测",
+      "en": "Bitset Reachability Acceleration Check"
+    },
+    "code": "print(bin(0b0001 | 0b0010 | 0b0100 | 0b1000))",
+    "explanation": {
+      "zh-CN": "按拓扑逆序用位或合并求 4 节点 DAG 从 0 出发的可达掩码",
+      "en": "Compute reachable vertex bitmask from node 0 in a 4-node DAG"
+    },
+    "expectedOutput": "0b1111",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

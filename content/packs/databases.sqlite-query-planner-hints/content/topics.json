@@ -1,0 +1,176 @@
+[
+  {
+    "id": "sqph.likely-unlikely-branch",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "LIKELY() 与 UNLIKELY() 选择性概率提示",
+      "en": "Selectivity Hints via LIKELY() & UNLIKELY()"
+    },
+    "summary": {
+      "zh-CN": "UNLIKELY(cond) 告诉优化器该条件命中率低于 6.25%，从而优先走该高选择性索引路径。",
+      "en": "UNLIKELY(cond) hints <6.25% selectivity so the planner favors an index lookup on that term."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解LIKELY() 与 UNLIKELY() 选择性概率提示的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Selectivity Hints via LIKELY() & UNLIKELY()"
+      }
+    ],
+    "termIds": [
+      "term.sqph.unlikely-hint"
+    ],
+    "exampleIds": [
+      "ex.sqph.likely-unlikely-branch.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqph.likely-unlikely-branch.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqph.cross-join-order",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "CROSS JOIN 强制固定多表连接驱动顺序",
+      "en": "Fixing Join Order with CROSS JOIN"
+    },
+    "summary": {
+      "zh-CN": "SQLite 将 CROSS JOIN 视为不可重排屏障，防止优化器在统计不足时把大表放到外层循环。",
+      "en": "SQLite treats CROSS JOIN as a barrier preventing the planner from reordering join tables."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解CROSS JOIN 强制固定多表连接驱动顺序的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Fixing Join Order with CROSS JOIN"
+      }
+    ],
+    "termIds": [
+      "term.sqph.cross-join-barrier"
+    ],
+    "exampleIds": [
+      "ex.sqph.cross-join-order.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqph.cross-join-order.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "sqph.indexed-by-guard",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "INDEXED BY 断言索引存在而非盲目强制",
+      "en": "Using INDEXED BY as a Schema Regression Guard"
+    },
+    "summary": {
+      "zh-CN": "INDEXED BY idx_name 在索引被误删时直接报编译错误，适合作为测试环境回归门禁。",
+      "en": "INDEXED BY fails fast with a prepare error if a critical index is accidentally dropped."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解INDEXED BY 断言索引存在而非盲目强制的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Using INDEXED BY as a Schema Regression Guard"
+      }
+    ],
+    "termIds": [
+      "term.sqph.indexed-by"
+    ],
+    "exampleIds": [
+      "ex.sqph.indexed-by-guard.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqph.indexed-by-guard.exercise"
+    ],
+    "estimatedMinutes": 25
+  },
+  {
+    "id": "sqph.not-indexed-scan",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "NOT INDEXED 跳过低效二级索引直扫全表",
+      "en": "Bypassing Poor Indexes with NOT INDEXED"
+    },
+    "summary": {
+      "zh-CN": "当查询需读取表内超过 30% 行时，NOT INDEXED 可避免大量回表随机 IO 反而不如顺序扫描。",
+      "en": "When reading >30% of rows, NOT INDEXED avoids random B-Tree lookups in favor of sequential scan."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解NOT INDEXED 跳过低效二级索引直扫全表的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Bypassing Poor Indexes with NOT INDEXED"
+      }
+    ],
+    "termIds": [
+      "term.sqph.not-indexed"
+    ],
+    "exampleIds": [
+      "ex.sqph.not-indexed-scan.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqph.not-indexed-scan.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "sqph.materialize-cte-fence",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "MATERIALIZED 与 NOT MATERIALIZED CTE 控制",
+      "en": "Controlling CTE Materialization in SQLite 3.35+"
+    },
+    "summary": {
+      "zh-CN": "多次引用的昂贵聚合 CTE 加 AS MATERIALIZED 避免重复计算；单次过滤可用 AS NOT MATERIALIZED 合并下推。",
+      "en": "Mark reused CTEs AS MATERIALIZED and single-use CTEs AS NOT MATERIALIZED for predicate pushdown."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解MATERIALIZED 与 NOT MATERIALIZED CTE 控制的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Controlling CTE Materialization in SQLite 3.35+"
+      }
+    ],
+    "termIds": [
+      "term.sqph.cte-materialized"
+    ],
+    "exampleIds": [
+      "ex.sqph.materialize-cte-fence.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqph.materialize-cte-fence.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "sqph.stat4-histogram",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SQLITE_ENABLE_STAT4 与参数化绑定直方图",
+      "en": "STAT4 Histograms & Bound Parameter Planning"
+    },
+    "summary": {
+      "zh-CN": "若使用绑定参数 ? 而无 STAT4，优化器只能按平均值估算；对极度倾斜列可结合 PARTIAL INDEX 规避。",
+      "en": "Without STAT4 histograms, ? parameters assume average selectivity; pair skewed columns with partial indexes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解SQLITE_ENABLE_STAT4 与参数化绑定直方图的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of STAT4 Histograms & Bound Parameter Planning"
+      }
+    ],
+    "termIds": [
+      "term.sqph.bound-param-skew"
+    ],
+    "exampleIds": [
+      "ex.sqph.stat4-histogram.demo"
+    ],
+    "exerciseIds": [
+      "ex.sqph.stat4-histogram.exercise"
+    ],
+    "estimatedMinutes": 25
+  }
+]

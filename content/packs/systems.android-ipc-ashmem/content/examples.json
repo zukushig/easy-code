@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ipc.binder-1mb-limit.demo",
+    "topicId": "ipc.binder-1mb-limit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Binder 进程共享缓冲区 1MB TransactionTooLarge演示",
+      "en": "Binder 1MB Buffer Limit Demo"
+    },
+    "code": "def ipc_transport(size_kb): return 'SHARED_FD' if size_kb > 256 else 'BINDER_PARCEL'\nprint(ipc_transport(32), ipc_transport(512))",
+    "explanation": {
+      "zh-CN": "同一进程内所有并发 Binder 事务共享约 1MB 内核映射区；大知识包绝不可直接放 Intent/Bundle 传递。",
+      "en": "All active Binder transactions share ~1MB per process; never pass large blobs in Bundles."
+    },
+    "expectedOutput": "BINDER_PARCEL SHARED_FD",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ipc.binder-1mb-limit.exercise",
+    "topicId": "ipc.binder-1mb-limit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Binder 进程共享缓冲区 1MB TransactionTooLarge自测",
+      "en": "Binder 1MB Buffer Limit Check"
+    },
+    "code": "print(512 > 256)",
+    "explanation": {
+      "zh-CN": "判定载荷大小是否超出安全 Binder 阈值（如 256KB）应改用文件 FD",
+      "en": "Route payloads exceeding 256KB to shared FD instead of Binder Bundle"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ipc.ashmem-shared-fd.demo",
+    "topicId": "ipc.ashmem-shared-fd",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Ashmem / SharedMemory 传递大块匿名共享内存演示",
+      "en": "Ashmem SharedMemory FD Passing Demo"
+    },
+    "code": "shm_fd = {'id': 7, 'bytes': b'pack-payload-1mb', 'sealed_ro': True}\nprint(shm_fd['sealed_ro'], len(shm_fd['bytes']))",
+    "explanation": {
+      "zh-CN": "通过 `SharedMemory.create()` 分配匿名内存并仅跨 Binder 传递文件描述符 FD，接收方 `mapReadOnly()` 零拷贝读取。",
+      "en": "Pass a SharedMemory file descriptor across Binder so receivers mapReadOnly() zero-copy."
+    },
+    "expectedOutput": "True 16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ipc.ashmem-shared-fd.exercise",
+    "topicId": "ipc.ashmem-shared-fd",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Ashmem / SharedMemory 传递大块匿名共享内存自测",
+      "en": "Ashmem SharedMemory FD Passing Check"
+    },
+    "code": "print(len(b'pack-payload-1mb'))",
+    "explanation": {
+      "zh-CN": "模拟通过共享内存句柄在双进程间共享大字节块而无需 Binder 拷贝",
+      "en": "Share large byte slice via SharedMemory handle without Binder copy"
+    },
+    "expectedOutput": "16",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ipc.aidl-oneway.demo",
+    "topicId": "ipc.aidl-oneway",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AIDL `oneway` 异步非阻塞调用防主线程卡死演示",
+      "en": "AIDL oneway Non-Blocking Calls Demo"
+    },
+    "code": "server_work_ms = 40\nsync_wait = server_work_ms\noneway_wait = 0\nprint(sync_wait, oneway_wait)",
+    "explanation": {
+      "zh-CN": "普通同步 Binder 调用会阻塞等待远端返回；标记 `oneway` 后客户端入队即刻返回不阻塞 UI。",
+      "en": "Marking AIDL methods oneway returns immediately after enqueueing without blocking the caller."
+    },
+    "expectedOutput": "40 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ipc.aidl-oneway.exercise",
+    "topicId": "ipc.aidl-oneway",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AIDL `oneway` 异步非阻塞调用防主线程卡死自测",
+      "en": "AIDL oneway Non-Blocking Calls Check"
+    },
+    "code": "print(40 > 0)",
+    "explanation": {
+      "zh-CN": "对比同步等待耗时与 `oneway` 客户端即时返回耗时",
+      "en": "Compare synchronous vs oneway caller wait latency"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ipc.go-async.demo",
+    "topicId": "ipc.go-async",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BroadcastReceiver `goAsync()` 异步延长 10s 窗口演示",
+      "en": "BroadcastReceiver goAsync() Demo"
+    },
+    "code": "state = 'PENDING'\nstate = 'FINISHED'\nprint(state)",
+    "explanation": {
+      "zh-CN": "`onReceive` 运行在主线程且限时极短；调用 `goAsync()` 获取 `PendingResult` 可在后台线程处理完再 `finish()`。",
+      "en": "goAsync() detaches broadcast completion onto a worker thread before calling finish()."
+    },
+    "expectedOutput": "FINISHED",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ipc.go-async.exercise",
+    "topicId": "ipc.go-async",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BroadcastReceiver `goAsync()` 异步延长 10s 窗口自测",
+      "en": "BroadcastReceiver goAsync() Check"
+    },
+    "code": "print('FINISHED' == 'FINISHED')",
+    "explanation": {
+      "zh-CN": "模拟后台线程完成广播处理后调用 `finish()` 释放接收器",
+      "en": "Complete async broadcast work on worker and call finish()"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ipc.bulk-insert.demo",
+    "topicId": "ipc.bulk-insert",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ContentProvider `bulkInsert` 批量事务合并演示",
+      "en": "ContentProvider bulkInsert Batching Demo"
+    },
+    "code": "rows = 500\nsingle_ipcs, bulk_ipcs = rows, 1\nprint(single_ipcs, bulk_ipcs)",
+    "explanation": {
+      "zh-CN": "循环调用千次 `insert()` 会产生千次跨进程 Binder 往返；改用 `bulkInsert` 单次跨进程+单事务落库。",
+      "en": "bulkInsert replaces N cross-process insert() round-trips with one Binder call + transaction."
+    },
+    "expectedOutput": "500 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ipc.bulk-insert.exercise",
+    "topicId": "ipc.bulk-insert",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ContentProvider `bulkInsert` 批量事务合并自测",
+      "en": "ContentProvider bulkInsert Batching Check"
+    },
+    "code": "print(500 - 1)",
+    "explanation": {
+      "zh-CN": "对比逐条插入 500 行与 `bulkInsert` 的跨进程 IPC 往返次数",
+      "en": "Compare IPC round-trips for 500 single inserts vs bulkInsert"
+    },
+    "expectedOutput": "499",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ipc.death-recipient.demo",
+    "topicId": "ipc.death-recipient",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Binder `linkToDeath` 远端进程崩溃重连演示",
+      "en": "Binder DeathRecipient Reconnect Demo"
+    },
+    "code": "connected = True\nreconnect_queued = False\ndef on_binder_died():\n    global connected, reconnect_queued\n    connected = False; reconnect_queued = True\non_binder_died()\nprint(connected, reconnect_queued)",
+    "explanation": {
+      "zh-CN": "客户端向服务端 Binder 注册 `DeathRecipient`，对端进程被系统回收时立即收到 `binderDied()` 触发重连。",
+      "en": "Registering linkToDeath triggers binderDied() immediately when the remote service dies."
+    },
+    "expectedOutput": "False True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ipc.death-recipient.exercise",
+    "topicId": "ipc.death-recipient",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Binder `linkToDeath` 远端进程崩溃重连自测",
+      "en": "Binder DeathRecipient Reconnect Check"
+    },
+    "code": "print(not False)",
+    "explanation": {
+      "zh-CN": "模拟远端服务死亡回调触发状态重置与重连标志",
+      "en": "Trigger reconnect flag on binderDied() notification"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

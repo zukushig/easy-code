@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.io.uring-sq-cq.demo",
+    "topicId": "io.uring-sq-cq",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "io_uring SQ/CQ 共享环形队列演示",
+      "en": "io_uring SQ/CQ Ring Buffers Demo"
+    },
+    "code": "cap = 4\nsq = [None] * cap\ntail = 0\nfor req in ['read-1', 'write-2', 'fsync-3']:\n    sq[tail % cap] = req\n    tail += 1\nprint(tail, sq[:3])",
+    "explanation": {
+      "zh-CN": "用户态与内核态共享提交队列（SQ）和完成队列（CQ）内存页，批量提交降低系统调用开销。",
+      "en": "Shared SQ and CQ ring buffers batch I/O submissions and completions with minimal syscalls."
+    },
+    "expectedOutput": "3 ['read-1', 'write-2', 'fsync-3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.io.uring-sq-cq.exercise",
+    "topicId": "io.uring-sq-cq",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "io_uring SQ/CQ 共享环形队列自测",
+      "en": "io_uring SQ/CQ Ring Buffers Check"
+    },
+    "code": "print(5 % 4)",
+    "explanation": {
+      "zh-CN": "模拟 4 槽位环形队列的尾指针提交与头指针消费",
+      "en": "Simulate 4-slot ring buffer enqueue and dequeue"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.io.registered-buffers.demo",
+    "topicId": "io.registered-buffers",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "固定缓冲区注册（Fixed Buffers）演示",
+      "en": "Registered Fixed Buffers Demo"
+    },
+    "code": "free_slots = [0, 1, 2]\nallocated = free_slots.pop(0)\nprint(allocated, free_slots)",
+    "explanation": {
+      "zh-CN": "预先通过 `IORING_REGISTER_BUFFERS` 钉住物理页，避免每次 I/O 重复 `get_user_pages`。",
+      "en": "Pinning user buffers upfront eliminates per-I/O page table pinning overhead."
+    },
+    "expectedOutput": "0 [1, 2]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.io.registered-buffers.exercise",
+    "topicId": "io.registered-buffers",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "固定缓冲区注册（Fixed Buffers）自测",
+      "en": "Registered Fixed Buffers Check"
+    },
+    "code": "print(len([1, 2]))",
+    "explanation": {
+      "zh-CN": "按固定槽位索引分配并回收预注册缓冲区",
+      "en": "Allocate and release pre-registered buffer slots"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.io.sendfile-splice.demo",
+    "topicId": "io.sendfile-splice",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "sendfile 与 splice 零拷贝传输演示",
+      "en": "sendfile & splice Zero-Copy Demo"
+    },
+    "code": "traditional_cpu_copies = 2  # kernel->user, user->socket\nzero_copy_cpu_copies = 0    # DMA gather only\nprint(traditional_cpu_copies, zero_copy_cpu_copies)",
+    "explanation": {
+      "zh-CN": "`sendfile` 直接把内核页缓存描述符交给网卡 DMA 引擎，跳过内核到用户态的两轮 CPU 拷贝。",
+      "en": "sendfile transfers page-cache descriptors directly to socket NIC buffers without user copies."
+    },
+    "expectedOutput": "2 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.io.sendfile-splice.exercise",
+    "topicId": "io.sendfile-splice",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "sendfile 与 splice 零拷贝传输自测",
+      "en": "sendfile & splice Zero-Copy Check"
+    },
+    "code": "print(2 - 0)",
+    "explanation": {
+      "zh-CN": "对比传统读写与零拷贝传输的内存拷贝次数",
+      "en": "Compare CPU copy counts between standard I/O and sendfile"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.io.direct-alignment.demo",
+    "topicId": "io.direct-alignment",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "O_DIRECT 扇区对齐规则演示",
+      "en": "O_DIRECT Sector Alignment Demo"
+    },
+    "code": "blk = 4096\ndef is_aligned(offset, length):\n    return offset % blk == 0 and length % blk == 0\nprint(is_aligned(8192, 4096), is_aligned(8192, 1024))",
+    "explanation": {
+      "zh-CN": "`O_DIRECT` 绕过内核 Page Cache，要求内存地址、文件偏移和传输长度均为块大小（如 4096）整数倍。",
+      "en": "O_DIRECT bypasses page cache and requires buffer, offset, and length block alignment."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.io.direct-alignment.exercise",
+    "topicId": "io.direct-alignment",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "O_DIRECT 扇区对齐规则自测",
+      "en": "O_DIRECT Sector Alignment Check"
+    },
+    "code": "print(16384 % 4096 == 0)",
+    "explanation": {
+      "zh-CN": "检验偏移量与长度是否满足 4096 字节对齐",
+      "en": "Verify offset and length alignment to 4096 bytes"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.io.vectored-iovec.demo",
+    "topicId": "io.vectored-iovec",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "分散/聚集 I/O（readv / writev）演示",
+      "en": "Scatter-Gather I/O (iovec) Demo"
+    },
+    "code": "iovecs = [b'HDR:', b'payload-123']\ntotal_bytes = sum(len(v) for v in iovecs)\nprint(total_bytes, b''.join(iovecs).decode())",
+    "explanation": {
+      "zh-CN": "将协议头与正文多个不连续缓冲区打包进 `iovec` 数组一次写入，避免拼接内存拷贝。",
+      "en": "writev gathers disjoint header and payload buffers in a single syscall."
+    },
+    "expectedOutput": "15 HDR:payload-123",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.io.vectored-iovec.exercise",
+    "topicId": "io.vectored-iovec",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "分散/聚集 I/O（readv / writev）自测",
+      "en": "Scatter-Gather I/O (iovec) Check"
+    },
+    "code": "print(len(b'HDR:') + len(b'body'))",
+    "explanation": {
+      "zh-CN": "聚合多个 iovec 片段并计算总写入字节数",
+      "en": "Sum total bytes across disjoint iovec slices"
+    },
+    "expectedOutput": "8",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.io.sqpoll-kernel-thread.demo",
+    "topicId": "io.sqpoll-kernel-thread",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SQPOLL 内核轮询线程模式演示",
+      "en": "SQPOLL Kernel Polling Mode Demo"
+    },
+    "code": "idle_ms, timeout_ms = 250, 200\nneed_wakeup = idle_ms >= timeout_ms\nprint(need_wakeup)",
+    "explanation": {
+      "zh-CN": "开启 `IORING_SETUP_SQPOLL` 后由内核线程主动轮询 SQ 环，常规提交可实现零系统调用。",
+      "en": "SQPOLL spawns a kernel poller thread watching SQ tail so submissions need zero syscalls."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.io.sqpoll-kernel-thread.exercise",
+    "topicId": "io.sqpoll-kernel-thread",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SQPOLL 内核轮询线程模式自测",
+      "en": "SQPOLL Kernel Polling Mode Check"
+    },
+    "code": "print(150 >= 200)",
+    "explanation": {
+      "zh-CN": "模拟轮询空转超阈值后进入休眠唤醒状态",
+      "en": "Simulate SQPOLL idle timeout transitioning to wakeup-required"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

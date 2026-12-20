@@ -59,4 +59,12 @@ class InkWeaveViewModel(
         progressTracker.markExercisePassed(topicId)
         _uiState.update { it.copy(masteredCount = progressTracker.masteredCount()) }
     }
+
+    fun setDarkTheme(enabled: Boolean) {
+        _uiState.update { it.copy(darkTheme = enabled) }
+    }
+
+    fun setReduceMotion(enabled: Boolean) {
+        _uiState.update { it.copy(reduceMotion = enabled) }
+    }
 }

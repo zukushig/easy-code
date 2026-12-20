@@ -1,0 +1,176 @@
+[
+  {
+    "id": "saas.data.rls",
+    "domain": "architecture",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "共享库行级安全 RLS 租户隔离",
+      "en": "Row-Level Security (RLS) Isolation"
+    },
+    "summary": {
+      "zh-CN": "在数据库会话层强制注入 current_tenant_id 谓词，即使应用漏写 WHERE 也不会越权。",
+      "en": "Enforce tenant_id predicates at the DB session layer to prevent cross-tenant leaks."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 RLS 策略过滤仅返回当前会话所属租户的数据行",
+        "en": "Filter rows matching active session tenant_id via RLS"
+      }
+    ],
+    "termIds": [
+      "term.saas-rls"
+    ],
+    "exampleIds": [
+      "ex.saas.data.rls.demo"
+    ],
+    "exerciseIds": [
+      "ex.saas.data.rls.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "saas.pool.routing",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "租户连接池路由与会话状态重置",
+      "en": "Tenant Pool Routing & State Reset"
+    },
+    "summary": {
+      "zh-CN": "复用跨租户数据库连接池时，归还连接必须执行 RESET ALL 清除上一个租户会话变量。",
+      "en": "Always reset session variables when returning pooled connections across tenants."
+    },
+    "objectives": [
+      {
+        "zh-CN": "验证连接归还池后租户上下文被清空防止状态污染",
+        "en": "Verify pooled connection clears tenant context on release"
+      }
+    ],
+    "termIds": [
+      "term.saas-pool-reset"
+    ],
+    "exampleIds": [
+      "ex.saas.pool.routing.demo"
+    ],
+    "exerciseIds": [
+      "ex.saas.pool.routing.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "saas.quota.tokenbucket",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "分级租户令牌桶速率配额",
+      "en": "Tiered Tenant Token Bucket"
+    },
+    "summary": {
+      "zh-CN": "为免费版与企业版租户分配独立令牌桶，突发耗尽仅限流该租户而不波及他人。",
+      "en": "Isolate rate limits per tenant bucket so bursts only throttle that tenant."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟企业版与免费版令牌桶扣减结果互不影响",
+        "en": "Simulate independent token bucket consumption per tenant"
+      }
+    ],
+    "termIds": [
+      "term.saas-tokenbucket"
+    ],
+    "exampleIds": [
+      "ex.saas.quota.tokenbucket.demo"
+    ],
+    "exerciseIds": [
+      "ex.saas.quota.tokenbucket.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "saas.isolation.noisyneighbor",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "噪声邻居检测与公平队列调度",
+      "en": "Noisy Neighbor Fair Queuing"
+    },
+    "summary": {
+      "zh-CN": "采用轮询各租户子队列（DRR/WFQ）替代单全局 FIFO，防止单一租户刷爆队列饿死他人。",
+      "en": "Use per-tenant round-robin queues instead of global FIFO to prevent starvation."
+    },
+    "objectives": [
+      {
+        "zh-CN": "对积压不等的多租户队列执行一轮公平轮询出队",
+        "en": "Dequeue one task per tenant queue in fair round-robin"
+      }
+    ],
+    "termIds": [
+      "term.saas-fair-queue"
+    ],
+    "exampleIds": [
+      "ex.saas.isolation.noisyneighbor.demo"
+    ],
+    "exerciseIds": [
+      "ex.saas.isolation.noisyneighbor.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "saas.crypto.byok",
+    "domain": "architecture",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "每租户独立 DEK 信封加密与吊销",
+      "en": "Per-Tenant DEK Envelope Encryption"
+    },
+    "summary": {
+      "zh-CN": "每个租户拥有独立数据密钥 DEK，外层由 KMS KEK 封装；单租户退订或吊销互不牵连。",
+      "en": "Wrap each tenant's DEK with KMS KEK enabling instant cryptographic tenant erasure."
+    },
+    "objectives": [
+      {
+        "zh-CN": "吊销某租户密钥后验证该租户密文不可解而其它租户正常",
+        "en": "Verify revoking one tenant DEK leaves others unaffected"
+      }
+    ],
+    "termIds": [
+      "term.saas-byok"
+    ],
+    "exampleIds": [
+      "ex.saas.crypto.byok.demo"
+    ],
+    "exerciseIds": [
+      "ex.saas.crypto.byok.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "saas.audit.hashchain",
+    "domain": "architecture",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "防篡改审计日志哈希链",
+      "en": "Tamper-Evident Audit Hash Chain"
+    },
+    "summary": {
+      "zh-CN": "每条审计事件哈希包含上一条记录摘要，任何历史删改都会导致后续链条校验失败。",
+      "en": "Chain each audit entry hash to the previous digest so tampering breaks the chain."
+    },
+    "objectives": [
+      {
+        "zh-CN": "构造 2 条链式审计哈希并验证篡改首条后链校验失败",
+        "en": "Detect tampering in a 2-entry SHA-256 audit chain"
+      }
+    ],
+    "termIds": [
+      "term.saas-audit-chain"
+    ],
+    "exampleIds": [
+      "ex.saas.audit.hashchain.demo"
+    ],
+    "exerciseIds": [
+      "ex.saas.audit.hashchain.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

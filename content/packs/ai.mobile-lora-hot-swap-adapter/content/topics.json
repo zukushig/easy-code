@@ -1,0 +1,176 @@
+[
+  {
+    "id": "lorah.low-rank-ba-decomposition",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "LoRA 低秩矩阵分解 W + (alpha/r) * B * A",
+      "en": "Low-Rank Decomposition W + (alpha/r)BA"
+    },
+    "summary": {
+      "zh-CN": "冻结基座权重 W（如 2048x2048），仅训练秩 r=8 的小矩阵 A(8x2048) 与 B(2048x8)，参数量缩减百倍。",
+      "en": "Freeze base W (2048x2048) and train rank-8 A/B matrices, cutting adapter size by >100x."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解LoRA 低秩矩阵分解 W + (alpha/r) * B * A的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Low-Rank Decomposition W + (alpha/r)BA"
+      }
+    ],
+    "termIds": [
+      "term.lorah.lora-rank"
+    ],
+    "exampleIds": [
+      "ex.lorah.low-rank-ba-decomposition.demo"
+    ],
+    "exerciseIds": [
+      "ex.lorah.low-rank-ba-decomposition.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "lorah.multi-domain-hot-swap",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "按知识域热切换轻量化 LoRA 文件",
+      "en": "Hot-Swapping Domain LoRA Adapters"
+    },
+    "summary": {
+      "zh-CN": "手机只需常驻一份 4-bit 基座模型，切换 Android/SQLite/算法问答时动态挂载几 MB 的 LoRA 权重。",
+      "en": "Keep one quantized base model in RAM and hot-swap tiny domain LoRA adapters on demand."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解按知识域热切换轻量化 LoRA 文件的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Hot-Swapping Domain LoRA Adapters"
+      }
+    ],
+    "termIds": [
+      "term.lorah.adapter-hotswap"
+    ],
+    "exampleIds": [
+      "ex.lorah.multi-domain-hot-swap.demo"
+    ],
+    "exerciseIds": [
+      "ex.lorah.multi-domain-hot-swap.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "lorah.alpha-over-r-scaling",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "alpha / r 缩放系数保持梯度幅度稳定",
+      "en": "Alpha/r Scaling Stability"
+    },
+    "summary": {
+      "zh-CN": "推理与融合时将 B*A 乘以 alpha/r，使更换秩 r 时无需剧烈重调学习率。",
+      "en": "Scaling BA by alpha/r keeps update magnitude consistent across rank changes."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解alpha / r 缩放系数保持梯度幅度稳定的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Alpha/r Scaling Stability"
+      }
+    ],
+    "termIds": [
+      "term.lorah.lora-alpha"
+    ],
+    "exampleIds": [
+      "ex.lorah.alpha-over-r-scaling.demo"
+    ],
+    "exerciseIds": [
+      "ex.lorah.alpha-over-r-scaling.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "lorah.zero-latency-weight-merge",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "离线融合 W' = W + s*BA 实现零延迟",
+      "en": "Zero-Latency Weight Merging"
+    },
+    "summary": {
+      "zh-CN": "若单次会话长期固定某个适配器，可将 s*B*A 直接加回 W，推理时完全消除旁路分支开销。",
+      "en": "When fixed for a session, add s*BA into W to eliminate extra inference latency."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解离线融合 W' = W + s*BA 实现零延迟的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Zero-Latency Weight Merging"
+      }
+    ],
+    "termIds": [
+      "term.lorah.weight-merge"
+    ],
+    "exampleIds": [
+      "ex.lorah.zero-latency-weight-merge.demo"
+    ],
+    "exerciseIds": [
+      "ex.lorah.zero-latency-weight-merge.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "lorah.unmerge-subtract-rollback",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "切换域时通过减去旧增量安全回滚",
+      "en": "Safe Unmerge via Delta Subtraction"
+    },
+    "summary": {
+      "zh-CN": "切换至新领域适配器前，将 W' 减去旧的 s*B_old*A_old 还原基座权重再叠加新适配器。",
+      "en": "Before swapping domains, subtract the old s*BA delta to restore base weights cleanly."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解切换域时通过减去旧增量安全回滚的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Safe Unmerge via Delta Subtraction"
+      }
+    ],
+    "termIds": [
+      "term.lorah.lora-unmerge"
+    ],
+    "exampleIds": [
+      "ex.lorah.unmerge-subtract-rollback.demo"
+    ],
+    "exerciseIds": [
+      "ex.lorah.unmerge-subtract-rollback.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "lorah.adapter-sha256-verify",
+    "domain": "ai",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "端侧加载外部 LoRA 权重前校验 SHA-256",
+      "en": "Verifying LoRA Adapter Checksums"
+    },
+    "summary": {
+      "zh-CN": "与知识包相同，端侧下载的 LoRA 权重要先通过 manifest SHA-256 校验，防止损坏权重导致乱码。",
+      "en": "Verify downloaded LoRA adapter SHA-256 checksums before mmap loading."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解端侧加载外部 LoRA 权重前校验 SHA-256的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Verifying LoRA Adapter Checksums"
+      }
+    ],
+    "termIds": [
+      "term.lorah.adapter-checksum"
+    ],
+    "exampleIds": [
+      "ex.lorah.adapter-sha256-verify.demo"
+    ],
+    "exerciseIds": [
+      "ex.lorah.adapter-sha256-verify.exercise"
+    ],
+    "estimatedMinutes": 20
+  }
+]

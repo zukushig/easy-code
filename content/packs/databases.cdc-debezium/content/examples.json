@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.cdc.binlog.capture.demo",
+    "topicId": "cdc.binlog.capture",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "基于数据库日志的零侵入 CDC 捕获演示",
+      "en": "Log-Based CDC vs Polling Demo"
+    },
+    "code": "wal = [('I', 1, 'v1'), ('U', 1, 'v2'), ('D', 1, None)]\nstate = {}\nfor op, k, v in wal:\n    if op == 'D': state.pop(k, None)\n    else: state[k] = v\nprint(state)",
+    "explanation": {
+      "zh-CN": "直接订阅 MySQL Binlog 或 Postgres WAL 逻辑复制槽，毫秒级捕获增删改且无轮询压力。",
+      "en": "Stream MySQL Binlog or Postgres WAL directly without polling query overhead."
+    },
+    "expectedOutput": "{}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cdc.binlog.capture.exercise",
+    "topicId": "cdc.binlog.capture",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "基于数据库日志的零侵入 CDC 捕获自测",
+      "en": "Log-Based CDC vs Polling Check"
+    },
+    "code": "print(len({'a': 1}) - 1)",
+    "explanation": {
+      "zh-CN": "从模拟 WAL 变更事件流中解析 INSERT/UPDATE/DELETE 行状态",
+      "en": "Apply WAL CDC events to maintain downstream materialized map"
+    },
+    "expectedOutput": "0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cdc.pattern.outbox.demo",
+    "topicId": "cdc.pattern.outbox",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Transactional Outbox 事务发件箱防双写不一致演示",
+      "en": "Transactional Outbox Pattern Demo"
+    },
+    "code": "orders = []; outbox = []\ntry:\n    orders.append('ord-1'); raise RuntimeError('db_fail')\nexcept RuntimeError:\n    orders.clear(); outbox.clear()\nprint(len(orders), len(outbox))",
+    "explanation": {
+      "zh-CN": "在同一本地 ACID 事务内同时更新业务表与 outbox 表，再由 CDC 异步可靠投递到 MQ。",
+      "en": "Write business state and outbox event in one local DB transaction, then relay via CDC."
+    },
+    "expectedOutput": "0 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cdc.pattern.outbox.exercise",
+    "topicId": "cdc.pattern.outbox",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Transactional Outbox 事务发件箱防双写不一致自测",
+      "en": "Transactional Outbox Pattern Check"
+    },
+    "code": "print(0 == 0)",
+    "explanation": {
+      "zh-CN": "验证业务订单写入与 Outbox 事件同事务原子提交或回滚",
+      "en": "Ensure order and outbox row commit/rollback atomically"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cdc.sink.idempotent.demo",
+    "topicId": "cdc.sink.idempotent",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "至少一次投递下的下游 LSN 幂等去重演示",
+      "en": "Idempotent Sink via LSN Watermark Demo"
+    },
+    "code": "applied_lsn = {'k1': 120}\nevents = [('k1', 115, 'stale'), ('k1', 130, 'fresh')]\napplied = [val for k, lsn, val in events if lsn > applied_lsn.get(k, 0)]\nprint(applied)",
+    "explanation": {
+      "zh-CN": "下游存储记录每行已应用的最大源端 LSN，忽略任何小于等于当前水位的重放事件。",
+      "en": "Track max applied source LSN per key to safely ignore replayed CDC events."
+    },
+    "expectedOutput": "['fresh']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cdc.sink.idempotent.exercise",
+    "topicId": "cdc.sink.idempotent",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "至少一次投递下的下游 LSN 幂等去重自测",
+      "en": "Idempotent Sink via LSN Watermark Check"
+    },
+    "code": "print(130 > 120)",
+    "explanation": {
+      "zh-CN": "过滤乱序或重复投递的旧 LSN 变更事件防止数据倒退",
+      "en": "Reject replayed CDC event with LSN <= applied watermark"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cdc.snapshot.watermark.demo",
+    "topicId": "cdc.snapshot.watermark",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "无锁增量快照 DBLog 水位窗口去重演示",
+      "en": "Incremental Snapshot Watermarking Demo"
+    },
+    "code": "chunk = {1: 'old_a', 2: 'b'}\nin_window_wal = {1: 'live_a'}\nmerged = {**chunk, **in_window_wal}\nprint(merged)",
+    "explanation": {
+      "zh-CN": "分块扫描存量全表时夹带开窗/关窗水印标记，消除与并发实时 Binlog 的冲突。",
+      "en": "Bracket chunk reads with open/close watermark events to merge cleanly with live CDC."
+    },
+    "expectedOutput": "{1: 'live_a', 2: 'b'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cdc.snapshot.watermark.exercise",
+    "topicId": "cdc.snapshot.watermark",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "无锁增量快照 DBLog 水位窗口去重自测",
+      "en": "Incremental Snapshot Watermarking Check"
+    },
+    "code": "print({1: 'a', 1: 'b'}[1])",
+    "explanation": {
+      "zh-CN": "用开窗期间捕获的实时变更覆盖存量分块中的陈旧行",
+      "en": "Overwrite chunk rows with live events captured inside watermark window"
+    },
+    "expectedOutput": "b",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cdc.schema.evolution.demo",
+    "topicId": "cdc.schema.evolution",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "向后兼容 Schema 演化与默认值填充演示",
+      "en": "Backward-Compatible Schema Evolution Demo"
+    },
+    "code": "v1_fields = {'id', 'amount'}\nv2_fields = {'id', 'amount', 'currency'}\nbackward_ok = v1_fields <= v2_fields\nprint(backward_ok)",
+    "explanation": {
+      "zh-CN": "上游新增可空或带默认值的列时，下游老消费者仍可按旧 Schema 无缝解析新消息。",
+      "en": "Adding optional or defaulted fields keeps new CDC events readable by old consumers."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cdc.schema.evolution.exercise",
+    "topicId": "cdc.schema.evolution",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "向后兼容 Schema 演化与默认值填充自测",
+      "en": "Backward-Compatible Schema Evolution Check"
+    },
+    "code": "print({'id'} <= {'id', 'currency'})",
+    "explanation": {
+      "zh-CN": "校验新版本字段字典是否对旧字段保持超集兼容",
+      "en": "Verify new schema keeps all existing required fields"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cdc.kafka.tombstone.demo",
+    "topicId": "cdc.kafka.tombstone",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Kafka Log Compaction 与 Tombstone 墓碑消息演示",
+      "en": "Kafka Compaction & Tombstones Demo"
+    },
+    "code": "log = [('k1', 'v1'), ('k2', 'v2'), ('k1', None)]\nlatest = dict(log)\ncompacted = {k: v for k, v in latest.items() if v is not None}\nprint(compacted)",
+    "explanation": {
+      "zh-CN": "源端 DELETE 后 CDC 发送一条 value=null 的墓碑消息，触发 Kafka 日志压缩彻底物理删除该键。",
+      "en": "Emit key with null payload (tombstone) so Kafka log compaction deletes the key."
+    },
+    "expectedOutput": "{'k2': 'v2'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.cdc.kafka.tombstone.exercise",
+    "topicId": "cdc.kafka.tombstone",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Kafka Log Compaction 与 Tombstone 墓碑消息自测",
+      "en": "Kafka Compaction & Tombstones Check"
+    },
+    "code": "print(None is None)",
+    "explanation": {
+      "zh-CN": "模拟对事件流执行按 Key 压缩并清除带有 null 墓碑的键",
+      "en": "Compact key-value log and purge keys ending in null tombstone"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

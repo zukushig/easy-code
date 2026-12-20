@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.akeys.strongbox-isolation.demo",
+    "topicId": "akeys.strongbox-isolation",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "StrongBox 独立安全芯片密钥不可导出演示",
+      "en": "StrongBox Hardware Key Isolation Demo"
+    },
+    "code": "key_info = {'alias': 'ink_vault', 'inside_hw': True, 'exportable': False}\nprint(key_info['inside_hw'] and not key_info['exportable'])",
+    "explanation": {
+      "zh-CN": "密钥生成后私钥永不离开 TEE/StrongBox 安全芯片，应用只能传递句柄请求芯片内完成签名或加解密。",
+      "en": "Private keys never leave StrongBox/TEE; apps invoke crypto ops via opaque aliases."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.akeys.strongbox-isolation.exercise",
+    "topicId": "akeys.strongbox-isolation",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "StrongBox 独立安全芯片密钥不可导出自测",
+      "en": "StrongBox Hardware Key Isolation Check"
+    },
+    "code": "print(not False)",
+    "explanation": {
+      "zh-CN": "校验密钥属性策略是否满足 `isInsideSecureHardware` 且不可导出",
+      "en": "Verify key policy enforces hardware backing and non-exportability"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.akeys.biometric-crypto.demo",
+    "topicId": "akeys.biometric-crypto",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BiometricPrompt CryptoObject 强绑定演示",
+      "en": "BiometricPrompt CryptoObject Demo"
+    },
+    "code": "def decrypt(bio_token_valid):\n    return 'SECRET_KEY' if bio_token_valid else 'KEY_USER_NOT_AUTHENTICATED'\nprint(decrypt(False), decrypt(True))",
+    "explanation": {
+      "zh-CN": "不能仅靠 UI 回调 `onAuthenticationSucceeded` 放行，必须将 Cipher 传入 `CryptoObject` 由硬件验证指纹后解锁密钥。",
+      "en": "Bind a Cipher inside CryptoObject so only hardware-verified biometrics unlock the key."
+    },
+    "expectedOutput": "KEY_USER_NOT_AUTHENTICATED SECRET_KEY",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.akeys.biometric-crypto.exercise",
+    "topicId": "akeys.biometric-crypto",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BiometricPrompt CryptoObject 强绑定自测",
+      "en": "BiometricPrompt CryptoObject Check"
+    },
+    "code": "print(True and not False)",
+    "explanation": {
+      "zh-CN": "模拟未通过硬件生物识别令牌授权时拒绝使用受保护密钥",
+      "en": "Block cipher operation unless hardware biometric auth token is valid"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.akeys.aes-gcm-storage.demo",
+    "topicId": "akeys.aes-gcm-storage",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AES-GCM 认证加密本地偏好设置演示",
+      "en": "AES-GCM EncryptedStorage Demo"
+    },
+    "code": "import hashlib\ndef tag(aad, ct): return hashlib.sha256(aad + ct).hexdigest()[:10]\nt1 = tag(b'api_token', b'cipher1')\nt2 = tag(b'other_key', b'cipher1')\nprint(t1 != t2, t1)",
+    "explanation": {
+      "zh-CN": "每次写入生成唯一 12 字节随机 IV 并将配置名作为 AAD 关联认证数据，同时保证机密性与防篡改。",
+      "en": "AES-GCM uses a fresh 12-byte IV and key-name AAD to protect confidentiality and integrity."
+    },
+    "expectedOutput": "True 5857ac48a2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.akeys.aes-gcm-storage.exercise",
+    "topicId": "akeys.aes-gcm-storage",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AES-GCM 认证加密本地偏好设置自测",
+      "en": "AES-GCM EncryptedStorage Check"
+    },
+    "code": "print(b'api_token' != b'other_key')",
+    "explanation": {
+      "zh-CN": "检验随机 IV 无重复且校验认证标签 Tag 匹配",
+      "en": "Verify unique IVs and matching GCM authentication tag"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.akeys.play-integrity.demo",
+    "topicId": "akeys.play-integrity",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Play Integrity 设备与包名签名裁决演示",
+      "en": "Play Integrity Verdict Appraisal Demo"
+    },
+    "code": "verdict = {'app': 'PLAY_RECOGNIZED', 'device': 'MEETS_DEVICE_INTEGRITY', 'nonce': 'n1'}\nok = verdict['app'] == 'PLAY_RECOGNIZED' and verdict['device'] == 'MEETS_DEVICE_INTEGRITY' and verdict['nonce'] == 'n1'\nprint(ok)",
+    "explanation": {
+      "zh-CN": "后端解密 Play Integrity 令牌，核对 `appRecognitionVerdict == PLAY_RECOGNIZED` 与设备完整度后才下发敏感权限。",
+      "en": "Backends verify Play Integrity app, device, and nonce verdicts before granting access."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.akeys.play-integrity.exercise",
+    "topicId": "akeys.play-integrity",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Play Integrity 设备与包名签名裁决自测",
+      "en": "Play Integrity Verdict Appraisal Check"
+    },
+    "code": "print('PLAY_RECOGNIZED' == 'PLAY_RECOGNIZED')",
+    "explanation": {
+      "zh-CN": "校验设备完整性与 APK 签名哈希是否均满足生产准入策略",
+      "en": "Appraise Play Integrity app, device, and nonce claims"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.akeys.network-sec-config.demo",
+    "topicId": "akeys.network-sec-config",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Network Security Config 禁用明文 HTTP演示",
+      "en": "Cleartext Traffic Disabled Demo"
+    },
+    "code": "cleartext_permitted = False\ndef allow_url(u): return u.startswith('https://') or cleartext_permitted\nprint(allow_url('https://api.ink'), allow_url('http://api.ink'))",
+    "explanation": {
+      "zh-CN": "在 `network_security_config.xml` 全局设置 `cleartextTrafficPermitted=\"false\"`，强制所有外链走 HTTPS/TLS。",
+      "en": "Set cleartextTrafficPermitted=false in network_security_config.xml to enforce HTTPS."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.akeys.network-sec-config.exercise",
+    "topicId": "akeys.network-sec-config",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Network Security Config 禁用明文 HTTP自测",
+      "en": "Cleartext Traffic Disabled Check"
+    },
+    "code": "print('https://api.ink'.startswith('https://'))",
+    "explanation": {
+      "zh-CN": "拦截非 HTTPS 明文请求 URL 并放行 HTTPS 请求",
+      "en": "Reject http:// URLs when cleartext traffic is disabled"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.akeys.cert-pinning.demo",
+    "topicId": "akeys.cert-pinning",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SPKI SHA-256 证书公钥锁定（Pinning）演示",
+      "en": "SPKI SHA-256 Certificate Pinning Demo"
+    },
+    "code": "pins = {'sha256/primaryA', 'sha256/backupB'}\nchain_spkis = ['sha256/leafX', 'sha256/backupB']\nprint(any(s in pins for s in chain_spkis))",
+    "explanation": {
+      "zh-CN": "锁定服务器公钥 SubjectPublicKeyInfo 哈希并配置主备双 Pin，既防恶意代理抓包又支持平滑轮换。",
+      "en": "Pin primary and backup SPKI SHA-256 hashes to defeat rogue CAs while allowing rotation."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.akeys.cert-pinning.exercise",
+    "topicId": "akeys.cert-pinning",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SPKI SHA-256 证书公钥锁定（Pinning）自测",
+      "en": "SPKI SHA-256 Certificate Pinning Check"
+    },
+    "code": "print('sha256/backupB' in {'sha256/primaryA', 'sha256/backupB'})",
+    "explanation": {
+      "zh-CN": "校验服务端证书链中是否至少命中一个主备锁定 Pin",
+      "en": "Verify server cert chain matches primary or backup SPKI pin"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

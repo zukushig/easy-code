@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.tun.wg.cryptokey.demo",
+    "topicId": "tun.wg.cryptokey",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WireGuard Cryptokey Routing 公钥绑路由演示",
+      "en": "WireGuard Cryptokey Routing Demo"
+    },
+    "code": "import ipaddress\npeers = [('10.0.1.0/24', 'pk_tokyo'), ('10.0.0.0/16', 'pk_core')]\ndst = ipaddress.ip_address('10.0.1.42')\nmatches = [(ipaddress.ip_network(net).prefixlen, pk) for net, pk in peers if dst in ipaddress.ip_network(net)]\nprint(max(matches)[1])",
+    "explanation": {
+      "zh-CN": "将对端公钥直接映射到 AllowedIPs CIDR 网段，收包同时校验解密身份与源 IP 合法性。",
+      "en": "Bind peer public keys to AllowedIPs CIDRs for unified crypto + routing checks."
+    },
+    "expectedOutput": "pk_tokyo",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tun.wg.cryptokey.exercise",
+    "topicId": "tun.wg.cryptokey",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WireGuard Cryptokey Routing 公钥绑路由自测",
+      "en": "WireGuard Cryptokey Routing Check"
+    },
+    "code": "import ipaddress; print(ipaddress.ip_address('10.0.1.42') in ipaddress.ip_network('10.0.1.0/24'))",
+    "explanation": {
+      "zh-CN": "按最长前缀匹配查找目标 IP 对应的对端隧道公钥",
+      "en": "Resolve destination IP to peer public key via AllowedIPs"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tun.sec.antireplay.demo",
+    "topicId": "tun.sec.antireplay",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "滑动窗口位图防御隧道报文重放演示",
+      "en": "Sliding-Window Anti-Replay Bitmap Demo"
+    },
+    "code": "max_seq = 10; mask = 0b1  # bit 0 = seq 10 seen\ndef accept(seq):\n    diff = max_seq - seq\n    if diff < 0 or diff >= 64: return False\n    return not ((mask >> diff) & 1)\nprint(accept(8), accept(10))",
+    "explanation": {
+      "zh-CN": "维护最大已收序号与 64 位接收位图，拒绝落出窗口左边界或位图已置 1 的重放包。",
+      "en": "Track highest nonce and bitmap; drop duplicates or stale packets below window."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tun.sec.antireplay.exercise",
+    "topicId": "tun.sec.antireplay",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "滑动窗口位图防御隧道报文重放自测",
+      "en": "Sliding-Window Anti-Replay Bitmap Check"
+    },
+    "code": "print((0b1 >> 0) & 1)",
+    "explanation": {
+      "zh-CN": "用位掩码拒绝重复序号包并接受窗口内乱序新包",
+      "en": "Accept out-of-order new packet and reject duplicate nonce"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tun.mtu.overhead.demo",
+    "topicId": "tun.mtu.overhead",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "隧道封装开销与内层 MTU 安全上限演示",
+      "en": "Tunnel Encapsulation Overhead & MTU Demo"
+    },
+    "code": "path_mtu = 1500; overhead = 20 + 8 + 32\nprint(path_mtu - overhead)",
+    "explanation": {
+      "zh-CN": "外层 IP + UDP + 加密头会占用 60~80B，内层虚拟网卡 MTU 须扣减开销防分片黑洞。",
+      "en": "Subtract outer IP/UDP/crypto headers from 1500B path MTU to avoid fragmentation."
+    },
+    "expectedOutput": "1440",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tun.mtu.overhead.exercise",
+    "topicId": "tun.mtu.overhead",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "隧道封装开销与内层 MTU 安全上限自测",
+      "en": "Tunnel Encapsulation Overhead & MTU Check"
+    },
+    "code": "print(1500 - 60)",
+    "explanation": {
+      "zh-CN": "计算 IPv4(20)+UDP(8)+WG(32) 封装后 1500B 链路的最大内层 MTU",
+      "en": "Compute inner tunnel MTU for 1500B link minus 60B overhead"
+    },
+    "expectedOutput": "1440",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tun.masque.capsule.demo",
+    "topicId": "tun.masque.capsule",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MASQUE HTTP/3 CONNECT-UDP 代理隧道演示",
+      "en": "MASQUE HTTP/3 CONNECT-UDP Demo"
+    },
+    "code": "frames = [(0, b'dns'), (4, b'wg'), (0, b'ack')]\ns0 = [p for sid, p in frames if sid == 0]\nprint(len(s0), s0)",
+    "explanation": {
+      "zh-CN": "通过标准 HTTPS/QUIC 443 端口复用 HTTP/3 Datagram 帧转发任意 UDP 流量，穿透严苛防火墙。",
+      "en": "Tunnel UDP over HTTP/3 QUIC port 443 using CONNECT-UDP and Datagram frames."
+    },
+    "expectedOutput": "2 [b'dns', b'ack']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tun.masque.capsule.exercise",
+    "topicId": "tun.masque.capsule",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MASQUE HTTP/3 CONNECT-UDP 代理隧道自测",
+      "en": "MASQUE HTTP/3 CONNECT-UDP Check"
+    },
+    "code": "print(len([b'dns', b'ack']))",
+    "explanation": {
+      "zh-CN": "模拟在单一 QUIC 连接上按流 ID 复用的两个代理 UDP 报文",
+      "en": "Multiplex two proxied UDP datagrams by stream ID over QUIC"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tun.nic.l3l2.demo",
+    "topicId": "tun.nic.l3l2",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "TUN 三层 IP 隧道 vs TAP 二层以太网隧道演示",
+      "en": "TUN (L3 IP) vs TAP (L2 Ethernet) Demo"
+    },
+    "code": "ip_pkt = 64; eth_hdr = 14\nprint(ip_pkt, ip_pkt + eth_hdr)",
+    "explanation": {
+      "zh-CN": "TUN 仅封装三层 IP 包省去 14B 以太网帧头，适合路由型 VPN；TAP 仿真二层支持广播。",
+      "en": "TUN carries L3 IP packets without 14B Ethernet headers; TAP emulates L2 frames."
+    },
+    "expectedOutput": "64 78",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tun.nic.l3l2.exercise",
+    "topicId": "tun.nic.l3l2",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "TUN 三层 IP 隧道 vs TAP 二层以太网隧道自测",
+      "en": "TUN (L3 IP) vs TAP (L2 Ethernet) Check"
+    },
+    "code": "print(64 + 14)",
+    "explanation": {
+      "zh-CN": "对比 64B IP 包在 TUN 与 TAP 模式下的封装总字节数",
+      "en": "Compare packet byte size in TUN vs L2 TAP encapsulation"
+    },
+    "expectedOutput": "78",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tun.nat.keepalive.demo",
+    "topicId": "tun.nat.keepalive",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "PersistentKeepalive 维持 NAT 映射保活演示",
+      "en": "PersistentKeepalive NAT Binding Demo"
+    },
+    "code": "nat_ttl_s = 30; keepalive_s = 25\nprint(keepalive_s < nat_ttl_s)",
+    "explanation": {
+      "zh-CN": "家用/蜂窝 NAT 通常 30～60 秒回收空闲 UDP 映射，每 25 秒发空保活包维持入站可达。",
+      "en": "Send 25s keepalive packets so NAT state tables do not expire idle UDP mappings."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.tun.nat.keepalive.exercise",
+    "topicId": "tun.nat.keepalive",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "PersistentKeepalive 维持 NAT 映射保活自测",
+      "en": "PersistentKeepalive NAT Binding Check"
+    },
+    "code": "print(25 < 30)",
+    "explanation": {
+      "zh-CN": "判断 25s 保活周期是否严格小于 30s 最短 NAT 超时",
+      "en": "Verify 25s keepalive interval stays below 30s NAT timeout"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,176 @@
+[
+  {
+    "id": "lsm.memtable-flush",
+    "domain": "databases",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "MemTable 冻结与 SSTable 落盘",
+      "en": "MemTable Freeze & SST Flush"
+    },
+    "summary": {
+      "zh-CN": "随机写先追加 WAL 并写入有序 MemTable，达阈值后冻结为不可变表异步刷成 L0 SSTable。",
+      "en": "Writes hit WAL and sorted MemTable, freezing to immutable before flushing to L0 SST."
+    },
+    "objectives": [
+      {
+        "zh-CN": "当 MemTable 超过容量阈值时触发冻结并按 Key 有序落盘",
+        "en": "Freeze MemTable at threshold and emit sorted SST entries"
+      }
+    ],
+    "termIds": [
+      "term.memtable"
+    ],
+    "exampleIds": [
+      "ex.lsm.memtable-flush.demo"
+    ],
+    "exerciseIds": [
+      "ex.lsm.memtable-flush.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lsm.leveled-compaction",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Leveled Compaction 与写放大",
+      "en": "Leveled Compaction & Write Amp"
+    },
+    "summary": {
+      "zh-CN": "除 L0 外每层 SSTable 键区间互不重叠，按固定倍增比（如 10x）合并下沉以控制空间放大。",
+      "en": "Disjoint key ranges per level merge down with a 10x fanout ratio to bound space amp."
+    },
+    "objectives": [
+      {
+        "zh-CN": "计算 4 层 10x 倍增比下 L1..L4 各层容量上限",
+        "en": "Compute level size targets across L1..L4 with 10x fanout"
+      }
+    ],
+    "termIds": [
+      "term.leveled-compaction"
+    ],
+    "exampleIds": [
+      "ex.lsm.leveled-compaction.demo"
+    ],
+    "exerciseIds": [
+      "ex.lsm.leveled-compaction.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lsm.tombstone-delete",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "墓碑标记（Tombstone）与延迟回收",
+      "en": "Tombstones & Deferred Deletion"
+    },
+    "summary": {
+      "zh-CN": "LSM 不原地擦除旧 SSTable 中的键，而是写入一条删除墓碑，直到归并至最底层才真正清除。",
+      "en": "Deletes append tombstone markers that shadow older values until bottommost compaction."
+    },
+    "objectives": [
+      {
+        "zh-CN": "从新到旧合并多层记录，遇 Tombstone 时屏蔽旧值",
+        "en": "Merge key versions from newest to oldest respecting tombstones"
+      }
+    ],
+    "termIds": [
+      "term.tombstone"
+    ],
+    "exampleIds": [
+      "ex.lsm.tombstone-delete.demo"
+    ],
+    "exerciseIds": [
+      "ex.lsm.tombstone-delete.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lsm.l0-write-stall",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "L0 文件堆积与 Write Stall 流控",
+      "en": "L0 Backlog & Write Stall"
+    },
+    "summary": {
+      "zh-CN": "当 L0 SSTable 数量超过软/硬阈值说明合并跟不上写入，引擎主动限速甚至停写保护读延迟。",
+      "en": "Exceeding L0 file thresholds triggers write throttling or stalls to protect read latency."
+    },
+    "objectives": [
+      {
+        "zh-CN": "根据 L0 文件数判定当前流控状态（OK/SLOWDOWN/STOP）",
+        "en": "Classify write stall state from L0 file count"
+      }
+    ],
+    "termIds": [
+      "term.write-stall"
+    ],
+    "exampleIds": [
+      "ex.lsm.l0-write-stall.demo"
+    ],
+    "exerciseIds": [
+      "ex.lsm.l0-write-stall.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lsm.wal-group-commit",
+    "domain": "databases",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "WAL 组提交（Group Commit）",
+      "en": "WAL Group Commit"
+    },
+    "summary": {
+      "zh-CN": "将并发到达的多个写事务合并为同一批写入日志并只执行一次 `fsync`，吞吐提升数倍。",
+      "en": "Batching concurrent writers into one log write and single fsync boosts durability throughput."
+    },
+    "objectives": [
+      {
+        "zh-CN": "合并 4 个并发写请求为 1 次 fsync 批次并统计省下的刷盘次数",
+        "en": "Batch 4 concurrent writes into a single fsync"
+      }
+    ],
+    "termIds": [
+      "term.group-commit"
+    ],
+    "exampleIds": [
+      "ex.lsm.wal-group-commit.demo"
+    ],
+    "exerciseIds": [
+      "ex.lsm.wal-group-commit.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "lsm.sstable-fence-pointers",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SSTable Data Block 与稀疏索引",
+      "en": "SSTable Block Index"
+    },
+    "summary": {
+      "zh-CN": "SSTable Footer 指向 Index Block，通过二分查找每个 Data Block 的最大 Key 快速定位页偏移。",
+      "en": "Binary searching sparse block fence keys locates the target Data Block in one seek."
+    },
+    "objectives": [
+      {
+        "zh-CN": "在稀疏块索引中二分定位目标 Key 所属的数据块编号",
+        "en": "Locate target data block index via fence key lookup"
+      }
+    ],
+    "termIds": [
+      "term.fence-pointers"
+    ],
+    "exampleIds": [
+      "ex.lsm.sstable-fence-pointers.demo"
+    ],
+    "exerciseIds": [
+      "ex.lsm.sstable-fence-pointers.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

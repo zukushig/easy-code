@@ -1,0 +1,176 @@
+[
+  {
+    "id": "zt.spiffe-id-uri",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "SPIFFE ID 规范化 URI 与信任域",
+      "en": "SPIFFE ID & Trust Domain"
+    },
+    "summary": {
+      "zh-CN": "每个工作负载拥有 `spiffe://<trust-domain>/<path>` 唯一 URI，取代静态 IP 白名单与共享长密钥。",
+      "en": "Every workload receives a cryptographic spiffe://trust-domain/path identity."
+    },
+    "objectives": [
+      {
+        "zh-CN": "解析 SPIFFE ID 的信任域与工作负载路径并校验允许域",
+        "en": "Parse trust domain and path from a SPIFFE URI"
+      }
+    ],
+    "termIds": [
+      "term.spiffe-id"
+    ],
+    "exampleIds": [
+      "ex.zt.spiffe-id-uri.demo"
+    ],
+    "exerciseIds": [
+      "ex.zt.spiffe-id-uri.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "zt.svid-rotation",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "X.509-SVID 短生命周期自动轮换",
+      "en": "X.509-SVID Auto-Rotation"
+    },
+    "summary": {
+      "zh-CN": "SPIRE Agent 在证书生命周期过半时自动签发新 SVID，通过 Workload API 无感热更新。",
+      "en": "Agents rotate short-lived X.509-SVIDs at 50% TTL via the local Workload API."
+    },
+    "objectives": [
+      {
+        "zh-CN": "判断当前时间是否到达 SVID 50% 续期窗口",
+        "en": "Check if an SVID has reached its 50% TTL rotation threshold"
+      }
+    ],
+    "termIds": [
+      "term.svid-rotation"
+    ],
+    "exampleIds": [
+      "ex.zt.svid-rotation.demo"
+    ],
+    "exerciseIds": [
+      "ex.zt.svid-rotation.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "zt.workload-attestation",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Workload API 内核进程属性证明",
+      "en": "Workload Process Attestation"
+    },
+    "summary": {
+      "zh-CN": "本地 Agent 通过 Unix Socket `SO_PEERCRED` 获取调用进程 PID/UID 及容器标签，匹配选择器后发证。",
+      "en": "Local agents inspect caller PID/UID and container labels before issuing an SVID."
+    },
+    "objectives": [
+      {
+        "zh-CN": "比对调用者进程选择器是否同时满足 `k8s:sa` 与 `unix:uid`",
+        "en": "Match caller selectors against required registration policy"
+      }
+    ],
+    "termIds": [
+      "term.workload-attestation"
+    ],
+    "exampleIds": [
+      "ex.zt.workload-attestation.demo"
+    ],
+    "exerciseIds": [
+      "ex.zt.workload-attestation.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "zt.kerberos-tgt",
+    "domain": "security",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Kerberos KDC、TGT 与服务票据流",
+      "en": "Kerberos KDC, TGT & TGS Flow"
+    },
+    "summary": {
+      "zh-CN": "用户先向 AS 换取 TGT 票据授予票据，再凭 TGT 向 TGS 申请特定服务票据，密码永不发往业务服务器。",
+      "en": "Clients obtain a TGT from AS, then ask TGS for service tickets without sending passwords to services."
+    },
+    "objectives": [
+      {
+        "zh-CN": "模拟 AS -> TGT -> TGS -> Service Ticket 三步状态流转",
+        "en": "Simulate Kerberos AS -> TGS -> Service Ticket issuance"
+      }
+    ],
+    "termIds": [
+      "term.kerberos-tgt"
+    ],
+    "exampleIds": [
+      "ex.zt.kerberos-tgt.demo"
+    ],
+    "exerciseIds": [
+      "ex.zt.kerberos-tgt.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "zt.clock-skew-replay",
+    "domain": "security",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Kerberos 时间窗（5 分钟）防重放",
+      "en": "Kerberos Clock Skew & Replay Cache"
+    },
+    "summary": {
+      "zh-CN": "Authenticator 携带客户端时间戳，服务端拒绝超过最大时钟偏差（通常 300 秒）或已见过的重放包。",
+      "en": "Services reject Authenticators outside the 300s clock-skew window or seen in replay cache."
+    },
+    "objectives": [
+      {
+        "zh-CN": "检验请求时间戳差值及防重放集合判定票据是否有效",
+        "en": "Validate timestamp skew <= 300s and uniqueness in replay cache"
+      }
+    ],
+    "termIds": [
+      "term.kerberos-skew"
+    ],
+    "exampleIds": [
+      "ex.zt.clock-skew-replay.demo"
+    ],
+    "exerciseIds": [
+      "ex.zt.clock-skew-replay.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "zt.federated-bundles",
+    "domain": "security",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "跨信任域 Trust Bundle 联邦校验",
+      "en": "Federated Trust Bundle Verification"
+    },
+    "summary": {
+      "zh-CN": "多集群通过定期拉取对方 SPIFFE Trust Bundle（公钥根集）实现无需共享同一 CA 的双向 mTLS 互信。",
+      "en": "Clusters federate by exchanging SPIFFE Trust Bundles to validate peer SVIDs across domains."
+    },
+    "objectives": [
+      {
+        "zh-CN": "按对端 Trust Domain 查表并验证 SVID 根指纹是否在信任束内",
+        "en": "Verify peer SVID root against federated trust bundle"
+      }
+    ],
+    "termIds": [
+      "term.trust-bundle"
+    ],
+    "exampleIds": [
+      "ex.zt.federated-bundles.demo"
+    ],
+    "exerciseIds": [
+      "ex.zt.federated-bundles.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

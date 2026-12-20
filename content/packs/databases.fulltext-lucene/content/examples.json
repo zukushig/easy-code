@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.luc.dict.fst.demo",
+    "topicId": "luc.dict.fst",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FST 有限状态转换器共享前后缀词典演示",
+      "en": "Finite State Transducer (FST) Demo"
+    },
+    "code": "edges = {(0, 'c'): (1, 10), (1, 'a'): (2, 5), (2, 't'): (3, 2)}\nst, out = 0, 0\nfor ch in 'cat':\n    st, w = edges[(st, ch)]; out += w\nprint(out)",
+    "explanation": {
+      "zh-CN": "FST 同时压缩共享前缀与共享后缀并将输出值沿边叠加，可全量驻留内存做 O(词长) 查找。",
+      "en": "FST compresses both prefixes and suffixes while mapping terms to disk offsets."
+    },
+    "expectedOutput": "17",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.luc.dict.fst.exercise",
+    "topicId": "luc.dict.fst",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FST 有限状态转换器共享前后缀词典自测",
+      "en": "Finite State Transducer (FST) Check"
+    },
+    "code": "print(10 + 5 + 2)",
+    "explanation": {
+      "zh-CN": "验证带边权累加的简单 FST 状态转移输出精确词汇索引值",
+      "en": "Walk FST edges summing weights to resolve term posting offset"
+    },
+    "expectedOutput": "17",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.luc.filter.roaring.demo",
+    "topicId": "luc.filter.roaring",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Roaring Bitmap 混合容器压缩位图演示",
+      "en": "Roaring Bitmap Hybrid Containers Demo"
+    },
+    "code": "chunk_counts = [120, 8500]\ncontainers = ['ArrayContainer' if c < 4096 else 'BitmapContainer' for c in chunk_counts]\nprint(containers)",
+    "explanation": {
+      "zh-CN": "将 32-bit DocID 按高 16 位分块，稀疏块用有序数组（每元素 2B），稠密块用 8KB 位图。",
+      "en": "Partition 32-bit ints by top 16 bits into Array (<4096) or Bitmap (>=4096) chunks."
+    },
+    "expectedOutput": "['ArrayContainer', 'BitmapContainer']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.luc.filter.roaring.exercise",
+    "topicId": "luc.filter.roaring",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Roaring Bitmap 混合容器压缩位图自测",
+      "en": "Roaring Bitmap Hybrid Containers Check"
+    },
+    "code": "print(4096 * 2 == 8192)",
+    "explanation": {
+      "zh-CN": "根据 16 位块内元素个数 4096 阈值自动选择 Array 或 Bitmap 容器",
+      "en": "Choose Array vs Bitmap Roaring container at 4096-item threshold"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.luc.sort.docvalues.demo",
+    "topicId": "luc.sort.docvalues",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DocValues 列式正排支持高效排序聚合演示",
+      "en": "DocValues Columnar Forward Index Demo"
+    },
+    "code": "doc_prices = {0: 50, 1: 120, 2: 30, 3: 90}\nhits = [0, 1, 3]\nsorted_hits = sorted(hits, key=lambda d: doc_prices[d], reverse=True)\nprint(sorted_hits)",
+    "explanation": {
+      "zh-CN": "倒排索引擅长 Term->DocID，而排序与分桶聚合依赖 DocID->Value 的列式正排 DocValues。",
+      "en": "DocValues store DocID->Value column arrays for fast sorting and aggregations."
+    },
+    "expectedOutput": "[1, 3, 0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.luc.sort.docvalues.exercise",
+    "topicId": "luc.sort.docvalues",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DocValues 列式正排支持高效排序聚合自测",
+      "en": "DocValues Columnar Forward Index Check"
+    },
+    "code": "print(max(50, 120, 90))",
+    "explanation": {
+      "zh-CN": "按命中 DocID 列表从 DocValues 正排数组读取价格并降序排列",
+      "en": "Sort matched DocIDs by reading prices from DocValues array"
+    },
+    "expectedOutput": "120",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.luc.skip.blocks.demo",
+    "topicId": "luc.skip.blocks",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "BlockMax / SkipList 跳表块加速交集演示",
+      "en": "SkipList Block Acceleration Demo"
+    },
+    "code": "block_max = [127, 255, 383, 511]\ntarget = 260\nblk_idx = next(i for i, m in enumerate(block_max) if m >= target)\nprint(blk_idx)",
+    "explanation": {
+      "zh-CN": "将 128 个 DocID 打包为块并记录块最大 DocID，advance(target) 可直接跃过整块。",
+      "en": "Pack 128 DocIDs per block with maxDoc header so advance() skips whole blocks."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.luc.skip.blocks.exercise",
+    "topicId": "luc.skip.blocks",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "BlockMax / SkipList 跳表块加速交集自测",
+      "en": "SkipList Block Acceleration Check"
+    },
+    "code": "print(255 < 260 <= 383)",
+    "explanation": {
+      "zh-CN": "定位首个最大 DocID >= 目标值 260 的块编号以跳过前序块",
+      "en": "Skip blocks whose max DocID < target 260"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.luc.seg.merge.demo",
+    "topicId": "luc.seg.merge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "不可变 Segment 后台分层合并与墓碑清理演示",
+      "en": "Tiered Segment Merge & Purge Demo"
+    },
+    "code": "seg1 = [1, 2, 3]; del1 = {2}\nseg2 = [4, 5]; del2 = set()\nmerged = [d for d in seg1 if d not in del1] + [d for d in seg2 if d not in del2]\nprint(merged)",
+    "explanation": {
+      "zh-CN": "Lucene 段一经写入永不修改；后台合并多个小段成大段时顺便物理清除已删除文档。",
+      "en": "Segments are immutable; tiered background merges physically drop deleted docs."
+    },
+    "expectedOutput": "[1, 3, 4, 5]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.luc.seg.merge.exercise",
+    "topicId": "luc.seg.merge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "不可变 Segment 后台分层合并与墓碑清理自测",
+      "en": "Tiered Segment Merge & Purge Check"
+    },
+    "code": "print(len([1, 3, 4, 5]))",
+    "explanation": {
+      "zh-CN": "合并两个含软删标记的段文件并统计合并后净文档数",
+      "en": "Merge two segments while purging soft-deleted doc IDs"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.luc.nrt.refresh.demo",
+    "topicId": "luc.nrt.refresh",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "近实时 NRT Refresh 与 Translog 持久化演示",
+      "en": "Near Real-Time Refresh & Translog Demo"
+    },
+    "code": "buf = ['docA', 'docB']; searchable = []\nsearchable.extend(buf); buf.clear()\nprint(len(buf), searchable)",
+    "explanation": {
+      "zh-CN": "写入先入内存缓冲与顺序 Translog；每秒 Refresh 生成 OS PageCache 新段即可搜免 fsync。",
+      "en": "Write to buffer + Translog; 1s refresh opens OS-cached segments for search."
+    },
+    "expectedOutput": "0 ['docA', 'docB']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.luc.nrt.refresh.exercise",
+    "topicId": "luc.nrt.refresh",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "近实时 NRT Refresh 与 Translog 持久化自测",
+      "en": "Near Real-Time Refresh & Translog Check"
+    },
+    "code": "print(len(['docA', 'docB']))",
+    "explanation": {
+      "zh-CN": "模拟写入缓冲后执行 Refresh 将文档变为可检索状态",
+      "en": "Simulate NRT refresh promoting buffered docs to searchable"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

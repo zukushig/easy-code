@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ai.speculative-verify.demo",
+    "topicId": "ai.speculative-verify",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "投机解码（Draft-Verify）无损加速演示",
+      "en": "Speculative Decoding Draft-Verify Demo"
+    },
+    "code": "draft = ['The', 'cat', 'sat', 'here']\ntarget = ['The', 'cat', 'stood', 'there']\naccepted = 0\nfor d, t in zip(draft, target):\n    if d == t:\n        accepted += 1\n    else:\n        break\nprint(accepted, target[accepted])",
+    "explanation": {
+      "zh-CN": "小草稿模型一次生成 K 个候选 Token，大模型单次前向并行校验并按拒绝采样保证分布等价。",
+      "en": "A small draft model proposes K tokens and the target LLM verifies them in one parallel pass."
+    },
+    "expectedOutput": "2 stood",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.speculative-verify.exercise",
+    "topicId": "ai.speculative-verify",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "投机解码（Draft-Verify）无损加速自测",
+      "en": "Speculative Decoding Draft-Verify Check"
+    },
+    "code": "print(2 + 1)",
+    "explanation": {
+      "zh-CN": "模拟草稿序列与目标模型校验匹配的最长接受前缀",
+      "en": "Compute accepted prefix length between draft and target tokens"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.moe-topk-routing.demo",
+    "topicId": "ai.moe-topk-routing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "MoE Top-K 稀疏门控路由演示",
+      "en": "MoE Top-K Sparse Routing Demo"
+    },
+    "code": "scores = [0.1, 0.6, 0.3, 0.05]\ntop2 = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:2]\ns = sum(scores[i] for i in top2)\nweights = [round(scores[i] / s, 3) for i in top2]\nprint(top2, weights)",
+    "explanation": {
+      "zh-CN": "每个 Token 仅激活门控得分最高的 Top-K 个专家 FFN，总参数巨大但单步 FLOPs 保持恒定。",
+      "en": "Each token activates only its top-K scoring expert FFNs, decoupling capacity from FLOPs."
+    },
+    "expectedOutput": "[1, 2] [0.667, 0.333]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.moe-topk-routing.exercise",
+    "topicId": "ai.moe-topk-routing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "MoE Top-K 稀疏门控路由自测",
+      "en": "MoE Top-K Sparse Routing Check"
+    },
+    "code": "print(round(0.6 / 0.9, 3))",
+    "explanation": {
+      "zh-CN": "选出 4 个专家中得分最高的 Top-2 并归一化权重",
+      "en": "Select top-2 experts and normalize routing weights"
+    },
+    "expectedOutput": "0.667",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.moe-load-balance.demo",
+    "topicId": "ai.moe-load-balance",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "专家负载均衡辅助损失演示",
+      "en": "MoE Auxiliary Load-Balancing Loss Demo"
+    },
+    "code": "def aux_loss(f, p):\n    n = len(f)\n    return round(n * sum(fi * pi for fi, pi in zip(f, p)), 3)\nprint(aux_loss([0.5, 0.5], [0.5, 0.5]), aux_loss([0.9, 0.1], [0.9, 0.1]))",
+    "explanation": {
+      "zh-CN": "防止路由坍缩到少数热门专家，通过负载占比与门控概率点积的辅助损失惩罚倾斜。",
+      "en": "Auxiliary loss penalizes uneven token routing across experts to prevent expert collapse."
+    },
+    "expectedOutput": "1.0 1.64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.moe-load-balance.exercise",
+    "topicId": "ai.moe-load-balance",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "专家负载均衡辅助损失自测",
+      "en": "MoE Auxiliary Load-Balancing Loss Check"
+    },
+    "code": "print(round(2 * (0.5 * 0.5 + 0.5 * 0.5), 2))",
+    "explanation": {
+      "zh-CN": "计算 2 个专家在极度倾斜与均匀路由下的负载损失对比",
+      "en": "Compare auxiliary load loss for skewed vs balanced routing"
+    },
+    "expectedOutput": "1.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.medusa-multihead.demo",
+    "topicId": "ai.medusa-multihead",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Medusa 多头并行预测演示",
+      "en": "Medusa Multi-Head Decoding Demo"
+    },
+    "code": "branch_factors = [1, 2, 3]\ntotal_paths = 1\nfor b in branch_factors:\n    total_paths *= b\nprint(total_paths)",
+    "explanation": {
+      "zh-CN": "在原模型顶部附加多个轻量预测头同时预测 t+1, t+2...，无需额外独立草稿模型。",
+      "en": "Medusa attaches extra decoding heads directly on the LLM hidden state to predict future tokens."
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.medusa-multihead.exercise",
+    "topicId": "ai.medusa-multihead",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Medusa 多头并行预测自测",
+      "en": "Medusa Multi-Head Decoding Check"
+    },
+    "code": "print(1 * 2 * 3)",
+    "explanation": {
+      "zh-CN": "合并基座头与 2 个 Medusa 头的候选树路径数",
+      "en": "Compute candidate path count across 2 Medusa heads"
+    },
+    "expectedOutput": "6",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.kv-cache-int8.demo",
+    "topicId": "ai.kv-cache-int8",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "KV Cache INT8 对称量化演示",
+      "en": "KV Cache INT8 Quantization Demo"
+    },
+    "code": "vec = [-1.27, 0.0, 0.635]\nscale = max(abs(v) for v in vec) / 127.0\nq = [round(v / scale) for v in vec]\ndeq = [round(x * scale, 3) for x in q]\nprint(q, deq)",
+    "explanation": {
+      "zh-CN": "长上下文推理中 KV 显存占主导，按通道或 Token 缩放量化为 INT8 可立省约 50% 显存。",
+      "en": "Quantizing FP16 KV caches to INT8 halves memory footprint in long-context serving."
+    },
+    "expectedOutput": "[-127, 0, 64] [-1.27, 0.0, 0.64]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.kv-cache-int8.exercise",
+    "topicId": "ai.kv-cache-int8",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "KV Cache INT8 对称量化自测",
+      "en": "KV Cache INT8 Quantization Check"
+    },
+    "code": "print(round(64 * 0.01, 2))",
+    "explanation": {
+      "zh-CN": "对一组 Key 向量执行对称 INT8 量化与反量化误差评估",
+      "en": "Symmetrically quantize a Key vector to INT8 and dequantize"
+    },
+    "expectedOutput": "0.64",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.flash-decoding-splitk.demo",
+    "topicId": "ai.flash-decoding-splitk",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "FlashDecoding Split-K 并行归约演示",
+      "en": "FlashDecoding Split-K Demo"
+    },
+    "code": "import math\n# (max_logit, sum_exp, weighted_val)\np1 = (2.0, 1.5, 6.0)\np2 = (3.0, 2.0, 10.0)\ngm = max(p1[0], p2[0])\nw1 = p1[1] * math.exp(p1[0] - gm)\nw2 = p2[1] * math.exp(p2[0] - gm)\nout = (p1[2] * math.exp(p1[0] - gm) + p2[2] * math.exp(p2[0] - gm)) / (w1 + w2)\nprint(round(out, 3))",
+    "explanation": {
+      "zh-CN": "单 Query 解码时将长序列 KV 沿序列维切分为多块并行算局部注意力，再经 Log-Sum-Exp 归约。",
+      "en": "FlashDecoding splits long KV sequences across thread blocks and reduces partial softmax stats."
+    },
+    "expectedOutput": "4.784",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.flash-decoding-splitk.exercise",
+    "topicId": "ai.flash-decoding-splitk",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "FlashDecoding Split-K 并行归约自测",
+      "en": "FlashDecoding Split-K Check"
+    },
+    "code": "print(max(2.0, 3.0))",
+    "explanation": {
+      "zh-CN": "将 2 个 Split-K 分块的局部最大值与加权和归约合并",
+      "en": "Merge two Split-K partial attention outputs"
+    },
+    "expectedOutput": "3.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

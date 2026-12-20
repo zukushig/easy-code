@@ -2,9 +2,9 @@
 
 > **玄猫格致（InkWeave）**，工程代号 CodeTree，吉祥物为墨猫「墨迹（Inky）」：一款原生 Android 编程学习应用，以知识树组织内容，以词典、双语示例、终端和 AI 助手形成学习闭环。
 
-- 文档版本：v0.72.0
-- 文档状态：已加入 M0 资产基线（内容 Schema、种子知识包、七份 ADR、扩展视觉预览）；51 份源文档、259 份文本工程与设计资产、26 份 PNG 预览统一交付
-- 当前阶段：产品与架构规划，尚未进入编码
+- 文档版本：v2.3.24
+- 文档状态：v2.3.24 资产基线（31 份源文档、4,625 份工程与设计文本附录、26 份 PNG 预览、512 套离线知识包、451 份 Kotlin/TOML 源码与配置统一交付）
+- 当前阶段：原型与多模块 Android 工程预检就绪（10 模块、42/42 预检通过、11/11 门禁通过）
 - 默认交付平台：Android 手机
 - 首个里程碑：可离线使用的学习 MVP
 
@@ -32,7 +32,7 @@
 | [11 行业对标与演进路线](docs/11-ROADMAP-AND-UPDATE-CHANNEL.md) | 同类产品借鉴、App 内更新渠道与演进路线 | 全员与协调者 |
 | [12 知识库编撰指南](docs/12-KNOWLEDGE-CURATION-GUIDE.md) | 类比四步法、趣味释义与课程基线参考 | 内容与 AI Agent |
 | [ADR-2026-001～007](docs/adr/ADR-2026-001-sdk-matrix.md) | D-001～D-007 架构决策草案（Proposed，待评审） | 架构与受影响模块负责人 |
-| [全量版本变更记录（CHANGELOG）](docs/CHANGELOG.md) | v0.6 ~ v0.72.0 全量版本演进、变更单合并归档与工程统计 | 全员与协调者 |
+| [全量版本变更记录（CHANGELOG）](docs/CHANGELOG.md) | v0.6 ~ v2.3.24 全量版本演进、变更单合并归档与工程统计 | 全员与协调者 |
 | [Agent 派发模板](docs/templates/AGENT_DISPATCH.md) | 生成任务派发上下文与返回要求 | 协调者与执行 Agent（智能体） |
 | [任务卡模板](docs/templates/TASK_CARD.md) | 拆分和认领任务时复制 | 协调者与执行 Agent（智能体） |
 | [交接模板](docs/templates/HANDOFF.md) | 暂停、阻塞、跨 Agent（智能体）交接时复制 | 所有 Agent（智能体） |
@@ -46,7 +46,7 @@
 
 ### 2.1 文档同步
 
-源文档、工程配置、设计文本资产是事实来源；`CodeTree-项目文档合集.md` 由 `scripts/merge_docs.py` 生成，正文为 51 份源文档，附录 A 按原样收录 259 份工程与设计文本文件。26 份 PNG 预览随 `CodeTree-合并文档包.zip` 交付。修改源文件后运行：
+源文档、工程配置、设计文本资产是事实来源；`CodeTree-项目文档合集.md` 由 `scripts/merge_docs.py` 生成，正文为 31 份源文档，附录 A 按原样收录 4,625 份工程与设计文本文件。26 份 PNG 预览随 `CodeTree-合并文档包.zip` 交付。修改源文件后运行：
 
 ```text
 python3 scripts/merge_docs.py
@@ -125,4 +125,4 @@ python3 scripts/validate_workflows.py
 
 ## 7. 当前状态
 
-本仓库目前只包含项目文档，不包含 Android 源码、API 密钥、真实课程内容或可安装 APK。后续任何进度声明必须以可核对的源码、测试记录、截图、构建产物或设备运行记录为依据。
+本仓库已包含 31 份源文档、512 套离线知识包（3,082 个主题、6,164 个双语示例、3,084 条术语，其中 6,039/6,039 Python 示例经隔离实测通过）、451 份 Kotlin/TOML 文件与 10 模块 Gradle 工程生成脚本（预检 42/42、资源哈希 24/24）。仓库不包含 API 密钥与预编译 APK；在安装 Android SDK/Gradle 的环境中可通过 `scripts/build_android_apk.py` 生成完整工程并构建 APK/AAB。后续任何进度声明必须以可核对的源码、测试记录、截图、构建产物或设备运行记录为依据。

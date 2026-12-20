@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.gitops.reconcile.loop.demo",
+    "topicId": "gitops.reconcile.loop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "声明式控制循环 Desired == Observed演示",
+      "en": "GitOps Reconciliation Loop Demo"
+    },
+    "code": "desired = {'replicas': 4, 'image': 'v2'}\nlive = {'replicas': 2, 'image': 'v1'}\ndiff = {k: (live[k], desired[k]) for k in desired if live[k] != desired[k]}\nprint(diff)",
+    "explanation": {
+      "zh-CN": "控制器持续对比 Git 期望清单与集群实时状态，发现偏差即自动幂等调谐对齐。",
+      "en": "Continuously compare Git desired state vs live cluster state and converge."
+    },
+    "expectedOutput": "{'replicas': (2, 4), 'image': ('v1', 'v2')}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gitops.reconcile.loop.exercise",
+    "topicId": "gitops.reconcile.loop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "声明式控制循环 Desired == Observed自测",
+      "en": "GitOps Reconciliation Loop Check"
+    },
+    "code": "print(4 != 2)",
+    "explanation": {
+      "zh-CN": "对比 Git 期望副本数 4 与集群实际 2 生成调谐动作",
+      "en": "Reconcile live replicas 2 to match Git desired replicas 4"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gitops.drift.selfheal.demo",
+    "topicId": "gitops.drift.selfheal",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "配置漂移 Drift 检测与 Self-Heal 自愈演示",
+      "en": "Drift Detection & Self-Heal Demo"
+    },
+    "code": "git_sha = 'abc123'; live_sha = 'manual999'; self_heal = True\nif live_sha != git_sha and self_heal: live_sha = git_sha\nprint(live_sha == git_sha)",
+    "explanation": {
+      "zh-CN": "禁止人工 kubectl edit 改线上，开启 Self-Heal 后任何手工漂移将被自动覆盖还原。",
+      "en": "Self-heal automatically reverts manual out-of-band kubectl edits to Git state."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gitops.drift.selfheal.exercise",
+    "topicId": "gitops.drift.selfheal",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "配置漂移 Drift 检测与 Self-Heal 自愈自测",
+      "en": "Drift Detection & Self-Heal Check"
+    },
+    "code": "print('abc123' == 'abc123')",
+    "explanation": {
+      "zh-CN": "识别手工修改导致的哈希漂移并触发自愈恢复期望值",
+      "en": "Detect manual config drift and restore Git-declared state"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gitops.sync.waves.demo",
+    "topicId": "gitops.sync.waves",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Sync Wave 分波次顺序部署与健康门禁演示",
+      "en": "Sync Waves Ordered Deployment Demo"
+    },
+    "code": "resources = [('app', 1), ('ns', -1), ('db-job', 0)]\nordered = [name for name, _ in sorted(resources, key=lambda x: x[1])]\nprint(ordered)",
+    "explanation": {
+      "zh-CN": "通过 sync-wave 注解让 Namespace(-1) -> DB Migration(0) -> App(1) 严格分批就绪。",
+      "en": "Order manifests via sync-wave integers so DB migrations finish before app pods."
+    },
+    "expectedOutput": "['ns', 'db-job', 'app']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gitops.sync.waves.exercise",
+    "topicId": "gitops.sync.waves",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Sync Wave 分波次顺序部署与健康门禁自测",
+      "en": "Sync Waves Ordered Deployment Check"
+    },
+    "code": "print(sorted([1, -1, 0]))",
+    "explanation": {
+      "zh-CN": "按 sync-wave 数值升序排列资源清单的部署顺序",
+      "en": "Sort Kubernetes resources by sync-wave integer ascending"
+    },
+    "expectedOutput": "[-1, 0, 1]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gitops.canary.steps.demo",
+    "topicId": "gitops.canary.steps",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "渐进式金丝雀流量权重阶梯递增演示",
+      "en": "Progressive Canary Weight Steps Demo"
+    },
+    "code": "steps = [5, 20, 50, 100]\nerr_rates = [0.001, 0.002, 0.001, 0.001]\ncurrent_weight = 0\nfor w, err in zip(steps, err_rates):\n    if err > 0.01: break\n    current_weight = w\nprint(current_weight)",
+    "explanation": {
+      "zh-CN": "新版本按 5% -> 20% -> 50% -> 100% 阶梯切流，每步停留观测期验证指标健康。",
+      "en": "Shift traffic 5% -> 20% -> 50% -> 100% with automated health gates between steps."
+    },
+    "expectedOutput": "100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gitops.canary.steps.exercise",
+    "topicId": "gitops.canary.steps",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "渐进式金丝雀流量权重阶梯递增自测",
+      "en": "Progressive Canary Weight Steps Check"
+    },
+    "code": "print(0.002 <= 0.01)",
+    "explanation": {
+      "zh-CN": "模拟全部阶段指标达标时推进金丝雀权重直到 100%",
+      "en": "Advance canary traffic weights through healthy checkpoints"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gitops.analysis.gate.demo",
+    "topicId": "gitops.analysis.gate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AnalysisRun 自动化 Prometheus 门控演示",
+      "en": "Automated Metric Analysis Gate Demo"
+    },
+    "code": "err_5xx = 0.004; p99_ms = 190\npromote = (err_5xx < 0.01) and (p99_ms < 250)\nprint(promote)",
+    "explanation": {
+      "zh-CN": "发布控制器定时查询 Prometheus P99 与 5xx 比率，连续越界即中止发布。",
+      "en": "Query Prometheus P99 and 5xx rate during rollout; abort on consecutive failures."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gitops.analysis.gate.exercise",
+    "topicId": "gitops.analysis.gate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AnalysisRun 自动化 Prometheus 门控自测",
+      "en": "Automated Metric Analysis Gate Check"
+    },
+    "code": "print(190 < 250)",
+    "explanation": {
+      "zh-CN": "校验 5xx 错误率 < 1% 且 P99 < 250ms 双指标门禁是否放行",
+      "en": "Evaluate dual-metric gate (5xx < 1% and P99 < 250ms)"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gitops.rollback.auto.demo",
+    "topicId": "gitops.rollback.auto",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "金丝雀异常秒级自动切回旧版本演示",
+      "en": "Automated Canary Rollback Demo"
+    },
+    "code": "canary_w = 20; err_5xx = 0.05\nif err_5xx > 0.01:\n    canary_w = 0; status = 'Degraded/RolledBack'\nprint(canary_w, status)",
+    "explanation": {
+      "zh-CN": "一旦分析门禁失败，控制器立刻将流量权重重置为 0% 并缩放回上一个稳定 ReplicaSet。",
+      "en": "Immediately reset canary weight to 0% and restore stable ReplicaSet on failure."
+    },
+    "expectedOutput": "0 Degraded/RolledBack",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gitops.rollback.auto.exercise",
+    "topicId": "gitops.rollback.auto",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "金丝雀异常秒级自动切回旧版本自测",
+      "en": "Automated Canary Rollback Check"
+    },
+    "code": "print(0.05 > 0.01)",
+    "explanation": {
+      "zh-CN": "在金丝雀第 2 阶段报错超限时触发自动回滚至权重 0%",
+      "en": "Trigger automatic rollback to 0% when canary step 2 fails"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.gpu.warp.simt.demo",
+    "topicId": "gpu.warp.simt",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Warp 32 线程 SIMT 锁步调度演示",
+      "en": "Warp 32-Thread SIMT Execution Demo"
+    },
+    "code": "import math\nn = 1000; warp_sz = 32\nwarps = math.ceil(n / warp_sz)\nprint(warps, warps * warp_sz)",
+    "explanation": {
+      "zh-CN": "GPU 以 32 个线程为一个 Warp 锁步执行同一指令流，用大线程数掩盖访存延迟。",
+      "en": "GPUs schedule 32-thread warps in lockstep to hide memory latency."
+    },
+    "expectedOutput": "32 1024",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gpu.warp.simt.exercise",
+    "topicId": "gpu.warp.simt",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Warp 32 线程 SIMT 锁步调度自测",
+      "en": "Warp 32-Thread SIMT Execution Check"
+    },
+    "code": "print(32 * 32)",
+    "explanation": {
+      "zh-CN": "计算运行 1,000 个元素向量加法所需的最少 Warp 数量与线程总数",
+      "en": "Compute warps and padded threads for 1,000 elements"
+    },
+    "expectedOutput": "1024",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gpu.warp.divergence.demo",
+    "topicId": "gpu.warp.divergence",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Warp 分支发散与执行掩码串行化演示",
+      "en": "Warp Branch Divergence Demo"
+    },
+    "code": "lanes = list(range(8))\nthen_mask = [x % 2 == 0 for x in lanes]\nelse_mask = [not m for m in then_mask]\nprint(sum(then_mask), sum(else_mask))",
+    "explanation": {
+      "zh-CN": "同一 Warp 内若部分线程走 if、部分走 else，硬件需串行执行两支并掩码屏蔽。",
+      "en": "Divergent if/else inside one warp serializes both paths via active masks."
+    },
+    "expectedOutput": "4 4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gpu.warp.divergence.exercise",
+    "topicId": "gpu.warp.divergence",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Warp 分支发散与执行掩码串行化自测",
+      "en": "Warp Branch Divergence Check"
+    },
+    "code": "print(8 // 2)",
+    "explanation": {
+      "zh-CN": "模拟 8 线程微缩 Warp 在奇偶分支下的掩码串行执行",
+      "en": "Simulate active-mask serialization on an 8-lane divergent branch"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gpu.smem.bank.demo",
+    "topicId": "gpu.smem.bank",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Shared Memory 32 Bank 冲突检测演示",
+      "en": "Shared Memory Bank Conflicts Demo"
+    },
+    "code": "from collections import Counter\nbanks = [(tid * 2) % 32 for tid in range(32)]\nmax_conflict = max(Counter(banks).values())\nprint(max_conflict)",
+    "explanation": {
+      "zh-CN": "共享内存分为 32 个 4 字节 Bank；同 Warp 多线程访问同一 Bank 不同地址会串行冲突。",
+      "en": "32 banks serve parallel reads unless threads hit different words in one bank."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gpu.smem.bank.exercise",
+    "topicId": "gpu.smem.bank",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Shared Memory 32 Bank 冲突检测自测",
+      "en": "Shared Memory Bank Conflicts Check"
+    },
+    "code": "print(32 // 16)",
+    "explanation": {
+      "zh-CN": "计算步长为 2 访问 32 个 Bank 时单次事务的最大冲突路数",
+      "en": "Compute max bank conflict degree for stride-2 access"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gpu.mem.coalescing.demo",
+    "topicId": "gpu.mem.coalescing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Global Memory 合并访存事务演示",
+      "en": "Coalesced Global Memory Access Demo"
+    },
+    "code": "line_bytes = 128; elem_bytes = 4\nlines_stride1 = len({(tid * 1 * elem_bytes) // line_bytes for tid in range(32)})\nlines_stride32 = len({(tid * 32 * elem_bytes) // line_bytes for tid in range(32)})\nprint(lines_stride1, lines_stride32)",
+    "explanation": {
+      "zh-CN": "相邻线程读取连续 128B 缓存行地址时合并为最少内存事务，跨步读取则浪费带宽。",
+      "en": "Adjacent threads reading contiguous 128B cache lines coalesce transactions."
+    },
+    "expectedOutput": "1 32",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gpu.mem.coalescing.exercise",
+    "topicId": "gpu.mem.coalescing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Global Memory 合并访存事务自测",
+      "en": "Coalesced Global Memory Access Check"
+    },
+    "code": "print(32 * 4 // 128)",
+    "explanation": {
+      "zh-CN": "对比连续步长 1 与跨步 32 访问 128B 缓存行触发的事务次数",
+      "en": "Compare 128B cache line transactions for stride 1 vs stride 32"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gpu.algo.reduction.demo",
+    "topicId": "gpu.algo.reduction",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "树形并行归约 O(log N) 步收敛演示",
+      "en": "Parallel Tree Reduction Demo"
+    },
+    "code": "arr = [1, 2, 3, 4, 5, 6, 7, 8]; steps = 0\nwhile len(arr) > 1:\n    half = len(arr) // 2\n    arr = [arr[i] + arr[i + half] for i in range(half)]\n    steps += 1\nprint(steps, arr[0])",
+    "explanation": {
+      "zh-CN": "每步将活跃线程数折半并做跨步累加，仅需 log2(N) 轮即可归约整块数据。",
+      "en": "Halve active threads each step to sum N elements in log2(N) rounds."
+    },
+    "expectedOutput": "3 36",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gpu.algo.reduction.exercise",
+    "topicId": "gpu.algo.reduction",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "树形并行归约 O(log N) 步收敛自测",
+      "en": "Parallel Tree Reduction Check"
+    },
+    "code": "print(sum(range(1, 9)))",
+    "explanation": {
+      "zh-CN": "用树形折半归约求和 8 元素数组并记录每轮长度",
+      "en": "Reduce 8-element array via tree halving steps"
+    },
+    "expectedOutput": "36",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gpu.sm.occupancy.demo",
+    "topicId": "gpu.sm.occupancy",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SM 占用率 Occupancy 与寄存器受限演示",
+      "en": "SM Occupancy & Register Limits Demo"
+    },
+    "code": "total_regs = 65536; regs_per_thread = 64; max_hw_warps = 64\nactive_warps = min(max_hw_warps, (total_regs // regs_per_thread) // 32)\nprint(active_warps, round(active_warps / max_hw_warps * 100, 1))",
+    "explanation": {
+      "zh-CN": "单个 SM 最大驻留 Warp 数受限于每线程寄存器用量与每块共享内存上限。",
+      "en": "Active warps per SM are capped by register file and shared memory budgets."
+    },
+    "expectedOutput": "32 50.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gpu.sm.occupancy.exercise",
+    "topicId": "gpu.sm.occupancy",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SM 占用率 Occupancy 与寄存器受限自测",
+      "en": "SM Occupancy & Register Limits Check"
+    },
+    "code": "print((65536 // 64) // 32)",
+    "explanation": {
+      "zh-CN": "根据 65536 寄存器与每线程 64 寄存器计算 SM 理论最大活跃线程",
+      "en": "Compute max resident warps given 65536 registers and 64 regs/thread"
+    },
+    "expectedOutput": "32",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

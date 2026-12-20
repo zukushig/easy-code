@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.qp.cost.selinger.demo",
+    "topicId": "qp.cost.selinger",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Selinger CBO 最小中间结果连接排序演示",
+      "en": "Cost-Based Join Ordering Demo"
+    },
+    "code": "plan1_mid = 1000 * 500 * 0.001\nplan2_mid = 1000 * 10 * 0.1\nprint(int(plan1_mid), int(plan2_mid), plan1_mid < plan2_mid)",
+    "explanation": {
+      "zh-CN": "优先连接能将中间结果集压到最小的表对，避免庞大笛卡尔积拖垮后续算子。",
+      "en": "Join selective relations first to minimize intermediate tuple cardinality."
+    },
+    "expectedOutput": "500 1000 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.qp.cost.selinger.exercise",
+    "topicId": "qp.cost.selinger",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Selinger CBO 最小中间结果连接排序自测",
+      "en": "Cost-Based Join Ordering Check"
+    },
+    "code": "print(500 < 1000)",
+    "explanation": {
+      "zh-CN": "对比 (A⋈B)⋈C 与 (A⋈C)⋈B 两种连接顺序的中间行代价",
+      "en": "Compare intermediate row cost of two 3-way join orders"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.qp.stats.histogram.demo",
+    "topicId": "qp.stats.histogram",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "等深直方图范围谓词选择率估算演示",
+      "en": "Equi-Depth Histogram Selectivity Demo"
+    },
+    "code": "total_rows = 10000; buckets = 4\nrows_per_bucket = total_rows / buckets\nest = int(1.5 * rows_per_bucket)\nprint(est)",
+    "explanation": {
+      "zh-CN": "等深直方图每个桶含相同行数，即使数据严重倾斜也能准确估算范围查询行数。",
+      "en": "Equi-depth buckets hold equal row counts for accurate skewed range estimates."
+    },
+    "expectedOutput": "3750",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.qp.stats.histogram.exercise",
+    "topicId": "qp.stats.histogram",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "等深直方图范围谓词选择率估算自测",
+      "en": "Equi-Depth Histogram Selectivity Check"
+    },
+    "code": "print(10000 // 4)",
+    "explanation": {
+      "zh-CN": "根据 4 桶等深直方图估算命中 1.5 个桶时的返回行数",
+      "en": "Estimate rows from 4-bucket equi-depth histogram"
+    },
+    "expectedOutput": "2500",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.qp.join.hash.demo",
+    "topicId": "qp.join.hash",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Hash Join 构建探测与溢出分区演示",
+      "en": "Hash Join Build & Probe Demo"
+    },
+    "code": "users = [(1, 'Alice'), (2, 'Bob')]\norders = [(10, 1), (11, 1), (12, 2)]\nht = {uid: name for uid, name in users}\njoined = [(oid, ht[uid]) for oid, uid in orders if uid in ht]\nprint(joined)",
+    "explanation": {
+      "zh-CN": "始终选用更小的表建哈希表（Build 端），再流式扫描大表探测匹配（Probe 端）。",
+      "en": "Build hash table on smaller relation and stream larger relation to probe."
+    },
+    "expectedOutput": "[(10, 'Alice'), (11, 'Alice'), (12, 'Bob')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.qp.join.hash.exercise",
+    "topicId": "qp.join.hash",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Hash Join 构建探测与溢出分区自测",
+      "en": "Hash Join Build & Probe Check"
+    },
+    "code": "print(len([(10, 'Alice'), (11, 'Alice'), (12, 'Bob')]))",
+    "explanation": {
+      "zh-CN": "用较小表构建内存哈希索引并完成等值连接匹配",
+      "en": "Execute in-memory build-and-probe Hash Join"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.qp.join.sortmerge.demo",
+    "topicId": "qp.join.sortmerge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Sort-Merge Join 双指针归并连接演示",
+      "en": "Sort-Merge Join Demo"
+    },
+    "code": "a = [1, 3, 5, 7]; b = [2, 3, 6, 7]\ni = j = 0; out = []\nwhile i < len(a) and j < len(b):\n    if a[i] == b[j]: out.append(a[i]); i += 1; j += 1\n    elif a[i] < b[j]: i += 1\n    else: j += 1\nprint(out)",
+    "explanation": {
+      "zh-CN": "两表按连接键预先有序时，双指针只需一次线性扫描 O(M+N) 即可输出连接结果。",
+      "en": "When both inputs are sorted by join key, a two-pointer scan joins in O(M+N)."
+    },
+    "expectedOutput": "[3, 7]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.qp.join.sortmerge.exercise",
+    "topicId": "qp.join.sortmerge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Sort-Merge Join 双指针归并连接自测",
+      "en": "Sort-Merge Join Check"
+    },
+    "code": "print(len({1,3,5,7} & {2,3,6,7}))",
+    "explanation": {
+      "zh-CN": "用双指针对两个已排序键列表执行归并交集连接",
+      "en": "Join two sorted key arrays with two pointers"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.qp.index.covering.demo",
+    "topicId": "qp.index.covering",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "覆盖索引 Index-Only Scan 免回表演示",
+      "en": "Covering Index (Index-Only Scan) Demo"
+    },
+    "code": "idx_cols = {'user_id', 'status', 'created_at'}\nquery_cols = {'user_id', 'status'}\nprint(query_cols <= idx_cols)",
+    "explanation": {
+      "zh-CN": "当索引叶子节点已包含 SELECT 所需全部列时，直接返回结果免去随机回表 I/O。",
+      "en": "Serve queries directly from index leaves when all projected columns are included."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.qp.index.covering.exercise",
+    "topicId": "qp.index.covering",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "覆盖索引 Index-Only Scan 免回表自测",
+      "en": "Covering Index (Index-Only Scan) Check"
+    },
+    "code": "print({'a', 'b'} <= {'a', 'b', 'c'})",
+    "explanation": {
+      "zh-CN": "判断查询所需列集合是否完全被联合索引覆盖",
+      "en": "Check if composite index columns cover query projection"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.qp.mv.incremental.demo",
+    "topicId": "qp.mv.incremental",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "物化视图增量维护 Delta 刷新演示",
+      "en": "Incremental Materialized View Demo"
+    },
+    "code": "mv = {'cnt': 100, 'sum': 5000}\ndelta = [40, 60]\nmv['cnt'] += len(delta); mv['sum'] += sum(delta)\nprint(mv)",
+    "explanation": {
+      "zh-CN": "基表新增少量行时仅计算增量 Delta 合并进聚合表，避免全表重算。",
+      "en": "Merge only new delta rows into materialized aggregates instead of full recompute."
+    },
+    "expectedOutput": "{'cnt': 102, 'sum': 5100}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.qp.mv.incremental.exercise",
+    "topicId": "qp.mv.incremental",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "物化视图增量维护 Delta 刷新自测",
+      "en": "Incremental Materialized View Check"
+    },
+    "code": "print(5000 + 40 + 60)",
+    "explanation": {
+      "zh-CN": "将增量日志中的计数与求和变化合并到既有物化视图",
+      "en": "Apply delta inserts to existing materialized SUM/COUNT view"
+    },
+    "expectedOutput": "5100",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

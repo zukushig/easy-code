@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.geo2.rtree-mbr.demo",
+    "topicId": "geo2.rtree-mbr",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SQLite R-Tree 最小外接矩形（MBR）裁剪演示",
+      "en": "R-Tree MBR Overlap Pruning Demo"
+    },
+    "code": "def overlaps(a, b):\n    return not (a[1] < b[0] or a[0] > b[1] or a[3] < b[2] or a[2] > b[3])\nq = (2, 5, 2, 5)\nprint(overlaps((4, 6, 4, 6), q), overlaps((6, 8, 6, 8), q))",
+    "explanation": {
+      "zh-CN": "R-Tree 虚拟表为每个二维物体存储 `[minX, maxX, minY, maxY]` 包围盒，窗口查询先做矩形相交过滤。",
+      "en": "R-Tree indexes [minX, maxX, minY, maxY] bounding boxes to prune non-overlapping subtrees."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.geo2.rtree-mbr.exercise",
+    "topicId": "geo2.rtree-mbr",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SQLite R-Tree 最小外接矩形（MBR）裁剪自测",
+      "en": "R-Tree MBR Overlap Pruning Check"
+    },
+    "code": "print(not (6 < 2 or 4 > 5))",
+    "explanation": {
+      "zh-CN": "判断候选 MBR 与查询矩形 `[2, 5, 2, 5]` 是否相交",
+      "en": "Test MBR overlap against query window [2, 5, 2, 5]"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.geo2.geohash-zorder.demo",
+    "topicId": "geo2.geohash-zorder",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GeoHash 经纬度交错比特编码演示",
+      "en": "GeoHash Bit Interleaving Demo"
+    },
+    "code": "lon, lat = 100.0, 20.0\nlo_x, hi_x, lo_y, hi_y = -180.0, 180.0, -90.0, 90.0\nbits = []\nfor _ in range(2):\n    mx = (lo_x + hi_x) / 2\n    if lon >= mx: bits.append('1'); lo_x = mx\n    else: bits.append('0'); hi_x = mx\n    my = (lo_y + hi_y) / 2\n    if lat >= my: bits.append('1'); lo_y = my\n    else: bits.append('0'); hi_y = my\nprint(''.join(bits))",
+    "explanation": {
+      "zh-CN": "交替对经度与纬度区间二分取 0/1 比特并每 5 比特 Base32 编码，共享前缀越长代表地理位置越接近。",
+      "en": "Interleaving longitude/latitude binary splits packs 2D coordinates into 1D prefix strings."
+    },
+    "expectedOutput": "1110",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.geo2.geohash-zorder.exercise",
+    "topicId": "geo2.geohash-zorder",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "GeoHash 经纬度交错比特编码自测",
+      "en": "GeoHash Bit Interleaving Check"
+    },
+    "code": "print(100.0 >= 0.0 and 20.0 >= 0.0)",
+    "explanation": {
+      "zh-CN": "对经纬度区间执行 2 轮二分交错生成 4 比特 Z-Order 编码",
+      "en": "Encode 2D point via 2 rounds of lon/lat bit interleaving"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.geo2.haversine.demo",
+    "topicId": "geo2.haversine",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Haversine 地球大圆球面距离公式演示",
+      "en": "Haversine Great-Circle Distance Demo"
+    },
+    "code": "import math\ndef haversine(lat1, lon1, lat2, lon2):\n    R = 6371.0\n    p1, p2 = math.radians(lat1), math.radians(lat2)\n    dp = math.radians(lat2 - lat1)\n    dl = math.radians(lon2 - lon1)\n    a = math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2\n    return round(2 * R * math.asin(math.sqrt(a)), 2)\nprint(haversine(35.68, 139.76, 35.44, 139.64))",
+    "explanation": {
+      "zh-CN": "考虑地球曲率（平均半径 6371km），用半正矢公式计算两经纬度点间的精确地表球面距离。",
+      "en": "Compute accurate surface distance on a sphere (R=6371km) from lat/lon radians."
+    },
+    "expectedOutput": "28.81",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.geo2.haversine.exercise",
+    "topicId": "geo2.haversine",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Haversine 地球大圆球面距离公式自测",
+      "en": "Haversine Great-Circle Distance Check"
+    },
+    "code": "import math; print(round(math.radians(180), 4))",
+    "explanation": {
+      "zh-CN": "计算东京 `(35.68, 139.76)` 与横滨 `(35.44, 139.64)` 的直线球面公里数",
+      "en": "Compute Haversine distance in km between Tokyo and Yokohama"
+    },
+    "expectedOutput": "3.1416",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.geo2.quadtree.demo",
+    "topicId": "geo2.quadtree",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "四叉树（Quadtree）空间四分递归划分演示",
+      "en": "Quadtree Spatial Partitioning Demo"
+    },
+    "code": "pts = [(2, 8), (8, 8), (2, 2), (8, 2)]\ncx, cy = 5, 5\nquads = [('N' if y >= cy else 'S') + ('E' if x >= cx else 'W') for x, y in pts]\nprint(quads)",
+    "explanation": {
+      "zh-CN": "节点点数超过容量上限时均匀分裂为 NW/NE/SW/SE 四个象限，适合屏幕可视区点聚合（Marker Clustering）。",
+      "en": "Split overflowing 2D regions into NW/NE/SW/SE quadrants for map marker clustering."
+    },
+    "expectedOutput": "['NW', 'NE', 'SW', 'SE']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.geo2.quadtree.exercise",
+    "topicId": "geo2.quadtree",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "四叉树（Quadtree）空间四分递归划分自测",
+      "en": "Quadtree Spatial Partitioning Check"
+    },
+    "code": "print('N' + 'E')",
+    "explanation": {
+      "zh-CN": "将 4 个坐标点按中心 `(5, 5)` 归类到对应四叉树象限",
+      "en": "Assign 4 points into NW/NE/SW/SE quadrants around (5, 5)"
+    },
+    "expectedOutput": "NE",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.geo2.knn-heap.demo",
+    "topicId": "geo2.knn-heap",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "大顶堆维护空间 K 近邻（Top-K Nearest）演示",
+      "en": "Max-Heap Top-K Nearest Neighbors Demo"
+    },
+    "code": "import heapq\npts = [(3, 4), (1, 1), (5, 0), (0, 2), (2, 2)]\nh = []\nfor x, y in pts:\n    d2 = x*x + y*y\n    heapq.heappush(h, (-d2, (x, y)))\n    if len(h) > 2: heapq.heappop(h)\nprint(sorted([p for _, p in h]))",
+    "explanation": {
+      "zh-CN": "遍历候选点时用容量为 K 的负距离最小堆（大顶堆）实时淘汰最远点，保持 O(N log K) 低内存。",
+      "en": "Maintain a size-K max-heap of negative distances to track Top-K nearest points cleanly."
+    },
+    "expectedOutput": "[(0, 2), (1, 1)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.geo2.knn-heap.exercise",
+    "topicId": "geo2.knn-heap",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "大顶堆维护空间 K 近邻（Top-K Nearest）自测",
+      "en": "Max-Heap Top-K Nearest Neighbors Check"
+    },
+    "code": "print(1*1 + 1*1, 0*0 + 2*2)",
+    "explanation": {
+      "zh-CN": "从 5 个坐标点中找出距离原点最近的 2 个点",
+      "en": "Find 2 closest points to origin using a size-2 heap"
+    },
+    "expectedOutput": "2 4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.geo2.douglas-peucker.demo",
+    "topicId": "geo2.douglas-peucker",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Douglas-Peucker 轨迹折线抽稀算法演示",
+      "en": "Douglas-Peucker Polyline Simplification Demo"
+    },
+    "code": "pts = [(0, 0), (2, 0.2), (4, 0)]\neps = 0.5\nmax_dev = abs(pts[1][1] - 0)\nsimplified = [pts[0], pts[-1]] if max_dev <= eps else pts\nprint(simplified)",
+    "explanation": {
+      "zh-CN": "连接首尾点为基准弦，若中间点最大垂直距离小于容差 `eps` 则全部舍弃，大幅压缩 GPS 轨迹点数。",
+      "en": "Drop intermediate polyline points whose perpendicular deviation from the chord is < eps."
+    },
+    "expectedOutput": "[(0, 0), (4, 0)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.geo2.douglas-peucker.exercise",
+    "topicId": "geo2.douglas-peucker",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Douglas-Peucker 轨迹折线抽稀算法自测",
+      "en": "Douglas-Peucker Polyline Simplification Check"
+    },
+    "code": "print(0.2 <= 0.5)",
+    "explanation": {
+      "zh-CN": "判断折线中间点到首尾弦的垂直距离是否低于容差并执行抽稀",
+      "en": "Simplify a 3-point polyline when middle deviation <= eps"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

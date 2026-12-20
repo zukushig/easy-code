@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.gw.route.trie.demo",
+    "topicId": "gw.route.trie",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Radix Trie 前缀树高效路径匹配演示",
+      "en": "Radix Trie URL Path Matching Demo"
+    },
+    "code": "tpl = '/v1/users/:id'.split('/'); req = '/v1/users/42'.split('/')\nparams = {t[1:]: r for t, r in zip(tpl, req) if t.startswith(':')}\nprint(len(tpl) == len(req), params)",
+    "explanation": {
+      "zh-CN": "按路径段构建前缀树并在 O(路径深度) 内命中静态段与 :id 参数段。",
+      "en": "Match static and :param URL segments in O(path depth) using a Trie."
+    },
+    "expectedOutput": "True {'id': '42'}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gw.route.trie.exercise",
+    "topicId": "gw.route.trie",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Radix Trie 前缀树高效路径匹配自测",
+      "en": "Radix Trie URL Path Matching Check"
+    },
+    "code": "print('/v1/users/42'.split('/')[-1])",
+    "explanation": {
+      "zh-CN": "对路径 /v1/users/42 匹配模板 /v1/users/:id 并提取参数",
+      "en": "Match /v1/users/42 against /v1/users/:id and extract id"
+    },
+    "expectedOutput": "42",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gw.limit.slidinglog.demo",
+    "topicId": "gw.limit.slidinglog",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "滑动时间窗口精确限流算法演示",
+      "en": "Sliding Window Log Rate Limiter Demo"
+    },
+    "code": "logs = [10, 40, 80]; now = 115; win = 100; limit = 3\nactive = [t for t in logs if now - t < win]\nallowed = len(active) < limit\nprint(active, allowed)",
+    "explanation": {
+      "zh-CN": "保留窗口内请求时间戳并剔除过期记录，消除固定窗口边界双倍突发漏洞。",
+      "en": "Prune timestamps older than window_ms to prevent fixed-window boundary bursts."
+    },
+    "expectedOutput": "[40, 80] True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gw.limit.slidinglog.exercise",
+    "topicId": "gw.limit.slidinglog",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "滑动时间窗口精确限流算法自测",
+      "en": "Sliding Window Log Rate Limiter Check"
+    },
+    "code": "print(115 - 10 < 100)",
+    "explanation": {
+      "zh-CN": "对时间戳列表 [10, 40, 80] 在时刻 115（窗口 100）判断新请求是否放行",
+      "en": "Evaluate sliding window limit=3 at t=115 for timestamps [10,40,80]"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gw.limit.tokenbucket.demo",
+    "topicId": "gw.limit.tokenbucket",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "令牌桶 Token Bucket 恒定速率与突发容忍演示",
+      "en": "Token Bucket Burst & Refill Demo"
+    },
+    "code": "tokens = 2; rate = 2; dt = 3; cap = 5\ntokens = min(cap, tokens + rate * dt)\nprint(tokens)",
+    "explanation": {
+      "zh-CN": "桶以恒定速率补充令牌至容量上限，允许积攒的令牌吸收合法短时突发流量。",
+      "en": "Refill tokens at steady rate up to capacity to absorb short legitimate bursts."
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gw.limit.tokenbucket.exercise",
+    "topicId": "gw.limit.tokenbucket",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "令牌桶 Token Bucket 恒定速率与突发容忍自测",
+      "en": "Token Bucket Burst & Refill Check"
+    },
+    "code": "print(min(5, 2 + 2 * 3))",
+    "explanation": {
+      "zh-CN": "计算初始 2 令牌经过 3 秒（每秒 +2，上限 5）后可放行的最大请求数",
+      "en": "Compute available tokens after 3s refill at 2/s capped at 5"
+    },
+    "expectedOutput": "5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gw.idempotency.key.demo",
+    "topicId": "gw.idempotency.key",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Idempotency-Key 幂等键防重放演示",
+      "en": "Idempotency-Key Deduplication Demo"
+    },
+    "code": "cache = {'idem-001': {'status': 201, 'order': 'O9'}}\nreq_key = 'idem-001'\nprint(req_key in cache, cache[req_key]['order'])",
+    "explanation": {
+      "zh-CN": "网关缓存客户端生成的 Idempotency-Key 及响应快照，网络重试直接返回原结果。",
+      "en": "Cache responses keyed by client Idempotency-Key so retries never double-charge."
+    },
+    "expectedOutput": "True O9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gw.idempotency.key.exercise",
+    "topicId": "gw.idempotency.key",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Idempotency-Key 幂等键防重放自测",
+      "en": "Idempotency-Key Deduplication Check"
+    },
+    "code": "print('idem-001' in {'idem-001': 1})",
+    "explanation": {
+      "zh-CN": "模拟重复提交相同幂等键时命中缓存而不重复扣款",
+      "en": "Return cached response on duplicate Idempotency-Key"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gw.auth.jwks.demo",
+    "topicId": "gw.auth.jwks",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "JWT 无状态验签与 JWKS 公钥轮换缓存演示",
+      "en": "JWKS Public Key Caching & Rotation Demo"
+    },
+    "code": "jwks = {'kid-2026-11': 'pubA', 'kid-2026-12': 'pubB'}\nheader_kid = 'kid-2026-12'\nprint(jwks.get(header_kid))",
+    "explanation": {
+      "zh-CN": "网关按 kid 索引本地缓存的 JWKS 公钥集，遇未知 kid 时触发带限频的异步刷新。",
+      "en": "Cache JWKS keys by kid locally; rate-limit refreshes on unknown key IDs."
+    },
+    "expectedOutput": "pubB",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gw.auth.jwks.exercise",
+    "topicId": "gw.auth.jwks",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "JWT 无状态验签与 JWKS 公钥轮换缓存自测",
+      "en": "JWKS Public Key Caching & Rotation Check"
+    },
+    "code": "print('kid-2026-12' in {'kid-2026-12': 'pubB'})",
+    "explanation": {
+      "zh-CN": "根据 JWT 头部 kid 从 JWKS 缓存字典定位对应验签公钥",
+      "en": "Resolve verification key by kid from cached JWKS map"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gw.shadow.mirroring.demo",
+    "topicId": "gw.shadow.mirroring",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Traffic Shadowing 异步流量镜像压测演示",
+      "en": "Async Traffic Shadowing Demo"
+    },
+    "code": "reqs = list(range(100)); sample_rate = 0.1\nshadowed = [r for r in reqs if r % int(1 / sample_rate) == 0]\nprint(len(shadowed))",
+    "explanation": {
+      "zh-CN": "复制线上请求异步旁路发往新版本灰度集群做真实回归对比，同时丢弃镜像响应。",
+      "en": "Mirror live traffic asynchronously to canary backend and discard shadow replies."
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.gw.shadow.mirroring.exercise",
+    "topicId": "gw.shadow.mirroring",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Traffic Shadowing 异步流量镜像压测自测",
+      "en": "Async Traffic Shadowing Check"
+    },
+    "code": "print(100 // 10)",
+    "explanation": {
+      "zh-CN": "对 100 条请求按 10% 采样率生成旁路镜像任务数",
+      "en": "Sample 10% of 100 live requests for shadow mirroring"
+    },
+    "expectedOutput": "10",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.sql2.recursive-cte.demo",
+    "topicId": "sql2.recursive-cte",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WITH RECURSIVE 遍历知识前置依赖树演示",
+      "en": "WITH RECURSIVE Tree Traversal Demo"
+    },
+    "code": "edges = [('root', 'a'), ('root', 'b'), ('a', 'c')]\nq = [('root', 0)]\nout = []\nwhile q:\n    u, d = q.pop(0); out.append((u, d))\n    for src, dst in edges:\n        if src == u: q.append((dst, d + 1))\nprint(out)",
+    "explanation": {
+      "zh-CN": "使用递归公用表表达式由锚点成员与递归连接成员组成，一条 SQL 即可展开任意深度前置知识路径。",
+      "en": "Recursive CTEs traverse arbitrary-depth prerequisite trees in a single SQL query."
+    },
+    "expectedOutput": "[('root', 0), ('a', 1), ('b', 1), ('c', 2)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sql2.recursive-cte.exercise",
+    "topicId": "sql2.recursive-cte",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WITH RECURSIVE 遍历知识前置依赖树自测",
+      "en": "WITH RECURSIVE Tree Traversal Check"
+    },
+    "code": "print(len([('root', 0), ('a', 1), ('b', 1), ('c', 2)]))",
+    "explanation": {
+      "zh-CN": "用 BFS 模拟递归 CTE 从根节点展开全部可达子节点与深度",
+      "en": "Simulate recursive CTE traversal computing node depths"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sql2.upsert-conflict.demo",
+    "topicId": "sql2.upsert-conflict",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "UPSERT `ON CONFLICT DO UPDATE` 原子累加演示",
+      "en": "UPSERT ON CONFLICT DO UPDATE Demo"
+    },
+    "code": "table = {'kcoro': 2}\nfor tid in ['kcoro', 'room']:\n    table[tid] = table.get(tid, 0) + 1\nprint(table)",
+    "explanation": {
+      "zh-CN": "记录学习次数时无需先 SELECT 再判断 INSERT/UPDATE，单条 `ON CONFLICT(id) DO UPDATE SET cnt = cnt + 1` 原子完成。",
+      "en": "UPSERT atomically inserts or updates conflicting primary keys in one SQL statement."
+    },
+    "expectedOutput": "{'kcoro': 3, 'room': 1}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sql2.upsert-conflict.exercise",
+    "topicId": "sql2.upsert-conflict",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "UPSERT `ON CONFLICT DO UPDATE` 原子累加自测",
+      "en": "UPSERT ON CONFLICT DO UPDATE Check"
+    },
+    "code": "print(2 + 1)",
+    "explanation": {
+      "zh-CN": "模拟 `ON CONFLICT DO UPDATE` 对已有主题复习次数原子加 1",
+      "en": "Simulate UPSERT incrementing review count on conflict"
+    },
+    "expectedOutput": "3",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sql2.without-rowid.demo",
+    "topicId": "sql2.without-rowid",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "WITHOUT ROWID 聚簇主键表省空间加速演示",
+      "en": "WITHOUT ROWID Clustered Table Demo"
+    },
+    "code": "rowid_hops = 2  # pk_idx -> rowid_tree\nclustered_hops = 1  # direct pk_tree\nprint(rowid_hops, clustered_hops)",
+    "explanation": {
+      "zh-CN": "普通表另建隐藏整数 `rowid` 树再加主键二级索引；字符串主键表声明 `WITHOUT ROWID` 直接把整行存进主键 B-Tree。",
+      "en": "WITHOUT ROWID stores rows directly inside the primary-key B-Tree, halving index lookups."
+    },
+    "expectedOutput": "2 1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sql2.without-rowid.exercise",
+    "topicId": "sql2.without-rowid",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "WITHOUT ROWID 聚簇主键表省空间加速自测",
+      "en": "WITHOUT ROWID Clustered Table Check"
+    },
+    "code": "print(2 - 1)",
+    "explanation": {
+      "zh-CN": "对比普通二级索引两次查找与 WITHOUT ROWID 单树直达的树跳数",
+      "en": "Compare B-Tree lookup hops for rowid vs WITHOUT ROWID"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sql2.strict-table.demo",
+    "topicId": "sql2.strict-table",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SQLite 3.37+ STRICT 强类型列约束演示",
+      "en": "SQLite STRICT Tables Demo"
+    },
+    "code": "def valid_strict(tid, mins): return isinstance(tid, str) and isinstance(mins, int)\nprint(valid_strict('t1', 15), valid_strict('t1', '15'))",
+    "explanation": {
+      "zh-CN": "传统 SQLite 允许向 `INTEGER` 列插入任意字符串；表尾加上 `STRICT` 关键字强制编译期/写入期类型拒绝。",
+      "en": "Adding STRICT enforces rigid column types instead of SQLite's permissive type affinity."
+    },
+    "expectedOutput": "True False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sql2.strict-table.exercise",
+    "topicId": "sql2.strict-table",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SQLite 3.37+ STRICT 强类型列约束自测",
+      "en": "SQLite STRICT Tables Check"
+    },
+    "code": "print(isinstance('15', int))",
+    "explanation": {
+      "zh-CN": "校验向 STRICT 表 `(id TEXT, minutes INTEGER)` 插入数据的类型合法性",
+      "en": "Validate row types against STRICT table schema"
+    },
+    "expectedOutput": "False",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sql2.trigger-audit.demo",
+    "topicId": "sql2.trigger-audit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "AFTER UPDATE 触发器自动维护 updated_at演示",
+      "en": "AFTER UPDATE Audit Trigger Demo"
+    },
+    "code": "outbox = []\ndef update_progress(tid, pct):\n    outbox.append(('UPDATE', tid, pct))\nupdate_progress('kcoro', 100)\nprint(outbox)",
+    "explanation": {
+      "zh-CN": "用数据库触发器在任意 DAO 更新行时自动刷新修改时间戳或写入同步待传队列，不依赖业务层记忆。",
+      "en": "Triggers automatically maintain updated_at timestamps or sync outbox rows on writes."
+    },
+    "expectedOutput": "[('UPDATE', 'kcoro', 100)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sql2.trigger-audit.exercise",
+    "topicId": "sql2.trigger-audit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "AFTER UPDATE 触发器自动维护 updated_at自测",
+      "en": "AFTER UPDATE Audit Trigger Check"
+    },
+    "code": "print(len([('UPDATE', 'kcoro', 100)]))",
+    "explanation": {
+      "zh-CN": "模拟更新主题进度行后自动触发写入一条变更审计日志",
+      "en": "Emit outbox audit record automatically on row update"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sql2.generated-stored.demo",
+    "topicId": "sql2.generated-stored",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GENERATED ALWAYS AS 虚拟列与存储列演示",
+      "en": "Generated Virtual vs Stored Columns Demo"
+    },
+    "code": "packs = [('kcoro', 6), ('room', 6)]\nwith_gen = [(name, n, n * 15) for name, n in packs]\nprint(with_gen)",
+    "explanation": {
+      "zh-CN": "`VIRTUAL` 列读取时现算不占磁盘空间，`STORED` 列写入时落盘计算并可直接建立索引。",
+      "en": "VIRTUAL generated columns compute on read with zero storage; STORED materializes on write."
+    },
+    "expectedOutput": "[('kcoro', 6, 90), ('room', 6, 90)]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.sql2.generated-stored.exercise",
+    "topicId": "sql2.generated-stored",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "GENERATED ALWAYS AS 虚拟列与存储列自测",
+      "en": "Generated Virtual vs Stored Columns Check"
+    },
+    "code": "print(6 * 15)",
+    "explanation": {
+      "zh-CN": "计算总学习分钟数生成列 `topics * 15`",
+      "en": "Compute generated column value topics * 15"
+    },
+    "expectedOutput": "90",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

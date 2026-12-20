@@ -1,0 +1,176 @@
+[
+  {
+    "id": "vaci.freelist-pages-fragmentation",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "大量删除后 freelist_count 升高与文件体积不减原理",
+      "en": "Freelist Pages & Unreclaimed File Size"
+    },
+    "summary": {
+      "zh-CN": "DELETE 仅将空闲页挂入 freelist 供后续复用，不会自动缩小 .db 文件磁盘占用。",
+      "en": "DELETE moves freed pages onto the freelist for reuse instead of shrinking the .db file."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解大量删除后 freelist_count 升高与文件体积不减原理的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Freelist Pages & Unreclaimed File Size"
+      }
+    ],
+    "termIds": [
+      "term.vaci.freelist"
+    ],
+    "exampleIds": [
+      "ex.vaci.freelist-pages-fragmentation.demo"
+    ],
+    "exerciseIds": [
+      "ex.vaci.freelist-pages-fragmentation.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "vaci.vacuum-vs-vacuum-into",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "VACUUM 原地双倍空间 vs VACUUM INTO 输出新紧凑库",
+      "en": "VACUUM vs VACUUM INTO Target File"
+    },
+    "summary": {
+      "zh-CN": "VACUUM INTO 将紧凑副本写入新路径且不修改原库，更适合配合校验与原子替换。",
+      "en": "VACUUM INTO writes a compacted copy to a new file without mutating the source DB."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解VACUUM 原地双倍空间 vs VACUUM INTO 输出新紧凑库的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of VACUUM vs VACUUM INTO Target File"
+      }
+    ],
+    "termIds": [
+      "term.vaci.vacuum-into"
+    ],
+    "exampleIds": [
+      "ex.vaci.vacuum-vs-vacuum-into.demo"
+    ],
+    "exerciseIds": [
+      "ex.vaci.vacuum-vs-vacuum-into.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "vaci.auto-vacuum-incremental",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "PRAGMA auto_vacuum=INCREMENTAL 渐进式页回收",
+      "en": "PRAGMA auto_vacuum=INCREMENTAL"
+    },
+    "summary": {
+      "zh-CN": "建库时开启 INCREMENTAL 后可分批执行 incremental_vacuum(N) 避免长停顿。",
+      "en": "Enable auto_vacuum=INCREMENTAL at creation to reclaim free pages in small batches."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解PRAGMA auto_vacuum=INCREMENTAL 渐进式页回收的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of PRAGMA auto_vacuum=INCREMENTAL"
+      }
+    ],
+    "termIds": [
+      "term.vaci.incremental-vacuum"
+    ],
+    "exampleIds": [
+      "ex.vaci.auto-vacuum-incremental.demo"
+    ],
+    "exerciseIds": [
+      "ex.vaci.auto-vacuum-incremental.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "vaci.disk-headroom-check-before-vacuum",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "压缩前校验可用磁盘空间至少 >= 原库体积 1.2x",
+      "en": "Pre-Vacuum Disk Headroom Check"
+    },
+    "summary": {
+      "zh-CN": "VACUUM INTO 期间新旧文件共存，提前检查 StatFs 可用字节防止磁盘写满失败。",
+      "en": "Check free disk space via StatFs (>= 1.2x DB size) before launching VACUUM INTO."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解压缩前校验可用磁盘空间至少 >= 原库体积 1.2x的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Pre-Vacuum Disk Headroom Check"
+      }
+    ],
+    "termIds": [
+      "term.vaci.disk-headroom"
+    ],
+    "exampleIds": [
+      "ex.vaci.disk-headroom-check-before-vacuum.demo"
+    ],
+    "exerciseIds": [
+      "ex.vaci.disk-headroom-check-before-vacuum.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "vaci.readonly-snapshot-verify-swap",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "对 VACUUM INTO 输出文件做 quick_check 后再切换",
+      "en": "Verify Compacted Copy Before Swap"
+    },
+    "summary": {
+      "zh-CN": "对目标文件核验 PRAGMA quick_check == 'ok' 后再替换原库并清理临时文件。",
+      "en": "Verify PRAGMA quick_check returns 'ok' on the compacted output before swapping."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解对 VACUUM INTO 输出文件做 quick_check 后再切换的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Verify Compacted Copy Before Swap"
+      }
+    ],
+    "termIds": [
+      "term.vaci.verify-swap"
+    ],
+    "exampleIds": [
+      "ex.vaci.readonly-snapshot-verify-swap.demo"
+    ],
+    "exerciseIds": [
+      "ex.vaci.readonly-snapshot-verify-swap.exercise"
+    ],
+    "estimatedMinutes": 15
+  },
+  {
+    "id": "vaci.vacuum-idle-charging-schedule",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "结合 WorkManager 充电与闲置约束执行周期压缩",
+      "en": "Scheduling Compaction When Idle & Charging"
+    },
+    "summary": {
+      "zh-CN": "仅当空闲页占比超过 25% 且设备处于充电闲置态时调度后台压缩任务。",
+      "en": "Trigger compaction jobs only when fragmentation exceeds 25% while charging and idle."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解结合 WorkManager 充电与闲置约束执行周期压缩的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Scheduling Compaction When Idle & Charging"
+      }
+    ],
+    "termIds": [
+      "term.vaci.idle-compaction"
+    ],
+    "exampleIds": [
+      "ex.vaci.vacuum-idle-charging-schedule.demo"
+    ],
+    "exerciseIds": [
+      "ex.vaci.vacuum-idle-charging-schedule.exercise"
+    ],
+    "estimatedMinutes": 15
+  }
+]

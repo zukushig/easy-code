@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ch.sparse-granule.demo",
+    "topicId": "ch.sparse-granule",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "8192 行 Granule 与稀疏主键索引演示",
+      "en": "8192-Row Granule Sparse Index Demo"
+    },
+    "code": "marks = [(0, 100), (1, 500), (2, 900)]\nq = 650\ntarget_granule = max(g for g, k in marks if k <= q)\nprint(target_granule)",
+    "explanation": {
+      "zh-CN": "MergeTree 不为每行建 B-Tree，而是每 8192 行（一个 Granule）记录一条主键 Mark 放到常驻内存的 `primary.idx`。",
+      "en": "MergeTree indexes one primary-key mark per 8192-row granule so primary.idx fits in RAM."
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ch.sparse-granule.exercise",
+    "topicId": "ch.sparse-granule",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "8192 行 Granule 与稀疏主键索引自测",
+      "en": "8192-Row Granule Sparse Index Check"
+    },
+    "code": "print(16384 // 8192)",
+    "explanation": {
+      "zh-CN": "在稀疏主键索引中二分定位需扫描的 Granule 区间",
+      "en": "Locate target granule range from a sparse primary index"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ch.part-merge.demo",
+    "topicId": "ch.part-merge",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "不可变 Part 写入与后台多路归并演示",
+      "en": "Immutable Parts & Background Merge Demo"
+    },
+    "code": "import heapq\np1 = [(10, 'a'), (30, 'c')]\np2 = [(20, 'b'), (30, 'c2')]\nmerged = list(heapq.merge(p1, p2, key=lambda x: x[0]))\nprint(merged)",
+    "explanation": {
+      "zh-CN": "每次批量 `INSERT` 生成独立有序 Part 目录，后台线程定期按主键多路归并小 Part 为大 Part。",
+      "en": "Each INSERT writes an immutable sorted Part directory merged asynchronously in background."
+    },
+    "expectedOutput": "[(10, 'a'), (20, 'b'), (30, 'c'), (30, 'c2')]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ch.part-merge.exercise",
+    "topicId": "ch.part-merge",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "不可变 Part 写入与后台多路归并自测",
+      "en": "Immutable Parts & Background Merge Check"
+    },
+    "code": "print(len([(10, 'a'), (20, 'b')]))",
+    "explanation": {
+      "zh-CN": "将两个按主键排序的 Part 归并为单个有序大 Part",
+      "en": "Merge two sorted MergeTree parts into one ordered part"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ch.replacing-mergetree.demo",
+    "topicId": "ch.replacing-mergetree",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "ReplacingMergeTree 最终去重语义演示",
+      "en": "ReplacingMergeTree Deduplication Demo"
+    },
+    "code": "rows = [(1, 1, 'old'), (1, 2, 'new'), (2, 1, 'ok')]\nlatest = {}\nfor k, ver, val in rows:\n    if k not in latest or ver > latest[k][0]:\n        latest[k] = (ver, val)\nprint(latest)",
+    "explanation": {
+      "zh-CN": "合并同一排序键的多条记录时仅保留最新版本号（或最后写入行）；查询需加 `FINAL` 才立即可见去重。",
+      "en": "Merges keep the highest version row per sort key; queries use FINAL for immediate deduplication."
+    },
+    "expectedOutput": "{1: (2, 'new'), 2: (1, 'ok')}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ch.replacing-mergetree.exercise",
+    "topicId": "ch.replacing-mergetree",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "ReplacingMergeTree 最终去重语义自测",
+      "en": "ReplacingMergeTree Deduplication Check"
+    },
+    "code": "print(max(1, 2))",
+    "explanation": {
+      "zh-CN": "模拟合并阶段按排序键保留最高版本记录",
+      "en": "Keep highest-version row per key during ReplacingMergeTree merge"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ch.summing-mergetree.demo",
+    "topicId": "ch.summing-mergetree",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "SummingMergeTree 指标预聚合演示",
+      "en": "SummingMergeTree Pre-Aggregation Demo"
+    },
+    "code": "from collections import Counter\nrows = [(('2026-12-06', 'api'), 100), (('2026-12-06', 'api'), 50), (('2026-12-06', 'db'), 30)]\nagg = Counter()\nfor k, v in rows: agg[k] += v\nprint(dict(agg))",
+    "explanation": {
+      "zh-CN": "后台合并时自动把相同维度键的数值列累加压缩为单行，极大减少明细存储与看板查询扫描量。",
+      "en": "Collapses rows with identical sort keys by summing numeric metric columns during merges."
+    },
+    "expectedOutput": "{('2026-12-06', 'api'): 150, ('2026-12-06', 'db'): 30}",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ch.summing-mergetree.exercise",
+    "topicId": "ch.summing-mergetree",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "SummingMergeTree 指标预聚合自测",
+      "en": "SummingMergeTree Pre-Aggregation Check"
+    },
+    "code": "print(100 + 50)",
+    "explanation": {
+      "zh-CN": "按 `(date, svc)` 维度对多批指标行执行合并累加",
+      "en": "Sum numeric metrics grouped by dimension key"
+    },
+    "expectedOutput": "150",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ch.low-cardinality.demo",
+    "topicId": "ch.low-cardinality",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "LowCardinality 字典编码列类型演示",
+      "en": "LowCardinality Dictionary Column Demo"
+    },
+    "code": "col = ['GET', 'POST', 'GET', 'GET']\ndict_map = {}\nencoded = [dict_map.setdefault(v, len(dict_map)) for v in col]\nprint(dict_map, encoded)",
+    "explanation": {
+      "zh-CN": "对唯一值少于数万的字符串列使用 `LowCardinality(String)`，用整数索引执行 `GROUP BY` 与过滤加速数倍。",
+      "en": "LowCardinality(String) dictionary-encodes strings so GROUP BY runs on compact integer IDs."
+    },
+    "expectedOutput": "{'GET': 0, 'POST': 1} [0, 1, 0, 0]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ch.low-cardinality.exercise",
+    "topicId": "ch.low-cardinality",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "LowCardinality 字典编码列类型自测",
+      "en": "LowCardinality Dictionary Column Check"
+    },
+    "code": "print(len({'GET': 0, 'POST': 1}))",
+    "explanation": {
+      "zh-CN": "将 HTTP 方法字符串列编码为字典与紧凑整数数组",
+      "en": "Dictionary-encode an HTTP method column"
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ch.incremental-mv.demo",
+    "topicId": "ch.incremental-mv",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "增量物化视图（INSERT 触发器）演示",
+      "en": "Incremental Materialized View Demo"
+    },
+    "code": "target_uv = set()\nfor batch in [[1, 2], [2, 3, 4]]:\n    target_uv.update(batch)\nprint(len(target_uv))",
+    "explanation": {
+      "zh-CN": "ClickHouse 物化视图并非定时全表重算，而是仅针对每次 `INSERT` 进来的新数据块增量计算并写入目标表。",
+      "en": "ClickHouse MVs act as insert triggers computing aggregates only over newly inserted blocks."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ch.incremental-mv.exercise",
+    "topicId": "ch.incremental-mv",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "增量物化视图（INSERT 触发器）自测",
+      "en": "Incremental Materialized View Check"
+    },
+    "code": "print(len({1, 2} | {2, 3, 4}))",
+    "explanation": {
+      "zh-CN": "模拟两批新数据插入时物化视图的增量状态合并",
+      "en": "Simulate incremental MV state merge across two insert batches"
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

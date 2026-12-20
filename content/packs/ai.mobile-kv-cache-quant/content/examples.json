@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.kvq.memory-formula.demo",
+    "topicId": "kvq.memory-formula",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "KV-Cache 内存占用公式与瓶颈演示",
+      "en": "KV-Cache Memory Formula Demo"
+    },
+    "code": "layers, kv_heads, head_dim, seq = 24, 4, 64, 2048\nfp16_bytes = 2 * layers * kv_heads * head_dim * seq * 2\nprint(fp16_bytes // (1024 * 1024))",
+    "explanation": {
+      "zh-CN": "24 层 4 KV 头 2048 上下文 FP16 KV-Cache 占 48 MiB。",
+      "en": "Demonstrates KV-Cache Memory Formula with deterministic output."
+    },
+    "expectedOutput": "48",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kvq.memory-formula.exercise",
+    "topicId": "kvq.memory-formula",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "KV-Cache 内存占用公式与瓶颈验证",
+      "en": "KV-Cache Memory Formula Exercise"
+    },
+    "code": "layers, kv_heads, head_dim, seq = 24, 4, 64, 2048\nfp16_bytes = 2 * layers * kv_heads * head_dim * seq * 2\nprint(fp16_bytes // 2 // (1024 * 1024))",
+    "explanation": {
+      "zh-CN": "量化到 INT8 后内存减半为 24 MiB。",
+      "en": "Verifies edge case behavior for KV-Cache Memory Formula."
+    },
+    "expectedOutput": "24",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kvq.gqa-reduction.demo",
+    "topicId": "kvq.gqa-reduction",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "GQA 分组查询注意力压缩演示",
+      "en": "Grouped-Query Attention (GQA) Demo"
+    },
+    "code": "q_heads, kv_heads = 16, 4\nratio = q_heads // kv_heads\nprint(ratio)",
+    "explanation": {
+      "zh-CN": "GQA-4 将 KV-Cache 体积与访存带宽直接降至 MHA 的 1/4。",
+      "en": "Demonstrates Grouped-Query Attention (GQA) with deterministic output."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kvq.gqa-reduction.exercise",
+    "topicId": "kvq.gqa-reduction",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "GQA 分组查询注意力压缩验证",
+      "en": "Grouped-Query Attention (GQA) Exercise"
+    },
+    "code": "ratio = 4\nprint(round(100 * (1 - 1 / ratio)))",
+    "explanation": {
+      "zh-CN": "计算 GQA 带来的 KV 内存节省百分比。",
+      "en": "Verifies edge case behavior for Grouped-Query Attention (GQA)."
+    },
+    "expectedOutput": "75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kvq.per-channel-int8.demo",
+    "topicId": "kvq.per-channel-int8",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Per-Channel / Per-Token 对称量化演示",
+      "en": "Symmetric INT8 KV Quantization Demo"
+    },
+    "code": "vals = [-3.2, 0.4, 1.6, 3.2]\nscale = max(abs(x) for x in vals) / 127.0\nq = [round(x / scale) for x in vals]\nprint(q)",
+    "explanation": {
+      "zh-CN": "对称 INT8 量化后映射到 [-127, 127]。",
+      "en": "Demonstrates Symmetric INT8 KV Quantization with deterministic output."
+    },
+    "expectedOutput": "[-127, 16, 63, 127]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kvq.per-channel-int8.exercise",
+    "topicId": "kvq.per-channel-int8",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Per-Channel / Per-Token 对称量化验证",
+      "en": "Symmetric INT8 KV Quantization Exercise"
+    },
+    "code": "vals = [-3.2, 0.4, 1.6, 3.2]\nscale = max(abs(x) for x in vals) / 127.0\nq = [round(x / scale) for x in vals]\nerr = max(abs(x - qi * scale) for x, qi in zip(vals, q))\nprint(round(err, 4))",
+    "explanation": {
+      "zh-CN": "计算量化反量化后的最大绝对误差。",
+      "en": "Verifies edge case behavior for Symmetric INT8 KV Quantization."
+    },
+    "expectedOutput": "0.0126",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kvq.sliding-window-ring.demo",
+    "topicId": "kvq.sliding-window-ring",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "环形缓冲区实现滑动窗口注意力演示",
+      "en": "Sliding Window Ring Buffer Demo"
+    },
+    "code": "win = 4\nbuf = [None] * win\nfor step in range(6):\n    buf[step % win] = f't{step}'\nprint(buf)",
+    "explanation": {
+      "zh-CN": "第 4、5 步覆盖最早的 t0、t1，内存大小恒定为 4。",
+      "en": "Demonstrates Sliding Window Ring Buffer with deterministic output."
+    },
+    "expectedOutput": "['t4', 't5', 't2', 't3']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kvq.sliding-window-ring.exercise",
+    "topicId": "kvq.sliding-window-ring",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "环形缓冲区实现滑动窗口注意力验证",
+      "en": "Sliding Window Ring Buffer Exercise"
+    },
+    "code": "win = 4\nbuf = [f't{i}' for i in range(win)]\nprint(len(buf))",
+    "explanation": {
+      "zh-CN": "验证环形缓冲区长度恒定不变。",
+      "en": "Verifies edge case behavior for Sliding Window Ring Buffer."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kvq.attention-sink.demo",
+    "topicId": "kvq.attention-sink",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "StreamingLLM 注意力汇聚点保留演示",
+      "en": "Attention Sink Preservation Demo"
+    },
+    "code": "sinks = ['t0', 't1', 't2', 't3']\nrecent = ['t98', 't99', 't100', 't101']\nkept = sinks + recent\nprint(len(kept), kept[0], kept[-1])",
+    "explanation": {
+      "zh-CN": "保留 4 个汇聚点 + 4 个近期 Token，兼顾稳定性与恒定显存。",
+      "en": "Demonstrates Attention Sink Preservation with deterministic output."
+    },
+    "expectedOutput": "8 t0 t101",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kvq.attention-sink.exercise",
+    "topicId": "kvq.attention-sink",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "StreamingLLM 注意力汇聚点保留验证",
+      "en": "Attention Sink Preservation Exercise"
+    },
+    "code": "sinks = ['t0', 't1', 't2', 't3']\nprint(len(sinks))",
+    "explanation": {
+      "zh-CN": "输出固定保留的汇聚点槽位数。",
+      "en": "Verifies edge case behavior for Attention Sink Preservation."
+    },
+    "expectedOutput": "4",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kvq.prefill-vs-decode.demo",
+    "topicId": "kvq.prefill-vs-decode",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Prefill 与 Decode 阶段带宽对比演示",
+      "en": "Prefill vs Decode Bandwidth Demo"
+    },
+    "code": "bytes_per_tok_fp16 = 48 * 1024\nbytes_per_tok_int8 = 24 * 1024\nprint(int(bytes_per_tok_fp16 / bytes_per_tok_int8))",
+    "explanation": {
+      "zh-CN": "INT8 KV 读取量减半，理论 Decode 带宽上限翻倍。",
+      "en": "Demonstrates Prefill vs Decode Bandwidth with deterministic output."
+    },
+    "expectedOutput": "2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.kvq.prefill-vs-decode.exercise",
+    "topicId": "kvq.prefill-vs-decode",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Prefill 与 Decode 阶段带宽对比验证",
+      "en": "Prefill vs Decode Bandwidth Exercise"
+    },
+    "code": "bw_gb_s = 51.2\nprint(round(bw_gb_s * 1024 / 24, 1))",
+    "explanation": {
+      "zh-CN": "估算 51.2 GB/s 带宽下的理论 KV 吞吐（MiB 等效速率换算）。",
+      "en": "Verifies edge case behavior for Prefill vs Decode Bandwidth."
+    },
+    "expectedOutput": "2184.5",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

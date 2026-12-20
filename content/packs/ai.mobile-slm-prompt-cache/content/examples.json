@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.slm.system-kv-reuse.demo",
+    "topicId": "slm.system-kv-reuse",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "固定系统提示词 KV 缓存跨轮复用演示",
+      "en": "System Prompt KV Prefix Reuse Demo"
+    },
+    "code": "sys_tokens, user_tokens = 512, 48\nfull_prefill = sys_tokens + user_tokens\ncached_prefill = user_tokens\nprint(full_prefill, cached_prefill)",
+    "explanation": {
+      "zh-CN": "将不变的 512 Token 系统指令放最前面，每轮仅对用户新提问做 Prefill，大幅缩短手机首字延迟（TTFT）。",
+      "en": "Keep immutable system instructions first so only new user tokens need prefill per turn."
+    },
+    "expectedOutput": "560 48",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.slm.system-kv-reuse.exercise",
+    "topicId": "slm.system-kv-reuse",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "固定系统提示词 KV 缓存跨轮复用自测",
+      "en": "System Prompt KV Prefix Reuse Check"
+    },
+    "code": "print(560 - 512)",
+    "explanation": {
+      "zh-CN": "计算系统前缀 512 Token 命中缓存后本轮实际需 Prefill 的 Token 数",
+      "en": "Compute net prefill tokens when 512-token system prefix hits cache"
+    },
+    "expectedOutput": "48",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.slm.temp-annealing.demo",
+    "topicId": "slm.temp-annealing",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "代码块低温度 vs 解释文本高温度动态采样演示",
+      "en": "Code vs Prose Temperature Switching Demo"
+    },
+    "code": "def temp(in_code_block): return 0.1 if in_code_block else 0.7\nprint(temp(True), temp(False))",
+    "explanation": {
+      "zh-CN": "生成代码关键字时用 `T=0.1` 保证语法确定性，生成自然语言解释时切回 `T=0.7` 保持表达丰富。",
+      "en": "Use low temperature (0.1) inside code blocks and higher temperature (0.7) for prose."
+    },
+    "expectedOutput": "0.1 0.7",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.slm.temp-annealing.exercise",
+    "topicId": "slm.temp-annealing",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "代码块低温度 vs 解释文本高温度动态采样自测",
+      "en": "Code vs Prose Temperature Switching Check"
+    },
+    "code": "print(0.1 < 0.7)",
+    "explanation": {
+      "zh-CN": "根据当前是否处于 ` ``` ` 代码块内动态切换采样温度",
+      "en": "Switch sampling temperature based on code-fence state"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.slm.local-tool-call.demo",
+    "topicId": "slm.local-tool-call",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "端侧离线工具路由（查词典 / 跑单测）演示",
+      "en": "Offline Local Tool Dispatch Demo"
+    },
+    "code": "handlers = {'lookup_term': lambda a: f'def:{a}'}\ncall = {'tool': 'lookup_term', 'arg': 'Trie'}\nres = handlers[call['tool']](call['arg']) if call['tool'] in handlers else 'DENY'\nprint(res)",
+    "explanation": {
+      "zh-CN": "端侧 SLM 输出结构化 `{\"tool\": \"lookup_term\", \"arg\": \"Trie\"}`，由 Android 原生路由表离线执行并回填结果。",
+      "en": "Mobile SLMs emit structured tool JSON dispatched locally to offline dictionary/runner APIs."
+    },
+    "expectedOutput": "def:Trie",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.slm.local-tool-call.exercise",
+    "topicId": "slm.local-tool-call",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "端侧离线工具路由（查词典 / 跑单测）自测",
+      "en": "Offline Local Tool Dispatch Check"
+    },
+    "code": "print('lookup_term' in {'lookup_term'})",
+    "explanation": {
+      "zh-CN": "校验并分发端侧模型输出的工具调用到白名单本地处理器",
+      "en": "Validate and dispatch parsed SLM tool call to local handler"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.slm.context-compress.demo",
+    "topicId": "slm.context-compress",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "长对话滑动摘要压缩防端侧窗口溢出演示",
+      "en": "Rolling Conversation Compaction Demo"
+    },
+    "code": "msgs = [('m1', 400), ('m2', 450), ('m3', 300), ('m4', 200)]\ntotal = sum(c for _, c in msgs)\nif total > 1000:\n    msgs = [('summary', 120)] + msgs[-2:]\nprint(msgs, sum(c for _, c in msgs))",
+    "explanation": {
+      "zh-CN": "历史消息接近 2048 Token 上限时，将早期多轮问答压缩为一条结构化摘要锚点继续对话。",
+      "en": "Compact older chat turns into a concise summary anchor before hitting mobile context limits."
+    },
+    "expectedOutput": "[('summary', 120), ('m3', 300), ('m4', 200)] 620",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.slm.context-compress.exercise",
+    "topicId": "slm.context-compress",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "长对话滑动摘要压缩防端侧窗口溢出自测",
+      "en": "Rolling Conversation Compaction Check"
+    },
+    "code": "print(120 + 300 + 200)",
+    "explanation": {
+      "zh-CN": "当历史总 Token 超过 1000 时保留最新 2 条并折叠早期消息",
+      "en": "Compact oldest turns when token total exceeds 1000"
+    },
+    "expectedOutput": "620",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.slm.perplexity-stop.demo",
+    "topicId": "slm.perplexity-stop",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Stop Sequence 提前截断多余后缀输出演示",
+      "en": "Stop Sequence Early Halt Demo"
+    },
+    "code": "stream = 'answer=42</answer>extra noise'\nstop = '</answer>'\nout = stream.split(stop, 1)[0]\nprint(out)",
+    "explanation": {
+      "zh-CN": "端侧生成遇到 `\\n``` ` 或 `</answer>` 立即停止解码，避免小模型继续废话浪费电量与等待时间。",
+      "en": "Halting generation immediately on stop sequences saves mobile battery and latency."
+    },
+    "expectedOutput": "answer=42",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.slm.perplexity-stop.exercise",
+    "topicId": "slm.perplexity-stop",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Stop Sequence 提前截断多余后缀输出自测",
+      "en": "Stop Sequence Early Halt Check"
+    },
+    "code": "print('</answer>' in 'a</answer>b')",
+    "explanation": {
+      "zh-CN": "在流式缓冲区检测到 `</answer>` 时截断并停止生成",
+      "en": "Halt generation and trim at </answer> stop sequence"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.slm.energy-per-token.demo",
+    "topicId": "slm.energy-per-token",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "端侧推理 mJ/Token 能效评估指标演示",
+      "en": "Mobile Energy per Token (mJ/tok) Demo"
+    },
+    "code": "watts, tok_s = 3.6, 18.0\nmj_per_tok = (watts * 1000.0) / tok_s\nprint(int(mj_per_tok))",
+    "explanation": {
+      "zh-CN": "除 tok/s 速度外，手机端更关注每生成 1 个 Token 消耗的毫焦耳（mJ/tok）以防发热降频。",
+      "en": "Mobile deployment tracks millijoules per token alongside tok/s to guard battery and thermals."
+    },
+    "expectedOutput": "200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.slm.energy-per-token.exercise",
+    "topicId": "slm.energy-per-token",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "端侧推理 mJ/Token 能效评估指标自测",
+      "en": "Mobile Energy per Token (mJ/tok) Check"
+    },
+    "code": "print(3600 // 18)",
+    "explanation": {
+      "zh-CN": "根据 3.6W 功耗与 18 tok/s 速度计算单 Token 能耗（mJ）",
+      "en": "Compute mJ/token at 3.6W power and 18 tok/s"
+    },
+    "expectedOutput": "200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

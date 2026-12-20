@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.diff.ddpm-forward.demo",
+    "topicId": "diff.ddpm-forward",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DDPM 前向闭式加噪公式演示",
+      "en": "DDPM Closed-Form Forward Noising Demo"
+    },
+    "code": "import math\nx0, eps, alpha_bar = 2.0, 0.5, 0.64\nxt = math.sqrt(alpha_bar) * x0 + math.sqrt(1 - alpha_bar) * eps\nprint(round(xt, 2))",
+    "explanation": {
+      "zh-CN": "利用累计信号保留率 `alpha_bar_t` 可在 O(1) 步内直接由原图和标准高斯噪声算出任意步 `x_t`。",
+      "en": "Closed-form alpha_bar_t jumps directly from x_0 to any noisy step x_t in one step."
+    },
+    "expectedOutput": "1.9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.diff.ddpm-forward.exercise",
+    "topicId": "diff.ddpm-forward",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DDPM 前向闭式加噪公式自测",
+      "en": "DDPM Closed-Form Forward Noising Check"
+    },
+    "code": "print(round(0.8 * 2.0 + 0.6 * 0.5, 2))",
+    "explanation": {
+      "zh-CN": "给定 `x0`、噪声 `eps` 与 `alpha_bar=0.64` 计算 `x_t`",
+      "en": "Compute noisy latent x_t at alpha_bar=0.64"
+    },
+    "expectedOutput": "1.9",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.diff.cfg-guidance.demo",
+    "topicId": "diff.cfg-guidance",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Classifier-Free Guidance (CFG) 条件外推演示",
+      "en": "Classifier-Free Guidance (CFG) Demo"
+    },
+    "code": "eps_uncond, eps_cond, w = 0.2, 0.6, 7.5\neps_cfg = eps_uncond + w * (eps_cond - eps_uncond)\nprint(round(eps_cfg, 2))",
+    "explanation": {
+      "zh-CN": "将条件预测与无条件预测的差值按引导尺度 `w` 放大外推，显著提升图文一致性。",
+      "en": "CFG extrapolates conditional predictions away from unconditional predictions by scale w."
+    },
+    "expectedOutput": "3.2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.diff.cfg-guidance.exercise",
+    "topicId": "diff.cfg-guidance",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Classifier-Free Guidance (CFG) 条件外推自测",
+      "en": "Classifier-Free Guidance (CFG) Check"
+    },
+    "code": "print(round(0.2 + 7.5 * 0.4, 2))",
+    "explanation": {
+      "zh-CN": "计算引导系数 `w=7.5` 下的组合噪声预测值",
+      "en": "Compute CFG combined prediction for guidance scale 7.5"
+    },
+    "expectedOutput": "3.2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.diff.rectified-flow.demo",
+    "topicId": "diff.rectified-flow",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Rectified Flow 直线插值速度场演示",
+      "en": "Rectified Flow Straight-Line ODE Demo"
+    },
+    "code": "x = 1.0  # noise x0\nv = 3.0 - 1.0  # target velocity (x1 - x0)\ndt = 0.25\nfor _ in range(4):\n    x += dt * v\nprint(round(x, 2))",
+    "explanation": {
+      "zh-CN": "Flow Matching 直接沿数据 `x1` 与噪声 `x0` 之间的直线 `(1-t)x0 + t*x1` 回归恒定速度 `x1 - x0`，大幅减少采样步数。",
+      "en": "Rectified Flow regresses constant velocity x1 - x0 along straight interpolations for few-step sampling."
+    },
+    "expectedOutput": "3.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.diff.rectified-flow.exercise",
+    "topicId": "diff.rectified-flow",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Rectified Flow 直线插值速度场自测",
+      "en": "Rectified Flow Straight-Line ODE Check"
+    },
+    "code": "print(round(1.0 + 4 * 0.25 * 2.0, 2))",
+    "explanation": {
+      "zh-CN": "计算直线插值点与欧拉积分 4 步恢复的目标值",
+      "en": "Simulate 4-step Euler ODE integration along constant velocity"
+    },
+    "expectedOutput": "3.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.diff.latent-vae.demo",
+    "topicId": "diff.latent-vae",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Latent Diffusion VAE 空间压缩比演示",
+      "en": "Latent Diffusion VAE Compression Demo"
+    },
+    "code": "pix = 1024 * 1024 * 3\nlat = (1024 // 8) * (1024 // 8) * 4\nprint(lat, pix // lat)",
+    "explanation": {
+      "zh-CN": "先用 VAE 将 `1024x1024x3` 像素压缩 8 倍空间尺度至 `128x128x4` 潜空间，再运行扩散去噪。",
+      "en": "VAE compresses images 8x spatially before diffusion, slashing attention compute."
+    },
+    "expectedOutput": "65536 48",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.diff.latent-vae.exercise",
+    "topicId": "diff.latent-vae",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Latent Diffusion VAE 空间压缩比自测",
+      "en": "Latent Diffusion VAE Compression Check"
+    },
+    "code": "print((1024 // 8) ** 2 * 4)",
+    "explanation": {
+      "zh-CN": "计算 `1024x1024x3` 图像映射到 8x 下采样 4 通道潜空间的压缩率",
+      "en": "Compute compression ratio of 8x downsampled 4-channel latent"
+    },
+    "expectedOutput": "65536",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.diff.ddim-deterministic.demo",
+    "topicId": "diff.ddim-deterministic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "DDIM 非马尔可夫确定性跳步采样演示",
+      "en": "DDIM Deterministic Sampling Demo"
+    },
+    "code": "T, steps = 1000, 5\ntimesteps = list(range(T - 1, -1, -(T // steps)))\nprint(timesteps)",
+    "explanation": {
+      "zh-CN": "DDIM 将随机项方差 `sigma_t` 设为 0，允许从 1000 步训练模型中跳步（如 20 步）确定性反演与重建。",
+      "en": "Setting stochasticity sigma_t=0 enables deterministic 20-step sampling and inversion."
+    },
+    "expectedOutput": "[999, 799, 599, 399, 199]",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.diff.ddim-deterministic.exercise",
+    "topicId": "diff.ddim-deterministic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "DDIM 非马尔可夫确定性跳步采样自测",
+      "en": "DDIM Deterministic Sampling Check"
+    },
+    "code": "print(1000 // 5)",
+    "explanation": {
+      "zh-CN": "生成 1000 步扩散模型的 5 步均匀跳步时间序列",
+      "en": "Generate a 5-step uniform DDIM strided schedule from T=1000"
+    },
+    "expectedOutput": "200",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.diff.lora-cross-attn.demo",
+    "topicId": "diff.lora-cross-attn",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Cross-Attention LoRA 风格低秩注入演示",
+      "en": "Cross-Attention LoRA Injection Demo"
+    },
+    "code": "d, r = 1024, 8\nfull_p = d * d\nlora_p = 2 * d * r\nprint(lora_p, round(lora_p / full_p * 100, 2))",
+    "explanation": {
+      "zh-CN": "冻结原图生模型权重，仅在交叉注意力 Q/K/V 投影旁叠加低秩 `B @ A` 矩阵快速定制画风与角色。",
+      "en": "Inject low-rank B@A adapters into cross-attention projections for lightweight style tuning."
+    },
+    "expectedOutput": "16384 1.56",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.diff.lora-cross-attn.exercise",
+    "topicId": "diff.lora-cross-attn",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Cross-Attention LoRA 风格低秩注入自测",
+      "en": "Cross-Attention LoRA Injection Check"
+    },
+    "code": "print(2 * 1024 * 8)",
+    "explanation": {
+      "zh-CN": "对比全量 1024x1024 矩阵与 Rank=8 LoRA 的可训练参数量",
+      "en": "Compare full 1024x1024 weight params vs Rank-8 LoRA params"
+    },
+    "expectedOutput": "16384",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.rag.fusion.rrf.demo",
+    "topicId": "rag.fusion.rrf",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "RRF 倒数排名融合 BM25 与向量召回演示",
+      "en": "Reciprocal Rank Fusion (RRF) Demo"
+    },
+    "code": "k = 60\nbm25 = {'d1': 1, 'd2': 3}; vec = {'d2': 1, 'd1': 4}\nscores = {d: round(1/(k+bm25[d]) + 1/(k+vec[d]), 5) for d in bm25}\nprint(max(scores, key=scores.get))",
+    "explanation": {
+      "zh-CN": "score = sum(1 / (k + rank)) 无需归一化异构分数即可稳健融合词法与语义检索结果。",
+      "en": "Combine BM25 and dense ranks via sum(1/(k + rank)) without score calibration."
+    },
+    "expectedOutput": "d2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rag.fusion.rrf.exercise",
+    "topicId": "rag.fusion.rrf",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "RRF 倒数排名融合 BM25 与向量召回自测",
+      "en": "Reciprocal Rank Fusion (RRF) Check"
+    },
+    "code": "print(round(1/61 + 1/64, 5) < round(1/63 + 1/61, 5))",
+    "explanation": {
+      "zh-CN": "计算 k=60 时两路召回排名对文档 d1/d2 的 RRF 融合得分",
+      "en": "Compute RRF score with k=60 across two rankers"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rag.eval.faithfulness.demo",
+    "topicId": "rag.eval.faithfulness",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Faithfulness 回答陈述证据忠实度演示",
+      "en": "RAG Faithfulness Verification Demo"
+    },
+    "code": "supported = [True, True, False, True]\nscore = sum(supported) / len(supported)\nprint(score)",
+    "explanation": {
+      "zh-CN": "将生成回答拆解为原子事实陈述，统计其中能被检索上下文直接支撑的比例。",
+      "en": "Fraction of atomic claims in the generated answer supported by retrieved context."
+    },
+    "expectedOutput": "0.75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.rag.eval.faithfulness.exercise",
+    "topicId": "rag.eval.faithfulness",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Faithfulness 回答陈述证据忠实度自测",
+      "en": "RAG Faithfulness Verification Check"
+    },
+    "code": "print(3 / 4)",
+    "explanation": {
+      "zh-CN": "计算 4 条原子陈述中有 3 条获上下文支撑时的忠实度得分",
+      "en": "Compute faithfulness score for 3 supported of 4 claims"
+    },
+    "expectedOutput": "0.75",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.guard.pii.demo",
+    "topicId": "ai.guard.pii",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "发送模型前 PII 敏感实体正则脱敏演示",
+      "en": "Pre-Inference PII Redaction Demo"
+    },
+    "code": "import re\nprompt = 'Contact alice@example.com for invoice'\nclean = re.sub(r'[\\w.+-]+@[\\w-]+\\.[\\w.-]+', '[REDACTED_EMAIL]', prompt)\nprint(clean)",
+    "explanation": {
+      "zh-CN": "调用外部 LLM API 前先将手机号、邮箱与密钥占位脱敏，防止隐私数据出境。",
+      "en": "Redact emails, phone numbers, and secrets before sending prompts to external LLMs."
+    },
+    "expectedOutput": "Contact [REDACTED_EMAIL] for invoice",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.guard.pii.exercise",
+    "topicId": "ai.guard.pii",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "发送模型前 PII 敏感实体正则脱敏自测",
+      "en": "Pre-Inference PII Redaction Check"
+    },
+    "code": "print('[REDACTED_EMAIL]' in 'Contact [REDACTED_EMAIL]')",
+    "explanation": {
+      "zh-CN": "用正则将文本中的邮箱地址替换为 [REDACTED_EMAIL]",
+      "en": "Redact email addresses from prompt text via regex"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.cache.semantic.demo",
+    "topicId": "ai.cache.semantic",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "语义缓存余弦阈值命中降本演示",
+      "en": "Semantic Cache Cosine Hit Demo"
+    },
+    "code": "q = (0.8, 0.6); cached = (0.85, 0.5268)\nsim = round(q[0]*cached[0] + q[1]*cached[1], 3)\nprint(sim, sim >= 0.92)",
+    "explanation": {
+      "zh-CN": "新提问向量与历史高频问题向量余弦相似度 >= 0.92 时直接复用缓存答案，省算力。",
+      "en": "Serve cached LLM answers when query embedding similarity >= 0.92."
+    },
+    "expectedOutput": "0.996 True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.cache.semantic.exercise",
+    "topicId": "ai.cache.semantic",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "语义缓存余弦阈值命中降本自测",
+      "en": "Semantic Cache Cosine Hit Check"
+    },
+    "code": "print(0.8 * 0.8 + 0.6 * 0.6)",
+    "explanation": {
+      "zh-CN": "计算归一化向量点积并判断是否命中 0.92 语义缓存阈值",
+      "en": "Check dot product of unit vectors against 0.92 cache threshold"
+    },
+    "expectedOutput": "1.0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.decoding.topp.demo",
+    "topicId": "ai.decoding.topp",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "Top-P 核采样截断低概率长尾噪声演示",
+      "en": "Nucleus (Top-P) Sampling Demo"
+    },
+    "code": "probs = [('a', 0.5), ('b', 0.3), ('c', 0.15), ('d', 0.05)]\nacc = 0.0; kept = []\nfor tok, p in probs:\n    kept.append(tok); acc += p\n    if acc >= 0.9: break\nprint(kept)",
+    "explanation": {
+      "zh-CN": "按概率降序累加直至刚好达到阈值 P（如 0.9），仅在该动态核心词表内采样。",
+      "en": "Sample only from the smallest token set whose cumulative probability >= P."
+    },
+    "expectedOutput": "['a', 'b', 'c']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.decoding.topp.exercise",
+    "topicId": "ai.decoding.topp",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "Top-P 核采样截断低概率长尾噪声自测",
+      "en": "Nucleus (Top-P) Sampling Check"
+    },
+    "code": "print(round(0.5 + 0.3 + 0.15, 2))",
+    "explanation": {
+      "zh-CN": "对降序概率列表 [0.5, 0.3, 0.15, 0.05] 截取 Top-P=0.9 核心集合",
+      "en": "Select nucleus tokens reaching cumulative p=0.9"
+    },
+    "expectedOutput": "0.95",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.decoding.structured.demo",
+    "topicId": "ai.decoding.structured",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "受限语法解码保证 100% 合法 JSON演示",
+      "en": "Constrained Grammar Decoding Demo"
+    },
+    "code": "state = 'EXPECT_COLON'\ncandidates = [':', ',', 'hello']\nvalid = [t for t in candidates if (state == 'EXPECT_COLON' and t == ':')]\nprint(valid)",
+    "explanation": {
+      "zh-CN": "推理每一步掩码掉违反 JSON 状态机的词元 logit，从源头杜绝格式解析崩溃。",
+      "en": "Mask token logits violating JSON FSM transitions at every decoding step."
+    },
+    "expectedOutput": "[':']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ai.decoding.structured.exercise",
+    "topicId": "ai.decoding.structured",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "受限语法解码保证 100% 合法 JSON自测",
+      "en": "Constrained Grammar Decoding Check"
+    },
+    "code": "print(':' in [':', ','])",
+    "explanation": {
+      "zh-CN": "模拟在期待冒号状态时仅保留合法语法后继词元",
+      "en": "Filter candidate tokens allowed by JSON FSM state"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]

@@ -1,0 +1,176 @@
+[
+  {
+    "id": "vacm.freelist-trunk-leaf",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "SQLite Freelist 空闲页机制",
+      "en": "SQLite Freelist Page Mechanism"
+    },
+    "summary": {
+      "zh-CN": "删除大量热点缓存记录后，SQLite 默认将释放的页放入 freelist 复用，文件体积不会自动缩小。",
+      "en": "Deleting rows moves freed pages to the freelist for reuse without shrinking file size."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解SQLite Freelist 空闲页机制的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of SQLite Freelist Page Mechanism"
+      }
+    ],
+    "termIds": [
+      "term.vacm.freelist-pages"
+    ],
+    "exampleIds": [
+      "ex.vacm.freelist-trunk-leaf.demo"
+    ],
+    "exerciseIds": [
+      "ex.vacm.freelist-trunk-leaf.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "vacm.full-vacuum-lock",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "全量 VACUUM 的重拷贝与锁表代价",
+      "en": "Full VACUUM Rewrite & Lock Cost"
+    },
+    "summary": {
+      "zh-CN": "执行全量 VACUUM 会重建整个数据库副本并持有排他锁，在移动端主线程附近易引发卡顿。",
+      "en": "Full VACUUM rewrites the entire database under an exclusive lock, risking UI jank."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解全量 VACUUM 的重拷贝与锁表代价的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Full VACUUM Rewrite & Lock Cost"
+      }
+    ],
+    "termIds": [
+      "term.vacm.full-vacuum"
+    ],
+    "exampleIds": [
+      "ex.vacm.full-vacuum-lock.demo"
+    ],
+    "exerciseIds": [
+      "ex.vacm.full-vacuum-lock.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "vacm.auto-vacuum-incremental",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "PRAGMA auto_vacuum=INCREMENTAL 配置",
+      "en": "PRAGMA auto_vacuum=INCREMENTAL"
+    },
+    "summary": {
+      "zh-CN": "在建表前开启 INCREMENTAL 模式后，可通过 ptrmap 指针映射支持按页数分批截断文件。",
+      "en": "Setting auto_vacuum=INCREMENTAL before table creation enables bounded page reclamation."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解PRAGMA auto_vacuum=INCREMENTAL 配置的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of PRAGMA auto_vacuum=INCREMENTAL"
+      }
+    ],
+    "termIds": [
+      "term.vacm.incremental-vacuum"
+    ],
+    "exampleIds": [
+      "ex.vacm.auto-vacuum-incremental.demo"
+    ],
+    "exerciseIds": [
+      "ex.vacm.auto-vacuum-incremental.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "vacm.incremental-batch-budget",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "端侧增量回收的页数预算控制",
+      "en": "Bounded Page Budget for Mobile"
+    },
+    "summary": {
+      "zh-CN": "每次后台同步仅回收 32~64 页，避免单次 I/O 占用过长导致前台查询延迟飙升。",
+      "en": "Reclaiming 32-64 pages per sync avoids I/O spikes during foreground queries."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解端侧增量回收的页数预算控制的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Bounded Page Budget for Mobile"
+      }
+    ],
+    "termIds": [
+      "term.vacm.page-budget"
+    ],
+    "exampleIds": [
+      "ex.vacm.incremental-batch-budget.demo"
+    ],
+    "exerciseIds": [
+      "ex.vacm.incremental-batch-budget.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "vacm.page-size-alignment",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "4KB 页大小与 WAL 模式协同",
+      "en": "4KB Page Size & WAL Synergy"
+    },
+    "summary": {
+      "zh-CN": "在 WAL 模式下执行增量回收前先触发 PASSIVE checkpoint，可减少检查点阻塞。",
+      "en": "Running a PASSIVE WAL checkpoint before incremental vacuum reduces write contention."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解4KB 页大小与 WAL 模式协同的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of 4KB Page Size & WAL Synergy"
+      }
+    ],
+    "termIds": [
+      "term.vacm.wal-checkpoint"
+    ],
+    "exampleIds": [
+      "ex.vacm.page-size-alignment.demo"
+    ],
+    "exerciseIds": [
+      "ex.vacm.page-size-alignment.exercise"
+    ],
+    "estimatedMinutes": 20
+  },
+  {
+    "id": "vacm.fragmentation-threshold",
+    "domain": "databases",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "基于空闲率的自动触发阈值",
+      "en": "Free-Ratio Trigger Threshold"
+    },
+    "summary": {
+      "zh-CN": "仅当 freelist_count / page_count 超过 20% 且处于充电/空闲窗口时才调度回收任务。",
+      "en": "Schedule incremental vacuum only when free ratio exceeds 20% during idle windows."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解基于空闲率的自动触发阈值的核心机制与工程约束",
+        "en": "Understand core mechanics and constraints of Free-Ratio Trigger Threshold"
+      }
+    ],
+    "termIds": [
+      "term.vacm.frag-threshold"
+    ],
+    "exampleIds": [
+      "ex.vacm.fragmentation-threshold.demo"
+    ],
+    "exerciseIds": [
+      "ex.vacm.fragmentation-threshold.exercise"
+    ],
+    "estimatedMinutes": 20
+  }
+]

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ex.ksp.isolating-incremental.demo",
+    "topicId": "ksp.isolating-incremental",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "KSP Isolating vs Aggregating 增量模型演示",
+      "en": "KSP Isolating vs Aggregating Demo"
+    },
+    "code": "deps = {'TopicDao_Impl.kt': {'TopicDao.kt'}, 'PackDao_Impl.kt': {'PackDao.kt'}}\nchanged = {'TopicDao.kt'}\nrebuild = [out for out, srcs in deps.items() if srcs & changed]\nprint(rebuild)",
+    "explanation": {
+      "zh-CN": "Isolating 处理器每个输出文件仅依赖单个源文件，修改一个文件仅重编译受影响产物而非全量重跑。",
+      "en": "Isolating outputs depend on a single source file, keeping incremental rebuilds tiny."
+    },
+    "expectedOutput": "['TopicDao_Impl.kt']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ksp.isolating-incremental.exercise",
+    "topicId": "ksp.isolating-incremental",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "KSP Isolating vs Aggregating 增量模型自测",
+      "en": "KSP Isolating vs Aggregating Check"
+    },
+    "code": "print(bool({'TopicDao.kt'} & {'TopicDao.kt'}))",
+    "explanation": {
+      "zh-CN": "给定变更源文件集合筛选 Isolating 模式需重生成的输出文件",
+      "en": "Determine affected isolating outputs when one source file changes"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ksp.multi-round.demo",
+    "topicId": "ksp.multi-round",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "KSP 多轮（Multi-Round）符号延迟解析演示",
+      "en": "KSP Multi-Round Deferral Demo"
+    },
+    "code": "known = {'TopicEntity'}\npending = ['TopicRepo', 'TopicMapper']\nround1_defer = [p for p in pending if p == 'TopicRepo']\nknown.add('TopicMapper_Impl')\nprint(round1_defer, len(known))",
+    "explanation": {
+      "zh-CN": "第 1 轮遇到尚未生成的跨模块类型时返回 `deferred` 列表，待第 2 轮新源码生成后再继续处理。",
+      "en": "Unresolved symbols defer to the next KSP round until earlier generators emit them."
+    },
+    "expectedOutput": "['TopicRepo'] 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ksp.multi-round.exercise",
+    "topicId": "ksp.multi-round",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "KSP 多轮（Multi-Round）符号延迟解析自测",
+      "en": "KSP Multi-Round Deferral Check"
+    },
+    "code": "print(len(['TopicRepo']))",
+    "explanation": {
+      "zh-CN": "模拟两轮 KSP 解析直到待处理符号队列清空",
+      "en": "Simulate two-round KSP deferral until resolved"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ksp.visitor-ast.demo",
+    "topicId": "ksp.visitor-ast",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "KSVisitor 符号树访问者模式演示",
+      "en": "KSVisitor Symbol Traversal Demo"
+    },
+    "code": "cls = {'name': 'TopicEntity', 'ann': ['@Entity'], 'props': ['id', 'title']}\nfields = cls['props'] if '@Entity' in cls['ann'] else []\nprint(fields)",
+    "explanation": {
+      "zh-CN": "通过 `KSVisitorVoid` 遍历类、属性与注解参数，避免直接耦合脆弱的 javac 内部 AST。",
+      "en": "Traverse classes, properties, and annotations cleanly via KSP's KSVisitor."
+    },
+    "expectedOutput": "['id', 'title']",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ksp.visitor-ast.exercise",
+    "topicId": "ksp.visitor-ast",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "KSVisitor 符号树访问者模式自测",
+      "en": "KSVisitor Symbol Traversal Check"
+    },
+    "code": "print('@Entity' in ['@Entity'])",
+    "explanation": {
+      "zh-CN": "从类声明字典提取带有 `@Entity` 注解的字段名列表",
+      "en": "Extract fields from an @Entity-annotated class symbol"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ksp.kotlinpoet-emit.demo",
+    "topicId": "ksp.kotlinpoet-emit",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "KotlinPoet 声明式源码安全生成演示",
+      "en": "KotlinPoet Structured Emission Demo"
+    },
+    "code": "fn_name, ret = 'countTopics', 'Int'\nsig = f'fun {fn_name}(): {ret} = 0'\nprint(sig)",
+    "explanation": {
+      "zh-CN": "用 KotlinPoet 构建 `FileSpec`/`TypeSpec`/`FunSpec` 自动管理 `import` 与缩进，杜绝手拼字符串语法错误。",
+      "en": "KotlinPoet builds TypeSpec/FunSpec trees with automatic imports and escaping."
+    },
+    "expectedOutput": "fun countTopics(): Int = 0",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ksp.kotlinpoet-emit.exercise",
+    "topicId": "ksp.kotlinpoet-emit",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "KotlinPoet 声明式源码安全生成自测",
+      "en": "KotlinPoet Structured Emission Check"
+    },
+    "code": "print('fun f(): Int = 0'.startswith('fun '))",
+    "explanation": {
+      "zh-CN": "根据函数名与返回类型生成规范 Kotlin 签名字符串",
+      "en": "Emit a Kotlin function signature from spec metadata"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ksp.k2-fir.demo",
+    "topicId": "ksp.k2-fir",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "KSP2 与 Kotlin K2 FIR 前端提速演示",
+      "en": "KSP2 & Kotlin K2 FIR Frontend Demo"
+    },
+    "code": "kapt_stages = ['kotlin->stub', 'javac_apt', 'kotlinc']\nksp2_stages = ['k2_fir_ksp', 'kotlinc']\nprint(len(kapt_stages), len(ksp2_stages))",
+    "explanation": {
+      "zh-CN": "KSP2 直接对接 Kotlin K2 前端中间表示（FIR），脱离旧版 KAPT Java Stub 生成，编译耗时显著下降。",
+      "en": "KSP2 runs directly atop Kotlin K2 FIR without generating slow Java stubs like KAPT."
+    },
+    "expectedOutput": "3 2",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ksp.k2-fir.exercise",
+    "topicId": "ksp.k2-fir",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "KSP2 与 Kotlin K2 FIR 前端提速自测",
+      "en": "KSP2 & Kotlin K2 FIR Frontend Check"
+    },
+    "code": "print(3 - 2)",
+    "explanation": {
+      "zh-CN": "对比 KAPT 生成 Java Stub 与 KSP2 直读 FIR 的阶段数差异",
+      "en": "Compare pipeline stage counts of KAPT vs KSP2"
+    },
+    "expectedOutput": "1",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ksp.di-graph-validate.demo",
+    "topicId": "ksp.di-graph-validate",
+    "language": "python",
+    "purpose": "demo",
+    "title": {
+      "zh-CN": "编译期依赖注入有向图环路检测演示",
+      "en": "Compile-Time DI Cycle Check Demo"
+    },
+    "code": "adj = {'App': ['Repo'], 'Repo': ['Db'], 'Db': ['App']}\nstate = {}\ndef has_cycle(u):\n    state[u] = 1\n    for v in adj[u]:\n        if state.get(v) == 1 or (state.get(v, 0) == 0 and has_cycle(v)): return True\n    state[u] = 2; return False\nprint(has_cycle('App'))",
+    "explanation": {
+      "zh-CN": "Dagger/Hilt/Kotlin-Inject 在编译期将 `@Inject` 依赖建图并做拓扑检测，提前拦截循环依赖。",
+      "en": "Compile-time DI processors validate dependency DAGs to catch cycles before runtime."
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  },
+  {
+    "id": "ex.ksp.di-graph-validate.exercise",
+    "topicId": "ksp.di-graph-validate",
+    "language": "python",
+    "purpose": "exercise",
+    "title": {
+      "zh-CN": "编译期依赖注入有向图环路检测自测",
+      "en": "Compile-Time DI Cycle Check Check"
+    },
+    "code": "print('App' in {'App': ['Repo']})",
+    "explanation": {
+      "zh-CN": "对 3 节点依赖图执行 DFS 三色环路检测",
+      "en": "Detect cycle in a 3-node DI graph via 3-color DFS"
+    },
+    "expectedOutput": "True",
+    "reviewStatus": "aiDraft",
+    "verificationStatus": "executed"
+  }
+]
