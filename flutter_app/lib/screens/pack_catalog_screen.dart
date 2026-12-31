@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../data/bundled_assets.dart';
 import '../data/local_store.dart';
 import '../data/pack_catalog_service.dart';
@@ -107,12 +107,28 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
   }
 
   Future<void> _selectPack(PackCatalogEntry entry) async {
+    if (entry.packId == widget.activePackId) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('当前已是该知识包，无需重复下载')),
+      );
+      return;
+    }
     setState(() => _downloadingPackId = entry.packId);
     try {
       final bundle = await PackCatalogService.downloadPack(entry);
       if (!mounted) return;
       widget.onPackSelected(bundle);
       Navigator.pop(context);
+    } on PackDownloadException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('下载「${entry.packId}」失败：${e.message}')),
+      );
+    } on ArgumentError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('下载已拒绝：${e.message}')),
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -164,7 +180,7 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
           TextField(
             onChanged: (v) => setState(() => _query = v),
             decoration: const InputDecoration(
-              hintText: '搜索 563 套知识包 ID 或标题',
+              hintText: '搜索 565 套知识包 ID 或标题',
               prefixIcon: Icon(Icons.search, size: 20),
             ),
           ),
@@ -237,7 +253,8 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
                               )
                             : isCurrent
                                 ? Text(
