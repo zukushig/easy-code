@@ -14,7 +14,8 @@ class GitHubEasyCodeRepo {
   static const String archiveZipUrl =
       'https://github.com/zukushig/easy-code/archive/refs/heads/main.zip';
 
-  static const String catalogIndexUrl = '$rawBaseUrl/content/catalog-index.json';
+  static const String catalogIndexUrl =
+      '$rawBaseUrl/content/catalog-index.json';
   static const String techHotspotsUrl =
       '$rawBaseUrl/content/tech-hotspots-feed.json';
 
@@ -31,8 +32,10 @@ class GitHubEasyCodeRepo {
     final trimmed = url.trim();
     if (!trimmed.startsWith('https://')) return false;
     if (trimmed.contains(RegExp(r'\s'))) return false;
-    final authority = trimmed.substring('https://'.length).split('/').first;
-    return authority.isNotEmpty && !authority.contains('@');
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || uri.scheme.toLowerCase() != 'https') return false;
+    if (uri.host.isEmpty || uri.userInfo.isNotEmpty) return false;
+    return true;
   }
 
   static Future<HotspotFetchResult> fetchTechHotspots({
@@ -61,8 +64,8 @@ class GitHubEasyCodeRepo {
         );
       }
 
-      final payload = jsonDecode(utf8.decode(response.bodyBytes))
-          as Map<String, dynamic>;
+      final payload =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       final rawItems = (payload['items'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(TechHotspotItem.fromJson)
