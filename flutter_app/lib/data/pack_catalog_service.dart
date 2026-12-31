@@ -1,7 +1,32 @@
 import 'dart:convert';
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:http/http.dart' as http;
 import '../models/codetree_models.dart';
 import 'github_easy_code_repo.dart';
+
+class PackDownloadException implements Exception {
+  const PackDownloadException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'PackDownloadException: $message';
+}
+
+int _safeInt(dynamic value, int fallback) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value.trim()) ?? fallback;
+  return fallback;
+}
+
+List<TermAlias> parseAliasEntries(dynamic raw) {
+  if (raw is! List) return const [];
+  return raw
+      .map(TermAlias.fromJson)
+      .where((entry) => entry.text.trim().isNotEmpty)
+      .toList();
+}
 
 class PackCatalogEntry {
   const PackCatalogEntry({
@@ -24,22 +49,32 @@ class PackCatalogEntry {
 
   factory PackCatalogEntry.fromJson(Map<String, dynamic> json) {
     final packId = (json['packId'] ?? json['id'] ?? '').toString();
-    final counts = json['counts'] as Map<String, dynamic>? ?? const {};
-    final relPath = (json['path'] ?? 'content/packs/$packId').toString();
+    final counts = json['counts'] is Map<String, dynamic>
+        ? json['counts'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    // 上游目录中 core.seed 的种子包位于 content/seed/core.seed，其余包位于 content/packs/<packId>。
+    final fallbackPath = packId == 'core.seed'
+        ? 'content/seed/core.seed'
+        : 'content/packs/$packId';
+    final rawPath = json['path'];
+    final relPath = rawPath is String && rawPath.trim().isNotEmpty
+        ? rawPath.trim()
+        : fallbackPath;
     return PackCatalogEntry(
       packId: packId,
       titleZh: _extractLocalized(json['title']) ?? packId,
       category: (json['category'] ?? packId.split('.').first).toString(),
       path: relPath,
-      topicCount: (counts['topics'] ?? json['topicCount'] ?? 6) as int,
-      termCount: (counts['terms'] ?? json['termCount'] ?? 6) as int,
-      exampleCount: (counts['examples'] ?? json['exampleCount'] ?? 12) as int,
+      topicCount: _safeInt(counts['topics'], _safeInt(json['topicCount'], 6)),
+      termCount: _safeInt(counts['terms'], _safeInt(json['termCount'], 6)),
+      exampleCount:
+          _safeInt(counts['examples'], _safeInt(json['exampleCount'], 12)),
     );
   }
 
   static String? _extractLocalized(dynamic value) {
     if (value is String && value.trim().isNotEmpty) return value.trim();
-    if (value is Map<String, dynamic>) {
+    if (value is Map) {
       final zh = value['zh-CN'] ?? value['zh'] ?? value['en'];
       if (zh != null && zh.toString().trim().isNotEmpty) {
         return zh.toString().trim();
@@ -85,6 +120,8 @@ class LoadedPackBundle {
               'displayName': t.displayName,
               'definitionZh': t.definitionZh,
               'aliases': t.aliases,
+              if (t.aliasEntries.isNotEmpty)
+                'aliasEntries': [for (final a in t.aliasEntries) a.toJson()],
             },
         ],
         'examples': [
@@ -101,10 +138,12 @@ class LoadedPackBundle {
       };
 
   factory LoadedPackBundle.fromJson(Map<String, dynamic> json) {
-    final rawTopics = json['topics'] as List<dynamic>? ?? const [];
-    final rawTerms = json['terms'] as List<dynamic>? ?? const [];
-    final rawExamples = json['examples'] as List<dynamic>? ?? const [];
-    final rawEdges = json['edges'] as List<dynamic>? ?? const [];
+    final rawTopics =
+        json['topics'] is List ? json['topics'] as List : const [];
+    final rawTerms = json['terms'] is List ? json['terms'] as List : const [];
+    final rawExamples =
+        json['examples'] is List ? json['examples'] as List : const [];
+    final rawEdges = json['edges'] is List ? json['edges'] as List : const [];
     return LoadedPackBundle(
       packId: (json['packId'] ?? '').toString(),
       titleZh: (json['titleZh'] ?? '').toString(),
@@ -119,19 +158,18 @@ class LoadedPackBundle {
             ),
           )
           .toList(),
-      terms: rawTerms
-          .whereType<Map<String, dynamic>>()
-          .map(
-            (j) => TermItem(
-              id: (j['id'] ?? '').toString(),
-              displayName: (j['displayName'] ?? '').toString(),
-              definitionZh: (j['definitionZh'] ?? '').toString(),
-              aliases: (j['aliases'] as List<dynamic>? ?? const [])
-                  .map((e) => e.toString())
-                  .toList(),
-            ),
-          )
-          .toList(),
+      terms: rawTerms.whereType<Map<String, dynamic>>().map((j) {
+        final entries = j['aliasEntries'] is List
+            ? parseAliasEntries(j['aliasEntries'])
+            : parseAliasEntries(j['aliases']);
+        return TermItem(
+          id: (j['id'] ?? '').toString(),
+          displayName: (j['displayName'] ?? '').toString(),
+          definitionZh: (j['definitionZh'] ?? '').toString(),
+          aliases: [for (final e in entries) e.text],
+          aliasEntries: entries,
+        );
+      }).toList(),
       examples: rawExamples
           .whereType<Map<String, dynamic>>()
           .map(
@@ -153,9 +191,36 @@ class LoadedPackBundle {
   }
 }
 
+class _ManifestFile {
+  const _ManifestFile({required this.sha256, this.sizeBytes});
+
+  final String sha256;
+  final int? sizeBytes;
+}
+
 /// 从 GitHub 仓库 https://github.com/zukushig/easy-code 拉取全量知识包目录与单包内容。
 class PackCatalogService {
   const PackCatalogService._();
+
+  static final RegExp _pathSegmentPattern =
+      RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
+
+  /// 校验远端知识包路径：仅允许 `a/b/c` 形式的普通路径分段，拒绝 `..`、编码绕过与查询注入。
+  static String _validatePackPath(String raw) {
+    final clean = raw.trim().replaceAll(RegExp(r'^/+|/+$'), '');
+    if (clean.isEmpty) {
+      throw ArgumentError('知识包路径为空');
+    }
+    for (final segment in clean.split('/')) {
+      if (segment.isEmpty ||
+          segment == '.' ||
+          segment == '..' ||
+          !_pathSegmentPattern.hasMatch(segment)) {
+        throw ArgumentError('拒绝不安全的知识包路径：$raw');
+      }
+    }
+    return clean;
+  }
 
   static List<TopicItem> parseTopics(List<dynamic> raw) {
     return raw.whereType<Map<String, dynamic>>().map((j) {
@@ -170,18 +235,17 @@ class PackCatalogService {
 
   static List<TermItem> parseTerms(List<dynamic> raw) {
     return raw.whereType<Map<String, dynamic>>().map((j) {
-      final aliasesRaw = j['aliases'];
-      final aliases = aliasesRaw is List
-          ? aliasesRaw.map((e) => e.toString()).toList()
-          : const <String>[];
+      final entries = parseAliasEntries(j['aliases']);
       return TermItem(
         id: (j['id'] ?? '').toString(),
         displayName: PackCatalogEntry._extractLocalized(j['name']) ??
             (j['displayName'] ?? j['term'] ?? '').toString(),
-        definitionZh: PackCatalogEntry._extractLocalized(j['localizedDefinitions']) ??
-            PackCatalogEntry._extractLocalized(j['definition']) ??
-            '',
-        aliases: aliases,
+        definitionZh:
+            PackCatalogEntry._extractLocalized(j['localizedDefinitions']) ??
+                PackCatalogEntry._extractLocalized(j['definition']) ??
+                '',
+        aliases: [for (final e in entries) e.text],
+        aliasEntries: entries,
       );
     }).toList();
   }
@@ -213,21 +277,22 @@ class PackCatalogService {
     final httpClient = client ?? http.Client();
     final shouldClose = client == null;
     try {
-      final resp = await httpClient
-          .get(
-            Uri.parse(GitHubEasyCodeRepo.catalogIndexUrl),
-            headers: const {
-              'Accept': 'application/json',
-              'User-Agent': 'InkWeave-CodeTree-Flutter',
-            },
-          )
-          .timeout(const Duration(seconds: 15));
+      final resp = await httpClient.get(
+        Uri.parse(GitHubEasyCodeRepo.catalogIndexUrl),
+        headers: const {
+          'Accept': 'application/json',
+          'User-Agent': 'InkWeave-CodeTree-Flutter',
+        },
+      ).timeout(const Duration(seconds: 15));
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         throw Exception('HTTP ${resp.statusCode}');
       }
-      final payload =
-          jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
-      final rawPacks = (payload['packs'] as List<dynamic>? ?? const []);
+      final payload = jsonDecode(utf8.decode(resp.bodyBytes));
+      if (payload is! Map<String, dynamic>) {
+        throw const FormatException('目录响应不是 JSON 对象');
+      }
+      final rawPacks =
+          payload['packs'] is List ? payload['packs'] as List : const [];
       return rawPacks
           .whereType<Map<String, dynamic>>()
           .map(PackCatalogEntry.fromJson)
@@ -238,6 +303,44 @@ class PackCatalogService {
     }
   }
 
+  static Future<Map<String, _ManifestFile>> _fetchManifest(
+    String rootBase,
+    http.Client client,
+  ) async {
+    try {
+      final resp = await client.get(
+        Uri.parse('$rootBase/manifest.json'),
+        headers: const {
+          'Accept': 'application/json',
+          'User-Agent': 'InkWeave-CodeTree-Flutter',
+        },
+      ).timeout(const Duration(seconds: 15));
+      if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        return const {};
+      }
+      final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+      if (decoded is! Map<String, dynamic> || decoded['files'] is! List) {
+        return const {};
+      }
+      final out = <String, _ManifestFile>{};
+      for (final item
+          in (decoded['files'] as List).whereType<Map<String, dynamic>>()) {
+        final path = (item['path'] ?? '').toString();
+        final sha = (item['sha256'] ?? '').toString();
+        if (path.isEmpty || sha.isEmpty) continue;
+        out[path] = _ManifestFile(
+          sha256: sha.toLowerCase(),
+          sizeBytes: item['sizeBytes'] is num
+              ? (item['sizeBytes'] as num).toInt()
+              : null,
+        );
+      }
+      return out;
+    } catch (_) {
+      return const {};
+    }
+  }
+
   static Future<LoadedPackBundle> downloadPack(
     PackCatalogEntry entry, {
     http.Client? client,
@@ -245,42 +348,91 @@ class PackCatalogService {
     final httpClient = client ?? http.Client();
     final shouldClose = client == null;
     try {
-      final cleanPath = entry.path.trim().replaceAll(RegExp(r'^/+|/+$'), '');
-      if (cleanPath.contains('..')) {
-        throw ArgumentError('拒绝不安全的知识包路径：$cleanPath');
-      }
-      final base = '${GitHubEasyCodeRepo.rawBaseUrl}/$cleanPath/content';
-      Future<List<dynamic>> fetchList(String file) async {
-        final resp = await httpClient
-            .get(
-              Uri.parse('$base/$file'),
-              headers: const {
-                'Accept': 'application/json',
-                'User-Agent': 'InkWeave-CodeTree-Flutter',
-              },
-            )
-            .timeout(const Duration(seconds: 15));
+      final cleanPath = _validatePackPath(entry.path);
+      final rootBase = '${GitHubEasyCodeRepo.rawBaseUrl}/$cleanPath';
+      final base = '$rootBase/content';
+
+      Future<http.Response> getFile(String url) => httpClient.get(
+            Uri.parse(url),
+            headers: const {
+              'Accept': 'application/json',
+              'User-Agent': 'InkWeave-CodeTree-Flutter',
+            },
+          ).timeout(const Duration(seconds: 15));
+
+      Future<({List<dynamic> list, List<int> bytes})> fetchRequiredList(
+        String file,
+      ) async {
+        final resp = await getFile('$base/$file');
         if (resp.statusCode < 200 || resp.statusCode >= 300) {
-          return const [];
+          throw PackDownloadException(
+            '下载 $file 失败（HTTP ${resp.statusCode}）',
+          );
         }
         final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
-        return decoded is List<dynamic> ? decoded : const [];
+        if (decoded is! List) {
+          throw PackDownloadException('$file 响应不是 JSON 数组');
+        }
+        return (list: decoded, bytes: resp.bodyBytes);
+      }
+
+      Future<List<dynamic>> fetchOptionalList(String file) async {
+        try {
+          final resp = await getFile('$base/$file');
+          if (resp.statusCode < 200 || resp.statusCode >= 300) {
+            return const [];
+          }
+          final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+          return decoded is List ? decoded : const [];
+        } catch (_) {
+          return const [];
+        }
       }
 
       final results = await Future.wait([
-        fetchList('topics.json'),
-        fetchList('terms.json'),
-        fetchList('examples.json'),
-        fetchList('edges.json'),
+        fetchRequiredList('topics.json'),
+        fetchRequiredList('terms.json'),
+        fetchRequiredList('examples.json'),
+        fetchOptionalList('edges.json'),
       ]);
+      final topicsResp = results[0] as ({List<dynamic> list, List<int> bytes});
+      final termsResp = results[1] as ({List<dynamic> list, List<int> bytes});
+      final examplesResp =
+          results[2] as ({List<dynamic> list, List<int> bytes});
+      final edgesRaw = results[3] as List<dynamic>;
 
+      // 若上游提供 manifest.json，则校验必需文件的 SHA-256 与字节数，防止下载内容被篡改或截断。
+      final manifest = await _fetchManifest(rootBase, httpClient);
+      if (manifest.isNotEmpty) {
+        void verify(String path, List<int> bytes) {
+          final expected = manifest[path];
+          if (expected == null) return;
+          final actualSha = crypto.sha256.convert(bytes).toString();
+          if (actualSha != expected.sha256) {
+            throw PackDownloadException('$path 校验失败：SHA-256 与 manifest 不一致');
+          }
+          if (expected.sizeBytes != null &&
+              expected.sizeBytes != bytes.length) {
+            throw PackDownloadException('$path 校验失败：文件长度与 manifest 不一致');
+          }
+        }
+
+        verify('content/topics.json', topicsResp.bytes);
+        verify('content/terms.json', termsResp.bytes);
+        verify('content/examples.json', examplesResp.bytes);
+      }
+
+      final topics = parseTopics(topicsResp.list);
+      if (topics.isEmpty) {
+        throw const PackDownloadException('知识包 topics.json 为空或格式无效');
+      }
       return LoadedPackBundle(
         packId: entry.packId,
         titleZh: entry.titleZh,
-        topics: parseTopics(results[0]),
-        terms: parseTerms(results[1]),
-        examples: parseExamples(results[2]),
-        edges: parseEdges(results[3]),
+        topics: topics,
+        terms: parseTerms(termsResp.list),
+        examples: parseExamples(examplesResp.list),
+        edges: parseEdges(edgesRaw),
       );
     } finally {
       if (shouldClose) httpClient.close();

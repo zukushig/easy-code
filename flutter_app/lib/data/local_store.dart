@@ -1,26 +1,31 @@
 import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'pack_catalog_service.dart';
+import 'review_scheduler.dart';
 
 /// 基于 SharedPreferences 的本地离线持久化层，保存主题、进度、收藏、笔记、知识包与热点缓存。
+/// AI API Key 单独保存于系统安全存储（Android Keystore / iOS Keychain），不再写入普通偏好或备份。
 class LocalStore {
   LocalStore._(this._prefs);
 
   final SharedPreferences _prefs;
 
-  static Future<LocalStore> open() async {
-    final prefs = await SharedPreferences.getInstance();
-    return LocalStore._(prefs);
-  }
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage(
+    aOptions: AndroidOptions(),
+  );
 
   static const _kDarkTheme = 'pref_dark_theme';
   static const _kReduceMotion = 'pref_reduce_motion';
   static const _kDailyGoal = 'pref_daily_goal';
+  static const _kDailyDate = 'state_daily_study_date';
+  static const _kDailyCount = 'state_daily_study_count';
   static const _kMasteredIds = 'state_mastered_ids';
   static const _kBookmarkedTopics = 'state_bookmarked_topics';
   static const _kBookmarkedTerms = 'state_bookmarked_terms';
   static const _kBookmarkedHotspots = 'state_bookmarked_hotspots';
   static const _kTopicNotes = 'state_topic_notes_json';
+  static const _kReviewStates = 'state_review_states_json';
   static const _kActivePackId = 'state_active_pack_id';
   static const _kActivePackTitle = 'state_active_pack_title';
   static const _kActivePackBundle = 'cache_active_pack_bundle_json';
@@ -30,6 +35,49 @@ class LocalStore {
   static const _kAiBaseUrl = 'pref_ai_base_url';
   static const _kAiModel = 'pref_ai_model';
   static const _kAiApiKey = 'pref_ai_api_key';
+  static const _kSecureAiApiKey = 'codetree_ai_api_key';
+
+  static const int backupSchemaVersion = 1;
+
+  String _aiApiKeyCache = '';
+
+  static Future<LocalStore> open() async {
+    final prefs = await SharedPreferences.getInstance();
+    final store = LocalStore._(prefs);
+    await store._loadAiApiKey();
+    return store;
+  }
+
+  /// 从安全存储读取 API Key，并把旧版明文偏好中的 Key 迁移到安全存储。
+  Future<void> _loadAiApiKey() async {
+    final legacy = _prefs.getString(_kAiApiKey) ?? '';
+    String secure = '';
+    try {
+      secure = await _secureStorage.read(key: _kSecureAiApiKey) ?? '';
+    } catch (_) {
+      // 测试环境或系统安全存储不可用时回退到缓存值。
+    }
+    if (secure.isNotEmpty) {
+      _aiApiKeyCache = secure;
+      if (legacy.isNotEmpty) {
+        try {
+          await _prefs.remove(_kAiApiKey);
+        } catch (_) {
+          // 忽略旧键清理失败
+        }
+      }
+      return;
+    }
+    if (legacy.isNotEmpty) {
+      _aiApiKeyCache = legacy;
+      try {
+        await _secureStorage.write(key: _kSecureAiApiKey, value: legacy);
+        await _prefs.remove(_kAiApiKey);
+      } catch (_) {
+        // 安全存储不可用：保留旧偏好值，避免升级后丢失用户配置。
+      }
+    }
+  }
 
   bool get darkTheme => _prefs.getBool(_kDarkTheme) ?? false;
   Future<void> setDarkTheme(bool value) => _prefs.setBool(_kDarkTheme, value);
@@ -38,8 +86,34 @@ class LocalStore {
   Future<void> setReduceMotion(bool value) =>
       _prefs.setBool(_kReduceMotion, value);
 
-  int get dailyGoal => _prefs.getInt(_kDailyGoal) ?? 5;
-  Future<void> setDailyGoal(int value) => _prefs.setInt(_kDailyGoal, value);
+  int get dailyGoal => (_prefs.getInt(_kDailyGoal) ?? 5).clamp(1, 99);
+  Future<void> setDailyGoal(int value) =>
+      _prefs.setInt(_kDailyGoal, value.clamp(1, 99));
+
+  static String _todayKey([DateTime? now]) {
+    final d = now ?? DateTime.now();
+    final y = d.year.toString().padLeft(4, '0');
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    return '$y-$m-$day';
+  }
+
+  /// 当日已学习的节点/术语数量；跨天自动归零。
+  int get dailyStudiedCount {
+    if (_prefs.getString(_kDailyDate) != _todayKey()) return 0;
+    return _prefs.getInt(_kDailyCount) ?? 0;
+  }
+
+  Future<void> incrementDailyStudied([int delta = 1]) async {
+    final today = _todayKey();
+    final next = dailyStudiedCount + (delta <= 0 ? 1 : delta);
+    // 两个 set 在首次 await 前同步更新 SharedPreferences 内存缓存，便于调用方立刻读取新值。
+    final writes = <Future<bool>>[
+      _prefs.setString(_kDailyDate, today),
+      _prefs.setInt(_kDailyCount, next),
+    ];
+    await Future.wait(writes);
+  }
 
   Set<String> get masteredIds =>
       (_prefs.getStringList(_kMasteredIds) ?? const []).toSet();
@@ -74,6 +148,34 @@ class LocalStore {
 
   Future<void> setTopicNotes(Map<String, String> notes) =>
       _prefs.setString(_kTopicNotes, jsonEncode(notes));
+
+  Map<String, ReviewState> get reviewStates {
+    final raw = _prefs.getString(_kReviewStates);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final out = <String, ReviewState>{};
+      decoded.forEach((k, v) {
+        if (v is Map<String, dynamic>) {
+          try {
+            final state = ReviewState.fromJson(v);
+            if (state.topicId.isNotEmpty) out[k] = state;
+          } catch (_) {
+            // 单条复习状态损坏时跳过，不影响其余记录。
+          }
+        }
+      });
+      return out;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> setReviewStates(Map<String, ReviewState> states) =>
+      _prefs.setString(
+        _kReviewStates,
+        jsonEncode(states.map((k, v) => MapEntry(k, v.toJson()))),
+      );
 
   String get activePackId => _prefs.getString(_kActivePackId) ?? 'core.seed';
   Future<void> setActivePackId(String id) =>
@@ -112,11 +214,220 @@ class LocalStore {
       _prefs.setString(_kCatalogJson, raw);
 
   String get aiBaseUrl => _prefs.getString(_kAiBaseUrl) ?? '';
-  Future<void> setAiBaseUrl(String value) => _prefs.setString(_kAiBaseUrl, value);
+  Future<void> setAiBaseUrl(String value) =>
+      _prefs.setString(_kAiBaseUrl, value);
 
   String get aiModel => _prefs.getString(_kAiModel) ?? 'gpt-4o-mini';
   Future<void> setAiModel(String value) => _prefs.setString(_kAiModel, value);
 
-  String get aiApiKey => _prefs.getString(_kAiApiKey) ?? '';
-  Future<void> setAiApiKey(String value) => _prefs.setString(_kAiApiKey, value);
+  String get aiApiKey => _aiApiKeyCache;
+
+  Future<void> setAiApiKey(String value) async {
+    final clean = value.trim();
+    _aiApiKeyCache = clean;
+    try {
+      if (clean.isEmpty) {
+        await _secureStorage.delete(key: _kSecureAiApiKey);
+      } else {
+        await _secureStorage.write(key: _kSecureAiApiKey, value: clean);
+      }
+      if (_prefs.containsKey(_kAiApiKey)) {
+        await _prefs.remove(_kAiApiKey);
+      }
+    } catch (_) {
+      // 安全存储不可用（如部分无 Keystore 的环境）时回退普通偏好，保证功能可用。
+      if (clean.isEmpty) {
+        await _prefs.remove(_kAiApiKey);
+      } else {
+        await _prefs.setString(_kAiApiKey, clean);
+      }
+    }
+  }
+
+  /// 清理远端下载与索引缓存，不删除学习进度、收藏与节点笔记。
+  Future<void> clearContentCaches() async {
+    await _prefs.remove(_kActivePackBundle);
+    await _prefs.remove(_kHotspotsEtag);
+    await _prefs.remove(_kHotspotsJson);
+    await _prefs.remove(_kCatalogJson);
+  }
+
+  /// 导出学习数据备份 JSON（默认不包含明文 API Key，防止密钥泄露）。
+  String exportBackupJson() {
+    final payload = <String, dynamic>{
+      'schemaVersion': backupSchemaVersion,
+      'app': 'inkweave_codetree',
+      'exportedAt': DateTime.now().toUtc().toIso8601String(),
+      'preferences': {
+        'darkTheme': darkTheme,
+        'reduceMotion': reduceMotion,
+        'dailyGoal': dailyGoal,
+        'aiBaseUrl': aiBaseUrl,
+        'aiModel': aiModel,
+      },
+      'state': {
+        'masteredIds': masteredIds.toList()..sort(),
+        'bookmarkedTopicIds': bookmarkedTopicIds.toList()..sort(),
+        'bookmarkedTermIds': bookmarkedTermIds.toList()..sort(),
+        'bookmarkedHotspotIds': bookmarkedHotspotIds.toList()..sort(),
+        'topicNotes': topicNotes,
+        'reviewStates': reviewStates.map((k, v) => MapEntry(k, v.toJson())),
+        'activePackId': activePackId,
+        'activePackTitle': activePackTitle,
+      },
+    };
+    return const JsonEncoder.withIndent('  ').convert(payload);
+  }
+
+  /// 导入学习数据备份 JSON；先完整校验解析，全部通过后再写入，避免半途失败留下脏数据。
+  /// 仅接受受控字段，保留现有 API Key 不被覆盖。
+  Future<bool> importBackupJson(String raw) async {
+    final _ParsedBackup parsed;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return false;
+      final version = decoded['schemaVersion'];
+      if (version is! int || version < 1 || version > backupSchemaVersion) {
+        return false;
+      }
+      parsed = _ParsedBackup.parse(decoded);
+    } catch (_) {
+      return false;
+    }
+    try {
+      await _applyBackup(parsed);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _applyBackup(_ParsedBackup b) async {
+    if (b.darkTheme != null) await setDarkTheme(b.darkTheme!);
+    if (b.reduceMotion != null) await setReduceMotion(b.reduceMotion!);
+    if (b.dailyGoal != null) await setDailyGoal(b.dailyGoal!);
+    if (b.aiBaseUrl != null) await setAiBaseUrl(b.aiBaseUrl!);
+    if (b.aiModel != null) await setAiModel(b.aiModel!);
+    if (b.masteredIds != null) await setMasteredIds(b.masteredIds!);
+    if (b.bookmarkedTopicIds != null) {
+      await setBookmarkedTopicIds(b.bookmarkedTopicIds!);
+    }
+    if (b.bookmarkedTermIds != null) {
+      await setBookmarkedTermIds(b.bookmarkedTermIds!);
+    }
+    if (b.bookmarkedHotspotIds != null) {
+      await setBookmarkedHotspotIds(b.bookmarkedHotspotIds!);
+    }
+    if (b.topicNotes != null) await setTopicNotes(b.topicNotes!);
+    if (b.reviewStates != null) await setReviewStates(b.reviewStates!);
+    if (b.activePackId != null) await setActivePackId(b.activePackId!);
+    if (b.activePackTitle != null) await setActivePackTitle(b.activePackTitle!);
+  }
+}
+
+class _ParsedBackup {
+  const _ParsedBackup({
+    this.darkTheme,
+    this.reduceMotion,
+    this.dailyGoal,
+    this.aiBaseUrl,
+    this.aiModel,
+    this.masteredIds,
+    this.bookmarkedTopicIds,
+    this.bookmarkedTermIds,
+    this.bookmarkedHotspotIds,
+    this.topicNotes,
+    this.reviewStates,
+    this.activePackId,
+    this.activePackTitle,
+  });
+
+  final bool? darkTheme;
+  final bool? reduceMotion;
+  final int? dailyGoal;
+  final String? aiBaseUrl;
+  final String? aiModel;
+  final Set<String>? masteredIds;
+  final Set<String>? bookmarkedTopicIds;
+  final Set<String>? bookmarkedTermIds;
+  final Set<String>? bookmarkedHotspotIds;
+  final Map<String, String>? topicNotes;
+  final Map<String, ReviewState>? reviewStates;
+  final String? activePackId;
+  final String? activePackTitle;
+
+  static Set<String> _readIds(dynamic v) => v is List
+      ? v.whereType<String>().where((s) => s.isNotEmpty).toSet()
+      : <String>{};
+
+  factory _ParsedBackup.parse(Map<String, dynamic> decoded) {
+    final prefs = decoded['preferences'];
+    final state = decoded['state'];
+    if (prefs != null && prefs is! Map<String, dynamic>) {
+      throw const FormatException('preferences 字段格式无效');
+    }
+    if (state != null && state is! Map<String, dynamic>) {
+      throw const FormatException('state 字段格式无效');
+    }
+    final p = prefs is Map<String, dynamic> ? prefs : const <String, dynamic>{};
+    final s = state is Map<String, dynamic> ? state : const <String, dynamic>{};
+
+    Map<String, String>? notes;
+    if (s['topicNotes'] is Map) {
+      notes = <String, String>{};
+      (s['topicNotes'] as Map).forEach((k, v) {
+        if (k is String && v != null) notes![k] = v.toString();
+      });
+    }
+
+    Map<String, ReviewState>? reviews;
+    if (s['reviewStates'] is Map) {
+      reviews = <String, ReviewState>{};
+      (s['reviewStates'] as Map).forEach((k, v) {
+        if (k is String && v is Map<String, dynamic>) {
+          try {
+            final st = ReviewState.fromJson(v);
+            if (st.topicId.isNotEmpty) reviews![k] = st;
+          } catch (_) {
+            // 跳过单条损坏的复习状态，不阻塞其余备份恢复。
+          }
+        }
+      });
+    }
+
+    int? goal;
+    if (p['dailyGoal'] is int) {
+      goal = (p['dailyGoal'] as int).clamp(1, 99);
+    }
+
+    return _ParsedBackup(
+      darkTheme: p['darkTheme'] is bool ? p['darkTheme'] as bool : null,
+      reduceMotion:
+          p['reduceMotion'] is bool ? p['reduceMotion'] as bool : null,
+      dailyGoal: goal,
+      aiBaseUrl: p['aiBaseUrl'] is String ? p['aiBaseUrl'] as String : null,
+      aiModel: p['aiModel'] is String ? p['aiModel'] as String : null,
+      masteredIds:
+          s.containsKey('masteredIds') ? _readIds(s['masteredIds']) : null,
+      bookmarkedTopicIds: s.containsKey('bookmarkedTopicIds')
+          ? _readIds(s['bookmarkedTopicIds'])
+          : null,
+      bookmarkedTermIds: s.containsKey('bookmarkedTermIds')
+          ? _readIds(s['bookmarkedTermIds'])
+          : null,
+      bookmarkedHotspotIds: s.containsKey('bookmarkedHotspotIds')
+          ? _readIds(s['bookmarkedHotspotIds'])
+          : null,
+      topicNotes: notes,
+      reviewStates: reviews,
+      activePackId: s['activePackId'] is String &&
+              (s['activePackId'] as String).isNotEmpty
+          ? s['activePackId'] as String
+          : null,
+      activePackTitle: s['activePackTitle'] is String &&
+              (s['activePackTitle'] as String).isNotEmpty
+          ? s['activePackTitle'] as String
+          : null,
+    );
+  }
 }
