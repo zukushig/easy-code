@@ -42,7 +42,7 @@ Android 壳工程由 CI 首次运行时通过 `flutter create . --platforms=andr
 
 1. 修改 `flutter_app/**` 或 `.github/workflows/flutter-build.yml` 并推送到 `main` 分支会自动触发 `Flutter Cloud Build (Android APK)`，也可以在 Actions 页面手动执行 `workflow_dispatch`。
 2. 工作流固定 Flutter `3.50.4` 与 JDK 17，生成 Android 壳工程后补齐 `design/previews/` 中的 PNG 资产，运行 `tools/render_launcher_icons.py` 渲染前景图标，再执行 `flutter analyze`、`flutter test`、`dart run flutter_launcher_icons` 与 `flutter build apk --release`。
-3. 打出的 APK 会校验 `applicationId`、应用名称「玄猫格致」以及签名证书 SHA-256 指纹；全部通过后上传 Artifact `inkweave-flutter-release-apk`。
+3. 打出的 APK 会校验 `applicationId`、应用名称「玄猫格致」以及签名证书 SHA-256 指纹（指纹从 Secrets 中的 upload keystore 动态读取）；全部通过后上传 Artifact `inkweave-flutter-release-apk`。
 
 ## 正式签名 keystore
 
@@ -54,6 +54,8 @@ Android 壳工程由 CI 首次运行时通过 `flutter create . --platforms=andr
 - `KEY_PASSWORD`：密钥密码
 
 工作流通过 Python 写入 `android/key.properties`，密码中的 `$`、反引号等字符不会被 shell 展开；`upload-keystore.jks` 与 `key.properties` 已被 `.gitignore` 排除，并请离线备份密钥文件。
+
+工作流会从 `upload-keystore.jks` 动态提取证书 SHA-256 指纹并与 APK 实际签名比对，更换 keystore 时只需更新 Secrets，无需修改工作流。
 
 ## 最新核心能力（截至 `v2.3.49`）
 
