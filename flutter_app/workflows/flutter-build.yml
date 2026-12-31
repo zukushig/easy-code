@@ -115,6 +115,9 @@ jobs:
           import base64
           import os
           import pathlib
+          import re
+          import shutil
+          import subprocess
 
           values = {
               "KEYSTORE_BASE64": os.environ.get("KEYSTORE_BASE64", "").strip(),
@@ -139,7 +142,35 @@ jobs:
                   ),
                   encoding="utf-8",
               )
+              keytool = shutil.which("keytool") or os.path.join(
+                  os.environ.get("JAVA_HOME", ""), "bin", "keytool"
+              )
+              cert_info = subprocess.run(
+                  [
+                      keytool,
+                      "-list",
+                      "-v",
+                      "-keystore",
+                      "android/app/upload-keystore.jks",
+                      "-storepass",
+                      values["KEYSTORE_PASSWORD"],
+                      "-alias",
+                      values["KEY_ALIAS"],
+                  ],
+                  check=True,
+                  capture_output=True,
+                  text=True,
+              ).stdout
+              match = re.search(r"SHA256:\s*([0-9A-Fa-f:]+)", cert_info)
+              if not match:
+                  raise SystemExit("无法从 upload-keystore.jks 读取证书 SHA-256 指纹")
+              expected_fpr = match.group(1).strip()
+              github_env = os.environ.get("GITHUB_ENV")
+              if github_env:
+                  with open(github_env, "a", encoding="utf-8") as env_file:
+                      env_file.write(f"EXPECTED_CERT_SHA256={expected_fpr}\n")
               print("Signing mode: release keystore (from GitHub Secrets)")
+              print(f"Upload keystore certificate SHA-256: {expected_fpr}")
           else:
               print(
                   "Signing mode: default debug signing (no release keystore secrets configured); "
@@ -175,8 +206,6 @@ jobs:
           }
           echo "APK package name and label verified."
       - name: Verify APK signing certificate
-        env:
-          EXPECTED_CERT_SHA256: "67:F8:73:E4:FA:05:78:9E:53:00:49:24:4C:9E:6A:4B:85:B6:C1:C3:D4:59:5C:0C:7E:29:8D:8A:AD:DC:F9:7F"
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
           APKSIGNER="$(command -v apksigner || true)"
@@ -191,6 +220,10 @@ jobs:
           echo "Using apksigner: $APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee /tmp/apksigner-certs.txt
           ACTUAL="$(grep -i 'certificate SHA-256 digest' /tmp/apksigner-certs.txt | head -n 1 | sed -E 's/.*digest:[[:space:]]*//' | tr -d ': ' | tr 'a-f' 'A-F')"
+          if [ -z "${EXPECTED_CERT_SHA256:-}" ]; then
+            echo "::error::未配置 release keystore Secrets（KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD），拒绝产出未签名校验的 release artifact。"
+            exit 1
+          fi
           EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ': ' | tr 'a-f' 'A-F')"
           echo "Expected certificate SHA-256: $EXPECTED"
           echo "Actual   certificate SHA-256: $ACTUAL"
