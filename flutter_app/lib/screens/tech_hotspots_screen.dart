@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../data/bundled_assets.dart';
 import '../data/github_easy_code_repo.dart';
@@ -82,6 +82,12 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
       _isRefreshing = false;
       switch (result.status) {
         case HotspotFetchStatus.updated:
+          // 远端返回空列表时保留现有热点，避免一次异常响应清空页面与缓存。
+          if (result.items.isEmpty) {
+            _lastSyncedAtLabel = '刚刚同步';
+            _errorMessage = '远端热点列表为空，已保留当前内容';
+            break;
+          }
           _items = result.items;
           _etag = result.etag;
           _syncModeLabel = result.modeLabel;
@@ -103,10 +109,15 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
 
   Future<void> _openUrl(String url) async {
     if (!GitHubEasyCodeRepo.isSafeHttpsUrl(url)) return;
-    final ok = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
+    var ok = false;
+    try {
+      ok = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      ok = false;
+    }
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('无法打开系统浏览器')),
@@ -187,7 +198,8 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                     errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(_errorMessage!, style: textTheme.bodySmall)),
+                  Expanded(
+                      child: Text(_errorMessage!, style: textTheme.bodySmall)),
                 ],
               ),
             ),
@@ -213,7 +225,8 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                       selected: _selectedCategory == cat,
                       label: Text(_categoryLabel(cat)),
                       shape: const StadiumBorder(),
-                      onSelected: (_) => setState(() => _selectedCategory = cat),
+                      onSelected: (_) =>
+                          setState(() => _selectedCategory = cat),
                     ),
                   ),
               ],
@@ -248,7 +261,8 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                                 _bookmarkedIds.add(item.id);
                               }
                             });
-                            widget.store?.setBookmarkedHotspotIds(_bookmarkedIds);
+                            widget.store
+                                ?.setBookmarkedHotspotIds(_bookmarkedIds);
                           },
                           child: Text(
                             _bookmarkedIds.contains(item.id) ? '已收藏' : '收藏',

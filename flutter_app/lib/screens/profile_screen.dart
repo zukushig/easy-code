@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import '../data/bundled_assets.dart';
 import '../data/github_easy_code_repo.dart';
 import '../data/seed_data.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
+import '../widgets/text_input_dialog.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -14,6 +16,7 @@ class ProfileScreen extends StatelessWidget {
     required this.bookmarkedTopicCount,
     required this.bookmarkedTermCount,
     required this.dailyGoal,
+    this.dailyStudiedCount = 0,
     required this.onSetDailyGoal,
     required this.onToggleDarkTheme,
     required this.onToggleReduceMotion,
@@ -22,6 +25,9 @@ class ProfileScreen extends StatelessWidget {
     required this.onResetProgress,
     this.activePackTitle,
     this.totalTopicCount,
+    this.onClearCaches,
+    this.onExportBackup,
+    this.onImportBackup,
   });
 
   final bool darkTheme;
@@ -30,6 +36,7 @@ class ProfileScreen extends StatelessWidget {
   final int bookmarkedTopicCount;
   final int bookmarkedTermCount;
   final int dailyGoal;
+  final int dailyStudiedCount;
   final ValueChanged<int> onSetDailyGoal;
   final ValueChanged<bool> onToggleDarkTheme;
   final ValueChanged<bool> onToggleReduceMotion;
@@ -38,6 +45,9 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback onResetProgress;
   final String? activePackTitle;
   final int? totalTopicCount;
+  final VoidCallback? onClearCaches;
+  final String Function()? onExportBackup;
+  final Future<bool> Function(String raw)? onImportBackup;
 
   @override
   Widget build(BuildContext context) {
@@ -45,8 +55,8 @@ class ProfileScreen extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final destructive =
         darkTheme ? InkWeaveTokens.darkError : InkWeaveTokens.lightError;
-    final goalProgress =
-        (masteredCount / dailyGoal.clamp(1, 99)).clamp(0.0, 1.0);
+    final goal = dailyGoal.clamp(1, 99);
+    final goalProgress = (dailyStudiedCount / goal).clamp(0.0, 1.0);
     final packTitle = activePackTitle ?? SeedData.activePackTitle;
     final topicTotal = totalTopicCount ?? SeedData.topics.length;
 
@@ -144,9 +154,9 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   Text('每日学习目标', style: textTheme.titleMedium),
                   Text(
-                    masteredCount >= dailyGoal
+                    dailyStudiedCount >= goal
                         ? '已达成'
-                        : '$masteredCount / $dailyGoal 节点',
+                        : '$dailyStudiedCount / $goal 节点',
                     style: textTheme.labelSmall,
                   ),
                 ],
@@ -223,6 +233,75 @@ class ProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         GroupedCard(
+          child: Column(
+            children: [
+              ListTile(
+                title: Text('导出学习备份', style: textTheme.bodyLarge),
+                subtitle: Text('复制 JSON 至剪贴板（默认不含明文 API Key）',
+                    style: textTheme.bodySmall),
+                trailing: const Icon(Icons.copy_rounded, size: 20),
+                onTap: onExportBackup == null
+                    ? null
+                    : () async {
+                        final jsonStr = onExportBackup!();
+                        await Clipboard.setData(ClipboardData(text: jsonStr));
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('已复制学习备份 JSON 到剪贴板'),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+              ),
+              const GroupedSeparator(),
+              ListTile(
+                title: Text('导入学习备份', style: textTheme.bodyLarge),
+                subtitle:
+                    Text('粘贴备份 JSON 恢复进度、收藏与笔记', style: textTheme.bodySmall),
+                trailing: const Icon(Icons.download_rounded, size: 20),
+                onTap: onImportBackup == null
+                    ? null
+                    : () => _showImportDialog(context, onImportBackup!),
+              ),
+              const GroupedSeparator(),
+              ListTile(
+                title: Text('清理离线缓存', style: textTheme.bodyLarge),
+                subtitle:
+                    Text('仅清理热点/目录/下载包缓存，保留进度与笔记', style: textTheme.bodySmall),
+                trailing:
+                    const Icon(Icons.cleaning_services_outlined, size: 20),
+                onTap: onClearCaches == null
+                    ? null
+                    : () {
+                        showDialog<void>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('清理离线缓存？'),
+                            content: const Text(
+                                '这会清理热点、目录与远端知识包缓存，学习进度、收藏与笔记会完整保留。'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx),
+                                child: const Text('取消'),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.pop(ctx);
+                                  onClearCaches!();
+                                },
+                                child: const Text('确认清理'),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        GroupedCard(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,7 +335,8 @@ class ProfileScreen extends StatelessWidget {
                             Navigator.pop(ctx);
                             onResetProgress();
                           },
-                          child: Text('确认重置', style: TextStyle(color: destructive)),
+                          child: Text('确认重置',
+                              style: TextStyle(color: destructive)),
                         ),
                       ],
                     ),
@@ -268,6 +348,30 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _showImportDialog(
+    BuildContext context,
+    Future<bool> Function(String raw) onImport,
+  ) async {
+    final submitted = await showDialog<String>(
+      context: context,
+      builder: (_) => const TextInputDialog(
+        title: '导入学习备份 JSON',
+        hintText: '在此粘贴由「导出学习备份」生成的 JSON',
+        confirmLabel: '导入',
+        maxLines: 8,
+      ),
+    );
+    if (submitted == null || submitted.isEmpty) return;
+    final ok = await onImport(submitted);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ok ? '已成功恢复学习备份' : '备份 JSON 格式无效，未修改现有数据'),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 }

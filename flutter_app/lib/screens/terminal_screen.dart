@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../data/seed_data.dart';
 import '../models/codetree_models.dart';
@@ -44,7 +44,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
     }
   }
 
-  void _runPreset(String rawCmd, String packId, [List<CodeExample> examples = const []]) {
+  void _runPreset(String rawCmd, String packId,
+      [List<CodeExample> examples = const []]) {
     final cmd = rawCmd.trim();
     if (cmd.isEmpty) return;
     final matched = cmd.startsWith('run ')
@@ -55,7 +56,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
       if (cmd == 'help') {
         _output = '可用白名单命令：help / ls / cat $packId / run <示例ID> / clear';
       } else if (cmd == 'ls') {
-        _output = 'manifest.json  topics.json  terms.json  edges.json  examples/';
+        _output =
+            'manifest.json  topics.json  terms.json  edges.json  examples/';
       } else if (cmd == 'clear') {
         _output = '(已清屏)';
       } else if (cmd.startsWith('cat ')) {
@@ -113,7 +115,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
                   padding: const EdgeInsets.only(right: 8),
                   child: FilterChip(
                     selected: _command == cmd,
-                    label: Text(cmd, style: const TextStyle(fontFamily: 'monospace')),
+                    label: Text(cmd,
+                        style: const TextStyle(fontFamily: 'monospace')),
                     shape: const StadiumBorder(),
                     onSelected: (_) => _runPreset(cmd, packId),
                   ),
@@ -137,7 +140,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
             ),
             const SizedBox(width: 8),
             FilledButton(
-              onPressed: () => _runPreset(_cmdController.text, packId, examples),
+              onPressed: () =>
+                  _runPreset(_cmdController.text, packId, examples),
               style: FilledButton.styleFrom(shape: const StadiumBorder()),
               child: const Text('执行'),
             ),
@@ -201,7 +205,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
               ),
               Container(
                 color: InkWeaveTokens.terminalBgSecondary,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -209,7 +214,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
                       onPressed: () => _runPreset('help', packId),
                       child: const Text(
                         '查看帮助',
-                        style: TextStyle(color: Color(0xFFAEAEB2), fontSize: 12),
+                        style:
+                            TextStyle(color: Color(0xFFAEAEB2), fontSize: 12),
                       ),
                     ),
                     Row(
@@ -233,7 +239,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
                           onPressed: () => _runPreset('clear', packId),
                           child: const Text(
                             '清屏',
-                            style: TextStyle(color: Color(0xFFAEAEB2), fontSize: 12),
+                            style: TextStyle(
+                                color: Color(0xFFAEAEB2), fontSize: 12),
                           ),
                         ),
                       ],
@@ -268,12 +275,14 @@ class _TerminalScreenState extends State<TerminalScreen> {
                           borderRadius:
                               BorderRadius.circular(InkWeaveTokens.radiusPill),
                         ),
-                        child: Text('连胜 $_streak', style: const TextStyle(fontSize: 11)),
+                        child: Text('连胜 $_streak',
+                            style: const TextStyle(fontSize: 11)),
                       ),
                       if (_streak > 0)
                         TextButton(
                           onPressed: () => setState(() => _streak = 0),
-                          child: const Text('重置', style: TextStyle(fontSize: 11)),
+                          child:
+                              const Text('重置', style: TextStyle(fontSize: 11)),
                         ),
                     ],
                   ),
@@ -285,7 +294,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: InkWeaveTokens.terminalBg,
-                  borderRadius: BorderRadius.circular(InkWeaveTokens.radiusSmall),
+                  borderRadius:
+                      BorderRadius.circular(InkWeaveTokens.radiusSmall),
                 ),
                 child: Text(
                   quiz.code,
@@ -303,7 +313,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
                   for (final opt in options)
                     FilterChip(
                       selected: _selectedGuess == opt,
-                      label: Text(opt, style: const TextStyle(fontFamily: 'monospace')),
+                      label: Text(opt,
+                          style: const TextStyle(fontFamily: 'monospace')),
                       shape: const StadiumBorder(),
                       onSelected: (_) {
                         final ok = opt == quiz.expectedOutput;
@@ -351,7 +362,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: InkWeaveTokens.terminalBg,
-                    borderRadius: BorderRadius.circular(InkWeaveTokens.radiusSmall),
+                    borderRadius:
+                        BorderRadius.circular(InkWeaveTokens.radiusSmall),
                   ),
                   child: Text(
                     ex.code,
