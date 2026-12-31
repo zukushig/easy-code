@@ -8,18 +8,28 @@ on:
       - "flutter_app/**"
       - ".github/workflows/flutter-build.yml"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: flutter_app
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.50.4"
           cache: true
       - uses: actions/setup-java@v4
         with:
@@ -34,7 +44,7 @@ jobs:
       - name: Restore PNG assets from design previews
         run: |
           # flutter_app 的 6 张 PNG 与 design/previews/ 下同名预览图内容一致，
-          # 仓库只保留一份二进制，构建前复制补齐 assets。
+          # 仓库只保留一份二进制，构建前复制补齐 assets，并从 SVG 渲染自适应图标前景。
           mkdir -p assets/icons assets/illustrations
           cp ../design/previews/icon-1024.png assets/icons/codetree-icon-1024.png
           cp ../design/previews/icon-192.png assets/icons/codetree-icon-192.png
@@ -42,12 +52,14 @@ jobs:
           cp ../design/previews/empty-state-mono.png assets/illustrations/empty-state-mono.png
           cp ../design/previews/error-state-mono.png assets/illustrations/error-state-mono.png
           cp ../design/previews/offline-state-mono.png assets/illustrations/offline-state-mono.png
-      - name: Patch Android label and release signing
+          python3 -m pip install --quiet cairosvg
+          python3 tools/render_launcher_icons.py
+      - name: Patch Android label, permissions, backup and release signing
         run: |
           python3 - <<'PY'
           import pathlib, re
           gradle = pathlib.Path('android/app/build.gradle.kts')
-          s = gradle.read_text()
+          s = gradle.read_text(encoding='utf-8')
           if 'keystoreProperties' not in s:
               header = '''import java.io.FileInputStream
           import java.util.Properties
@@ -73,12 +85,24 @@ jobs:
               s = s.replace('    buildTypes {', signing + '\n    buildTypes {', 1)
               s = s.replace('signingConfig = signingConfigs.getByName("debug")',
                             'signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")')
-              gradle.write_text(s)
+              gradle.write_text(s, encoding='utf-8')
           manifest = pathlib.Path('android/app/src/main/AndroidManifest.xml')
-          m = manifest.read_text()
+          m = manifest.read_text(encoding='utf-8')
+          if 'android.permission.INTERNET' not in m:
+              m = m.replace(
+                  '<application',
+                  '<uses-permission android:name="android.permission.INTERNET"/>\n\n    <application',
+                  1,
+              )
           m = re.sub(r'android:label="[^"]*"', 'android:label="玄猫格致"', m, count=1)
-          manifest.write_text(m)
-          print('patched android signing and label')
+          if 'android:allowBackup' not in m:
+              m = m.replace(
+                  'android:label="玄猫格致"',
+                  'android:label="玄猫格致"\n        android:allowBackup="false"',
+                  1,
+              )
+          manifest.write_text(m, encoding='utf-8')
+          print('patched android signing, manifest permission, backup flag and label')
           PY
       - name: Configure optional release keystore signing
         env:
@@ -87,25 +111,69 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "Signing mode: release keystore (from GitHub Secrets)"
-            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
-            cat > android/key.properties << EOF
-          storePassword=$KEYSTORE_PASSWORD
-          keyPassword=$KEY_PASSWORD
-          keyAlias=$KEY_ALIAS
-          storeFile=upload-keystore.jks
-          EOF
-          else
-            echo "Signing mode: default debug signing (no release keystore secrets configured); signing verification below will fail this build"
-          fi
+          python3 - <<'PY'
+          import base64
+          import os
+          import pathlib
+
+          values = {
+              "KEYSTORE_BASE64": os.environ.get("KEYSTORE_BASE64", "").strip(),
+              "KEYSTORE_PASSWORD": os.environ.get("KEYSTORE_PASSWORD", ""),
+              "KEY_ALIAS": os.environ.get("KEY_ALIAS", ""),
+              "KEY_PASSWORD": os.environ.get("KEY_PASSWORD", ""),
+          }
+          if all(values.values()):
+              pathlib.Path("android/app/upload-keystore.jks").write_bytes(
+                  base64.b64decode(values["KEYSTORE_BASE64"])
+              )
+              # 使用 Python 直接写文件，避免 shell heredoc 展开密码中的 $ 与反引号。
+              pathlib.Path("android/key.properties").write_text(
+                  "\n".join(
+                      [
+                          f"storePassword={values['KEYSTORE_PASSWORD']}",
+                          f"keyPassword={values['KEY_PASSWORD']}",
+                          f"keyAlias={values['KEY_ALIAS']}",
+                          "storeFile=upload-keystore.jks",
+                          "",
+                      ]
+                  ),
+                  encoding="utf-8",
+              )
+              print("Signing mode: release keystore (from GitHub Secrets)")
+          else:
+              print(
+                  "Signing mode: default debug signing (no release keystore secrets configured); "
+                  "signing verification below will fail this build"
+              )
+          PY
       - name: Install dependencies, analyze and test
         run: |
           flutter pub get
-          flutter analyze --no-fatal-infos
+          flutter analyze
           flutter test
+      - name: Generate Android launcher icons
+        run: dart run flutter_launcher_icons
       - name: Build release APK
         run: flutter build apk --release
+      - name: Verify APK manifest and label
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
+          AAPT2="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -name aapt2 -type f 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$AAPT2" ] || [ ! -x "$AAPT2" ]; then
+            echo "::error::aapt2 not found in Android SDK build-tools; cannot verify APK manifest."
+            exit 1
+          fi
+          "$AAPT2" dump badging "$APK" > /tmp/aapt2-badging.txt
+          grep -q "package: name='io.github.zukushig.inkweave_codetree'" /tmp/aapt2-badging.txt || {
+            echo "::error::APK applicationId 不是 io.github.zukushig.inkweave_codetree"
+            exit 1
+          }
+          grep -q "application-label:'玄猫格致'" /tmp/aapt2-badging.txt || {
+            echo "::error::APK 应用名称不是「玄猫格致」"
+            exit 1
+          }
+          echo "APK package name and label verified."
       - name: Verify APK signing certificate
         env:
           EXPECTED_CERT_SHA256: "67:F8:73:E4:FA:05:78:9E:53:00:49:24:4C:9E:6A:4B:85:B6:C1:C3:D4:59:5C:0C:7E:29:8D:8A:AD:DC:F9:7F"
