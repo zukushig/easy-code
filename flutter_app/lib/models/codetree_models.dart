@@ -43,18 +43,72 @@ class PackEdge {
       );
 }
 
+/// 术语别名条目：兼容上游对象格式 `{text, locale, matchType}` 与历史纯字符串格式。
+class TermAlias {
+  const TermAlias({
+    required this.text,
+    this.locale = '',
+    this.matchType = 'alias',
+  });
+
+  final String text;
+  final String locale;
+  final String matchType;
+
+  factory TermAlias.fromJson(dynamic raw) {
+    if (raw is Map) {
+      return TermAlias(
+        text: (raw['text'] ?? '').toString(),
+        locale: (raw['locale'] ?? '').toString(),
+        matchType: (raw['matchType'] ?? 'alias').toString(),
+      );
+    }
+    return TermAlias(text: raw?.toString() ?? '');
+  }
+
+  Map<String, dynamic> toJson() => {
+        'text': text,
+        'locale': locale,
+        'matchType': matchType,
+      };
+}
+
 class TermItem {
   const TermItem({
     required this.id,
     required this.displayName,
     required this.definitionZh,
     this.aliases = const [],
+    this.aliasEntries = const [],
   });
 
   final String id;
   final String displayName;
   final String definitionZh;
   final List<String> aliases;
+  final List<TermAlias> aliasEntries;
+
+  /// 中文界面展示名：优先 zh-CN 的 exact / alias 别名文本，缺失时回退 canonical displayName。
+  String get localizedName {
+    if (aliasEntries.isNotEmpty) {
+      for (final wanted in const ['exact', 'alias']) {
+        for (final entry in aliasEntries) {
+          if (entry.text.trim().isEmpty) continue;
+          if (entry.locale.toLowerCase().startsWith('zh') &&
+              entry.matchType == wanted) {
+            return entry.text.trim();
+          }
+        }
+      }
+      for (final entry in aliasEntries) {
+        if (entry.text.trim().isNotEmpty &&
+            entry.locale.toLowerCase().startsWith('zh')) {
+          return entry.text.trim();
+        }
+      }
+    }
+    return displayName;
+  }
 }
 
 class CodeExample {
@@ -117,12 +171,17 @@ class TechHotspotItem {
       publishedAt: (json['publishedAt'] ?? '').toString(),
       url: (json['url'] ?? '').toString(),
       summary: (json['summary'] ?? '').toString(),
-      tags: (json['tags'] as List<dynamic>? ?? const [])
-          .map((e) => e.toString())
-          .toList(),
-      matchedPackIds: (json['matchedPackIds'] as List<dynamic>? ?? const [])
-          .map((e) => e.toString())
-          .toList(),
+      tags: _safeStringList(json['tags']),
+      matchedPackIds: _safeStringList(json['matchedPackIds']),
     );
+  }
+
+  static List<String> _safeStringList(dynamic value) {
+    if (value is! List) return const [];
+    return value
+        .where((e) => e != null)
+        .map((e) => e.toString())
+        .where((e) => e.isNotEmpty)
+        .toList();
   }
 }
