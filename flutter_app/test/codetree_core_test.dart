@@ -1,6 +1,8 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:inkweave_codetree/data/local_store.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:inkweave_codetree/data/ai_chat_service.dart';
@@ -276,7 +278,7 @@ void main() {
         ),
       );
       expect(find.text('当前路径 · 网络协议进阶'), findsOneWidget);
-      expect(find.text('知识云图 · 径向预览'), findsOneWidget);
+      expect(find.text('知识云图 · 依赖路径'), findsOneWidget);
       expect(find.text('换包'), findsOneWidget);
       expect(find.text('新包节点'), findsWidgets);
     });
@@ -377,7 +379,8 @@ void main() {
 
     test('calls configured endpoint and parses reply', () async {
       final client = MockClient((req) async {
-        expect(req.url.toString(), 'https://api.example.com/v1/chat/completions');
+        expect(
+            req.url.toString(), 'https://api.example.com/v1/chat/completions');
         expect(req.headers['Authorization'], 'Bearer sk-test');
         return http.Response.bytes(
           utf8.encode(
@@ -433,6 +436,48 @@ void main() {
       expect(restored.edges.single.from, 't1');
       expect(restored.edges.single.to, 't2');
       expect(restored.edges.single.relation, 'prereq');
+    });
+
+    test('rejects malformed or userinfo https urls', () {
+      expect(
+          GitHubEasyCodeRepo.isSafeHttpsUrl(
+              'https://github.com/zukushig/easy-code'),
+          isTrue);
+      expect(GitHubEasyCodeRepo.isSafeHttpsUrl('https://?evil=1'), isFalse);
+      expect(GitHubEasyCodeRepo.isSafeHttpsUrl('https://user:pass@example.com'),
+          isFalse);
+      expect(GitHubEasyCodeRepo.isSafeHttpsUrl('http://example.com'), isFalse);
+    });
+
+    test('exports and imports LocalStore backup without leaking API key',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = await LocalStore.open();
+      await store.setDarkTheme(true);
+      await store.setDailyGoal(8);
+      await store.setMasteredIds({'t1', 't2'});
+      await store.setTopicNotes({'t1': '复习闭包'});
+      await store.setAiApiKey('sk-secret-do-not-export');
+      await store.setHotspotsEtag('abc');
+      await store.setCachedHotspotsJson('{"items":[]}');
+
+      final backup = store.exportBackupJson();
+      expect(backup.contains('sk-secret-do-not-export'), isFalse);
+
+      await store.clearContentCaches();
+      expect(store.hotspotsEtag, isEmpty);
+      expect(store.cachedHotspotsJson, isNull);
+      expect(store.topicNotes['t1'], '复习闭包');
+
+      await store.setMasteredIds({});
+      await store.setTopicNotes({});
+      final ok = await store.importBackupJson(backup);
+      expect(ok, isTrue);
+      expect(store.darkTheme, isTrue);
+      expect(store.dailyGoal, 8);
+      expect(store.masteredIds, {'t1', 't2'});
+      expect(store.topicNotes['t1'], '复习闭包');
+      expect(store.aiApiKey, 'sk-secret-do-not-export');
     });
   });
 }
