@@ -1,0 +1,138 @@
+name: Flutter Cloud Build (Android APK)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "flutter_app/**"
+      - ".github/workflows/flutter-build.yml"
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Generate platform scaffolding if missing
+        run: |
+          if [ ! -d android ]; then
+            flutter create . --platforms=android --project-name inkweave_codetree --org io.github.zukushig
+            rm -f test/widget_test.dart
+          fi
+      - name: Restore PNG assets from design previews
+        run: |
+          # flutter_app 的 6 张 PNG 与 design/previews/ 下同名预览图内容一致，
+          # 仓库只保留一份二进制，构建前复制补齐 assets。
+          mkdir -p assets/icons assets/illustrations
+          cp ../design/previews/icon-1024.png assets/icons/codetree-icon-1024.png
+          cp ../design/previews/icon-192.png assets/icons/codetree-icon-192.png
+          cp ../design/previews/icon-512.png assets/icons/codetree-icon-512.png
+          cp ../design/previews/empty-state-mono.png assets/illustrations/empty-state-mono.png
+          cp ../design/previews/error-state-mono.png assets/illustrations/error-state-mono.png
+          cp ../design/previews/offline-state-mono.png assets/illustrations/offline-state-mono.png
+      - name: Patch Android label and release signing
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          gradle = pathlib.Path('android/app/build.gradle.kts')
+          s = gradle.read_text()
+          if 'keystoreProperties' not in s:
+              header = '''import java.io.FileInputStream
+          import java.util.Properties
+
+          val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+          }
+
+          '''
+              s = header + s
+              signing = '''
+              signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String?
+                      keyPassword = keystoreProperties["keyPassword"] as String?
+                      storeFile = keystoreProperties["storeFile"]?.let { file(it as String) }
+                      storePassword = keystoreProperties["storePassword"] as String?
+                  }
+              }
+          '''
+              s = s.replace('    buildTypes {', signing + '\n    buildTypes {', 1)
+              s = s.replace('signingConfig = signingConfigs.getByName("debug")',
+                            'signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")')
+              gradle.write_text(s)
+          manifest = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          m = manifest.read_text()
+          m = re.sub(r'android:label="[^"]*"', 'android:label="玄猫格致"', m, count=1)
+          manifest.write_text(m)
+          print('patched android signing and label')
+          PY
+      - name: Configure optional release keystore signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "Signing mode: release keystore (from GitHub Secrets)"
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+            cat > android/key.properties << EOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+          else
+            echo "Signing mode: default debug signing (no release keystore secrets configured); signing verification below will fail this build"
+          fi
+      - name: Install dependencies, analyze and test
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Build release APK
+        run: flutter build apk --release
+      - name: Verify APK signing certificate
+        env:
+          EXPECTED_CERT_SHA256: "67:F8:73:E4:FA:05:78:9E:53:00:49:24:4C:9E:6A:4B:85:B6:C1:C3:D4:59:5C:0C:7E:29:8D:8A:AD:DC:F9:7F"
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          APKSIGNER="$(command -v apksigner || true)"
+          if [ -z "$APKSIGNER" ]; then
+            SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
+            APKSIGNER="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n 1)"
+          fi
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner not found in PATH or Android SDK build-tools; cannot verify APK signing."
+            exit 1
+          fi
+          echo "Using apksigner: $APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee /tmp/apksigner-certs.txt
+          ACTUAL="$(grep -i 'certificate SHA-256 digest' /tmp/apksigner-certs.txt | head -n 1 | sed -E 's/.*digest:[[:space:]]*//' | tr -d ': ' | tr 'a-f' 'A-F')"
+          EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ': ' | tr 'a-f' 'A-F')"
+          echo "Expected certificate SHA-256: $EXPECTED"
+          echo "Actual   certificate SHA-256: $ACTUAL"
+          if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::APK 签名证书指纹与 upload 密钥不一致（可能是 debug 签名或 GitHub Secrets 未配齐），拒绝产出 release artifact。"
+            exit 1
+          fi
+          echo "APK signing certificate verified: upload key."
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: inkweave-flutter-release-apk
+          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk

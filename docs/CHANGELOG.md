@@ -2,6 +2,148 @@
 
 > 说明：自 **v0.67.0** 起，原分散的 `CHG-20261128-01` ~ `CHG-20261128-62` 变更单已合并归档至本文件，按版本号倒序排列，后续迭代直接在本文件顶部追加新版本条目。
 
+## CHG-20261227-139（v2.3.37 -> v2.3.38）
+
+- **迭代主题**：离线无障碍触控热区/对比度门禁、KV Cache INT4 分组量化、LRU 缓存与 6 套工程知识包扩展（全库达 **565** 套知识包、**3,400** 主题、**6,800** 双语示例、**487** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-accessibility-audit-policy.json` 与 `--verify-offline-accessibility-audit` 校验开关，发布预检升至 **51/51**，版本号升至 `versionCode = 20338` / `versionName = "2.3.38"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineAccessibilityAuditGuard.kt`、`KvCacheInt4GroupQuantizer.kt`、`LruDoublyLinkedCache.kt`、`A11yInt4AndLruTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-offline-a11y-audit`、`ai.kv-cache-int4-group-quant`、`algorithms.lru-doubly-linked-cache`、`databases.sqlite-busy-timeout-retry`、`security.android-network-security-cleartext`、`systems.linux-timerfd-periodic-wake`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **5,085** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.38`。
+
+## CHG-20261226-138（v2.3.36 -> v2.3.37）
+
+- **迭代主题**：离线多语言回退链与缺失键门禁、投机解码 Draft-Verify 校验、Trie 自动补全与 6 套工程知识包扩展（全库达 **559** 套知识包、**3,364** 主题、**6,728** 双语示例、**483** 份 Kotlin/TOML 文件，文本附录突破 **5,033** 份）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-locale-fallback-policy.json` 与 `--verify-offline-locale-fallback` 校验开关，发布预检达成 **50/50** 里程碑，版本号升至 `versionCode = 20337` / `versionName = "2.3.37"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineLocaleFallbackGuard.kt`、`SpeculativeDraftVerifier.kt`、`TriePrefixCompleter.kt`、`LocaleSpeculativeAndTrieTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-offline-locale-fallback`、`ai.speculative-decoding-draft-verify`、`algorithms.trie-prefix-autocomplete`、`databases.sqlite-json1-extract-index`、`security.android-flag-secure-screenshot`、`systems.linux-epoll-edge-triggered`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **5,033** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.37`。
+
+## CHG-20261225-137（v2.3.35 -> v2.3.36）
+
+- **迭代主题**：离线崩溃环形日志缓冲与脱敏门禁、GQA 映射、Manacher 回文扫描与 6 套工程知识包扩展（全库达 **553** 套知识包、**3,328** 主题、**6,656** 双语示例、**479** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-crash-ringbuffer-policy.json` 与 `--verify-offline-crash-ringbuffer` 校验开关，发布预检升至 **49/49**，版本号升至 `versionCode = 20336` / `versionName = "2.3.36"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineCrashRingBufferGuard.kt`、`GroupedQueryAttentionMapper.kt`、`ManacherRadiusScanner.kt`、`CrashBufferGqaAndManacherTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-offline-crash-ringbuffer`、`ai.grouped-query-attention-kv-heads`、`algorithms.manacher-odd-even-palindrome`、`databases.sqlite-integrity-quick-check`、`security.android-clipboard-sensitive-extra`、`systems.linux-user-namespace-uid-map`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,981** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.36`。
+
+## CHG-20261224-136（v2.3.34 -> v2.3.35）
+
+- **迭代主题**：SQLite 离线库碎片整理与 VACUUM 预算门禁、RoPE/NTK 缩放、树状数组 BIT 与 6 套工程知识包扩展（全库达 **547** 套知识包、**3,292** 主题、**6,584** 双语示例、**475** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-sqlite-vacuum-policy.json` 与 `--verify-offline-sqlite-vacuum` 校验开关，发布预检升至 **48/48**，版本号升至 `versionCode = 20335` / `versionName = "2.3.35"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineSqliteVacuumPolicyGuard.kt`、`RotaryEmbeddingFreqTable.kt`、`BinaryIndexedRangeQuery.kt`、`VacuumRopeAndBitTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-sqlite-vacuum-budget`、`ai.rope-ntk-scaling-context`、`algorithms.bit-inversion-count`、`databases.sqlite-auto-vacuum-incremental`、`security.android-keystore-strongbox-fallback`、`systems.linux-mount-namespace-pivot-root`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,929** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.35`。
+
+## CHG-20261223-135（v2.3.33 -> v2.3.34）
+
+- **迭代主题**：离线朗读语音缓存容量门禁、滑动窗口注意力与 Attention Sink、Kahn 拓扑排序与 6 套工程知识包扩展（全库达 **541** 套知识包、**3,256** 主题、**6,512** 双语示例、**471** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-tts-cache-policy.json` 与 `--verify-offline-tts-cache` 校验开关，发布预检升至 **47/47**，版本号升至 `versionCode = 20334` / `versionName = "2.3.34"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineTtsCachePolicyGuard.kt`、`SlidingWindowAttentionMask.kt`、`KahnTopologicalSortSolver.kt`、`TtsCacheSwaAndKahnTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-offline-tts-cache`、`ai.sliding-window-attention-sink`、`algorithms.kahn-topological-sort-dag`、`databases.sqlite-covering-index-seek`、`security.android-pending-intent-immutable`、`systems.linux-pid-namespace-isolation`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,877** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.34`。
+
+## CHG-20261222-134（v2.3.32 -> v2.3.33）
+
+- **迭代主题**：离线字体子集化预算门禁、Flash-Decoding 分块 KV 合并、并查集按秩合并与 6 套工程知识包扩展（全库达 **535** 套知识包、**3,220** 主题、**6,440** 双语示例、**467** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-font-subset-policy.json` 与 `--verify-offline-font-subset` 校验开关，发布预检升至 **46/46**，版本号升至 `versionCode = 20333` / `versionName = "2.3.33"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineFontSubsetPolicyGuard.kt`、`FlashDecodingSplitKvMerger.kt`、`DisjointSetUnionRankSolver.kt`、`FontSubsetFlashKvAndDsuTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-offline-font-subset`、`ai.flash-decoding-split-kv`、`algorithms.dsu-union-by-rank-path-comp`、`databases.sqlite-partial-index-planner`、`security.android-key-rotation-blocklist`、`systems.linux-cgroups-v2-memory-high`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,825** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.33`。
+
+## CHG-20261221-133（v2.3.31 -> v2.3.32）
+
+- **迭代主题**：离线知识包压缩率与解压预算门禁、前缀缓存驱逐、Sparse Table RMQ 与 6 套工程知识包扩展（全库达 **529** 套知识包、**3,184** 主题、**6,368** 双语示例、**463** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `pack-compression-budget-policy.json` 与 `--verify-pack-compression-budget` 校验开关，发布预检升至 **45/45**，资产校验和实测 **25/25**，版本号升至 `versionCode = 20332` / `versionName = "2.3.32"`。
+  - 新增 4 份不重复 Kotlin 文件：`PackCompressionBudgetGuard.kt`、`PrefixCacheEvictionScorer.kt`、`SparseTableRmqSolver.kt`、`PackCompressionPrefixAndRmqTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-pack-compression-budget`、`ai.prefix-cache-radix-eviction`、`algorithms.sparse-table-rmq-idempotent`、`databases.sqlite-rtree-spatial-index`、`security.android-app-links-assetlinks`、`systems.linux-seccomp-bpf-syscall-filter`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,773** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.32`。
+
+## CHG-20261221-132（v2.3.30 -> v2.3.31）
+
+- **迭代主题**：批量翻卡、笔记角标提示、词典别名点击即搜与测验连胜重置。
+- **端侧交互升级**（`InkWeaveAppShell.kt`）：
+  - 「学习」页筛选栏新增「全部翻面 / 收起全部」芯片，方便快速通览或批量自测。
+  - 「学习」页知识卡片正面新增「已记笔记」角标，直观提示哪些节点已有本地随手笔记。
+  - 「词典」页别名标签由静态 `Surface` 升级为可点击 `FilterChip`，点击即可填入搜索框关联检索。
+  - 「终端」页微测验新增连胜「重置」按钮（仅在 `quizStreak > 0` 时显示）。
+- **版本同步**：文档版本、设计令牌与 Android 工程版本同步至 `v2.3.31`（`versionCode = 20331`）。
+
+## CHG-20261221-131（v2.3.29 -> v2.3.30）
+
+- **迭代主题**：学习节点检索、随机抽卡自测、空状态引导与词典释义复制。
+- **端侧交互升级**（`InkWeaveAppShell.kt`）：
+  - 「学习」页新增知识节点关键词搜索栏（支持按标题、摘要与节点 ID 过滤，含一键清除按钮）。
+  - 「学习」页筛选栏新增「随机抽一节点」芯片，一键聚焦、翻面自测并弹出 `Snackbar` 提示。
+  - 「学习」与「词典」页空筛选状态均增加友好引导卡片与「重置筛选 / 清除筛选」按钮。
+  - 「词典」术语卡片新增「复制释义」按钮，一键复制「术语：释义」。
+- **版本同步**：文档版本、设计令牌与 Android 工程版本同步至 `v2.3.30`（`versionCode = 20330`）。
+
+## CHG-20261221-130（v2.3.28 -> v2.3.29）
+
+- **迭代主题**：学习打卡闭环、终端输出复制与 AI 上下文快捷控制。
+- **端侧交互升级**（`InkWeaveViewModel.kt`、`MainActivity.kt`、`InkWeaveAppShell.kt`）：
+  - `InkWeaveUiState` 新增 `masteredTopicIds`，在 `completeExercise()` 与 `resetMasteredProgress()` 中同步维护。
+  - 「学习」页翻面卡片新增「标为已掌握 / 已掌握 ✓」打卡按钮（联动 `masteredCount`、触感反馈、Snackbar 提示与 Inky `aha` 表情），并新增「未掌握」筛选芯片。
+  - 「终端」页新增「复制输出」按钮，一键复制当前命令与输出结果。
+  - 「AI 助手」页新增「全选上下文 / 清空引用 / 复制回复 / 清空对话」快捷操作栏。
+- **版本同步**：文档版本、设计令牌与 Android 工程版本同步至 `v2.3.29`（`versionCode = 20329`）。
+
+## CHG-20261221-129（v2.3.27 -> v2.3.28）
+
+- **迭代主题**：端侧体验增强（收藏夹、随手笔记、每日目标、全局 Snackbar 反馈与重置确认）。
+- **端侧交互升级**（`InkWeaveViewModel.kt`、`MainActivity.kt`、`InkWeaveAppShell.kt`）：
+  - 新增 `bookmarkedTopicIds`、`bookmarkedTermIds` 与「仅收藏」筛选芯片，支持「学习」与「词典」一键收藏（附触感反馈）。
+  - 新增 `topicNotes` 与翻面卡片内「随手笔记」输入框（支持本地保存与一键清空）。
+  - 新增 `dailyGoalNodes`（3 / 5 / 8 / 12 节点可选）及「我的」页实时目标进度条与达成徽章。
+  - 顶层 `Scaffold` 接入 `SnackbarHost`，切换、收藏、保存笔记、修改目标与重置进度均提供即时轻提示。
+  - 「我的」页增加「重置已掌握进度」按钮与 `AlertDialog` 二次确认（保留收藏与笔记）。
+- **版本同步**：文档版本、设计令牌与 Android 工程版本同步至 `v2.3.28`（`versionCode = 20328`）。
+
+## CHG-20261221-128（v2.3.26 -> v2.3.27）
+
+- **迭代主题**：离线搜索索引预算门禁、投机解码草稿接受率评分、Fenwick 树状数组与 6 套工程知识包扩展（全库达 **523** 套知识包、**3,148** 主题、**6,296** 双语示例、**459** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `search-index-budget-policy.json` 与 `--verify-search-index-budget` 校验开关，预检升至 **44/44**，资产校验和升至 **26/26**，版本号升至 `versionCode = 20327` / `versionName = "2.3.27"`。
+  - 新增 4 份 Kotlin 文件：`SearchIndexBudgetGuard.kt`、`SpeculativeDraftAcceptanceScorer.kt`、`FenwickTreeRangeSolver.kt`、`SearchBudgetSpeculativeAndFenwickTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-search-index-budget`、`ai.speculative-decoding-acceptance`、`algorithms.fenwick-tree-bit-range`、`databases.sqlite-fts5-bm25-ranking`、`security.android-biometric-crypto-object`、`systems.linux-io-uring-sqe-cqe`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,721** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.27`。
+
+## CHG-20261221-127（v2.3.25 -> v2.3.26）
+
+- **迭代主题**：ART/BaselineProfile 编译门禁、PagedAttention KV 块缓存、Tarjan SCC 图环检测与 6 套工程知识包扩展（全库达 **518** 套知识包、**6,111** 条实测 Python 示例、**455** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `art-profile-gate-policy.json` 与 `--verify-art-profile-gate` 校验开关，预检升至 **43/43**，版本号升至 `versionCode = 20326` / `versionName = "2.3.26"`。
+  - 新增 4 份不重复 Kotlin 文件：`ArtProfileGateVerifier.kt`、`PagedKvAttentionCache.kt`、`TarjanSccGraphSolver.kt`、`ArtProfilePagedAndTarjanTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-art-profile-gate`、`ai.paged-kv-cache-serving`、`algorithms.tarjan-scc-condensation`、`databases.postgres-vacuum-freeze-xid`、`security.android-keystore-attestation`、`systems.linux-ebpf-ringbuf-tracing`。
+- **验证证据**：`validate_all.py` 11/11 passed；`build_android_apk.py --verify-assets --verify-art-profile-gate` 43/43 + 455/455 Kotlin 映射通过。
+
+## CHG-20261220-126（v2.3.24 -> v2.3.25）
+
+- **迭代主题**：交付压缩包解压即用修订、42 项预检口径校准与 13 号构建指南同步（文档修订版，不新增知识包与 Kotlin 模块）。
+- **交付包修复**：
+  - `scripts/merge_docs.py` 压缩包成员改为仓库根相对路径：源文档由 `sources/docs/...` 改为 `docs/...`，工作流与 GitHub 配置由 `github/...` 改为 `.github/...`；解压后即可直接运行 `python3 scripts/validate_all.py`（修复此前解压后 design 与 workflows 2 项门禁失败）。自测新增成员路径回归断言，禁止 `sources/`、`github/` 历史前缀回潮。
+- **文档口径校准**：
+  - `docs/13-AGENT-APK-BUILD-GUIDE.md`：预检口径 23 项 / 23/23 更新为 42 项 / 42/42（25 项策略开关 + 资产校验和 24/24），补全 Debug 与 Release 示例命令的全部 `--verify-*` 开关，注明压缩包成员按仓库根相对路径打包。
+  - `README.md`：文档导航补充 `docs/13-AGENT-APK-BUILD-GUIDE.md` 入口。
+- **版本同步**：文档版本、`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/bootstrap_android_project.py`（versionCode 20325 / versionName 2.3.25）、`scripts/validate_design.py` 与 `scripts/merge_docs.py` 同步至 v2.3.25。
+- **验证证据**：`python3 scripts/validate_all.py` 11/11 passed；`python3 scripts/build_android_apk.py` 全量 `--verify-*` 预检 42/42 + 资产 24/24；`python3 scripts/merge_docs.py --check` OK（源文档 31、文本附录 4,625、PNG 26）。
+
 ## CHG-20261220-125（v2.3.23 -> v2.3.24）
 
 - **迭代主题**：Macrobenchmark 回归门禁、Medusa 典型接受过滤、KMP 流式匹配、42 项 APK/AAB 发布预检与 6 套工程知识包扩展（全库突破 **512** 套知识包与 **6,000+** 条实测 Python 示例）。

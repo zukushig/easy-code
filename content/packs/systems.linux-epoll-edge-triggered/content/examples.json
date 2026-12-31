@@ -1,0 +1,230 @@
+[
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.et-vs-lt.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "ET 边缘触发与 LT 水平触发示例",
+      "en": "Edge vs Level Triggered Demo"
+    },
+    "explanation": {
+      "zh-CN": "LT 只要缓冲区非空就会重复通知，ET 仅在状态变化时触发一次。",
+      "en": "LT notifies while ready; ET notifies once per state transition."
+    },
+    "code": "mode = 'EPOLLET'\nprint(mode == 'EPOLLET')",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.et-vs-lt.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "ET 边缘触发与 LT 水平触发练习",
+      "en": "Edge vs Level Triggered Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对ET 边缘触发与 LT 水平触发输出。",
+      "en": "Run and verify output for Edge vs Level Triggered."
+    },
+    "code": "print('ET' in 'EPOLLET')",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.nonblock-fd.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "O_NONBLOCK 强制非阻塞示例",
+      "en": "Mandatory O_NONBLOCK Demo"
+    },
+    "explanation": {
+      "zh-CN": "边缘触发模式下必须配合非阻塞描述符避免读循环永久卡死。",
+      "en": "Always pair ET descriptors with O_NONBLOCK to prevent hangs."
+    },
+    "code": "flags = {'O_NONBLOCK', 'O_CLOEXEC'}\nprint('O_NONBLOCK' in flags)",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.nonblock-fd.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "O_NONBLOCK 强制非阻塞练习",
+      "en": "Mandatory O_NONBLOCK Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对O_NONBLOCK 强制非阻塞输出。",
+      "en": "Run and verify output for Mandatory O_NONBLOCK."
+    },
+    "code": "print(len({'O_NONBLOCK', 'O_CLOEXEC'}))",
+    "expectedOutput": "2\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.drain-eagain.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "循环读尽直至 EAGAIN示例",
+      "en": "Drain Until EAGAIN Demo"
+    },
+    "explanation": {
+      "zh-CN": "每次收到可读事件后需循环 read 直至返回 EAGAIN/EWOULDBLOCK。",
+      "en": "Loop reads until EAGAIN so no bytes remain stranded in kernel."
+    },
+    "code": "chunks = [64, 64, 12, 'EAGAIN']\ntotal = sum(x for x in chunks if isinstance(x, int))\nprint(total)",
+    "expectedOutput": "140\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.drain-eagain.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "循环读尽直至 EAGAIN练习",
+      "en": "Drain Until EAGAIN Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对循环读尽直至 EAGAIN输出。",
+      "en": "Run and verify output for Drain Until EAGAIN."
+    },
+    "code": "print(64 + 64 + 12)",
+    "expectedOutput": "140\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.max-events.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "epoll_wait 批量事件上限示例",
+      "en": "epoll_wait Batch Cap Demo"
+    },
+    "explanation": {
+      "zh-CN": "按固定数组容量批量接收就绪事件减少系统调用切换。",
+      "en": "Reap ready events in bounded batches to amortize syscalls."
+    },
+    "code": "ready, batch = 150, 64\nprint((ready + batch - 1) // batch)",
+    "expectedOutput": "3\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.max-events.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "epoll_wait 批量事件上限练习",
+      "en": "epoll_wait Batch Cap Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对epoll_wait 批量事件上限输出。",
+      "en": "Run and verify output for epoll_wait Batch Cap."
+    },
+    "code": "print(150 // 64 + 1)",
+    "expectedOutput": "3\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.oneshot-sync.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "EPOLLONESHOT 并发防重入示例",
+      "en": "EPOLLONESHOT Guard Demo"
+    },
+    "explanation": {
+      "zh-CN": "多线程处理时启用 ONESHOT 确保同一连接不会被两线程同时读。",
+      "en": "Use EPOLLONESHOT to stop two workers racing on one socket."
+    },
+    "code": "flags = {'EPOLLET', 'EPOLLONESHOT'}\nprint('EPOLLONESHOT' in flags)",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.oneshot-sync.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "EPOLLONESHOT 并发防重入练习",
+      "en": "EPOLLONESHOT Guard Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对EPOLLONESHOT 并发防重入输出。",
+      "en": "Run and verify output for EPOLLONESHOT Guard."
+    },
+    "code": "print(len({'EPOLLET', 'EPOLLONESHOT'}))",
+    "expectedOutput": "2\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.starvation-cap.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "单连接读配额防饥饿示例",
+      "en": "Fairness Read Quota Demo"
+    },
+    "explanation": {
+      "zh-CN": "为超大数据流设置单轮读取字节上限保证其他连接响应。",
+      "en": "Bound bytes read per turn to avoid starving sibling descriptors."
+    },
+    "code": "quota, read_bytes = 65536, 70000\nprint(read_bytes > quota)",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.systems.linux-epoll-edge-triggered.starvation-cap.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "单连接读配额防饥饿练习",
+      "en": "Fairness Read Quota Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对单连接读配额防饥饿输出。",
+      "en": "Run and verify output for Fairness Read Quota."
+    },
+    "code": "print(65536 // 1024)",
+    "expectedOutput": "64\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  }
+]

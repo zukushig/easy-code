@@ -1,0 +1,192 @@
+[
+  {
+    "id": "systems.linux-mount-namespace-pivot-root.private-prop",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "挂载传播私有化",
+      "en": "Private Mount Propagation"
+    },
+    "summary": {
+      "zh-CN": "先设为 MS_PRIVATE 阻止容器挂载事件反向传播回宿主机。",
+      "en": "Mark mount MS_PRIVATE so container mounts do not leak to host."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解并验证挂载传播私有化",
+        "en": "Understand and verify Private Mount Propagation"
+      }
+    ],
+    "termIds": [
+      "term.systems.linux-mount-namespace-pivot-root.private-prop"
+    ],
+    "exampleIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.private-prop.demo"
+    ],
+    "prerequisites": [],
+    "estimatedMinutes": 10,
+    "exerciseIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.private-prop.exercise"
+    ]
+  },
+  {
+    "id": "systems.linux-mount-namespace-pivot-root.new-root-dir",
+    "domain": "systems",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "准备独立新根路径",
+      "en": "Prepare New Root Mount"
+    },
+    "summary": {
+      "zh-CN": "将目标根文件系统绑定挂载到自身以满足 pivot_root 要求。",
+      "en": "Bind-mount new root onto itself before invoking pivot_root."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解并验证准备独立新根路径",
+        "en": "Understand and verify Prepare New Root Mount"
+      }
+    ],
+    "termIds": [
+      "term.systems.linux-mount-namespace-pivot-root.new-root-dir"
+    ],
+    "exampleIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.new-root-dir.demo"
+    ],
+    "prerequisites": [
+      "systems.linux-mount-namespace-pivot-root.private-prop"
+    ],
+    "estimatedMinutes": 10,
+    "exerciseIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.new-root-dir.exercise"
+    ]
+  },
+  {
+    "id": "systems.linux-mount-namespace-pivot-root.pivot-swap",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "切换根与旧根卸除",
+      "en": "Pivot & Unmount Old Root"
+    },
+    "summary": {
+      "zh-CN": "pivot_root 后立刻 umount2(old_root, MNT_DETACH) 收敛视图。",
+      "en": "Unmount old_root with MNT_DETACH immediately after pivot_root."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解并验证切换根与旧根卸除",
+        "en": "Understand and verify Pivot & Unmount Old Root"
+      }
+    ],
+    "termIds": [
+      "term.systems.linux-mount-namespace-pivot-root.pivot-swap"
+    ],
+    "exampleIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.pivot-swap.demo"
+    ],
+    "prerequisites": [
+      "systems.linux-mount-namespace-pivot-root.new-root-dir"
+    ],
+    "estimatedMinutes": 10,
+    "exerciseIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.pivot-swap.exercise"
+    ]
+  },
+  {
+    "id": "systems.linux-mount-namespace-pivot-root.ro-remount",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "只读根文件系统挂载",
+      "en": "Read-Only Root Remount"
+    },
+    "summary": {
+      "zh-CN": "对知识包根目录施加 MS_RDONLY 防止运行期误篡改。",
+      "en": "Apply MS_RDONLY on offline pack roots to block tampering."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解并验证只读根文件系统挂载",
+        "en": "Understand and verify Read-Only Root Remount"
+      }
+    ],
+    "termIds": [
+      "term.systems.linux-mount-namespace-pivot-root.ro-remount"
+    ],
+    "exampleIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.ro-remount.demo"
+    ],
+    "prerequisites": [
+      "systems.linux-mount-namespace-pivot-root.pivot-swap"
+    ],
+    "estimatedMinutes": 10,
+    "exerciseIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.ro-remount.exercise"
+    ]
+  },
+  {
+    "id": "systems.linux-mount-namespace-pivot-root.nodev-noexec",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "禁用设备与执行位",
+      "en": "nodev & noexec Hardening"
+    },
+    "summary": {
+      "zh-CN": "数据挂载点默认附加 nodev、nosuid、noexec 降低攻击面。",
+      "en": "Add nodev, nosuid, and noexec flags to data mount points."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解并验证禁用设备与执行位",
+        "en": "Understand and verify nodev & noexec Hardening"
+      }
+    ],
+    "termIds": [
+      "term.systems.linux-mount-namespace-pivot-root.nodev-noexec"
+    ],
+    "exampleIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.nodev-noexec.demo"
+    ],
+    "prerequisites": [
+      "systems.linux-mount-namespace-pivot-root.ro-remount"
+    ],
+    "estimatedMinutes": 10,
+    "exerciseIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.nodev-noexec.exercise"
+    ]
+  },
+  {
+    "id": "systems.linux-mount-namespace-pivot-root.tmpfs-scratch",
+    "domain": "systems",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "隔离 tmpfs 临时区",
+      "en": "Isolated tmpfs Scratch"
+    },
+    "summary": {
+      "zh-CN": "沙箱可写目录挂载带 size 上限的内存文件系统。",
+      "en": "Mount size-capped tmpfs for ephemeral sandbox scratch files."
+    },
+    "objectives": [
+      {
+        "zh-CN": "理解并验证隔离 tmpfs 临时区",
+        "en": "Understand and verify Isolated tmpfs Scratch"
+      }
+    ],
+    "termIds": [
+      "term.systems.linux-mount-namespace-pivot-root.tmpfs-scratch"
+    ],
+    "exampleIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.tmpfs-scratch.demo"
+    ],
+    "prerequisites": [
+      "systems.linux-mount-namespace-pivot-root.nodev-noexec"
+    ],
+    "estimatedMinutes": 10,
+    "exerciseIds": [
+      "ex.systems.linux-mount-namespace-pivot-root.tmpfs-scratch.exercise"
+    ]
+  }
+]

@@ -15,14 +15,16 @@
 
 ## 2. 解压与基线校验
 
-1. 将 `CodeTree-合并文档包.zip` 解压至独立工作目录并进入仓库根目录。
-2. 运行全量静态与内容门禁，确认基线处于 **11/11 passed** 状态：
+1. 将 `CodeTree-合并文档包.zip` 解压至独立工作目录并进入仓库根目录。压缩包成员按仓库根相对路径打包（`docs/`、`.github/`、`content/`、`design/`、`scripts/`、`README.md`、`AGENTS.md`），解压目录即仓库根，无需手工搬移目录。
+2. 运行静态与内容门禁：快速基线（9 项，不含合集与压缩包）解压后即可 **9/9 passed**；完整 11 项需先生成本地压缩包（ZIP 无法自含），再执行：
 
 ```bash
-python3 scripts/validate_all.py
+python3 scripts/validate_all.py --fast   # 9/9 passed
+python3 scripts/merge_docs.py            # 重新生成合集与本地压缩包，输出 Validation: OK
+python3 scripts/validate_all.py          # 11/11 passed
 ```
 
-## 3. 生成 10 模块 Android Gradle 工程与 23 项构建预检
+## 3. 生成 10 模块 Android Gradle 工程与 42 项构建预检
 
 仓库根目录默认存放工程模板与脚本（`design/android/` 与 `scripts/`），构建前先通过 `scripts/build_android_apk.py` 组装完整 10 模块工程（`app`、`core:model`、`core:common`、`core:data`、`core:database`、`core:network`、`feature:learn`、`feature:packs`、`feature:ai`、`feature:ui`）并执行全量预检：
 
@@ -40,7 +42,26 @@ python3 scripts/build_android_apk.py \
   --verify-backup-rules \
   --verify-shortcuts \
   --verify-ct-logs \
-  --verify-passkey-config
+  --verify-passkey-config \
+  --verify-compose-stability \
+  --verify-webview-policy \
+  --verify-fgs-policy \
+  --verify-edge-to-edge \
+  --verify-delegate-policy \
+  --verify-startup-policy \
+  --verify-strictmode-policy \
+  --verify-tls-pinning \
+  --verify-strongbox-policy \
+  --verify-exported-policy \
+  --verify-size-budget \
+  --verify-codec-policy \
+  --verify-thermal-policy \
+  --verify-wal-policy \
+  --verify-build-cache \
+  --verify-r8-mapping-policy \
+  --verify-screenshot-policy \
+  --verify-aab-splits \
+  --verify-macrobenchmark-gate
 ```
 
 ### 3.2 Release APK / AAB 工程组装（正式签名包）
@@ -64,12 +85,31 @@ python3 scripts/build_android_apk.py \
   --verify-backup-rules \
   --verify-shortcuts \
   --verify-ct-logs \
-  --verify-passkey-config
+  --verify-passkey-config \
+  --verify-compose-stability \
+  --verify-webview-policy \
+  --verify-fgs-policy \
+  --verify-edge-to-edge \
+  --verify-delegate-policy \
+  --verify-startup-policy \
+  --verify-strictmode-policy \
+  --verify-tls-pinning \
+  --verify-strongbox-policy \
+  --verify-exported-policy \
+  --verify-size-budget \
+  --verify-codec-policy \
+  --verify-thermal-policy \
+  --verify-wal-policy \
+  --verify-build-cache \
+  --verify-r8-mapping-policy \
+  --verify-screenshot-policy \
+  --verify-aab-splits \
+  --verify-macrobenchmark-gate
 ```
 
 处于中国大陆网络环境时，在上述命令中追加 `--use-cn-mirrors` 即可将阿里云与腾讯云 Maven 镜像前置到 `settings.gradle.kts`。
 
-脚本执行成功后会输出 `APK/AAB preflight OK (23/23 required files present, ...)`。
+脚本执行成功后会先逐项输出各策略校验 `OK`（25 项策略开关 + 资产校验和 `Asset checksum verification OK (24/24 entries matched)`），最后输出 `APK/AAB preflight OK (42/42 required files present, task=...)`。
 
 ## 4. 初始化 Wrapper 并执行 Gradle 编译
 

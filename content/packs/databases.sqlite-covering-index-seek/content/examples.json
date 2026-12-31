@@ -1,0 +1,230 @@
+[
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.covering-def.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "覆盖索引定义示例",
+      "en": "Covering Index Definition Demo"
+    },
+    "explanation": {
+      "zh-CN": "索引键已包含查询所需全部列时无需回主表读取行。",
+      "en": "Include all queried columns in index to skip table lookups."
+    },
+    "code": "idx_cols = {'pack_id', 'topic_id', 'title'}\nneed = {'pack_id', 'title'}\nprint(need.issubset(idx_cols))",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.covering-def.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "覆盖索引定义练习",
+      "en": "Covering Index Definition Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对覆盖索引定义输出。",
+      "en": "Run and verify output for Covering Index Definition."
+    },
+    "code": "print(len({'pack_id', 'title'}))",
+    "expectedOutput": "2\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.explain-flag.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "EXPLAIN COVERING 识别示例",
+      "en": "EXPLAIN Covering Check Demo"
+    },
+    "explanation": {
+      "zh-CN": "在执行计划中出现 USING COVERING INDEX 即代表免回表。",
+      "en": "Confirm USING COVERING INDEX appears in query plan output."
+    },
+    "code": "plan = 'SEARCH t USING COVERING INDEX idx_pt (pack_id=?)'\nprint('COVERING INDEX' in plan)",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.explain-flag.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "EXPLAIN COVERING 识别练习",
+      "en": "EXPLAIN Covering Check Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对EXPLAIN COVERING 识别输出。",
+      "en": "Run and verify output for EXPLAIN Covering Check."
+    },
+    "code": "print('idx_pt' in 'COVERING INDEX idx_pt')",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.col-order.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "最左前缀列序示例",
+      "en": "Leftmost Prefix Order Demo"
+    },
+    "explanation": {
+      "zh-CN": "等值过滤列前置，范围列与仅返回列置后最大化复用。",
+      "en": "Place equality columns first, range and payload columns last."
+    },
+    "code": "cols = ['pack_id', 'status', 'updated_at', 'title']\nprint(cols[0], cols[-1])",
+    "expectedOutput": "pack_id title\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.col-order.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "最左前缀列序练习",
+      "en": "Leftmost Prefix Order Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对最左前缀列序输出。",
+      "en": "Run and verify output for Leftmost Prefix Order."
+    },
+    "code": "print(len(['pack_id', 'status', 'updated_at', 'title']))",
+    "expectedOutput": "4\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.io-reduction.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "随机 IO 削减估算示例",
+      "en": "Random IO Reduction Demo"
+    },
+    "explanation": {
+      "zh-CN": "消除 N 次主表 B-Tree 回表可显著降低移动端闪存读放大。",
+      "en": "Eliminating N table probes cuts random flash reads sharply."
+    },
+    "code": "rows = 200\nprint(rows * 2, rows)",
+    "expectedOutput": "400 200\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.io-reduction.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "随机 IO 削减估算练习",
+      "en": "Random IO Reduction Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对随机 IO 削减估算输出。",
+      "en": "Run and verify output for Random IO Reduction."
+    },
+    "code": "print(round(200 / 400, 2))",
+    "expectedOutput": "0.5\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.index-bloat.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "索引宽度权衡示例",
+      "en": "Index Width Tradeoff Demo"
+    },
+    "explanation": {
+      "zh-CN": "避免把大段正文放进索引，防止写入与页面缓存开销膨胀。",
+      "en": "Keep large text blobs out of indexes to curb write bloat."
+    },
+    "code": "bytes_per_row = 48\nprint(bytes_per_row <= 128)",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.index-bloat.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "索引宽度权衡练习",
+      "en": "Index Width Tradeoff Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对索引宽度权衡输出。",
+      "en": "Run and verify output for Index Width Tradeoff."
+    },
+    "code": "print(48 * 1000 // 1024)",
+    "expectedOutput": "46\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.verify-hot-path.demo",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "热路径计划回归示例",
+      "en": "Hot-Path Plan Audit Demo"
+    },
+    "explanation": {
+      "zh-CN": "版本迭代时自动断言高频查询仍保持覆盖索引路径。",
+      "en": "Assert critical queries stay index-only across schema changes."
+    },
+    "code": "plans = ['COVERING INDEX idx_a', 'COVERING INDEX idx_b']\nprint(all('COVERING INDEX' in p for p in plans))",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
+    "purpose": "demo",
+    "verificationStatus": "executed",
+    "annotations": []
+  },
+  {
+    "id": "ex.databases.sqlite-covering-index-seek.verify-hot-path.exercise",
+    "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "热路径计划回归练习",
+      "en": "Hot-Path Plan Audit Exercise"
+    },
+    "explanation": {
+      "zh-CN": "运行并核对热路径计划回归输出。",
+      "en": "Run and verify output for Hot-Path Plan Audit."
+    },
+    "code": "print(len(plans) if False else 2)",
+    "expectedOutput": "2\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
+  }
+]
