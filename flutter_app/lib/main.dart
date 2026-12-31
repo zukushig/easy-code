@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'data/ai_chat_service.dart';
 import 'data/bundled_assets.dart';
 import 'data/local_store.dart';
+import 'data/review_scheduler.dart';
 import 'data/pack_catalog_service.dart';
 import 'screens/ai_screen.dart';
 import 'screens/dict_screen.dart';
@@ -37,12 +38,14 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
   late bool _darkTheme;
   late bool _reduceMotion;
   late int _dailyGoal;
+  late int _dailyStudied;
   late String _activePackId;
   LoadedPackBundle? _loadedPack;
   late Set<String> _masteredIds;
   late Set<String> _bookmarkedTopicIds;
   late Set<String> _bookmarkedTermIds;
   late Map<String, String> _topicNotes;
+  late Map<String, ReviewState> _reviewStates;
   late AiEndpointConfig _aiConfig;
 
   @override
@@ -52,12 +55,14 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
     _darkTheme = s?.darkTheme ?? false;
     _reduceMotion = s?.reduceMotion ?? false;
     _dailyGoal = s?.dailyGoal ?? 5;
+    _dailyStudied = s?.dailyStudiedCount ?? 0;
     _loadedPack = s?.cachedActivePackBundle;
     _activePackId = _loadedPack?.packId ?? s?.activePackId ?? 'core.seed';
     _masteredIds = s?.masteredIds ?? <String>{};
     _bookmarkedTopicIds = s?.bookmarkedTopicIds ?? <String>{};
     _bookmarkedTermIds = s?.bookmarkedTermIds ?? <String>{};
     _topicNotes = s?.topicNotes ?? <String, String>{};
+    _reviewStates = s?.reviewStates ?? <String, ReviewState>{};
     if (_loadedPack == null) {
       _hydrateBundledSeed();
     }
@@ -91,7 +96,8 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
 
   void _openHotspots() {
     _navKey.currentState?.push(
-      MaterialPageRoute<void>(builder: (_) => TechHotspotsScreen(store: widget.store)),
+      MaterialPageRoute<void>(
+          builder: (_) => TechHotspotsScreen(store: widget.store)),
     );
   }
 
@@ -140,10 +146,40 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 activePackTitle: pack?.titleZh,
                 masteredIds: _masteredIds,
                 bookmarkedIds: _bookmarkedTopicIds,
+                reviewStates: _reviewStates,
+                onRateReview: (id, grade) {
+                  final next = ReviewScheduler.schedule(
+                    topicId: id,
+                    grade: grade,
+                    previous: _reviewStates[id],
+                  );
+                  widget.store?.incrementDailyStudied();
+                  setState(() {
+                    _reviewStates = {..._reviewStates, id: next};
+                    if (grade == ReviewGrade.good ||
+                        grade == ReviewGrade.easy) {
+                      _masteredIds.add(id);
+                    }
+                    _dailyStudied =
+                        widget.store?.dailyStudiedCount ?? (_dailyStudied + 1);
+                  });
+                  widget.store?.setReviewStates(_reviewStates);
+                  widget.store?.setMasteredIds(_masteredIds);
+                  _showToast(
+                      '已更新复习排期（稳定性 ${next.stabilityDays.toStringAsFixed(1)} 天）');
+                },
                 dailyGoal: _dailyGoal,
                 onToggleMastered: (id) {
+                  final wasMastered = _masteredIds.contains(id);
+                  if (!wasMastered) widget.store?.incrementDailyStudied();
                   setState(() {
-                    if (!_masteredIds.remove(id)) _masteredIds.add(id);
+                    if (wasMastered) {
+                      _masteredIds.remove(id);
+                    } else {
+                      _masteredIds.add(id);
+                    }
+                    _dailyStudied = widget.store?.dailyStudiedCount ??
+                        (wasMastered ? _dailyStudied : _dailyStudied + 1);
                   });
                   widget.store?.setMasteredIds(_masteredIds);
                 },
@@ -208,11 +244,13 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 bookmarkedTopicCount: _bookmarkedTopicIds.length,
                 bookmarkedTermCount: _bookmarkedTermIds.length,
                 dailyGoal: _dailyGoal,
+                dailyStudiedCount: _dailyStudied,
                 activePackTitle: pack?.titleZh,
                 totalTopicCount: pack?.topics.length,
                 onSetDailyGoal: (g) {
-                  setState(() => _dailyGoal = g);
-                  widget.store?.setDailyGoal(g);
+                  final clamped = g.clamp(1, 99);
+                  setState(() => _dailyGoal = clamped);
+                  widget.store?.setDailyGoal(clamped);
                 },
                 onToggleDarkTheme: (v) {
                   setState(() => _darkTheme = v);
@@ -229,6 +267,44 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                   widget.store?.setMasteredIds(_masteredIds);
                   _showToast('已重置已掌握进度');
                 },
+                onClearCaches: () async {
+                  await widget.store?.clearContentCaches();
+                  _showToast('已清理离线缓存（进度与笔记已保留）');
+                },
+                onExportBackup: widget.store == null
+                    ? null
+                    : () => widget.store!.exportBackupJson(),
+                onImportBackup: widget.store == null
+                    ? null
+                    : (raw) async {
+                        final s = widget.store!;
+                        final ok = await s.importBackupJson(raw);
+                        if (!ok || !mounted) return ok;
+                        final cachedPack = s.cachedActivePackBundle;
+                        setState(() {
+                          _darkTheme = s.darkTheme;
+                          _reduceMotion = s.reduceMotion;
+                          _dailyGoal = s.dailyGoal;
+                          _dailyStudied = s.dailyStudiedCount;
+                          _masteredIds = s.masteredIds;
+                          _bookmarkedTopicIds = s.bookmarkedTopicIds;
+                          _bookmarkedTermIds = s.bookmarkedTermIds;
+                          _topicNotes = s.topicNotes;
+                          _reviewStates = s.reviewStates;
+                          _activePackId = cachedPack?.packId ?? s.activePackId;
+                          _loadedPack = cachedPack;
+                          _aiConfig = AiEndpointConfig(
+                            baseUrl: s.aiBaseUrl,
+                            model: s.aiModel,
+                            apiKey: s.aiApiKey,
+                          );
+                        });
+                        // 恢复备份后若当前知识包缓存缺失，重新载入内置种子包，避免停留在旧包内容。
+                        if (cachedPack == null) {
+                          _hydrateBundledSeed();
+                        }
+                        return true;
+                      },
               ),
             ],
           ),
