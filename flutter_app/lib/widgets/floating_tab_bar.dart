@@ -1,12 +1,12 @@
 import 'dart:ui';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../theme/ink_weave_tokens.dart';
 
 enum MainTab {
   learn('学习', CupertinoIcons.book),
-  dict('词典', CupertinoIcons.book_solid),
+  dict('词典', CupertinoIcons.book),
   terminal('终端', CupertinoIcons.chevron_left_slash_chevron_right),
   ai('AI', CupertinoIcons.sparkles),
   profile('我的', CupertinoIcons.person);
@@ -82,9 +82,8 @@ class FloatingTabBar extends StatelessWidget {
                     children: List.generate(MainTab.values.length, (index) {
                       final tab = MainTab.values[index];
                       final selected = index == selectedIndex;
-                      final tint = selected
-                          ? scheme.onSurface
-                          : scheme.onSurfaceVariant;
+                      final tint =
+                          selected ? scheme.onSurface : scheme.onSurfaceVariant;
 
                       return GestureDetector(
                         behavior: HitTestBehavior.opaque,

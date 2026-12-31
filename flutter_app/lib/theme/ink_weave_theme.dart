@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'ink_weave_tokens.dart';
 
 class InkWeaveTheme {
@@ -19,7 +19,8 @@ class InkWeaveTheme {
       outlineVariant: InkWeaveTokens.lightSeparator,
       surfaceContainerHighest: InkWeaveTokens.lightSurfaceSecondary,
     );
-    return _buildTheme(scheme, InkWeaveTokens.lightBackground, Brightness.light);
+    return _buildTheme(
+        scheme, InkWeaveTokens.lightBackground, Brightness.light);
   }
 
   static ThemeData dark() {
@@ -126,7 +127,8 @@ class InkWeaveTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(InkWeaveTokens.radiusMedium),
           borderSide: BorderSide(

@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import '../data/review_scheduler.dart';
 import '../data/seed_data.dart';
 import '../models/codetree_models.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
 import '../widgets/knowledge_cloud_view.dart';
+import '../widgets/text_input_dialog.dart';
 
 class LearnScreen extends StatefulWidget {
   const LearnScreen({
@@ -21,6 +23,8 @@ class LearnScreen extends StatefulWidget {
     this.topicNotes = const {},
     this.onSaveNote,
     this.edges = const [],
+    this.reviewStates = const {},
+    this.onRateReview,
   });
 
   final Set<String> masteredIds;
@@ -36,6 +40,8 @@ class LearnScreen extends StatefulWidget {
   final Map<String, String> topicNotes;
   final void Function(String topicId, String note)? onSaveNote;
   final List<PackEdge> edges;
+  final Map<String, ReviewState> reviewStates;
+  final void Function(String topicId, ReviewGrade grade)? onRateReview;
 
   @override
   State<LearnScreen> createState() => _LearnScreenState();
@@ -55,35 +61,17 @@ class _LearnScreenState extends State<LearnScreen> {
     ('(•̀ᴗ•́)✧', '状态在线！保持节奏，点亮下一颗节点。'),
   ];
 
-
   Future<void> _editNote(TopicItem topic) async {
-    final controller =
-        TextEditingController(text: widget.topicNotes[topic.id] ?? '');
     final saved = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('节点笔记 · ${topic.titleZh}'),
-        content: TextField(
-          controller: controller,
-          maxLines: 4,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: '写下自己的类比、易错点或面试追问（留空即清除）',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, controller.text),
-            child: const Text('保存'),
-          ),
-        ],
+      builder: (_) => TextInputDialog(
+        title: '节点笔记 · ${topic.titleZh}',
+        hintText: '写下自己的类比、易错点或面试追问（留空即清除）',
+        confirmLabel: '保存',
+        initialValue: widget.topicNotes[topic.id] ?? '',
+        maxLines: 4,
       ),
     );
-    controller.dispose();
     if (saved == null || widget.onSaveNote == null) return;
     widget.onSaveNote!(topic.id, saved);
     widget.onShowToast(
@@ -100,12 +88,21 @@ class _LearnScreenState extends State<LearnScreen> {
     final topics = widget.topics ?? SeedData.topics;
     final packTitle = widget.activePackTitle ?? SeedData.activePackTitle;
     final q = _query.trim().toLowerCase();
+    final now = DateTime.now().toUtc();
+    final packTopicIds = topics.map((t) => t.id).toSet();
+    // 待复习仅统计当前知识包内节点，避免切换知识包后把其它包的复习项计入当前筛选。
+    final dueIds = ReviewScheduler.dueTopicIds(widget.reviewStates, now: now)
+        .where(packTopicIds.contains)
+        .toSet();
+    final hasAdvanced = topics.any((t) => t.difficulty == 'advanced');
     final filtered = topics.where((t) {
       final matchFilter = switch (_filter) {
+        'due' => dueIds.contains(t.id),
         'bookmarked' => widget.bookmarkedIds.contains(t.id),
         'unmastered' => !widget.masteredIds.contains(t.id),
         'beginner' => t.difficulty == 'beginner',
         'intermediate' => t.difficulty == 'intermediate',
+        'advanced' => t.difficulty == 'advanced',
         _ => true,
       };
       final matchQuery = q.isEmpty ||
@@ -232,7 +229,8 @@ class _LearnScreenState extends State<LearnScreen> {
         const SizedBox(height: 16),
         // 「墨迹 Inky」陪伴卡片
         GroupedCard(
-          onTap: () => setState(() => _moodIndex = (_moodIndex + 1) % _moods.length),
+          onTap: () =>
+              setState(() => _moodIndex = (_moodIndex + 1) % _moods.length),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
@@ -258,7 +256,8 @@ class _LearnScreenState extends State<LearnScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('墨猫 · ${InkWeaveTokens.mascotName}', style: textTheme.labelMedium),
+                    Text('墨猫 · ${InkWeaveTokens.mascotName}',
+                        style: textTheme.labelMedium),
                     const SizedBox(height: 2),
                     Text(mood.$2, style: textTheme.bodySmall),
                   ],
@@ -298,10 +297,12 @@ class _LearnScreenState extends State<LearnScreen> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final entry in const [
+              for (final entry in [
                 ('all', '全部'),
+                ('due', '待复习 (${dueIds.length})'),
                 ('beginner', '入门'),
                 ('intermediate', '进阶'),
+                if (hasAdvanced) ('advanced', '高阶'),
                 ('unmastered', '未掌握'),
                 ('bookmarked', '仅收藏'),
               ])
@@ -339,7 +340,12 @@ class _LearnScreenState extends State<LearnScreen> {
               widget.onShowToast('已更新「${topic.titleZh}」掌握状态');
             },
             note: widget.topicNotes[topic.id],
-            onEditNote: widget.onSaveNote == null ? null : () => _editNote(topic),
+            reviewState: widget.reviewStates[topic.id],
+            onRateReview: widget.onRateReview == null
+                ? null
+                : (grade) => widget.onRateReview!(topic.id, grade),
+            onEditNote:
+                widget.onSaveNote == null ? null : () => _editNote(topic),
             onToggleBookmark: () => widget.onToggleBookmark(topic.id),
           ),
           const SizedBox(height: 12),
@@ -360,6 +366,8 @@ class _TopicCard extends StatelessWidget {
     required this.onToggleBookmark,
     this.note,
     this.onEditNote,
+    this.reviewState,
+    this.onRateReview,
   });
 
   final TopicItem topic;
@@ -371,6 +379,8 @@ class _TopicCard extends StatelessWidget {
   final VoidCallback onToggleBookmark;
   final String? note;
   final VoidCallback? onEditNote;
+  final ReviewState? reviewState;
+  final ValueChanged<ReviewGrade>? onRateReview;
 
   @override
   Widget build(BuildContext context) {
@@ -400,8 +410,10 @@ class _TopicCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: flipped ? scheme.primary : scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(InkWeaveTokens.radiusPill),
+                  color:
+                      flipped ? scheme.primary : scheme.surfaceContainerHighest,
+                  borderRadius:
+                      BorderRadius.circular(InkWeaveTokens.radiusPill),
                 ),
                 child: Text(
                   flipped ? '点我翻回' : topic.difficultyLabel,
@@ -429,7 +441,8 @@ class _TopicCard extends StatelessWidget {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(InkWeaveTokens.radiusSmall),
+                  borderRadius:
+                      BorderRadius.circular(InkWeaveTokens.radiusSmall),
                 ),
                 child: Text('笔记：$note', style: textTheme.bodySmall),
               ),
@@ -453,6 +466,42 @@ class _TopicCard extends StatelessWidget {
                 ],
               ],
             ),
+            if (onRateReview != null) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final g in const [
+                    (ReviewGrade.again, '重学'),
+                    (ReviewGrade.hard, '困难'),
+                    (ReviewGrade.good, '良好'),
+                    (ReviewGrade.easy, '简单'),
+                  ])
+                    OutlinedButton(
+                      onPressed: () => onRateReview!(g.$1),
+                      style: OutlinedButton.styleFrom(
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        minimumSize: const Size(0, 32),
+                      ),
+                      child: Text(g.$2, style: textTheme.labelSmall),
+                    ),
+                ],
+              ),
+              if (reviewState != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  reviewState!.isDue(DateTime.now().toUtc())
+                      ? '复习状态：已到期（稳定性 ${reviewState!.stabilityDays.toStringAsFixed(1)} 天）'
+                      : '下次复习稳定性：${reviewState!.stabilityDays.toStringAsFixed(1)} 天 · 已复习 ${reviewState!.reps} 次',
+                  style: textTheme.bodySmall,
+                ),
+              ],
+            ],
           ],
         ],
       ),

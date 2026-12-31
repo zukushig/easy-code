@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../theme/ink_weave_tokens.dart';
 
 /// 经典 iOS 17/18 圆角分组卡片（24dp 圆角 + 0.5dp 细描边 + 纯色表面）。
@@ -27,7 +27,8 @@ class GroupedCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final effectiveRadius =
         borderRadius ?? BorderRadius.circular(InkWeaveTokens.radiusLarge);
-    final content = padding != null ? Padding(padding: padding!, child: child) : child;
+    final content =
+        padding != null ? Padding(padding: padding!, child: child) : child;
 
     return Material(
       color: color ?? scheme.surface,
