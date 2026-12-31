@@ -1,0 +1,305 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../data/bundled_assets.dart';
+import '../data/github_easy_code_repo.dart';
+import '../data/local_store.dart';
+import '../data/seed_data.dart';
+import '../models/codetree_models.dart';
+import '../theme/ink_weave_tokens.dart';
+import '../widgets/grouped_card.dart';
+
+class TechHotspotsScreen extends StatefulWidget {
+  const TechHotspotsScreen({super.key, this.store});
+
+  final LocalStore? store;
+
+  @override
+  State<TechHotspotsScreen> createState() => _TechHotspotsScreenState();
+}
+
+class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
+  List<TechHotspotItem> _items = SeedData.offlineHotspots;
+  Set<String> _bookmarkedIds = {};
+  String _selectedCategory = 'all';
+  bool _onlyBookmarked = false;
+  String _syncModeLabel = 'offline-curated';
+  String _lastSyncedAtLabel = '本地离线精选';
+  String _etag = '';
+  String? _errorMessage;
+  bool _isRefreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.store;
+    if (s == null) return;
+    _etag = s.hotspotsEtag;
+    _bookmarkedIds = s.bookmarkedHotspotIds;
+    final raw = s.cachedHotspotsJson;
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        final cached = decoded
+            .whereType<Map<String, dynamic>>()
+            .map(TechHotspotItem.fromJson)
+            .where((item) => GitHubEasyCodeRepo.isSafeHttpsUrl(item.url))
+            .toList();
+        if (cached.isNotEmpty) {
+          _items = cached;
+          _syncModeLabel = 'offline-cached';
+          _lastSyncedAtLabel = '已加载本地缓存';
+          return;
+        }
+      } catch (_) {
+        // 忽略损坏缓存，继续回退内置热点
+      }
+    }
+    _loadBundledHotspots();
+  }
+
+  Future<void> _loadBundledHotspots() async {
+    final bundled = await BundledAssets.loadOfflineHotspots();
+    if (!mounted || bundled.isEmpty || _syncModeLabel == 'github-live') return;
+    setState(() {
+      _items = bundled;
+      _syncModeLabel = 'bundled-curated';
+      _lastSyncedAtLabel = '已加载内置精选热点';
+    });
+  }
+
+  Future<void> _refresh() async {
+    if (_isRefreshing) return;
+    setState(() {
+      _isRefreshing = true;
+      _errorMessage = null;
+    });
+    final result = await GitHubEasyCodeRepo.fetchTechHotspots(
+      currentEtag: _etag,
+    );
+    if (!mounted) return;
+    setState(() {
+      _isRefreshing = false;
+      switch (result.status) {
+        case HotspotFetchStatus.updated:
+          _items = result.items;
+          _etag = result.etag;
+          _syncModeLabel = result.modeLabel;
+          _lastSyncedAtLabel = '刚刚同步';
+          _errorMessage = null;
+          widget.store?.setHotspotsEtag(result.etag);
+          widget.store?.setCachedHotspotsJson(
+            jsonEncode([for (final item in result.items) item.toJson()]),
+          );
+        case HotspotFetchStatus.notModified:
+          _lastSyncedAtLabel = '已是最新 (304)';
+          _errorMessage = null;
+        case HotspotFetchStatus.fallback:
+          _syncModeLabel = result.modeLabel;
+          _errorMessage = result.errorMessage;
+      }
+    });
+  }
+
+  Future<void> _openUrl(String url) async {
+    if (!GitHubEasyCodeRepo.isSafeHttpsUrl(url)) return;
+    final ok = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('无法打开系统浏览器')),
+      );
+    }
+  }
+
+  String _categoryLabel(String cat) => switch (cat) {
+        'all' => '全部',
+        'ai' => 'AI',
+        'systems' => '系统',
+        'databases' => '数据库',
+        'devtools' => '工程',
+        'security' => '安全',
+        'algorithms' => '算法',
+        _ => cat,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final categories = [
+      'all',
+      ...(_items.map((e) => e.category).toSet().toList()..sort()),
+    ];
+    final visible = _items.where((e) {
+      if (_onlyBookmarked && !_bookmarkedIds.contains(e.id)) return false;
+      if (_selectedCategory != 'all' && e.category != _selectedCategory) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('科技热点'),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        surfaceTintColor: Colors.transparent,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton(
+              onPressed: _isRefreshing ? null : _refresh,
+              style: FilledButton.styleFrom(shape: const StadiumBorder()),
+              child: Text(_isRefreshing ? '拉取中…' : '刷新'),
+            ),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          InkWeaveTokens.groupedInset,
+          8,
+          InkWeaveTokens.groupedInset,
+          32,
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              '数据源：$_syncModeLabel · $_lastSyncedAtLabel',
+              style: textTheme.bodySmall,
+            ),
+          ),
+          if (_errorMessage != null) ...[
+            const SizedBox(height: 10),
+            GroupedCard(
+              color: scheme.surfaceContainerHighest,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Image.asset(
+                    BundledAssets.offlineIllustration,
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(_errorMessage!, style: textTheme.bodySmall)),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    selected: _onlyBookmarked,
+                    label: Text('仅收藏 (${_bookmarkedIds.length})'),
+                    shape: const StadiumBorder(),
+                    onSelected: (v) => setState(() => _onlyBookmarked = v),
+                  ),
+                ),
+                for (final cat in categories)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      selected: _selectedCategory == cat,
+                      label: Text(_categoryLabel(cat)),
+                      shape: const StadiumBorder(),
+                      onSelected: (_) => setState(() => _selectedCategory = cat),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (visible.isEmpty)
+            GroupedCard(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                _onlyBookmarked ? '暂无收藏热点，点卡片右上角可收藏。' : '当前分类暂无热点。',
+                style: textTheme.bodyMedium,
+              ),
+            )
+          else
+            for (final item in visible) ...[
+              GroupedCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(item.title, style: textTheme.titleSmall),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              if (!_bookmarkedIds.remove(item.id)) {
+                                _bookmarkedIds.add(item.id);
+                              }
+                            });
+                            widget.store?.setBookmarkedHotspotIds(_bookmarkedIds);
+                          },
+                          child: Text(
+                            _bookmarkedIds.contains(item.id) ? '已收藏' : '收藏',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      '${item.source} · ${item.publishedAt.length >= 10 ? item.publishedAt.substring(0, 10) : item.publishedAt}',
+                      style: textTheme.labelSmall,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(item.summary, style: textTheme.bodyMedium),
+                    if (GitHubEasyCodeRepo.isSafeHttpsUrl(item.url)) ...[
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => _openUrl(item.url),
+                          icon: const Icon(Icons.open_in_new, size: 16),
+                          label: const Text('阅读原文'),
+                        ),
+                      ),
+                    ],
+                    if (item.matchedPackIds.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: item.matchedPackIds
+                            .take(3)
+                            .map(
+                              (id) => Chip(
+                                label: Text(
+                                  id,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                                shape: const StadiumBorder(),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+        ],
+      ),
+    );
+  }
+}

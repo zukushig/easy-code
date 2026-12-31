@@ -1,0 +1,73 @@
+import 'dart:convert';
+import 'package:flutter/services.dart' show rootBundle;
+import '../models/codetree_models.dart';
+import 'github_easy_code_repo.dart';
+import 'pack_catalog_service.dart';
+
+/// 从 Flutter 内置 assets/ 加载原仓库整合后的真实离线资源（core.seed / 热点 / 563 套目录索引）。
+class BundledAssets {
+  const BundledAssets._();
+
+  static const String icon192 = 'assets/icons/codetree-icon-192.png';
+  static const String icon512 = 'assets/icons/codetree-icon-512.png';
+  static const String emptyIllustration = 'assets/illustrations/empty-state-mono.png';
+  static const String errorIllustration = 'assets/illustrations/error-state-mono.png';
+  static const String offlineIllustration = 'assets/illustrations/offline-state-mono.png';
+
+  static Future<LoadedPackBundle?> loadCoreSeedPack() async {
+    try {
+      final results = await Future.wait([
+        rootBundle.loadString('assets/data/core.seed/topics.json'),
+        rootBundle.loadString('assets/data/core.seed/terms.json'),
+        rootBundle.loadString('assets/data/core.seed/examples.json'),
+        rootBundle.loadString('assets/data/core.seed/edges.json'),
+      ]);
+      final topicsRaw = jsonDecode(results[0]) as List<dynamic>;
+      final termsRaw = jsonDecode(results[1]) as List<dynamic>;
+      final examplesRaw = jsonDecode(results[2]) as List<dynamic>;
+      final edgesRaw = jsonDecode(results[3]) as List<dynamic>;
+
+      return LoadedPackBundle(
+        packId: 'core.seed',
+        titleZh: 'core.seed · 编程思维基石',
+        topics: PackCatalogService.parseTopics(topicsRaw),
+        terms: PackCatalogService.parseTerms(termsRaw),
+        examples: PackCatalogService.parseExamples(examplesRaw),
+        edges: PackCatalogService.parseEdges(edgesRaw),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<List<PackCatalogEntry>> loadCatalogIndex() async {
+    try {
+      final raw = await rootBundle.loadString('assets/data/catalog-index.json');
+      final payload = jsonDecode(raw) as Map<String, dynamic>;
+      final packs = payload['packs'] as List<dynamic>? ?? const [];
+      return packs
+          .whereType<Map<String, dynamic>>()
+          .map(PackCatalogEntry.fromJson)
+          .where((p) => p.packId.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<List<TechHotspotItem>> loadOfflineHotspots() async {
+    try {
+      final raw =
+          await rootBundle.loadString('assets/data/tech-hotspots-feed.json');
+      final payload = jsonDecode(raw) as Map<String, dynamic>;
+      final items = payload['items'] as List<dynamic>? ?? const [];
+      return items
+          .whereType<Map<String, dynamic>>()
+          .map(TechHotspotItem.fromJson)
+          .where((item) => GitHubEasyCodeRepo.isSafeHttpsUrl(item.url))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+}
