@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show Brightness;
 import 'package:flutter/services.dart' show rootBundle;
 import '../models/codetree_models.dart';
 import '../models/lesson_v2_models.dart';

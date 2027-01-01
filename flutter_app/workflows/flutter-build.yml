@@ -187,30 +187,41 @@ jobs:
           flutter test
       - name: Generate Android launcher icons
         run: dart run flutter_launcher_icons
-      - name: Build release APK
-        run: flutter build apk --release
-      - name: Verify APK manifest and label
+      - name: Build release APK (universal + split-per-abi)
         run: |
-          APK="build/app/outputs/flutter-apk/app-release.apk"
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
-          AAPT2="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -name aapt2 -type f 2>/dev/null | sort -V | tail -n 1)"
-          if [ -z "$AAPT2" ] || [ ! -x "$AAPT2" ]; then
-            echo "::error::aapt2 not found in Android SDK build-tools; cannot verify APK manifest."
-            exit 1
-          fi
-          "$AAPT2" dump badging "$APK" > /tmp/aapt2-badging.txt
-          grep -q "package: name='io.github.zukushig.inkweave_codetree'" /tmp/aapt2-badging.txt || {
-            echo "::error::APK applicationId 不是 io.github.zukushig.inkweave_codetree"
-            exit 1
-          }
-          grep -q "application-label:'玄猫格致'" /tmp/aapt2-badging.txt || {
-            echo "::error::APK 应用名称不是「玄猫格致」"
-            exit 1
-          }
-          echo "APK package name and label verified."
-      - name: Verify APK signing certificate
+          flutter build apk --release
+          flutter build apk --release --split-per-abi
+          ls -lh build/app/outputs/flutter-apk/
+      - name: Verify APK manifests and labels
         run: |
-          APK="build/app/outputs/flutter-apk/app-release.apk"
+          APK_DIR="build/app/outputs/flutter-apk"
+          APK_LIST="$APK_DIR/app-release.apk $APK_DIR/app-arm64-v8a-release.apk $APK_DIR/app-armeabi-v7a-release.apk $APK_DIR/app-x86_64-release.apk"
+          for APK in $APK_LIST; do
+            if [ ! -f "$APK" ]; then
+              echo "::error::缺少构建产物：$APK"
+              exit 1
+            fi
+            SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
+            AAPT2="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -name aapt2 -type f 2>/dev/null | sort -V | tail -n 1)"
+            if [ -z "$AAPT2" ] || [ ! -x "$AAPT2" ]; then
+              echo "::error::aapt2 not found in Android SDK build-tools; cannot verify APK manifest."
+              exit 1
+            fi
+            "$AAPT2" dump badging "$APK" > /tmp/aapt2-badging.txt
+            grep -q "package: name='io.github.zukushig.inkweave_codetree'" /tmp/aapt2-badging.txt || {
+              echo "::error::$APK applicationId 不是 io.github.zukushig.inkweave_codetree"
+              exit 1
+            }
+            grep -q "application-label:'玄猫格致'" /tmp/aapt2-badging.txt || {
+              echo "::error::$APK 应用名称不是「玄猫格致」"
+              exit 1
+            }
+            echo "Verified package name and label: $APK"
+          done
+      - name: Verify APK signing certificates
+        run: |
+          APK_DIR="build/app/outputs/flutter-apk"
+          APK_LIST="$APK_DIR/app-release.apk $APK_DIR/app-arm64-v8a-release.apk $APK_DIR/app-armeabi-v7a-release.apk $APK_DIR/app-x86_64-release.apk"
           APKSIGNER="$(command -v apksigner || true)"
           if [ -z "$APKSIGNER" ]; then
             SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
@@ -221,22 +232,29 @@ jobs:
             exit 1
           fi
           echo "Using apksigner: $APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee /tmp/apksigner-certs.txt
-          ACTUAL="$(grep -i 'certificate SHA-256 digest' /tmp/apksigner-certs.txt | head -n 1 | sed -E 's/.*digest:[[:space:]]*//' | tr -d ': ' | tr 'a-f' 'A-F')"
-          if [ -z "${EXPECTED_CERT_SHA256:-}" ]; then
+          EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ': ' | tr 'a-f' 'A-F')"
+          if [ -z "$EXPECTED" ]; then
             echo "::error::未配置 release keystore Secrets（KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD），拒绝产出未签名校验的 release artifact。"
             exit 1
           fi
-          EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ': ' | tr 'a-f' 'A-F')"
-          echo "Expected certificate SHA-256: $EXPECTED"
-          echo "Actual   certificate SHA-256: $ACTUAL"
-          if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::APK 签名证书指纹与 upload 密钥不一致（可能是 debug 签名或 GitHub Secrets 未配齐），拒绝产出 release artifact。"
-            exit 1
-          fi
-          echo "APK signing certificate verified: upload key."
-      - name: Upload APK artifact
+          for APK in $APK_LIST; do
+            "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "/tmp/apksigner-certs-$(basename "$APK").txt" > /dev/null
+            ACTUAL="$(grep -i 'certificate SHA-256 digest' "/tmp/apksigner-certs-$(basename "$APK").txt" | head -n 1 | sed -E 's/.*digest:[[:space:]]*//' | tr -d ': ' | tr 'a-f' 'A-F')"
+            echo "Expected certificate SHA-256: $EXPECTED"
+            echo "Actual   certificate SHA-256: $ACTUAL ($APK)"
+            if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
+              echo "::error::$APK 签名证书指纹与 upload 密钥不一致（可能是 debug 签名或 GitHub Secrets 未配齐），拒绝产出 release artifact。"
+              exit 1
+            fi
+            echo "APK signing certificate verified: $APK"
+          done
+      - name: Upload APK artifacts
         uses: actions/upload-artifact@v7
         with:
           name: inkweave-flutter-release-apk
-          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
+          path: |
+            flutter_app/build/app/outputs/flutter-apk/app-release.apk
+            flutter_app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            flutter_app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            flutter_app/build/app/outputs/flutter-apk/app-x86_64-release.apk
+          if-no-files-found: error
