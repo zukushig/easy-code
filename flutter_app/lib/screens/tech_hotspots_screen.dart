@@ -8,6 +8,7 @@ import '../data/seed_data.dart';
 import '../models/codetree_models.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
+import '../widgets/ink_motion.dart';
 
 class TechHotspotsScreen extends StatefulWidget {
   const TechHotspotsScreen({super.key, this.store});
@@ -168,7 +169,10 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
           ),
         ],
       ),
-      body: ListView(
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+        physics: inkBounceScrollPhysics,
         padding: const EdgeInsets.fromLTRB(
           InkWeaveTokens.groupedInset,
           8,
@@ -200,6 +204,10 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                       child: Text(_errorMessage!, style: textTheme.bodySmall)),
+                  TextButton(
+                    onPressed: _isRefreshing ? null : _refresh,
+                    child: const Text('重试'),
+                  ),
                 ],
               ),
             ),
@@ -313,6 +321,7 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
               const SizedBox(height: 12),
             ],
         ],
+      ),
       ),
     );
   }

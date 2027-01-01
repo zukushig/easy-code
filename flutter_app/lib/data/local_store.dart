@@ -32,6 +32,7 @@ class LocalStore {
   static const _kHotspotsEtag = 'cache_hotspots_etag';
   static const _kHotspotsJson = 'cache_hotspots_json';
   static const _kCatalogJson = 'cache_catalog_json';
+  static const _kRepoMirrorBaseUrl = 'pref_repo_mirror_base_url';
   static const _kAiBaseUrl = 'pref_ai_base_url';
   static const _kAiModel = 'pref_ai_model';
   static const _kAiApiKey = 'pref_ai_api_key';
@@ -210,6 +211,9 @@ class LocalStore {
       _prefs.setString(_kHotspotsJson, raw);
 
   String? get cachedCatalogJson => _prefs.getString(_kCatalogJson);
+  String get repoMirrorBaseUrl => _prefs.getString(_kRepoMirrorBaseUrl) ?? '';
+  Future<void> setRepoMirrorBaseUrl(String value) =>
+      _prefs.setString(_kRepoMirrorBaseUrl, value.trim());
   Future<void> setCachedCatalogJson(String raw) =>
       _prefs.setString(_kCatalogJson, raw);
 
@@ -306,7 +310,7 @@ class LocalStore {
     if (b.darkTheme != null) await setDarkTheme(b.darkTheme!);
     if (b.reduceMotion != null) await setReduceMotion(b.reduceMotion!);
     if (b.dailyGoal != null) await setDailyGoal(b.dailyGoal!);
-    if (b.aiBaseUrl != null) await setAiBaseUrl(b.aiBaseUrl!);
+    // 安全策略：禁止备份导入覆盖本机 aiBaseUrl，防止现有 API Key 被重定向到第三方接口。
     if (b.aiModel != null) await setAiModel(b.aiModel!);
     if (b.masteredIds != null) await setMasteredIds(b.masteredIds!);
     if (b.bookmarkedTopicIds != null) {

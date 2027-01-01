@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-/// 与仓库 design/tokens.json (v3.0.0 / v2.3.49) 与 content/catalog-index.json 同步的唯一视觉令牌。
+/// 与仓库 design/tokens.json (v3.0.0 / v2.4.3) 与 content/catalog-index.json 同步的唯一视觉令牌。
 class InkWeaveTokens {
   const InkWeaveTokens._();
 
-  static const String documentVersion = 'v2.3.49';
+  static const String documentVersion = 'v2.4.10';
   static const String designVersion = '3.0.0';
   static const String brandName = '玄猫格致 InkWeave';
   static const String mascotName = '墨迹 Inky';
-  static const int packCount = 565;
+  static const int packCount = 563;
 
   // 浅色（经典 iOS 17/18 分组列表）
   static const Color lightBackground = Color(0xFFF2F2F7);

@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import '../data/review_scheduler.dart';
 import '../data/seed_data.dart';
 import '../models/codetree_models.dart';
+import '../models/lesson_v2_models.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
+import '../widgets/ink_motion.dart';
 import '../widgets/knowledge_cloud_view.dart';
 import '../widgets/text_input_dialog.dart';
 
@@ -25,6 +27,8 @@ class LearnScreen extends StatefulWidget {
     this.edges = const [],
     this.reviewStates = const {},
     this.onRateReview,
+    this.lessonsByTopicId = const {},
+    this.onOpenLesson,
   });
 
   final Set<String> masteredIds;
@@ -42,6 +46,8 @@ class LearnScreen extends StatefulWidget {
   final List<PackEdge> edges;
   final Map<String, ReviewState> reviewStates;
   final void Function(String topicId, ReviewGrade grade)? onRateReview;
+  final Map<String, LessonV2> lessonsByTopicId;
+  final ValueChanged<LessonV2>? onOpenLesson;
 
   @override
   State<LearnScreen> createState() => _LearnScreenState();
@@ -117,6 +123,7 @@ class _LearnScreenState extends State<LearnScreen> {
     final mood = _moods[_moodIndex];
 
     return ListView(
+      physics: inkBounceScrollPhysics,
       padding: const EdgeInsets.fromLTRB(
         InkWeaveTokens.groupedInset,
         16,
@@ -347,6 +354,10 @@ class _LearnScreenState extends State<LearnScreen> {
             onEditNote:
                 widget.onSaveNote == null ? null : () => _editNote(topic),
             onToggleBookmark: () => widget.onToggleBookmark(topic.id),
+            onOpenLesson: (widget.onOpenLesson != null &&
+                    widget.lessonsByTopicId.containsKey(topic.id))
+                ? () => widget.onOpenLesson!(widget.lessonsByTopicId[topic.id]!)
+                : null,
           ),
           const SizedBox(height: 12),
         ],
@@ -368,6 +379,7 @@ class _TopicCard extends StatelessWidget {
     this.onEditNote,
     this.reviewState,
     this.onRateReview,
+    this.onOpenLesson,
   });
 
   final TopicItem topic;
@@ -381,6 +393,7 @@ class _TopicCard extends StatelessWidget {
   final VoidCallback? onEditNote;
   final ReviewState? reviewState;
   final ValueChanged<ReviewGrade>? onRateReview;
+  final VoidCallback? onOpenLesson;
 
   @override
   Widget build(BuildContext context) {
@@ -462,6 +475,14 @@ class _TopicCard extends StatelessWidget {
                     child: Text(
                       (note != null && note!.isNotEmpty) ? '编辑笔记' : '写笔记',
                     ),
+                  ),
+                ],
+                if (onOpenLesson != null) ...[
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: onOpenLesson,
+                    style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                    child: const Text('开始微课'),
                   ),
                 ],
               ],

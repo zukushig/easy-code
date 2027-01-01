@@ -43,13 +43,15 @@ class _TextInputDialogState extends State<TextInputDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        maxLines: widget.maxLines,
-        keyboardType: widget.keyboardType,
-        decoration: InputDecoration(
-          hintText: widget.hintText,
-          border: const OutlineInputBorder(),
+      content: SingleChildScrollView(
+        child: TextField(
+          controller: _controller,
+          maxLines: widget.maxLines,
+          keyboardType: widget.keyboardType,
+          decoration: InputDecoration(
+            hintText: widget.hintText,
+            border: const OutlineInputBorder(),
+          ),
         ),
       ),
       actions: [

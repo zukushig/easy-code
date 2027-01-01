@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'ink_motion.dart';
 import '../theme/ink_weave_tokens.dart';
 
 /// 经典 iOS 17/18 圆角分组卡片（24dp 圆角 + 0.5dp 细描边 + 纯色表面）。
@@ -30,7 +31,7 @@ class GroupedCard extends StatelessWidget {
     final content =
         padding != null ? Padding(padding: padding!, child: child) : child;
 
-    return Material(
+    final card = Material(
       color: color ?? scheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: effectiveRadius,
@@ -40,8 +41,9 @@ class GroupedCard extends StatelessWidget {
         ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: onTap != null ? InkWell(onTap: onTap, child: content) : content,
+      child: content,
     );
+    return onTap != null ? BouncyPressable(onTap: onTap, child: card) : card;
   }
 }
 

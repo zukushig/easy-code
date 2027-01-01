@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import '../models/codetree_models.dart';
+import '../models/lesson_v2_models.dart';
 import 'github_easy_code_repo.dart';
 import 'pack_catalog_service.dart';
 
@@ -43,13 +45,7 @@ class BundledAssets {
   static Future<List<PackCatalogEntry>> loadCatalogIndex() async {
     try {
       final raw = await rootBundle.loadString('assets/data/catalog-index.json');
-      final payload = jsonDecode(raw) as Map<String, dynamic>;
-      final packs = payload['packs'] as List<dynamic>? ?? const [];
-      return packs
-          .whereType<Map<String, dynamic>>()
-          .map(PackCatalogEntry.fromJson)
-          .where((p) => p.packId.isNotEmpty)
-          .toList();
+      return await compute(parseCatalogIndexJson, raw);
     } catch (_) {
       return const [];
     }
@@ -65,6 +61,21 @@ class BundledAssets {
           .whereType<Map<String, dynamic>>()
           .map(TechHotspotItem.fromJson)
           .where((item) => GitHubEasyCodeRepo.isSafeHttpsUrl(item.url))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<List<LessonV2>> loadCoreSeedLessons() async {
+    try {
+      final raw =
+          await rootBundle.loadString('assets/data/core.seed/lessons.json');
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(LessonV2.fromJson)
+          .where((l) => l.id.isNotEmpty)
           .toList();
     } catch (_) {
       return const [];

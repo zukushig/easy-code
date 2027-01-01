@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../models/codetree_models.dart';
+import 'code_workbench_engine.dart';
 import 'github_easy_code_repo.dart';
 
 class AiEndpointConfig {
@@ -184,7 +185,15 @@ class AiChatService {
           errorMessage: '接口响应格式异常，已回退为离线上下文预览',
         );
       }
-      final choices = decoded['choices'] as List<dynamic>? ?? const [];
+      final rawChoices = decoded['choices'];
+      if (rawChoices is! List) {
+        return AiChatReply(
+          content: offlineFallback,
+          isLive: false,
+          errorMessage: '接口响应格式异常（choices 字段无效），已回退为离线上下文预览',
+        );
+      }
+      final choices = rawChoices;
       if (choices.isEmpty) {
         return AiChatReply(
           content: offlineFallback,
@@ -193,9 +202,8 @@ class AiChatService {
         );
       }
       final first = choices.first;
-      final message = first is Map<String, dynamic>
-          ? first['message'] as Map<String, dynamic>?
-          : null;
+      final rawMsg = first is Map ? first['message'] : null;
+      final message = rawMsg is Map ? rawMsg : null;
       final content = message?['content']?.toString().trim() ?? '';
       if (content.isEmpty) {
         return AiChatReply(
@@ -235,6 +243,120 @@ class AiChatService {
         isLive: false,
         errorMessage: '网络请求失败，已回退为离线上下文预览',
       );
+    } finally {
+      if (shouldClose) httpClient.close();
+    }
+  }
+
+  /// 结构化代码纠错与渐进式提示：仅发送当前代码、运行输出与参考示例，异常时自动回退本地诊断。
+  static Future<WorkbenchDiagnosis> diagnoseCode({
+    required String code,
+    required WorkbenchRunResult runResult,
+    required AiEndpointConfig config,
+    CodeExample? referenceExample,
+    http.Client? client,
+  }) async {
+    final localFallback = CodeWorkbenchEngine.diagnoseLocally(
+      code: code,
+      runResult: runResult,
+      referenceExample: referenceExample,
+    );
+    if (!config.isConfigured) {
+      return localFallback;
+    }
+
+    final endpoint = buildEndpointUrl(config.baseUrl);
+    if (!GitHubEasyCodeRepo.isSafeHttpsUrl(endpoint)) {
+      return localFallback;
+    }
+
+    final prompt = StringBuffer()
+      ..writeln('请作为编程导师诊断以下代码，并严格只返回一段 JSON 对象，不要附加解释文字：')
+      ..writeln('{"summary":"一句话结论","hint1":"方向提示（不剧透）","hint2":"定位到行号的原因","issueLine":null,"suggestedCode":"最小修复后的完整代码或null","followUp":"1句举一反三的微挑战"}')
+      ..writeln()
+      ..writeln('当前代码：')
+      ..writeln(code)
+      ..writeln()
+      ..writeln('实际输出/报错（exit=${runResult.exitCode}）：')
+      ..writeln(runResult.isSuccess ? runResult.stdout : runResult.stderr);
+    if (referenceExample != null) {
+      prompt
+        ..writeln()
+        ..writeln('预期输出：')
+        ..writeln(referenceExample.expectedOutput);
+    }
+
+    final httpClient = client ?? http.Client();
+    final shouldClose = client == null;
+    try {
+      final resp = await httpClient
+          .post(
+            Uri.parse(endpoint),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ${config.apiKey.trim()}',
+            },
+            body: jsonEncode({
+              'model': config.model.trim().isEmpty
+                  ? 'gpt-4o-mini'
+                  : config.model.trim(),
+              'messages': [
+                {
+                  'role': 'system',
+                  'content': '你是玄猫格致（InkWeave）IDE 诊断教练，只输出合法 JSON 对象。',
+                },
+                {'role': 'user', 'content': prompt.toString()},
+              ],
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+
+      if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        return localFallback;
+      }
+
+      final payload =
+          jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+      final choices = payload['choices'] as List<dynamic>? ?? const [];
+      if (choices.isEmpty) return localFallback;
+      final first = choices.first;
+      if (first is! Map<String, dynamic>) return localFallback;
+      final message = first['message'];
+      if (message is! Map<String, dynamic>) return localFallback;
+      var rawText = (message['content']?.toString() ?? '').trim();
+      if (rawText.startsWith('```')) {
+        rawText = rawText
+            .replaceFirst(RegExp(r'^```(?:json)?\s*'), '')
+            .replaceFirst(RegExp(r'\s*```$'), '')
+            .trim();
+      }
+      final parsed = jsonDecode(rawText);
+      if (parsed is! Map<String, dynamic>) return localFallback;
+
+      final summary = parsed['summary']?.toString().trim() ?? '';
+      if (summary.isEmpty) return localFallback;
+      final suggested = parsed['suggestedCode']?.toString();
+      return WorkbenchDiagnosis(
+        summary: summary,
+        hint1: parsed['hint1']?.toString().trim().isNotEmpty == true
+            ? parsed['hint1'].toString().trim()
+            : localFallback.hint1,
+        hint2: parsed['hint2']?.toString().trim().isNotEmpty == true
+            ? parsed['hint2'].toString().trim()
+            : localFallback.hint2,
+        issueLine: parsed['issueLine'] is int
+            ? parsed['issueLine'] as int
+            : localFallback.issueLine,
+        suggestedCode: (suggested != null && suggested.trim().isNotEmpty)
+            ? suggested
+            : localFallback.suggestedCode,
+        followUp: parsed['followUp']?.toString().trim().isNotEmpty == true
+            ? parsed['followUp'].toString().trim()
+            : localFallback.followUp,
+        isFromAi: true,
+      );
+    } catch (_) {
+      return localFallback;
     } finally {
       if (shouldClose) httpClient.close();
     }

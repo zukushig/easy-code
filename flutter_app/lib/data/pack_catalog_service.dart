@@ -1,7 +1,10 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:http/http.dart' as http;
 import '../models/codetree_models.dart';
+import '../models/lesson_v2_models.dart';
 import 'github_easy_code_repo.dart';
 
 class PackDownloadException implements Exception {
@@ -62,7 +65,7 @@ class PackCatalogEntry {
         : fallbackPath;
     return PackCatalogEntry(
       packId: packId,
-      titleZh: _extractLocalized(json['title']) ?? packId,
+      titleZh: _extractLocalized(json['title']) ?? _extractLocalized(json['titleZh']) ?? packId,
       category: (json['category'] ?? packId.split('.').first).toString(),
       path: relPath,
       topicCount: _safeInt(counts['topics'], _safeInt(json['topicCount'], 6)),
@@ -92,6 +95,7 @@ class LoadedPackBundle {
     required this.terms,
     required this.examples,
     this.edges = const [],
+    this.lessons = const [],
   });
 
   final String packId;
@@ -100,6 +104,7 @@ class LoadedPackBundle {
   final List<TermItem> terms;
   final List<CodeExample> examples;
   final List<PackEdge> edges;
+  final List<LessonV2> lessons;
 
   Map<String, dynamic> toJson() => {
         'packId': packId,
@@ -135,6 +140,8 @@ class LoadedPackBundle {
             },
         ],
         'edges': [for (final e in edges) e.toJson()],
+        if (lessons.isNotEmpty)
+          'lessons': [for (final l in lessons) l.toJson()],
       };
 
   factory LoadedPackBundle.fromJson(Map<String, dynamic> json) {
@@ -144,6 +151,8 @@ class LoadedPackBundle {
     final rawExamples =
         json['examples'] is List ? json['examples'] as List : const [];
     final rawEdges = json['edges'] is List ? json['edges'] as List : const [];
+    final rawLessons =
+        json['lessons'] is List ? json['lessons'] as List : const [];
     return LoadedPackBundle(
       packId: (json['packId'] ?? '').toString(),
       titleZh: (json['titleZh'] ?? '').toString(),
@@ -186,6 +195,11 @@ class LoadedPackBundle {
           .whereType<Map<String, dynamic>>()
           .map(PackEdge.fromJson)
           .where((e) => e.from.isNotEmpty && e.to.isNotEmpty)
+          .toList(),
+      lessons: rawLessons
+          .whereType<Map<String, dynamic>>()
+          .map(LessonV2.fromJson)
+          .where((l) => l.id.isNotEmpty)
           .toList(),
     );
   }
@@ -273,12 +287,14 @@ class PackCatalogService {
 
   static Future<List<PackCatalogEntry>> fetchCatalog({
     http.Client? client,
+    String? baseUrl,
   }) async {
     final httpClient = client ?? http.Client();
     final shouldClose = client == null;
+    final rootBase = _resolveRawBaseUrl(baseUrl);
     try {
       final resp = await httpClient.get(
-        Uri.parse(GitHubEasyCodeRepo.catalogIndexUrl),
+        Uri.parse('$rootBase/content/catalog-index.json'),
         headers: const {
           'Accept': 'application/json',
           'User-Agent': 'InkWeave-CodeTree-Flutter',
@@ -287,17 +303,7 @@ class PackCatalogService {
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         throw Exception('HTTP ${resp.statusCode}');
       }
-      final payload = jsonDecode(utf8.decode(resp.bodyBytes));
-      if (payload is! Map<String, dynamic>) {
-        throw const FormatException('目录响应不是 JSON 对象');
-      }
-      final rawPacks =
-          payload['packs'] is List ? payload['packs'] as List : const [];
-      return rawPacks
-          .whereType<Map<String, dynamic>>()
-          .map(PackCatalogEntry.fromJson)
-          .where((p) => p.packId.isNotEmpty)
-          .toList();
+      return await compute(parseCatalogIndexJson, utf8.decode(resp.bodyBytes));
     } finally {
       if (shouldClose) httpClient.close();
     }
@@ -344,12 +350,13 @@ class PackCatalogService {
   static Future<LoadedPackBundle> downloadPack(
     PackCatalogEntry entry, {
     http.Client? client,
+    String? baseUrl,
   }) async {
     final httpClient = client ?? http.Client();
     final shouldClose = client == null;
     try {
       final cleanPath = _validatePackPath(entry.path);
-      final rootBase = '${GitHubEasyCodeRepo.rawBaseUrl}/$cleanPath';
+      final rootBase = '${_resolveRawBaseUrl(baseUrl)}/$cleanPath';
       final base = '$rootBase/content';
 
       Future<http.Response> getFile(String url) => httpClient.get(
@@ -394,12 +401,14 @@ class PackCatalogService {
         fetchRequiredList('terms.json'),
         fetchRequiredList('examples.json'),
         fetchOptionalList('edges.json'),
+        fetchOptionalList('lessons.json'),
       ]);
       final topicsResp = results[0] as ({List<dynamic> list, List<int> bytes});
       final termsResp = results[1] as ({List<dynamic> list, List<int> bytes});
       final examplesResp =
           results[2] as ({List<dynamic> list, List<int> bytes});
       final edgesRaw = results[3] as List<dynamic>;
+      final lessonsRaw = results[4] as List<dynamic>;
 
       // 若上游提供 manifest.json，则校验必需文件的 SHA-256 与字节数，防止下载内容被篡改或截断。
       final manifest = await _fetchManifest(rootBase, httpClient);
@@ -433,9 +442,62 @@ class PackCatalogService {
         terms: parseTerms(termsResp.list),
         examples: parseExamples(examplesResp.list),
         edges: parseEdges(edgesRaw),
+        lessons: lessonsRaw
+            .whereType<Map<String, dynamic>>()
+            .map(LessonV2.fromJson)
+            .where((l) => l.id.isNotEmpty)
+            .toList(),
       );
     } finally {
       if (shouldClose) httpClient.close();
     }
   }
+}
+
+/// 供 `compute` Isolate 后台调用的目录索引 JSON 解析函数（避免 400KB+ JSON 阻塞主线程）。
+List<PackCatalogEntry> parseCatalogIndexJson(String raw) {
+  final payload = jsonDecode(raw);
+  if (payload is! Map<String, dynamic>) {
+    throw const FormatException('目录响应不是 JSON 对象');
+  }
+  final rawPacks =
+      payload['packs'] is List ? payload['packs'] as List : const [];
+  return rawPacks
+      .whereType<Map<String, dynamic>>()
+      .map(PackCatalogEntry.fromJson)
+      .where((p) => p.packId.isNotEmpty)
+      .toList();
+}
+
+/// 将目录/知识包拉取异常转为可直接排查的中文原因。
+String describeCatalogError(Object error) {
+  if (error is TimeoutException) {
+    return '请求超时（15 秒），当前网络可能无法直连 GitHub';
+  }
+  if (error is FormatException) {
+    return '响应 JSON 格式异常：${error.message}';
+  }
+  if (error is PackDownloadException) {
+    return error.message;
+  }
+  final msg = error.toString();
+  final httpMatch = RegExp(r'HTTP\s+(\d{3})').firstMatch(msg);
+  if (httpMatch != null) {
+    final code = httpMatch.group(1);
+    if (code == '404') return 'HTTP 404：仓库未公开或文件路径不存在';
+    if (code == '403') return 'HTTP 403：访问受限或触发限流';
+    return 'HTTP $code 异常';
+  }
+  if (msg.contains('SocketException') || msg.contains('Failed host lookup')) {
+    return '网络或 DNS 解析失败，可尝试切换镜像源';
+  }
+  return '连接失败（${msg.replaceFirst('Exception: ', '')}）';
+}
+
+String _resolveRawBaseUrl(String? baseUrl) {
+  final trimmed = (baseUrl ?? '').trim().replaceAll(RegExp(r'/+$'), '');
+  if (trimmed.isNotEmpty && GitHubEasyCodeRepo.isSafeHttpsUrl(trimmed)) {
+    return trimmed;
+  }
+  return GitHubEasyCodeRepo.rawBaseUrl;
 }
