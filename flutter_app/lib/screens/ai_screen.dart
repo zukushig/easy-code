@@ -207,8 +207,14 @@ class _AiScreenState extends State<AiScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('显式上下文（${_selectedIds.length}）',
-                      style: textTheme.titleSmall),
+                  Expanded(
+                    child: Text(
+                      '显式上下文（${_selectedIds.length}）',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall,
+                    ),
+                  ),
                   Row(
                     children: [
                       TextButton(
@@ -317,11 +323,15 @@ class _AiScreenState extends State<AiScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      _lastIsLive
-                          ? '在线回复 · ${_activeModelLabel.isEmpty ? widget.aiConfig.model : _activeModelLabel}'
-                          : '离线上下文预览回复',
-                      style: textTheme.labelMedium,
+                    Expanded(
+                      child: Text(
+                        _lastIsLive
+                            ? '在线回复 · ${_activeModelLabel.isEmpty ? widget.aiConfig.model : _activeModelLabel}'
+                            : '离线上下文预览回复',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelMedium,
+                      ),
                     ),
                     Row(
                       children: [

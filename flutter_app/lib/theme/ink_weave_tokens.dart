@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 class InkWeaveTokens {
   const InkWeaveTokens._();
 
-  static const String documentVersion = 'v2.4.10';
+  static const String documentVersion = 'v2.4.17';
   static const String designVersion = '3.0.0';
   static const String brandName = '玄猫格致 InkWeave';
   static const String mascotName = '墨迹 Inky';

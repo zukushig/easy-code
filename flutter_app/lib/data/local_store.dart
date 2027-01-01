@@ -31,6 +31,7 @@ class LocalStore {
   static const _kActivePackBundle = 'cache_active_pack_bundle_json';
   static const _kHotspotsEtag = 'cache_hotspots_etag';
   static const _kHotspotsJson = 'cache_hotspots_json';
+  static const _kCatalogEtag = 'cache_catalog_etag';
   static const _kCatalogJson = 'cache_catalog_json';
   static const _kRepoMirrorBaseUrl = 'pref_repo_mirror_base_url';
   static const _kAiBaseUrl = 'pref_ai_base_url';
@@ -41,6 +42,7 @@ class LocalStore {
   static const int backupSchemaVersion = 1;
 
   String _aiApiKeyCache = '';
+  bool _aiApiKeyInMemoryOnly = false;
 
   static Future<LocalStore> open() async {
     final prefs = await SharedPreferences.getInstance();
@@ -74,8 +76,15 @@ class LocalStore {
       try {
         await _secureStorage.write(key: _kSecureAiApiKey, value: legacy);
         await _prefs.remove(_kAiApiKey);
+        _aiApiKeyInMemoryOnly = false;
       } catch (_) {
-        // 安全存储不可用：保留旧偏好值，避免升级后丢失用户配置。
+        // 安全存储不可用：不再保留明文偏好，仅维持当前会话内存态并标记，启动后提示用户重新保存。
+        _aiApiKeyInMemoryOnly = true;
+        try {
+          await _prefs.remove(_kAiApiKey);
+        } catch (_) {
+          // 删除失败时保持内存态标记，后续 setAiApiKey 会再次清理。
+        }
       }
     }
   }
@@ -210,6 +219,10 @@ class LocalStore {
   Future<void> setCachedHotspotsJson(String raw) =>
       _prefs.setString(_kHotspotsJson, raw);
 
+  String get catalogEtag => _prefs.getString(_kCatalogEtag) ?? '';
+  Future<void> setCatalogEtag(String etag) =>
+      _prefs.setString(_kCatalogEtag, etag);
+
   String? get cachedCatalogJson => _prefs.getString(_kCatalogJson);
   String get repoMirrorBaseUrl => _prefs.getString(_kRepoMirrorBaseUrl) ?? '';
   Future<void> setRepoMirrorBaseUrl(String value) =>
@@ -225,6 +238,7 @@ class LocalStore {
   Future<void> setAiModel(String value) => _prefs.setString(_kAiModel, value);
 
   String get aiApiKey => _aiApiKeyCache;
+  bool get aiApiKeyStoredInMemoryOnly => _aiApiKeyInMemoryOnly;
 
   Future<void> setAiApiKey(String value) async {
     final clean = value.trim();
@@ -235,15 +249,15 @@ class LocalStore {
       } else {
         await _secureStorage.write(key: _kSecureAiApiKey, value: clean);
       }
+      _aiApiKeyInMemoryOnly = false;
       if (_prefs.containsKey(_kAiApiKey)) {
         await _prefs.remove(_kAiApiKey);
       }
     } catch (_) {
-      // 安全存储不可用（如部分无 Keystore 的环境）时回退普通偏好，保证功能可用。
-      if (clean.isEmpty) {
+      // 安全策略：系统安全存储不可用时绝不静默降级写入明文 SharedPreferences，仅保留当前会话内存态。
+      _aiApiKeyInMemoryOnly = clean.isNotEmpty;
+      if (_prefs.containsKey(_kAiApiKey)) {
         await _prefs.remove(_kAiApiKey);
-      } else {
-        await _prefs.setString(_kAiApiKey, clean);
       }
     }
   }
@@ -253,6 +267,7 @@ class LocalStore {
     await _prefs.remove(_kActivePackBundle);
     await _prefs.remove(_kHotspotsEtag);
     await _prefs.remove(_kHotspotsJson);
+    await _prefs.remove(_kCatalogEtag);
     await _prefs.remove(_kCatalogJson);
   }
 
@@ -298,11 +313,46 @@ class LocalStore {
     } catch (_) {
       return false;
     }
+    final snapshot = _BackupSnapshot(
+      darkTheme: darkTheme,
+      reduceMotion: reduceMotion,
+      dailyGoal: dailyGoal,
+      aiModel: aiModel,
+      masteredIds: masteredIds,
+      bookmarkedTopicIds: bookmarkedTopicIds,
+      bookmarkedTermIds: bookmarkedTermIds,
+      bookmarkedHotspotIds: bookmarkedHotspotIds,
+      topicNotes: Map<String, String>.from(topicNotes),
+      reviewStates: Map<String, ReviewState>.from(reviewStates),
+      activePackId: activePackId,
+      activePackTitle: activePackTitle,
+    );
     try {
       await _applyBackup(parsed);
       return true;
     } catch (_) {
+      await _restoreBackupSnapshot(snapshot);
       return false;
+    }
+  }
+
+  /// 备份写入中途失败时，尽力将已修改的偏好与状态回滚到导入前快照。
+  Future<void> _restoreBackupSnapshot(_BackupSnapshot snapshot) async {
+    try {
+      await setDarkTheme(snapshot.darkTheme);
+      await setReduceMotion(snapshot.reduceMotion);
+      await setDailyGoal(snapshot.dailyGoal);
+      await setAiModel(snapshot.aiModel);
+      await setMasteredIds(snapshot.masteredIds);
+      await setBookmarkedTopicIds(snapshot.bookmarkedTopicIds);
+      await setBookmarkedTermIds(snapshot.bookmarkedTermIds);
+      await setBookmarkedHotspotIds(snapshot.bookmarkedHotspotIds);
+      await setTopicNotes(snapshot.topicNotes);
+      await setReviewStates(snapshot.reviewStates);
+      await setActivePackId(snapshot.activePackId);
+      await setActivePackTitle(snapshot.activePackTitle);
+    } catch (_) {
+      // 回滚失败不覆盖原始异常结果；导入返回 false。
     }
   }
 
@@ -434,4 +484,34 @@ class _ParsedBackup {
           : null,
     );
   }
+}
+
+class _BackupSnapshot {
+  const _BackupSnapshot({
+    required this.darkTheme,
+    required this.reduceMotion,
+    required this.dailyGoal,
+    required this.aiModel,
+    required this.masteredIds,
+    required this.bookmarkedTopicIds,
+    required this.bookmarkedTermIds,
+    required this.bookmarkedHotspotIds,
+    required this.topicNotes,
+    required this.reviewStates,
+    required this.activePackId,
+    required this.activePackTitle,
+  });
+
+  final bool darkTheme;
+  final bool reduceMotion;
+  final int dailyGoal;
+  final String aiModel;
+  final Set<String> masteredIds;
+  final Set<String> bookmarkedTopicIds;
+  final Set<String> bookmarkedTermIds;
+  final Set<String> bookmarkedHotspotIds;
+  final Map<String, String> topicNotes;
+  final Map<String, ReviewState> reviewStates;
+  final String activePackId;
+  final String activePackTitle;
 }

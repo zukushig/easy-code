@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -107,53 +108,65 @@ void main() {
     });
 
     test('downloads LoadedPackBundle and parses UTF-8 content', () async {
+      final topicsBody = jsonEncode([
+        {
+          'id': 'py.var',
+          'title': {'zh-CN': '变量与类型'},
+          'summary': {'zh-CN': '理解动态类型绑定'},
+          'difficulty': 'beginner',
+        },
+      ]);
+      final termsBody = jsonEncode([
+        {
+          'id': 'term.dict',
+          'name': {'zh-CN': '字典'},
+          'definition': {'zh-CN': '键值对映射结构'},
+          'aliases': ['dict', 'map'],
+        },
+      ]);
+      final examplesBody = jsonEncode([
+        {
+          'id': 'ex.hello',
+          'title': {'zh-CN': '打印示例'},
+          'explanation': {'zh-CN': '基础标准输出'},
+          'code': 'print(42)',
+          'expectedOutput': '42',
+        },
+      ]);
+      String sha(String value) =>
+          crypto.sha256.convert(utf8.encode(value)).toString();
+      final manifestBody = jsonEncode({
+        'files': [
+          {
+            'path': 'content/topics.json',
+            'sha256': sha(topicsBody),
+            'sizeBytes': utf8.encode(topicsBody).length,
+          },
+          {
+            'path': 'content/terms.json',
+            'sha256': sha(termsBody),
+            'sizeBytes': utf8.encode(termsBody).length,
+          },
+          {
+            'path': 'content/examples.json',
+            'sha256': sha(examplesBody),
+            'sizeBytes': utf8.encode(examplesBody).length,
+          },
+        ],
+      });
       final client = MockClient((req) async {
         final url = req.url.toString();
+        if (url.endsWith('/manifest.json')) {
+          return http.Response.bytes(utf8.encode(manifestBody), 200);
+        }
         if (url.endsWith('/topics.json')) {
-          return http.Response.bytes(
-            utf8.encode(
-              jsonEncode([
-                {
-                  'id': 'py.var',
-                  'title': {'zh-CN': '变量与类型'},
-                  'summary': {'zh-CN': '理解动态类型绑定'},
-                  'difficulty': 'beginner',
-                },
-              ]),
-            ),
-            200,
-          );
+          return http.Response.bytes(utf8.encode(topicsBody), 200);
         }
         if (url.endsWith('/terms.json')) {
-          return http.Response.bytes(
-            utf8.encode(
-              jsonEncode([
-                {
-                  'id': 'term.dict',
-                  'name': {'zh-CN': '字典'},
-                  'definition': {'zh-CN': '键值对映射结构'},
-                  'aliases': ['dict', 'map'],
-                },
-              ]),
-            ),
-            200,
-          );
+          return http.Response.bytes(utf8.encode(termsBody), 200);
         }
         if (url.endsWith('/examples.json')) {
-          return http.Response.bytes(
-            utf8.encode(
-              jsonEncode([
-                {
-                  'id': 'ex.hello',
-                  'title': {'zh-CN': '打印示例'},
-                  'explanation': {'zh-CN': '基础标准输出'},
-                  'code': 'print(42)',
-                  'expectedOutput': '42',
-                },
-              ]),
-            ),
-            200,
-          );
+          return http.Response.bytes(utf8.encode(examplesBody), 200);
         }
         return http.Response('not found', 404);
       });

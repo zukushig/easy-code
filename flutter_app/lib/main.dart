@@ -52,7 +52,11 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
   late Map<String, ReviewState> _reviewStates;
   Map<String, LessonV2> _lessonsByTopicId = const {};
   CodeExample? _injectedDrillExample;
+  String? _injectedDrillLanguage;
+  String? _injectedDrillValidationMode;
+  String? _injectedDrillSolutionCode;
   int _injectedDrillToken = 0;
+  bool _aiKeyMemoryOnly = false;
   late AiEndpointConfig _aiConfig;
 
   @override
@@ -81,6 +85,13 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
       model: s?.aiModel ?? 'gpt-4o-mini',
       apiKey: s?.aiApiKey ?? '',
     );
+    _aiKeyMemoryOnly = s?.aiApiKeyStoredInMemoryOnly ?? false;
+    if (_aiKeyMemoryOnly) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _showToast('安全存储不可用，API Key 仅保留在当前会话内存中，请重新保存接口配置');
+      });
+    }
   }
 
   Future<void> _hydrateBundledSeed() async {
@@ -93,6 +104,11 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
       _activePackId = seed.packId;
       _lessonsByTopicId = {for (final l in lessons) l.id: l};
     });
+    final store = widget.store;
+    if (store != null) {
+      await store.setActivePackId(seed.packId);
+      await store.setActivePackTitle(seed.titleZh);
+    }
   }
 
   void _showToast(String message) {
@@ -139,6 +155,9 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
             Navigator.of(ctx).maybePop();
             setState(() {
               _injectedDrillExample = drillExample;
+              _injectedDrillLanguage = lesson.drill.language;
+              _injectedDrillValidationMode = lesson.drill.validationMode;
+              _injectedDrillSolutionCode = lesson.drill.solutionCode;
               _injectedDrillToken += 1;
               _selectedIndex = 2;
             });
@@ -170,6 +189,9 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
               _loadedPack = bundle;
               _lessonsByTopicId = {for (final l in bundle.lessons) l.id: l};
               _injectedDrillExample = null;
+              _injectedDrillLanguage = null;
+              _injectedDrillValidationMode = null;
+              _injectedDrillSolutionCode = null;
             });
             widget.store?.setActivePackId(bundle.packId);
             widget.store?.setActivePackTitle(bundle.titleZh);
@@ -287,17 +309,24 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 activePackId: _activePackId,
                 aiConfig: _aiConfig,
                 injectedExample: _injectedDrillExample,
+                injectedLanguage: _injectedDrillLanguage,
+                injectedValidationMode: _injectedDrillValidationMode,
+                injectedSolutionCode: _injectedDrillSolutionCode,
                 injectedExampleToken: _injectedDrillToken,
                 onShowToast: _showToast,
               ),
               AiScreen(
                 topics: pack?.topics,
                 aiConfig: _aiConfig,
-                onSaveAiConfig: (cfg) {
+                onSaveAiConfig: (cfg) async {
                   setState(() => _aiConfig = cfg);
                   widget.store?.setAiBaseUrl(cfg.baseUrl);
                   widget.store?.setAiModel(cfg.model);
-                  widget.store?.setAiApiKey(cfg.apiKey);
+                  await widget.store?.setAiApiKey(cfg.apiKey);
+                  if (mounted &&
+                      (widget.store?.aiApiKeyStoredInMemoryOnly ?? false)) {
+                    _showToast('安全存储不可用，API Key 仅在当前会话内存中保留');
+                  }
                 },
                 onShowToast: _showToast,
               ),
@@ -360,12 +389,15 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                           _bookmarkedTermIds = s.bookmarkedTermIds;
                           _topicNotes = s.topicNotes;
                           _reviewStates = s.reviewStates;
-                          _activePackId = matchingPack?.packId ?? importedPackId;
+                          _activePackId = matchingPack?.packId ?? 'core.seed';
                           _loadedPack = matchingPack;
                           _lessonsByTopicId = matchingPack != null
                               ? {for (final l in matchingPack.lessons) l.id: l}
                               : const {};
                           _injectedDrillExample = null;
+                          _injectedDrillLanguage = null;
+                          _injectedDrillValidationMode = null;
+                          _injectedDrillSolutionCode = null;
                           _aiConfig = AiEndpointConfig(
                             baseUrl: s.aiBaseUrl,
                             model: s.aiModel,
@@ -374,7 +406,10 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                         });
                         // 恢复备份后若缓存包缺失或与导入包不一致，回退载入内置种子包，避免串包。
                         if (matchingPack == null) {
-                          _hydrateBundledSeed();
+                          await _hydrateBundledSeed();
+                          if (mounted && importedPackId != 'core.seed') {
+                            _showToast('导入的当前知识包在本机无缓存，已切换为内置种子包');
+                          }
                         }
                         return true;
                       },

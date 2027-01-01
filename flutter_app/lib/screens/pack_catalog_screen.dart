@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart';
 import '../data/bundled_assets.dart';
 import '../data/github_easy_code_repo.dart';
@@ -31,41 +31,51 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
   String _selectedCategory = 'all';
   bool _loading = true;
   int _loadSeq = 0;
+  int _visibleLimit = 80;
   String get _mirrorBaseUrl => widget.store?.repoMirrorBaseUrl ?? '';
   String? _downloadingPackId;
   String? _error;
+  String? _syncNote;
 
   @override
   void initState() {
     super.initState();
-    _restoreCachedCatalog();
-    _loadCatalog();
+    _bootstrap();
   }
 
-  void _restoreCachedCatalog() {
+  Future<void> _bootstrap() async {
+    await _restoreCachedCatalog();
+    if (!mounted) return;
+    await _loadCatalog();
+  }
+
+  Future<void> _restoreCachedCatalog() async {
     final raw = widget.store?.cachedCatalogJson;
-    if (raw == null || raw.isEmpty) return;
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final cached = decoded
-          .whereType<Map<String, dynamic>>()
-          .map(PackCatalogEntry.fromJson)
-          .where((p) => p.packId.isNotEmpty)
-          .toList();
-      if (cached.isNotEmpty) {
-        _packs = cached;
-        _loading = false;
-        return;
+    if (raw == null || raw.isEmpty) {
+      await widget.store?.setCatalogEtag('');
+    } else {
+      try {
+        final cached = await compute(parseCachedCatalogList, raw);
+        if (!mounted) return;
+        if (cached.isNotEmpty) {
+          setState(() {
+            _packs = cached;
+            _loading = false;
+          });
+          return;
+        }
+      } catch (_) {
+        // 忽略损坏缓存
       }
-    } catch (_) {
-      // 忽略损坏缓存
+      await widget.store?.setCatalogEtag('');
     }
-    _loadBundledCatalog();
+    await _loadBundledCatalog();
   }
 
   Future<void> _loadBundledCatalog() async {
     final bundled = await BundledAssets.loadCatalogIndex();
     if (!mounted || bundled.isEmpty || _packs.isNotEmpty) return;
+    await widget.store?.setCatalogEtag('');
     setState(() {
       _packs = bundled;
       _loading = false;
@@ -79,27 +89,41 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
       _error = null;
     });
     try {
-      final list = await PackCatalogService.fetchCatalog(baseUrl: _mirrorBaseUrl);
-      if (!mounted || seq != _loadSeq) return;
-      widget.store?.setCachedCatalogJson(
-        jsonEncode([
-          for (final e in list)
-            {
-              'packId': e.packId,
-              'title': {'zh-CN': e.titleZh},
-              'category': e.category,
-              'path': e.path,
-              'counts': {
-                'topics': e.topicCount,
-                'terms': e.termCount,
-                'examples': e.exampleCount,
-              },
-            },
-        ]),
+      final hasCached = _packs.isNotEmpty;
+      final res = await PackCatalogService.fetchCatalogWithEtag(
+        baseUrl: _mirrorBaseUrl,
+        ifNoneMatch: hasCached ? widget.store?.catalogEtag : null,
       );
+      if (!mounted || seq != _loadSeq) return;
+      if (res.notModified && hasCached) {
+        setState(() {
+          _loading = false;
+          _syncNote = '已是最新（304 缓存命中）';
+        });
+        return;
+      }
+      final list = res.entries;
+      if (list.isEmpty && hasCached) {
+        setState(() {
+          _loading = false;
+          _syncNote = '远端返回空目录，已保留本地缓存';
+        });
+        return;
+      }
+      final encodedCache = await compute(encodeCatalogIndexForCache, list);
+      if (!mounted || seq != _loadSeq) return;
+      await widget.store?.setCachedCatalogJson(encodedCache);
+      if (res.etag.isNotEmpty) {
+        await widget.store?.setCatalogEtag(res.etag);
+      } else {
+        await widget.store?.setCatalogEtag('');
+      }
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
         _packs = list;
         _loading = false;
+        _visibleLimit = 80;
+        _syncNote = '已同步最新目录（${list.length} 套）';
       });
     } catch (e) {
       final reason = describeCatalogError(e);
@@ -107,6 +131,10 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
           ? await BundledAssets.loadCatalogIndex()
           : _packs;
       if (!mounted || seq != _loadSeq) return;
+      if (_packs.isEmpty && fallback.isNotEmpty) {
+        await widget.store?.setCatalogEtag('');
+        if (!mounted || seq != _loadSeq) return;
+      }
       setState(() {
         if (_packs.isEmpty && fallback.isNotEmpty) {
           _packs = fallback;
@@ -131,13 +159,19 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
     );
     if (result == null || !mounted) return;
     final trimmed = result.trim();
-    if (trimmed.isNotEmpty && !GitHubEasyCodeRepo.isSafeHttpsUrl(trimmed)) {
+    final trimmedUri = Uri.tryParse(trimmed);
+    if (trimmed.isNotEmpty &&
+        (!GitHubEasyCodeRepo.isSafeHttpsUrl(trimmed) ||
+            trimmedUri == null ||
+            trimmedUri.hasQuery ||
+            trimmedUri.hasFragment)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('仅支持合法的 https:// 地址（不含账号信息）')),
+        const SnackBar(content: Text('仅支持合法的 https:// 地址（不含账号信息、查询串或片段）')),
       );
       return;
     }
     await widget.store?.setRepoMirrorBaseUrl(trimmed);
+    await widget.store?.setCatalogEtag('');
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(trimmed.isEmpty ? '已恢复默认 GitHub 源' : '已保存镜像源并开始刷新')),
@@ -195,6 +229,7 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
           p.titleZh.toLowerCase().contains(q);
       return matchCat && matchQ;
     }).toList();
+    final visible = filtered.take(_visibleLimit).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -226,7 +261,10 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
         ),
         children: [
           TextField(
-            onChanged: (v) => setState(() => _query = v),
+            onChanged: (v) => setState(() {
+                _query = v;
+                _visibleLimit = 80;
+              }),
             decoration: const InputDecoration(
               hintText: '搜索 ${InkWeaveTokens.packCount} 套知识包 ID 或标题',
               prefixIcon: Icon(Icons.search, size: 20),
@@ -245,13 +283,27 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
                         selected: _selectedCategory == cat,
                         label: Text(cat == 'all' ? '全部' : cat),
                         shape: const StadiumBorder(),
-                        onSelected: (_) =>
-                            setState(() => _selectedCategory = cat),
+                        onSelected: (_) => setState(() {
+                          _selectedCategory = cat;
+                          _visibleLimit = 80;
+                        }),
                       ),
                     ),
                 ],
               ),
             ),
+          if (_syncNote != null && _error == null) ...[
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                _syncNote!,
+                style: textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 10),
             GroupedCard(
@@ -299,10 +351,10 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
               child: ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: filtered.length,
+                itemCount: visible.length,
                 separatorBuilder: (_, __) => const GroupedSeparator(),
                 itemBuilder: (context, index) {
-                  final entry = filtered[index];
+                  final entry = visible[index];
                   final isCurrent = entry.packId == widget.activePackId;
                   final isBusy = _downloadingPackId == entry.packId;
                   return ListTile(
@@ -331,6 +383,18 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
                 },
               ),
             ),
+          if (!_loading && filtered.length > visible.length) ...[
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton(
+                onPressed: () =>
+                    setState(() => _visibleLimit += 120),
+                child: Text(
+                  '加载更多（剩余 ${filtered.length - visible.length} 套）',
+                ),
+              ),
+            ),
+          ],
         ],
       ),
       ),

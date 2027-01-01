@@ -118,6 +118,7 @@ class CodeExample {
     required this.explanationZh,
     required this.code,
     required this.expectedOutput,
+    this.isDrill = false,
   });
 
   final String id;
@@ -125,6 +126,9 @@ class CodeExample {
   final String explanationZh;
   final String code;
   final String expectedOutput;
+
+  /// 微练示例：其 code 是待修改的 starterCode，不能因为未修改就直接返回 expectedOutput。
+  final bool isDrill;
 }
 
 class TechHotspotItem {

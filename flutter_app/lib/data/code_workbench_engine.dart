@@ -95,22 +95,28 @@ class LocalRuleRunnerBackend implements CodeRunnerBackend {
       );
     }
 
-    // 1. 基础引号/括号/冒号检查
-    final syntaxError = CodeWorkbenchEngine.findBasicSyntaxIssue(code);
-    if (syntaxError != null) {
-      sw.stop();
-      return WorkbenchRunResult(
-        stdout: '',
-        stderr: syntaxError.$2,
-        exitCode: 1,
-        elapsedMs: sw.elapsedMilliseconds,
-        errorLine: syntaxError.$1,
-        engineLabel: label,
-      );
+    final isPython = _isPythonLanguage(language);
+
+    // 1. Python 代码执行基础引号/括号/冒号检查；其他语言不做 Python 语法误判。
+    if (isPython) {
+      final syntaxError = CodeWorkbenchEngine.findBasicSyntaxIssue(code);
+      if (syntaxError != null) {
+        sw.stop();
+        return WorkbenchRunResult(
+          stdout: '',
+          stderr: syntaxError.$2,
+          exitCode: 1,
+          elapsedMs: sw.elapsedMilliseconds,
+          errorLine: syntaxError.$1,
+          engineLabel: label,
+        );
+      }
     }
 
-    // 2. 若与当前参考示例一致（忽略首尾空白），直接返回标准输出
+    // 2. 若与当前参考示例一致（忽略首尾空白），直接返回标准输出。
+    // 微练（isDrill）的 code 是待修改的 starterCode，绝不能用该捷径直接判通过。
     if (referenceExample != null &&
+        !referenceExample.isDrill &&
         code.trim() == referenceExample.code.trim()) {
       sw.stop();
       return WorkbenchRunResult(
@@ -122,22 +128,8 @@ class LocalRuleRunnerBackend implements CodeRunnerBackend {
       );
     }
 
-    // 3. 安全解析基础 print(...) 行（字符串字面量或数字字面量）
-    final printed = <String>[];
-    final printPattern = RegExp(r'^\s*print\((.*)\)\s*$');
-    for (final line in code.split('\n')) {
-      final match = printPattern.firstMatch(line);
-      if (match == null) continue;
-      final arg = match.group(1)!.trim();
-      if ((arg.startsWith('"') && arg.endsWith('"') && arg.length >= 2) ||
-          (arg.startsWith("'") && arg.endsWith("'") && arg.length >= 2)) {
-        printed.add(arg.substring(1, arg.length - 1));
-      } else if (RegExp(r'^-?\d+(\.\d+)?$').hasMatch(arg)) {
-        printed.add(arg);
-      } else {
-        printed.add(arg);
-      }
-    }
+    // 3. 安全解析各语言常见的字面量打印语句，不执行原生代码。
+    final printed = _extractLiteralPrints(code, language);
 
     sw.stop();
     if (printed.isNotEmpty) {
@@ -145,6 +137,16 @@ class LocalRuleRunnerBackend implements CodeRunnerBackend {
         stdout: '${printed.join('\n')}\n',
         stderr: '',
         exitCode: 0,
+        elapsedMs: sw.elapsedMilliseconds,
+        engineLabel: label,
+      );
+    }
+    if (!isPython) {
+      final display = language.trim().isEmpty ? '未知语言' : language.trim();
+      return WorkbenchRunResult(
+        stdout: '',
+        stderr: '离线规则引擎仅支持 Python 与字面量打印预览，未能从当前 $display 代码中提取输出；请使用「AI诊断」或完整运行环境验证。',
+        exitCode: 1,
         elapsedMs: sw.elapsedMilliseconds,
         engineLabel: label,
       );
@@ -157,6 +159,61 @@ class LocalRuleRunnerBackend implements CodeRunnerBackend {
       elapsedMs: sw.elapsedMilliseconds,
       engineLabel: label,
     );
+  }
+
+  static bool _isPythonLanguage(String language) {
+    final l = language.trim().toLowerCase();
+    return l.isEmpty || l == 'python' || l == 'py' || l == 'python3';
+  }
+
+  static RegExp? _printPatternFor(String language) {
+    switch (language.trim().toLowerCase()) {
+      case '':
+      case 'python':
+      case 'py':
+      case 'python3':
+        return RegExp(r'^\s*print\((.*)\)\s*$');
+      case 'javascript':
+      case 'js':
+      case 'typescript':
+      case 'ts':
+      case 'dart':
+        return RegExp(r'^\s*(?:console\.log|print)\((.*)\)\s*;?\s*$');
+      case 'kotlin':
+      case 'kt':
+      case 'java':
+        return RegExp(r'^\s*(?:System\.out\.println|println)\((.*)\)\s*;?\s*$');
+      case 'go':
+      case 'golang':
+        return RegExp(r'^\s*fmt\.Print(?:ln|f)?\((.*)\)\s*$');
+      case 'rust':
+      case 'rs':
+        return RegExp(r'^\s*println!?\((.*)\)\s*;?\s*$');
+      case 'bash':
+      case 'shell':
+      case 'sh':
+        return RegExp(r'^\s*echo\s+(.*)$');
+      default:
+        return null;
+    }
+  }
+
+  static List<String> _extractLiteralPrints(String code, String language) {
+    final pattern = _printPatternFor(language);
+    if (pattern == null) return const [];
+    final printed = <String>[];
+    for (final line in code.split('\n')) {
+      final match = pattern.firstMatch(line);
+      if (match == null) continue;
+      final arg = match.group(1)!.trim();
+      if ((arg.startsWith('"') && arg.endsWith('"') && arg.length >= 2) ||
+          (arg.startsWith("'") && arg.endsWith("'") && arg.length >= 2)) {
+        printed.add(arg.substring(1, arg.length - 1));
+      } else {
+        printed.add(arg);
+      }
+    }
+    return printed;
   }
 }
 
@@ -244,12 +301,42 @@ class CodeWorkbenchEngine {
   static bool hasDiff(List<DiffLine> diff) =>
       diff.any((line) => line.kind != DiffLineKind.equal);
 
+  /// 按知识包 v2 的 `validationMode`（exact / contains / regex）校验输出。
+  static bool matchesExpectedOutput({
+    required String expected,
+    required String actual,
+    String validationMode = 'exact',
+  }) {
+    final mode = validationMode.trim().toLowerCase();
+    final expNorm = expected.replaceAll('\r\n', '\n').trimRight();
+    final actNorm = actual.replaceAll('\r\n', '\n').trimRight();
+    if (mode == 'contains') {
+      if (expNorm.isEmpty) return actNorm.isEmpty;
+      return actNorm.contains(expNorm);
+    }
+    if (mode == 'regex') {
+      if (expNorm.isEmpty) return actNorm.isEmpty;
+      try {
+        return RegExp(expNorm, multiLine: true).hasMatch(actNorm);
+      } on FormatException {
+        return false;
+      }
+    }
+    return !hasDiff(computeLineDiff(expected, actual));
+  }
+
   /// 生成离线 3 级渐进诊断报告。
   static WorkbenchDiagnosis diagnoseLocally({
     required String code,
     required WorkbenchRunResult runResult,
     CodeExample? referenceExample,
+    String validationMode = 'exact',
+    String? solutionCode,
   }) {
+    final resolvedSolution =
+        (solutionCode != null && solutionCode.trim().isNotEmpty)
+            ? solutionCode
+            : referenceExample?.code;
     if (!runResult.isSuccess) {
       final lineHint = runResult.errorLine != null
           ? '重点查看第 ${runResult.errorLine} 行的符号配对与缩进。'
@@ -259,29 +346,39 @@ class CodeWorkbenchEngine {
         hint1: '代码还没有通过基础检查，先别急着改整段，逐行核对标点与语法结构。',
         hint2: lineHint,
         issueLine: runResult.errorLine,
-        suggestedCode: referenceExample?.code,
+        suggestedCode: resolvedSolution,
         followUp: '修复后点击「运行」，试试把输出文字改成你自己的名字再跑一遍。',
       );
     }
 
     if (referenceExample != null) {
-      final diff = computeLineDiff(
-        referenceExample.expectedOutput,
-        runResult.stdout,
+      final normalizedMode = validationMode.trim().toLowerCase();
+      final matched = matchesExpectedOutput(
+        expected: referenceExample.expectedOutput,
+        actual: runResult.stdout,
+        validationMode: normalizedMode,
       );
-      if (!hasDiff(diff)) {
-        return const WorkbenchDiagnosis(
-          summary: '输出与预期完全一致！',
-          hint1: '你已经正确跑通了本节示例。',
-          hint2: '所有行在内容、空格和标点上都与标准结果匹配。',
+      if (matched) {
+        final isFlexible =
+            normalizedMode == 'contains' || normalizedMode == 'regex';
+        return WorkbenchDiagnosis(
+          summary: isFlexible ? '输出符合预期！' : '输出与预期完全一致！',
+          hint1: '你已经正确跑通了本节练习。',
+          hint2: isFlexible
+              ? '当前按「$normalizedMode」模式判题，已命中目标特征。'
+              : '所有行在内容、空格和标点上都与标准结果匹配。',
           followUp: '试着修改一个变量或字符串值，观察输出如何变化。',
         );
       }
       return WorkbenchDiagnosis(
         summary: '代码已运行，但输出与预期存在差异。',
         hint1: '切换到「对照」标签，对比红色（预期）和绿色（实际）两行的差异。',
-        hint2: '重点检查中文标点、大小写、多余空格或遗漏的 print 输出。',
-        suggestedCode: referenceExample.code,
+        hint2: normalizedMode == 'contains'
+            ? '当前按「contains」模式判题，请确认输出中完整包含目标子串。'
+            : normalizedMode == 'regex'
+                ? '当前按「regex」模式判题，请核对输出格式是否匹配预期规则。'
+                : '重点检查中文标点、大小写、多余空格或遗漏的 print 输出。',
+        suggestedCode: resolvedSolution,
         followUp: '对齐输出后，试着不用复制粘贴再手敲一遍核心语句。',
       );
     }

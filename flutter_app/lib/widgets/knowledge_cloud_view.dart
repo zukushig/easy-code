@@ -106,10 +106,25 @@ class KnowledgeCloudView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('知识云图 · 依赖路径', style: textTheme.titleSmall),
-              Text(headerSummary, style: textTheme.labelSmall),
+              Expanded(
+                child: Text(
+                  '知识云图 · 依赖路径',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleSmall,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  headerSummary,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: textTheme.labelSmall,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),

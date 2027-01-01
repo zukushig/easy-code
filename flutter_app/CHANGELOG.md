@@ -1,4 +1,26 @@
+## v2.4.17+20417 (`CHG-20270101-171`)
+- **P0 清零**：移除 `main.dart` 未使用 import，`flutter analyze` 零问题；修复 `code_workbench_engine_test.dart` 中文响应夹具编码（UTF-8 bytes + charset），`flutter test` 76 项全通过。
+- **微练判题修复**：`CodeExample` 新增 `isDrill`，`LocalRuleRunnerBackend` 不再对未修改的 starterCode 直接返回 `expectedOutput`；非 Python 微练跳过 Python 冒号规则并支持 `console.log` / `println` / `sysout` / `fmt.Print` / `println!` / `echo` 字面量打印预览，无法解析时明确提示使用 AI 诊断；`matchesExpectedOutput` 不再让空期望值恒真。
+- **AI 诊断竞态修复**：诊断始终按当前代码快照重新运行；编辑、运行、应用/撤销补丁均递增 `_diagnoseSeq`，旧请求返回时校验代码与示例未变。
+- **安全收紧**：旧版明文 API Key 迁移失败时改为仅保留内存态并清理明文偏好，启动时提示重新保存；下载知识包强制要求 `manifest.json` 并为 `topics/terms/examples` 与清单声明的 `edges/lessons` 校验 SHA-256/size，缺失或下载失败直接拒绝；镜像源地址拒绝查询串与片段。
+- **备份与缓存**：备份导入增加失败回滚快照；导入包无缓存回退种子包时持久化元数据并提示；目录缓存解析/编码移到 `compute`，列表按 80 条增量渲染「加载更多」，ETag 在缓存失效/回退内置目录时清空。
+- **布局与无障碍回归**：AI 页标题、知识云图头部、学习卡片按钮组、终端编辑区标题与视窗标签改用 `Expanded/Flexible/Wrap/FittedBox`，360dp + 1.6x 字号无溢出；新增 `test/v2417_regression_test.dart` 覆盖备份安全、底栏无障碍与大字号布局。
+- 同步 `README`、`assets/tokens/tokens.json`、`InkWeaveTokens.documentVersion` 版本号至 `v2.4.17`。
+
 # 更新日志
+
+## v2.4.13+20413 (`CHG-20270101-170`)
+- 对齐 `v2.5.1` 知识包 Schema：`DrillTask` 新增可选字段 `language`、`validationMode`（`exact`/`contains`/`regex`）与 `solutionCode`（向后兼容旧包）。
+- `TerminalScreen` 新增 `injectedLanguage`，编辑区标题随当前微练语言动态显示 `main.py` / `main.js` / `main.ts` / `Main.kt` / `main.rs` / `main.go` / `query.sql` / `script.sh` 等文件名。
+- 在 `test/lesson_v2_test.dart` 补充新字段解析与往返序列化单测。
+
+## v2.4.12+20412 (`CHG-20270101-169`)
+- 升级 `workflows/flutter-build.yml` 与 `workflows/content-validate.yml` 中官方 GitHub Actions 至 Node 24 运行时版本（`actions/checkout@v7`、`actions/setup-java@v6`、`actions/upload-artifact@v7`、`actions/setup-python@v7`），消除 Node.js 20 弃用警告。
+
+## v2.4.11+20411 (`CHG-20270101-168`)
+- **P2-2 安全存储收紧（`local_store.dart`）**：`flutter_secure_storage` 写入失败时不再静默降级写入明文 `SharedPreferences`，改为仅保留当前会话内存态并暴露 `aiApiKeyStoredInMemoryOnly`。
+- **P2-8 下载校验强化（`pack_catalog_service.dart`）**：将 `edges.json` 与 `lessons.json` 同步纳入 `manifest.json` SHA-256/`sizeBytes` 校验；`fetchRequiredList` 将 `FormatException` 包装为带文件名的 `PackDownloadException`。
+- **CI 权限收紧（`workflows/content-validate.yml`）**：补齐 `permissions: contents: read` 与 `persist-credentials: false`。
 
 ## v2.4.10+20410 (`CHG-20270101-167`)
 - 新增 `describeCatalogError()`，在目录刷新与知识包下载失败时透出真实原因（15 秒超时 / HTTP 404/403 / DNS 网络失败 / JSON 解析异常），不再统一吞成「无法连接 GitHub」。

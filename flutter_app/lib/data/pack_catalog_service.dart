@@ -205,6 +205,18 @@ class LoadedPackBundle {
   }
 }
 
+class CatalogFetchResult {
+  const CatalogFetchResult({
+    required this.entries,
+    required this.etag,
+    required this.notModified,
+  });
+
+  final List<PackCatalogEntry> entries;
+  final String etag;
+  final bool notModified;
+}
+
 class _ManifestFile {
   const _ManifestFile({required this.sha256, this.sizeBytes});
 
@@ -289,21 +301,50 @@ class PackCatalogService {
     http.Client? client,
     String? baseUrl,
   }) async {
+    final res = await fetchCatalogWithEtag(client: client, baseUrl: baseUrl);
+    return res.entries;
+  }
+
+  /// 带 `If-None-Match` ETag 增量校验的目录拉取：命中 304 时跳过 403KB JSON 重传与解析。
+  static Future<CatalogFetchResult> fetchCatalogWithEtag({
+    http.Client? client,
+    String? baseUrl,
+    String? ifNoneMatch,
+  }) async {
     final httpClient = client ?? http.Client();
     final shouldClose = client == null;
     final rootBase = _resolveRawBaseUrl(baseUrl);
+    final cleanEtag = (ifNoneMatch ?? '').trim();
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'User-Agent': 'InkWeave-CodeTree-Flutter',
+      if (cleanEtag.isNotEmpty) 'If-None-Match': cleanEtag,
+    };
     try {
-      final resp = await httpClient.get(
-        Uri.parse('$rootBase/content/catalog-index.json'),
-        headers: const {
-          'Accept': 'application/json',
-          'User-Agent': 'InkWeave-CodeTree-Flutter',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final resp = await httpClient
+          .get(
+            Uri.parse('$rootBase/content/catalog-index.json'),
+            headers: headers,
+          )
+          .timeout(const Duration(seconds: 15));
+      if (resp.statusCode == 304) {
+        return CatalogFetchResult(
+          entries: const [],
+          etag: cleanEtag,
+          notModified: true,
+        );
+      }
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         throw Exception('HTTP ${resp.statusCode}');
       }
-      return await compute(parseCatalogIndexJson, utf8.decode(resp.bodyBytes));
+      final list =
+          await compute(parseCatalogIndexJson, utf8.decode(resp.bodyBytes));
+      final nextEtag = (resp.headers['etag'] ?? '').trim();
+      return CatalogFetchResult(
+        entries: list,
+        etag: nextEtag,
+        notModified: false,
+      );
     } finally {
       if (shouldClose) httpClient.close();
     }
@@ -313,38 +354,41 @@ class PackCatalogService {
     String rootBase,
     http.Client client,
   ) async {
-    try {
-      final resp = await client.get(
-        Uri.parse('$rootBase/manifest.json'),
-        headers: const {
-          'Accept': 'application/json',
-          'User-Agent': 'InkWeave-CodeTree-Flutter',
-        },
-      ).timeout(const Duration(seconds: 15));
-      if (resp.statusCode < 200 || resp.statusCode >= 300) {
-        return const {};
-      }
-      final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
-      if (decoded is! Map<String, dynamic> || decoded['files'] is! List) {
-        return const {};
-      }
-      final out = <String, _ManifestFile>{};
-      for (final item
-          in (decoded['files'] as List).whereType<Map<String, dynamic>>()) {
-        final path = (item['path'] ?? '').toString();
-        final sha = (item['sha256'] ?? '').toString();
-        if (path.isEmpty || sha.isEmpty) continue;
-        out[path] = _ManifestFile(
-          sha256: sha.toLowerCase(),
-          sizeBytes: item['sizeBytes'] is num
-              ? (item['sizeBytes'] as num).toInt()
-              : null,
-        );
-      }
-      return out;
-    } catch (_) {
-      return const {};
+    final resp = await client.get(
+      Uri.parse('$rootBase/manifest.json'),
+      headers: const {
+        'Accept': 'application/json',
+        'User-Agent': 'InkWeave-CodeTree-Flutter',
+      },
+    ).timeout(const Duration(seconds: 15));
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+      throw PackDownloadException(
+        '下载 manifest.json 失败（HTTP ${resp.statusCode}），无法校验知识包完整性',
+      );
     }
+    final dynamic decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+    } on FormatException catch (e) {
+      throw PackDownloadException('manifest.json 响应 JSON 格式无效：${e.message}');
+    }
+    if (decoded is! Map<String, dynamic> || decoded['files'] is! List) {
+      throw const PackDownloadException('manifest.json 格式无效：缺少 files 数组');
+    }
+    final out = <String, _ManifestFile>{};
+    for (final item
+        in (decoded['files'] as List).whereType<Map<String, dynamic>>()) {
+      final path = (item['path'] ?? '').toString();
+      final sha = (item['sha256'] ?? '').toString();
+      if (path.isEmpty || sha.isEmpty) continue;
+      out[path] = _ManifestFile(
+        sha256: sha.toLowerCase(),
+        sizeBytes: item['sizeBytes'] is num
+            ? (item['sizeBytes'] as num).toInt()
+            : null,
+      );
+    }
+    return out;
   }
 
   static Future<LoadedPackBundle> downloadPack(
@@ -367,33 +411,45 @@ class PackCatalogService {
             },
           ).timeout(const Duration(seconds: 15));
 
-      Future<({List<dynamic> list, List<int> bytes})> fetchRequiredList(
-        String file,
-      ) async {
+      Future<({List<dynamic> list, List<int> bytes, bool missing})>
+          fetchRequiredList(String file) async {
         final resp = await getFile('$base/$file');
         if (resp.statusCode < 200 || resp.statusCode >= 300) {
           throw PackDownloadException(
             '下载 $file 失败（HTTP ${resp.statusCode}）',
           );
         }
-        final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+        final dynamic decoded;
+        try {
+          decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+        } on FormatException catch (e) {
+          throw PackDownloadException('$file 响应 JSON 格式无效：${e.message}');
+        }
         if (decoded is! List) {
           throw PackDownloadException('$file 响应不是 JSON 数组');
         }
-        return (list: decoded, bytes: resp.bodyBytes);
+        return (list: decoded, bytes: resp.bodyBytes, missing: false);
       }
 
-      Future<List<dynamic>> fetchOptionalList(String file) async {
-        try {
-          final resp = await getFile('$base/$file');
-          if (resp.statusCode < 200 || resp.statusCode >= 300) {
-            return const [];
-          }
-          final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
-          return decoded is List ? decoded : const [];
-        } catch (_) {
-          return const [];
+      Future<({List<dynamic> list, List<int> bytes, bool missing})>
+          fetchOptionalList(String file) async {
+        final resp = await getFile('$base/$file');
+        if (resp.statusCode == 404) {
+          return (list: const <dynamic>[], bytes: const <int>[], missing: true);
         }
+        if (resp.statusCode < 200 || resp.statusCode >= 300) {
+          throw PackDownloadException('下载 $file 失败（HTTP ${resp.statusCode}）');
+        }
+        final dynamic decoded;
+        try {
+          decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+        } on FormatException catch (e) {
+          throw PackDownloadException('$file 响应 JSON 格式无效：${e.message}');
+        }
+        if (decoded is! List) {
+          throw PackDownloadException('$file 响应不是 JSON 数组');
+        }
+        return (list: decoded, bytes: resp.bodyBytes, missing: false);
       }
 
       final results = await Future.wait([
@@ -403,38 +459,52 @@ class PackCatalogService {
         fetchOptionalList('edges.json'),
         fetchOptionalList('lessons.json'),
       ]);
-      final topicsResp = results[0] as ({List<dynamic> list, List<int> bytes});
-      final termsResp = results[1] as ({List<dynamic> list, List<int> bytes});
-      final examplesResp =
-          results[2] as ({List<dynamic> list, List<int> bytes});
-      final edgesRaw = results[3] as List<dynamic>;
-      final lessonsRaw = results[4] as List<dynamic>;
-
-      // 若上游提供 manifest.json，则校验必需文件的 SHA-256 与字节数，防止下载内容被篡改或截断。
-      final manifest = await _fetchManifest(rootBase, httpClient);
-      if (manifest.isNotEmpty) {
-        void verify(String path, List<int> bytes) {
-          final expected = manifest[path];
-          if (expected == null) return;
-          final actualSha = crypto.sha256.convert(bytes).toString();
-          if (actualSha != expected.sha256) {
-            throw PackDownloadException('$path 校验失败：SHA-256 与 manifest 不一致');
-          }
-          if (expected.sizeBytes != null &&
-              expected.sizeBytes != bytes.length) {
-            throw PackDownloadException('$path 校验失败：文件长度与 manifest 不一致');
-          }
-        }
-
-        verify('content/topics.json', topicsResp.bytes);
-        verify('content/terms.json', termsResp.bytes);
-        verify('content/examples.json', examplesResp.bytes);
-      }
+      final topicsResp = results[0];
+      final termsResp = results[1];
+      final examplesResp = results[2];
+      final edgesResp = results[3];
+      final lessonsResp = results[4];
+      final edgesRaw = edgesResp.list;
+      final lessonsRaw = lessonsResp.list;
 
       final topics = parseTopics(topicsResp.list);
       if (topics.isEmpty) {
         throw const PackDownloadException('知识包 topics.json 为空或格式无效');
       }
+
+      // 强制要求上游 manifest.json，并校验全部已下载文件的 SHA-256 与字节数，防止篡改、截断或漏检。
+      final manifest = await _fetchManifest(rootBase, httpClient);
+      void verify(String path, List<int>? bytes) {
+        final expected = manifest[path];
+        if (expected == null) {
+          throw PackDownloadException('manifest.json 缺少 $path 的校验信息');
+        }
+        if (bytes == null) {
+          throw PackDownloadException('$path 在 manifest.json 中声明但下载失败');
+        }
+        final actualSha = crypto.sha256.convert(bytes).toString();
+        if (actualSha != expected.sha256) {
+          throw PackDownloadException('$path 校验失败：SHA-256 与 manifest 不一致');
+        }
+        if (expected.sizeBytes != null &&
+            expected.sizeBytes != bytes.length) {
+          throw PackDownloadException('$path 校验失败：文件长度与 manifest 不一致');
+        }
+      }
+
+      verify('content/topics.json', topicsResp.bytes);
+      verify('content/terms.json', termsResp.bytes);
+      verify('content/examples.json', examplesResp.bytes);
+      if (manifest.containsKey('content/edges.json')) {
+        verify('content/edges.json', edgesResp.missing ? null : edgesResp.bytes);
+      }
+      if (manifest.containsKey('content/lessons.json')) {
+        verify(
+          'content/lessons.json',
+          lessonsResp.missing ? null : lessonsResp.bytes,
+        );
+      }
+
       return LoadedPackBundle(
         packId: entry.packId,
         titleZh: entry.titleZh,
@@ -453,6 +523,35 @@ class PackCatalogService {
     }
   }
 }
+
+/// 供 `compute` Isolate 后台调用的缓存目录 JSON（数组）解析函数。
+List<PackCatalogEntry> parseCachedCatalogList(String raw) {
+  final payload = jsonDecode(raw);
+  if (payload is! List) {
+    throw const FormatException('缓存目录不是 JSON 数组');
+  }
+  return payload
+      .whereType<Map<String, dynamic>>()
+      .map(PackCatalogEntry.fromJson)
+      .where((p) => p.packId.isNotEmpty)
+      .toList();
+}
+
+/// 供 `compute` Isolate 后台调用的目录缓存序列化函数（避免主线程编码 563 条）。
+String encodeCatalogIndexForCache(List<PackCatalogEntry> list) => jsonEncode([
+      for (final e in list)
+        {
+          'packId': e.packId,
+          'title': {'zh-CN': e.titleZh},
+          'category': e.category,
+          'path': e.path,
+          'counts': {
+            'topics': e.topicCount,
+            'terms': e.termCount,
+            'examples': e.exampleCount,
+          },
+        },
+    ]);
 
 /// 供 `compute` Isolate 后台调用的目录索引 JSON 解析函数（避免 400KB+ JSON 阻塞主线程）。
 List<PackCatalogEntry> parseCatalogIndexJson(String raw) {
@@ -497,7 +596,10 @@ String describeCatalogError(Object error) {
 String _resolveRawBaseUrl(String? baseUrl) {
   final trimmed = (baseUrl ?? '').trim().replaceAll(RegExp(r'/+$'), '');
   if (trimmed.isNotEmpty && GitHubEasyCodeRepo.isSafeHttpsUrl(trimmed)) {
-    return trimmed;
+    final uri = Uri.tryParse(trimmed);
+    if (uri != null && !uri.hasQuery && !uri.hasFragment) {
+      return trimmed;
+    }
   }
   return GitHubEasyCodeRepo.rawBaseUrl;
 }

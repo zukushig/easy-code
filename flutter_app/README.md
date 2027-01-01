@@ -1,8 +1,8 @@
 # 玄猫格致 InkWeave · Flutter 跨端重构版
 
-基于仓库 `design/tokens.json`（v3.0.0 / `v2.3.49`）与上游知识库 **`https://github.com/zukushig/easy-code`** 搭建的跨端 Flutter 工程，采用 **经典 iOS 17/18 分组列表 + 底部悬浮半透明胶囊 Tab 栏**，保留玄猫黑白主色与「墨迹 Inky」陪伴卡片。
+基于仓库 `design/tokens.json` 与上游知识库 **`https://github.com/zukushig/easy-code`** 搭建的跨端 Flutter 工程，采用 **经典 iOS 17/18 分组列表 + 底部悬浮半透明胶囊 Tab 栏**，保留玄猫黑白主色与「墨迹 Inky」陪伴卡片。
 
-当前版本：`v2.4.10+20410`，构建工具链固定为 Flutter `3.50.4`（Dart 3.14）与 Temurin JDK 17。
+当前版本：`v2.4.17+20417`，构建工具链固定为 Flutter `3.50.4`（Dart 3.14）与 Temurin JDK 17。
 
 ## 目录结构
 
@@ -57,9 +57,9 @@ Android 壳工程由 CI 首次运行时通过 `flutter create . --platforms=andr
 
 工作流会从 `upload-keystore.jks` 动态提取证书 SHA-256 指纹并与 APK 实际签名比对，更换 keystore 时只需更新 Secrets，无需修改工作流。
 
-## 最新核心能力（截至 `v2.3.49`）
+## 最新核心能力（截至 `v2.4.17`）
 
-- **Flutter 3.50 兼容**：界面层迁移到 `material_ui` / `cupertino_ui`，`flutter analyze` 零告警，`flutter_lints` 升级至 6。
+- **Flutter 3.50 兼容**：界面层迁移到 `material_ui`，`flutter analyze` 零告警，`flutter_lints` 升级至 6。
 - **密钥与备份安全**：AI API Key 迁移到 `flutter_secure_storage`（Android Keystore），旧版明文偏好自动迁移；关闭 Android Auto Backup（`android:allowBackup="false"`）。
 - **严格知识包下载**：必需内容文件非 2xx 或空数组时明确抛错并展示原因；路径按段白名单校验；上游提供 `manifest.json` 时校验 SHA-256 与文件长度；`core.seed` 缺省路径回落至 `content/seed/core.seed`。
 - **真实术语数据可读**：`TermAlias` 解析上游 `{text, locale, matchType}` 对象，词典与搜索优先展示中文别名。

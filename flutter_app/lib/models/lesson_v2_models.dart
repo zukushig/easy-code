@@ -59,28 +59,49 @@ class DrillTask {
     required this.starterCode,
     required this.expectedOutput,
     required this.hints,
+    this.language = 'python',
+    this.validationMode = 'exact',
+    this.solutionCode,
   });
 
   final String prompt;
   final String starterCode;
   final String expectedOutput;
   final List<String> hints;
+  final String language;
+  final String validationMode;
+  final String? solutionCode;
 
-  factory DrillTask.fromJson(Map<String, dynamic> json) => DrillTask(
-        prompt: json['prompt']?.toString() ?? '',
-        starterCode: json['starterCode']?.toString() ?? '',
-        expectedOutput: json['expectedOutput']?.toString() ?? '',
-        hints: (json['hints'] is List ? json['hints'] as List : const [])
-            .map((e) => e.toString())
-            .where((s) => s.isNotEmpty)
-            .toList(),
-      );
+  factory DrillTask.fromJson(Map<String, dynamic> json) {
+    final rawMode = json['validationMode']?.toString() ?? 'exact';
+    final mode = (rawMode == 'contains' || rawMode == 'regex')
+        ? rawMode
+        : 'exact';
+    final sol = json['solutionCode']?.toString();
+    return DrillTask(
+      prompt: json['prompt']?.toString() ?? '',
+      starterCode: json['starterCode']?.toString() ?? '',
+      expectedOutput: json['expectedOutput']?.toString() ?? '',
+      hints: (json['hints'] is List ? json['hints'] as List : const [])
+          .map((e) => e.toString())
+          .where((s) => s.isNotEmpty)
+          .toList(),
+      language: json['language']?.toString().trim().isNotEmpty == true
+          ? json['language'].toString().trim()
+          : 'python',
+      validationMode: mode,
+      solutionCode: (sol != null && sol.isNotEmpty) ? sol : null,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
+        'language': language,
         'prompt': prompt,
         'starterCode': starterCode,
         'expectedOutput': expectedOutput,
+        'validationMode': validationMode,
         'hints': hints,
+        if (solutionCode != null) 'solutionCode': solutionCode,
       };
 }
 
@@ -133,6 +154,7 @@ class LessonV2 {
         explanationZh: drill.prompt,
         code: drill.starterCode,
         expectedOutput: drill.expectedOutput,
+        isDrill: true,
       );
 
   factory LessonV2.fromJson(Map<String, dynamic> json) => LessonV2(

@@ -16,6 +16,9 @@ class TerminalScreen extends StatefulWidget {
     this.examples,
     this.aiConfig = const AiEndpointConfig(),
     this.injectedExample,
+    this.injectedLanguage,
+    this.injectedValidationMode,
+    this.injectedSolutionCode,
     this.injectedExampleToken = 0,
   });
 
@@ -24,6 +27,9 @@ class TerminalScreen extends StatefulWidget {
   final List<CodeExample>? examples;
   final AiEndpointConfig aiConfig;
   final CodeExample? injectedExample;
+  final String? injectedLanguage;
+  final String? injectedValidationMode;
+  final String? injectedSolutionCode;
   final int injectedExampleToken;
 
   @override
@@ -78,6 +84,19 @@ String resolveSandboxCommand(
   }
   return '已拦截非白名单命令：「$cmd」\n仅允许 help / ls / cat / run / clear';
 }
+
+
+String _editorFilenameFor(String? language) => switch ((language ?? '').toLowerCase()) {
+      'javascript' || 'js' => 'main.js',
+      'typescript' || 'ts' => 'main.ts',
+      'kotlin' || 'kt' => 'Main.kt',
+      'rust' || 'rs' => 'main.rs',
+      'go' || 'golang' => 'main.go',
+      'sql' => 'query.sql',
+      'bash' || 'shell' || 'sh' => 'script.sh',
+      'dart' => 'main.dart',
+      _ => 'main.py',
+    };
 
 class _TerminalScreenState extends State<TerminalScreen> {
   static const CodeRunnerBackend _runner = LocalRuleRunnerBackend();
@@ -157,17 +176,51 @@ class _TerminalScreenState extends State<TerminalScreen> {
     }
   }
 
+  String get _currentLanguage {
+    if (_overrideExample != null) {
+      final language = widget.injectedLanguage?.trim();
+      if (language != null && language.isNotEmpty) return language;
+    }
+    return 'python';
+  }
+
+  String get _currentValidationMode =>
+      _overrideExample != null ? (widget.injectedValidationMode ?? 'exact') : 'exact';
+
+  String? get _currentSolutionCode =>
+      _overrideExample != null ? widget.injectedSolutionCode : null;
+
+  void _onCodeChanged(String _) {
+    // 文本变更后，旧的诊断请求与结果都应失效。
+    _diagnoseSeq += 1;
+    if (_diagnosing) {
+      setState(() => _diagnosing = false);
+    }
+  }
+
   Future<void> _runEditorCode() async {
+    final seq = ++_diagnoseSeq;
+    final codeSnapshot = _editorController.text;
+    final exampleSnapshot = _currentExample;
+    final language = _currentLanguage;
+    final validationMode = _currentValidationMode;
+    final solutionCode = _currentSolutionCode;
+    if (_diagnosing) {
+      setState(() => _diagnosing = false);
+    }
     final res = await _runner.execute(
-      code: _editorController.text,
-      referenceExample: _currentExample,
+      code: codeSnapshot,
+      language: language,
+      referenceExample: exampleSnapshot,
     );
     final diag = CodeWorkbenchEngine.diagnoseLocally(
-      code: _editorController.text,
+      code: codeSnapshot,
       runResult: res,
-      referenceExample: _currentExample,
+      referenceExample: exampleSnapshot,
+      validationMode: validationMode,
+      solutionCode: solutionCode,
     );
-    if (!mounted) return;
+    if (!mounted || seq != _diagnoseSeq) return;
     setState(() {
       _lastRun = res;
       _diagnosis = diag;
@@ -176,21 +229,22 @@ class _TerminalScreenState extends State<TerminalScreen> {
     });
   }
 
-
   Future<void> _requestAiDiagnosis() async {
     if (_diagnosing) return;
     final seq = ++_diagnoseSeq;
     final codeSnapshot = _editorController.text;
     final exampleSnapshot = _currentExample;
+    final language = _currentLanguage;
     setState(() {
       _diagnosing = true;
       _lowerTab = 2;
     });
-    final currentRun = _lastRun ??
-        await _runner.execute(
-          code: codeSnapshot,
-          referenceExample: exampleSnapshot,
-        );
+    // 始终基于当前代码快照重新运行，避免复用上一次（可能已过期）的 _lastRun。
+    final currentRun = await _runner.execute(
+      code: codeSnapshot,
+      language: language,
+      referenceExample: exampleSnapshot,
+    );
     if (!mounted || seq != _diagnoseSeq) return;
     setState(() => _lastRun = currentRun);
     final diag = await AiChatService.diagnoseCode(
@@ -199,7 +253,12 @@ class _TerminalScreenState extends State<TerminalScreen> {
       config: widget.aiConfig,
       referenceExample: exampleSnapshot,
     );
-    if (!mounted || seq != _diagnoseSeq) return;
+    if (!mounted ||
+        seq != _diagnoseSeq ||
+        _editorController.text != codeSnapshot ||
+        _currentExample.id != exampleSnapshot.id) {
+      return;
+    }
     setState(() {
       _diagnosis = diag;
       _diagnosing = false;
@@ -224,9 +283,11 @@ class _TerminalScreenState extends State<TerminalScreen> {
   void _undoPatch() {
     final prev = _undoSnapshot;
     if (prev == null) return;
+    _diagnoseSeq += 1;
     setState(() {
       _editorController.text = prev;
       _undoSnapshot = null;
+      _diagnosing = false;
     });
     widget.onShowToast('已撤销补丁修改');
   }
@@ -348,46 +409,57 @@ class _TerminalScreenState extends State<TerminalScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'main.py · 编写区',
-                          style: TextStyle(
-                            color: Color(0xFF9DA5B4),
-                            fontSize: 12,
-                            fontFamily: 'monospace',
+                        Expanded(
+                          child: Text(
+                            '${_editorFilenameFor(_overrideExample != null ? widget.injectedLanguage : null)} · 编写区',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF9DA5B4),
+                              fontSize: 12,
+                              fontFamily: 'monospace',
+                            ),
                           ),
                         ),
-                        Row(
-                          children: [
-                            if (_undoSnapshot != null)
-                              TextButton(
-                                onPressed: _undoPatch,
-                                child: const Text('撤销',
-                                    style: TextStyle(
-                                        color: Color(0xFFFFD60A),
-                                        fontSize: 12)),
-                              ),
-                            TextButton.icon(
-                              onPressed: _diagnosing ? null : _requestAiDiagnosis,
-                              icon: const Icon(Icons.auto_awesome_rounded,
-                                  size: 14, color: Color(0xFF64D2FF)),
-                              label: Text(
-                                _diagnosing ? '诊断中' : 'AI诊断',
-                                style: const TextStyle(
-                                    fontSize: 12, color: Color(0xFF64D2FF)),
-                              ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_undoSnapshot != null)
+                                  TextButton(
+                                    onPressed: _undoPatch,
+                                    child: const Text('撤销',
+                                        style: TextStyle(
+                                            color: Color(0xFFFFD60A),
+                                            fontSize: 12)),
+                                  ),
+                                TextButton.icon(
+                                  onPressed: _diagnosing ? null : _requestAiDiagnosis,
+                                  icon: const Icon(Icons.auto_awesome_rounded,
+                                      size: 14, color: Color(0xFF64D2FF)),
+                                  label: Text(
+                                    _diagnosing ? '诊断中' : 'AI诊断',
+                                    style: const TextStyle(
+                                        fontSize: 12, color: Color(0xFF64D2FF)),
+                                  ),
+                                ),
+                                FilledButton.icon(
+                                  onPressed: _runEditorCode,
+                                  icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                                  label: const Text('运行', style: TextStyle(fontSize: 12)),
+                                  style: FilledButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    shape: const StadiumBorder(),
+                                  ),
+                                ),
+                              ],
                             ),
-                            FilledButton.icon(
-                              onPressed: _runEditorCode,
-                              icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                              label: const Text('运行', style: TextStyle(fontSize: 12)),
-                              style: FilledButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                shape: const StadiumBorder(),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
@@ -399,6 +471,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                         textField: true,
                         child: TextField(
                         controller: _editorController,
+                        onChanged: _onCodeChanged,
                         expands: true,
                         maxLines: null,
                         minLines: null,
@@ -463,35 +536,45 @@ class _TerminalScreenState extends State<TerminalScreen> {
                   children: [
                     Row(
                       children: [
-                        for (final entry in [
-                          (0, '输出'),
-                          (1, hasDiff && run != null ? '对照 •' : '对照'),
-                          (2, run != null && !run.isSuccess ? '诊断 !' : '诊断'),
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: Semantics(
-                              button: true,
-                              selected: _lowerTab == entry.$1,
-                              label: '切换到${entry.$2}视图',
-                              child: ChoiceChip(
-                                selected: _lowerTab == entry.$1,
-                                label: Text(entry.$2,
-                                    style: const TextStyle(fontSize: 12)),
-                                shape: const StadiumBorder(),
-                                onSelected: (_) =>
-                                    setState(() => _lowerTab = entry.$1),
-                              ),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final entry in [
+                                  (0, '输出'),
+                                  (1, hasDiff && run != null ? '对照 •' : '对照'),
+                                  (2, run != null && !run.isSuccess ? '诊断 !' : '诊断'),
+                                ])
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: Semantics(
+                                      button: true,
+                                      selected: _lowerTab == entry.$1,
+                                      label: '切换到${entry.$2}视图',
+                                      child: ChoiceChip(
+                                        selected: _lowerTab == entry.$1,
+                                        label: Text(entry.$2,
+                                            style: const TextStyle(fontSize: 12)),
+                                        shape: const StadiumBorder(),
+                                        onSelected: (_) =>
+                                            setState(() => _lowerTab = entry.$1),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                        const Spacer(),
-                        if (run != null)
+                        ),
+                        if (run != null) ...[
+                          const SizedBox(width: 6),
                           Text(
                             'exit ${run.exitCode} · ${run.elapsedMs}ms',
                             style: textTheme.labelSmall?.copyWith(
                               fontFamily: 'monospace',
                             ),
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -755,6 +838,24 @@ class _DiagnosisPane extends StatelessWidget {
           const SizedBox(height: 4),
         ],
         if (hintLevel >= 3) ...[
+          if (diagnosis.suggestedCode != null &&
+              diagnosis.suggestedCode!.trim().isNotEmpty) ...[
+            Text('参考实现预览：', style: textTheme.labelSmall),
+            const SizedBox(height: 4),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(InkWeaveTokens.radiusSmall),
+              ),
+              child: SelectableText(
+                diagnosis.suggestedCode!,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
           Text('举一反三：${diagnosis.followUp}', style: textTheme.bodySmall),
           const SizedBox(height: 8),
         ],

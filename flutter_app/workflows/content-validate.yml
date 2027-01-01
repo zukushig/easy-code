@@ -17,13 +17,22 @@ on:
       - "scripts/validate_all.py"
       - ".github/workflows/content-validate.yml"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: content-validate-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-content:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Validate JSON files under content/ and flutter_app/assets/data/

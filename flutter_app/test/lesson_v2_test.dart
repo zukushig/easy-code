@@ -69,4 +69,23 @@ void main() {
     expect(ex.code, 'name = "CodeTree"\nprint(name)');
     expect(ex.expectedOutput, 'InkWeave\n');
   });
+
+  test('DrillTask parses and round-trips optional language, validationMode and solutionCode', () {
+    final task = DrillTask.fromJson({
+      'language': 'kotlin',
+      'prompt': '输出 Tokyo',
+      'starterCode': 'println(city)',
+      'expectedOutput': 'Tokyo\n',
+      'validationMode': 'contains',
+      'hints': ['用 Elvis 操作符'],
+      'solutionCode': 'println(city ?: "Tokyo")',
+    });
+    expect(task.language, 'kotlin');
+    expect(task.validationMode, 'contains');
+    expect(task.solutionCode, 'println(city ?: "Tokyo")');
+    final json = task.toJson();
+    expect(json['language'], 'kotlin');
+    expect(json['validationMode'], 'contains');
+    expect(json['solutionCode'], 'println(city ?: "Tokyo")');
+  });
 }

@@ -461,30 +461,28 @@ class _TopicCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
             ],
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 FilledButton(
                   onPressed: onToggleMastered,
                   style: FilledButton.styleFrom(shape: const StadiumBorder()),
                   child: Text(mastered ? '已掌握 ✓' : '标为已掌握'),
                 ),
-                if (onEditNote != null) ...[
-                  const SizedBox(width: 8),
+                if (onEditNote != null)
                   TextButton(
                     onPressed: onEditNote,
                     child: Text(
                       (note != null && note!.isNotEmpty) ? '编辑笔记' : '写笔记',
                     ),
                   ),
-                ],
-                if (onOpenLesson != null) ...[
-                  const SizedBox(width: 8),
+                if (onOpenLesson != null)
                   OutlinedButton(
                     onPressed: onOpenLesson,
                     style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
                     child: const Text('开始微课'),
                   ),
-                ],
               ],
             ),
             if (onRateReview != null) ...[
