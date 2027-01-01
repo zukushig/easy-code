@@ -18,7 +18,8 @@ bool _isDirectionalRelation(String relation) {
       r == 'prerequisiteof';
 }
 
-/// 确定性径向知识云图（借鉴 roadmap.sh：高亮前置依赖、后续进阶与关联节点）。
+/// 确定性径向知识云图（v2.6.0）：中心 + 第一环 6 + 第二环 12（共 19 节点）+ `+N` 聚合提示。
+/// 支持展示节点掌握/到期状态与前置/后续/关联关系。
 class KnowledgeCloudView extends StatelessWidget {
   const KnowledgeCloudView({
     super.key,
@@ -26,12 +27,20 @@ class KnowledgeCloudView extends StatelessWidget {
     required this.focusedId,
     required this.onSelectTopic,
     this.edges = const [],
+    this.masteredIds = const {},
+    this.dueIds = const {},
   });
+
+  static const int maxInnerRing = 6;
+  static const int maxOuterRing = 12;
+  static const int maxVisibleNodes = 1 + maxInnerRing + maxOuterRing; // 19
 
   final List<TopicItem> topics;
   final String? focusedId;
   final ValueChanged<String> onSelectTopic;
   final List<PackEdge> edges;
+  final Set<String> masteredIds;
+  final Set<String> dueIds;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +65,6 @@ class KnowledgeCloudView extends StatelessWidget {
         if (edge.to == centerTopic.id) relatedIds.add(edge.from);
       }
     }
-    // 同一节点同时存在多种关系时，前置/后续优先于关联展示。
     relatedIds.removeAll(prereqIds);
     relatedIds.removeAll(nextIds);
     final neighborIds = <String>{...prereqIds, ...nextIds, ...relatedIds};
@@ -65,24 +73,30 @@ class KnowledgeCloudView extends StatelessWidget {
     final nextTopics = topics.where((t) => nextIds.contains(t.id)).toList();
     final relatedTopics =
         topics.where((t) => relatedIds.contains(t.id)).toList();
-    final connected = topics
-        .where((t) => t.id != centerTopic.id && neighborIds.contains(t.id))
-        .toList();
-    final ringTopics = connected.isNotEmpty
-        ? connected.take(6).toList()
-        : topics.where((t) => t.id != centerTopic.id).take(6).toList();
 
-    final directions = <_EdgeDirection>[
-      for (final t in ringTopics)
-        if (nextIds.contains(t.id))
-          _EdgeDirection.next
-        else if (prereqIds.contains(t.id))
-          _EdgeDirection.prereq
-        else if (relatedIds.contains(t.id))
-          _EdgeDirection.related
-        else
-          _EdgeDirection.other,
-    ];
+    final nonCenter = topics.where((t) => t.id != centerTopic.id).toList();
+    final connected = nonCenter.where((t) => neighborIds.contains(t.id)).toList();
+    final disconnected =
+        nonCenter.where((t) => !neighborIds.contains(t.id)).toList();
+
+    final ordered = connected.isNotEmpty
+        ? [...connected, ...disconnected]
+        : nonCenter;
+    final innerRing = ordered.take(maxInnerRing).toList();
+    final outerRing =
+        ordered.skip(innerRing.length).take(maxOuterRing).toList();
+    final overflowCount =
+        math.max(0, nonCenter.length - (innerRing.length + outerRing.length));
+
+    _EdgeDirection dirFor(String id) {
+      if (nextIds.contains(id)) return _EdgeDirection.next;
+      if (prereqIds.contains(id)) return _EdgeDirection.prereq;
+      if (relatedIds.contains(id)) return _EdgeDirection.related;
+      return _EdgeDirection.other;
+    }
+
+    final innerDirections = [for (final t in innerRing) dirFor(t.id)];
+    final outerDirections = [for (final t in outerRing) dirFor(t.id)];
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final prereqColor =
@@ -90,6 +104,11 @@ class KnowledgeCloudView extends StatelessWidget {
     final nextColor = scheme.primary;
     final relatedColor =
         isDark ? const Color(0xFFFFD60A) : const Color(0xFFB25000);
+    final dueColor =
+        isDark ? const Color(0xFFFF9F0A) : const Color(0xFFD97706);
+    final masteredTint = isDark
+        ? InkWeaveTokens.darkSuccess.withValues(alpha: 0.16)
+        : InkWeaveTokens.lightSuccess.withValues(alpha: 0.12);
     final otherColor = scheme.outline.withValues(alpha: 0.45);
     final hasAnyConnection = connected.isNotEmpty;
     final headerSummary = hasAnyConnection
@@ -99,6 +118,8 @@ class KnowledgeCloudView extends StatelessWidget {
             if (relatedTopics.isNotEmpty) '关联 ${relatedTopics.length}',
           ].join(' · ')
         : '轻点节点切换中心';
+
+    final canvasHeight = outerRing.isEmpty ? 220.0 : 300.0;
 
     return GroupedCard(
       padding: const EdgeInsets.all(16),
@@ -129,7 +150,7 @@ class KnowledgeCloudView extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 220,
+            height: canvasHeight,
             width: double.infinity,
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -137,25 +158,50 @@ class KnowledgeCloudView extends StatelessWidget {
                 final h = constraints.maxHeight;
                 final cx = w / 2;
                 final cy = h / 2;
-                final radius = math.min(w, h) * 0.34;
+                final innerRadius = outerRing.isEmpty
+                    ? math.min(w, h) * 0.34
+                    : math.min(w, h) * 0.25;
+                final outerRadius = math.min(w, h) * 0.44;
 
-                final positions = <Offset>[
-                  for (int i = 0; i < ringTopics.length; i++)
+                final innerPositions = <Offset>[
+                  for (int i = 0; i < innerRing.length; i++)
                     Offset(
                       cx +
-                          radius *
+                          innerRadius *
                               math.cos(-math.pi / 2 +
                                   2 *
                                       math.pi *
                                       i /
-                                      math.max(1, ringTopics.length)),
+                                      math.max(1, innerRing.length)),
                       cy +
-                          radius *
+                          innerRadius *
                               math.sin(-math.pi / 2 +
                                   2 *
                                       math.pi *
                                       i /
-                                      math.max(1, ringTopics.length)),
+                                      math.max(1, innerRing.length)),
+                    ),
+                ];
+
+                final outerPositions = <Offset>[
+                  for (int i = 0; i < outerRing.length; i++)
+                    Offset(
+                      cx +
+                          outerRadius *
+                              math.cos(-math.pi / 2 +
+                                  math.pi / math.max(1, outerRing.length) +
+                                  2 *
+                                      math.pi *
+                                      i /
+                                      math.max(1, outerRing.length)),
+                      cy +
+                          outerRadius *
+                              math.sin(-math.pi / 2 +
+                                  math.pi / math.max(1, outerRing.length) +
+                                  2 *
+                                      math.pi *
+                                      i /
+                                      math.max(1, outerRing.length)),
                     ),
                 ];
 
@@ -166,8 +212,8 @@ class KnowledgeCloudView extends StatelessWidget {
                         size: Size(w, h),
                         painter: _CloudEdgePainter(
                           center: Offset(cx, cy),
-                          targets: positions,
-                          directions: directions,
+                          targets: [...innerPositions, ...outerPositions],
+                          directions: [...innerDirections, ...outerDirections],
                           prereqColor: prereqColor,
                           nextColor: nextColor,
                           relatedColor: relatedColor,
@@ -175,60 +221,45 @@ class KnowledgeCloudView extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // 外环节点
-                    for (int i = 0; i < ringTopics.length; i++)
-                      Positioned(
-                        left: positions[i].dx - 44,
-                        top: positions[i].dy - 22,
-                        child: GestureDetector(
-                          onTap: () => onSelectTopic(ringTopics[i].id),
-                          child: Container(
-                            width: 88,
-                            height: 44,
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            decoration: BoxDecoration(
-                              color: scheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(
-                                InkWeaveTokens.radiusPill,
-                              ),
-                              border: Border.all(
-                                color: switch (directions[i]) {
-                                  _EdgeDirection.prereq =>
-                                    prereqColor.withValues(alpha: 0.7),
-                                  _EdgeDirection.next =>
-                                    nextColor.withValues(alpha: 0.55),
-                                  _EdgeDirection.related =>
-                                    relatedColor.withValues(alpha: 0.7),
-                                  _EdgeDirection.other =>
-                                    scheme.outline.withValues(alpha: 0.35),
-                                },
-                                width: directions[i] == _EdgeDirection.other
-                                    ? InkWeaveTokens.separatorWidth
-                                    : 1.2,
-                              ),
-                            ),
-                            child: Text(
-                              ringTopics[i].titleZh,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: scheme.onSurface,
-                              ),
-                            ),
-                          ),
-                        ),
+                    // 第二环节点（最多 12 个）
+                    for (int i = 0; i < outerRing.length; i++)
+                      _buildRingNode(
+                        topic: outerRing[i],
+                        position: outerPositions[i],
+                        direction: outerDirections[i],
+                        width: 68,
+                        height: 30,
+                        fontSize: 10,
+                        scheme: scheme,
+                        prereqColor: prereqColor,
+                        nextColor: nextColor,
+                        relatedColor: relatedColor,
+                        dueColor: dueColor,
+                        masteredTint: masteredTint,
+                      ),
+                    // 第一环节点（最多 6 个）
+                    for (int i = 0; i < innerRing.length; i++)
+                      _buildRingNode(
+                        topic: innerRing[i],
+                        position: innerPositions[i],
+                        direction: innerDirections[i],
+                        width: 84,
+                        height: 38,
+                        fontSize: 11,
+                        scheme: scheme,
+                        prereqColor: prereqColor,
+                        nextColor: nextColor,
+                        relatedColor: relatedColor,
+                        dueColor: dueColor,
+                        masteredTint: masteredTint,
                       ),
                     // 中心聚焦节点
                     Positioned(
-                      left: cx - 54,
-                      top: cy - 26,
+                      left: cx - 50,
+                      top: cy - 24,
                       child: Container(
-                        width: 108,
-                        height: 52,
+                        width: 100,
+                        height: 48,
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
@@ -249,6 +280,34 @@ class KnowledgeCloudView extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (overflowCount > 0)
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(
+                              InkWeaveTokens.radiusTag,
+                            ),
+                            border: Border.all(
+                              color: scheme.outline.withValues(alpha: 0.35),
+                              width: InkWeaveTokens.separatorWidth,
+                            ),
+                          ),
+                          child: Text(
+                            '+$overflowCount',
+                            style: textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 );
               },
@@ -294,6 +353,67 @@ class KnowledgeCloudView extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildRingNode({
+    required String topicId,
+    required String title,
+    required Offset position,
+    required _EdgeDirection direction,
+    required double width,
+    required double height,
+    required double fontSize,
+    required ColorScheme scheme,
+    required Color prereqColor,
+    required Color nextColor,
+    required Color relatedColor,
+    required Color dueColor,
+    required Color masteredTint,
+  }) {
+    final isMastered = masteredIds.contains(topicId);
+    final isDue = dueIds.contains(topicId);
+    final borderColor = isDue
+        ? dueColor.withValues(alpha: 0.85)
+        : switch (direction) {
+            _EdgeDirection.prereq => prereqColor.withValues(alpha: 0.7),
+            _EdgeDirection.next => nextColor.withValues(alpha: 0.55),
+            _EdgeDirection.related => relatedColor.withValues(alpha: 0.7),
+            _EdgeDirection.other => scheme.outline.withValues(alpha: 0.35),
+          };
+    return Positioned(
+      left: position.dx - width / 2,
+      top: position.dy - height / 2,
+      child: GestureDetector(
+        onTap: () => onSelectTopic(topicId),
+        child: Container(
+          width: width,
+          height: height,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          decoration: BoxDecoration(
+            color: isMastered ? masteredTint : scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(InkWeaveTokens.radiusPill),
+            border: Border.all(
+              color: borderColor,
+              width: (isDue || direction != _EdgeDirection.other)
+                  ? 1.2
+                  : InkWeaveTokens.separatorWidth,
+            ),
+          ),
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: fontSize,
+              fontWeight: isMastered ? FontWeight.w600 : FontWeight.w500,
+              color: scheme.onSurface,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _CloudEdgePainter extends CustomPainter {
@@ -326,7 +446,7 @@ class _CloudEdgePainter extends CustomPainter {
           _EdgeDirection.related => relatedColor.withValues(alpha: 0.65),
           _EdgeDirection.other => otherColor,
         }
-        ..strokeWidth = dir == _EdgeDirection.other ? 1.1 : 1.75
+        ..strokeWidth = dir == _EdgeDirection.other ? 0.9 : 1.5
         ..style = PaintingStyle.stroke;
       canvas.drawLine(center, targets[i], paint);
     }

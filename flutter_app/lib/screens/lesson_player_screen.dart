@@ -7,6 +7,7 @@ import '../widgets/ink_code_block.dart';
 import '../widgets/ink_motion.dart';
 
 /// 5 步微课播放器：直觉引入 -> 先猜后讲 -> 常见陷阱 -> 动手微练 -> 间隔复习自测。
+/// 支持横向 `PageView` 手势滑动切步与顶部步骤胶囊联动。
 class LessonPlayerScreen extends StatefulWidget {
   const LessonPlayerScreen({
     super.key,
@@ -28,19 +29,39 @@ class LessonPlayerScreen extends StatefulWidget {
 class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
   static const _stepLabels = ['引入', '猜输出', '陷阱', '微练', '自测'];
 
+  late final PageController _pageController;
   int _step = 0;
-  int _prevStep = 0;
   int? _selectedOption;
   int _revealedHints = 0;
   bool _showAnswer = false;
 
-  void _goTo(int next) {
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: _step);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int next, {bool reduceMotion = false}) {
     final clamped = next.clamp(0, _stepLabels.length - 1);
     if (clamped == _step) return;
-    setState(() {
-      _prevStep = _step;
-      _step = clamped;
-    });
+    setState(() => _step = clamped);
+    if (_pageController.hasClients) {
+      if (reduceMotion) {
+        _pageController.jumpToPage(clamped);
+      } else {
+        _pageController.animateToPage(
+          clamped,
+          duration: InkWeaveTokens.snappyDuration,
+          curve: Curves.easeOutCubic,
+        );
+      }
+    }
   }
 
   String _previewInterval(ReviewGrade grade) {
@@ -48,15 +69,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
       topicId: widget.lesson.id,
       grade: grade,
     );
-    final minutes = preview.dueAt.difference(preview.lastReviewedAt).inMinutes;
-    if (minutes < 1440) {
-      final hours = (minutes / 60).round();
-      return '${hours}h';
-    }
-    final days = minutes / 1440;
-    return days == days.roundToDouble()
-        ? '${days.toInt()}d'
-        : '${days.toStringAsFixed(1)}d';
+    return ReviewScheduler.formatInterval(preview);
   }
 
   @override
@@ -67,7 +80,6 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
     final progress = (_step + 1) / _stepLabels.length;
     final noMotion = widget.reduceMotion ||
         (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
-    final movingForward = _step >= _prevStep;
 
     return Scaffold(
       appBar: AppBar(
@@ -87,102 +99,119 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
           ),
         ),
       ),
-      body: ListView(
-        physics: inkBounceScrollPhysics,
-        padding: const EdgeInsets.all(InkWeaveTokens.groupedInset),
+      body: Column(
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (int i = 0; i < _stepLabels.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      selected: i == _step,
-                      label: Text(
-                        _stepLabels[i],
-                        style: const TextStyle(fontSize: 12),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              InkWeaveTokens.groupedInset,
+              InkWeaveTokens.groupedInset,
+              InkWeaveTokens.groupedInset,
+              8,
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (int i = 0; i < _stepLabels.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        selected: i == _step,
+                        label: Text(
+                          _stepLabels[i],
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => _goTo(i, reduceMotion: noMotion),
                       ),
-                      visualDensity: VisualDensity.compact,
-                      onSelected: (_) => _goTo(i),
                     ),
-                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: PageView(
+              controller: _pageController,
+              physics: inkBounceScrollPhysics,
+              onPageChanged: (index) {
+                if (index != _step) {
+                  setState(() => _step = index);
+                }
+              },
+              children: [
+                _buildStepPage(_buildHookCard(textTheme, lesson)),
+                _buildStepPage(_buildPredictCard(scheme, textTheme, lesson)),
+                _buildStepPage(_buildPitfallCard(textTheme, lesson)),
+                _buildStepPage(_buildDrillCard(scheme, textTheme, lesson)),
+                _buildStepPage(_buildReviewCard(scheme, textTheme, lesson)),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          AnimatedSwitcher(
-            duration: noMotion
-                ? InkWeaveTokens.reducedDuration
-                : InkWeaveTokens.snappyDuration,
-            transitionBuilder: (child, animation) {
-              if (noMotion) {
-                return FadeTransition(opacity: animation, child: child);
-              }
-              final curved = CurvedAnimation(
-                parent: animation,
-                curve: Curves.easeOutCubic,
-              );
-              final beginX = movingForward ? 0.05 : -0.05;
-              return FadeTransition(
-                opacity: curved,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: Offset(beginX, 0),
-                    end: Offset.zero,
-                  ).animate(curved),
-                  child: child,
-                ),
-              );
-            },
-            child: KeyedSubtree(
-              key: ValueKey<int>(_step),
-              child: switch (_step) {
-                0 => _buildHookCard(textTheme, lesson),
-                1 => _buildPredictCard(scheme, textTheme, lesson),
-                2 => _buildPitfallCard(textTheme, lesson),
-                3 => _buildDrillCard(scheme, textTheme, lesson),
-                _ => _buildReviewCard(scheme, textTheme, lesson),
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              OutlinedButton(
-                onPressed: _step > 0 ? () => _goTo(_step - 1) : null,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, InkWeaveTokens.minTouch),
-                  shape: const StadiumBorder(),
-                ),
-                child: const Text('上一步'),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                InkWeaveTokens.groupedInset,
+                8,
+                InkWeaveTokens.groupedInset,
+                16,
               ),
-              if (_step < _stepLabels.length - 1)
-                FilledButton(
-                  onPressed: () => _goTo(_step + 1),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, InkWeaveTokens.minTouch),
-                    shape: const StadiumBorder(),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  OutlinedButton(
+                    onPressed: _step > 0
+                        ? () => _goTo(_step - 1, reduceMotion: noMotion)
+                        : null,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, InkWeaveTokens.minTouch),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: const Text('上一步'),
                   ),
-                  child: const Text('下一步'),
-                )
-              else
-                FilledButton(
-                  onPressed: () => Navigator.maybePop(context),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, InkWeaveTokens.minTouch),
-                    shape: const StadiumBorder(),
+                  Text(
+                    '${_step + 1} / ${_stepLabels.length}',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
-                  child: const Text('完成本课'),
-                ),
-            ],
+                  if (_step < _stepLabels.length - 1)
+                    FilledButton(
+                      onPressed: () => _goTo(_step + 1, reduceMotion: noMotion),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, InkWeaveTokens.minTouch),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('下一步'),
+                    )
+                  else
+                    FilledButton(
+                      onPressed: () => Navigator.maybePop(context),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, InkWeaveTokens.minTouch),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('完成本课'),
+                    ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+
+  Widget _buildStepPage(Widget child) => ListView(
+        physics: inkBounceScrollPhysics,
+        padding: const EdgeInsets.fromLTRB(
+          InkWeaveTokens.groupedInset,
+          8,
+          InkWeaveTokens.groupedInset,
+          16,
+        ),
+        children: [child],
+      );
 
   Widget _buildHookCard(TextTheme textTheme, LessonV2 lesson) => GroupedCard(
         padding: const EdgeInsets.all(20),
