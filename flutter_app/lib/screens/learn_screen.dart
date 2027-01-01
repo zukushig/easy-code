@@ -392,6 +392,11 @@ class _LearnScreenState extends State<LearnScreen> {
                   topics: topics,
                   edges: widget.edges,
                   focusedId: _focusedTopicId,
+                  masteredIds: widget.masteredIds,
+                  dueIds: widget.reviewStates.values
+                      .where((s) => s.isDue(DateTime.now().toUtc()))
+                      .map((s) => s.topicId)
+                      .toSet(),
                   onSelectTopic: (id) {
                     setState(() => _focusedTopicId = id);
                     final hit = topics.where((t) => t.id == id);
@@ -629,9 +634,17 @@ class _TopicCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '自测提示：不看摘要，尝试复述「${topic.titleZh}」解决的问题。',
-                          style: textTheme.bodySmall
+                          '自测清单（${topic.difficultyLabel}）：',
+                          style: textTheme.labelMedium
                               ?.copyWith(color: scheme.onSurface),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '1. 用一句话说出「${topic.titleZh}」解决的核心问题\n2. 回忆一个常见边界条件或容易踩的坑',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurface,
+                            height: 1.5,
+                          ),
                         ),
                         const SizedBox(height: 10),
                         if (note != null && note!.isNotEmpty) ...[
@@ -688,39 +701,47 @@ class _TopicCard extends StatelessWidget {
                         ),
                         if (onRateReview != null) ...[
                           const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (final g in const [
-                                (ReviewGrade.again, '重学'),
-                                (ReviewGrade.hard, '困难'),
-                                (ReviewGrade.good, '良好'),
-                                (ReviewGrade.easy, '简单'),
-                              ])
-                                OutlinedButton(
-                                  onPressed: () => onRateReview!(g.$1),
-                                  style: OutlinedButton.styleFrom(
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        InkWeaveTokens.radiusTag,
+                          Builder(
+                            builder: (_) {
+                              final previews = ReviewScheduler.previewIntervals(
+                                topicId: topic.id,
+                                previous: reviewState,
+                              );
+                              return Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  for (final g in const [
+                                    (ReviewGrade.again, '重学'),
+                                    (ReviewGrade.hard, '困难'),
+                                    (ReviewGrade.good, '良好'),
+                                    (ReviewGrade.easy, '简单'),
+                                  ])
+                                    OutlinedButton(
+                                      onPressed: () => onRateReview!(g.$1),
+                                      style: OutlinedButton.styleFrom(
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            InkWeaveTokens.radiusTag,
+                                          ),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 8,
+                                        ),
+                                        minimumSize: const Size(
+                                          InkWeaveTokens.minTouch,
+                                          InkWeaveTokens.minTouch,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        '${g.$2} · ${previews[g.$1] ?? ''}',
+                                        style: textTheme.labelMedium,
                                       ),
                                     ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
-                                    minimumSize: const Size(
-                                      InkWeaveTokens.minTouch,
-                                      InkWeaveTokens.minTouch,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    g.$2,
-                                    style: textTheme.labelMedium,
-                                  ),
-                                ),
-                            ],
+                                ],
+                              );
+                            },
                           ),
                           if (reviewState != null) ...[
                             const SizedBox(height: 6),
