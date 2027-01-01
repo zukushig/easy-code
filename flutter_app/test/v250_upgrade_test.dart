@@ -296,14 +296,17 @@ void main() {
       expect(find.text('自测回忆 · 变量绑定'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-        find.text('良好'),
+        find.textContaining('良好 · '),
         120,
         scrollable: find.byWidgetPredicate(
           (w) => w is Scrollable && w.axis == Axis.vertical,
         ),
       );
       await tester.pumpAndSettle();
-      final goodBtn = find.widgetWithText(OutlinedButton, '良好');
+      final goodBtn = find.ancestor(
+        of: find.textContaining('良好 · '),
+        matching: find.byType(OutlinedButton),
+      );
       expect(goodBtn, findsOneWidget);
       expect(tester.getSize(goodBtn).height, greaterThanOrEqualTo(48.0));
     });
@@ -662,7 +665,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // 若内置种子包示例已关联，直接测试「让 AI 用例子讲透这个术语」跨 Tab 跳转
-      await tester.ensureVisible(find.text('让 AI 用例子讲透这个术语'));
+      await tester.scrollUntilVisible(
+        find.text('让 AI 用例子讲透这个术语'),
+        200,
+        scrollable: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axis == Axis.vertical,
+        ).last,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('让 AI 用例子讲透这个术语'));
       await tester.pumpAndSettle();
 
