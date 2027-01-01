@@ -551,6 +551,7 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
             '        targetSdk = 35\n'
             '        versionCode = 20324\n'
             '        versionName = "2.3.24"\n'
+            '        resourceConfigurations += listOf("zh-rCN", "en")\n'
         ) if is_app else ""
         release_block = (
             "    signingConfigs {\n"
@@ -577,7 +578,6 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
             "            isUniversalApk = true\n"
             "        }\n"
             "    }\n"
-            "    androidResources { localeFilters += listOf(\"zh-rCN\", \"en\") }\n"
             "    packaging { jniLibs { useLegacyPackaging = false } }\n"
             "    buildTypes {\n"
             "        release {\n"

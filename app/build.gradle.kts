@@ -13,6 +13,9 @@ android {
         targetSdk = 35
         versionCode = 20324
         versionName = "2.3.24"
+        // AGP 8.7.2 不支持 androidResources.localeFilters（AGP 8.9+ 才有），
+        // 用 defaultConfig.resourceConfigurations 声明保留的 locale 资源。
+        resourceConfigurations += listOf("zh-rCN", "en")
     }
     signingConfigs {
         create("release") {
@@ -38,7 +41,6 @@ android {
             isUniversalApk = true
         }
     }
-    androidResources { localeFilters += listOf("zh-rCN", "en") }
     packaging { jniLibs { useLegacyPackaging = false } }
     buildTypes {
         release {
