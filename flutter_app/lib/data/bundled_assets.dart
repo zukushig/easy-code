@@ -6,7 +6,7 @@ import '../models/lesson_v2_models.dart';
 import 'github_easy_code_repo.dart';
 import 'pack_catalog_service.dart';
 
-/// 从 Flutter 内置 assets/ 加载原仓库整合后的真实离线资源（core.seed / 热点 / 564 套目录索引）。
+/// 从 Flutter 内置 assets/ 加载原仓库整合后的真实离线资源（core.seed / 热点 / 563 套目录索引）。
 class BundledAssets {
   const BundledAssets._();
 

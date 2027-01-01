@@ -162,4 +162,46 @@ class ReviewScheduler {
       ..sort((a, b) => a.dueAt.compareTo(b.dueAt));
     return due.map((s) => s.topicId).toList();
   }
+
+  /// 将下次复习间隔格式化为简洁中文标签（如「6小时」「1天」「2.5天」）。
+  static String formatInterval(ReviewState state) {
+    final minutes = state.dueAt.difference(state.lastReviewedAt).inMinutes;
+    if (minutes < 60) {
+      return '${math.max(1, minutes)}分钟';
+    }
+    if (minutes < 1440) {
+      final hours = (minutes / 60).round();
+      return '$hours小时';
+    }
+    final days = minutes / 1440;
+    if (days >= 30 && days < 365) {
+      final months = days / 30;
+      return months == months.roundToDouble()
+          ? '${months.toInt()}个月'
+          : '${months.toStringAsFixed(1)}个月';
+    }
+    return days == days.roundToDouble()
+        ? '${days.toInt()}天'
+        : '${days.toStringAsFixed(1)}天';
+  }
+
+  /// 预览四个评分等级对应的下次复习间隔标签。
+  static Map<ReviewGrade, String> previewIntervals({
+    required String topicId,
+    ReviewState? previous,
+    DateTime? now,
+  }) {
+    final timestamp = (now ?? DateTime.now()).toUtc();
+    return {
+      for (final grade in ReviewGrade.values)
+        grade: formatInterval(
+          schedule(
+            topicId: topicId,
+            grade: grade,
+            previous: previous,
+            now: timestamp,
+          ),
+        ),
+    };
+  }
 }
