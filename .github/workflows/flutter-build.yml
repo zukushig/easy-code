@@ -18,6 +18,8 @@ concurrency:
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 30
     defaults:
       run:
@@ -258,3 +260,48 @@ jobs:
             flutter_app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
             flutter_app/build/app/outputs/flutter-apk/app-x86_64-release.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' pubspec.yaml | head -n1)"
+          if [ -z "$VERSION" ]; then
+            echo "::error::无法从 pubspec.yaml 读取版本号"
+            exit 1
+          fi
+          TAG="v${VERSION}"
+          APK_DIR="build/app/outputs/flutter-apk"
+          APKS="$APK_DIR/app-release.apk $APK_DIR/app-arm64-v8a-release.apk $APK_DIR/app-armeabi-v7a-release.apk $APK_DIR/app-x86_64-release.apk"
+          python3 - "$VERSION" > /tmp/release-notes.md <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          version = sys.argv[1]
+          changelog = pathlib.Path('CHANGELOG.md').read_text(encoding='utf-8')
+          sections = []
+          started = False
+          for part in re.split(r'(?m)^(?=## )', changelog):
+              heading = part.splitlines()[0] if part.splitlines() else ''
+              if re.match(rf'^## {re.escape(version)}\b', heading):
+                  started = True
+              elif started and not re.match(r'^## \d+\.\d+\.\d+\b', heading):
+                  break
+              if started and part.strip():
+                  sections.append(part.strip())
+          print("\n\n".join(sections) if sections else f"玄猫格致 InkWeave {version} 正式发行版。")
+          print()
+          print("## 安装说明")
+          print("- 普通 Android 真机下载 `app-arm64-v8a-release.apk`（首选）；32 位老设备选 `app-armeabi-v7a-release.apk`；模拟器选 `app-x86_64-release.apk`；不确定时选通用包 `app-release.apk`。")
+          print("- 应用名「玄猫格致」，包名 `io.github.zukushig.inkweave_codetree`，由 upload keystore 正式签名，可直接覆盖安装旧版正式签名包。")
+          PY
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" $APKS --clobber
+            gh release edit "$TAG" --title "玄猫格致 ${TAG} · InkWeave" --notes-file /tmp/release-notes.md
+          else
+            gh release create "$TAG" $APKS --title "玄猫格致 ${TAG} · InkWeave" --notes-file /tmp/release-notes.md --target "$GITHUB_SHA"
+          fi
+          echo "Published GitHub Release: $TAG"
