@@ -52,8 +52,11 @@ jobs:
           cp ../design/previews/empty-state-mono.png assets/illustrations/empty-state-mono.png
           cp ../design/previews/error-state-mono.png assets/illustrations/error-state-mono.png
           cp ../design/previews/offline-state-mono.png assets/illustrations/offline-state-mono.png
-          python3 -m pip install --quiet cairosvg
-          python3 tools/render_launcher_icons.py
+          # v2.8.3+: 水墨自适应前景已改为位图 PNG，仅在缺失时才从旧 SVG 回退渲染，避免覆盖新图标
+          if [ ! -f assets/icons/codetree-icon-foreground.png ]; then
+            python3 -m pip install --quiet cairosvg
+            python3 tools/render_launcher_icons.py
+          fi
       - name: Patch Android label, permissions, backup and release signing
         run: |
           python3 - <<'PY'
