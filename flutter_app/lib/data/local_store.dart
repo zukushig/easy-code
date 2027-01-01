@@ -24,6 +24,7 @@ class LocalStore {
   static const _kBookmarkedTopics = 'state_bookmarked_topics';
   static const _kBookmarkedTerms = 'state_bookmarked_terms';
   static const _kBookmarkedHotspots = 'state_bookmarked_hotspots';
+  static const _kReadHotspots = 'read_hotspots';
   static const _kTopicNotes = 'state_topic_notes_json';
   static const _kReviewStates = 'state_review_states_json';
   static const _kActivePackId = 'state_active_pack_id';
@@ -144,6 +145,11 @@ class LocalStore {
       (_prefs.getStringList(_kBookmarkedHotspots) ?? const []).toSet();
   Future<void> setBookmarkedHotspotIds(Set<String> ids) =>
       _prefs.setStringList(_kBookmarkedHotspots, ids.toList()..sort());
+
+  Set<String> get readHotspotIds =>
+      (_prefs.getStringList(_kReadHotspots) ?? const []).toSet();
+  Future<void> setReadHotspotIds(Set<String> ids) =>
+      _prefs.setStringList(_kReadHotspots, ids.toList()..sort());
 
   Map<String, String> get topicNotes {
     final raw = _prefs.getString(_kTopicNotes);
@@ -289,6 +295,7 @@ class LocalStore {
         'bookmarkedTopicIds': bookmarkedTopicIds.toList()..sort(),
         'bookmarkedTermIds': bookmarkedTermIds.toList()..sort(),
         'bookmarkedHotspotIds': bookmarkedHotspotIds.toList()..sort(),
+        'readHotspotIds': readHotspotIds.toList()..sort(),
         'topicNotes': topicNotes,
         'reviewStates': reviewStates.map((k, v) => MapEntry(k, v.toJson())),
         'activePackId': activePackId,
@@ -322,6 +329,7 @@ class LocalStore {
       bookmarkedTopicIds: bookmarkedTopicIds,
       bookmarkedTermIds: bookmarkedTermIds,
       bookmarkedHotspotIds: bookmarkedHotspotIds,
+      readHotspotIds: readHotspotIds,
       topicNotes: Map<String, String>.from(topicNotes),
       reviewStates: Map<String, ReviewState>.from(reviewStates),
       activePackId: activePackId,
@@ -347,6 +355,7 @@ class LocalStore {
       await setBookmarkedTopicIds(snapshot.bookmarkedTopicIds);
       await setBookmarkedTermIds(snapshot.bookmarkedTermIds);
       await setBookmarkedHotspotIds(snapshot.bookmarkedHotspotIds);
+      await setReadHotspotIds(snapshot.readHotspotIds);
       await setTopicNotes(snapshot.topicNotes);
       await setReviewStates(snapshot.reviewStates);
       await setActivePackId(snapshot.activePackId);
@@ -372,6 +381,9 @@ class LocalStore {
     if (b.bookmarkedHotspotIds != null) {
       await setBookmarkedHotspotIds(b.bookmarkedHotspotIds!);
     }
+    if (b.readHotspotIds != null) {
+      await setReadHotspotIds(b.readHotspotIds!);
+    }
     if (b.topicNotes != null) await setTopicNotes(b.topicNotes!);
     if (b.reviewStates != null) await setReviewStates(b.reviewStates!);
     if (b.activePackId != null) await setActivePackId(b.activePackId!);
@@ -390,6 +402,7 @@ class _ParsedBackup {
     this.bookmarkedTopicIds,
     this.bookmarkedTermIds,
     this.bookmarkedHotspotIds,
+    this.readHotspotIds,
     this.topicNotes,
     this.reviewStates,
     this.activePackId,
@@ -405,6 +418,7 @@ class _ParsedBackup {
   final Set<String>? bookmarkedTopicIds;
   final Set<String>? bookmarkedTermIds;
   final Set<String>? bookmarkedHotspotIds;
+  final Set<String>? readHotspotIds;
   final Map<String, String>? topicNotes;
   final Map<String, ReviewState>? reviewStates;
   final String? activePackId;
@@ -472,6 +486,9 @@ class _ParsedBackup {
       bookmarkedHotspotIds: s.containsKey('bookmarkedHotspotIds')
           ? _readIds(s['bookmarkedHotspotIds'])
           : null,
+      readHotspotIds: s.containsKey('readHotspotIds')
+          ? _readIds(s['readHotspotIds'])
+          : null,
       topicNotes: notes,
       reviewStates: reviews,
       activePackId: s['activePackId'] is String &&
@@ -496,6 +513,7 @@ class _BackupSnapshot {
     required this.bookmarkedTopicIds,
     required this.bookmarkedTermIds,
     required this.bookmarkedHotspotIds,
+    required this.readHotspotIds,
     required this.topicNotes,
     required this.reviewStates,
     required this.activePackId,
@@ -510,6 +528,7 @@ class _BackupSnapshot {
   final Set<String> bookmarkedTopicIds;
   final Set<String> bookmarkedTermIds;
   final Set<String> bookmarkedHotspotIds;
+  final Set<String> readHotspotIds;
   final Map<String, String> topicNotes;
   final Map<String, ReviewState> reviewStates;
   final String activePackId;
