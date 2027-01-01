@@ -2,9 +2,9 @@
 
 > **玄猫格致（InkWeave）**，工程代号 CodeTree，吉祥物为墨猫「墨迹（Inky）」：一款编程学习应用，以知识树组织内容，以词典、双语示例、终端和 AI 助手形成学习闭环。让初学者能够从一个概念出发，完成「理解概念 → 查询术语 → 阅读双语语法 → 运行示例 → 请求 AI 解释 → 记录掌握状态」的完整过程。
 
-- 当前版本：**v2.3.39**（Flutter 跨端版 `flutter_app/`，`version: 2.3.39+20339`）
-- 文档版本：v2.3.39
-- 知识内容：离线知识包目录索引收录 **563 个知识包**（含种子包 `core.seed`），共 3,391 个主题、3,393 条术语、6,782 个双语示例、598 条学习路径（数据来自 `flutter_app/assets/data/catalog-index.json` 的 `totals`）
+- 当前版本：**v2.8.4**（Flutter 跨端版 `flutter_app/`，`version: 2.8.4+20804`）
+- 文档版本：v2.8.4
+- 知识内容：离线知识包目录索引收录 **564 套知识包**（另有内置种子包 `core.seed`），共 3,394 个主题、3,400 条术语、6,785 个双语示例、3,001 条关系、599 条学习路径（数据来自 `flutter_app/assets/data/catalog-index.json` 的 `totals`）
 - 交付平台：Android 手机（APK）；Flutter 工程同时保留跨端扩展空间
 - 首个里程碑：可离线使用的学习 MVP
 
@@ -14,7 +14,7 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| `flutter_app/` | Flutter 跨端重构版（v2.3.39）：学习 / 词典 / 终端 / AI / 我的 / 科技热点 / 知识包目录 7 个页面，经典 iOS 分组列表 + 底部悬浮半透明胶囊 Tab 栏，玄猫黑白主色与「墨迹 Inky」陪伴卡片 |
+| `flutter_app/` | Flutter 跨端重构版（v2.8.4）：学习 / 词典 / 终端 / AI / 我的 / 科技热点 / 知识包目录 7 个页面，经典 iOS 分组列表 + 底部悬浮半透明胶囊 Tab 栏，玄猫黑白主色、宣纸浅色 / 玄墨深色两套水墨应用图标与「墨迹 Inky」陪伴卡片 |
 | `app/`、`core/`、`feature/`、`settings.gradle.kts` 等 | 原生 Android 多模块工程（10 模块：`app`、`core:model`、`core:common`、`core:data`、`core:database`、`core:network`、`feature:learn`、`feature:packs`、`feature:ai`、`feature:ui`），构建规范见 `docs/13-AGENT-APK-BUILD-GUIDE.md` |
 | `content/packs/` | 离线知识包源数据（每个包含 `manifest.json`、`live-feed.json` 与 `content/` 下的主题、术语、示例、关系、路径） |
 | `content/schemas/` | 知识包数据结构定义（topic / term / syntax-example / topic-edge / learning-path / manifest / live-sync-feed 共 7 份 JSON Schema） |
@@ -30,42 +30,60 @@
 `flutter_app/` 是当前活跃开发线，主要组成：
 
 - `lib/screens/` — 学习、词典、终端、AI、我的、科技热点、知识包目录 7 个页面
-- `lib/data/pack_catalog_service.dart` — 远端 `catalog-index.json` 目录与单包内容下载解析（含路径穿越防护）
+- `lib/data/pack_catalog_service.dart` — 远端 `catalog-index.json` 目录与单包内容下载解析（HTTP 状态校验、路径穿越防护、`manifest.json` SHA-256 / 字节数校验、自定义镜像源）
 - `lib/data/github_easy_code_repo.dart` — 从本仓库拉取科技热点（ETag 规范化与 HTTPS 安全校验）
-- `lib/data/bundled_assets.dart` — 内置种子知识包、目录索引与热点数据的离线加载，断网首屏可交互
-- `lib/data/local_store.dart` — `SharedPreferences` 本地持久化（学习进度等）
-- `lib/data/ai_chat_service.dart` — AI 助手对话服务
-- `lib/widgets/knowledge_cloud_view.dart` — 确定性 BFS 径向知识云图（`CustomPainter`）
+- `lib/data/bundled_assets.dart` — 内置种子知识包、564 套目录索引与热点数据的离线加载，断网首屏可交互；品牌图标随浅色 / 深色主题切换
+- `lib/data/local_store.dart` — `SharedPreferences` 本地持久化（学习进度、已读热点等），API Key 使用系统安全存储，备份导入带 schema 校验与失败回滚
+- `lib/data/ai_chat_service.dart` — OpenAI 兼容 AI 助手（SSE 流式输出、非流式 JSON 自动回退、连通性测试）
+- `lib/data/code_workbench_engine.dart` — 代码工作台本地运行与规则判题、AI 诊断
+- `lib/data/review_scheduler.dart` — FSRS 启发式间隔复习调度与四档间隔预览
+- `lib/widgets/knowledge_cloud_view.dart` — 确定性 BFS 径向知识云图（`CustomPainter`，支持两环展示、`+N` 溢出与快捷操作条）
 - `lib/theme/` — 浅色（`#F2F2F7`）与 OLED 深色（`#000000`）主题及设计令牌
-- `test/codetree_core_test.dart` — 模型解析、知识包下载、安全校验与换包 Widget 测试
+- `assets/icons/` — 水墨应用图标：宣纸浅色主图标 `codetree-icon-{1024,512,192}.png`、玄墨深色伴生版 `codetree-icon-dark-*.png` 与透明底自适应前景 `codetree-icon-foreground(-dark).png`
+- `test/` — 模型解析、知识包下载与校验、AI 流式对话、判题引擎、备份恢复、FSRS 调度、换包及 v2.5–v2.8 特性回归测试
 
 ## 构建 APK
 
 ### 方式一：GitHub Actions 云端构建（推荐，免本地环境）
 
-推送改动 `flutter_app/**` 或 `.github/workflows/flutter-build.yml` 到 `main` 会自动触发 **Flutter Cloud Build (Android APK)**；也可以在仓库 **Actions** 页选择该工作流，点击 **Run workflow** 手动触发。构建完成后，在运行记录的 **Artifacts** 区域下载 `inkweave-flutter-release-apk`（内含 `app-release.apk`）。
+推送改动 `flutter_app/**` 或 `.github/workflows/flutter-build.yml` 到 `main` 会自动触发 **Flutter Cloud Build (Android APK)**；也可以在仓库 **Actions** 页选择该工作流，点击 **Run workflow** 手动触发。构建完成后，在运行记录的 **Artifacts** 区域下载 `inkweave-flutter-release-apk`，内含 4 个签名 APK：
 
-工作流使用 Flutter stable 与 Temurin JDK 17，自动补齐 Android 脚手架，并依次执行 `flutter pub get`、`flutter analyze`、`flutter test`、`flutter build apk --release`。
+| 产物 | 适用设备 |
+| --- | --- |
+| `app-arm64-v8a-release.apk` | 绝大多数现代 Android 手机（首选） |
+| `app-armeabi-v7a-release.apk` | 较老的 32 位 ARM 设备 |
+| `app-x86_64-release.apk` | 模拟器 / x86 设备 |
+| `app-release.apk` | 通用包（体积较大，兼容全部 ABI） |
 
-正式签名（可选）：在仓库 **Settings → Secrets and variables → Actions** 配置 `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD` 四项后，工作流会用该 upload keystore 签名；未配置时使用 debug 签名，APK 仍可直接安装体验，但不能用于应用商店上架或与正式签名包互相覆盖更新。**keystore 文件与密码绝不要提交到仓库，请离线备份。**
+工作流固定 Flutter `3.50.4`（Dart 3.14）与 Temurin JDK 17，自动补齐 Android 脚手架，随后依次执行：
+
+1. 从 `design/previews/` 复制 3 张主图标与 3 张状态插画；自适应前景 `codetree-icon-foreground.png` 已随仓库提供，仅在缺失时才回退运行 `tools/render_launcher_icons.py`
+2. 写入应用名「玄猫格致」、`INTERNET` 权限、`android:allowBackup="false"` 与 release 签名配置
+3. `flutter pub get`、`flutter analyze`、`flutter test`
+4. `dart run flutter_launcher_icons` 生成启动图标
+5. `flutter build apk --release` 与 `--split-per-abi` 构建 4 个 APK
+6. 用 `aapt2` 校验收包名 `io.github.zukushig.inkweave_codetree` 与应用名「玄猫格致」，再用 `apksigner` 校验 4 个 APK 的签名证书 SHA-256 与 upload keystore 一致，通过后才上传 Artifact
+
+正式签名（必需）：在仓库 **Settings → Secrets and variables → Actions** 配置 `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD` 四项。四项缺一不可——未配置或签名指纹不一致时，工作流会在签名校验步骤失败并拒绝上传调试签名包。**keystore 文件与密码绝不要提交到仓库，请离线备份。**
 
 ### 方式二：本地构建 Flutter 版
 
-前置：Flutter stable、JDK 17、Android SDK。
+前置：Flutter 3.50.4 stable、JDK 17、Android SDK。
 
 ```bash
 cd flutter_app
-flutter create . --platforms=android   # 首次构建补齐 Android 脚手架
+flutter create . --platforms=android --project-name inkweave_codetree --org io.github.zukushig   # 首次构建补齐 Android 脚手架
 flutter pub get
-flutter analyze --no-fatal-infos
+flutter analyze
 flutter test
+dart run flutter_launcher_icons
 flutter build apk --release
 # 产物：build/app/outputs/flutter-apk/app-release.apk
 ```
 
-本地正式签名：在 `flutter_app/android/` 下放置 `key.properties`（`storePassword` / `keyPassword` / `keyAlias` / `storeFile`）并将 keystore 放在 `storeFile` 指向的位置，再按 `.github/workflows/flutter-build.yml` 中「Patch Android label and release signing」步骤给 `android/app/build.gradle.kts` 加上读取 `key.properties` 的 release 签名配置（云端构建会自动完成这一步）；`key.properties` 与 `*.jks` 已被 `.gitignore` 排除，不要提交。
+本地正式签名：在 `flutter_app/android/` 下放置 `key.properties`（`storePassword` / `keyPassword` / `keyAlias` / `storeFile`）并将 keystore 放在 `storeFile` 指向的位置，再按 `.github/workflows/flutter-build.yml` 中「Patch Android label, permissions, backup and release signing」步骤给 `android/app/build.gradle.kts` 加上读取 `key.properties` 的 release 签名配置（云端构建会自动完成这一步）；`key.properties` 与 `*.jks` 已被 `.gitignore` 排除，不要提交。
 
-> 说明：仓库中 `flutter_app/assets/icons/` 与 `assets/illustrations/` 的 PNG 与 `design/previews/` 下同名预览图内容一致；本地构建前请确保这 6 张 PNG 位于对应 assets 目录（云端工作流会自动从 `design/previews/` 复制补齐）。
+> 说明：`flutter_app/assets/icons/` 已内置 v2.8.3 起的水墨主图标、深色伴生图标与透明底前景 PNG；`design/previews/icon-{1024,512,192}.png` 与主图标保持一致。云端工作流会在构建前从 `design/previews/` 复制这 3 张主图标和 3 张插画，因此修改主图标时请同步更新 `design/previews/`，避免 CI 把旧图标覆盖回产物。
 
 ### 方式三：原生 Android 工程
 
