@@ -1,9 +1,12 @@
 // 由 scripts/export_android_tokens.py 从 design/tokens.json 自动生成，请勿手工修改。
 package ink.inkweave.codetree.core.designsystem
 
+import androidx.compose.ui.graphics.Color
+
 object InkWeaveTokens {
     const val DOCUMENT_VERSION = "v2.3.24"
     const val BRAND_NAME = "玄猫格致 InkWeave"
+    const val PACK_COUNT = 563
 
     object LightColor {
         val Background = 0xFFF5F5F7
@@ -11,6 +14,9 @@ object InkWeaveTokens {
         val SurfaceSecondary = 0xFFECECEF
         val TextPrimary = 0xFF1D1D1F
         val TextSecondary = 0xFF636366
+        val Accent = 0xFF1D1D1F
+        val SemanticSuccess = 0xFF248A3D
+        val SemanticError = 0xFFD70015
         val Border = 0xFFD2D2D7
         val Focus = 0xFF0A84FF
         val BackgroundElevated = 0xFFFFFFFF
@@ -28,6 +34,9 @@ object InkWeaveTokens {
         val SurfaceSecondary = 0xFF2C2C2E
         val TextPrimary = 0xFFF5F5F7
         val TextSecondary = 0xFFAEAEB2
+        val Accent = 0xFFF5F5F7
+        val SemanticSuccess = 0xFF30D158
+        val SemanticError = 0xFFFF6961
         val Border = 0xFF48484A
         val Focus = 0xFF64D2FF
         val BackgroundElevated = 0xFF161618
@@ -60,4 +69,12 @@ object InkWeaveTokens {
         const val MIN_ZOOM = 0.65f
         const val MAX_ZOOM = 2.5f
     }
+
+    // 供 Compose 组件直接消费的浅色主题语义色与常量。
+    val ColorTextPrimary = Color(LightColor.TextPrimary)
+    val ColorTextSecondary = Color(LightColor.TextSecondary)
+    val ColorSurfaceCard = Color(LightColor.Surface)
+    val ColorAccentPrimary = Color(LightColor.Accent)
+    val ColorSemanticSuccess = Color(LightColor.SemanticSuccess)
+    val ColorSemanticError = Color(LightColor.SemanticError)
 }

@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ink.inkweave.codetree.core.model.Term
+import ink.inkweave.codetree.core.model.en
+import ink.inkweave.codetree.core.model.zhCn
 
 @Composable
 fun TermDetailSheet(
@@ -31,7 +33,7 @@ fun TermDetailSheet(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("${term.displayName}（${term.aliases.firstOrNull()?.text ?: term.termType.name}）")
+            Text("${term.displayName}（${term.aliases.firstOrNull()?.text ?: term.termType}）")
             Text(term.localizedDefinitions.zhCn)
             Text(term.localizedDefinitions.en)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

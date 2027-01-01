@@ -13,8 +13,6 @@ android {
         targetSdk = 35
         versionCode = 20324
         versionName = "2.3.24"
-        // AGP 8.7.2 不支持 androidResources.localeFilters（AGP 8.9+ 才有），
-        // 用 defaultConfig.resourceConfigurations 声明保留的 locale 资源。
         resourceConfigurations += listOf("zh-rCN", "en")
     }
     signingConfigs {
@@ -64,11 +62,18 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
+    implementation(project(":core:common"))
+    implementation(project(":core:data"))
+    implementation(project(":core:model"))
+    implementation(project(":core:network"))
     implementation(project(":core:designsystem"))
     implementation(project(":feature:learn"))
     implementation(project(":feature:dict"))
     implementation(project(":feature:terminal"))
     implementation(project(":feature:ai"))
     implementation(project(":feature:packs"))
+    implementation(project(":feature:ui"))
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit4)
 }

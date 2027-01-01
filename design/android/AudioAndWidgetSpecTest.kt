@@ -19,7 +19,7 @@ class AudioAndWidgetSpecTest {
 
     @Test
     fun verifiesDataExtractionExclusionXml() {
-        val xml = "<data-extraction-rules><cloud-backup><exclude domain="database" path="secret_vault.db" /></cloud-backup></data-extraction-rules>"
+        val xml = "<data-extraction-rules><cloud-backup><exclude domain=\"database\" path=\"secret_vault.db\" /></cloud-backup></data-extraction-rules>"
         assertTrue(DataExtractionPolicyVerifier.excludesSensitiveVault(xml))
     }
 }

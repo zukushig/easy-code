@@ -17,7 +17,7 @@ class ResumableAndA11ySpecTest {
     fun formatsTalkBackAndChecksLocalesConfig() {
         val desc = TalkBackAccessibilitySpec.breakpointContentDescription(7, enabled = true)
         assertTrue("第 7 行" in desc && "已启用断点" in desc)
-        val xml = "<locale-config><locale android:name="zh-CN"/><locale android:name="en"/></locale-config>"
+        val xml = "<locale-config><locale android:name=\"zh-CN\"/><locale android:name=\"en\"/></locale-config>"
         assertTrue(PerAppLocaleConfigSpec.supportsRequiredLocales(xml))
     }
 }

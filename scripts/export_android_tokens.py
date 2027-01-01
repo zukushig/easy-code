@@ -23,14 +23,19 @@ def main() -> int:
     dark = data["color"]["dark"]
     motion = data["motion"]
     cloud = data["knowledgeCloud"]
+    catalog = json.loads((ROOT / "content/catalog-index.json").read_text())
+    pack_count = int(catalog.get("totals", {}).get("packs", 0))
 
     lines = [
         "// 由 scripts/export_android_tokens.py 从 design/tokens.json 自动生成，请勿手工修改。",
         "package ink.inkweave.codetree.core.designsystem",
         "",
+        "import androidx.compose.ui.graphics.Color",
+        "",
         "object InkWeaveTokens {",
         f'    const val DOCUMENT_VERSION = "{data["meta"]["documentVersion"]}"',
         f'    const val BRAND_NAME = "{data["meta"]["brandName"]}"',
+        f"    const val PACK_COUNT = {pack_count}",
         "",
         "    object LightColor {",
         f'        val Background = {hex_to_compose(light["background"])}',
@@ -38,6 +43,9 @@ def main() -> int:
         f'        val SurfaceSecondary = {hex_to_compose(light["surfaceSecondary"])}',
         f'        val TextPrimary = {hex_to_compose(light["textPrimary"])}',
         f'        val TextSecondary = {hex_to_compose(light["textSecondary"])}',
+        f'        val Accent = {hex_to_compose(light["accent"])}',
+        f'        val SemanticSuccess = {hex_to_compose(light["success"])}',
+        f'        val SemanticError = {hex_to_compose(light["error"])}',
         f'        val Border = {hex_to_compose(light["border"])}',
         f'        val Focus = {hex_to_compose(light["focus"])}',
         f'        val BackgroundElevated = {hex_to_compose(light["backgroundElevated"])}',
@@ -55,6 +63,9 @@ def main() -> int:
         f'        val SurfaceSecondary = {hex_to_compose(dark["surfaceSecondary"])}',
         f'        val TextPrimary = {hex_to_compose(dark["textPrimary"])}',
         f'        val TextSecondary = {hex_to_compose(dark["textSecondary"])}',
+        f'        val Accent = {hex_to_compose(dark["accent"])}',
+        f'        val SemanticSuccess = {hex_to_compose(dark["success"])}',
+        f'        val SemanticError = {hex_to_compose(dark["error"])}',
         f'        val Border = {hex_to_compose(dark["border"])}',
         f'        val Focus = {hex_to_compose(dark["focus"])}',
         f'        val BackgroundElevated = {hex_to_compose(dark["backgroundElevated"])}',
@@ -87,6 +98,14 @@ def main() -> int:
         f'        const val MIN_ZOOM = {cloud["minZoom"]}f',
         f'        const val MAX_ZOOM = {cloud["maxZoom"]}f',
         "    }",
+        "",
+        "    // 供 Compose 组件直接消费的浅色主题语义色与常量。",
+        "    val ColorTextPrimary = Color(LightColor.TextPrimary)",
+        "    val ColorTextSecondary = Color(LightColor.TextSecondary)",
+        "    val ColorSurfaceCard = Color(LightColor.Surface)",
+        "    val ColorAccentPrimary = Color(LightColor.Accent)",
+        "    val ColorSemanticSuccess = Color(LightColor.SemanticSuccess)",
+        "    val ColorSemanticError = Color(LightColor.SemanticError)",
         "}",
         "",
     ]

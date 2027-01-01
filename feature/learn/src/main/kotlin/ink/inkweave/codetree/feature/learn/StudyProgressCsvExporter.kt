@@ -9,9 +9,9 @@ data class StudyExportRecord(
 
 object StudyProgressCsvExporter {
     private fun escapeCsv(value: String): String {
-        return if ("," in value || """ in value || "
-" in value) {
-            """ + value.replace(""", """") + """
+        val needsQuoting = "," in value || "\"" in value || "\n" in value
+        return if (needsQuoting) {
+            "\"" + value.replace("\"", "\"\"") + "\""
         } else {
             value
         }
@@ -22,8 +22,6 @@ object StudyProgressCsvExporter {
         val rows = records.map { r ->
             "${escapeCsv(r.topicId)},${escapeCsv(r.title)},${r.quizScore},${r.minutesSpent}"
         }
-        return (listOf(header) + rows).joinToString("
-") + "
-"
+        return (listOf(header) + rows).joinToString("\n") + "\n"
     }
 }

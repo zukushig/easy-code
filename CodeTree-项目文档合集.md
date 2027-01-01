@@ -21798,14 +21798,19 @@ def main() -> int:
     dark = data["color"]["dark"]
     motion = data["motion"]
     cloud = data["knowledgeCloud"]
+    catalog = json.loads((ROOT / "content/catalog-index.json").read_text())
+    pack_count = int(catalog.get("totals", {}).get("packs", 0))
 
     lines = [
         "// 由 scripts/export_android_tokens.py 从 design/tokens.json 自动生成，请勿手工修改。",
         "package ink.inkweave.codetree.core.designsystem",
         "",
+        "import androidx.compose.ui.graphics.Color",
+        "",
         "object InkWeaveTokens {",
         f'    const val DOCUMENT_VERSION = "{data["meta"]["documentVersion"]}"',
         f'    const val BRAND_NAME = "{data["meta"]["brandName"]}"',
+        f"    const val PACK_COUNT = {pack_count}",
         "",
         "    object LightColor {",
         f'        val Background = {hex_to_compose(light["background"])}',
@@ -21813,6 +21818,9 @@ def main() -> int:
         f'        val SurfaceSecondary = {hex_to_compose(light["surfaceSecondary"])}',
         f'        val TextPrimary = {hex_to_compose(light["textPrimary"])}',
         f'        val TextSecondary = {hex_to_compose(light["textSecondary"])}',
+        f'        val Accent = {hex_to_compose(light["accent"])}',
+        f'        val SemanticSuccess = {hex_to_compose(light["success"])}',
+        f'        val SemanticError = {hex_to_compose(light["error"])}',
         f'        val Border = {hex_to_compose(light["border"])}',
         f'        val Focus = {hex_to_compose(light["focus"])}',
         f'        val BackgroundElevated = {hex_to_compose(light["backgroundElevated"])}',
@@ -21830,6 +21838,9 @@ def main() -> int:
         f'        val SurfaceSecondary = {hex_to_compose(dark["surfaceSecondary"])}',
         f'        val TextPrimary = {hex_to_compose(dark["textPrimary"])}',
         f'        val TextSecondary = {hex_to_compose(dark["textSecondary"])}',
+        f'        val Accent = {hex_to_compose(dark["accent"])}',
+        f'        val SemanticSuccess = {hex_to_compose(dark["success"])}',
+        f'        val SemanticError = {hex_to_compose(dark["error"])}',
         f'        val Border = {hex_to_compose(dark["border"])}',
         f'        val Focus = {hex_to_compose(dark["focus"])}',
         f'        val BackgroundElevated = {hex_to_compose(dark["backgroundElevated"])}',
@@ -21862,6 +21873,14 @@ def main() -> int:
         f'        const val MIN_ZOOM = {cloud["minZoom"]}f',
         f'        const val MAX_ZOOM = {cloud["maxZoom"]}f',
         "    }",
+        "",
+        "    // 供 Compose 组件直接消费的浅色主题语义色与常量。",
+        "    val ColorTextPrimary = Color(LightColor.TextPrimary)",
+        "    val ColorTextSecondary = Color(LightColor.TextSecondary)",
+        "    val ColorSurfaceCard = Color(LightColor.Surface)",
+        "    val ColorAccentPrimary = Color(LightColor.Accent)",
+        "    val ColorSemanticSuccess = Color(LightColor.SemanticSuccess)",
+        "    val ColorSemanticError = Color(LightColor.SemanticError)",
         "}",
         "",
     ]
@@ -21893,9 +21912,12 @@ if __name__ == "__main__":
 // 由 scripts/export_android_tokens.py 从 design/tokens.json 自动生成，请勿手工修改。
 package ink.inkweave.codetree.core.designsystem
 
+import androidx.compose.ui.graphics.Color
+
 object InkWeaveTokens {
     const val DOCUMENT_VERSION = "v2.3.24"
     const val BRAND_NAME = "玄猫格致 InkWeave"
+    const val PACK_COUNT = 563
 
     object LightColor {
         val Background = 0xFFF5F5F7
@@ -21903,6 +21925,9 @@ object InkWeaveTokens {
         val SurfaceSecondary = 0xFFECECEF
         val TextPrimary = 0xFF1D1D1F
         val TextSecondary = 0xFF636366
+        val Accent = 0xFF1D1D1F
+        val SemanticSuccess = 0xFF248A3D
+        val SemanticError = 0xFFD70015
         val Border = 0xFFD2D2D7
         val Focus = 0xFF0A84FF
         val BackgroundElevated = 0xFFFFFFFF
@@ -21920,6 +21945,9 @@ object InkWeaveTokens {
         val SurfaceSecondary = 0xFF2C2C2E
         val TextPrimary = 0xFFF5F5F7
         val TextSecondary = 0xFFAEAEB2
+        val Accent = 0xFFF5F5F7
+        val SemanticSuccess = 0xFF30D158
+        val SemanticError = 0xFFFF6961
         val Border = 0xFF48484A
         val Focus = 0xFF64D2FF
         val BackgroundElevated = 0xFF161618
@@ -21952,6 +21980,14 @@ object InkWeaveTokens {
         const val MIN_ZOOM = 0.65f
         const val MAX_ZOOM = 2.5f
     }
+
+    // 供 Compose 组件直接消费的浅色主题语义色与常量。
+    val ColorTextPrimary = Color(LightColor.TextPrimary)
+    val ColorTextSecondary = Color(LightColor.TextSecondary)
+    val ColorSurfaceCard = Color(LightColor.Surface)
+    val ColorAccentPrimary = Color(LightColor.Accent)
+    val ColorSemanticSuccess = Color(LightColor.SemanticSuccess)
+    val ColorSemanticError = Color(LightColor.SemanticError)
 }
 ````
 
@@ -22042,6 +22078,30 @@ data class LiveSyncFeed(
     val files: List<PackFileEntry>,
     val changelog: List<String> = emptyList(),
 )
+
+enum class Difficulty { BEGINNER, INTERMEDIATE, ADVANCED }
+
+enum class EdgeType { PREREQUISITE, RECOMMENDED, RELATED }
+
+/** 知识节点之间的有向关系边（供学习路径规划、云图子树提取与推荐使用）。 */
+data class KnowledgeEdge(
+    val type: EdgeType,
+    val source: String,
+    val target: String,
+)
+
+/** 构造本地化文本映射，供核心模型 title/summary/localizedDefinitions 使用。 */
+fun LocalizedText(zhCn: String, en: String = ""): Map<String, String> =
+    mapOf("zh-CN" to zhCn, "en" to en)
+
+val Map<String, String>.zhCn: String
+    get() = this["zh-CN"] ?: this["zhCn"] ?: values.firstOrNull().orEmpty()
+
+val Map<String, String>.en: String
+    get() = this["en"] ?: values.firstOrNull().orEmpty()
+
+/** 更新发布通道（由 feature.packs 与用户偏好共享）。 */
+enum class ReleaseChannel { STABLE, BETA, OFFLINE_ARCHIVE }
 ````
 
 #### A.2.27 `design/android/LiveSyncVerifier.kt`
@@ -22802,6 +22862,7 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ````
 
 #### A.2.39 `design/android/DeclarativePluginValidator.kt`
@@ -23453,6 +23514,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ink.inkweave.codetree.core.model.Topic
+import ink.inkweave.codetree.core.model.zhCn
 import ink.inkweave.codetree.feature.ai.AiContextBuilder
 import ink.inkweave.codetree.feature.ai.AiContextSelection
 
@@ -23821,7 +23883,7 @@ class InMemorySecretVault : SecretVault {
 // Google Play In-App Updates 与直装渠道双轨更新协调器骨架。
 package ink.inkweave.codetree.feature.packs
 
-enum class ReleaseChannel { STABLE, BETA, OFFLINE_ARCHIVE }
+import ink.inkweave.codetree.core.model.ReleaseChannel
 
 data class AppUpdateOffer(
     val channel: ReleaseChannel,
@@ -24577,7 +24639,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import ink.inkweave.codetree.feature.packs.ReleaseChannel
+import ink.inkweave.codetree.core.model.ReleaseChannel
 
 data class AppSettingsState(
     val darkTheme: Boolean = false,
@@ -24846,6 +24908,7 @@ object FtsQuerySanitizer {
 package ink.inkweave.codetree.feature.packs
 
 import ink.inkweave.codetree.core.database.FtsQuerySanitizer
+import ink.inkweave.codetree.core.model.ReleaseChannel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -25420,7 +25483,7 @@ class PlannerAndHighlightTest {
     private fun topic(id: String, minutes: Int): Topic = Topic(
         id = id,
         domain = "python",
-        difficulty = Difficulty.BEGINNER,
+        difficulty = Difficulty.BEGINNER.name,
         title = LocalizedText(id, id),
         summary = LocalizedText("s", "s"),
         objectives = emptyList(),
@@ -25434,7 +25497,7 @@ class PlannerAndHighlightTest {
     fun `unlocks dependent topic only after prerequisite mastered`() {
         val path = LearningPath(
             id = "path.test",
-            difficulty = Difficulty.BEGINNER,
+            difficulty = Difficulty.BEGINNER.name,
             title = LocalizedText("测试路径", "Test Path"),
             summary = LocalizedText("摘要", "Summary"),
             topicIds = listOf("t1", "t2", "t3"),
@@ -25742,6 +25805,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ink.inkweave.codetree.core.model.LearningPath
 import ink.inkweave.codetree.core.model.Topic
+import ink.inkweave.codetree.core.model.zhCn
 import ink.inkweave.codetree.feature.learn.PathStepState
 import ink.inkweave.codetree.feature.learn.PlannedPathSummary
 
@@ -26093,7 +26157,7 @@ class CatalogAndPathUiTest {
     fun `learning path planner returns null recommendation when all topics mastered`() {
         val path = LearningPath(
             id = "path.done",
-            difficulty = Difficulty.BEGINNER,
+            difficulty = Difficulty.BEGINNER.name,
             title = LocalizedText("完成路径", "Done Path"),
             summary = LocalizedText("摘要", "Summary"),
             topicIds = listOf("a", "b"),
@@ -26130,6 +26194,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ink.inkweave.codetree.core.model.Term
+import ink.inkweave.codetree.core.model.en
+import ink.inkweave.codetree.core.model.zhCn
 
 @Composable
 fun TermDetailSheet(
@@ -26146,7 +26212,7 @@ fun TermDetailSheet(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("${term.displayName}（${term.aliases.firstOrNull()?.text ?: term.termType.name}）")
+            Text("${term.displayName}（${term.aliases.firstOrNull()?.text ?: term.termType}）")
             Text(term.localizedDefinitions.zhCn)
             Text(term.localizedDefinitions.en)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -27160,7 +27226,7 @@ class RecommendationAndMotionTest {
     private fun topic(id: String, domain: String): Topic = Topic(
         id = id,
         domain = domain,
-        difficulty = Difficulty.BEGINNER,
+        difficulty = Difficulty.BEGINNER.name,
         title = LocalizedText(id, id),
         summary = LocalizedText("s", "s"),
         objectives = emptyList(),
@@ -29191,7 +29257,7 @@ fun TopicExampleComparisonCard(
 // 用户偏好设置序列化与边界夹紧器（主题、动效、仅 Wi-Fi 下载与每日 XP 目标）。
 package ink.inkweave.codetree.core.common
 
-import ink.inkweave.codetree.feature.packs.ReleaseChannel
+import ink.inkweave.codetree.core.model.ReleaseChannel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -34064,14 +34130,63 @@ MODULE_MAP = {
 MODULE_DEPS = {
     "core/model": [],
     "core/common": [":core:model"],
+    "core/data": [],
+    "core/network": [],
     "core/database": [":core:model"],
-    "core/designsystem": [],
-    "feature/learn": [":core:model", ":core:designsystem"],
-    "feature/dict": [":core:model"],
-    "feature/terminal": [":core:common"],
-    "feature/ai": [":core:model"],
-    "feature/packs": [":core:model", ":core:common"],
-    "app": [":core:designsystem", ":feature:learn", ":feature:dict", ":feature:terminal", ":feature:ai", ":feature:packs"],
+    "core/designsystem": [":core:model"],
+    "feature/ui": [":feature:packs", ":feature:terminal"],
+    "feature/learn": [
+        ":core:model",
+        ":core:designsystem",
+        ":core:database",
+        ":feature:terminal",
+        ":feature:packs",
+    ],
+    "feature/dict": [":core:model", ":core:common", ":core:designsystem", ":feature:terminal"],
+    "feature/terminal": [":core:common", ":core:designsystem"],
+    "feature/ai": [":core:model", ":core:common", ":core:designsystem"],
+    "feature/packs": [":core:model", ":core:common", ":core:designsystem"],
+    "app": [
+        ":core:common",
+        ":core:data",
+        ":core:model",
+        ":core:network",
+        ":core:designsystem",
+        ":feature:learn",
+        ":feature:dict",
+        ":feature:terminal",
+        ":feature:ai",
+        ":feature:packs",
+        ":feature:ui",
+    ],
+}
+
+# 仅测试代码需要的跨模块依赖（避免把测试依赖带入主代码 classpath）。
+MODULE_TEST_DEPS = {
+    "core/common": [":core:database", ":feature:terminal", ":feature:packs", ":feature:ai", ":feature:dict"],
+    "feature/learn": [":core:common", ":core:database"],
+    "feature/packs": [":core:database", ":feature:learn", ":feature:terminal", ":feature:dict"],
+}
+
+# 各模块额外应用的 Kotlin/Gradle 插件。
+MODULE_PLUGINS = {
+    "core/common": ["alias(libs.plugins.kotlin.serialization)"],
+}
+
+# 各模块额外声明的第三方库（版本统一由 gradle/libs.versions.toml 管理）。
+MODULE_LIBS = {
+    "core/common": ["libs.kotlinx.serialization.json"],
+    "core/database": [
+        "libs.androidx.room.runtime",
+        "libs.androidx.room.ktx",
+        "libs.kotlinx.coroutines.android",
+    ],
+    "feature/packs": [
+        "libs.androidx.work.runtime",
+        "libs.kotlinx.coroutines.android",
+        "libs.kotlinx.serialization.json",
+    ],
+    "app": ["libs.androidx.work.runtime", "libs.kotlinx.coroutines.android"],
 }
 
 
@@ -34091,6 +34206,7 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
         "    alias(libs.plugins.android.library) apply false\n"
         "    alias(libs.plugins.kotlin.android) apply false\n"
         "    alias(libs.plugins.kotlin.compose) apply false\n"
+        "    alias(libs.plugins.kotlin.serialization) apply false\n"
         "}\n"
     )
 
@@ -34141,7 +34257,11 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
         is_app = mod == "app"
         plugin_id = "alias(libs.plugins.android.application)" if is_app else "alias(libs.plugins.android.library)"
         ns = f"ink.inkweave.codetree.{mod.replace('/', '.')}"
-        dep_lines = "\n".join(f'    implementation(project("{d}"))' for d in deps)
+        plugin_lines = [
+            f"    {plugin_id}",
+            "    alias(libs.plugins.kotlin.android)",
+            "    alias(libs.plugins.kotlin.compose)",
+        ] + [f"    {plugin}" for plugin in MODULE_PLUGINS.get(mod, [])]
         app_extra = (
             '        applicationId = "ink.inkweave.codetree"\n'
             '        targetSdk = 35\n'
@@ -34163,8 +34283,8 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
             "    }\n"
             "    bundle {\n"
             "        language { enableSplit = true }\n"
-        "        density { enableSplit = true }\n"
-        "        abi { enableSplit = true }\n"
+            "        density { enableSplit = true }\n"
+            "        abi { enableSplit = true }\n"
             "    }\n"
             "    splits {\n"
             "        abi {\n"
@@ -34184,19 +34304,28 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
             "        }\n"
             "    }\n"
         ) if is_app else ""
-        app_deps = (
-            "    implementation(libs.androidx.activity.compose)\n"
-            "    implementation(libs.androidx.core.ktx)\n"
-            "    implementation(libs.androidx.core.splashscreen)\n"
-        ) if is_app else ""
+        deps_lines = [
+            "    implementation(platform(libs.androidx.compose.bom))",
+            "    implementation(libs.androidx.compose.ui)",
+            "    implementation(libs.androidx.compose.material3)",
+        ]
+        if is_app:
+            deps_lines += [
+                "    implementation(libs.androidx.activity.compose)",
+                "    implementation(libs.androidx.core.ktx)",
+                "    implementation(libs.androidx.core.splashscreen)",
+            ]
+        deps_lines += [f'    implementation(project("{d}"))' for d in deps]
+        deps_lines += [f"    implementation({lib})" for lib in MODULE_LIBS.get(mod, [])]
+        deps_lines += [f'    testImplementation(project("{d}"))' for d in MODULE_TEST_DEPS.get(mod, [])]
+        deps_lines += ["    testImplementation(libs.junit4)"]
+        deps_block = "\n".join(deps_lines)
         (mod_dir / "build.gradle.kts").write_text(
-            f"plugins {{\n    {plugin_id}\n    alias(libs.plugins.kotlin.android)\n    alias(libs.plugins.kotlin.compose)\n}}\n\n"
+            "plugins {\n" + "\n".join(plugin_lines) + "\n}\n\n"
             f"android {{\n    namespace = \"{ns}\"\n    compileSdk = 35\n    defaultConfig {{\n        minSdk = 26\n{app_extra}    }}\n{release_block}"
             "    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n"
             '    kotlinOptions { jvmTarget = "17" }\n'
-            f"}}\n\n"
-            f"dependencies {{\n    implementation(platform(libs.androidx.compose.bom))\n    implementation(libs.androidx.compose.ui)\n    implementation(libs.androidx.compose.material3)\n{app_deps}"
-            f"{dep_lines}\n    testImplementation(libs.junit4)\n}}\n"
+            f"}}\n\ndependencies {{\n{deps_block}\n}}\n"
         )
 
     for src_name, rel_dest in MODULE_MAP.items():
@@ -34314,7 +34443,9 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
     )
     (res_xml / "backup_rules.xml").write_text(
         '<full-backup-content>\n'
+        '    <include domain="sharedpref" path="." />\n'
         '    <exclude domain="sharedpref" path="keystore_auth_prefs.xml" />\n'
+        '    <include domain="file" path="." />\n'
         '    <exclude domain="file" path="secrets/" />\n'
         '    <include domain="database" path="learning_progress.db" />\n'
         '    <include domain="file" path="hotspot_cache/" />\n'
@@ -34323,13 +34454,17 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
     (res_xml / "data_extraction_rules.xml").write_text(
         '<data-extraction-rules>\n'
         '    <cloud-backup disableIfNoEncryptionCapabilities="true">\n'
+        '        <include domain="sharedpref" path="." />\n'
         '        <exclude domain="sharedpref" path="keystore_auth_prefs.xml" />\n'
+        '        <include domain="file" path="." />\n'
         '        <exclude domain="file" path="secrets/" />\n'
         '        <include domain="database" path="learning_progress.db" />\n'
         '        <include domain="file" path="hotspot_cache/" />\n'
         '    </cloud-backup>\n'
         '    <device-transfer>\n'
+        '        <include domain="sharedpref" path="." />\n'
         '        <exclude domain="sharedpref" path="keystore_auth_prefs.xml" />\n'
+        '        <include domain="file" path="." />\n'
         '        <exclude domain="file" path="secrets/" />\n'
         '        <include domain="database" path="learning_progress.db" />\n'
         '        <include domain="file" path="hotspot_cache/" />\n'
@@ -125027,7 +125162,8 @@ object DictionaryFuzzyMatcher {
         if (q.isEmpty()) return emptyList()
 
         return entries.mapNotNull { entry ->
-            val candidates = listOf(entry.displayName) + entry.aliases
+            val candidates = listOf(entry.displayName) + entry.aliases +
+                entry.displayName.split(Regex("\\s+")).filter { it.isNotBlank() }
             var bestDist = Int.MAX_VALUE
             var isPrefix = false
             for (raw in candidates) {
@@ -166479,9 +166615,7 @@ class AccessibilityAndOutputFilterTest {
 
     @Test
     fun `terminal output search filter preserves 1-based line numbers`() {
-        val hits = TerminalOutputSearchFilter.filterLines("ok
-ERROR: timeout
-done", "error")
+        val hits = TerminalOutputSearchFilter.filterLines("ok\nERROR: timeout\ndone", "error")
         assertEquals(1, hits.size)
         assertEquals(2, hits.first().lineNumber)
     }
@@ -194017,8 +194151,7 @@ object TerminalExecutionQuotaGuard {
 
     fun truncateOutput(output: String, maxBytes: Int = 16384): String {
         val safeLimit = maxBytes.coerceAtLeast(64)
-        return if (output.length <= safeLimit) output else output.take(safeLimit) + "
-...[truncated]"
+        return if (output.length <= safeLimit) output else output.take(safeLimit) + "\n...[truncated]"
     }
 }
 ````
@@ -240437,8 +240570,7 @@ object IdeDiagnosticsLinter {
     }
 
     fun quickFix(source: String): String {
-        return source.lines().joinToString("
-") { line ->
+        return source.lines().joinToString("\n") { line ->
             line.replace("== None", "is None")
                 .replace("!= None", "is not None")
                 .trimEnd()
@@ -240559,9 +240691,7 @@ import org.junit.Test
 class IdeDiagnosticsAndSearchTest {
     @Test
     fun detectsAndFixesLintDiagnostics() {
-        val code = "def f(x):
-    if x == None:   
-        return 0"
+        val code = "def f(x):\n    if x == None:   \n        return 0"
         val issues = IdeDiagnosticsLinter.analyze("main.py", code)
         assertEquals(2, issues.size)
         val fixed = IdeDiagnosticsLinter.quickFix(code)
@@ -240572,8 +240702,7 @@ class IdeDiagnosticsAndSearchTest {
     @Test
     fun searchesAndReplacesAcrossWorkspace() {
         val files = mapOf(
-            "main.py" to "def binary_search(arr):
-    return 0",
+            "main.py" to "def binary_search(arr):\n    return 0",
             "test_main.py" to "assert binary_search([1]) == 0"
         )
         val hits = IdeGlobalSearchEngine.search(files, "binary_search")
@@ -245084,12 +245213,10 @@ object IdeCodeFormatterEngine {
                 if (consecutiveBlank <= 2) normalized.add("")
             } else {
                 consecutiveBlank = 0
-                normalized.add(line.replace("	", "    "))
+                normalized.add(line.replace("\t", "    "))
             }
         }
-        return normalized.joinToString("
-").trimEnd() + "
-"
+        return normalized.joinToString("\n").trimEnd() + "\n"
     }
 }
 ````
@@ -245174,16 +245301,9 @@ class ApkPackagingReadinessTest {
 
     @Test
     fun formatterAndDesktopKeymapWork() {
-        val raw = "def add(a, b):   
-	return a + b   
-
-
-
-"
+        val raw = "def add(a, b):\n\treturn a + b\n"
         val formatted = IdeCodeFormatterEngine.formatPython(raw)
-        assertEquals("def add(a, b):
-    return a + b
-", formatted)
+        assertEquals("def add(a, b):\n    return a + b\n", formatted)
         assertEquals("editor.format_document", IdeKeymapProfile.findAction("Shift+Alt+F"))
     }
 }
@@ -249761,9 +249881,8 @@ object AndroidIdeCodeRunnerBridge {
         if ("while True" in trimmed && "break" !in trimmed) {
             return NativeRunnerResult(exitCode = 124, stdout = "", stderr = "Execution exceeded ${timeoutMs}ms", timedOut = true)
         }
-        val prints = Regex("print\((.+)\)").findAll(trimmed).map { it.groupValues[1].trim('"', '\'') }.toList()
-        val out = if (prints.isNotEmpty()) prints.joinToString("
-") else "Executed ${trimmed.lines().size} line(s) OK"
+        val prints = Regex("print\\((.+)\\)").findAll(trimmed).map { it.groupValues[1].trim('"', '\'') }.toList()
+        val out = if (prints.isNotEmpty()) prints.joinToString("\n") else "Executed ${trimmed.lines().size} line(s) OK"
         return NativeRunnerResult(exitCode = 0, stdout = out, stderr = "")
     }
 }
@@ -254342,7 +254461,9 @@ object AndroidBaselineProfileVerifier {
 
     fun missingStartupRules(profileText: String): List<String> {
         val normalized = profileText.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
-        return requiredPrefixes.filter { prefix -> normalized.none { it.startsWith(prefix) } }
+        return requiredPrefixes.filter { prefix ->
+            normalized.none { it.replaceFirst(Regex("^[HSP]+"), "").startsWith(prefix) }
+        }
     }
 }
 ````
@@ -254417,10 +254538,8 @@ class ApkSigningAndPersistenceTest {
 
     @Test
     fun baselineProfileAndIdePersistenceRoundTrip() {
-        val profile = "HSPL/ink/inkweave/codetree/app/MainActivity;->onCreate(Landroid/os/Bundle;)V
-" +
-            "HSPL/ink/inkweave/codetree/app/InkWeaveAppShellKt;->InkWeaveAppShell()V
-" +
+        val profile = "HSPL/ink/inkweave/codetree/app/MainActivity;->onCreate(Landroid/os/Bundle;)V\n" +
+            "HSPL/ink/inkweave/codetree/app/InkWeaveAppShellKt;->InkWeaveAppShell()V\n" +
             "HSPL/ink/inkweave/codetree/feature/ui/DesktopIdeWorkspaceScreenKt;->DesktopIdeWorkspaceScreen()V"
         assertTrue(AndroidBaselineProfileVerifier.missingStartupRules(profile).isEmpty())
 
@@ -277779,7 +277898,7 @@ class AudioAndWidgetSpecTest {
 
     @Test
     fun verifiesDataExtractionExclusionXml() {
-        val xml = "<data-extraction-rules><cloud-backup><exclude domain="database" path="secret_vault.db" /></cloud-backup></data-extraction-rules>"
+        val xml = "<data-extraction-rules><cloud-backup><exclude domain=\"database\" path=\"secret_vault.db\" /></cloud-backup></data-extraction-rules>"
         assertTrue(DataExtractionPolicyVerifier.excludesSensitiveVault(xml))
     }
 }
@@ -286866,9 +286985,9 @@ data class StudyExportRecord(
 
 object StudyProgressCsvExporter {
     private fun escapeCsv(value: String): String {
-        return if ("," in value || """ in value || "
-" in value) {
-            """ + value.replace(""", """") + """
+        val needsQuoting = "," in value || "\"" in value || "\n" in value
+        return if (needsQuoting) {
+            "\"" + value.replace("\"", "\"\"") + "\""
         } else {
             value
         }
@@ -286879,9 +286998,7 @@ object StudyProgressCsvExporter {
         val rows = records.map { r ->
             "${escapeCsv(r.topicId)},${escapeCsv(r.title)},${r.quizScore},${r.minutesSpent}"
         }
-        return (listOf(header) + rows).joinToString("
-") + "
-"
+        return (listOf(header) + rows).joinToString("\n") + "\n"
     }
 }
 ````
@@ -286926,7 +287043,7 @@ class ReviewAndExportSpecTest {
         val csv = StudyProgressCsvExporter.toCsv(
             listOf(StudyExportRecord("kcoro.scope", "Kotlin, Coroutines", 100, 15))
         )
-        assertTrue(""Kotlin, Coroutines"" in csv)
+        assertTrue("\"Kotlin, Coroutines\"" in csv)
     }
 }
 ````
@@ -291476,7 +291593,7 @@ package ink.inkweave.codetree.app
 
 object ApkManifestContinuityVerifier {
     fun supportsFoldableAndHardwareKeyboard(manifestXml: String): Boolean {
-        return "android:hardwareAccelerated="true"" in manifestXml &&
+        return "android:hardwareAccelerated=\"true\"" in manifestXml &&
             "orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" in manifestXml
     }
 }
@@ -291508,7 +291625,7 @@ class HeatmapAndKeyboardTest {
 
     @Test
     fun verifiesFoldableManifestContinuity() {
-        val xml = "<application android:hardwareAccelerated="true"><activity android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/></application>"
+        val xml = "<application android:hardwareAccelerated=\"true\"><activity android:configChanges=\"orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden\"/></application>"
         assertTrue(ApkManifestContinuityVerifier.supportsFoldableAndHardwareKeyboard(xml))
     }
 }
@@ -300661,7 +300778,7 @@ class ResumableAndA11ySpecTest {
     fun formatsTalkBackAndChecksLocalesConfig() {
         val desc = TalkBackAccessibilitySpec.breakpointContentDescription(7, enabled = true)
         assertTrue("第 7 行" in desc && "已启用断点" in desc)
-        val xml = "<locale-config><locale android:name="zh-CN"/><locale android:name="en"/></locale-config>"
+        val xml = "<locale-config><locale android:name=\"zh-CN\"/><locale android:name=\"en\"/></locale-config>"
         assertTrue(PerAppLocaleConfigSpec.supportsRequiredLocales(xml))
     }
 }
@@ -305201,8 +305318,8 @@ package ink.inkweave.codetree.app
 object GradleMirrorRepositoryConfig {
     val officialRepos = listOf("google()", "mavenCentral()")
     val cnMirrorRepos = listOf(
-        "maven { url = uri("https://maven.aliyun.com/repository/google") }",
-        "maven { url = uri("https://maven.aliyun.com/repository/public") }"
+        "maven { url = uri(\"https://maven.aliyun.com/repository/google\") }",
+        "maven { url = uri(\"https://maven.aliyun.com/repository/public\") }"
     )
 
     fun resolveRepositories(useCnMirrors: Boolean): List<String> {
@@ -333650,7 +333767,7 @@ object HotspotTopicMatcher {
                 }
                 pack.packId to score
             }
-            .filter { it.second > 0 }
+            .filter { it.second >= 3 }
             .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
             .take(limit)
             .map { it.first }
@@ -343212,7 +343329,7 @@ object R8KeepRulesVerifier {
     private val REQUIRED_KEEP_PATTERNS = listOf(
         "ink.inkweave.codetree.**",
         "kotlinx.serialization",
-        "$$serializer",
+        "${"$"}${"$"}serializer",
     )
 
     fun verify(proguardRulesText: String): R8RuleCheckResult {

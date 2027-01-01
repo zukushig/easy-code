@@ -1,7 +1,7 @@
 // Google Play In-App Updates 与直装渠道双轨更新协调器骨架。
 package ink.inkweave.codetree.feature.packs
 
-enum class ReleaseChannel { STABLE, BETA, OFFLINE_ARCHIVE }
+import ink.inkweave.codetree.core.model.ReleaseChannel
 
 data class AppUpdateOffer(
     val channel: ReleaseChannel,

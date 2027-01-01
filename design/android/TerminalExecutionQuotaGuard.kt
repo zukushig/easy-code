@@ -8,7 +8,6 @@ object TerminalExecutionQuotaGuard {
 
     fun truncateOutput(output: String, maxBytes: Int = 16384): String {
         val safeLimit = maxBytes.coerceAtLeast(64)
-        return if (output.length <= safeLimit) output else output.take(safeLimit) + "
-...[truncated]"
+        return if (output.length <= safeLimit) output else output.take(safeLimit) + "\n...[truncated]"
     }
 }

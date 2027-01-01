@@ -468,14 +468,63 @@ MODULE_MAP = {
 MODULE_DEPS = {
     "core/model": [],
     "core/common": [":core:model"],
+    "core/data": [],
+    "core/network": [],
     "core/database": [":core:model"],
-    "core/designsystem": [],
-    "feature/learn": [":core:model", ":core:designsystem"],
-    "feature/dict": [":core:model"],
-    "feature/terminal": [":core:common"],
-    "feature/ai": [":core:model"],
-    "feature/packs": [":core:model", ":core:common"],
-    "app": [":core:designsystem", ":feature:learn", ":feature:dict", ":feature:terminal", ":feature:ai", ":feature:packs"],
+    "core/designsystem": [":core:model"],
+    "feature/ui": [":feature:packs", ":feature:terminal"],
+    "feature/learn": [
+        ":core:model",
+        ":core:designsystem",
+        ":core:database",
+        ":feature:terminal",
+        ":feature:packs",
+    ],
+    "feature/dict": [":core:model", ":core:common", ":core:designsystem", ":feature:terminal"],
+    "feature/terminal": [":core:common", ":core:designsystem"],
+    "feature/ai": [":core:model", ":core:common", ":core:designsystem"],
+    "feature/packs": [":core:model", ":core:common", ":core:designsystem"],
+    "app": [
+        ":core:common",
+        ":core:data",
+        ":core:model",
+        ":core:network",
+        ":core:designsystem",
+        ":feature:learn",
+        ":feature:dict",
+        ":feature:terminal",
+        ":feature:ai",
+        ":feature:packs",
+        ":feature:ui",
+    ],
+}
+
+# 仅测试代码需要的跨模块依赖（避免把测试依赖带入主代码 classpath）。
+MODULE_TEST_DEPS = {
+    "core/common": [":core:database", ":feature:terminal", ":feature:packs", ":feature:ai", ":feature:dict"],
+    "feature/learn": [":core:common", ":core:database"],
+    "feature/packs": [":core:database", ":feature:learn", ":feature:terminal", ":feature:dict"],
+}
+
+# 各模块额外应用的 Kotlin/Gradle 插件。
+MODULE_PLUGINS = {
+    "core/common": ["alias(libs.plugins.kotlin.serialization)"],
+}
+
+# 各模块额外声明的第三方库（版本统一由 gradle/libs.versions.toml 管理）。
+MODULE_LIBS = {
+    "core/common": ["libs.kotlinx.serialization.json"],
+    "core/database": [
+        "libs.androidx.room.runtime",
+        "libs.androidx.room.ktx",
+        "libs.kotlinx.coroutines.android",
+    ],
+    "feature/packs": [
+        "libs.androidx.work.runtime",
+        "libs.kotlinx.coroutines.android",
+        "libs.kotlinx.serialization.json",
+    ],
+    "app": ["libs.androidx.work.runtime", "libs.kotlinx.coroutines.android"],
 }
 
 
@@ -495,6 +544,7 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
         "    alias(libs.plugins.android.library) apply false\n"
         "    alias(libs.plugins.kotlin.android) apply false\n"
         "    alias(libs.plugins.kotlin.compose) apply false\n"
+        "    alias(libs.plugins.kotlin.serialization) apply false\n"
         "}\n"
     )
 
@@ -545,7 +595,11 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
         is_app = mod == "app"
         plugin_id = "alias(libs.plugins.android.application)" if is_app else "alias(libs.plugins.android.library)"
         ns = f"ink.inkweave.codetree.{mod.replace('/', '.')}"
-        dep_lines = "\n".join(f'    implementation(project("{d}"))' for d in deps)
+        plugin_lines = [
+            f"    {plugin_id}",
+            "    alias(libs.plugins.kotlin.android)",
+            "    alias(libs.plugins.kotlin.compose)",
+        ] + [f"    {plugin}" for plugin in MODULE_PLUGINS.get(mod, [])]
         app_extra = (
             '        applicationId = "ink.inkweave.codetree"\n'
             '        targetSdk = 35\n'
@@ -567,8 +621,8 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
             "    }\n"
             "    bundle {\n"
             "        language { enableSplit = true }\n"
-        "        density { enableSplit = true }\n"
-        "        abi { enableSplit = true }\n"
+            "        density { enableSplit = true }\n"
+            "        abi { enableSplit = true }\n"
             "    }\n"
             "    splits {\n"
             "        abi {\n"
@@ -588,19 +642,28 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
             "        }\n"
             "    }\n"
         ) if is_app else ""
-        app_deps = (
-            "    implementation(libs.androidx.activity.compose)\n"
-            "    implementation(libs.androidx.core.ktx)\n"
-            "    implementation(libs.androidx.core.splashscreen)\n"
-        ) if is_app else ""
+        deps_lines = [
+            "    implementation(platform(libs.androidx.compose.bom))",
+            "    implementation(libs.androidx.compose.ui)",
+            "    implementation(libs.androidx.compose.material3)",
+        ]
+        if is_app:
+            deps_lines += [
+                "    implementation(libs.androidx.activity.compose)",
+                "    implementation(libs.androidx.core.ktx)",
+                "    implementation(libs.androidx.core.splashscreen)",
+            ]
+        deps_lines += [f'    implementation(project("{d}"))' for d in deps]
+        deps_lines += [f"    implementation({lib})" for lib in MODULE_LIBS.get(mod, [])]
+        deps_lines += [f'    testImplementation(project("{d}"))' for d in MODULE_TEST_DEPS.get(mod, [])]
+        deps_lines += ["    testImplementation(libs.junit4)"]
+        deps_block = "\n".join(deps_lines)
         (mod_dir / "build.gradle.kts").write_text(
-            f"plugins {{\n    {plugin_id}\n    alias(libs.plugins.kotlin.android)\n    alias(libs.plugins.kotlin.compose)\n}}\n\n"
+            "plugins {\n" + "\n".join(plugin_lines) + "\n}\n\n"
             f"android {{\n    namespace = \"{ns}\"\n    compileSdk = 35\n    defaultConfig {{\n        minSdk = 26\n{app_extra}    }}\n{release_block}"
             "    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n"
             '    kotlinOptions { jvmTarget = "17" }\n'
-            f"}}\n\n"
-            f"dependencies {{\n    implementation(platform(libs.androidx.compose.bom))\n    implementation(libs.androidx.compose.ui)\n    implementation(libs.androidx.compose.material3)\n{app_deps}"
-            f"{dep_lines}\n    testImplementation(libs.junit4)\n}}\n"
+            f"}}\n\ndependencies {{\n{deps_block}\n}}\n"
         )
 
     for src_name, rel_dest in MODULE_MAP.items():
@@ -718,7 +781,9 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
     )
     (res_xml / "backup_rules.xml").write_text(
         '<full-backup-content>\n'
+        '    <include domain="sharedpref" path="." />\n'
         '    <exclude domain="sharedpref" path="keystore_auth_prefs.xml" />\n'
+        '    <include domain="file" path="." />\n'
         '    <exclude domain="file" path="secrets/" />\n'
         '    <include domain="database" path="learning_progress.db" />\n'
         '    <include domain="file" path="hotspot_cache/" />\n'
@@ -727,13 +792,17 @@ def bootstrap(out_dir: Path, include_all_packs: bool = False, use_cn_mirrors: bo
     (res_xml / "data_extraction_rules.xml").write_text(
         '<data-extraction-rules>\n'
         '    <cloud-backup disableIfNoEncryptionCapabilities="true">\n'
+        '        <include domain="sharedpref" path="." />\n'
         '        <exclude domain="sharedpref" path="keystore_auth_prefs.xml" />\n'
+        '        <include domain="file" path="." />\n'
         '        <exclude domain="file" path="secrets/" />\n'
         '        <include domain="database" path="learning_progress.db" />\n'
         '        <include domain="file" path="hotspot_cache/" />\n'
         '    </cloud-backup>\n'
         '    <device-transfer>\n'
+        '        <include domain="sharedpref" path="." />\n'
         '        <exclude domain="sharedpref" path="keystore_auth_prefs.xml" />\n'
+        '        <include domain="file" path="." />\n'
         '        <exclude domain="file" path="secrets/" />\n'
         '        <include domain="database" path="learning_progress.db" />\n'
         '        <include domain="file" path="hotspot_cache/" />\n'

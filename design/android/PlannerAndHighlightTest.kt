@@ -17,7 +17,7 @@ class PlannerAndHighlightTest {
     private fun topic(id: String, minutes: Int): Topic = Topic(
         id = id,
         domain = "python",
-        difficulty = Difficulty.BEGINNER,
+        difficulty = Difficulty.BEGINNER.name,
         title = LocalizedText(id, id),
         summary = LocalizedText("s", "s"),
         objectives = emptyList(),
@@ -31,7 +31,7 @@ class PlannerAndHighlightTest {
     fun `unlocks dependent topic only after prerequisite mastered`() {
         val path = LearningPath(
             id = "path.test",
-            difficulty = Difficulty.BEGINNER,
+            difficulty = Difficulty.BEGINNER.name,
             title = LocalizedText("测试路径", "Test Path"),
             summary = LocalizedText("摘要", "Summary"),
             topicIds = listOf("t1", "t2", "t3"),

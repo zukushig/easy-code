@@ -30,7 +30,7 @@ class CatalogAndPathUiTest {
     fun `learning path planner returns null recommendation when all topics mastered`() {
         val path = LearningPath(
             id = "path.done",
-            difficulty = Difficulty.BEGINNER,
+            difficulty = Difficulty.BEGINNER.name,
             title = LocalizedText("完成路径", "Done Path"),
             summary = LocalizedText("摘要", "Summary"),
             topicIds = listOf("a", "b"),

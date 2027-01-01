@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ink.inkweave.codetree.core.model.Topic
+import ink.inkweave.codetree.core.model.zhCn
 import ink.inkweave.codetree.feature.ai.AiContextBuilder
 import ink.inkweave.codetree.feature.ai.AiContextSelection
 

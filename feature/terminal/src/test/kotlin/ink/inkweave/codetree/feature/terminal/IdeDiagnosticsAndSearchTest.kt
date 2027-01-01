@@ -7,9 +7,7 @@ import org.junit.Test
 class IdeDiagnosticsAndSearchTest {
     @Test
     fun detectsAndFixesLintDiagnostics() {
-        val code = "def f(x):
-    if x == None:   
-        return 0"
+        val code = "def f(x):\n    if x == None:   \n        return 0"
         val issues = IdeDiagnosticsLinter.analyze("main.py", code)
         assertEquals(2, issues.size)
         val fixed = IdeDiagnosticsLinter.quickFix(code)
@@ -20,8 +18,7 @@ class IdeDiagnosticsAndSearchTest {
     @Test
     fun searchesAndReplacesAcrossWorkspace() {
         val files = mapOf(
-            "main.py" to "def binary_search(arr):
-    return 0",
+            "main.py" to "def binary_search(arr):\n    return 0",
             "test_main.py" to "assert binary_search([1]) == 0"
         )
         val hits = IdeGlobalSearchEngine.search(files, "binary_search")

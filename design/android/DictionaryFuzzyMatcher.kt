@@ -23,7 +23,8 @@ object DictionaryFuzzyMatcher {
         if (q.isEmpty()) return emptyList()
 
         return entries.mapNotNull { entry ->
-            val candidates = listOf(entry.displayName) + entry.aliases
+            val candidates = listOf(entry.displayName) + entry.aliases +
+                entry.displayName.split(Regex("\\s+")).filter { it.isNotBlank() }
             var bestDist = Int.MAX_VALUE
             var isPrefix = false
             for (raw in candidates) {

@@ -9,6 +9,8 @@ object AndroidBaselineProfileVerifier {
 
     fun missingStartupRules(profileText: String): List<String> {
         val normalized = profileText.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
-        return requiredPrefixes.filter { prefix -> normalized.none { it.startsWith(prefix) } }
+        return requiredPrefixes.filter { prefix ->
+            normalized.none { it.replaceFirst(Regex("^[HSP]+"), "").startsWith(prefix) }
+        }
     }
 }

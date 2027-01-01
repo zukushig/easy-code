@@ -1,7 +1,7 @@
 // 用户偏好设置序列化与边界夹紧器（主题、动效、仅 Wi-Fi 下载与每日 XP 目标）。
 package ink.inkweave.codetree.core.common
 
-import ink.inkweave.codetree.feature.packs.ReleaseChannel
+import ink.inkweave.codetree.core.model.ReleaseChannel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json

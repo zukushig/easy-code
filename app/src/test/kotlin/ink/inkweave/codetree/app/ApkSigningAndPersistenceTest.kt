@@ -26,10 +26,8 @@ class ApkSigningAndPersistenceTest {
 
     @Test
     fun baselineProfileAndIdePersistenceRoundTrip() {
-        val profile = "HSPL/ink/inkweave/codetree/app/MainActivity;->onCreate(Landroid/os/Bundle;)V
-" +
-            "HSPL/ink/inkweave/codetree/app/InkWeaveAppShellKt;->InkWeaveAppShell()V
-" +
+        val profile = "HSPL/ink/inkweave/codetree/app/MainActivity;->onCreate(Landroid/os/Bundle;)V\n" +
+            "HSPL/ink/inkweave/codetree/app/InkWeaveAppShellKt;->InkWeaveAppShell()V\n" +
             "HSPL/ink/inkweave/codetree/feature/ui/DesktopIdeWorkspaceScreenKt;->DesktopIdeWorkspaceScreen()V"
         assertTrue(AndroidBaselineProfileVerifier.missingStartupRules(profile).isEmpty())
 

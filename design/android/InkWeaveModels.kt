@@ -80,3 +80,27 @@ data class LiveSyncFeed(
     val files: List<PackFileEntry>,
     val changelog: List<String> = emptyList(),
 )
+
+enum class Difficulty { BEGINNER, INTERMEDIATE, ADVANCED }
+
+enum class EdgeType { PREREQUISITE, RECOMMENDED, RELATED }
+
+/** 知识节点之间的有向关系边（供学习路径规划、云图子树提取与推荐使用）。 */
+data class KnowledgeEdge(
+    val type: EdgeType,
+    val source: String,
+    val target: String,
+)
+
+/** 构造本地化文本映射，供核心模型 title/summary/localizedDefinitions 使用。 */
+fun LocalizedText(zhCn: String, en: String = ""): Map<String, String> =
+    mapOf("zh-CN" to zhCn, "en" to en)
+
+val Map<String, String>.zhCn: String
+    get() = this["zh-CN"] ?: this["zhCn"] ?: values.firstOrNull().orEmpty()
+
+val Map<String, String>.en: String
+    get() = this["en"] ?: values.firstOrNull().orEmpty()
+
+/** 更新发布通道（由 feature.packs 与用户偏好共享）。 */
+enum class ReleaseChannel { STABLE, BETA, OFFLINE_ARCHIVE }

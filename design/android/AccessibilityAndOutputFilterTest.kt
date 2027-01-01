@@ -18,9 +18,7 @@ class AccessibilityAndOutputFilterTest {
 
     @Test
     fun `terminal output search filter preserves 1-based line numbers`() {
-        val hits = TerminalOutputSearchFilter.filterLines("ok
-ERROR: timeout
-done", "error")
+        val hits = TerminalOutputSearchFilter.filterLines("ok\nERROR: timeout\ndone", "error")
         assertEquals(1, hits.size)
         assertEquals(2, hits.first().lineNumber)
     }

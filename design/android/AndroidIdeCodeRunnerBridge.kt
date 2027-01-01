@@ -16,9 +16,8 @@ object AndroidIdeCodeRunnerBridge {
         if ("while True" in trimmed && "break" !in trimmed) {
             return NativeRunnerResult(exitCode = 124, stdout = "", stderr = "Execution exceeded ${timeoutMs}ms", timedOut = true)
         }
-        val prints = Regex("print\((.+)\)").findAll(trimmed).map { it.groupValues[1].trim('"', '\'') }.toList()
-        val out = if (prints.isNotEmpty()) prints.joinToString("
-") else "Executed ${trimmed.lines().size} line(s) OK"
+        val prints = Regex("print\\((.+)\\)").findAll(trimmed).map { it.groupValues[1].trim('"', '\'') }.toList()
+        val out = if (prints.isNotEmpty()) prints.joinToString("\n") else "Executed ${trimmed.lines().size} line(s) OK"
         return NativeRunnerResult(exitCode = 0, stdout = out, stderr = "")
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ink.inkweave.codetree.core.model.LearningPath
 import ink.inkweave.codetree.core.model.Topic
+import ink.inkweave.codetree.core.model.zhCn
 import ink.inkweave.codetree.feature.learn.PathStepState
 import ink.inkweave.codetree.feature.learn.PlannedPathSummary
 

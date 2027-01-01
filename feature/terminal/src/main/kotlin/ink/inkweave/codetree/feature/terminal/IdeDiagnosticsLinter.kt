@@ -34,8 +34,7 @@ object IdeDiagnosticsLinter {
     }
 
     fun quickFix(source: String): String {
-        return source.lines().joinToString("
-") { line ->
+        return source.lines().joinToString("\n") { line ->
             line.replace("== None", "is None")
                 .replace("!= None", "is not None")
                 .trimEnd()

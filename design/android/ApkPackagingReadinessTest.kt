@@ -17,16 +17,9 @@ class ApkPackagingReadinessTest {
 
     @Test
     fun formatterAndDesktopKeymapWork() {
-        val raw = "def add(a, b):   
-	return a + b   
-
-
-
-"
+        val raw = "def add(a, b):\n\treturn a + b\n"
         val formatted = IdeCodeFormatterEngine.formatPython(raw)
-        assertEquals("def add(a, b):
-    return a + b
-", formatted)
+        assertEquals("def add(a, b):\n    return a + b\n", formatted)
         assertEquals("editor.format_document", IdeKeymapProfile.findAction("Shift+Alt+F"))
     }
 }

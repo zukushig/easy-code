@@ -11,11 +11,9 @@ object IdeCodeFormatterEngine {
                 if (consecutiveBlank <= 2) normalized.add("")
             } else {
                 consecutiveBlank = 0
-                normalized.add(line.replace("	", "    "))
+                normalized.add(line.replace("\t", "    "))
             }
         }
-        return normalized.joinToString("
-").trimEnd() + "
-"
+        return normalized.joinToString("\n").trimEnd() + "\n"
     }
 }

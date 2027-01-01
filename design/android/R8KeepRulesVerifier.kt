@@ -9,7 +9,7 @@ object R8KeepRulesVerifier {
     private val REQUIRED_KEEP_PATTERNS = listOf(
         "ink.inkweave.codetree.**",
         "kotlinx.serialization",
-        "$$serializer",
+        "${"$"}${"$"}serializer",
     )
 
     fun verify(proguardRulesText: String): R8RuleCheckResult {

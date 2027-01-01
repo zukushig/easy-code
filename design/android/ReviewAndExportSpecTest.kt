@@ -19,6 +19,6 @@ class ReviewAndExportSpecTest {
         val csv = StudyProgressCsvExporter.toCsv(
             listOf(StudyExportRecord("kcoro.scope", "Kotlin, Coroutines", 100, 15))
         )
-        assertTrue(""Kotlin, Coroutines"" in csv)
+        assertTrue("\"Kotlin, Coroutines\"" in csv)
     }
 }

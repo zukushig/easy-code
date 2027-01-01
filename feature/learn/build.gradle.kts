@@ -23,5 +23,10 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(project(":core:model"))
     implementation(project(":core:designsystem"))
+    implementation(project(":core:database"))
+    implementation(project(":feature:terminal"))
+    implementation(project(":feature:packs"))
+    testImplementation(project(":core:common"))
+    testImplementation(project(":core:database"))
     testImplementation(libs.junit4)
 }

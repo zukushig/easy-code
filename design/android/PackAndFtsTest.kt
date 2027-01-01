@@ -2,6 +2,7 @@
 package ink.inkweave.codetree.feature.packs
 
 import ink.inkweave.codetree.core.database.FtsQuerySanitizer
+import ink.inkweave.codetree.core.model.ReleaseChannel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

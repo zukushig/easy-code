@@ -34,7 +34,7 @@ object HotspotTopicMatcher {
                 }
                 pack.packId to score
             }
-            .filter { it.second > 0 }
+            .filter { it.second >= 3 }
             .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
             .take(limit)
             .map { it.first }

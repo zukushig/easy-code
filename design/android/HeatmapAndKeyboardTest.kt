@@ -19,7 +19,7 @@ class HeatmapAndKeyboardTest {
 
     @Test
     fun verifiesFoldableManifestContinuity() {
-        val xml = "<application android:hardwareAccelerated="true"><activity android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"/></application>"
+        val xml = "<application android:hardwareAccelerated=\"true\"><activity android:configChanges=\"orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden\"/></application>"
         assertTrue(ApkManifestContinuityVerifier.supportsFoldableAndHardwareKeyboard(xml))
     }
 }

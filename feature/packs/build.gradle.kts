@@ -23,5 +23,13 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(project(":core:model"))
     implementation(project(":core:common"))
+    implementation(project(":core:designsystem"))
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    testImplementation(project(":core:database"))
+    testImplementation(project(":feature:learn"))
+    testImplementation(project(":feature:terminal"))
+    testImplementation(project(":feature:dict"))
     testImplementation(libs.junit4)
 }

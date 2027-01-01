@@ -18,7 +18,7 @@ class RecommendationAndMotionTest {
     private fun topic(id: String, domain: String): Topic = Topic(
         id = id,
         domain = domain,
-        difficulty = Difficulty.BEGINNER,
+        difficulty = Difficulty.BEGINNER.name,
         title = LocalizedText(id, id),
         summary = LocalizedText("s", "s"),
         objectives = emptyList(),
