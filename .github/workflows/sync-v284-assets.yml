@@ -1,0 +1,135 @@
+name: Sync v2.8.4 package assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-v284-assets.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Download and sync v2.8.4 package
+        run: |
+          curl -sSL -o /tmp/v284.zip "https://aka.doubaocdn.com/s/c6dNoVeqGD"
+          python3 - <<'PY'
+          import pathlib, shutil, zipfile
+
+          repo = pathlib.Path('.')
+          dst = repo / 'flutter_app'
+          root = pathlib.Path('/tmp/v284_extract')
+          shutil.rmtree(root, ignore_errors=True)
+          root.mkdir(parents=True)
+          with zipfile.ZipFile('/tmp/v284.zip') as zf:
+              zf.extractall(root)
+
+          for src in root.rglob('*'):
+              if not src.is_file():
+                  continue
+              out = dst / src.relative_to(root)
+              out.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(src, out)
+
+          # 用 v2.8.4 水墨主图标同步覆盖 design/previews，避免 CI 还原旧版图标
+          for size in ('1024', '512', '192'):
+              shutil.copy2(
+                  dst / f'assets/icons/codetree-icon-{size}.png',
+                  repo / f'design/previews/icon-{size}.png',
+              )
+
+          # 合并保留仓库现有的 universal + split-per-abi 构建，仅合入 v2.8.3+ 前景 PNG 防覆盖守卫
+          old_flow = '          python3 -m pip install --quiet cairosvg\n          python3 tools/render_launcher_icons.py\n'
+          new_flow = (
+              '          # v2.8.3+: 水墨自适应前景已改为位图 PNG，仅在缺失时才从旧 SVG 回退渲染，避免覆盖新图标\n'
+              '          if [ ! -f assets/icons/codetree-icon-foreground.png ]; then\n'
+              '            python3 -m pip install --quiet cairosvg\n'
+              '            python3 tools/render_launcher_icons.py\n'
+              '          fi\n'
+          )
+          for wp in (repo / '.github/workflows/flutter-build.yml', dst / 'workflows/flutter-build.yml'):
+              s = wp.read_text(encoding='utf-8')
+              if old_flow in s:
+                  wp.write_text(s.replace(old_flow, new_flow), encoding='utf-8')
+
+          # 清理 analyzer 提示：foundation 已导出 Brightness
+          ba = dst / 'lib/data/bundled_assets.dart'
+          s = ba.read_text(encoding='utf-8')
+          line = "import 'package:flutter/widgets.dart' show Brightness;\n"
+          if line in s:
+              ba.write_text(s.replace(line, ''), encoding='utf-8')
+
+          # 保留并升级 v2.5 旧测试，适配 v2.6.3+ 的 FSRS 间隔文案与 v2.8.4 详情页新增区块
+          t = dst / 'test/v250_upgrade_test.dart'
+          s = t.read_text(encoding='utf-8')
+          old_fsrs = (
+              "      await tester.scrollUntilVisible(\n"
+              "        find.text('良好'),\n"
+              "        120,\n"
+              "        scrollable: find.byWidgetPredicate(\n"
+              "          (w) => w is Scrollable && w.axis == Axis.vertical,\n"
+              "        ),\n"
+              "      );\n"
+              "      await tester.pumpAndSettle();\n"
+              "      final goodBtn = find.widgetWithText(OutlinedButton, '良好');\n"
+          )
+          new_fsrs = (
+              "      await tester.scrollUntilVisible(\n"
+              "        find.textContaining('良好 · '),\n"
+              "        120,\n"
+              "        scrollable: find.byWidgetPredicate(\n"
+              "          (w) => w is Scrollable && w.axis == Axis.vertical,\n"
+              "        ),\n"
+              "      );\n"
+              "      await tester.pumpAndSettle();\n"
+              "      final goodBtn = find.ancestor(\n"
+              "        of: find.textContaining('良好 · '),\n"
+              "        matching: find.byType(OutlinedButton),\n"
+              "      );\n"
+          )
+          if old_fsrs in s:
+              s = s.replace(old_fsrs, new_fsrs)
+          old_ai = (
+              "      // 若内置种子包示例已关联，直接测试「让 AI 用例子讲透这个术语」跨 Tab 跳转\n"
+              "      await tester.ensureVisible(find.text('让 AI 用例子讲透这个术语'));\n"
+              "      await tester.tap(find.text('让 AI 用例子讲透这个术语'));\n"
+          )
+          new_ai = (
+              "      // 若内置种子包示例已关联，直接测试「让 AI 用例子讲透这个术语」跨 Tab 跳转\n"
+              "      await tester.scrollUntilVisible(\n"
+              "        find.text('让 AI 用例子讲透这个术语'),\n"
+              "        200,\n"
+              "        scrollable: find.byWidgetPredicate(\n"
+              "          (w) => w is Scrollable && w.axis == Axis.vertical,\n"
+              "        ).last,\n"
+              "      );\n"
+              "      await tester.pumpAndSettle();\n"
+              "      await tester.tap(find.text('让 AI 用例子讲透这个术语'));\n"
+          )
+          if old_ai in s:
+              s = s.replace(old_ai, new_ai)
+          t.write_text(s, encoding='utf-8')
+
+          # 删除本次一次性同步工作流，并留下触发标记（随后由文本提交删除以触发构建）
+          temp = repo / '.github/workflows/sync-v284-assets.yml'
+          if temp.exists():
+              temp.unlink()
+          marker = dst / '.v284_sync_complete'
+          marker.write_text('v2.8.4 binary assets synced\n', encoding='utf-8')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "feat(flutter): sync v2.8.4 package, water-ink icons and catalog index"
+            git push origin main
+          fi
