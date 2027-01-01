@@ -1,10 +1,13 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import '../data/bundled_assets.dart';
+import '../data/github_easy_code_repo.dart';
 import '../data/local_store.dart';
 import '../data/pack_catalog_service.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
+import '../widgets/ink_motion.dart';
+import '../widgets/text_input_dialog.dart';
 
 class PackCatalogScreen extends StatefulWidget {
   const PackCatalogScreen({
@@ -27,6 +30,8 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
   String _query = '';
   String _selectedCategory = 'all';
   bool _loading = true;
+  int _loadSeq = 0;
+  String get _mirrorBaseUrl => widget.store?.repoMirrorBaseUrl ?? '';
   String? _downloadingPackId;
   String? _error;
 
@@ -68,13 +73,14 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
   }
 
   Future<void> _loadCatalog() async {
+    final seq = ++_loadSeq;
     setState(() {
       _loading = _packs.isEmpty;
       _error = null;
     });
     try {
-      final list = await PackCatalogService.fetchCatalog();
-      if (!mounted) return;
+      final list = await PackCatalogService.fetchCatalog(baseUrl: _mirrorBaseUrl);
+      if (!mounted || seq != _loadSeq) return;
       widget.store?.setCachedCatalogJson(
         jsonEncode([
           for (final e in list)
@@ -95,15 +101,48 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
         _packs = list;
         _loading = false;
       });
-    } catch (_) {
-      if (!mounted) return;
+    } catch (e) {
+      final reason = describeCatalogError(e);
+      final fallback = _packs.isEmpty
+          ? await BundledAssets.loadCatalogIndex()
+          : _packs;
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
+        if (_packs.isEmpty && fallback.isNotEmpty) {
+          _packs = fallback;
+        }
         _loading = false;
         _error = _packs.isEmpty
-            ? '暂时无法连接 GitHub（zukushig/easy-code），当前继续使用离线种子包。'
-            : '刷新失败，当前展示本地缓存目录。';
+            ? '$reason，请重试或右上角配置镜像源。'
+            : '刷新失败（$reason），当前展示本地离线目录。';
       });
     }
+  }
+
+  Future<void> _editMirrorUrl() async {
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => TextInputDialog(
+        title: '仓库镜像源（HTTPS）',
+        initialValue: _mirrorBaseUrl,
+        hintText: '留空使用默认：${GitHubEasyCodeRepo.rawBaseUrl}',
+        confirmLabel: '保存并刷新',
+      ),
+    );
+    if (result == null || !mounted) return;
+    final trimmed = result.trim();
+    if (trimmed.isNotEmpty && !GitHubEasyCodeRepo.isSafeHttpsUrl(trimmed)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('仅支持合法的 https:// 地址（不含账号信息）')),
+      );
+      return;
+    }
+    await widget.store?.setRepoMirrorBaseUrl(trimmed);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(trimmed.isEmpty ? '已恢复默认 GitHub 源' : '已保存镜像源并开始刷新')),
+    );
+    _loadCatalog();
   }
 
   Future<void> _selectPack(PackCatalogEntry entry) async {
@@ -115,7 +154,7 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
     }
     setState(() => _downloadingPackId = entry.packId);
     try {
-      final bundle = await PackCatalogService.downloadPack(entry);
+      final bundle = await PackCatalogService.downloadPack(entry, baseUrl: _mirrorBaseUrl);
       if (!mounted) return;
       widget.onPackSelected(bundle);
       Navigator.pop(context);
@@ -129,10 +168,10 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('下载已拒绝：${e.message}')),
       );
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('下载「${entry.packId}」失败，请检查网络后重试')),
+        SnackBar(content: Text('下载「${entry.packId}」失败：${describeCatalogError(e)}')),
       );
     } finally {
       if (mounted) setState(() => _downloadingPackId = null);
@@ -164,12 +203,21 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
         surfaceTintColor: Colors.transparent,
         actions: [
           IconButton(
+            tooltip: '配置仓库镜像源',
+            onPressed: _editMirrorUrl,
+            icon: const Icon(Icons.dns_outlined),
+          ),
+          IconButton(
+            tooltip: '刷新目录',
             onPressed: _loading ? null : _loadCatalog,
             icon: const Icon(Icons.refresh),
           ),
         ],
       ),
-      body: ListView(
+      body: RefreshIndicator(
+        onRefresh: _loadCatalog,
+        child: ListView(
+        physics: inkBounceScrollPhysics,
         padding: const EdgeInsets.fromLTRB(
           InkWeaveTokens.groupedInset,
           8,
@@ -180,7 +228,7 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
           TextField(
             onChanged: (v) => setState(() => _query = v),
             decoration: const InputDecoration(
-              hintText: '搜索 565 套知识包 ID 或标题',
+              hintText: '搜索 ${InkWeaveTokens.packCount} 套知识包 ID 或标题',
               prefixIcon: Icon(Icons.search, size: 20),
             ),
           ),
@@ -208,72 +256,83 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
             const SizedBox(height: 10),
             GroupedCard(
               color: scheme.surfaceContainerHighest,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Text(_error!, style: textTheme.bodySmall),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(child: Text(_error!, style: textTheme.bodySmall)),
+                  TextButton(
+                    onPressed: _loading ? null : _loadCatalog,
+                    child: const Text('重试'),
+                  ),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: 12),
           if (_loading)
             const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator()),
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: InkShimmerList(itemCount: 4),
             )
           else if (filtered.isEmpty)
             GroupedCard(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  Image.asset(
-                    BundledAssets.emptyIllustration,
-                    height: 120,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  Icon(
+                    Icons.inventory_2_outlined,
+                    size: 40,
+                    color: scheme.onSurfaceVariant,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text('未找到匹配的知识包。', style: textTheme.bodyMedium),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _loading ? null : _loadCatalog,
+                    child: const Text('重新加载目录'),
+                  ),
                 ],
               ),
             )
           else
             GroupedCard(
-              child: Column(
-                children: List.generate(filtered.length, (index) {
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: filtered.length,
+                separatorBuilder: (_, __) => const GroupedSeparator(),
+                itemBuilder: (context, index) {
                   final entry = filtered[index];
                   final isCurrent = entry.packId == widget.activePackId;
                   final isBusy = _downloadingPackId == entry.packId;
-                  return Column(
-                    children: [
-                      ListTile(
-                        title: Text(entry.titleZh, style: textTheme.titleSmall),
-                        subtitle: Text(
-                          '${entry.packId} · ${entry.topicCount} 主题 · ${entry.termCount} 术语 · ${entry.exampleCount} 示例',
-                          style: textTheme.bodySmall,
-                        ),
-                        trailing: isBusy
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
+                  return ListTile(
+                    title: Text(entry.titleZh, style: textTheme.titleSmall),
+                    subtitle: Text(
+                      '${entry.packId} · ${entry.topicCount} 主题 · ${entry.termCount} 术语 · ${entry.exampleCount} 示例',
+                      style: textTheme.bodySmall,
+                    ),
+                    trailing: isBusy
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : isCurrent
+                            ? Text(
+                                '当前',
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: scheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               )
-                            : isCurrent
-                                ? Text(
-                                    '当前',
-                                    style: textTheme.labelMedium?.copyWith(
-                                      color: scheme.primary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  )
-                                : const Icon(Icons.download_outlined, size: 20),
-                        onTap: isBusy ? null : () => _selectPack(entry),
-                      ),
-                      if (index < filtered.length - 1) const GroupedSeparator(),
-                    ],
+                            : const Icon(Icons.download_outlined, size: 20),
+                    onTap: isBusy ? null : () => _selectPack(entry),
                   );
-                }),
+                },
               ),
             ),
         ],
+      ),
       ),
     );
   }

@@ -1,5 +1,90 @@
 # 更新日志
 
+## v2.4.10+20410 (`CHG-20270101-167`)
+- 新增 `describeCatalogError()`，在目录刷新与知识包下载失败时透出真实原因（15 秒超时 / HTTP 404/403 / DNS 网络失败 / JSON 解析异常），不再统一吞成「无法连接 GitHub」。
+- `PackCatalogService.fetchCatalog` / `downloadPack` 新增可选 HTTPS `baseUrl` 参数，`LocalStore` 新增 `repoMirrorBaseUrl`；`PackCatalogScreen` 右上角新增镜像源配置弹窗（留空恢复默认 GitHub raw 源）。
+- 在 `test/catalog_isolate_test.dart` 补充 `describeCatalogError` 单元测试。
+
+## v2.4.9+20409 (`CHG-20270101-166`)
+- **P2-1**：`main.dart` 备份导入时核对缓存包与导入 `activePackId` 是否一致，同步刷新 `_lessonsByTopicId` 并清空 `_injectedDrillExample`，避免串包。
+- **P2-5**：`pack_catalog_screen.dart` 新增 `_loadSeq` 防旧刷新覆盖新结果，目录列表改用 `ListView.separated` 懒渲染。
+- **P2-6**：`lesson_player_screen.dart` 顶部 5 步 `ChoiceChip` 改为横向滚动 `Row`，避免 320dp 窄屏与大字号溢出。
+- **P3-6**：`ai_chat_service.dart` 将 `choices`/`message` 硬转改为 `is List`/`is Map` 安全检查，格式异常时返回明确提示。
+
+## v2.4.8+20408 (`CHG-20270101-165`)
+- **P0 全清**：修复 `tech_hotspots_screen.dart:208` `_loading -> _isRefreshing`；修复 `terminal_screen.dart:592` 非法插值 `\$`；修复 `code_workbench_engine_test.dart:83` JSON 夹具改为 `jsonEncode`（消除 2 条 info lint 与断言失败）；同步 `codetree_core_test.dart` 断言并让 `PackCatalogEntry.fromJson` 兼容 `titleZh`。
+- **P1 全清**：修复首次点击「AI 诊断」在 `_diagnosis == null` 时的空断言崩溃；分隔条 `Semantics` 补齐 `increasedValue`/`decreasedValue`；`main.dart` 移除销毁 5 个 Tab 状态的 `AnimatedSwitcher` 包裹；`FloatingTabBar` 改用 `Expanded + FittedBox` 消除 360dp 溢出并在 `Semantics` 补齐 `onTap`；`LocalStore._applyBackup` 禁止覆盖本机 `aiBaseUrl` 防止 API Key 外泄。
+- **P2/P3 清理**：`TerminalScreen` 增加 `_diagnoseSeq` 防乱序覆盖与重复请求；`AiScreen` 仅将 `isLive && !cancelled` 回复写入上下文历史；`LessonV2.fromJson` 改为安全类型判断；统一版本号为 `v2.4.8+20408`、`pack_catalog_screen` 占位文案改为 `563`、移除未使用的 `cupertino_ui`、`InkShimmerList` 在减弱动效下停止 ticker、`TextInputDialog` 支持滚动。
+
+## v2.4.7+20407 (`CHG-20270101-164`)
+- `LessonV2`（及其子模型）补齐 `toJson()`，`LoadedPackBundle` 新增可选 `lessons` 字段并支持缓存序列化，完全兼容既有 `schemaVersion: 1` 知识包。
+- `PackCatalogService.downloadPack()` 同步拉取可选的 `content/lessons.json`（缺失时平滑返回空列表）。
+- `main.dart` 在恢复缓存包与切换知识包时同步更新 `_lessonsByTopicId` 并清理上一套包的微练上下文，避免 `core.seed` 微课串包。
+
+## v2.4.6+20406 (`CHG-20270101-163`)
+- 为 `TerminalScreen` 代码编辑区、可拖拽分屏分隔条（支持 `slider` + `onIncrease`/`onDecrease` 读屏调整比例）及下层视窗标签（输出/对照/诊断）补齐 `Semantics` 无障碍语义。
+- 为 `LessonPlayerScreen` 顶部微课进度条与「先猜后讲」预测选项补齐 `Semantics` 语义标签与选中状态播报。
+
+## v2.4.5+20405 (`CHG-20270101-162`)
+- 在 `pack_catalog_service.dart` 抽出顶层 `parseCatalogIndexJson(String raw)`，在远端拉取与离线回退（`BundledAssets.loadCatalogIndex()`）两处统一使用 `compute()` Isolate 后台解析 403KB `catalog-index.json`，避免主线程掉帧。
+- 新增 `test/catalog_isolate_test.dart` 单元测试覆盖正常解析、空 `packId` 过滤与非法 JSON 异常。
+
+## v2.4.4+20404 (`CHG-20270101-161`)
+- 新增 `LessonV2.toDrillExample()`，将微课 `drill.starterCode` 与 `expectedOutput` 映射为工作台 `CodeExample`。
+- `TerminalScreen` 新增 `injectedExample` / `injectedExampleToken` 与微练快选条，点击「去工作台练手」后自动载入对应微练代码与期望输出。
+- `main.dart` 打通微课播放器与终端工作台的直传闭环，并保持与既有知识包示例切换兼容。
+
+## v2.4.3+20403 (`CHG-20270101-160`)
+
+### 打通微课入口与工作台联动
+- `lib/data/bundled_assets.dart`：新增 `loadCoreSeedLessons()` 从内置 `assets/data/core.seed/lessons.json` 加载 3 节标杆微课。
+- `lib/screens/learn_screen.dart` & `lib/main.dart`：支持微课的节点翻转卡片新增「开始微课」按钮，点击通过 `InkSpringPageRoute` 打开 `LessonPlayerScreen`；微课内可一键跳至开发工作台并实时写入 `ReviewScheduler` 与每日进度。
+
+## v2.4.2+20402 (`CHG-20270101-159`)
+
+### 5 步微课播放器（Lesson v2）
+- `assets/data/core.seed/lessons.json`：整合由 `scripts/compile_pack.py` 编译生成的 3 节标杆微课。
+- `lib/models/lesson_v2_models.dart`（新增）：实现 `LessonV2`、`PredictQuestion`、`DrillTask`、`LessonReview` 数据模型。
+- `lib/screens/lesson_player_screen.dart`（新增）：实现 `引入 → 猜输出（错项针对性解释） → 陷阱 → 渐进提示微练（可跳工作台） → FSRS 四档自测` 完整 5 步交互闭环。
+- `test/lesson_v2_test.dart`（新增）：覆盖 `LessonV2.fromJson` 与播放器错/对项即时反馈测试。
+
+## v2.3.54+20354 (`CHG-20270101-158`)
+
+### AI 诊断闭环与工作台联动
+- `lib/data/ai_chat_service.dart`：新增 `diagnoseCode(...)`，自动打包代码、输出/报错与参考示例（不含 API Key 与无关笔记），解析结构化 JSON（兼容去除 Markdown 代码围栏），离线或异常时无缝回退至本地规则诊断。
+- `lib/screens/terminal_screen.dart` & `lib/main.dart`：接入 `aiConfig` 与工作台顶部「AI诊断」按钮；诊断结果来源标示 `AI 教练` 徽章。
+- `test/code_workbench_engine_test.dart`：新增 `AiChatService.diagnoseCode` 在线 JSON 解析与异常回退单测。
+
+## v2.3.53+20353 (`CHG-20270101-157`)
+
+### 仿 IDE 上下分屏开发工作台
+- `lib/data/code_workbench_engine.dart`（新增）：抽象可插拔 `CodeRunnerBackend`（预留后续接入端侧轻量 Python/JS 解释器），实现 `LocalRuleRunnerBackend`、逐行对照 `computeLineDiff`、新手语法规则检查 `findBasicSyntaxIssue` 与 3 级渐进诊断 `diagnoseLocally`。
+- `lib/screens/terminal_screen.dart`：升级为仿真实 IDE 的上下可调分屏工作台（上层带行宽/撤销/运行的等宽编写区 + 可拖拽分隔条 + 下层「输出 / 对照 / 诊断」三标签视窗），支持 3 级渐进提示、一键应用补丁与撤销，并保留底部受控沙箱命令行与历史芯片。
+- `test/code_workbench_engine_test.dart`（新增）：覆盖 Diff 算法、语法诊断、本地运行后端与渐进诊断建议单元测试。
+
+## v2.3.52+20352 (`CHG-20270101-156`)
+
+### 离线恢复与真机反馈修复
+- `lib/screens/pack_catalog_screen.dart`：联网失败且列表为空时强制回退读取内置 `assets/data/catalog-index.json`；移除易混淆的静态方块/假按钮插画 `empty-state-mono.png`，改为简洁图标 + 真实「重新加载目录」按钮；补齐 `RefreshIndicator` 下拉刷新、橡皮筋滚动与错误卡片内联「重试」按钮。
+- `lib/screens/tech_hotspots_screen.dart`：补齐 `RefreshIndicator` 下拉刷新、`inkBounceScrollPhysics` 与错误卡片内联「重试」按钮。
+- `lib/screens/terminal_screen.dart`：将 `_history` 最近 6 条命令渲染为可点击快捷芯片，点击即可重跑。
+- `lib/theme/ink_weave_tokens.dart` & `pubspec.yaml`：将 `packCount` 与实际 `catalog-index.json`（563 套）对齐，同步版本号至 `v2.3.52` / `2.3.52+20352`。
+
+## v2.3.51+20351 (`CHG-20270101-155`)
+
+### 动效系统与真机缺陷修复
+- `lib/widgets/ink_motion.dart`（新增）：提供 `inkBounceScrollPhysics`（橡皮筋回弹滚动）、`BouncyPressable`（基于 `AnimationController` + `SpringSimulation` 的可打断按压回弹）、`InkSpringPageRoute`（淡入淡出+轻微滑入过渡路由，支持返回中断与减弱动效）与 `InkShimmerList`（黑白单色呼吸骨架加载动画）。
+- `lib/widgets/floating_tab_bar.dart`：修复真机底部 5 个 `CupertinoIcons` 缺字框（`☒`），全部替换为已打包的 Material `Icons.*`；叠加 `BouncyPressable` 按压回弹与 `AnimatedScale` 弹性放大。
+- `lib/widgets/grouped_card.dart`、`lib/main.dart`、主页面列表：为可点击卡片接入回弹按压，Tab 切换接入可打断 `AnimatedSwitcher` 淡入微移过渡，子页面跳转切至 `InkSpringPageRoute`，目录页加载态升级为 `InkShimmerList`。
+- `test/v2351_motion_test.dart`（新增）：覆盖可打断回弹、骨架屏与 Material 图标渲染测试。
+
+## v2.3.50+20350 (`CHG-20270101-154`)
+
+### 安全与无障碍
+- `lib/widgets/floating_tab_bar.dart`：为 5 个底部 Tab 补充 `Semantics(button, selected, label)` 读屏语义标签，并联动系统级 `MediaQuery.maybeDisableAnimationsOf(context)` 减弱动画设置。
+- `lib/screens/terminal_screen.dart`：抽离纯函数 `resolveSandboxCommand(...)`，支持白名单命令大小写归一化，严格校验 `cat` 目标并拦截 `..` / `/` / `\` 路径穿越；新增最近 6 条会话命令历史记录。
+- `test/v2350_a11y_sandbox_test.dart`：新增沙箱安全解析单元测试与 `FloatingTabBar` 语义标签 Widget 测试。
+
 ## v2.3.49+20349
 
 ### 工程与依赖

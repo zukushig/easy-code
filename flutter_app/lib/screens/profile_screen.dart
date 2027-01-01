@@ -5,6 +5,7 @@ import '../data/github_easy_code_repo.dart';
 import '../data/seed_data.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
+import '../widgets/ink_motion.dart';
 import '../widgets/text_input_dialog.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -61,6 +62,7 @@ class ProfileScreen extends StatelessWidget {
     final topicTotal = totalTopicCount ?? SeedData.topics.length;
 
     return ListView(
+      physics: inkBounceScrollPhysics,
       padding: const EdgeInsets.fromLTRB(
         InkWeaveTokens.groupedInset,
         16,

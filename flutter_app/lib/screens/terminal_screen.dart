@@ -1,73 +1,248 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import '../data/ai_chat_service.dart';
+import '../data/code_workbench_engine.dart';
 import '../data/seed_data.dart';
 import '../models/codetree_models.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
+import '../widgets/ink_motion.dart';
 
 class TerminalScreen extends StatefulWidget {
   const TerminalScreen({
     super.key,
     required this.onShowToast,
-    this.examples,
     this.activePackId,
+    this.examples,
+    this.aiConfig = const AiEndpointConfig(),
+    this.injectedExample,
+    this.injectedExampleToken = 0,
   });
 
   final ValueChanged<String> onShowToast;
-  final List<CodeExample>? examples;
   final String? activePackId;
+  final List<CodeExample>? examples;
+  final AiEndpointConfig aiConfig;
+  final CodeExample? injectedExample;
+  final int injectedExampleToken;
 
   @override
   State<TerminalScreen> createState() => _TerminalScreenState();
 }
 
+/// 离线沙箱安全命令解析器（纯函数，保留供单元测试与安全命令面板复用）。
+String resolveSandboxCommand(
+  String rawCmd, {
+  required String packId,
+  List<CodeExample> examples = const [],
+}) {
+  final cmd = rawCmd.trim();
+  if (cmd.isEmpty) return '';
+  final parts = cmd.split(RegExp(r'\s+'));
+  final verb = parts.first.toLowerCase();
+  final arg = cmd.length > parts.first.length
+      ? cmd.substring(parts.first.length).trim()
+      : '';
+
+  if (verb == 'help' && arg.isEmpty) {
+    return '可用白名单命令：help / ls / cat $packId / run <示例ID> / clear';
+  }
+  if (verb == 'ls' && arg.isEmpty) {
+    return 'manifest.json  topics.json  terms.json  edges.json  examples/';
+  }
+  if (verb == 'clear' && arg.isEmpty) {
+    return '(已清屏)';
+  }
+  if (verb == 'cat') {
+    final allowed = <String>{
+      packId,
+      'manifest.json',
+      'topics.json',
+      'terms.json',
+      'edges.json',
+    };
+    if (arg.isEmpty ||
+        arg.contains('..') ||
+        arg.contains('/') ||
+        arg.contains('\\') ||
+        !allowed.contains(arg)) {
+      return '已拦截不安全或未知目标：「$arg」\n仅允许读取 $packId 或 manifest.json / topics.json / terms.json / edges.json';
+    }
+    return '已挂载知识包 $packId 元数据（$arg，离线只读）';
+  }
+  if (verb == 'run') {
+    final matched = examples.where((e) => e.id == arg).toList();
+    return matched.isNotEmpty
+        ? '${matched.first.code}\n---\n输出：${matched.first.expectedOutput}'
+        : '未找到示例 ID：「$arg」，可先点下方示例卡片查看 ID。';
+  }
+  return '已拦截非白名单命令：「$cmd」\n仅允许 help / ls / cat / run / clear';
+}
+
 class _TerminalScreenState extends State<TerminalScreen> {
+  static const CodeRunnerBackend _runner = LocalRuleRunnerBackend();
+
+  final TextEditingController _editorController = TextEditingController();
   final TextEditingController _cmdController = TextEditingController();
+
+  int _selectedExampleIndex = 0;
+  int _lowerTab = 0; // 0: 输出, 1: 对照 Diff, 2: 诊断建议
+  int _hintLevel = 0; // 0: 未展开, 1: hint1, 2: hint2, 3: 补丁预览
+  double _editorRatio = 0.50;
+  String? _undoSnapshot;
+  bool _diagnosing = false;
+  int _diagnoseSeq = 0;
+
+  CodeExample? _overrideExample;
+  WorkbenchRunResult? _lastRun;
+  WorkbenchDiagnosis? _diagnosis;
   String _command = 'help';
-  String _output = '沙箱就绪：允许 help / ls / cat / run / clear';
-  String? _selectedGuess;
-  int _streak = 0;
+  String _shellOutput = '沙箱就绪：允许 help / ls / cat / run / clear';
+  final List<String> _history = [];
+
+  List<CodeExample> get _examples =>
+      (widget.examples != null && widget.examples!.isNotEmpty)
+          ? widget.examples!
+          : SeedData.examples;
+
+  CodeExample get _currentExample =>
+      _overrideExample ??
+      _examples[_selectedExampleIndex.clamp(0, _examples.length - 1)];
 
   @override
-  void dispose() {
-    _cmdController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    if (widget.injectedExample != null) {
+      _overrideExample = widget.injectedExample;
+    }
+    _loadExample(_currentExample, silent: true);
   }
 
   @override
   void didUpdateWidget(covariant TerminalScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.injectedExample != null &&
+        widget.injectedExampleToken != oldWidget.injectedExampleToken) {
+      _overrideExample = widget.injectedExample;
+      _loadExample(widget.injectedExample!, silent: false);
+      return;
+    }
     if (oldWidget.activePackId != widget.activePackId) {
-      _selectedGuess = null;
+      _overrideExample = null;
+      _selectedExampleIndex = 0;
       _command = 'help';
-      _output = '已挂载知识包：${widget.activePackId ?? 'core.seed'}';
+      _shellOutput = '已挂载知识包：${widget.activePackId ?? 'core.seed'}';
+      _loadExample(_currentExample, silent: true);
     }
   }
 
-  void _runPreset(String rawCmd, String packId,
-      [List<CodeExample> examples = const []]) {
+  @override
+  void dispose() {
+    _editorController.dispose();
+    _cmdController.dispose();
+    super.dispose();
+  }
+
+  void _loadExample(CodeExample ex, {bool silent = false}) {
+    _editorController.text = ex.code;
+    _undoSnapshot = null;
+    _hintLevel = 0;
+    _diagnoseSeq += 1;
+    _diagnosing = false;
+    _lastRun = null;
+    _diagnosis = null;
+    if (!silent) {
+      setState(() {});
+      widget.onShowToast('已载入示例「${ex.titleZh}」');
+    }
+  }
+
+  Future<void> _runEditorCode() async {
+    final res = await _runner.execute(
+      code: _editorController.text,
+      referenceExample: _currentExample,
+    );
+    final diag = CodeWorkbenchEngine.diagnoseLocally(
+      code: _editorController.text,
+      runResult: res,
+      referenceExample: _currentExample,
+    );
+    if (!mounted) return;
+    setState(() {
+      _lastRun = res;
+      _diagnosis = diag;
+      _hintLevel = 0;
+      _lowerTab = res.isSuccess ? 0 : 2;
+    });
+  }
+
+
+  Future<void> _requestAiDiagnosis() async {
+    if (_diagnosing) return;
+    final seq = ++_diagnoseSeq;
+    final codeSnapshot = _editorController.text;
+    final exampleSnapshot = _currentExample;
+    setState(() {
+      _diagnosing = true;
+      _lowerTab = 2;
+    });
+    final currentRun = _lastRun ??
+        await _runner.execute(
+          code: codeSnapshot,
+          referenceExample: exampleSnapshot,
+        );
+    if (!mounted || seq != _diagnoseSeq) return;
+    setState(() => _lastRun = currentRun);
+    final diag = await AiChatService.diagnoseCode(
+      code: codeSnapshot,
+      runResult: currentRun,
+      config: widget.aiConfig,
+      referenceExample: exampleSnapshot,
+    );
+    if (!mounted || seq != _diagnoseSeq) return;
+    setState(() {
+      _diagnosis = diag;
+      _diagnosing = false;
+      _hintLevel = diag.isFromAi ? 1 : _hintLevel;
+    });
+    widget.onShowToast(
+      diag.isFromAi ? '已完成 AI 结构化诊断' : '未配置或离线，已使用本地规则诊断',
+    );
+  }
+
+  void _applyPatch() {
+    final patch = _diagnosis?.suggestedCode;
+    if (patch == null || patch.isEmpty) return;
+    setState(() {
+      _undoSnapshot = _editorController.text;
+      _editorController.text = patch;
+    });
+    widget.onShowToast('已应用修复建议，可随时撤销');
+    _runEditorCode();
+  }
+
+  void _undoPatch() {
+    final prev = _undoSnapshot;
+    if (prev == null) return;
+    setState(() {
+      _editorController.text = prev;
+      _undoSnapshot = null;
+    });
+    widget.onShowToast('已撤销补丁修改');
+  }
+
+  void _runShellCommand(String rawCmd, String packId) {
     final cmd = rawCmd.trim();
     if (cmd.isEmpty) return;
-    final matched = cmd.startsWith('run ')
-        ? examples.where((e) => e.id == cmd.substring(4).trim()).toList()
-        : const <CodeExample>[];
+    final output =
+        resolveSandboxCommand(cmd, packId: packId, examples: _examples);
     setState(() {
       _command = cmd;
-      if (cmd == 'help') {
-        _output = '可用白名单命令：help / ls / cat $packId / run <示例ID> / clear';
-      } else if (cmd == 'ls') {
-        _output =
-            'manifest.json  topics.json  terms.json  edges.json  examples/';
-      } else if (cmd == 'clear') {
-        _output = '(已清屏)';
-      } else if (cmd.startsWith('cat ')) {
-        _output = '已挂载知识包 $packId 元数据（离线只读）';
-      } else if (cmd.startsWith('run ')) {
-        _output = matched.isNotEmpty
-            ? '${matched.first.code}\n---\n输出：${matched.first.expectedOutput}'
-            : '未找到示例 ID：「${cmd.substring(4).trim()}」，可先点下方示例卡片查看 ID。';
-      } else {
-        _output = '已拦截非白名单命令：「$cmd」\n仅允许 help / ls / cat / run / clear';
+      _shellOutput = output;
+      if (cmd.toLowerCase() != 'clear') {
+        _history.remove(cmd);
+        _history.insert(0, cmd);
+        if (_history.length > 6) _history.removeLast();
       }
       _cmdController.clear();
     });
@@ -76,309 +251,536 @@ class _TerminalScreenState extends State<TerminalScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final packId = widget.activePackId ?? 'core.seed';
-    final examples = (widget.examples != null && widget.examples!.isNotEmpty)
-        ? widget.examples!
-        : SeedData.examples;
-    final quiz = examples.first;
-    final options = [quiz.expectedOutput, 'None', 'SyntaxError'];
+    final run = _lastRun;
+    final diffLines = run != null
+        ? CodeWorkbenchEngine.computeLineDiff(
+            _currentExample.expectedOutput,
+            run.stdout,
+          )
+        : const <DiffLine>[];
+    final hasDiff = CodeWorkbenchEngine.hasDiff(diffLines);
 
     return ListView(
+      physics: inkBounceScrollPhysics,
       padding: const EdgeInsets.fromLTRB(
         InkWeaveTokens.groupedInset,
-        16,
+        14,
         InkWeaveTokens.groupedInset,
         InkWeaveTokens.scrollBottomClearance,
       ),
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('安全终端', style: textTheme.displayLarge),
-              const SizedBox(height: 4),
-              Text(
-                'sandbox://app-private/$packId',
-                style: textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('开发工作台', style: textTheme.displayLarge),
+                  Text(
+                    '$packId · ${_currentExample.titleZh}（后端：${_runner.label}）',
+                    style: textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            TextButton(
+              onPressed: () => _loadExample(_currentExample),
+              child: const Text('重置'),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        // 示例快选条
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final cmd in ['help', 'ls', 'cat $packId', 'clear'])
+              if (_overrideExample != null)
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.only(right: 6),
                   child: FilterChip(
-                    selected: _command == cmd,
-                    label: Text(cmd,
-                        style: const TextStyle(fontFamily: 'monospace')),
+                    selected: true,
+                    label: Text(_overrideExample!.titleZh,
+                        style: const TextStyle(fontSize: 12)),
                     shape: const StadiumBorder(),
-                    onSelected: (_) => _runPreset(cmd, packId),
+                    onSelected: (_) => _loadExample(_overrideExample!),
+                  ),
+                ),
+              for (int i = 0; i < _examples.take(8).length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: FilterChip(
+                    selected:
+                        _overrideExample == null && i == _selectedExampleIndex,
+                    label: Text(_examples[i].titleZh,
+                        style: const TextStyle(fontSize: 12)),
+                    shape: const StadiumBorder(),
+                    onSelected: (_) {
+                      setState(() {
+                        _overrideExample = null;
+                        _selectedExampleIndex = i;
+                      });
+                      _loadExample(_examples[i]);
+                    },
                   ),
                 ),
             ],
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _cmdController,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
-                onSubmitted: (v) => _runPreset(v, packId, examples),
-                decoration: InputDecoration(
-                  hintText: '输入白名单命令（如 ls、run ${quiz.id}）',
-                  prefixIcon: const Icon(Icons.terminal, size: 18),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: () =>
-                  _runPreset(_cmdController.text, packId, examples),
-              style: FilledButton.styleFrom(shape: const StadiumBorder()),
-              child: const Text('执行'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
+        // 上层编写区 + 可拖拽分屏分隔条 + 下层运行视窗
         GroupedCard(
-          color: InkWeaveTokens.terminalBg,
-          borderColor: InkWeaveTokens.terminalLine,
+          padding: EdgeInsets.zero,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
+              // 上层：代码编写区
+              Container(
+                color: isDark ? const Color(0xFF0D1117) : const Color(0xFF16181D),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(
-                          child: Text(
-                            '\$ $_command',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 14,
-                              color: InkWeaveTokens.terminalBlue,
-                            ),
+                        const Text(
+                          'main.py · 编写区',
+                          style: TextStyle(
+                            color: Color(0xFF9DA5B4),
+                            fontSize: 12,
+                            fontFamily: 'monospace',
                           ),
                         ),
-                        const Text(
-                          'exit 0',
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 11,
-                            color: InkWeaveTokens.terminalGreen,
-                          ),
+                        Row(
+                          children: [
+                            if (_undoSnapshot != null)
+                              TextButton(
+                                onPressed: _undoPatch,
+                                child: const Text('撤销',
+                                    style: TextStyle(
+                                        color: Color(0xFFFFD60A),
+                                        fontSize: 12)),
+                              ),
+                            TextButton.icon(
+                              onPressed: _diagnosing ? null : _requestAiDiagnosis,
+                              icon: const Icon(Icons.auto_awesome_rounded,
+                                  size: 14, color: Color(0xFF64D2FF)),
+                              label: Text(
+                                _diagnosing ? '诊断中' : 'AI诊断',
+                                style: const TextStyle(
+                                    fontSize: 12, color: Color(0xFF64D2FF)),
+                              ),
+                            ),
+                            FilledButton.icon(
+                              onPressed: _runEditorCode,
+                              icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                              label: const Text('运行', style: TextStyle(fontSize: 12)),
+                              style: FilledButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                shape: const StadiumBorder(),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 10),
-                      child: Divider(
-                        height: 0.5,
-                        thickness: 0.5,
-                        color: InkWeaveTokens.terminalLine,
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: (260 * _editorRatio).clamp(110.0, 210.0),
+                      child: Semantics(
+                        label: '代码编辑区，当前示例 ${_currentExample.titleZh}',
+                        textField: true,
+                        child: TextField(
+                        controller: _editorController,
+                        expands: true,
+                        maxLines: null,
+                        minLines: null,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 13,
+                          height: 1.45,
+                          color: Color(0xFFF5F5F7),
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                          hintText: '在此编写或修改代码...',
+                          hintStyle: TextStyle(color: Color(0xFF6E7681)),
+                        ),
                       ),
-                    ),
-                    Text(
-                      _output,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 14,
-                        color: InkWeaveTokens.terminalFg,
                       ),
                     ),
                   ],
                 ),
               ),
-              Container(
-                color: InkWeaveTokens.terminalBgSecondary,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    TextButton(
-                      onPressed: () => _runPreset('help', packId),
-                      child: const Text(
-                        '查看帮助',
-                        style:
-                            TextStyle(color: Color(0xFFAEAEB2), fontSize: 12),
-                      ),
+              // 可拖拽分隔条（支持读屏增减高度比例）
+              Semantics(
+                label: '调整代码编辑区与输出视窗比例',
+                value: '${(_editorRatio * 100).round()}%',
+                increasedValue: '${((_editorRatio + 0.08).clamp(0.35, 0.72) * 100).round()}%',
+                decreasedValue: '${((_editorRatio - 0.08).clamp(0.35, 0.72) * 100).round()}%',
+                slider: true,
+                onIncrease: () => setState(
+                    () => _editorRatio = (_editorRatio + 0.08).clamp(0.35, 0.72)),
+                onDecrease: () => setState(
+                    () => _editorRatio = (_editorRatio - 0.08).clamp(0.35, 0.72)),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                onVerticalDragUpdate: (details) {
+                  setState(() {
+                    _editorRatio = (_editorRatio + details.delta.dy / 360)
+                        .clamp(0.35, 0.72);
+                  });
+                },
+                child: Container(
+                  height: 18,
+                  color: scheme.surfaceContainerHighest,
+                  alignment: Alignment.center,
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: scheme.outline.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(2),
                     ),
+                  ),
+                ),
+              ),
+              ),
+              // 下层：产物运行视窗（输出 / 对照 / 诊断）
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Row(
                       children: [
-                        TextButton(
-                          onPressed: () {
-                            Clipboard.setData(
-                              ClipboardData(text: '\$ $_command\n$_output'),
-                            );
-                            widget.onShowToast('已复制终端输出');
-                          },
-                          child: const Text(
-                            '复制输出',
-                            style: TextStyle(
-                              color: InkWeaveTokens.terminalBlue,
-                              fontSize: 12,
+                        for (final entry in [
+                          (0, '输出'),
+                          (1, hasDiff && run != null ? '对照 •' : '对照'),
+                          (2, run != null && !run.isSuccess ? '诊断 !' : '诊断'),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: Semantics(
+                              button: true,
+                              selected: _lowerTab == entry.$1,
+                              label: '切换到${entry.$2}视图',
+                              child: ChoiceChip(
+                                selected: _lowerTab == entry.$1,
+                                label: Text(entry.$2,
+                                    style: const TextStyle(fontSize: 12)),
+                                shape: const StadiumBorder(),
+                                onSelected: (_) =>
+                                    setState(() => _lowerTab = entry.$1),
+                              ),
                             ),
                           ),
-                        ),
-                        TextButton(
-                          onPressed: () => _runPreset('clear', packId),
-                          child: const Text(
-                            '清屏',
-                            style: TextStyle(
-                                color: Color(0xFFAEAEB2), fontSize: 12),
+                        const Spacer(),
+                        if (run != null)
+                          Text(
+                            'exit ${run.exitCode} · ${run.elapsedMs}ms',
+                            style: textTheme.labelSmall?.copyWith(
+                              fontFamily: 'monospace',
+                            ),
                           ),
-                        ),
                       ],
                     ),
+                    const SizedBox(height: 10),
+                    if (run == null)
+                      Text('点击「运行」查看产物输出、预期对照与渐进式纠错建议。',
+                          style: textTheme.bodySmall)
+                    else if (_lowerTab == 0)
+                      _OutputPane(
+                        run: run,
+                        onCopy: () {
+                          Clipboard.setData(ClipboardData(
+                            text: run.isSuccess ? run.stdout : run.stderr,
+                          ));
+                          widget.onShowToast('已复制运行结果');
+                        },
+                      )
+                    else if (_lowerTab == 1)
+                      _DiffPane(diffLines: diffLines)
+                    else if (_diagnosis == null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Row(
+                          children: [
+                            if (_diagnosing) ...[
+                              const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                              const SizedBox(width: 10),
+                              const Text('正在诊断代码，请稍候...'),
+                            ] else
+                              const Text('点击右上角「运行」或「AI诊断」查看建议。'),
+                          ],
+                        ),
+                      )
+                    else
+                      _DiagnosisPane(
+                        diagnosis: _diagnosis!,
+                        hintLevel: _hintLevel,
+                        onNextHint: () => setState(() =>
+                            _hintLevel = (_hintLevel + 1).clamp(0, 3)),
+                        onApplyPatch: _diagnosis!.suggestedCode != null
+                            ? _applyPatch
+                            : null,
+                      ),
                   ],
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
+        // 折叠保留：受控沙箱命令行
         GroupedCard(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('先猜后跑 · 微测验', style: textTheme.titleSmall),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
+              Text('受控沙箱命令行（只读）', style: textTheme.titleSmall),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final cmd in ['help', 'ls', 'cat $packId', 'clear'])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ActionChip(
+                          label: Text(cmd,
+                              style: const TextStyle(
+                                  fontFamily: 'monospace', fontSize: 11)),
+                          shape: const StadiumBorder(),
+                          onPressed: () => _runShellCommand(cmd, packId),
                         ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                          borderRadius:
-                              BorderRadius.circular(InkWeaveTokens.radiusPill),
-                        ),
-                        child: Text('连胜 $_streak',
-                            style: const TextStyle(fontSize: 11)),
                       ),
-                      if (_streak > 0)
-                        TextButton(
-                          onPressed: () => setState(() => _streak = 0),
-                          child:
-                              const Text('重置', style: TextStyle(fontSize: 11)),
+                  ],
+                ),
+              ),
+              if (_history.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      Text('最近：', style: textTheme.labelSmall),
+                      for (final cmd in _history)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ActionChip(
+                            label: Text(cmd,
+                                style: const TextStyle(fontSize: 11)),
+                            shape: const StadiumBorder(),
+                            onPressed: () => _runShellCommand(cmd, packId),
+                          ),
                         ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
               const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: InkWeaveTokens.terminalBg,
-                  borderRadius:
-                      BorderRadius.circular(InkWeaveTokens.radiusSmall),
-                ),
-                child: Text(
-                  quiz.code,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 12,
-                    color: InkWeaveTokens.terminalFg,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
+              Row(
                 children: [
-                  for (final opt in options)
-                    FilterChip(
-                      selected: _selectedGuess == opt,
-                      label: Text(opt,
-                          style: const TextStyle(fontFamily: 'monospace')),
-                      shape: const StadiumBorder(),
-                      onSelected: (_) {
-                        final ok = opt == quiz.expectedOutput;
-                        setState(() {
-                          if (_selectedGuess == null) {
-                            _streak = ok ? _streak + 1 : 0;
-                          }
-                          _selectedGuess = opt;
-                          _command = 'run ${quiz.id}';
-                          _output = ok
-                              ? '✓ 猜对了！\n输出：${quiz.expectedOutput}'
-                              : '✕ 再想想：你猜的是「$opt」\n实际输出：${quiz.expectedOutput}';
-                        });
-                      },
+                  Expanded(
+                    child: TextField(
+                      controller: _cmdController,
+                      onSubmitted: (v) => _runShellCommand(v, packId),
+                      decoration: const InputDecoration(
+                        hintText: '输入白名单命令（help / ls / cat / run）',
+                        isDense: true,
+                      ),
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () =>
+                        _runShellCommand(_cmdController.text, packId),
+                    child: const Text('执行'),
+                  ),
                 ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '\$ $_command\n$_shellOutput',
+                style: textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text('代码示例（${examples.length}）', style: textTheme.titleMedium),
-        ),
-        const SizedBox(height: 10),
-        for (final ex in examples) ...[
-          GroupedCard(
-            onTap: () {
-              setState(() {
-                _command = 'run ${ex.id}';
-                _output = '${ex.code}\n---\n输出：${ex.expectedOutput}';
-              });
-            },
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(ex.titleZh, style: textTheme.titleSmall),
-                const SizedBox(height: 4),
-                Text(ex.explanationZh, style: textTheme.bodySmall),
-                const SizedBox(height: 8),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: InkWeaveTokens.terminalBg,
-                    borderRadius:
-                        BorderRadius.circular(InkWeaveTokens.radiusSmall),
-                  ),
-                  child: Text(
-                    ex.code,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12,
-                      color: InkWeaveTokens.terminalFg,
-                    ),
-                  ),
-                ),
-              ],
+      ],
+    );
+  }
+}
+
+class _OutputPane extends StatelessWidget {
+  const _OutputPane({required this.run, required this.onCopy});
+
+  final WorkbenchRunResult run;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = run.isSuccess
+        ? (run.stdout.isEmpty ? '(无输出)' : run.stdout.trimRight())
+        : run.stderr;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(InkWeaveTokens.radiusSmall),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: SelectableText(
+              text,
+              style: TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 12,
+                color: run.isSuccess ? scheme.onSurface : scheme.error,
+              ),
             ),
           ),
-          const SizedBox(height: 12),
+          IconButton(
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            tooltip: '复制输出',
+            onPressed: onCopy,
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _DiffPane extends StatelessWidget {
+  const _DiffPane({required this.diffLines});
+
+  final List<DiffLine> diffLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (diffLines.isEmpty) {
+      return Text('暂无可对照输出。', style: Theme.of(context).textTheme.bodySmall);
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(InkWeaveTokens.radiusSmall),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final line in diffLines)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 1.5),
+              child: Text(
+                '${switch (line.kind) { DiffLineKind.removed => '- ', DiffLineKind.added => '+ ', DiffLineKind.equal => '  ' }}${line.text}',
+                style: TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 12,
+                  color: switch (line.kind) {
+                    DiffLineKind.removed => const Color(0xFFFF3B30),
+                    DiffLineKind.added => const Color(0xFF248A3D),
+                    DiffLineKind.equal => scheme.onSurface,
+                  },
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DiagnosisPane extends StatelessWidget {
+  const _DiagnosisPane({
+    required this.diagnosis,
+    required this.hintLevel,
+    required this.onNextHint,
+    this.onApplyPatch,
+  });
+
+  final WorkbenchDiagnosis diagnosis;
+  final int hintLevel;
+  final VoidCallback onNextHint;
+  final VoidCallback? onApplyPatch;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(diagnosis.summary, style: textTheme.bodyMedium)),
+            if (diagnosis.isFromAi)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(InkWeaveTokens.radiusPill),
+                ),
+                child: Text('AI 教练', style: textTheme.labelSmall),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (hintLevel >= 1) ...[
+          Text('提示 1（思路）：${diagnosis.hint1}', style: textTheme.bodySmall),
+          const SizedBox(height: 4),
+        ],
+        if (hintLevel >= 2) ...[
+          Text('提示 2（定位）：${diagnosis.hint2}', style: textTheme.bodySmall),
+          const SizedBox(height: 4),
+        ],
+        if (hintLevel >= 3) ...[
+          Text('举一反三：${diagnosis.followUp}', style: textTheme.bodySmall),
+          const SizedBox(height: 8),
+        ],
+        Wrap(
+          spacing: 8,
+          children: [
+            if (hintLevel < 3)
+              OutlinedButton(
+                onPressed: onNextHint,
+                style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                child: Text(
+                  hintLevel == 0
+                      ? '看提示 1（方向）'
+                      : hintLevel == 1
+                          ? '看提示 2（定位）'
+                          : '看举一反三',
+                ),
+              ),
+            if (onApplyPatch != null)
+              FilledButton(
+                onPressed: onApplyPatch,
+                style: FilledButton.styleFrom(shape: const StadiumBorder()),
+                child: const Text('应用修复建议'),
+              ),
+          ],
+        ),
       ],
     );
   }

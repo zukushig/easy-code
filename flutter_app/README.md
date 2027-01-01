@@ -2,7 +2,7 @@
 
 基于仓库 `design/tokens.json`（v3.0.0 / `v2.3.49`）与上游知识库 **`https://github.com/zukushig/easy-code`** 搭建的跨端 Flutter 工程，采用 **经典 iOS 17/18 分组列表 + 底部悬浮半透明胶囊 Tab 栏**，保留玄猫黑白主色与「墨迹 Inky」陪伴卡片。
 
-当前版本：`v2.3.49+20349`，构建工具链固定为 Flutter `3.50.4`（Dart 3.14）与 Temurin JDK 17。
+当前版本：`v2.4.10+20410`，构建工具链固定为 Flutter `3.50.4`（Dart 3.14）与 Temurin JDK 17。
 
 ## 目录结构
 
@@ -73,3 +73,8 @@ Android 壳工程由 CI 首次运行时通过 `flutter create . --platforms=andr
 ## 推送前检查
 
 `flutter_app/workflows/flutter-build.yml` 与 `.github/workflows/flutter-build.yml` 必须保持一致；`flutter analyze` 应为零问题，`flutter test` 全部通过。
+
+## 内容校验工作流
+
+- `workflows/content-validate.yml`：已从 `v2.3.48` 整合恢复；在 `content/`、`flutter_app/assets/data/` 或 `scripts/validate_all.py` 变动时自动校验 JSON 语法并执行仓库门禁。
+- 推送时请将 `flutter_app/workflows/flutter-build.yml` 与 `flutter_app/workflows/content-validate.yml` 一并复制到仓库 `.github/workflows/`。

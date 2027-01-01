@@ -1,0 +1,50 @@
+name: Content & Schema Validation
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "content/**"
+      - "flutter_app/assets/data/**"
+      - "scripts/validate_all.py"
+      - ".github/workflows/content-validate.yml"
+  push:
+    branches: [main]
+    paths:
+      - "content/**"
+      - "flutter_app/assets/data/**"
+      - "scripts/validate_all.py"
+      - ".github/workflows/content-validate.yml"
+
+jobs:
+  validate-content:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate JSON files under content/ and flutter_app/assets/data/
+        run: |
+          python3 - << 'PYEOF'
+          import json
+          from pathlib import Path
+
+          checked = 0
+          for base in [Path("content"), Path("flutter_app/assets/data"), Path("flutter_app/assets/tokens")]:
+              if not base.exists():
+                  continue
+              for p in sorted(base.rglob("*.json")):
+                  json.loads(p.read_text(encoding="utf-8"))
+                  checked += 1
+          print(f"JSON syntax check OK: {checked} files")
+          PYEOF
+      - name: Run repository validate_all.py if present
+        run: |
+          if [ -f scripts/validate_all.py ]; then
+            python3 scripts/validate_all.py
+          else
+            echo "scripts/validate_all.py not present; skipping full repo gate."
+          fi

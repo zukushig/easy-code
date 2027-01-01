@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'data/ai_chat_service.dart';
 import 'data/bundled_assets.dart';
 import 'data/local_store.dart';
+import 'models/codetree_models.dart';
+import 'models/lesson_v2_models.dart';
+import 'screens/lesson_player_screen.dart';
 import 'data/review_scheduler.dart';
 import 'data/pack_catalog_service.dart';
 import 'screens/ai_screen.dart';
@@ -12,7 +15,9 @@ import 'screens/profile_screen.dart';
 import 'screens/tech_hotspots_screen.dart';
 import 'screens/terminal_screen.dart';
 import 'theme/ink_weave_theme.dart';
+import 'theme/ink_weave_tokens.dart';
 import 'widgets/floating_tab_bar.dart';
+import 'widgets/ink_motion.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +51,9 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
   late Set<String> _bookmarkedTermIds;
   late Map<String, String> _topicNotes;
   late Map<String, ReviewState> _reviewStates;
+  Map<String, LessonV2> _lessonsByTopicId = const {};
+  CodeExample? _injectedDrillExample;
+  int _injectedDrillToken = 0;
   late AiEndpointConfig _aiConfig;
 
   @override
@@ -63,6 +71,9 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
     _bookmarkedTermIds = s?.bookmarkedTermIds ?? <String>{};
     _topicNotes = s?.topicNotes ?? <String, String>{};
     _reviewStates = s?.reviewStates ?? <String, ReviewState>{};
+    if (_loadedPack != null && _loadedPack!.lessons.isNotEmpty) {
+      _lessonsByTopicId = {for (final l in _loadedPack!.lessons) l.id: l};
+    }
     if (_loadedPack == null) {
       _hydrateBundledSeed();
     }
@@ -76,9 +87,12 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
   Future<void> _hydrateBundledSeed() async {
     final seed = await BundledAssets.loadCoreSeedPack();
     if (!mounted || seed == null || _loadedPack != null) return;
+    final lessons = await BundledAssets.loadCoreSeedLessons();
+    if (!mounted) return;
     setState(() {
       _loadedPack = seed;
       _activePackId = seed.packId;
+      _lessonsByTopicId = {for (final l in lessons) l.id: l};
     });
   }
 
@@ -94,16 +108,60 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
       );
   }
 
+  void _openLesson(LessonV2 lesson) {
+    _navKey.currentState?.push(
+      InkSpringPageRoute<void>(
+        reduceMotion: _reduceMotion,
+        builder: (ctx) => LessonPlayerScreen(
+          lesson: lesson,
+          reduceMotion: _reduceMotion,
+          onRateReview: (id, grade) {
+            final next = ReviewScheduler.schedule(
+              topicId: id,
+              grade: grade,
+              previous: _reviewStates[id],
+            );
+            widget.store?.incrementDailyStudied();
+            setState(() {
+              _reviewStates = {..._reviewStates, id: next};
+              if (grade == ReviewGrade.good || grade == ReviewGrade.easy) {
+                _masteredIds.add(id);
+              }
+              _dailyStudied =
+                  widget.store?.dailyStudiedCount ?? (_dailyStudied + 1);
+            });
+            widget.store?.setReviewStates(_reviewStates);
+            widget.store?.setMasteredIds(_masteredIds);
+            _showToast(
+                '已更新复习排期（稳定性 ${next.stabilityDays.toStringAsFixed(1)} 天）');
+          },
+          onOpenWorkbench: () {
+            final drillExample = lesson.toDrillExample();
+            Navigator.of(ctx).maybePop();
+            setState(() {
+              _injectedDrillExample = drillExample;
+              _injectedDrillToken += 1;
+              _selectedIndex = 2;
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   void _openHotspots() {
     _navKey.currentState?.push(
-      MaterialPageRoute<void>(
-          builder: (_) => TechHotspotsScreen(store: widget.store)),
+      InkSpringPageRoute<void>(
+        reduceMotion: _reduceMotion,
+        builder: (_) => TechHotspotsScreen(store: widget.store),
+      ),
     );
   }
 
   void _openCatalog() {
     _navKey.currentState?.push(
-      MaterialPageRoute<void>(
+      InkSpringPageRoute<void>(
+        reduceMotion: _reduceMotion,
         builder: (_) => PackCatalogScreen(
           store: widget.store,
           activePackId: _activePackId,
@@ -111,6 +169,8 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
             setState(() {
               _activePackId = bundle.packId;
               _loadedPack = bundle;
+              _lessonsByTopicId = {for (final l in bundle.lessons) l.id: l};
+              _injectedDrillExample = null;
             });
             widget.store?.setActivePackId(bundle.packId);
             widget.store?.setActivePackTitle(bundle.titleZh);
@@ -138,8 +198,8 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
         body: SafeArea(
           bottom: false,
           child: IndexedStack(
-            index: _selectedIndex,
-            children: [
+                index: _selectedIndex,
+                children: [
               LearnScreen(
                 topics: pack?.topics,
                 edges: pack?.edges ?? const [],
@@ -147,6 +207,8 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 masteredIds: _masteredIds,
                 bookmarkedIds: _bookmarkedTopicIds,
                 reviewStates: _reviewStates,
+                lessonsByTopicId: _lessonsByTopicId,
+                onOpenLesson: _openLesson,
                 onRateReview: (id, grade) {
                   final next = ReviewScheduler.schedule(
                     topicId: id,
@@ -224,6 +286,9 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
               TerminalScreen(
                 examples: pack?.examples,
                 activePackId: _activePackId,
+                aiConfig: _aiConfig,
+                injectedExample: _injectedDrillExample,
+                injectedExampleToken: _injectedDrillToken,
                 onShowToast: _showToast,
               ),
               AiScreen(
@@ -281,6 +346,11 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                         final ok = await s.importBackupJson(raw);
                         if (!ok || !mounted) return ok;
                         final cachedPack = s.cachedActivePackBundle;
+                        final importedPackId = s.activePackId;
+                        final matchingPack =
+                            (cachedPack != null && cachedPack.packId == importedPackId)
+                                ? cachedPack
+                                : null;
                         setState(() {
                           _darkTheme = s.darkTheme;
                           _reduceMotion = s.reduceMotion;
@@ -291,23 +361,27 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                           _bookmarkedTermIds = s.bookmarkedTermIds;
                           _topicNotes = s.topicNotes;
                           _reviewStates = s.reviewStates;
-                          _activePackId = cachedPack?.packId ?? s.activePackId;
-                          _loadedPack = cachedPack;
+                          _activePackId = matchingPack?.packId ?? importedPackId;
+                          _loadedPack = matchingPack;
+                          _lessonsByTopicId = matchingPack != null
+                              ? {for (final l in matchingPack.lessons) l.id: l}
+                              : const {};
+                          _injectedDrillExample = null;
                           _aiConfig = AiEndpointConfig(
                             baseUrl: s.aiBaseUrl,
                             model: s.aiModel,
                             apiKey: s.aiApiKey,
                           );
                         });
-                        // 恢复备份后若当前知识包缓存缺失，重新载入内置种子包，避免停留在旧包内容。
-                        if (cachedPack == null) {
+                        // 恢复备份后若缓存包缺失或与导入包不一致，回退载入内置种子包，避免串包。
+                        if (matchingPack == null) {
                           _hydrateBundledSeed();
                         }
                         return true;
                       },
               ),
-            ],
-          ),
+                ],
+              ),
         ),
         bottomNavigationBar: FloatingTabBar(
           selectedIndex: _selectedIndex,

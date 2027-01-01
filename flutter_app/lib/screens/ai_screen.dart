@@ -143,7 +143,7 @@ class _AiScreenState extends State<AiScreen> {
       _lastReply = reply.content;
       _lastIsLive = reply.isLive;
       _lastError = reply.errorMessage;
-      if (!reply.cancelled) {
+      if (reply.isLive && !reply.cancelled) {
         _history.add(AiChatTurn(role: 'user', content: trimmed));
         _history.add(AiChatTurn(role: 'assistant', content: reply.content));
         // 仅保留最近 6 轮（12 条）消息，控制内存与请求体长度。

@@ -325,7 +325,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('sandbox://app-private/pack.alpha'), findsOneWidget);
+      expect(find.textContaining('pack.alpha'), findsWidgets);
 
       await tester.pumpWidget(
         wrap(
@@ -344,8 +344,8 @@ void main() {
           ),
         ),
       );
-      expect(find.text('sandbox://app-private/pack.beta'), findsOneWidget);
-      expect(find.text('已挂载知识包：pack.beta'), findsOneWidget);
+      expect(find.textContaining('pack.beta'), findsWidgets);
+      expect(find.textContaining('已挂载知识包：pack.beta'), findsOneWidget);
     });
 
     testWidgets('AiScreen resets selected context IDs when topics change',

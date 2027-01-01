@@ -4,6 +4,7 @@ import '../data/seed_data.dart';
 import '../models/codetree_models.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
+import '../widgets/ink_motion.dart';
 
 class DictScreen extends StatefulWidget {
   const DictScreen({
@@ -92,6 +93,7 @@ class _DictScreenState extends State<DictScreen> {
     }
 
     return ListView(
+      physics: inkBounceScrollPhysics,
       padding: const EdgeInsets.fromLTRB(
         InkWeaveTokens.groupedInset,
         16,
