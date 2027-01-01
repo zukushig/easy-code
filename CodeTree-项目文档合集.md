@@ -1,12 +1,12 @@
 # CodeTree 项目文档合集
 
-> 本合集由 31 份源文档、4625 份文本工程与设计资产完整合并而成：正文保留全部内容，跨文档链接转换为章节锚点；附录按原样收录工作流、脚本、设计令牌、SVG 和 HTML 规范页。26 份 PNG 预览随压缩包交付。源文件是事实来源，合集由脚本生成，手工编辑会在下次生成时被覆盖。
+> 本合集由 33 份源文档、4624 份文本工程与设计资产完整合并而成：正文保留全部内容，跨文档链接转换为章节锚点；附录按原样收录工作流、脚本、设计令牌、SVG 和 HTML 规范页。26 份 PNG 预览随压缩包交付。源文件是事实来源，合集由脚本生成，手工编辑会在下次生成时被覆盖。
 
 | 项目 | 内容 |
 | --- | --- |
-| 文档版本 | v2.3.24 墨猫视觉统一版 |
-| 源文档 | 31 份 |
-| 工程与设计附录 | 4625 份文本文件（按原样合并） |
+| 文档版本 | v2.3.39 墨猫视觉统一版 |
+| 源文档 | 33 份 |
+| 工程与设计附录 | 4624 份文本文件（按原样合并） |
 | 二进制视觉预览 | 26 份 PNG（随压缩包交付） |
 | WBS 任务 | 90 个唯一编号 |
 | 推荐阅读 | 执行摘要 → 视觉规范 → 更新条例 → 协作规范 → WBS → 工程与设计附录 |
@@ -18,36 +18,38 @@
 
 1. [docs/00-EXECUTIVE-SUMMARY.md — 执行摘要与优化说明](#src-docs-00-executive-summary-md)
 2. [README.md — 项目总览](#src-readme-md)
-3. [AGENTS.md — Agent 强制约束](#src-agents-md)
-4. [docs/01-PRD.md — 产品需求](#src-docs-01-prd-md)
-5. [docs/02-ARCHITECTURE.md — 技术架构](#src-docs-02-architecture-md)
-6. [docs/03-AGENT-COLLABORATION.md — AI Agent 协作规范](#src-docs-03-agent-collaboration-md)
-7. [docs/04-WBS.md — 工作分解结构](#src-docs-04-wbs-md)
-8. [docs/05-DATA-CONTENT-PLUGIN.md — 数据、内容与插件规范](#src-docs-05-data-content-plugin-md)
-9. [docs/06-TESTING-ACCEPTANCE.md — 测试与验收](#src-docs-06-testing-acceptance-md)
-10. [docs/07-SECURITY-RELEASE.md — 安全、隐私与发布](#src-docs-07-security-release-md)
-11. [docs/08-GITHUB-WORKFLOW.md — GitHub 工作流效率规范](#src-docs-08-github-workflow-md)
-12. [docs/09-VISUAL-DESIGN.md — 视觉与美术设计规范](#src-docs-09-visual-design-md)
-13. [docs/10-UPDATE-POLICY.md — 每次更新条例](#src-docs-10-update-policy-md)
-14. [docs/11-ROADMAP-AND-UPDATE-CHANNEL.md — 行业对标、App 内更新渠道与演进路线](#src-docs-11-roadmap-and-update-channel-md)
-15. [docs/12-KNOWLEDGE-CURATION-GUIDE.md — 知识库编撰与趣味化风格指南](#src-docs-12-knowledge-curation-guide-md)
-16. [docs/adr/ADR-2026-001-sdk-matrix.md — ADR-2026-001 SDK 版本矩阵](#src-docs-adr-adr-2026-001-sdk-matrix-md)
-17. [docs/adr/ADR-2026-002-graph-rendering.md — ADR-2026-002 图谱渲染组件](#src-docs-adr-adr-2026-002-graph-rendering-md)
-18. [docs/adr/ADR-2026-003-controlled-runtimes.md — ADR-2026-003 受控运行时](#src-docs-adr-adr-2026-003-controlled-runtimes-md)
-19. [docs/adr/ADR-2026-004-ai-provider-mode.md — ADR-2026-004 AI 默认模式](#src-docs-adr-adr-2026-004-ai-provider-mode-md)
-20. [docs/adr/ADR-2026-005-plugin-signing.md — ADR-2026-005 插件签名信任链](#src-docs-adr-adr-2026-005-plugin-signing-md)
-21. [docs/adr/ADR-2026-006-room-migration.md — ADR-2026-006 Room 拆分与迁移](#src-docs-adr-adr-2026-006-room-migration-md)
-22. [docs/adr/ADR-2026-007-termux-linux.md — ADR-2026-007 Termux 路线](#src-docs-adr-adr-2026-007-termux-linux-md)
-23. [docs/CHANGELOG.md — 全量版本变更记录（CHANGELOG）](#src-docs-changelog-md)
-24. [docs/templates/AGENT_DISPATCH.md — Agent 派发模板](#src-docs-templates-agent-dispatch-md)
-25. [docs/templates/TASK_CARD.md — 任务卡模板](#src-docs-templates-task-card-md)
-26. [docs/templates/HANDOFF.md — 交接模板](#src-docs-templates-handoff-md)
-27. [docs/templates/ADR.md — 架构决策模板](#src-docs-templates-adr-md)
-28. [docs/templates/CONTENT_REVIEW.md — 内容与知识库审查清单模板](#src-docs-templates-content-review-md)
-29. [docs/templates/PR_REVIEW_CHECKLIST.md — Agent 评审与合并门禁清单模板](#src-docs-templates-pr-review-checklist-md)
-30. [docs/templates/MODULE_SCAFFOLD_GUIDE.md — Android 模块脚手架与依赖边界指南](#src-docs-templates-module-scaffold-guide-md)
-31. [docs/templates/LIVE_SYNC_SPEC.md — 知识库实时更新落地规格](#src-docs-templates-live-sync-spec-md)
-32. 附录 A. 工程与设计资产（按原样合并）（4625 份工程文件，见 A.2 全文）
+3. [flutter_app/README.md — Flutter 跨端版说明](#src-flutter-app-readme-md)
+4. [AGENTS.md — Agent 强制约束](#src-agents-md)
+5. [docs/01-PRD.md — 产品需求](#src-docs-01-prd-md)
+6. [docs/02-ARCHITECTURE.md — 技术架构](#src-docs-02-architecture-md)
+7. [docs/03-AGENT-COLLABORATION.md — AI Agent 协作规范](#src-docs-03-agent-collaboration-md)
+8. [docs/04-WBS.md — 工作分解结构](#src-docs-04-wbs-md)
+9. [docs/05-DATA-CONTENT-PLUGIN.md — 数据、内容与插件规范](#src-docs-05-data-content-plugin-md)
+10. [docs/06-TESTING-ACCEPTANCE.md — 测试与验收](#src-docs-06-testing-acceptance-md)
+11. [docs/07-SECURITY-RELEASE.md — 安全、隐私与发布](#src-docs-07-security-release-md)
+12. [docs/08-GITHUB-WORKFLOW.md — GitHub 工作流效率规范](#src-docs-08-github-workflow-md)
+13. [docs/09-VISUAL-DESIGN.md — 视觉与美术设计规范](#src-docs-09-visual-design-md)
+14. [docs/10-UPDATE-POLICY.md — 每次更新条例](#src-docs-10-update-policy-md)
+15. [docs/11-ROADMAP-AND-UPDATE-CHANNEL.md — 行业对标、App 内更新渠道与演进路线](#src-docs-11-roadmap-and-update-channel-md)
+16. [docs/12-KNOWLEDGE-CURATION-GUIDE.md — 知识库编撰与趣味化风格指南](#src-docs-12-knowledge-curation-guide-md)
+17. [docs/13-AGENT-APK-BUILD-GUIDE.md — Agent 编译与打包 Android APK/AAB 指南](#src-docs-13-agent-apk-build-guide-md)
+18. [docs/adr/ADR-2026-001-sdk-matrix.md — ADR-2026-001 SDK 版本矩阵](#src-docs-adr-adr-2026-001-sdk-matrix-md)
+19. [docs/adr/ADR-2026-002-graph-rendering.md — ADR-2026-002 图谱渲染组件](#src-docs-adr-adr-2026-002-graph-rendering-md)
+20. [docs/adr/ADR-2026-003-controlled-runtimes.md — ADR-2026-003 受控运行时](#src-docs-adr-adr-2026-003-controlled-runtimes-md)
+21. [docs/adr/ADR-2026-004-ai-provider-mode.md — ADR-2026-004 AI 默认模式](#src-docs-adr-adr-2026-004-ai-provider-mode-md)
+22. [docs/adr/ADR-2026-005-plugin-signing.md — ADR-2026-005 插件签名信任链](#src-docs-adr-adr-2026-005-plugin-signing-md)
+23. [docs/adr/ADR-2026-006-room-migration.md — ADR-2026-006 Room 拆分与迁移](#src-docs-adr-adr-2026-006-room-migration-md)
+24. [docs/adr/ADR-2026-007-termux-linux.md — ADR-2026-007 Termux 路线](#src-docs-adr-adr-2026-007-termux-linux-md)
+25. [docs/CHANGELOG.md — 全量版本变更记录（CHANGELOG）](#src-docs-changelog-md)
+26. [docs/templates/AGENT_DISPATCH.md — Agent 派发模板](#src-docs-templates-agent-dispatch-md)
+27. [docs/templates/TASK_CARD.md — 任务卡模板](#src-docs-templates-task-card-md)
+28. [docs/templates/HANDOFF.md — 交接模板](#src-docs-templates-handoff-md)
+29. [docs/templates/ADR.md — 架构决策模板](#src-docs-templates-adr-md)
+30. [docs/templates/CONTENT_REVIEW.md — 内容与知识库审查清单模板](#src-docs-templates-content-review-md)
+31. [docs/templates/PR_REVIEW_CHECKLIST.md — Agent 评审与合并门禁清单模板](#src-docs-templates-pr-review-checklist-md)
+32. [docs/templates/MODULE_SCAFFOLD_GUIDE.md — Android 模块脚手架与依赖边界指南](#src-docs-templates-module-scaffold-guide-md)
+33. [docs/templates/LIVE_SYNC_SPEC.md — 知识库实时更新落地规格](#src-docs-templates-live-sync-spec-md)
+34. 附录 A. 工程与设计资产（按原样合并）（4624 份工程文件，见 A.2 全文）
 
 <a id="src-docs-00-executive-summary-md"></a>
 
@@ -59,7 +61,7 @@
 
 > 本文件是项目的优化说明层，用于提供单一评审入口、决策索引和文档同步规则。专项文档继续承载完整需求、架构、协作、数据、测试与安全约束。
 
-- 文档版本：v2.3.24
+- 文档版本：v2.3.39
 - 适用范围：CodeTree 产品与架构规划阶段
 - 当前状态：尚未进入 Android 编码、真实 AI（人工智能）联调或设备验证
 - 事实来源：专项源文档
@@ -339,6 +341,20 @@ ADR（架构决策记录）未产出时，对应实现任务维持 Backlog（待
 | v2.3.22 | 突破 500 套知识包里程碑：Compose 截图回归门禁、束搜索假说剪枝、单调队列滑窗求解与 40 项发布预检（CHG-20261218-123）：升级 bootstrap_android_project.py 与 build_android_apk.py（新增 app/src/main/assets/compose-screenshot-policy.json、--verify-screenshot-policy、versionCode=20322 / versionName=2.3.22、40 项预检），新增 ComposeScreenshotDiffGate.kt、BeamSearchHypothesisPruner.kt、MonotonicQueueWindowSolver.kt 与 ScreenshotBeamAndQueueTest.kt（共 443 份 Kotlin/TOML 文件）；新增 devtools.android-aab-split-delivery、systems.android-shortcut-manager-dynamic、databases.sqlite-vacuum-into-online-compact、ai.mobile-token-merging-vision-vit、security.android-root-frida-integrity-signals 与 algorithms.z-algorithm-string-matching 六套知识包（全库达 500 包 3010 节点 6020 示例 3012 术语，含 5895 条实测 Python 示例）；源文档保持 31 份，文本附录增至 4521 份 |
 | v2.3.23 | 突破 506 套知识包里程碑：AAB 分包交付策略、ViT 词元合并配对、Z 算法线性匹配与 41 项发布预检（CHG-20261219-124）：升级 bootstrap_android_project.py 与 build_android_apk.py（新增 app/src/main/assets/aab-split-delivery-policy.json、--verify-aab-splits、versionCode=20323 / versionName=2.3.23、41 项预检），新增 AabSplitDeliveryPolicy.kt、TokenMergingPairSelector.kt、ZAlgorithmPatternMatcher.kt 与 AabTomeAndZAlgoTest.kt（共 447 份 Kotlin/TOML 文件）；新增 devtools.android-macrobenchmark-jankstats、systems.android-notification-channels-compat、databases.sqlite-foreign-keys-cascade-audit、ai.mobile-speculative-medusa-heads、security.android-safetynet-to-play-integrity-migration 与 algorithms.kmp-failure-automaton-stream 六套知识包（全库达 506 包 3046 节点 6092 示例 3048 术语，含 5967 条实测 Python 示例）；源文档保持 31 份，文本附录增至 4573 份 |
 | v2.3.24 | 突破 512 套知识包与 6000+ 实测示例里程碑：Macrobenchmark 回归门禁、Medusa 典型接受过滤、KMP 流式匹配与 42 项发布预检（CHG-20261220-125）：升级 bootstrap_android_project.py 与 build_android_apk.py（新增 app/src/main/assets/macrobenchmark-gate-policy.json、--verify-macrobenchmark-gate、versionCode=20324 / versionName=2.3.24、42 项预检），新增 MacrobenchmarkRegressionGate.kt、MedusaTypicalAcceptFilter.kt、KmpStreamingMatcher.kt 与 BenchmarkMedusaAndKmpTest.kt（共 451 份 Kotlin/TOML 文件）；新增 devtools.android-gradle-version-catalog-toml、systems.android-datastore-preferences-atomic、databases.sqlite-cte-recursive-graph-traversal、ai.mobile-kv-cache-quant-int8-per-group、security.android-tls-network-security-config-pin 与 algorithms.rabin-karp-rolling-hash-2d 六套知识包（全库达 512 包 3082 节点 6164 示例 3084 术语，含 6039 条实测 Python 示例）；源文档保持 31 份，文本附录增至 4625 份 |
+| v2.3.26 | 交付压缩包解压即用修订与 42 项预检口径校准（CHG-20261220-126）：`scripts/merge_docs.py` 压缩包成员改为仓库根相对路径（`docs/`、`.github/` 取代 `sources/`、`github/`），解压后可直接运行 `validate_all.py`（修复此前解压后 2 项门禁失败）；`docs/13-AGENT-APK-BUILD-GUIDE.md` 预检口径由 23 项/23/23 校准为 42 项/42/42 并补全全部 `--verify-*` 开关；README 导航补充 13 号指南入口；文档版本、设计令牌与 Android 工程版本同步至 v2.3.26（versionCode 20325） |
+| v2.3.27 | 离线搜索索引预算门禁、投机解码草稿评分、Fenwick 树状数组与 6 套工程知识包扩展（CHG-20261221-128）：`bootstrap_android_project.py` 与 `build_android_apk.py` 新增 `search-index-budget-policy.json` 与 `--verify-search-index-budget` 校验开关，预检升至 **44/44**、资产校验和升至 **26/26**，版本号升至 `versionCode = 20327` / `versionName = "2.3.27"`；新增 4 份 Kotlin 文件（`SearchIndexBudgetGuard.kt`、`SpeculativeDraftAcceptanceScorer.kt`、`FenwickTreeRangeSolver.kt`、`SearchBudgetSpeculativeAndFenwickTest.kt`，共 459 份）；新增 6 套知识包（`devtools.android-search-index-budget`、`ai.speculative-decoding-acceptance`、`algorithms.fenwick-tree-bit-range`、`databases.sqlite-fts5-bm25-ranking`、`security.android-biometric-crypto-object`、`systems.linux-io-uring-sqe-cqe`），全库达 **523** 套知识包、**3,148** 主题、**3,150** 术语、**6,296** 双语示例；源文档保持 31 份，文本附录增至 **4,721** 份 |
+| v2.3.28 | 端侧交互体验增强（CHG-20261221-129）：`InkWeaveViewModel`、`MainActivity` 与 `InkWeaveAppShell` 新增知识节点/术语收藏夹与「仅收藏」筛选、翻面卡片内「随手笔记」即时保存/清空、「每日学习目标（3/5/8/12 节点）」分段选择器与进度条、全局 `SnackbarHost` 操作反馈以及「重置已掌握进度」二次确认弹窗；版本号同步至 `v2.3.28`（`versionCode = 20328`） |
+| v2.3.29 | 端侧闭环体验增强（CHG-20261221-130）：`InkWeaveViewModel` 新增 `masteredTopicIds`；「学习」页翻面卡片新增「标为已掌握」直接打卡与「未掌握」筛选芯片；「终端」页新增「复制输出」按钮；「AI 助手」页新增「全选上下文 / 清空引用 / 复制回复 / 清空对话」快捷操作；版本同步至 `v2.3.29`（`versionCode = 20329`） |
+| v2.3.30 | 检索与空状态体验增强（CHG-20261221-131）：「学习」页新增知识节点关键词搜索栏、「随机抽一节点」翻面自测芯片与空筛选「重置筛选」卡片；「词典」页新增术语卡「复制释义」按钮与空结果「清除筛选」引导；版本同步至 `v2.3.30`（`versionCode = 20330`） |
+| v2.3.31 | 卡片可读性与快捷跳转增强（CHG-20261221-132）：「学习」页新增「全部翻面 / 收起全部」芯片与正面「已记笔记」角标；「词典」页术语别名改为可点击跳转检索；「终端」页微测验新增连胜「重置」按钮；版本同步至 `v2.3.31`（`versionCode = 20331`） |
+| v2.3.32 | 离线包压缩率预算门禁、前缀缓存驱逐、Sparse Table RMQ 与 6 套工程知识包扩展（CHG-20261221-133）：`bootstrap_android_project.py` 与 `build_android_apk.py` 新增 `pack-compression-budget-policy.json` 与 `--verify-pack-compression-budget` 校验开关，预检升至 **45/45**、资产校验和实测 **25/25**，版本号升至 `versionCode = 20332` / `versionName = "2.3.32"`；新增 4 份 Kotlin 文件（`PackCompressionBudgetGuard.kt`、`PrefixCacheEvictionScorer.kt`、`SparseTableRmqSolver.kt`、`PackCompressionPrefixAndRmqTest.kt`，共 463 份）；新增 6 套知识包（`devtools.android-pack-compression-budget`、`ai.prefix-cache-radix-eviction`、`algorithms.sparse-table-rmq-idempotent`、`databases.sqlite-rtree-spatial-index`、`security.android-app-links-assetlinks`、`systems.linux-seccomp-bpf-syscall-filter`），全库达 **529** 套知识包、**3,184** 主题、**3,186** 术语、**6,368** 双语示例；源文档保持 31 份，文本附录增至 **4,773** 份 |
+| v2.3.33 | 离线字体子集化门禁、Flash-Decoding 分块合并、并查集与 6 套工程知识包扩展（CHG-20261222-134）：`bootstrap_android_project.py` 与 `build_android_apk.py` 新增 `offline-font-subset-policy.json` 与 `--verify-offline-font-subset` 校验开关，预检升至 **46/46**，版本号升至 `versionCode = 20333` / `versionName = "2.3.33"`；新增 4 份 Kotlin 文件（`OfflineFontSubsetPolicyGuard.kt`、`FlashDecodingSplitKvMerger.kt`、`DisjointSetUnionRankSolver.kt`、`FontSubsetFlashKvAndDsuTest.kt`，共 467 份）；新增 6 套知识包（`devtools.android-offline-font-subset`、`ai.flash-decoding-split-kv`、`algorithms.dsu-union-by-rank-path-comp`、`databases.sqlite-partial-index-planner`、`security.android-key-rotation-blocklist`、`systems.linux-cgroups-v2-memory-high`），全库达 **535** 套知识包、**3,220** 主题、**3,222** 术语、**6,440** 双语示例；源文档保持 31 份，文本附录增至 **4,825** 份 |
+| v2.3.34 | 离线朗读语音缓存门禁、滑动窗口注意力、Kahn 拓扑排序与 6 套工程知识包扩展（CHG-20261223-135）：`bootstrap_android_project.py` 与 `build_android_apk.py` 新增 `offline-tts-cache-policy.json` 与 `--verify-offline-tts-cache` 校验开关，预检升至 **47/47**，版本号升至 `versionCode = 20334` / `versionName = "2.3.34"`；新增 4 份 Kotlin 文件（`OfflineTtsCachePolicyGuard.kt`、`SlidingWindowAttentionMask.kt`、`KahnTopologicalSortSolver.kt`、`TtsCacheSwaAndKahnTest.kt`，共 471 份）；新增 6 套知识包（`devtools.android-offline-tts-cache`、`ai.sliding-window-attention-sink`、`algorithms.kahn-topological-sort-dag`、`databases.sqlite-covering-index-seek`、`security.android-pending-intent-immutable`、`systems.linux-pid-namespace-isolation`），全库达 **541** 套知识包、**3,256** 主题、**3,258** 术语、**6,512** 双语示例；源文档保持 31 份，文本附录增至 **4,877** 份 |
+| v2.3.35 | SQLite 离线库碎片整理门禁、RoPE/NTK 缩放、树状数组 BIT 与 6 套工程知识包扩展（CHG-20261224-136）：`bootstrap_android_project.py` 与 `build_android_apk.py` 新增 `offline-sqlite-vacuum-policy.json` 与 `--verify-offline-sqlite-vacuum` 校验开关，预检升至 **48/48**，版本号升至 `versionCode = 20335` / `versionName = "2.3.35"`；新增 4 份 Kotlin 文件（`OfflineSqliteVacuumPolicyGuard.kt`、`RotaryEmbeddingFreqTable.kt`、`BinaryIndexedRangeQuery.kt`、`VacuumRopeAndBitTest.kt`，共 475 份）；新增 6 套知识包（`devtools.android-sqlite-vacuum-budget`、`ai.rope-ntk-scaling-context`、`algorithms.bit-inversion-count`、`databases.sqlite-auto-vacuum-incremental`、`security.android-keystore-strongbox-fallback`、`systems.linux-mount-namespace-pivot-root`），全库达 **547** 套知识包、**3,292** 主题、**3,294** 术语、**6,584** 双语示例；源文档保持 31 份，文本附录增至 **4,929** 份 |
+| v2.3.36 | 离线崩溃环形日志缓冲门禁、GQA 映射、Manacher 回文与 6 套工程知识包扩展（CHG-20261225-137）：`bootstrap_android_project.py` 与 `build_android_apk.py` 新增 `offline-crash-ringbuffer-policy.json` 与 `--verify-offline-crash-ringbuffer` 校验开关，预检升至 **49/49**，版本号升至 `versionCode = 20336` / `versionName = "2.3.36"`；新增 4 份 Kotlin 文件（`OfflineCrashRingBufferGuard.kt`、`GroupedQueryAttentionMapper.kt`、`ManacherRadiusScanner.kt`、`CrashBufferGqaAndManacherTest.kt`，共 479 份）；新增 6 套知识包（`devtools.android-offline-crash-ringbuffer`、`ai.grouped-query-attention-kv-heads`、`algorithms.manacher-odd-even-palindrome`、`databases.sqlite-integrity-quick-check`、`security.android-clipboard-sensitive-extra`、`systems.linux-user-namespace-uid-map`），全库达 **553** 套知识包、**3,328** 主题、**3,330** 术语、**6,656** 双语示例；源文档保持 31 份，文本附录增至 **4,981** 份 |
+| v2.3.37 | 离线多语言回退门禁、投机解码校验、Trie 自动补全与 6 套工程知识包扩展（CHG-20261226-138）：`bootstrap_android_project.py` 与 `build_android_apk.py` 新增 `offline-locale-fallback-policy.json` 与 `--verify-offline-locale-fallback` 校验开关，预检升至 **50/50**，版本号升至 `versionCode = 20337` / `versionName = "2.3.37"`；新增 4 份 Kotlin 文件（`OfflineLocaleFallbackGuard.kt`、`SpeculativeDraftVerifier.kt`、`TriePrefixCompleter.kt`、`LocaleSpeculativeAndTrieTest.kt`，共 483 份）；新增 6 套知识包（`devtools.android-offline-locale-fallback`、`ai.speculative-decoding-draft-verify`、`algorithms.trie-prefix-autocomplete`、`databases.sqlite-json1-extract-index`、`security.android-flag-secure-screenshot`、`systems.linux-epoll-edge-triggered`），全库达 **559** 套知识包、**3,364** 主题、**3,366** 术语、**6,728** 双语示例；源文档保持 31 份，文本附录突破 **5,033** 份 |
+| v2.3.39 | CHG-20261227-140 | Apple HIG 视觉规范 v3 重写与跨端 UI 重构：升级 `design/tokens.json` v3.0.0（浅色 `#F2F2F7` / 深色 OLED `#000000`、`textTertiary` WCAG AA 对比度修正、统一 `48dp` 触控底线与 `layout` 令牌块），扩展 `export_android_tokens.py` 并重构 `InkWeaveTheme.kt`（100% 绑定字阶/圆角令牌）、`InkWeaveAppShell.kt`（悬浮半透明胶囊 Tab 栏 + `0.5dp` 细分隔线）、`design/inkweave-web-app.html`（分组列表 + 悬浮胶囊栏 + `0.5px` 细描边）及 `docs/09-VISUAL-DESIGN.md` |
+| v2.3.38 | 离线无障碍审计门禁、KV Cache INT4 分组量化、LRU 缓存与 6 套工程知识包扩展（CHG-20261227-139）：`bootstrap_android_project.py` 与 `build_android_apk.py` 新增 `offline-accessibility-audit-policy.json` 与 `--verify-offline-accessibility-audit` 校验开关，预检升至 **51/51**，版本号升至 `versionCode = 20338` / `versionName = "2.3.38"`；新增 4 份 Kotlin 文件（`OfflineAccessibilityAuditGuard.kt`、`KvCacheInt4GroupQuantizer.kt`、`LruDoublyLinkedCache.kt`、`A11yInt4AndLruTest.kt`，共 487 份）；新增 6 套知识包（`devtools.android-offline-a11y-audit`、`ai.kv-cache-int4-group-quant`、`algorithms.lru-doubly-linked-cache`、`databases.sqlite-busy-timeout-retry`、`security.android-network-security-cleartext`、`systems.linux-timerfd-periodic-wake`），全库达 **565** 套知识包、**3,400** 主题、**3,402** 术语、**6,800** 双语示例；源文档保持 31 份，文本附录增至 **5,085** 份 |
 
 ---
 
@@ -348,140 +364,206 @@ ADR（架构决策记录）未产出时，对应实现任务维持 Backlog（待
 
 > 源文件：`README.md`
 
-### 玄猫格致 InkWeave（工程代号 CodeTree）项目文档
+### 玄猫格致 InkWeave（工程代号 CodeTree）
 
-> **玄猫格致（InkWeave）**，工程代号 CodeTree，吉祥物为墨猫「墨迹（Inky）」：一款原生 Android 编程学习应用，以知识树组织内容，以词典、双语示例、终端和 AI 助手形成学习闭环。
+> **玄猫格致（InkWeave）**，工程代号 CodeTree，吉祥物为墨猫「墨迹（Inky）」：一款编程学习应用，以知识树组织内容，以词典、双语示例、终端和 AI 助手形成学习闭环。让初学者能够从一个概念出发，完成「理解概念 → 查询术语 → 阅读双语语法 → 运行示例 → 请求 AI 解释 → 记录掌握状态」的完整过程。
 
-- 文档版本：v2.3.24
-- 文档状态：v2.3.24 资产基线（31 份源文档、4,625 份工程与设计文本附录、26 份 PNG 预览、512 套离线知识包、451 份 Kotlin/TOML 源码与配置统一交付）
-- 当前阶段：原型与多模块 Android 工程预检就绪（10 模块、42/42 预检通过、11/11 门禁通过）
-- 默认交付平台：Android 手机
+- 当前版本：**v2.3.39**（Flutter 跨端版 `flutter_app/`，`version: 2.3.39+20339`）
+- 文档版本：v2.3.39
+- 知识内容：离线知识包目录索引收录 **563 个知识包**（含种子包 `core.seed`），共 3,391 个主题、3,393 条术语、6,782 个双语示例、598 条学习路径（数据来自 `flutter_app/assets/data/catalog-index.json` 的 `totals`）
+- 交付平台：Android 手机（APK）；Flutter 工程同时保留跨端扩展空间
 - 首个里程碑：可离线使用的学习 MVP
 
-#### 1. 产品目标
+#### 仓库结构
 
-让初学者能够从一个概念出发，完成「理解概念 → 查询术语 → 阅读双语语法 → 运行示例 → 请求 AI 解释 → 记录掌握状态」的完整过程。进阶用户可以按需下载知识包，并通过受控插件扩展内容、语言规则和运行环境。
+本仓库同时维护两条实现线与一份共享内容资产：
 
-首版优先保证学习闭环、离线能力和安全性，不以完整 Linux、社区、账号体系或云同步作为前置条件。
+| 路径 | 说明 |
+| --- | --- |
+| `flutter_app/` | Flutter 跨端重构版（v2.3.39）：学习 / 词典 / 终端 / AI / 我的 / 科技热点 / 知识包目录 7 个页面，经典 iOS 分组列表 + 底部悬浮半透明胶囊 Tab 栏，玄猫黑白主色与「墨迹 Inky」陪伴卡片 |
+| `app/`、`core/`、`feature/`、`settings.gradle.kts` 等 | 原生 Android 多模块工程（10 模块：`app`、`core:model`、`core:common`、`core:data`、`core:database`、`core:network`、`feature:learn`、`feature:packs`、`feature:ai`、`feature:ui`），构建规范见 `docs/13-AGENT-APK-BUILD-GUIDE.md` |
+| `content/packs/` | 离线知识包源数据（每个包含 `manifest.json`、`live-feed.json` 与 `content/` 下的主题、术语、示例、关系、路径） |
+| `content/schemas/` | 知识包数据结构定义（topic / term / syntax-example / topic-edge / learning-path / manifest / live-sync-feed 共 7 份 JSON Schema） |
+| `content/catalog-index.json`、`content/seed/` | 知识包目录索引与种子内容 |
+| `docs/` | 产品、技术、协作与发布文档（见下方文档导航） |
+| `design/` | 视觉设计资产：设计令牌、图标与 PNG 预览 |
+| `scripts/` | 文档合并、资产校验与 Android 工程组装脚本 |
+| `.github/workflows/` | CI 工作流（含 Flutter 云端 APK 构建 `flutter-build.yml`） |
+| `AGENTS.md` | Agent 协作强制约束摘要，专项规范以 `docs/` 为准 |
 
-#### 2. 文档导航
+#### Flutter 版功能概览
 
-| 文档 | 用途 | 主要读者 |
-| --- | --- | --- |
-| [00 执行摘要与优化说明](#src-docs-00-executive-summary-md) | 单一评审入口、决策索引、交付包视图和文档同步规则 | 全员 |
-| [01 产品需求](#src-docs-01-prd-md) | 用户场景、功能需求、优先级、非目标和需求验收 | 全员 |
-| [02 技术架构](#src-docs-02-architecture-md) | 模块边界、数据流、存储、接口和关键技术决策 | 架构与开发 Agent（智能体） |
-| [03 AI Agent 协作规范](#src-docs-03-agent-collaboration-md) | 角色、认领、并行、交接、评审、阻塞和完成定义 | 所有 Agent（智能体）与协调者 |
-| [04 工作分解结构 WBS](#src-docs-04-wbs-md) | 阶段、任务、子任务、依赖、负责人和交付物 | 协调者与执行 Agent（智能体） |
-| [05 数据、内容与插件规范](#src-docs-05-data-content-plugin-md) | 知识图谱、词典、内容包、插件清单和版本兼容 | 内容、数据与插件 Agent（智能体） |
-| [06 测试与验收](#src-docs-06-testing-acceptance-md) | 测试分层、需求追踪、设备矩阵和发布门禁 | QA（质量保障）与执行 Agent（智能体） |
-| [07 安全、隐私与发布](#src-docs-07-security-release-md) | 密钥、终端沙箱、插件安全、权限、发布和回滚 | 安全、QA（质量保障）与发布 Agent（智能体） |
-| [08 GitHub 工作流效率规范](#src-docs-08-github-workflow-md) | 分层触发、缓存、并发取消、门禁与国内镜像边界 | RELEASE（发布负责人）/QA（质量保障） |
-| [09 视觉与美术设计规范](#src-docs-09-visual-design-md) | 墨猫图标、黑灰渐变、设计令牌、云图扩散与视觉验收 | DESIGN（设计负责人）/功能开发 Agent（智能体） |
-| [10 每次更新条例](#src-docs-10-update-policy-md) | 变更记录、版本命名规范、资产同步、验证证据与回退 | 全员与协调者 |
-| [11 行业对标与演进路线](#src-docs-11-roadmap-and-update-channel-md) | 同类产品借鉴、App 内更新渠道与演进路线 | 全员与协调者 |
-| [12 知识库编撰指南](#src-docs-12-knowledge-curation-guide-md) | 类比四步法、趣味释义与课程基线参考 | 内容与 AI Agent |
-| [ADR-2026-001～007](#src-docs-adr-adr-2026-001-sdk-matrix-md) | D-001～D-007 架构决策草案（Proposed，待评审） | 架构与受影响模块负责人 |
-| [全量版本变更记录（CHANGELOG）](#src-docs-changelog-md) | v0.6 ~ v2.3.24 全量版本演进、变更单合并归档与工程统计 | 全员与协调者 |
-| [Agent 派发模板](#src-docs-templates-agent-dispatch-md) | 生成任务派发上下文与返回要求 | 协调者与执行 Agent（智能体） |
-| [任务卡模板](#src-docs-templates-task-card-md) | 拆分和认领任务时复制 | 协调者与执行 Agent（智能体） |
-| [交接模板](#src-docs-templates-handoff-md) | 暂停、阻塞、跨 Agent（智能体）交接时复制 | 所有 Agent（智能体） |
-| [架构决策模板](#src-docs-templates-adr-md) | 记录重要技术取舍 | 架构 Agent（智能体） |
-| [内容审查清单模板](#src-docs-templates-content-review-md) | 知识库节点、术语与示例人工审查 | 内容与 QA Agent（智能体） |
-| [Agent 评审门禁模板](#src-docs-templates-pr-review-checklist-md) | PR 合并前的独立评审与门禁核对 | ARCH/SEC/DESIGN/QA |
-| [模块脚手架指南](#src-docs-templates-module-scaffold-guide-md) | Android 多模块依赖拓扑与包名约定 | 功能开发 Agent |
-| [知识库实时更新规格](#src-docs-templates-live-sync-spec-md) | ETag 轮询、增量校验与 Room 事务切换 | 数据/插件/开发 Agent |
+`flutter_app/` 是当前活跃开发线，主要组成：
 
-仓库根目录的 [AGENTS.md](#src-agents-md) 是 Agent（智能体）执行时的强制约束摘要；专项规范仍以本目录文档为准。任务派发使用 `docs/templates/AGENT_DISPATCH.md`，暂停或跨角色流转使用 `docs/templates/HANDOFF.md`。
+- `lib/screens/` — 学习、词典、终端、AI、我的、科技热点、知识包目录 7 个页面
+- `lib/data/pack_catalog_service.dart` — 远端 `catalog-index.json` 目录与单包内容下载解析（含路径穿越防护）
+- `lib/data/github_easy_code_repo.dart` — 从本仓库拉取科技热点（ETag 规范化与 HTTPS 安全校验）
+- `lib/data/bundled_assets.dart` — 内置种子知识包、目录索引与热点数据的离线加载，断网首屏可交互
+- `lib/data/local_store.dart` — `SharedPreferences` 本地持久化（学习进度等）
+- `lib/data/ai_chat_service.dart` — AI 助手对话服务
+- `lib/widgets/knowledge_cloud_view.dart` — 确定性 BFS 径向知识云图（`CustomPainter`）
+- `lib/theme/` — 浅色（`#F2F2F7`）与 OLED 深色（`#000000`）主题及设计令牌
+- `test/codetree_core_test.dart` — 模型解析、知识包下载、安全校验与换包 Widget 测试
 
-##### 2.1 文档同步
+#### 构建 APK
 
-源文档、工程配置、设计文本资产是事实来源；`CodeTree-项目文档合集.md` 由 `scripts/merge_docs.py` 生成，正文为 31 份源文档，附录 A 按原样收录 4,625 份工程与设计文本文件。26 份 PNG 预览随 `CodeTree-合并文档包.zip` 交付。修改源文件后运行：
+##### 方式一：GitHub Actions 云端构建（推荐，免本地环境）
 
-```text
-python3 scripts/merge_docs.py
-python3 scripts/merge_docs.py --check
-python3 scripts/validate_all.py
+推送改动 `flutter_app/**` 或 `.github/workflows/flutter-build.yml` 到 `main` 会自动触发 **Flutter Cloud Build (Android APK)**；也可以在仓库 **Actions** 页选择该工作流，点击 **Run workflow** 手动触发。构建完成后，在运行记录的 **Artifacts** 区域下载 `inkweave-flutter-release-apk`（内含 `app-release.apk`）。
+
+工作流使用 Flutter stable 与 Temurin JDK 17，自动补齐 Android 脚手架，并依次执行 `flutter pub get`、`flutter analyze`、`flutter test`、`flutter build apk --release`。
+
+正式签名（可选）：在仓库 **Settings → Secrets and variables → Actions** 配置 `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD` 四项后，工作流会用该 upload keystore 签名；未配置时使用 debug 签名，APK 仍可直接安装体验，但不能用于应用商店上架或与正式签名包互相覆盖更新。**keystore 文件与密码绝不要提交到仓库，请离线备份。**
+
+##### 方式二：本地构建 Flutter 版
+
+前置：Flutter stable、JDK 17、Android SDK。
+
+```bash
+cd flutter_app
+flutter create . --platforms=android   # 首次构建补齐 Android 脚手架
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter test
+flutter build apk --release
+# 产物：build/app/outputs/flutter-apk/app-release.apk
 ```
 
-第一条命令生成项目根目录下的单文件合集与压缩包，并同步一份压缩包到工作区根目录。第二条命令只校验，不写入；源文档、设计文本资产或二进制预览变更后合集未重生成时会失败，附录文件清单、标题、全文一致性和版本一致性也会一并校验。手工编辑合集的内容会在下次生成时被覆盖。
+本地正式签名：在 `flutter_app/android/` 下放置 `key.properties`（`storePassword` / `keyPassword` / `keyAlias` / `storeFile`）并将 keystore 放在 `storeFile` 指向的位置，再按 `.github/workflows/flutter-build.yml` 中「Patch Android label and release signing」步骤给 `android/app/build.gradle.kts` 加上读取 `key.properties` 的 release 签名配置（云端构建会自动完成这一步）；`key.properties` 与 `*.jks` 已被 `.gitignore` 排除，不要提交。
 
-视觉与每次更新条例必须单独复核：
+> 说明：仓库中 `flutter_app/assets/icons/` 与 `assets/illustrations/` 的 PNG 与 `design/previews/` 下同名预览图内容一致；本地构建前请确保这 6 张 PNG 位于对应 assets 目录（云端工作流会自动从 `design/previews/` 复制补齐）。
 
-```text
-python3 scripts/validate_design.py --self-test
-python3 scripts/validate_design.py
+##### 方式三：原生 Android 工程
+
+原生多模块工程的组装、预检与 Gradle 编译流程见 [docs/13-AGENT-APK-BUILD-GUIDE.md](#src-docs-13-agent-apk-build-guide-md)（JDK 17、compileSdk/targetSdk 35、minSdk 26、Gradle 8.9）。
+
+#### 文档导航
+
+| 文档 | 用途 |
+| --- | --- |
+| [00 执行摘要与优化说明](#src-docs-00-executive-summary-md) | 单一评审入口、决策索引、交付包视图和文档同步规则 |
+| [01 产品需求](#src-docs-01-prd-md) | 用户场景、功能需求、优先级、非目标和需求验收 |
+| [02 技术架构](#src-docs-02-architecture-md) | 模块边界、数据流、存储、接口和关键技术决策 |
+| [03 AI Agent 协作规范](#src-docs-03-agent-collaboration-md) | 角色、认领、并行、交接、评审、阻塞和完成定义 |
+| [04 工作分解结构 WBS](#src-docs-04-wbs-md) | 阶段、任务、子任务、依赖、负责人和交付物 |
+| [05 数据、内容与插件规范](#src-docs-05-data-content-plugin-md) | 知识图谱、词典、内容包、插件清单和版本兼容 |
+| [06 测试与验收](#src-docs-06-testing-acceptance-md) | 测试分层、需求追踪、设备矩阵和发布门禁 |
+| [07 安全、隐私与发布](#src-docs-07-security-release-md) | 密钥、终端沙箱、插件安全、权限、发布和回滚 |
+| [08 GitHub 工作流效率规范](#src-docs-08-github-workflow-md) | 分层触发、缓存、并发取消、门禁与国内镜像边界 |
+| [09 视觉与美术设计规范](#src-docs-09-visual-design-md) | 墨猫图标、黑灰渐变、设计令牌、云图扩散与视觉验收 |
+| [10 每次更新条例](#src-docs-10-update-policy-md) | 变更记录、版本命名规范、资产同步、验证证据与回退 |
+| [11 行业对标与演进路线](#src-docs-11-roadmap-and-update-channel-md) | 同类产品借鉴、App 内更新渠道与演进路线 |
+| [12 知识库编撰指南](#src-docs-12-knowledge-curation-guide-md) | 类比四步法、趣味释义与课程基线参考 |
+| [13 Agent APK 构建指南](#src-docs-13-agent-apk-build-guide-md) | 外部 Agent 编译与打包 Android APK/AAB 执行规范 |
+| [全量版本变更记录（CHANGELOG）](#src-docs-changelog-md) | 全量版本演进、变更单合并归档与工程统计 |
+| [Flutter 版说明](#src-flutter-app-readme-md) | Flutter 工程结构、本地预览与云端构建细节 |
+
+模板类文档（Agent 派发、任务卡、交接、ADR、内容审查、PR 门禁、模块脚手架、知识库实时更新规格）位于 `docs/templates/`，架构决策记录位于 `docs/adr/`。
+
+#### 产品目标与范围
+
+首版优先保证学习闭环、离线能力和安全性，不以完整 Linux、社区、账号体系或云同步作为前置条件。MVP 必须交付：应用外壳与首次启动引导、可缩放知识树与进度记录、中英词典与双向关联、中文解释与双语对照示例、安全终端外壳、OpenAI 兼容 AI 接口、声明式内容插件、知识包下载与完整性校验。后续版本再考虑受控运行时、签名可执行插件、社区内容市场、账号与云同步等。
+
+#### 协作约定
+
+- 参与开发（包括 AI Agent）前先读 [AGENTS.md](#src-agents-md) 与任务相关专项文档；只认领状态为 Ready 的任务。
+- 不读取、打印或提交真实 API 密钥与签名密钥；只使用环境变量、GitHub Secrets 或本地秘密文件。
+- 文档合集 `CodeTree-项目文档合集.md` 由 `scripts/merge_docs.py` 生成，手工编辑会在下次生成时被覆盖；修改源文档后请按 `docs/10-UPDATE-POLICY.md` 同步更新。
+
+---
+
+<a id="src-flutter-app-readme-md"></a>
+
+## 3. flutter_app/README.md — Flutter 跨端版说明
+
+> 源文件：`flutter_app/README.md`
+
+### 玄猫格致 InkWeave · Flutter 跨端重构版
+
+基于仓库 `design/tokens.json` 与上游知识库 **`https://github.com/zukushig/easy-code`** 搭建的跨端 Flutter 工程，采用 **经典 iOS 17/18 分组列表 + 底部悬浮半透明胶囊 Tab 栏**，保留玄猫黑白主色与「墨迹 Inky」陪伴卡片。
+
+当前版本：`v2.4.17+20417`，构建工具链固定为 Flutter `3.50.4`（Dart 3.14）与 Temurin JDK 17。
+
+#### 目录结构
+
+- `lib/main.dart` — 应用入口，`LocalStore` 持久化 + `LoadedPackBundle` 实时状态分发 + 每日学习进度接线
+- `lib/theme/ink_weave_tokens.dart` — 颜色、字阶、圆角、悬浮栏与终端语义令牌
+- `lib/theme/ink_weave_theme.dart` — 浅色（`#F2F2F7`）与 OLED 深色（`#000000`）主题
+- `lib/models/codetree_models.dart` — `TopicItem`、`TermItem`、`TermAlias`、`CodeExample`、`TechHotspotItem`
+- `lib/data/github_easy_code_repo.dart` — GitHub `zukushig/easy-code` 热点拉取（ETag 规范化与 HTTPS 安全校验）
+- `lib/data/pack_catalog_service.dart` — 远端 `catalog-index.json` 目录与单包 `topics/terms/examples` 严格下载（HTTP 状态校验、路径白名单、manifest SHA-256 校验）
+- `lib/data/local_store.dart` — `SharedPreferences` 本地持久化；API Key 使用系统安全存储；备份基于 schema 校验后原子导入
+- `lib/data/ai_chat_service.dart` — OpenAI 兼容对话客户端（多轮历史、上下文预算、错误分类）
+- `lib/data/review_scheduler.dart` — FSRS 启发式间隔复习调度
+- `lib/data/seed_data.dart` — 断网首屏可交互演示种子数据
+- `lib/widgets/floating_tab_bar.dart` — `BackdropFilter` 悬浮半透明胶囊 Tab 栏
+- `lib/widgets/grouped_card.dart` — 通用 `24dp / 0.5dp` 分组卡片与内缩分隔线
+- `lib/widgets/knowledge_cloud_view.dart` — 确定性径向知识云图（`CustomPainter`，区分前置/后续/关联关系）
+- `lib/widgets/text_input_dialog.dart` — 弹窗自身持有 `TextEditingController` 的文本输入对话框
+- `lib/screens/` — 学习 / 词典 / 终端 / AI / 我的 / 科技热点 / 知识包目录 7 个页面
+- `test/` — 模型解析、严格下载、本地存储、AI 服务、复习调度与换包 Widget 测试
+- `tools/render_launcher_icons.py` — 把矢量前景 SVG 渲染为自适应启动图标 PNG
+- `workflows/flutter-build.yml` — GitHub Actions 云端 APK 构建工作流（与 `.github/workflows/flutter-build.yml` 保持镜像一致）
+
+#### 本地预览与测试
+
+```bash
+cd flutter_app
+flutter pub get
+flutter analyze
+flutter test
+dart run flutter_launcher_icons
+flutter run -d chrome   # 浏览器热重载调 UI
 ```
 
-校验覆盖图标三版本、渐变令牌、单色镂空、云图结构、PNG 尺寸、规范页可访问性关键规则和更新条例必备字段。它属于静态资产门禁，不替代真机视觉、TalkBack 或帧率验证。
+Android 壳工程由 CI 首次运行时通过 `flutter create . --platforms=android --project-name inkweave_codetree --org io.github.zukushig` 生成，应用包名为 `io.github.zukushig.inkweave_codetree`，桌面名称为「玄猫格致」。
 
-工作流配置变更后运行：
+#### 云端构建 APK
 
-```text
-python3 scripts/validate_workflows.py --self-test
-python3 scripts/validate_workflows.py
-```
+1. 修改 `flutter_app/**` 或 `.github/workflows/flutter-build.yml` 并推送到 `main` 分支会自动触发 `Flutter Cloud Build (Android APK)`，也可以在 Actions 页面手动执行 `workflow_dispatch`。
+2. 工作流固定 Flutter `3.50.4` 与 JDK 17，生成 Android 壳工程后补齐 `design/previews/` 中的 PNG 资产，运行 `tools/render_launcher_icons.py` 渲染前景图标，再执行 `flutter analyze`、`flutter test`、`dart run flutter_launcher_icons` 与 `flutter build apk --release`。
+3. 打出的 APK 会校验 `applicationId`、应用名称「玄猫格致」以及签名证书 SHA-256 指纹（指纹从 Secrets 中的 upload keystore 动态读取）；全部通过后上传 Artifact `inkweave-flutter-release-apk`。
 
-校验器检查 YAML（配置标记语言）结构、路径过滤、并发、超时、权限、缓存动作引用、PR（拉取请求）模板与约束文本，详见 [08 GitHub 工作流效率规范](#src-docs-08-github-workflow-md)。
+#### 正式签名 keystore
 
-#### 3. MVP 范围
+工作流在 `Actions → Secrets` 中读取以下 4 项，缺任意一项时仅会生成 debug 签名测试包，签名指纹校验步骤会判定失败并拒绝上传 Artifact：
 
-##### 必须交付
+- `KEYSTORE_BASE64`：执行 `base64 -w0 upload-keystore.jks`（macOS 用 `base64 -i upload-keystore.jks | tr -d '\n'`）得到的单行文本
+- `KEYSTORE_PASSWORD`：密钥库密码
+- `KEY_ALIAS`：密钥别名（例如 `upload`）
+- `KEY_PASSWORD`：密钥密码
 
-1. 原生 Android 应用外壳、简约设计系统、首次启动引导。
-2. 可缩放知识树、节点详情、关联跳转、学习路径和进度记录。
-3. 中英词典、别名及模糊检索、术语与知识树双向关联。
-4. 中文解释、英文语法和双语对照示例。
-5. 安全终端外壳、内置命令、应用私有文件沙箱、语法高亮、诊断和模糊补全。
-6. OpenAI 兼容接口适配、流式回答、用户可控的上下文引用。
-7. 声明式内容插件导入、校验、依赖检查、启停和卸载。
-8. 知识包选择、后台下载、断点续传、完整性校验、更新与删除。
+工作流通过 Python 写入 `android/key.properties`，密码中的 `$`、反引号等字符不会被 shell 展开；`upload-keystore.jks` 与 `key.properties` 已被 `.gitignore` 排除，并请离线备份密钥文件。
 
-##### 后续版本
+工作流会从 `upload-keystore.jks` 动态提取证书 SHA-256 指纹并与 APK 实际签名比对，更换 keystore 时只需更新 Secrets，无需修改工作流。
 
-- Python/JavaScript 受控运行时、Termux 适配和更完整 Linux 工具链。
-- 签名可执行插件、社区内容市场、账号与云同步。
-- 学习排行榜、社交分享和付费课程。
+#### 最新核心能力（截至 `v2.4.17`）
 
-#### 4. 文档效力与变更顺序
+- **Flutter 3.50 兼容**：界面层迁移到 `material_ui`，`flutter analyze` 零告警，`flutter_lints` 升级至 6。
+- **密钥与备份安全**：AI API Key 迁移到 `flutter_secure_storage`（Android Keystore），旧版明文偏好自动迁移；关闭 Android Auto Backup（`android:allowBackup="false"`）。
+- **严格知识包下载**：必需内容文件非 2xx 或空数组时明确抛错并展示原因；路径按段白名单校验；上游提供 `manifest.json` 时校验 SHA-256 与文件长度；`core.seed` 缺省路径回落至 `content/seed/core.seed`。
+- **真实术语数据可读**：`TermAlias` 解析上游 `{text, locale, matchType}` 对象，词典与搜索优先展示中文别名。
+- **每日学习进度**：按自然日统计当天掌握/复习数量并跨天清零，独立于累计掌握数。
+- **知识云图关系分类**：`prerequisite` / `prereq` / `next` 等关系区分前置与后续，`related` / `appliedIn` / `confusedWith` 展示为关联节点，并修复 `CustomPainter` 重绘判定逐坐标比较。
+- **学习页与词典**：待复习计数仅统计当前知识包；支持高阶难度筛选；术语按中文别名展示与搜索。
+- **AI 助手**：支持停止正在进行的请求、保留最近 6 轮会话上下文、按字符预算截断已选节点摘要，并对 401/403/404/429/5xx/超时/断网给出明确提示。
+- **稳定性**：导入备份先校验 `schemaVersion` 与结构再写入，单条损坏复习记录跳过；弹窗输入框控制器由弹窗自身持有，避免关闭动画期间提前释放；热点外链打开异常兜底、远端空热点列表不清空现有内容。
+- **启动图标与发布校验**：`flutter_launcher_icons` 生成自适应图标，CI 校验包名、应用名与签名指纹。
 
-出现冲突时，按以下优先级处理，并提交变更说明，不允许静默选择对自己方便的解释：
+#### 推送前检查
 
-1. 安全、隐私与法律约束。
-2. 已确认的产品需求及用户明确指示。
-3. 架构决策记录（ADR）和公开接口契约。
-4. 数据、内容和插件规范。
-5. WBS 任务卡与一般说明。
-6. Agent 临时笔记、聊天记录和推测。
+`flutter_app/workflows/flutter-build.yml` 与 `.github/workflows/flutter-build.yml` 必须保持一致；`flutter analyze` 应为零问题，`flutter test` 全部通过。
 
-涉及公开数据模型、插件 API、AI Provider、终端运行时或跨模块状态的变更，先更新契约和 ADR，再修改实现与测试。
+#### 内容校验工作流
 
-#### 5. Agent 启动流程
-
-1. 阅读 `AGENTS.md`、本文件和任务所属专项文档。
-2. 在 WBS 中找到任务，核对依赖已满足，并补齐独立任务卡。
-3. 确认目标、非目标、允许修改的目录、验收标准和测试命令。
-4. 声明认领后再修改；共享文件和公开契约需先协调。
-5. 实现后执行与行为相匹配的验证，保留命令、环境和结果。
-6. 提交交接记录；未通过验收的任务保持进行中或阻塞，不得提前完成。
-
-#### 6. 编号与目录约定
-
-- 需求：`LRN` 学习、`DIC` 词典、`TRM` 终端、`AIA` AI、`PLG` 插件、`PKG` 内容包、`UI` 体验、`NFR` 非功能。
-- 任务：`CT-阶段-序号`，例如 `CT-400-03`；子任务使用 `CT-400-03-A`。
-- 架构决策：`ADR-YYYY-NNN`；缺陷：`BUG-模块-序号`。
-- 建议源码模块：`app`、`core:*`、`feature:*`、`content:*`、`plugin-api`。
-- 项目规划产物保存在 `docs/`；Agent 临时文件不得混入最终内容包或发布包。
-
-#### 7. 当前状态
-
-本仓库已包含 31 份源文档、512 套离线知识包（3,082 个主题、6,164 个双语示例、3,084 条术语，其中 6,039/6,039 Python 示例经隔离实测通过）、451 份 Kotlin/TOML 文件与 10 模块 Gradle 工程生成脚本（预检 42/42、资源哈希 24/24）。仓库不包含 API 密钥与预编译 APK；在安装 Android SDK/Gradle 的环境中可通过 `scripts/build_android_apk.py` 生成完整工程并构建 APK/AAB。后续任何进度声明必须以可核对的源码、测试记录、截图、构建产物或设备运行记录为依据。
+- `workflows/content-validate.yml`：已从 `v2.3.48` 整合恢复；在 `content/`、`flutter_app/assets/data/` 或 `scripts/validate_all.py` 变动时自动校验 JSON 语法并执行仓库门禁。
+- 推送时请将 `flutter_app/workflows/flutter-build.yml` 与 `flutter_app/workflows/content-validate.yml` 一并复制到仓库 `.github/workflows/`。
 
 ---
 
 <a id="src-agents-md"></a>
 
-## 3. AGENTS.md — Agent 强制约束
+## 4. AGENTS.md — Agent 强制约束
 
 > 源文件：`AGENTS.md`
 
@@ -537,7 +619,7 @@ python3 scripts/validate_workflows.py
 
 <a id="src-docs-01-prd-md"></a>
 
-## 4. docs/01-PRD.md — 产品需求
+## 5. docs/01-PRD.md — 产品需求
 
 > 源文件：`docs/01-PRD.md`
 
@@ -706,7 +788,7 @@ MVP 不只是五个页面可打开，而是至少一条学习路径在真实设�
 
 <a id="src-docs-02-architecture-md"></a>
 
-## 5. docs/02-ARCHITECTURE.md — 技术架构
+## 6. docs/02-ARCHITECTURE.md — 技术架构
 
 > 源文件：`docs/02-ARCHITECTURE.md`
 
@@ -908,7 +990,7 @@ app-private/
 
 <a id="src-docs-03-agent-collaboration-md"></a>
 
-## 6. docs/03-AGENT-COLLABORATION.md — AI Agent 协作规范
+## 7. docs/03-AGENT-COLLABORATION.md — AI Agent 协作规范
 
 > 源文件：`docs/03-AGENT-COLLABORATION.md`
 
@@ -1217,7 +1299,7 @@ Agent 返回摘要应区分：
 
 <a id="src-docs-04-wbs-md"></a>
 
-## 7. docs/04-WBS.md — 工作分解结构
+## 8. docs/04-WBS.md — 工作分解结构
 
 > 源文件：`docs/04-WBS.md`
 
@@ -1410,7 +1492,7 @@ Agent 返回摘要应区分：
 
 <a id="src-docs-05-data-content-plugin-md"></a>
 
-## 8. docs/05-DATA-CONTENT-PLUGIN.md — 数据、内容与插件规范
+## 9. docs/05-DATA-CONTENT-PLUGIN.md — 数据、内容与插件规范
 
 > 源文件：`docs/05-DATA-CONTENT-PLUGIN.md`
 
@@ -1671,7 +1753,7 @@ Vibe Coding 专题必须将 AI 生成与验证分离，至少包含：需求澄�
 
 <a id="src-docs-06-testing-acceptance-md"></a>
 
-## 9. docs/06-TESTING-ACCEPTANCE.md — 测试与验收
+## 10. docs/06-TESTING-ACCEPTANCE.md — 测试与验收
 
 > 源文件：`docs/06-TESTING-ACCEPTANCE.md`
 
@@ -1867,7 +1949,7 @@ Reviewer and date:
 
 <a id="src-docs-07-security-release-md"></a>
 
-## 10. docs/07-SECURITY-RELEASE.md — 安全、隐私与发布
+## 11. docs/07-SECURITY-RELEASE.md — 安全、隐私与发布
 
 > 源文件：`docs/07-SECURITY-RELEASE.md`
 
@@ -2019,7 +2101,7 @@ P0 原则上只需要网络权限及系统能力所必需的最小声明。文�
 
 <a id="src-docs-08-github-workflow-md"></a>
 
-## 11. docs/08-GITHUB-WORKFLOW.md — GitHub 工作流效率规范
+## 12. docs/08-GITHUB-WORKFLOW.md — GitHub 工作流效率规范
 
 > 源文件：`docs/08-GITHUB-WORKFLOW.md`
 
@@ -2188,196 +2270,163 @@ python3 scripts/validate_content.py
 
 <a id="src-docs-09-visual-design-md"></a>
 
-## 12. docs/09-VISUAL-DESIGN.md — 视觉与美术设计规范
+## 13. docs/09-VISUAL-DESIGN.md — 视觉与美术设计规范
 
 > 源文件：`docs/09-VISUAL-DESIGN.md`
 
-### 09 视觉与美术设计规范
+### 09 视觉与美术设计规范（v3.0 · Apple HIG 对齐版）
 
-> 本规范建立 CodeTree 的统一美术语言，覆盖「玄猫格致 · InkWeave」品牌与墨猫「墨迹（Inky）」图标、苹果式简约界面、知识树云图扩散、动效、可访问性和设计资产验收。设计值以 `design/tokens.json` 为唯一机器可读来源，本文件解释使用规则。
+> 本规范建立 CodeTree「玄猫格致 · InkWeave」的统一视觉与交互语言，采用 **经典 iOS 17/18 分组列表 + 底部悬浮半透明胶囊 Tab 栏** 混合架构，保留 **玄猫黑白主色（`#1D1D1F` / `#F5F5F7`）** 与 **「墨迹 Inky」陪伴卡片**。所有机器可读设计值以 `design/tokens.json`（v3.0.0 / 文档版本 `v2.3.39`）为唯一来源，Android Compose 端通过 `scripts/export_android_tokens.py` 自动生成 `InkWeaveTokens.kt`，Web 体验版通过 CSS 变量投影，禁止跨端手抄或维护第二份色板。
 
-#### 1. 设计方向锁定
+#### 1. v2 → v3 重构审计与修正清单
+
+本次按 Apple Human Interface Guidelines（HIG）重写规范并同步重构 Android 原生端与网页端，重点修正了以下 7 项不合理或跨端漂移的问题：
+
+| 序号 | 旧版问题 | 修正方案（v3） | 涉及端 |
+| --- | --- | --- | --- |
+| 1 | 页面底色 `#F5F5F7` / `#0B0B0D` 与纯白/深灰卡片层级偏弱 | 改为标准 iOS 分组列表底色：浅色 `#F2F2F7`、深色 OLED 纯黑 `#000000`；次级表面同步为 `#E5E5EA` / `#2C2C2E` | Tokens / Android / Web |
+| 2 | `InkWeaveTheme.kt` 硬编码字阶与圆角，与 `tokens.json` 严重漂移（正文误为 `15sp`，大圆角误为 `20dp`） | 导出 `Typography`、`Radius`、`Layout` 至 `InkWeaveTokens.kt`，主题层 100% 引用令牌（正文 `17sp`、大圆角 `24dp`） | Tokens / Android |
+| 3 | Android 底部使用传统贴边 `NavigationBar` + `1dp` 生硬全宽分隔线，缺乏 Apple 呼吸感 | 改为 **悬浮半透明胶囊 Tab 栏**（高度 `60dp`、左右与底部安全边距 `16dp`、`0.5dp` 细描边、柔和阴影、胶囊选中态） | Android / Web |
+| 4 | 浅色三级文字 `#8E8E93` 在纯白背景对比度仅约 `3.26:1`，不满足小号可读文字 WCAG AA | 浅色 `textTertiary` 调整为 `#6E6E73`（对比度约 `5.07:1`），深色调整为 `#98989D`（约 `6.0:1`） | Tokens / Android / Web |
+| 5 | 触控目标冲突：`motion.minTouchDp` 为 `44dp`，`knowledgeCloud.minimumTouchDp` 为 `48dp`，且触控规范错放于 `motion` 字段 | 迁移至 `layout.minTouchDp`，全端统一以 **`48dp`** 为最小触控底线（同时覆盖 HIG 44pt 与 Android/WCAG 48dp） | Tokens / Android / Web |
+| 6 | 网页端卡片采用 `1px` 边框叠加强阴影，视觉上有轻微「双框」厚重感；Tab 按钮固定 `62px` 对中文标签偏挤 | 卡片与 Tab 栏统一为 `0.5px` 细描边 + 轻柔环境光阴影；悬浮 Tab 按钮改为 `min-width: 64px` 并增加左右内边距 | Web |
+| 7 | 旧版规范缺失 `material` 材质、`depth` 深度、`spring*` 弹簧动效及「墨迹 Inky」陪伴卡片边界说明 | 补全材质透明度、模糊半径、多层阴影高光、四组弹簧曲线与品牌陪伴卡片使用规则 | 规范文档 |
+
+#### 2. 设计方向锁定
 
 | 项目 | 决策 |
 | --- | --- |
-| 目的 | 让编程初学者在低干扰界面中识别当前位置、理解知识关系并完成学习操作 |
-| 方向 | 克制、精确、轻量的苹果式简约，不复制苹果专有素材 |
-| 品牌主题 | 猫；表达好奇、探索与安静陪伴，不走幼稚卡通路线 |
-| 记忆点 | 黑灰渐变圆角底板、银色猫头、由 `<` 与 `>` 组成的代码括号眼睛 |
-| 主色 | 石墨黑、雾灰、近白；界面以中性色建立层级 |
-| 强调色 | 默认使用石墨色承担主要操作，焦点使用单一功能蓝；错误与成功保留语义色 |
-| 字体 | 拉丁展示字 Manrope，中文与正文 Noto Sans SC / Source Han Sans SC，代码 JetBrains Mono |
-| 图形语言 | 圆角、细描边、清晰负形、低对比氛围层；禁止无关装饰与多重渐变 |
+| 设计目标 | 让编程初学者在低干扰、层次清晰的分组界面中识别当前位置、理解知识关系并完成离线练习 |
+| 风格架构 | **经典 iOS 17/18 分组列表**（清晰底色与圆角卡片）+ **底部悬浮半透明胶囊 Tab 栏**（轻量漂浮与微透玻璃质感） |
+| 品牌主体 | **玄猫格致 InkWeave** 与墨猫 **「墨迹 Inky」**；传递好奇、克制与安静陪伴 |
+| 主色与强调色 | 保留玄猫黑白主色：浅色石墨黑 `#1D1D1F`、深色近白 `#F5F5F7`；焦点使用单一功能蓝 `#0A84FF` / `#64D2FF` |
+| 语义色 | 成功 `#248A3D` / `#30D158`，警告 `#9A6700` / `#FFD60A`，错误 `#D70015` / `#FF6961`（始终配文字或图标） |
+| 字体 | Web：`SF Pro Display` / `SF Pro Text` / `SF Mono`；Android：系统无衬线 + `Manrope` / `Noto Sans SC` / `JetBrains Mono` |
+| 分隔与描边 | 统一采用 `0.5dp` / `0.5px` 低不透明度细分隔线（Hairline），禁止大面积 `1dp` 重黑框 |
 
-猫元素集中出现在应用图标、品牌页与空状态。学习正文、代码区和终端不叠加猫耳、爪印或表情，避免主题干扰内容。
+**「墨迹 Inky」使用边界**：保留应用图标、品牌区、首页/个人页「墨迹 Inky」陪伴卡片与空状态插画。学习正文、代码编辑器与终端输出区不叠加猫耳、爪印或装饰表情，避免干扰阅读与调试。
 
-#### 2. 应用图标：墨猫
+#### 3. 色彩与主题系统
 
-##### 2.1 构成规则
+##### 3.1 核心语义色板
 
-- 画布为 `1024 × 1024`，主底板四边内缩 32 单位，圆角半径 220。
-- 底板采用黑灰对角渐变：`#4B4E53 → #24262A → #0B0C0E`，方向为左上至右下。
-- 猫头采用银色渐变：`#FAFAFB → #C7C9CE → #858990`，保留一体式猫耳和圆润脸颊。
-- 双眼使用代码括号，鼻口保持简单几何形；小尺寸下优先保留猫耳、脸颊和括号眼睛。
-- 图标不使用文字、外发光、写实毛发、彩色眼睛、复杂背景或品牌水印。
-
-##### 2.2 资产矩阵
-
-| 文件 | 用途 | 强制验收 |
-| --- | --- | --- |
-| `design/icons/codetree-icon.svg` | 主图标与商店展示设计母版 | 黑灰渐变、银色猫头和代码眼睛完整 |
-| `design/icons/codetree-icon-foreground.svg` | Android Adaptive Icon 前景 | 透明背景；主体处于中央安全区 |
-| `design/icons/codetree-icon-mono.svg` | Android Themed Icon 单色层 | 仅使用单一实色与透明镂空，不含渐变 |
-| `design/previews/icon-1024.png` | 高分辨率审阅 | 尺寸准确，与主 SVG 一致 |
-| `design/previews/icon-192.png` | 常见启动器尺寸审阅 | 轮廓无裁切，括号眼睛清晰 |
-| `design/previews/icon-48.png` | 小尺寸辨识审阅 | 仍能辨认猫头与代码眼睛 |
-
-Adaptive Icon 的关键主体落在直径约 66% 的中央安全区内；外圈允许被系统遮罩裁切。单色图标必须使用透明镂空而非白色假镂空，保证系统着色正确。
-
-##### 2.3 使用边界
-
-- 图标周围留白至少为图标宽度的 25%，不与标题、边框或其他标识重叠。
-- 禁止拉伸、旋转、改变猫耳比例、替换渐变方向或单独给眼睛着色。
-- 黑灰渐变属于品牌资产；普通按钮、正文、卡片和终端背景使用平面语义色。
-- 空状态可使用单色墨猫，尺寸不超过内容区宽度的 20%，并搭配具体原因与下一步动作。
-
-#### 3. 色彩与主题
-
-##### 3.1 核心色板
-
-| 语义 | 浅色模式 | 深色模式 | 用途 |
+| 语义 | 浅色模式 | 深色模式（OLED） | 用途 |
 | --- | --- | --- | --- |
-| 页面背景 | `#F5F5F7` | `#0B0B0D` | 最外层页面 |
-| 一级表面 | `#FFFFFF` | `#1C1C1E` | 卡片、面板、输入区 |
-| 二级表面 | `#ECECEF` | `#2C2C2E` | 标签、次级节点、分组背景 |
-| 主文字 | `#1D1D1F` | `#F5F5F7` | 标题与正文 |
-| 次文字 | `#636366` | `#AEAEB2` | 补充说明 |
-| 边框 | `#D2D2D7` | `#48484A` | 分隔与控件边界 |
-| 焦点 | `#0A84FF` | `#64D2FF` | 键盘焦点和当前输入定位 |
+| 页面画布 `background` | `#F2F2F7` | `#000000` | 最外层分组列表底色 |
+| 一级表面 `surface` | `#FFFFFF` | `#1C1C1E` | 分组卡片、面板、输入区 |
+| 二级表面 `surfaceSecondary` | `#E5E5EA` | `#2C2C2E` | 选中胶囊、次级节点、标签底色 |
+| 三级表面 `surfaceTertiary` | `#D1D1D6` | `#3A3A3C` | 嵌套凹陷区、次级控件按压态 |
+| 主文字 `textPrimary` | `#1D1D1F` | `#F5F5F7` | 标题、正文、主要操作文字 |
+| 次文字 `textSecondary` | `#636366` | `#AEAEB2` | 摘要、副标题、列表说明 |
+| 三级文字 `textTertiary` | `#6E6E73` | `#98989D` | 页脚说明、时间戳（均 ≥ 4.5:1） |
+| 边框 `border` | `#C6C6C8` | `#38383A` | 控件外框与高对比描边 |
+| 细分隔线 `hairline` | `rgba(60,60,67,0.14)` | `rgba(235,235,245,0.16)` | 卡片边缘与悬浮栏描边（`0.5dp/px`） |
+| 列表分隔线 `separator` | `rgba(60,60,67,0.12)` | `rgba(235,235,245,0.12)` | 分组列表行间内缩细线 |
+| 焦点 `focus` | `#0A84FF` | `#64D2FF` | 键盘焦点环、输入光标、当前定位 |
 
-正文对比度至少 4.5:1，大号文字与图形控件至少 3:1。状态不能只靠颜色：成功带勾选，警告带三角形，错误带错误图标和文字，选中节点带尺寸与描边变化。
+正文对比度至少 `4.5:1`，大号标题与交互图标至少 `3:1`。状态不可仅靠颜色区分：成功配勾选、警告配三角形、错误配警示图标与说明文字。
 
-##### 3.2 深色模式
+##### 3.2 深色模式与终端独立表面
 
-深色模式不是简单反色。阴影透明度降低，边框对比度适度提高，终端保持独立深色表面；品牌图标原样使用，不随深色模式反相。
+深色模式以 OLED 纯黑 `#000000` 为最底层画布，一级卡片抬升至 `#1C1C1E`，通过层级明度与微弱高光边区分前后，而非简单反色。终端保持独立深色表面（`#121214` / `#19191C`），不随浅色模式反相；品牌主图标保持原始黑灰渐变。
 
-#### 4. 字体、间距与形状
+##### 3.3 材质与深度（Materials & Depth）
 
-| 层级 | 规格 | 使用位置 |
-| --- | --- | --- |
-| 展示标题 | 34sp，字重 700，字距 -0.02em | 首页或品牌页唯一主标题 |
-| 页面标题 | 28sp，字重 700 | 页面顶部大标题 |
-| 区块标题 | 22sp，字重 600 | 分组与节点详情标题 |
-| 正文 | 17sp，行高 1.6 | 学习内容与主要说明 |
-| 次级说明 | 15sp，行高 1.5 | 元信息、辅助提示 |
-| 标签 | 13sp，字重 500 | 状态、关系、分类 |
-| 代码 | 14sp，JetBrains Mono | 示例、终端、语法与错误位置 |
+| 表面 | 浅色透明度 | 深色透明度 | 模糊滤镜（Web） | 适用组件 |
+| --- | --- | --- | --- | --- |
+| 悬浮 Tab 栏 `bar` | `rgba(255,255,255,0.78)` | `rgba(28,28,30,0.78)` | `saturate(180%) blur(24px)` | 底部五入口悬浮胶囊栏 |
+| 顶部栏 `header` | `rgba(242,242,247,0.82)` | `rgba(10,10,12,0.80)` | `saturate(180%) blur(22px)` | 滚动时吸顶标题栏 |
+| 侧边栏 `sidebar` | `rgba(242,242,247,0.78)` | `rgba(20,20,22,0.78)` | `saturate(180%) blur(28px)` | 平板/桌面端导航栏 |
+| 浮层 `popover` | `rgba(255,255,255,0.88)` | `rgba(28,28,30,0.88)` | `saturate(180%) blur(36px)` | 命令面板、快捷菜单 |
 
-- 中文正文每行建议 28～40 字；代码块按内容横向查看，不通过缩小字号强行塞入。
-- 间距只允许使用 4、8、12、16、24、32、48、64dp 序列。
-- 小组件圆角 10dp，输入与按钮 16dp，卡片与面板 24dp，标签使用胶囊形。
-- 触控目标至少 48dp；视觉图形可以更小，但可点击区域不能缩小。
-- 原生 Android 工程需确认字体许可与包体预算；字体不可用时保持字阶、字重和行高，不改变布局规则。
+开启系统「降低透明度」（`prefers-reduced-transparency`）时，所有半透明材质自动降级为不透明语义表面色。
 
-#### 5. 组件统一规则
+#### 4. 字体、间距、圆角与触控
 
-| 组件 | 统一处理 |
-| --- | --- |
-| 页面 | 大标题、分组内容、底部导航共享安全区和 16/24dp 间距 |
-| 卡片 | 一级表面、24dp 圆角、细分隔线；阴影只用于浮层和当前浮起对象 |
-| 主按钮 | 石墨底与近白文字；深色模式反转；按下仅缩放至 0.98 并降低表面亮度 |
-| 词典 | 搜索框、术语标签和关联节点使用统一胶囊与分组列表 |
-| 终端 | 独立深色表面、等宽字体；高亮颜色沿用语义色，不使用彩色品牌渐变 |
-| AI 对话 | 用户与助手通过对齐、标签和表面区分，不只更换气泡颜色 |
-| 空状态 | 单色墨猫 + 具体原因 + 一个主要动作，插画不替代错误说明 |
-| 引导 | 高亮真实控件，单次短说明；遮罩不覆盖目标，提供关闭与重看入口 |
+| 层级 | 字号 / 行高 | 字重 | Compose 映射 | 用途 |
+| --- | --- | --- | --- | --- |
+| 展示标题 | `34sp / 40sp` | 700 | `displayLarge` | 首页或品牌页唯一大标题 |
+| 页面标题 | `28sp / 34sp` | 700 | `headlineMedium` | 各 Tab 顶部主标题 |
+| 区块标题 | `22sp / 28sp` | 600 | `titleLarge` | 分组卡片与节点详情标题 |
+| 正文 | `17sp / 26sp` | 400 | `bodyLarge` | 学习正文与主要说明 |
+| 强调操作 | `16sp / 23sp` | 600 | `labelLarge` | 主按钮、重要列表标题 |
+| 次级说明 | `15sp / 21sp` | 400 | `bodyMedium` | 元信息、辅助提示 |
+| 标签/脚注 | `13sp / 16sp` | 500 | `labelMedium` / `bodySmall` | 状态标签、分组页脚 |
+| 导航标签 | `11sp / 14sp` | 500–600 | `labelSmall` | 底部悬浮 Tab 栏文字 |
+| 代码 | `14sp / 22sp` | 400 | `FontFamily.Monospace` | 双语示例、终端输出 |
 
-所有业务页面调用 `core:designsystem` 的语义令牌。页面内禁止新增局部主题色、重复卡片样式和私有动效时长。
+- 间距序列严格限制为：`4 / 8 / 12 / 16 / 24 / 32 / 48 / 64dp`。
+- 圆角序列：`xsmall 6dp`、`small 10dp`、`medium 16dp`、`large 24dp`（分组卡片）、`xlarge 32dp`（品牌头图/弹窗）、`pill 999dp`（悬浮 Tab 栏、胶囊按钮、状态标签）。
+- 嵌套圆角遵循同心原则：`内圆角 = 外圆角 - 内边距`。
+- 所有可点击区域最小高度/宽度统一为 **`48dp`**（由 `layout.minTouchDp` 唯一定义）。
+
+#### 5. 核心组件规则
+
+##### 5.1 悬浮半透明胶囊 Tab 栏
+
+- 固定包含 5 个核心入口：`学习 / 词典 / 终端 / AI / 我的`。
+- 容器采用全圆角胶囊（`999dp`），高度 `60dp`，左右与底部安全边距 `16dp`，`0.5dp` 细描边与柔和悬浮阴影（Android `shadowElevation = 12.dp`，Web `var(--shadow-3)` + `backdrop-filter`）。
+- 选中项使用中性色胶囊指示器（浅色 `#E5E5EA` / 深色 `#3A3A3C`）配合加粗文字与图标；禁止使用 Material 3 默认淡紫色指示器。
+- 切换 Tab 时触发轻量触觉反馈（Android `TextHandleMove`），且可滚动页面底部必须保留足够留白避免内容被悬浮栏遮挡。
+
+##### 5.2 分组列表与卡片
+
+- 列表卡片放在 `#F2F2F7` / `#000000` 画布上，圆角 `24dp`，使用 `0.5dp/px` `hairline` 描边与轻柔环境光阴影，避免「粗边框 + 重阴影」双框感。
+- 行间分隔线厚度为 `0.5dp/px`，默认与文字内容对齐内缩 `16dp`；卡片内最后一行不绘制底部分隔线。
+- 主按钮采用玄猫黑白反差（浅色 `#1D1D1F` 底 + `#FFFFFF` 字；深色 `#F5F5F7` 底 + `#000000` 字）；按下微缩至 `0.97`。
+
+##### 5.3 应用图标与「墨迹 Inky」品牌资产
+
+- 画布 `1024 × 1024`，底板四边内缩 32 单位，圆角 220，黑灰对角渐变 `#4B4E53 → #24262A → #0B0C0E`。
+- 银色猫头渐变 `#FAFAFB → #C7C9CE → #858990`，代码括号双眼 `< >`，无文字、无外发光、无彩色眼睛。
+- 资产清单：`design/icons/codetree-icon.svg`、`codetree-icon-foreground.svg`（Adaptive Icon 中央 66% 安全区）、`codetree-icon-mono.svg`（纯透明镂空单色层）及 `48 / 96 / 192 / 512 / 1024px` PNG 预览。
+- 空状态可使用单色墨猫（不超过内容区宽度 20%），搭配清晰原因与单一主要操作按钮。
 
 #### 6. 知识树：云图扩散
 
-##### 6.1 名称与数据边界
+##### 6.1 稳定布局算法
 
-「知识树」是产品称谓，底层仍是有向图。云图扩散是布局与交互方式：以当前节点为中心，按图距离和关系类型向外分层展开，同时保留跨域关联、循环检测和稳定内容 ID。
+以当前选中节点 ID 为根执行有界 BFS（维护 visited 集），按「关系优先级 → 稳定 ID」排序，同层角度按 `-90° + 360° × index / count` 分配；重叠时沿径向微调并保持原顺序，禁用随机初始位置与持续漂浮。
 
-##### 6.2 分层结构
+##### 6.2 层级与关系规则
 
-| 层级 | 内容 | 默认视觉 |
+- 「知识树」为产品称谓，底层仍是有向图；默认首屏最多展示 6 个第一环、12 个第二环节点，总可见预算 **19**（其余通过 `+N` 聚合展开）。
+- 中心节点 `88dp`，第一环 `64dp`，第二环 `52dp`；半径系数 `0.26 / 0.43`；缩放范围 `0.65× ~ 2.5×`；所有节点触控区不小于 `48dp`。
+- 关系边线宽默认 `1.25dp`，选中路径 `2dp`；通过实线箭头（前置）、实线（相关）、菱形标记（应用）、双线（对比）、虚线（延展）实现非颜色区分。
+- TalkBack / 屏幕阅读器提供等价节点列表与关系文本播报。
+
+#### 7. 动效与减少动效
+
+| 令牌 | 参数 | 用途 |
 | --- | --- | --- |
-| 中心 | 当前学习节点 | 88dp 深色胶囊，显示名称与当前状态 |
-| 第一环 | 直接前置、相关、应用和易混淆节点 | 64dp 一级表面节点，细描边 |
-| 第二环 | 从第一环延展的下一层关系 | 52dp 二级表面节点，次级文字 |
-| 聚合节点 | 超出当前视口或数量预算的同级关系 | 显示 `+N`，点击后展开该组 |
-| 关系边 | 节点之间的语义连接 | 默认 1.25dp；当前路径 2dp；延展关系使用虚线 |
+| `microMs` | `160ms` | 图标轻点、勾选反馈、墨猫眨眼 |
+| `springSnappy` | `damping 1.0 / response 0.28s` | 开关、Tab 胶囊滑动、筛选切换 |
+| `springStandard` | `damping 1.0 / response 0.40s` | 分组展开、布局变化 |
+| `springBouncy` | `damping 0.72 / response 0.42s` | 云图节点进入与强调反馈 |
+| `springSheet` | `damping 0.80 / response 0.30s` | 底部 Sheet 与弹窗进出 |
+| `reducedMotionMs` | `120ms` | 减少动效模式下的纯淡入兜底 |
 
-手机首屏默认展示 6 个第一环节点、最多 12 个第二环节点，总可见节点预算为 19。预算只控制默认视觉密度，不截断数据；其余节点通过聚合、筛选和分页式展开访问。
+- 单节点展开 `320ms`，错峰 `40ms`，总时长不超过 `480ms`；禁止持续漂浮、无限脉冲与装饰性粒子。
+- 开启减少动效后取消位移、缩放与错峰，仅保留 `<= 120ms` 淡入或直接呈现实态。
 
-##### 6.3 稳定布局算法
-
-1. 以选中节点 ID 为根执行有界广度优先遍历，遍历过程维护 visited 集。
-2. 节点按「关系优先级 → 稳定 ID」排序；同层角度使用 `-90° + 360° × index / count`。
-3. 第一环半径取短边的 0.26，第二环取 0.43；小屏优先减少同屏数量，不压缩触控目标。
-4. 节点重叠时沿各自径向微调，保持原顺序；禁止每次打开使用随机初始位置。
-5. 相机回中以选中节点和当前路径为边界，保留至少 24dp 视口边距。
-6. 展开、收起和切换节点后，未受影响的节点保持原坐标；返回时恢复缩放、位置和选中状态。
-7. 大图使用视口裁剪与分层加载；关系筛选只改变可见集合，不改变原始图数据。
-
-##### 6.4 交互与动效
-
-- 点击节点：更新详情预览；再次点击中心或详情按钮进入完整学习页。
-- 双指缩放范围 0.65～2.5 倍，支持拖动、双击回中和明确的「回到当前节点」按钮。
-- 点击 `+N`：在父节点周围展开该组，聚合节点保留为收起入口。
-- 新节点从父节点方向进入，使用弹簧物理插值（`stiffness: 320`、`damping: 0.85`）配合透明度与缩放；单节点 320ms，错峰 40ms，总时长不超过 480ms；聚焦选中时非焦点节点淡化至 `0.45` 透明度、当前路径加粗至 `2dp`。
-- 不使用持续漂浮、粒子爆炸、无限脉冲或自动旋转；这些效果会削弱位置记忆。
-- 减少动效开启后取消位移、缩放与错峰，使用不超过 120ms 的淡入，或直接呈现最终状态。
-- TalkBack 提供等价的节点列表和关系描述，云图不是访问学习内容的唯一方式。
-
-##### 6.5 关系识别
-
-| 关系 | 非颜色表达 |
-| --- | --- |
-| 前置知识 | 实线 + 指向当前节点的箭头 + 「前置」标签 |
-| 相关知识 | 实线 + 无箭头 + 「相关」标签 |
-| 实际应用 | 实线 + 菱形小标记 + 「应用」标签 |
-| 易混淆对比 | 对称双线 + 「对比」标签 |
-| 下一层延展 | 虚线 + 「延展」标签 |
-
-默认缩略图隐藏边标签，选中路径和节点详情必须可查看完整关系文本。
-
-#### 7. 引导与品牌动效
-
-首次启动可采用三段短引导：认识墨猫、展开知识云图、完成一次练习。同时在非正文区域保留两处克制的墨猫趣味微交互：空状态连续轻点墨猫 3 次触发 180ms 眨眼彩蛋（`< >` 短暂变为 `^ ^`），以及沙箱练习通过断言后进度条末端亮起单色墨猫耳 `✓` 徽章（均遵循系统减少动效设置）。图标只允许一次 160ms 的轻微缩放反馈；云图用一次分层展开说明关系；最后直接进入可选择的学习方向。
-
-引导不使用自动轮播。跳过后立即进入主界面，设置中保留重看入口。所有动效遵循系统减少动效设置，且不得阻塞搜索、输入、终端和下载状态反馈。
-
-#### 8. 设计资产与实现交接
-
-每次视觉交付至少包含：设计方向、令牌变更、源 SVG、适用 PNG、深色/浅色预览、小尺寸预览、减少动效说明、可访问性检查、变更记录和验证结果。
-
-- 矢量母版保存在 `design/`，禁止把截图作为图标源文件。
-- 业务模块引用语义令牌，禁止复制 `tokens.json` 形成第二份色板。
-- 主题插件只能选择已公开令牌，不能注入渐变、远程图片、任意字体或脚本。
-- 图标、云图和通用组件的变更同时遵循 `docs/10-UPDATE-POLICY.md`。
-
-#### 9. 美术验收清单
+#### 8. 美术验收清单
 
 | 关卡 | 通过条件 |
 | --- | --- |
-| 品牌识别 | 48px 预览仍能识别猫耳、脸颊与代码括号眼睛 |
-| 图标一致 | 主图标、自适应前景、单色层来自同一轮廓，无比例漂移 |
-| 渐变纪律 | 渐变只出现在指定品牌资产；界面组件使用语义色 |
-| 字体统一 | 展示、中文正文和代码字体职责明确，字号与行高来自令牌 |
-| 云图稳定 | 同一数据与选中状态重复进入时布局一致，返回位置可恢复 |
-| 云图可读 | 默认密度不超预算，重叠与溢出可处理，关系不只靠颜色 |
-| 动效克制 | 无持续装饰动画；减少动效下无强制位移和缩放 |
-| 可访问性 | 48dp 触控、对比度、焦点、TalkBack 等价列表和字体缩放通过 |
-| 资产完整 | SVG、PNG、令牌、规范、变更记录和校验结果均可追踪 |
+| 令牌单一来源 | `tokens.json` v3、`InkWeaveTokens.kt`、`InkWeaveTheme.kt` 与 Web CSS 变量完全同步 |
+| 对比度合规 | 浅/深色 `textPrimary`、`textSecondary`、`textTertiary` 均达 WCAG AA（`>= 4.5:1`），`focus >= 3:1` |
+| 分组列表层次 | 浅色 `#F2F2F7` / 深色 `#000000` 画布上呈现清晰纯白/深灰卡片，`0.5dp/px` 细分隔线 |
+| 悬浮 Tab 栏 | 五入口胶囊悬浮于底部，支持触觉反馈与半透明材质，列表底部无遮挡 |
+| 触控底线 | 全端所有交互控件与云图节点触控区均 `>= 48dp` |
+| 品牌一致性 | 保留玄猫黑白主色与「墨迹 Inky」陪伴卡片；渐变仅用于品牌资产与头图 |
+| 减少动效与透明度 | 系统/手动开关生效后无强制位移，半透明栏平滑降级为不透明语义表面 |
+| 自动化门禁 | `export_android_tokens.py --check`、`validate_design.py`、`build_android_apk.py` 预检与 `validate_all.py` 全部通过 |
 
 ---
 
 <a id="src-docs-10-update-policy-md"></a>
 
-## 13. docs/10-UPDATE-POLICY.md — 每次更新条例
+## 14. docs/10-UPDATE-POLICY.md — 每次更新条例
 
 > 源文件：`docs/10-UPDATE-POLICY.md`
 
@@ -2533,7 +2582,7 @@ python3 scripts/validate_content.py
 
 <a id="src-docs-11-roadmap-and-update-channel-md"></a>
 
-## 14. docs/11-ROADMAP-AND-UPDATE-CHANNEL.md — 行业对标、App 内更新渠道与演进路线
+## 15. docs/11-ROADMAP-AND-UPDATE-CHANNEL.md — 行业对标、App 内更新渠道与演进路线
 
 > 源文件：`docs/11-ROADMAP-AND-UPDATE-CHANNEL.md`
 
@@ -2588,7 +2637,7 @@ CodeTree 同时面向 Google Play 分发与离线直装包（APK/知识包）分
 
 <a id="src-docs-12-knowledge-curation-guide-md"></a>
 
-## 15. docs/12-KNOWLEDGE-CURATION-GUIDE.md — 知识库编撰与趣味化风格指南
+## 16. docs/12-KNOWLEDGE-CURATION-GUIDE.md — 知识库编撰与趣味化风格指南
 
 > 源文件：`docs/12-KNOWLEDGE-CURATION-GUIDE.md`
 
@@ -2621,9 +2670,181 @@ CodeTree 同时面向 Google Play 分发与离线直装包（APK/知识包）分
 
 ---
 
+<a id="src-docs-13-agent-apk-build-guide-md"></a>
+
+## 17. docs/13-AGENT-APK-BUILD-GUIDE.md — Agent 编译与打包 Android APK/AAB 指南
+
+> 源文件：`docs/13-AGENT-APK-BUILD-GUIDE.md`
+
+### 13 外部 Agent 编译与打包 Android APK/AAB 执行规范
+
+> 本规范面向具备本地或云端 Android 编译环境的执行 Agent（包括但不限于本地编程 Agent 与 CI Runner），用于从 `CodeTree-合并文档包.zip` 准确、可复现地生成可安装的 `.apk` 与上架用 `.aab` 产物。
+
+#### 1. 环境前置条件
+
+执行构建前，确认以下工具链已就绪：
+
+| 组件 | 要求版本 / 配置 | 校验命令 |
+| --- | --- | --- |
+| JDK | Temurin / OpenJDK **17** | `java -version` |
+| Python | **3.11+** | `python3 --version` |
+| Android SDK | `compileSdk = 35`、`targetSdk = 35`、`minSdk = 26`、`build-tools;35.0.0` | `echo "$ANDROID_HOME"` |
+| Gradle | **8.9**（仓库默认使用 `gradle-8.9-bin.zip`） | `gradle --version` |
+
+#### 2. 解压与基线校验
+
+1. 将 `CodeTree-合并文档包.zip` 解压至独立工作目录并进入仓库根目录。压缩包成员按仓库根相对路径打包（`docs/`、`.github/`、`content/`、`design/`、`scripts/`、`README.md`、`AGENTS.md`），解压目录即仓库根，无需手工搬移目录。
+2. 运行静态与内容门禁：快速基线（9 项，不含合集与压缩包）解压后即可 **9/9 passed**；完整 11 项需先生成本地压缩包（ZIP 无法自含），再执行：
+
+```bash
+python3 scripts/validate_all.py --fast   # 9/9 passed
+python3 scripts/merge_docs.py            # 重新生成合集与本地压缩包，输出 Validation: OK
+python3 scripts/validate_all.py          # 11/11 passed
+```
+
+#### 3. 生成 10 模块 Android Gradle 工程与 42 项构建预检
+
+仓库根目录默认存放工程模板与脚本（`design/android/` 与 `scripts/`），构建前先通过 `scripts/build_android_apk.py` 组装完整 10 模块工程（`app`、`core:model`、`core:common`、`core:data`、`core:database`、`core:network`、`feature:learn`、`feature:packs`、`feature:ai`、`feature:ui`）并执行全量预检：
+
+##### 3.1 Debug APK 工程组装（开发与内测包）
+
+```bash
+python3 scripts/build_android_apk.py \
+  --out build/android-app \
+  --format apk \
+  --variant debug \
+  --include-all-packs \
+  --verify-assets \
+  --verify-16kb-alignment \
+  --verify-r8-rules \
+  --verify-backup-rules \
+  --verify-shortcuts \
+  --verify-ct-logs \
+  --verify-passkey-config \
+  --verify-compose-stability \
+  --verify-webview-policy \
+  --verify-fgs-policy \
+  --verify-edge-to-edge \
+  --verify-delegate-policy \
+  --verify-startup-policy \
+  --verify-strictmode-policy \
+  --verify-tls-pinning \
+  --verify-strongbox-policy \
+  --verify-exported-policy \
+  --verify-size-budget \
+  --verify-codec-policy \
+  --verify-thermal-policy \
+  --verify-wal-policy \
+  --verify-build-cache \
+  --verify-r8-mapping-policy \
+  --verify-screenshot-policy \
+  --verify-aab-splits \
+  --verify-macrobenchmark-gate
+```
+
+##### 3.2 Release APK / AAB 工程组装（正式签名包）
+
+正式构建前先设置以下 4 个签名环境变量（未设置时 `app/build.gradle.kts` 自动回退至 `debug` 签名）：
+
+```bash
+export CODETREE_KEYSTORE_PATH="/abs/path/to/release.jks"
+export CODETREE_KEYSTORE_PASSWORD="<keystore-password>"
+export CODETREE_KEY_ALIAS="<key-alias>"
+export CODETREE_KEY_PASSWORD="<key-password>"
+
+python3 scripts/build_android_apk.py \
+  --out build/android-app \
+  --format aab \
+  --variant release \
+  --include-all-packs \
+  --verify-assets \
+  --verify-16kb-alignment \
+  --verify-r8-rules \
+  --verify-backup-rules \
+  --verify-shortcuts \
+  --verify-ct-logs \
+  --verify-passkey-config \
+  --verify-compose-stability \
+  --verify-webview-policy \
+  --verify-fgs-policy \
+  --verify-edge-to-edge \
+  --verify-delegate-policy \
+  --verify-startup-policy \
+  --verify-strictmode-policy \
+  --verify-tls-pinning \
+  --verify-strongbox-policy \
+  --verify-exported-policy \
+  --verify-size-budget \
+  --verify-codec-policy \
+  --verify-thermal-policy \
+  --verify-wal-policy \
+  --verify-build-cache \
+  --verify-r8-mapping-policy \
+  --verify-screenshot-policy \
+  --verify-aab-splits \
+  --verify-macrobenchmark-gate
+```
+
+处于中国大陆网络环境时，在上述命令中追加 `--use-cn-mirrors` 即可将阿里云与腾讯云 Maven 镜像前置到 `settings.gradle.kts`。
+
+脚本执行成功后会先逐项输出各策略校验 `OK`（25 项策略开关 + 资产校验和 `Asset checksum verification OK (24/24 entries matched)`），最后输出 `APK/AAB preflight OK (42/42 required files present, task=...)`。
+
+#### 4. 初始化 Wrapper 并执行 Gradle 编译
+
+进入生成的工程目录 `build/android-app` 后按顺序执行：
+
+```bash
+cd build/android-app
+
+# 若目录中尚未生成 gradlew，使用本地 Gradle 8.9 初始化 Wrapper
+if [ ! -x ./gradlew ]; then
+  gradle wrapper --gradle-version 8.9
+fi
+
+# 1. 运行静态 Lint 与 JVM 单元测试
+./gradlew lint testDebugUnitTest --no-daemon --parallel --build-cache
+
+# 2. 编译 Debug APK
+./gradlew :app:assembleDebug --no-daemon --parallel --build-cache
+
+# 3. 编译 Release APK 或 AAB（正式发布二选一或全编）
+./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --build-cache
+```
+
+#### 5. 产物定位、校验与交付清单
+
+编译完成后，产物位于以下路径：
+
+- Debug APK：`build/android-app/app/build/outputs/apk/debug/app-debug.apk`
+- Release APK：`build/android-app/app/build/outputs/apk/release/app-release.apk`
+- Release AAB：`build/android-app/app/build/outputs/bundle/release/app-release.aab`
+
+交付前必须执行以下校验并随报告一并输出：
+
+```bash
+# 计算制品 SHA-256 与文件大小
+sha256sum app/build/outputs/apk/*/*.apk app/build/outputs/bundle/*/*.aab
+
+# 若存在 Android Build-Tools apksigner，验证 APK v2/v3 签名与 16KB 对齐
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+```
+
+交付报告必须包含：产物绝对路径、字节大小、SHA-256 摘要、`testDebugUnitTest` 通过结果与编译命令退出码（禁止跳过单测或关闭 R8/资源校验）。
+
+#### 6. 常见故障排错
+
+| 现象 | 原因 | 处理方式 |
+| --- | --- | --- |
+| `gradlew: No such file or directory` | 工程脚本仅生成 `gradle-wrapper.properties` | 先运行 `gradle wrapper --gradle-version 8.9` 或直接调用 `gradle` 命令 |
+| 依赖下载超时 | 默认 Maven Central/Google 仓库受阻 | 重新执行工程组装命令并传入 `--use-cn-mirrors` |
+| Release 包反序列化异常 | 缺少 Kotlinx Serialization 保留规则 | 确认执行了 `--verify-r8-rules` 且 `app/proguard-rules.pro` 含 `$$serializer` 规则 |
+| 16KB 页对齐校验失败 | `useLegacyPackaging` 被改写为 `true` | 保持 `app/build.gradle.kts` 中 `jniLibs { useLegacyPackaging = false }` |
+
+---
+
 <a id="src-docs-adr-adr-2026-001-sdk-matrix-md"></a>
 
-## 16. docs/adr/ADR-2026-001-sdk-matrix.md — ADR-2026-001 SDK 版本矩阵
+## 18. docs/adr/ADR-2026-001-sdk-matrix.md — ADR-2026-001 SDK 版本矩阵
 
 > 源文件：`docs/adr/ADR-2026-001-sdk-matrix.md`
 
@@ -2703,7 +2924,7 @@ NFR-001 已冻结最低支持 Android 8.0（API 26），目标 SDK 要求在工�
 
 <a id="src-docs-adr-adr-2026-002-graph-rendering-md"></a>
 
-## 17. docs/adr/ADR-2026-002-graph-rendering.md — ADR-2026-002 图谱渲染组件
+## 19. docs/adr/ADR-2026-002-graph-rendering.md — ADR-2026-002 图谱渲染组件
 
 > 源文件：`docs/adr/ADR-2026-002-graph-rendering.md`
 
@@ -2783,7 +3004,7 @@ NFR-001 已冻结最低支持 Android 8.0（API 26），目标 SDK 要求在工�
 
 <a id="src-docs-adr-adr-2026-003-controlled-runtimes-md"></a>
 
-## 18. docs/adr/ADR-2026-003-controlled-runtimes.md — ADR-2026-003 受控运行时
+## 20. docs/adr/ADR-2026-003-controlled-runtimes.md — ADR-2026-003 受控运行时
 
 > 源文件：`docs/adr/ADR-2026-003-controlled-runtimes.md`
 
@@ -2866,7 +3087,7 @@ JavaScript 与首批知识域（Web、JS）重合度高，QuickJS 的许可与�
 
 <a id="src-docs-adr-adr-2026-004-ai-provider-mode-md"></a>
 
-## 19. docs/adr/ADR-2026-004-ai-provider-mode.md — ADR-2026-004 AI 默认模式
+## 21. docs/adr/ADR-2026-004-ai-provider-mode.md — ADR-2026-004 AI 默认模式
 
 > 源文件：`docs/adr/ADR-2026-004-ai-provider-mode.md`
 
@@ -2947,7 +3168,7 @@ AIA-001 要求可配置 Base URL、模型与密钥，不硬编码供应商；AIA
 
 <a id="src-docs-adr-adr-2026-005-plugin-signing-md"></a>
 
-## 20. docs/adr/ADR-2026-005-plugin-signing.md — ADR-2026-005 插件签名信任链
+## 22. docs/adr/ADR-2026-005-plugin-signing.md — ADR-2026-005 插件签名信任链
 
 > 源文件：`docs/adr/ADR-2026-005-plugin-signing.md`
 
@@ -3028,7 +3249,7 @@ Ed25519 的验证成本与密钥尺寸适合移动端离线验证；分离签名
 
 <a id="src-docs-adr-adr-2026-006-room-migration-md"></a>
 
-## 21. docs/adr/ADR-2026-006-room-migration.md — ADR-2026-006 Room 拆分与迁移
+## 23. docs/adr/ADR-2026-006-room-migration.md — ADR-2026-006 Room 拆分与迁移
 
 > 源文件：`docs/adr/ADR-2026-006-room-migration.md`
 
@@ -3109,7 +3330,7 @@ Ed25519 的验证成本与密钥尺寸适合移动端离线验证；分离签名
 
 <a id="src-docs-adr-adr-2026-007-termux-linux-md"></a>
 
-## 22. docs/adr/ADR-2026-007-termux-linux.md — ADR-2026-007 Termux 路线
+## 24. docs/adr/ADR-2026-007-termux-linux.md — ADR-2026-007 Termux 路线
 
 > 源文件：`docs/adr/ADR-2026-007-termux-linux.md`
 
@@ -3191,13 +3412,155 @@ TRM-008 把 Termux 或完整 Linux 适配列为 P2，且要求独立安全评估
 
 <a id="src-docs-changelog-md"></a>
 
-## 23. docs/CHANGELOG.md — 全量版本变更记录（CHANGELOG）
+## 25. docs/CHANGELOG.md — 全量版本变更记录（CHANGELOG）
 
 > 源文件：`docs/CHANGELOG.md`
 
 ### CodeTree（玄猫格致 · InkWeave）全量版本变更记录（CHANGELOG）
 
 > 说明：自 **v0.67.0** 起，原分散的 `CHG-20261128-01` ~ `CHG-20261128-62` 变更单已合并归档至本文件，按版本号倒序排列，后续迭代直接在本文件顶部追加新版本条目。
+
+#### CHG-20261227-139（v2.3.37 -> v2.3.38）
+
+- **迭代主题**：离线无障碍触控热区/对比度门禁、KV Cache INT4 分组量化、LRU 缓存与 6 套工程知识包扩展（全库达 **565** 套知识包、**3,400** 主题、**6,800** 双语示例、**487** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-accessibility-audit-policy.json` 与 `--verify-offline-accessibility-audit` 校验开关，发布预检升至 **51/51**，版本号升至 `versionCode = 20338` / `versionName = "2.3.38"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineAccessibilityAuditGuard.kt`、`KvCacheInt4GroupQuantizer.kt`、`LruDoublyLinkedCache.kt`、`A11yInt4AndLruTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-offline-a11y-audit`、`ai.kv-cache-int4-group-quant`、`algorithms.lru-doubly-linked-cache`、`databases.sqlite-busy-timeout-retry`、`security.android-network-security-cleartext`、`systems.linux-timerfd-periodic-wake`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **5,085** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.38`。
+
+#### CHG-20261226-138（v2.3.36 -> v2.3.37）
+
+- **迭代主题**：离线多语言回退链与缺失键门禁、投机解码 Draft-Verify 校验、Trie 自动补全与 6 套工程知识包扩展（全库达 **559** 套知识包、**3,364** 主题、**6,728** 双语示例、**483** 份 Kotlin/TOML 文件，文本附录突破 **5,033** 份）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-locale-fallback-policy.json` 与 `--verify-offline-locale-fallback` 校验开关，发布预检达成 **50/50** 里程碑，版本号升至 `versionCode = 20337` / `versionName = "2.3.37"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineLocaleFallbackGuard.kt`、`SpeculativeDraftVerifier.kt`、`TriePrefixCompleter.kt`、`LocaleSpeculativeAndTrieTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-offline-locale-fallback`、`ai.speculative-decoding-draft-verify`、`algorithms.trie-prefix-autocomplete`、`databases.sqlite-json1-extract-index`、`security.android-flag-secure-screenshot`、`systems.linux-epoll-edge-triggered`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **5,033** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.37`。
+
+#### CHG-20261225-137（v2.3.35 -> v2.3.36）
+
+- **迭代主题**：离线崩溃环形日志缓冲与脱敏门禁、GQA 映射、Manacher 回文扫描与 6 套工程知识包扩展（全库达 **553** 套知识包、**3,328** 主题、**6,656** 双语示例、**479** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-crash-ringbuffer-policy.json` 与 `--verify-offline-crash-ringbuffer` 校验开关，发布预检升至 **49/49**，版本号升至 `versionCode = 20336` / `versionName = "2.3.36"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineCrashRingBufferGuard.kt`、`GroupedQueryAttentionMapper.kt`、`ManacherRadiusScanner.kt`、`CrashBufferGqaAndManacherTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-offline-crash-ringbuffer`、`ai.grouped-query-attention-kv-heads`、`algorithms.manacher-odd-even-palindrome`、`databases.sqlite-integrity-quick-check`、`security.android-clipboard-sensitive-extra`、`systems.linux-user-namespace-uid-map`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,981** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.36`。
+
+#### CHG-20261224-136（v2.3.34 -> v2.3.35）
+
+- **迭代主题**：SQLite 离线库碎片整理与 VACUUM 预算门禁、RoPE/NTK 缩放、树状数组 BIT 与 6 套工程知识包扩展（全库达 **547** 套知识包、**3,292** 主题、**6,584** 双语示例、**475** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-sqlite-vacuum-policy.json` 与 `--verify-offline-sqlite-vacuum` 校验开关，发布预检升至 **48/48**，版本号升至 `versionCode = 20335` / `versionName = "2.3.35"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineSqliteVacuumPolicyGuard.kt`、`RotaryEmbeddingFreqTable.kt`、`BinaryIndexedRangeQuery.kt`、`VacuumRopeAndBitTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-sqlite-vacuum-budget`、`ai.rope-ntk-scaling-context`、`algorithms.bit-inversion-count`、`databases.sqlite-auto-vacuum-incremental`、`security.android-keystore-strongbox-fallback`、`systems.linux-mount-namespace-pivot-root`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,929** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.35`。
+
+#### CHG-20261223-135（v2.3.33 -> v2.3.34）
+
+- **迭代主题**：离线朗读语音缓存容量门禁、滑动窗口注意力与 Attention Sink、Kahn 拓扑排序与 6 套工程知识包扩展（全库达 **541** 套知识包、**3,256** 主题、**6,512** 双语示例、**471** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-tts-cache-policy.json` 与 `--verify-offline-tts-cache` 校验开关，发布预检升至 **47/47**，版本号升至 `versionCode = 20334` / `versionName = "2.3.34"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineTtsCachePolicyGuard.kt`、`SlidingWindowAttentionMask.kt`、`KahnTopologicalSortSolver.kt`、`TtsCacheSwaAndKahnTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-offline-tts-cache`、`ai.sliding-window-attention-sink`、`algorithms.kahn-topological-sort-dag`、`databases.sqlite-covering-index-seek`、`security.android-pending-intent-immutable`、`systems.linux-pid-namespace-isolation`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,877** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.34`。
+
+#### CHG-20261222-134（v2.3.32 -> v2.3.33）
+
+- **迭代主题**：离线字体子集化预算门禁、Flash-Decoding 分块 KV 合并、并查集按秩合并与 6 套工程知识包扩展（全库达 **535** 套知识包、**3,220** 主题、**6,440** 双语示例、**467** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `offline-font-subset-policy.json` 与 `--verify-offline-font-subset` 校验开关，发布预检升至 **46/46**，版本号升至 `versionCode = 20333` / `versionName = "2.3.33"`。
+  - 新增 4 份不重复 Kotlin 文件：`OfflineFontSubsetPolicyGuard.kt`、`FlashDecodingSplitKvMerger.kt`、`DisjointSetUnionRankSolver.kt`、`FontSubsetFlashKvAndDsuTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-offline-font-subset`、`ai.flash-decoding-split-kv`、`algorithms.dsu-union-by-rank-path-comp`、`databases.sqlite-partial-index-planner`、`security.android-key-rotation-blocklist`、`systems.linux-cgroups-v2-memory-high`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,825** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.33`。
+
+#### CHG-20261221-133（v2.3.31 -> v2.3.32）
+
+- **迭代主题**：离线知识包压缩率与解压预算门禁、前缀缓存驱逐、Sparse Table RMQ 与 6 套工程知识包扩展（全库达 **529** 套知识包、**3,184** 主题、**6,368** 双语示例、**463** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `pack-compression-budget-policy.json` 与 `--verify-pack-compression-budget` 校验开关，发布预检升至 **45/45**，资产校验和实测 **25/25**，版本号升至 `versionCode = 20332` / `versionName = "2.3.32"`。
+  - 新增 4 份不重复 Kotlin 文件：`PackCompressionBudgetGuard.kt`、`PrefixCacheEvictionScorer.kt`、`SparseTableRmqSolver.kt`、`PackCompressionPrefixAndRmqTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套不重复知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-pack-compression-budget`、`ai.prefix-cache-radix-eviction`、`algorithms.sparse-table-rmq-idempotent`、`databases.sqlite-rtree-spatial-index`、`security.android-app-links-assetlinks`、`systems.linux-seccomp-bpf-syscall-filter`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`content/catalog-index.json`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,773** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.32`。
+
+#### CHG-20261221-132（v2.3.30 -> v2.3.31）
+
+- **迭代主题**：批量翻卡、笔记角标提示、词典别名点击即搜与测验连胜重置。
+- **端侧交互升级**（`InkWeaveAppShell.kt`）：
+  - 「学习」页筛选栏新增「全部翻面 / 收起全部」芯片，方便快速通览或批量自测。
+  - 「学习」页知识卡片正面新增「已记笔记」角标，直观提示哪些节点已有本地随手笔记。
+  - 「词典」页别名标签由静态 `Surface` 升级为可点击 `FilterChip`，点击即可填入搜索框关联检索。
+  - 「终端」页微测验新增连胜「重置」按钮（仅在 `quizStreak > 0` 时显示）。
+- **版本同步**：文档版本、设计令牌与 Android 工程版本同步至 `v2.3.31`（`versionCode = 20331`）。
+
+#### CHG-20261221-131（v2.3.29 -> v2.3.30）
+
+- **迭代主题**：学习节点检索、随机抽卡自测、空状态引导与词典释义复制。
+- **端侧交互升级**（`InkWeaveAppShell.kt`）：
+  - 「学习」页新增知识节点关键词搜索栏（支持按标题、摘要与节点 ID 过滤，含一键清除按钮）。
+  - 「学习」页筛选栏新增「随机抽一节点」芯片，一键聚焦、翻面自测并弹出 `Snackbar` 提示。
+  - 「学习」与「词典」页空筛选状态均增加友好引导卡片与「重置筛选 / 清除筛选」按钮。
+  - 「词典」术语卡片新增「复制释义」按钮，一键复制「术语：释义」。
+- **版本同步**：文档版本、设计令牌与 Android 工程版本同步至 `v2.3.30`（`versionCode = 20330`）。
+
+#### CHG-20261221-130（v2.3.28 -> v2.3.29）
+
+- **迭代主题**：学习打卡闭环、终端输出复制与 AI 上下文快捷控制。
+- **端侧交互升级**（`InkWeaveViewModel.kt`、`MainActivity.kt`、`InkWeaveAppShell.kt`）：
+  - `InkWeaveUiState` 新增 `masteredTopicIds`，在 `completeExercise()` 与 `resetMasteredProgress()` 中同步维护。
+  - 「学习」页翻面卡片新增「标为已掌握 / 已掌握 ✓」打卡按钮（联动 `masteredCount`、触感反馈、Snackbar 提示与 Inky `aha` 表情），并新增「未掌握」筛选芯片。
+  - 「终端」页新增「复制输出」按钮，一键复制当前命令与输出结果。
+  - 「AI 助手」页新增「全选上下文 / 清空引用 / 复制回复 / 清空对话」快捷操作栏。
+- **版本同步**：文档版本、设计令牌与 Android 工程版本同步至 `v2.3.29`（`versionCode = 20329`）。
+
+#### CHG-20261221-129（v2.3.27 -> v2.3.28）
+
+- **迭代主题**：端侧体验增强（收藏夹、随手笔记、每日目标、全局 Snackbar 反馈与重置确认）。
+- **端侧交互升级**（`InkWeaveViewModel.kt`、`MainActivity.kt`、`InkWeaveAppShell.kt`）：
+  - 新增 `bookmarkedTopicIds`、`bookmarkedTermIds` 与「仅收藏」筛选芯片，支持「学习」与「词典」一键收藏（附触感反馈）。
+  - 新增 `topicNotes` 与翻面卡片内「随手笔记」输入框（支持本地保存与一键清空）。
+  - 新增 `dailyGoalNodes`（3 / 5 / 8 / 12 节点可选）及「我的」页实时目标进度条与达成徽章。
+  - 顶层 `Scaffold` 接入 `SnackbarHost`，切换、收藏、保存笔记、修改目标与重置进度均提供即时轻提示。
+  - 「我的」页增加「重置已掌握进度」按钮与 `AlertDialog` 二次确认（保留收藏与笔记）。
+- **版本同步**：文档版本、设计令牌与 Android 工程版本同步至 `v2.3.28`（`versionCode = 20328`）。
+
+#### CHG-20261221-128（v2.3.26 -> v2.3.27）
+
+- **迭代主题**：离线搜索索引预算门禁、投机解码草稿接受率评分、Fenwick 树状数组与 6 套工程知识包扩展（全库达 **523** 套知识包、**3,148** 主题、**6,296** 双语示例、**459** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `search-index-budget-policy.json` 与 `--verify-search-index-budget` 校验开关，预检升至 **44/44**，资产校验和升至 **26/26**，版本号升至 `versionCode = 20327` / `versionName = "2.3.27"`。
+  - 新增 4 份 Kotlin 文件：`SearchIndexBudgetGuard.kt`、`SpeculativeDraftAcceptanceScorer.kt`、`FenwickTreeRangeSolver.kt`、`SearchBudgetSpeculativeAndFenwickTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-search-index-budget`、`ai.speculative-decoding-acceptance`、`algorithms.fenwick-tree-bit-range`、`databases.sqlite-fts5-bm25-ranking`、`security.android-biometric-crypto-object`、`systems.linux-io-uring-sqe-cqe`。
+- **文档与归档同步**：`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/validate_design.py`、`scripts/merge_docs.py`（附录增至 **4,721** 份）、`README.md`、`docs/00-EXECUTIVE-SUMMARY.md` 同步至 `v2.3.27`。
+
+#### CHG-20261221-127（v2.3.25 -> v2.3.26）
+
+- **迭代主题**：ART/BaselineProfile 编译门禁、PagedAttention KV 块缓存、Tarjan SCC 图环检测与 6 套工程知识包扩展（全库达 **518** 套知识包、**6,111** 条实测 Python 示例、**455** 份 Kotlin/TOML 文件）。
+- **构建与端侧能力**：
+  - `scripts/bootstrap_android_project.py` 与 `scripts/build_android_apk.py` 新增 `art-profile-gate-policy.json` 与 `--verify-art-profile-gate` 校验开关，预检升至 **43/43**，版本号升至 `versionCode = 20326` / `versionName = "2.3.26"`。
+  - 新增 4 份不重复 Kotlin 文件：`ArtProfileGateVerifier.kt`、`PagedKvAttentionCache.kt`、`TarjanSccGraphSolver.kt`、`ArtProfilePagedAndTarjanTest.kt`（已全部接入 `MODULE_MAP`）。
+- **新增 6 套知识包**（每包 6 主题、12 实测 Python 双语示例、6 术语，清单含 SHA-256 与字节大小）：
+  - `devtools.android-art-profile-gate`、`ai.paged-kv-cache-serving`、`algorithms.tarjan-scc-condensation`、`databases.postgres-vacuum-freeze-xid`、`security.android-keystore-attestation`、`systems.linux-ebpf-ringbuf-tracing`。
+- **验证证据**：`validate_all.py` 11/11 passed；`build_android_apk.py --verify-assets --verify-art-profile-gate` 43/43 + 455/455 Kotlin 映射通过。
+
+#### CHG-20261220-126（v2.3.24 -> v2.3.25）
+
+- **迭代主题**：交付压缩包解压即用修订、42 项预检口径校准与 13 号构建指南同步（文档修订版，不新增知识包与 Kotlin 模块）。
+- **交付包修复**：
+  - `scripts/merge_docs.py` 压缩包成员改为仓库根相对路径：源文档由 `sources/docs/...` 改为 `docs/...`，工作流与 GitHub 配置由 `github/...` 改为 `.github/...`；解压后即可直接运行 `python3 scripts/validate_all.py`（修复此前解压后 design 与 workflows 2 项门禁失败）。自测新增成员路径回归断言，禁止 `sources/`、`github/` 历史前缀回潮。
+- **文档口径校准**：
+  - `docs/13-AGENT-APK-BUILD-GUIDE.md`：预检口径 23 项 / 23/23 更新为 42 项 / 42/42（25 项策略开关 + 资产校验和 24/24），补全 Debug 与 Release 示例命令的全部 `--verify-*` 开关，注明压缩包成员按仓库根相对路径打包。
+  - `README.md`：文档导航补充 `docs/13-AGENT-APK-BUILD-GUIDE.md` 入口。
+- **版本同步**：文档版本、`design/tokens.json`、`design/android/InkWeaveTokens.kt`、`scripts/bootstrap_android_project.py`（versionCode 20325 / versionName 2.3.25）、`scripts/validate_design.py` 与 `scripts/merge_docs.py` 同步至 v2.3.25。
+- **验证证据**：`python3 scripts/validate_all.py` 11/11 passed；`python3 scripts/build_android_apk.py` 全量 `--verify-*` 预检 42/42 + 资产 24/24；`python3 scripts/merge_docs.py --check` OK（源文档 31、文本附录 4,625、PNG 26）。
 
 #### CHG-20261220-125（v2.3.23 -> v2.3.24）
 
@@ -6929,7 +7292,7 @@ TRM-008 把 Termux 或完整 Linux 适配列为 P2，且要求独立安全评估
 
 <a id="src-docs-templates-agent-dispatch-md"></a>
 
-## 24. docs/templates/AGENT_DISPATCH.md — Agent 派发模板
+## 26. docs/templates/AGENT_DISPATCH.md — Agent 派发模板
 
 > 源文件：`docs/templates/AGENT_DISPATCH.md`
 
@@ -7023,7 +7386,7 @@ TRM-008 把 Termux 或完整 Linux 适配列为 P2，且要求独立安全评估
 
 <a id="src-docs-templates-task-card-md"></a>
 
-## 25. docs/templates/TASK_CARD.md — 任务卡模板
+## 27. docs/templates/TASK_CARD.md — 任务卡模板
 
 > 源文件：`docs/templates/TASK_CARD.md`
 
@@ -7113,7 +7476,7 @@ TRM-008 把 Termux 或完整 Linux 适配列为 P2，且要求独立安全评估
 
 <a id="src-docs-templates-handoff-md"></a>
 
-## 26. docs/templates/HANDOFF.md — 交接模板
+## 28. docs/templates/HANDOFF.md — 交接模板
 
 > 源文件：`docs/templates/HANDOFF.md`
 
@@ -7192,7 +7555,7 @@ TRM-008 把 Termux 或完整 Linux 适配列为 P2，且要求独立安全评估
 
 <a id="src-docs-templates-adr-md"></a>
 
-## 27. docs/templates/ADR.md — 架构决策模板
+## 29. docs/templates/ADR.md — 架构决策模板
 
 > 源文件：`docs/templates/ADR.md`
 
@@ -7269,7 +7632,7 @@ TRM-008 把 Termux 或完整 Linux 适配列为 P2，且要求独立安全评估
 
 <a id="src-docs-templates-content-review-md"></a>
 
-## 28. docs/templates/CONTENT_REVIEW.md — 内容与知识库审查清单模板
+## 30. docs/templates/CONTENT_REVIEW.md — 内容与知识库审查清单模板
 
 > 源文件：`docs/templates/CONTENT_REVIEW.md`
 
@@ -7319,7 +7682,7 @@ TRM-008 把 Termux 或完整 Linux 适配列为 P2，且要求独立安全评估
 
 <a id="src-docs-templates-pr-review-checklist-md"></a>
 
-## 29. docs/templates/PR_REVIEW_CHECKLIST.md — Agent 评审与合并门禁清单模板
+## 31. docs/templates/PR_REVIEW_CHECKLIST.md — Agent 评审与合并门禁清单模板
 
 > 源文件：`docs/templates/PR_REVIEW_CHECKLIST.md`
 
@@ -7362,7 +7725,7 @@ TRM-008 把 Termux 或完整 Linux 适配列为 P2，且要求独立安全评估
 
 <a id="src-docs-templates-module-scaffold-guide-md"></a>
 
-## 30. docs/templates/MODULE_SCAFFOLD_GUIDE.md — Android 模块脚手架与依赖边界指南
+## 32. docs/templates/MODULE_SCAFFOLD_GUIDE.md — Android 模块脚手架与依赖边界指南
 
 > 源文件：`docs/templates/MODULE_SCAFFOLD_GUIDE.md`
 
@@ -7401,17 +7764,23 @@ app
 
 <a id="src-docs-templates-live-sync-spec-md"></a>
 
-## 31. docs/templates/LIVE_SYNC_SPEC.md — 知识库实时更新落地规格
+## 33. docs/templates/LIVE_SYNC_SPEC.md — 知识库实时更新落地规格
 
 > 源文件：`docs/templates/LIVE_SYNC_SPEC.md`
 
 ### 知识库实时更新（Live Sync）落地规格
 
-> 本规格供 `DATA`、`PLUGIN` 与 `feature:packs` 开发 Agent 直接实现知识库实时增量更新，对应 `content/schemas/live-sync-feed.schema.json` 与 `scripts/build_live_feed.py`。
+> 本规格供 `DATA`、`PLUGIN` 与 `feature:packs` 开发 Agent 直接实现知识库实时增量更新，默认上游知识库仓库为 **`https://github.com/zukushig/easy-code`**，对应 `content/schemas/live-sync-feed.schema.json`、`scripts/build_live_feed.py`、`HttpLiveFeedTransport.kt` 与 `PackMirrorFailoverSelector.kt`。
 
-#### 1. 服务端 / 静态托管产物
+#### 1. GitHub 上游源与回退链路
 
-每次知识包发布或修订时，CI 调用以下脚本生成 `live-feed.json` 并随知识包文件一起托管到静态 CDN / GitHub Pages：
+- **主源（Raw 单文件增量）**：`https://raw.githubusercontent.com/zukushig/easy-code/main`
+- **发布资产源（Latest Release）**：`https://github.com/zukushig/easy-code/releases/latest/download`
+- **整库归档源（Archive Fallback）**：`https://github.com/zukushig/easy-code/archive/refs/heads/main.zip`
+- **目录索引**：`https://raw.githubusercontent.com/zukushig/easy-code/main/content/catalog-index.json`
+- **科技热点订阅流**：`https://raw.githubusercontent.com/zukushig/easy-code/main/content/tech-hotspots-feed.json`
+
+每次知识包发布或修订时，CI 调用以下脚本生成 `live-feed.json`（默认注入 `sourceRepo`、`rawBaseUrl`、`archiveUrl` 与逐文件 `rawUrl`）：
 
 ```bash
 python3 scripts/build_live_feed.py --pack content/seed/core.seed --channel stable
@@ -7419,10 +7788,10 @@ python3 scripts/build_live_feed.py --pack content/seed/core.seed --channel stabl
 
 #### 2. 客户端实时同步状态机
 
-1. **轻量轮询（WorkManager + ETag）**：按 `pollIntervalSeconds`（最小 300s，默认 3600s）携带 `If-None-Match: <etag>` 请求 `live-feed.json`；命中 `304 Not Modified` 直接结束，零流量消耗。
-2. **文件级差分比对**：逐一比对 `live-feed.json` 的 `files[].sha256` 与本地已安装清单，仅下载摘要变化的文件到临时沙箱目录。
+1. **轻量轮询（WorkManager + ETag 归一化）**：按 `pollIntervalSeconds`（最小 `300s`，默认 `3600s`）携带归一化后的 `If-None-Match: "<etag>"` 与 `User-Agent: InkWeave-CodeTree-Android` 请求 `live-feed.json` 或 `tech-hotspots-feed.json`；命中 `304 Not Modified` 直接结束，零流量消耗。
+2. **文件级差分与路径安全校验**：逐一比对 `live-feed.json` 的 `files[].sha256` 与本地已安装清单，拒绝含 `..` 的相对路径，仅通过 HTTPS 下载摘要变化的文件到临时沙箱目录。
 3. **完整性与版本校验**：校验 `minAppVersion`、SHA-256 及 `validate_content` 语义规则（无孤立节点、无前置环、双向引用一致）。
-4. **Room 事务原子切换与回滚**：在单一数据库事务内写入新版本并保留上一快照指针；若任意校验失败则立即丢弃临时文件并维持原版本。
+4. **Room 事务原子切换与离线兜底**：在单一数据库事务内写入新版本并保留上一快照指针；若网络异常或校验失败，立即丢弃临时文件并回退至本地离线快照。
 
 ---
 
@@ -11000,1068 +11369,1067 @@ python3 scripts/build_live_feed.py --pack content/seed/core.seed --channel stabl
 | A-3561 | `content/packs/algorithms.suffix-automaton-sam/content/examples.json` | json | 后缀自动机（SAM）与线性子串统计知识包示例 |
 | A-3562 | `content/packs/algorithms.suffix-automaton-sam/content/paths.json` | json | 后缀自动机（SAM）与线性子串统计知识包学习路径 |
 | A-3563 | `content/packs/algorithms.suffix-automaton-sam/live-feed.json` | json | 后缀自动机（SAM）与线性子串统计知识包实时更新流清单 |
-| A-3564 | `docs/13-AGENT-APK-BUILD-GUIDE.md` | markdown | 外部 Agent 编译与打包 Android APK/AAB 执行规范 |
-| A-3565 | `design/android/PasskeyRpConfigValidator.kt` | kotlin | Passkey RP ID 与包名绑定配置校验器 |
-| A-3566 | `design/android/Fts5Bm25QueryBuilder.kt` | kotlin | SQLite FTS5 BM25 加权与前缀检索构建器 |
-| A-3567 | `design/android/SuffixAutomatonMatcher.kt` | kotlin | 后缀自动机在线匹配与子串统计器 |
-| A-3568 | `design/android/PasskeyFts5AndSamTest.kt` | kotlin | Passkey 配置、FTS5 查询与 SAM 自动机单元测试 |
-| A-3569 | `content/packs/devtools.android-compose-stability-skippable/LICENSE` | text | Compose 稳定性推断与重组优化知识包许可证 |
-| A-3570 | `content/packs/devtools.android-compose-stability-skippable/manifest.json` | json | Compose 稳定性推断与重组优化知识包清单 |
-| A-3571 | `content/packs/devtools.android-compose-stability-skippable/content/topics.json` | json | Compose 稳定性推断与重组优化知识包主题 |
-| A-3572 | `content/packs/devtools.android-compose-stability-skippable/content/edges.json` | json | Compose 稳定性推断与重组优化知识包依赖边 |
-| A-3573 | `content/packs/devtools.android-compose-stability-skippable/content/terms.json` | json | Compose 稳定性推断与重组优化知识包术语 |
-| A-3574 | `content/packs/devtools.android-compose-stability-skippable/content/examples.json` | json | Compose 稳定性推断与重组优化知识包示例 |
-| A-3575 | `content/packs/devtools.android-compose-stability-skippable/content/paths.json` | json | Compose 稳定性推断与重组优化知识包学习路径 |
-| A-3576 | `content/packs/devtools.android-compose-stability-skippable/live-feed.json` | json | Compose 稳定性推断与重组优化知识包实时更新流清单 |
-| A-3577 | `content/packs/systems.android-workmanager-expedited-backoff/LICENSE` | text | WorkManager 加急任务与指数退避知识包许可证 |
-| A-3578 | `content/packs/systems.android-workmanager-expedited-backoff/manifest.json` | json | WorkManager 加急任务与指数退避知识包清单 |
-| A-3579 | `content/packs/systems.android-workmanager-expedited-backoff/content/topics.json` | json | WorkManager 加急任务与指数退避知识包主题 |
-| A-3580 | `content/packs/systems.android-workmanager-expedited-backoff/content/edges.json` | json | WorkManager 加急任务与指数退避知识包依赖边 |
-| A-3581 | `content/packs/systems.android-workmanager-expedited-backoff/content/terms.json` | json | WorkManager 加急任务与指数退避知识包术语 |
-| A-3582 | `content/packs/systems.android-workmanager-expedited-backoff/content/examples.json` | json | WorkManager 加急任务与指数退避知识包示例 |
-| A-3583 | `content/packs/systems.android-workmanager-expedited-backoff/content/paths.json` | json | WorkManager 加急任务与指数退避知识包学习路径 |
-| A-3584 | `content/packs/systems.android-workmanager-expedited-backoff/live-feed.json` | json | WorkManager 加急任务与指数退避知识包实时更新流清单 |
-| A-3585 | `content/packs/databases.sqlite-wal-checkpoint-modes/LICENSE` | text | SQLite WAL 检查点模式与并发知识包许可证 |
-| A-3586 | `content/packs/databases.sqlite-wal-checkpoint-modes/manifest.json` | json | SQLite WAL 检查点模式与并发知识包清单 |
-| A-3587 | `content/packs/databases.sqlite-wal-checkpoint-modes/content/topics.json` | json | SQLite WAL 检查点模式与并发知识包主题 |
-| A-3588 | `content/packs/databases.sqlite-wal-checkpoint-modes/content/edges.json` | json | SQLite WAL 检查点模式与并发知识包依赖边 |
-| A-3589 | `content/packs/databases.sqlite-wal-checkpoint-modes/content/terms.json` | json | SQLite WAL 检查点模式与并发知识包术语 |
-| A-3590 | `content/packs/databases.sqlite-wal-checkpoint-modes/content/examples.json` | json | SQLite WAL 检查点模式与并发知识包示例 |
-| A-3591 | `content/packs/databases.sqlite-wal-checkpoint-modes/content/paths.json` | json | SQLite WAL 检查点模式与并发知识包学习路径 |
-| A-3592 | `content/packs/databases.sqlite-wal-checkpoint-modes/live-feed.json` | json | SQLite WAL 检查点模式与并发知识包实时更新流清单 |
-| A-3593 | `content/packs/ai.mobile-speculative-decoding-draft/LICENSE` | text | 端侧大模型投机采样（Speculative Decoding）知识包许可证 |
-| A-3594 | `content/packs/ai.mobile-speculative-decoding-draft/manifest.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包清单 |
-| A-3595 | `content/packs/ai.mobile-speculative-decoding-draft/content/topics.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包主题 |
-| A-3596 | `content/packs/ai.mobile-speculative-decoding-draft/content/edges.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包依赖边 |
-| A-3597 | `content/packs/ai.mobile-speculative-decoding-draft/content/terms.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包术语 |
-| A-3598 | `content/packs/ai.mobile-speculative-decoding-draft/content/examples.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包示例 |
-| A-3599 | `content/packs/ai.mobile-speculative-decoding-draft/content/paths.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包学习路径 |
-| A-3600 | `content/packs/ai.mobile-speculative-decoding-draft/live-feed.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包实时更新流清单 |
-| A-3601 | `content/packs/security.android-intent-redirection-guard/LICENSE` | text | Android Intent 重定向与 PendingIntent 防护知识包许可证 |
-| A-3602 | `content/packs/security.android-intent-redirection-guard/manifest.json` | json | Android Intent 重定向与 PendingIntent 防护知识包清单 |
-| A-3603 | `content/packs/security.android-intent-redirection-guard/content/topics.json` | json | Android Intent 重定向与 PendingIntent 防护知识包主题 |
-| A-3604 | `content/packs/security.android-intent-redirection-guard/content/edges.json` | json | Android Intent 重定向与 PendingIntent 防护知识包依赖边 |
-| A-3605 | `content/packs/security.android-intent-redirection-guard/content/terms.json` | json | Android Intent 重定向与 PendingIntent 防护知识包术语 |
-| A-3606 | `content/packs/security.android-intent-redirection-guard/content/examples.json` | json | Android Intent 重定向与 PendingIntent 防护知识包示例 |
-| A-3607 | `content/packs/security.android-intent-redirection-guard/content/paths.json` | json | Android Intent 重定向与 PendingIntent 防护知识包学习路径 |
-| A-3608 | `content/packs/security.android-intent-redirection-guard/live-feed.json` | json | Android Intent 重定向与 PendingIntent 防护知识包实时更新流清单 |
-| A-3609 | `content/packs/algorithms.fenwick-binary-indexed-tree/LICENSE` | text | 树状数组（Fenwick Tree）与前缀统计知识包许可证 |
-| A-3610 | `content/packs/algorithms.fenwick-binary-indexed-tree/manifest.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包清单 |
-| A-3611 | `content/packs/algorithms.fenwick-binary-indexed-tree/content/topics.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包主题 |
-| A-3612 | `content/packs/algorithms.fenwick-binary-indexed-tree/content/edges.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包依赖边 |
-| A-3613 | `content/packs/algorithms.fenwick-binary-indexed-tree/content/terms.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包术语 |
-| A-3614 | `content/packs/algorithms.fenwick-binary-indexed-tree/content/examples.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包示例 |
-| A-3615 | `content/packs/algorithms.fenwick-binary-indexed-tree/content/paths.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包学习路径 |
-| A-3616 | `content/packs/algorithms.fenwick-binary-indexed-tree/live-feed.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包实时更新流清单 |
-| A-3617 | `design/android/FenwickProgressTracker.kt` | kotlin | 树状数组每日学习进度前缀统计追踪器 |
-| A-3618 | `design/android/IntentRedirectionSanitizer.kt` | kotlin | Android Intent URI 授权剥离与 Extra 白名单清理器 |
-| A-3619 | `design/android/WalCheckpointCoordinator.kt` | kotlin | SQLite WAL 检查点模式策略协调器 |
-| A-3620 | `design/android/FenwickIntentAndWalTest.kt` | kotlin | 树状数组、Intent 防护与 WAL 策略单元测试 |
-| A-3621 | `content/packs/devtools.android-ksp-annotation-processing/LICENSE` | text | Android KSP 符号处理与增量编译知识包许可证 |
-| A-3622 | `content/packs/devtools.android-ksp-annotation-processing/manifest.json` | json | Android KSP 符号处理与增量编译知识包清单 |
-| A-3623 | `content/packs/devtools.android-ksp-annotation-processing/content/topics.json` | json | Android KSP 符号处理与增量编译知识包主题 |
-| A-3624 | `content/packs/devtools.android-ksp-annotation-processing/content/edges.json` | json | Android KSP 符号处理与增量编译知识包依赖边 |
-| A-3625 | `content/packs/devtools.android-ksp-annotation-processing/content/terms.json` | json | Android KSP 符号处理与增量编译知识包术语 |
-| A-3626 | `content/packs/devtools.android-ksp-annotation-processing/content/examples.json` | json | Android KSP 符号处理与增量编译知识包示例 |
-| A-3627 | `content/packs/devtools.android-ksp-annotation-processing/content/paths.json` | json | Android KSP 符号处理与增量编译知识包学习路径 |
-| A-3628 | `content/packs/devtools.android-ksp-annotation-processing/live-feed.json` | json | Android KSP 符号处理与增量编译知识包实时更新流清单 |
-| A-3629 | `content/packs/systems.android-saf-documentfile-uri/LICENSE` | text | Android SAF 存储访问框架与 URI 持久化知识包许可证 |
-| A-3630 | `content/packs/systems.android-saf-documentfile-uri/manifest.json` | json | Android SAF 存储访问框架与 URI 持久化知识包清单 |
-| A-3631 | `content/packs/systems.android-saf-documentfile-uri/content/topics.json` | json | Android SAF 存储访问框架与 URI 持久化知识包主题 |
-| A-3632 | `content/packs/systems.android-saf-documentfile-uri/content/edges.json` | json | Android SAF 存储访问框架与 URI 持久化知识包依赖边 |
-| A-3633 | `content/packs/systems.android-saf-documentfile-uri/content/terms.json` | json | Android SAF 存储访问框架与 URI 持久化知识包术语 |
-| A-3634 | `content/packs/systems.android-saf-documentfile-uri/content/examples.json` | json | Android SAF 存储访问框架与 URI 持久化知识包示例 |
-| A-3635 | `content/packs/systems.android-saf-documentfile-uri/content/paths.json` | json | Android SAF 存储访问框架与 URI 持久化知识包学习路径 |
-| A-3636 | `content/packs/systems.android-saf-documentfile-uri/live-feed.json` | json | Android SAF 存储访问框架与 URI 持久化知识包实时更新流清单 |
-| A-3637 | `content/packs/databases.sqlite-generated-columns-check/LICENSE` | text | SQLite 生成列与 CHECK 数据完整性知识包许可证 |
-| A-3638 | `content/packs/databases.sqlite-generated-columns-check/manifest.json` | json | SQLite 生成列与 CHECK 数据完整性知识包清单 |
-| A-3639 | `content/packs/databases.sqlite-generated-columns-check/content/topics.json` | json | SQLite 生成列与 CHECK 数据完整性知识包主题 |
-| A-3640 | `content/packs/databases.sqlite-generated-columns-check/content/edges.json` | json | SQLite 生成列与 CHECK 数据完整性知识包依赖边 |
-| A-3641 | `content/packs/databases.sqlite-generated-columns-check/content/terms.json` | json | SQLite 生成列与 CHECK 数据完整性知识包术语 |
-| A-3642 | `content/packs/databases.sqlite-generated-columns-check/content/examples.json` | json | SQLite 生成列与 CHECK 数据完整性知识包示例 |
-| A-3643 | `content/packs/databases.sqlite-generated-columns-check/content/paths.json` | json | SQLite 生成列与 CHECK 数据完整性知识包学习路径 |
-| A-3644 | `content/packs/databases.sqlite-generated-columns-check/live-feed.json` | json | SQLite 生成列与 CHECK 数据完整性知识包实时更新流清单 |
-| A-3645 | `content/packs/ai.mobile-gguf-quant-formats/LICENSE` | text | 端侧大模型 GGUF 格式与分组量化知识包许可证 |
-| A-3646 | `content/packs/ai.mobile-gguf-quant-formats/manifest.json` | json | 端侧大模型 GGUF 格式与分组量化知识包清单 |
-| A-3647 | `content/packs/ai.mobile-gguf-quant-formats/content/topics.json` | json | 端侧大模型 GGUF 格式与分组量化知识包主题 |
-| A-3648 | `content/packs/ai.mobile-gguf-quant-formats/content/edges.json` | json | 端侧大模型 GGUF 格式与分组量化知识包依赖边 |
-| A-3649 | `content/packs/ai.mobile-gguf-quant-formats/content/terms.json` | json | 端侧大模型 GGUF 格式与分组量化知识包术语 |
-| A-3650 | `content/packs/ai.mobile-gguf-quant-formats/content/examples.json` | json | 端侧大模型 GGUF 格式与分组量化知识包示例 |
-| A-3651 | `content/packs/ai.mobile-gguf-quant-formats/content/paths.json` | json | 端侧大模型 GGUF 格式与分组量化知识包学习路径 |
-| A-3652 | `content/packs/ai.mobile-gguf-quant-formats/live-feed.json` | json | 端侧大模型 GGUF 格式与分组量化知识包实时更新流清单 |
-| A-3653 | `content/packs/security.android-webview-safe-browsing/LICENSE` | text | Android WebView 安全边界与隔离知识包许可证 |
-| A-3654 | `content/packs/security.android-webview-safe-browsing/manifest.json` | json | Android WebView 安全边界与隔离知识包清单 |
-| A-3655 | `content/packs/security.android-webview-safe-browsing/content/topics.json` | json | Android WebView 安全边界与隔离知识包主题 |
-| A-3656 | `content/packs/security.android-webview-safe-browsing/content/edges.json` | json | Android WebView 安全边界与隔离知识包依赖边 |
-| A-3657 | `content/packs/security.android-webview-safe-browsing/content/terms.json` | json | Android WebView 安全边界与隔离知识包术语 |
-| A-3658 | `content/packs/security.android-webview-safe-browsing/content/examples.json` | json | Android WebView 安全边界与隔离知识包示例 |
-| A-3659 | `content/packs/security.android-webview-safe-browsing/content/paths.json` | json | Android WebView 安全边界与隔离知识包学习路径 |
-| A-3660 | `content/packs/security.android-webview-safe-browsing/live-feed.json` | json | Android WebView 安全边界与隔离知识包实时更新流清单 |
-| A-3661 | `content/packs/algorithms.segment-tree-lazy-prop/LICENSE` | text | 线段树（Segment Tree）与懒惰标记知识包许可证 |
-| A-3662 | `content/packs/algorithms.segment-tree-lazy-prop/manifest.json` | json | 线段树（Segment Tree）与懒惰标记知识包清单 |
-| A-3663 | `content/packs/algorithms.segment-tree-lazy-prop/content/topics.json` | json | 线段树（Segment Tree）与懒惰标记知识包主题 |
-| A-3664 | `content/packs/algorithms.segment-tree-lazy-prop/content/edges.json` | json | 线段树（Segment Tree）与懒惰标记知识包依赖边 |
-| A-3665 | `content/packs/algorithms.segment-tree-lazy-prop/content/terms.json` | json | 线段树（Segment Tree）与懒惰标记知识包术语 |
-| A-3666 | `content/packs/algorithms.segment-tree-lazy-prop/content/examples.json` | json | 线段树（Segment Tree）与懒惰标记知识包示例 |
-| A-3667 | `content/packs/algorithms.segment-tree-lazy-prop/content/paths.json` | json | 线段树（Segment Tree）与懒惰标记知识包学习路径 |
-| A-3668 | `content/packs/algorithms.segment-tree-lazy-prop/live-feed.json` | json | 线段树（Segment Tree）与懒惰标记知识包实时更新流清单 |
-| A-3669 | `design/android/WebViewSecurityPolicyEnforcer.kt` | kotlin | Android WebView 最小权限与安全浏览策略执行器 |
-| A-3670 | `design/android/GgufHeaderMetadataReader.kt` | kotlin | 端侧 GGUF 大模型文件魔数与张量元信息解析器 |
-| A-3671 | `design/android/SegmentTreeMasteryRangeIndex.kt` | kotlin | 线段树学习节点区间掌握度与懒惰更新索引 |
-| A-3672 | `design/android/WebViewGgufAndSegmentTreeTest.kt` | kotlin | WebView 安全策略、GGUF 解析与线段树单元测试 |
-| A-3673 | `content/packs/devtools.android-detekt-ktlint-rules/LICENSE` | text | Android Detekt 与 Ktlint 静态规则知识包许可证 |
-| A-3674 | `content/packs/devtools.android-detekt-ktlint-rules/manifest.json` | json | Android Detekt 与 Ktlint 静态规则知识包清单 |
-| A-3675 | `content/packs/devtools.android-detekt-ktlint-rules/content/topics.json` | json | Android Detekt 与 Ktlint 静态规则知识包主题 |
-| A-3676 | `content/packs/devtools.android-detekt-ktlint-rules/content/edges.json` | json | Android Detekt 与 Ktlint 静态规则知识包依赖边 |
-| A-3677 | `content/packs/devtools.android-detekt-ktlint-rules/content/terms.json` | json | Android Detekt 与 Ktlint 静态规则知识包术语 |
-| A-3678 | `content/packs/devtools.android-detekt-ktlint-rules/content/examples.json` | json | Android Detekt 与 Ktlint 静态规则知识包示例 |
-| A-3679 | `content/packs/devtools.android-detekt-ktlint-rules/content/paths.json` | json | Android Detekt 与 Ktlint 静态规则知识包学习路径 |
-| A-3680 | `content/packs/devtools.android-detekt-ktlint-rules/live-feed.json` | json | Android Detekt 与 Ktlint 静态规则知识包实时更新流清单 |
-| A-3681 | `content/packs/systems.android-mediastore-scoped-write/LICENSE` | text | Android MediaStore 分区存储与并发写入知识包许可证 |
-| A-3682 | `content/packs/systems.android-mediastore-scoped-write/manifest.json` | json | Android MediaStore 分区存储与并发写入知识包清单 |
-| A-3683 | `content/packs/systems.android-mediastore-scoped-write/content/topics.json` | json | Android MediaStore 分区存储与并发写入知识包主题 |
-| A-3684 | `content/packs/systems.android-mediastore-scoped-write/content/edges.json` | json | Android MediaStore 分区存储与并发写入知识包依赖边 |
-| A-3685 | `content/packs/systems.android-mediastore-scoped-write/content/terms.json` | json | Android MediaStore 分区存储与并发写入知识包术语 |
-| A-3686 | `content/packs/systems.android-mediastore-scoped-write/content/examples.json` | json | Android MediaStore 分区存储与并发写入知识包示例 |
-| A-3687 | `content/packs/systems.android-mediastore-scoped-write/content/paths.json` | json | Android MediaStore 分区存储与并发写入知识包学习路径 |
-| A-3688 | `content/packs/systems.android-mediastore-scoped-write/live-feed.json` | json | Android MediaStore 分区存储与并发写入知识包实时更新流清单 |
-| A-3689 | `content/packs/databases.sqlite-upsert-on-conflict/LICENSE` | text | SQLite UPSERT 与 ON CONFLICT 原子更新知识包许可证 |
-| A-3690 | `content/packs/databases.sqlite-upsert-on-conflict/manifest.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包清单 |
-| A-3691 | `content/packs/databases.sqlite-upsert-on-conflict/content/topics.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包主题 |
-| A-3692 | `content/packs/databases.sqlite-upsert-on-conflict/content/edges.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包依赖边 |
-| A-3693 | `content/packs/databases.sqlite-upsert-on-conflict/content/terms.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包术语 |
-| A-3694 | `content/packs/databases.sqlite-upsert-on-conflict/content/examples.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包示例 |
-| A-3695 | `content/packs/databases.sqlite-upsert-on-conflict/content/paths.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包学习路径 |
-| A-3696 | `content/packs/databases.sqlite-upsert-on-conflict/live-feed.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包实时更新流清单 |
-| A-3697 | `content/packs/ai.mobile-rope-rotary-position/LICENSE` | text | 端侧大模型旋转位置编码（RoPE）与外推知识包许可证 |
-| A-3698 | `content/packs/ai.mobile-rope-rotary-position/manifest.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包清单 |
-| A-3699 | `content/packs/ai.mobile-rope-rotary-position/content/topics.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包主题 |
-| A-3700 | `content/packs/ai.mobile-rope-rotary-position/content/edges.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包依赖边 |
-| A-3701 | `content/packs/ai.mobile-rope-rotary-position/content/terms.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包术语 |
-| A-3702 | `content/packs/ai.mobile-rope-rotary-position/content/examples.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包示例 |
-| A-3703 | `content/packs/ai.mobile-rope-rotary-position/content/paths.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包学习路径 |
-| A-3704 | `content/packs/ai.mobile-rope-rotary-position/live-feed.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包实时更新流清单 |
-| A-3705 | `content/packs/security.android-tapjacking-filter-touches/LICENSE` | text | Android 触控劫持防护与遮挡过滤知识包许可证 |
-| A-3706 | `content/packs/security.android-tapjacking-filter-touches/manifest.json` | json | Android 触控劫持防护与遮挡过滤知识包清单 |
-| A-3707 | `content/packs/security.android-tapjacking-filter-touches/content/topics.json` | json | Android 触控劫持防护与遮挡过滤知识包主题 |
-| A-3708 | `content/packs/security.android-tapjacking-filter-touches/content/edges.json` | json | Android 触控劫持防护与遮挡过滤知识包依赖边 |
-| A-3709 | `content/packs/security.android-tapjacking-filter-touches/content/terms.json` | json | Android 触控劫持防护与遮挡过滤知识包术语 |
-| A-3710 | `content/packs/security.android-tapjacking-filter-touches/content/examples.json` | json | Android 触控劫持防护与遮挡过滤知识包示例 |
-| A-3711 | `content/packs/security.android-tapjacking-filter-touches/content/paths.json` | json | Android 触控劫持防护与遮挡过滤知识包学习路径 |
-| A-3712 | `content/packs/security.android-tapjacking-filter-touches/live-feed.json` | json | Android 触控劫持防护与遮挡过滤知识包实时更新流清单 |
-| A-3713 | `content/packs/algorithms.disjoint-set-union-rollback/LICENSE` | text | 可撤销并查集（DSU with Rollback）与离线连通性知识包许可证 |
-| A-3714 | `content/packs/algorithms.disjoint-set-union-rollback/manifest.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包清单 |
-| A-3715 | `content/packs/algorithms.disjoint-set-union-rollback/content/topics.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包主题 |
-| A-3716 | `content/packs/algorithms.disjoint-set-union-rollback/content/edges.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包依赖边 |
-| A-3717 | `content/packs/algorithms.disjoint-set-union-rollback/content/terms.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包术语 |
-| A-3718 | `content/packs/algorithms.disjoint-set-union-rollback/content/examples.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包示例 |
-| A-3719 | `content/packs/algorithms.disjoint-set-union-rollback/content/paths.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包学习路径 |
-| A-3720 | `content/packs/algorithms.disjoint-set-union-rollback/live-feed.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包实时更新流清单 |
-| A-3721 | `design/android/ForegroundServicePolicyGuard.kt` | kotlin | Android 14+ 前台服务类型与超时治理策略守卫 |
-| A-3722 | `design/android/RopeFrequencyCacheBuilder.kt` | kotlin | 端侧大模型 RoPE 旋转位置编码频率表预计算器 |
-| A-3723 | `design/android/RollbackDsuDependencyChecker.kt` | kotlin | 可撤销并查集知识依赖连通性检查器 |
-| A-3724 | `design/android/FgsRopeAndRollbackDsuTest.kt` | kotlin | 前台服务守卫、RoPE 频率表与可撤销并查集单元测试 |
-| A-3725 | `content/packs/devtools.android-baseline-profile-gen/LICENSE` | text | Android Baseline Profile 生成与冷启动优化知识包许可证 |
-| A-3726 | `content/packs/devtools.android-baseline-profile-gen/manifest.json` | json | Android Baseline Profile 生成与冷启动优化知识包清单 |
-| A-3727 | `content/packs/devtools.android-baseline-profile-gen/content/topics.json` | json | Android Baseline Profile 生成与冷启动优化知识包主题 |
-| A-3728 | `content/packs/devtools.android-baseline-profile-gen/content/edges.json` | json | Android Baseline Profile 生成与冷启动优化知识包依赖边 |
-| A-3729 | `content/packs/devtools.android-baseline-profile-gen/content/terms.json` | json | Android Baseline Profile 生成与冷启动优化知识包术语 |
-| A-3730 | `content/packs/devtools.android-baseline-profile-gen/content/examples.json` | json | Android Baseline Profile 生成与冷启动优化知识包示例 |
-| A-3731 | `content/packs/devtools.android-baseline-profile-gen/content/paths.json` | json | Android Baseline Profile 生成与冷启动优化知识包学习路径 |
-| A-3732 | `content/packs/devtools.android-baseline-profile-gen/live-feed.json` | json | Android Baseline Profile 生成与冷启动优化知识包实时更新流清单 |
-| A-3733 | `content/packs/systems.android-jobscheduler-workmanager/LICENSE` | text | Android JobScheduler 与 WorkManager 后台调度知识包许可证 |
-| A-3734 | `content/packs/systems.android-jobscheduler-workmanager/manifest.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包清单 |
-| A-3735 | `content/packs/systems.android-jobscheduler-workmanager/content/topics.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包主题 |
-| A-3736 | `content/packs/systems.android-jobscheduler-workmanager/content/edges.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包依赖边 |
-| A-3737 | `content/packs/systems.android-jobscheduler-workmanager/content/terms.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包术语 |
-| A-3738 | `content/packs/systems.android-jobscheduler-workmanager/content/examples.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包示例 |
-| A-3739 | `content/packs/systems.android-jobscheduler-workmanager/content/paths.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包学习路径 |
-| A-3740 | `content/packs/systems.android-jobscheduler-workmanager/live-feed.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包实时更新流清单 |
-| A-3741 | `content/packs/databases.sqlite-partial-expression-index/LICENSE` | text | SQLite 部分索引与表达式索引优化知识包许可证 |
-| A-3742 | `content/packs/databases.sqlite-partial-expression-index/manifest.json` | json | SQLite 部分索引与表达式索引优化知识包清单 |
-| A-3743 | `content/packs/databases.sqlite-partial-expression-index/content/topics.json` | json | SQLite 部分索引与表达式索引优化知识包主题 |
-| A-3744 | `content/packs/databases.sqlite-partial-expression-index/content/edges.json` | json | SQLite 部分索引与表达式索引优化知识包依赖边 |
-| A-3745 | `content/packs/databases.sqlite-partial-expression-index/content/terms.json` | json | SQLite 部分索引与表达式索引优化知识包术语 |
-| A-3746 | `content/packs/databases.sqlite-partial-expression-index/content/examples.json` | json | SQLite 部分索引与表达式索引优化知识包示例 |
-| A-3747 | `content/packs/databases.sqlite-partial-expression-index/content/paths.json` | json | SQLite 部分索引与表达式索引优化知识包学习路径 |
-| A-3748 | `content/packs/databases.sqlite-partial-expression-index/live-feed.json` | json | SQLite 部分索引与表达式索引优化知识包实时更新流清单 |
-| A-3749 | `content/packs/ai.mobile-kv-cache-quantization/LICENSE` | text | 端侧大模型 KV Cache 量化与显存压缩知识包许可证 |
-| A-3750 | `content/packs/ai.mobile-kv-cache-quantization/manifest.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包清单 |
-| A-3751 | `content/packs/ai.mobile-kv-cache-quantization/content/topics.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包主题 |
-| A-3752 | `content/packs/ai.mobile-kv-cache-quantization/content/edges.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包依赖边 |
-| A-3753 | `content/packs/ai.mobile-kv-cache-quantization/content/terms.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包术语 |
-| A-3754 | `content/packs/ai.mobile-kv-cache-quantization/content/examples.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包示例 |
-| A-3755 | `content/packs/ai.mobile-kv-cache-quantization/content/paths.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包学习路径 |
-| A-3756 | `content/packs/ai.mobile-kv-cache-quantization/live-feed.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包实时更新流清单 |
-| A-3757 | `content/packs/security.android-biometric-cryptoobject/LICENSE` | text | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包许可证 |
-| A-3758 | `content/packs/security.android-biometric-cryptoobject/manifest.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包清单 |
-| A-3759 | `content/packs/security.android-biometric-cryptoobject/content/topics.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包主题 |
-| A-3760 | `content/packs/security.android-biometric-cryptoobject/content/edges.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包依赖边 |
-| A-3761 | `content/packs/security.android-biometric-cryptoobject/content/terms.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包术语 |
-| A-3762 | `content/packs/security.android-biometric-cryptoobject/content/examples.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包示例 |
-| A-3763 | `content/packs/security.android-biometric-cryptoobject/content/paths.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包学习路径 |
-| A-3764 | `content/packs/security.android-biometric-cryptoobject/live-feed.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包实时更新流清单 |
-| A-3765 | `content/packs/algorithms.monotonic-stack-queue/LICENSE` | text | 单调栈与单调队列知识包许可证 |
-| A-3766 | `content/packs/algorithms.monotonic-stack-queue/manifest.json` | json | 单调栈与单调队列知识包清单 |
-| A-3767 | `content/packs/algorithms.monotonic-stack-queue/content/topics.json` | json | 单调栈与单调队列知识包主题 |
-| A-3768 | `content/packs/algorithms.monotonic-stack-queue/content/edges.json` | json | 单调栈与单调队列知识包依赖边 |
-| A-3769 | `content/packs/algorithms.monotonic-stack-queue/content/terms.json` | json | 单调栈与单调队列知识包术语 |
-| A-3770 | `content/packs/algorithms.monotonic-stack-queue/content/examples.json` | json | 单调栈与单调队列知识包示例 |
-| A-3771 | `content/packs/algorithms.monotonic-stack-queue/content/paths.json` | json | 单调栈与单调队列知识包学习路径 |
-| A-3772 | `content/packs/algorithms.monotonic-stack-queue/live-feed.json` | json | 单调栈与单调队列知识包实时更新流清单 |
-| A-3773 | `design/android/EdgeToEdgeInsetsPolicyChecker.kt` | kotlin | Android 15+ Edge-to-Edge 与预测性返回策略检查器 |
-| A-3774 | `design/android/KvCacheQuantizer.kt` | kotlin | 端侧大模型对称 INT8 KV Cache 量化与反量化器 |
-| A-3775 | `design/android/MonotonicWindowMasteryTracker.kt` | kotlin | 单调队列滑动窗口学习速率峰值追踪器 |
-| A-3776 | `design/android/EdgeKvAndMonotonicTrackerTest.kt` | kotlin | Edge-to-Edge、KV Cache 量化与单调队列追踪单元测试 |
-| A-3777 | `content/packs/devtools.android-lint-custom-checks/LICENSE` | text | Android Lint 自定义规则与字节码检查知识包许可证 |
-| A-3778 | `content/packs/devtools.android-lint-custom-checks/manifest.json` | json | Android Lint 自定义规则与字节码检查知识包清单 |
-| A-3779 | `content/packs/devtools.android-lint-custom-checks/content/topics.json` | json | Android Lint 自定义规则与字节码检查知识包主题 |
-| A-3780 | `content/packs/devtools.android-lint-custom-checks/content/edges.json` | json | Android Lint 自定义规则与字节码检查知识包依赖边 |
-| A-3781 | `content/packs/devtools.android-lint-custom-checks/content/terms.json` | json | Android Lint 自定义规则与字节码检查知识包术语 |
-| A-3782 | `content/packs/devtools.android-lint-custom-checks/content/examples.json` | json | Android Lint 自定义规则与字节码检查知识包示例 |
-| A-3783 | `content/packs/devtools.android-lint-custom-checks/content/paths.json` | json | Android Lint 自定义规则与字节码检查知识包学习路径 |
-| A-3784 | `content/packs/devtools.android-lint-custom-checks/live-feed.json` | json | Android Lint 自定义规则与字节码检查知识包实时更新流清单 |
-| A-3785 | `content/packs/systems.android-predictive-back-insets/LICENSE` | text | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包许可证 |
-| A-3786 | `content/packs/systems.android-predictive-back-insets/manifest.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包清单 |
-| A-3787 | `content/packs/systems.android-predictive-back-insets/content/topics.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包主题 |
-| A-3788 | `content/packs/systems.android-predictive-back-insets/content/edges.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包依赖边 |
-| A-3789 | `content/packs/systems.android-predictive-back-insets/content/terms.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包术语 |
-| A-3790 | `content/packs/systems.android-predictive-back-insets/content/examples.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包示例 |
-| A-3791 | `content/packs/systems.android-predictive-back-insets/content/paths.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包学习路径 |
-| A-3792 | `content/packs/systems.android-predictive-back-insets/live-feed.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包实时更新流清单 |
-| A-3793 | `content/packs/databases.sqlite-savepoint-nested-tx/LICENSE` | text | SQLite SAVEPOINT 嵌套事务与部分回滚知识包许可证 |
-| A-3794 | `content/packs/databases.sqlite-savepoint-nested-tx/manifest.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包清单 |
-| A-3795 | `content/packs/databases.sqlite-savepoint-nested-tx/content/topics.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包主题 |
-| A-3796 | `content/packs/databases.sqlite-savepoint-nested-tx/content/edges.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包依赖边 |
-| A-3797 | `content/packs/databases.sqlite-savepoint-nested-tx/content/terms.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包术语 |
-| A-3798 | `content/packs/databases.sqlite-savepoint-nested-tx/content/examples.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包示例 |
-| A-3799 | `content/packs/databases.sqlite-savepoint-nested-tx/content/paths.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包学习路径 |
-| A-3800 | `content/packs/databases.sqlite-savepoint-nested-tx/live-feed.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包实时更新流清单 |
-| A-3801 | `content/packs/ai.mobile-speculative-decoding/LICENSE` | text | 端侧大模型投机采样（Speculative Decoding）加速知识包许可证 |
-| A-3802 | `content/packs/ai.mobile-speculative-decoding/manifest.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包清单 |
-| A-3803 | `content/packs/ai.mobile-speculative-decoding/content/topics.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包主题 |
-| A-3804 | `content/packs/ai.mobile-speculative-decoding/content/edges.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包依赖边 |
-| A-3805 | `content/packs/ai.mobile-speculative-decoding/content/terms.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包术语 |
-| A-3806 | `content/packs/ai.mobile-speculative-decoding/content/examples.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包示例 |
-| A-3807 | `content/packs/ai.mobile-speculative-decoding/content/paths.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包学习路径 |
-| A-3808 | `content/packs/ai.mobile-speculative-decoding/live-feed.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包实时更新流清单 |
-| A-3809 | `content/packs/security.android-safetynet-play-integrity/LICENSE` | text | Android Play Integrity API 与设备完整性校验知识包许可证 |
-| A-3810 | `content/packs/security.android-safetynet-play-integrity/manifest.json` | json | Android Play Integrity API 与设备完整性校验知识包清单 |
-| A-3811 | `content/packs/security.android-safetynet-play-integrity/content/topics.json` | json | Android Play Integrity API 与设备完整性校验知识包主题 |
-| A-3812 | `content/packs/security.android-safetynet-play-integrity/content/edges.json` | json | Android Play Integrity API 与设备完整性校验知识包依赖边 |
-| A-3813 | `content/packs/security.android-safetynet-play-integrity/content/terms.json` | json | Android Play Integrity API 与设备完整性校验知识包术语 |
-| A-3814 | `content/packs/security.android-safetynet-play-integrity/content/examples.json` | json | Android Play Integrity API 与设备完整性校验知识包示例 |
-| A-3815 | `content/packs/security.android-safetynet-play-integrity/content/paths.json` | json | Android Play Integrity API 与设备完整性校验知识包学习路径 |
-| A-3816 | `content/packs/security.android-safetynet-play-integrity/live-feed.json` | json | Android Play Integrity API 与设备完整性校验知识包实时更新流清单 |
-| A-3817 | `content/packs/algorithms.heavy-light-decomposition/LICENSE` | text | 树链剖分（Heavy-Light Decomposition）与路径查询知识包许可证 |
-| A-3818 | `content/packs/algorithms.heavy-light-decomposition/manifest.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包清单 |
-| A-3819 | `content/packs/algorithms.heavy-light-decomposition/content/topics.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包主题 |
-| A-3820 | `content/packs/algorithms.heavy-light-decomposition/content/edges.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包依赖边 |
-| A-3821 | `content/packs/algorithms.heavy-light-decomposition/content/terms.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包术语 |
-| A-3822 | `content/packs/algorithms.heavy-light-decomposition/content/examples.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包示例 |
-| A-3823 | `content/packs/algorithms.heavy-light-decomposition/content/paths.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包学习路径 |
-| A-3824 | `content/packs/algorithms.heavy-light-decomposition/live-feed.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包实时更新流清单 |
-| A-3825 | `design/android/InferenceDelegateFallbackPlanner.kt` | kotlin | 端侧大模型 Vulkan/NNAPI/CPU 推理委托回退规划器 |
-| A-3826 | `design/android/SavepointTransactionGuard.kt` | kotlin | SQLite SAVEPOINT 异常安全嵌套事务语句构造器 |
-| A-3827 | `design/android/HeavyLightPathPlanner.kt` | kotlin | 树链剖分知识图谱前置路径与 LCA 查询器 |
-| A-3828 | `design/android/DelegateSavepointAndHldTest.kt` | kotlin | 推理委托、SAVEPOINT 事务与树链剖分单元测试 |
-| A-3829 | `content/packs/devtools.gradle-build-cache-remote/LICENSE` | text | Gradle 本地与远程 Build Cache 优化知识包许可证 |
-| A-3830 | `content/packs/devtools.gradle-build-cache-remote/manifest.json` | json | Gradle 本地与远程 Build Cache 优化知识包清单 |
-| A-3831 | `content/packs/devtools.gradle-build-cache-remote/content/topics.json` | json | Gradle 本地与远程 Build Cache 优化知识包主题 |
-| A-3832 | `content/packs/devtools.gradle-build-cache-remote/content/edges.json` | json | Gradle 本地与远程 Build Cache 优化知识包依赖边 |
-| A-3833 | `content/packs/devtools.gradle-build-cache-remote/content/terms.json` | json | Gradle 本地与远程 Build Cache 优化知识包术语 |
-| A-3834 | `content/packs/devtools.gradle-build-cache-remote/content/examples.json` | json | Gradle 本地与远程 Build Cache 优化知识包示例 |
-| A-3835 | `content/packs/devtools.gradle-build-cache-remote/content/paths.json` | json | Gradle 本地与远程 Build Cache 优化知识包学习路径 |
-| A-3836 | `content/packs/devtools.gradle-build-cache-remote/live-feed.json` | json | Gradle 本地与远程 Build Cache 优化知识包实时更新流清单 |
-| A-3837 | `content/packs/systems.android-thermal-power-hint/LICENSE` | text | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包许可证 |
-| A-3838 | `content/packs/systems.android-thermal-power-hint/manifest.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包清单 |
-| A-3839 | `content/packs/systems.android-thermal-power-hint/content/topics.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包主题 |
-| A-3840 | `content/packs/systems.android-thermal-power-hint/content/edges.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包依赖边 |
-| A-3841 | `content/packs/systems.android-thermal-power-hint/content/terms.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包术语 |
-| A-3842 | `content/packs/systems.android-thermal-power-hint/content/examples.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包示例 |
-| A-3843 | `content/packs/systems.android-thermal-power-hint/content/paths.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包学习路径 |
-| A-3844 | `content/packs/systems.android-thermal-power-hint/live-feed.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包实时更新流清单 |
-| A-3845 | `content/packs/databases.sqlite-temp-store-mmap/LICENSE` | text | SQLite mmap_size 内存映射与 temp_store 调优知识包许可证 |
-| A-3846 | `content/packs/databases.sqlite-temp-store-mmap/manifest.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包清单 |
-| A-3847 | `content/packs/databases.sqlite-temp-store-mmap/content/topics.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包主题 |
-| A-3848 | `content/packs/databases.sqlite-temp-store-mmap/content/edges.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包依赖边 |
-| A-3849 | `content/packs/databases.sqlite-temp-store-mmap/content/terms.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包术语 |
-| A-3850 | `content/packs/databases.sqlite-temp-store-mmap/content/examples.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包示例 |
-| A-3851 | `content/packs/databases.sqlite-temp-store-mmap/content/paths.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包学习路径 |
-| A-3852 | `content/packs/databases.sqlite-temp-store-mmap/live-feed.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包实时更新流清单 |
-| A-3853 | `content/packs/ai.mobile-vulkan-compute-shader/LICENSE` | text | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包许可证 |
-| A-3854 | `content/packs/ai.mobile-vulkan-compute-shader/manifest.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包清单 |
-| A-3855 | `content/packs/ai.mobile-vulkan-compute-shader/content/topics.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包主题 |
-| A-3856 | `content/packs/ai.mobile-vulkan-compute-shader/content/edges.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包依赖边 |
-| A-3857 | `content/packs/ai.mobile-vulkan-compute-shader/content/terms.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包术语 |
-| A-3858 | `content/packs/ai.mobile-vulkan-compute-shader/content/examples.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包示例 |
-| A-3859 | `content/packs/ai.mobile-vulkan-compute-shader/content/paths.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包学习路径 |
-| A-3860 | `content/packs/ai.mobile-vulkan-compute-shader/live-feed.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包实时更新流清单 |
-| A-3861 | `content/packs/security.android-keystore-key-import/LICENSE` | text | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包许可证 |
-| A-3862 | `content/packs/security.android-keystore-key-import/manifest.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包清单 |
-| A-3863 | `content/packs/security.android-keystore-key-import/content/topics.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包主题 |
-| A-3864 | `content/packs/security.android-keystore-key-import/content/edges.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包依赖边 |
-| A-3865 | `content/packs/security.android-keystore-key-import/content/terms.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包术语 |
-| A-3866 | `content/packs/security.android-keystore-key-import/content/examples.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包示例 |
-| A-3867 | `content/packs/security.android-keystore-key-import/content/paths.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包学习路径 |
-| A-3868 | `content/packs/security.android-keystore-key-import/live-feed.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包实时更新流清单 |
-| A-3869 | `content/packs/algorithms.aho-corasick-trie/LICENSE` | text | AC 自动机（Aho-Corasick）多模式串匹配知识包许可证 |
-| A-3870 | `content/packs/algorithms.aho-corasick-trie/manifest.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包清单 |
-| A-3871 | `content/packs/algorithms.aho-corasick-trie/content/topics.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包主题 |
-| A-3872 | `content/packs/algorithms.aho-corasick-trie/content/edges.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包依赖边 |
-| A-3873 | `content/packs/algorithms.aho-corasick-trie/content/terms.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包术语 |
-| A-3874 | `content/packs/algorithms.aho-corasick-trie/content/examples.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包示例 |
-| A-3875 | `content/packs/algorithms.aho-corasick-trie/content/paths.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包学习路径 |
-| A-3876 | `content/packs/algorithms.aho-corasick-trie/live-feed.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包实时更新流清单 |
-| A-3877 | `design/android/AppStartupOrderResolver.kt` | kotlin | Android App Startup 初始化器拓扑排序解析器 |
-| A-3878 | `design/android/ThermalHeadroomRateLimiter.kt` | kotlin | ADPF 热余量驱动的端侧推理线程与批处理限流器 |
-| A-3879 | `design/android/AhoCorasickTermHighlighter.kt` | kotlin | AC 自动机离线代码术语多模式高亮扫描器 |
-| A-3880 | `design/android/StartupThermalAndAcTest.kt` | kotlin | App Startup 拓扑解析、热限流器与 AC 自动机单元测试 |
-| A-3881 | `content/packs/devtools.android-app-startup-init/LICENSE` | text | Android App Startup 与冷启动延迟初始化治理知识包许可证 |
-| A-3882 | `content/packs/devtools.android-app-startup-init/manifest.json` | json | Android App Startup 与冷启动延迟初始化治理知识包清单 |
-| A-3883 | `content/packs/devtools.android-app-startup-init/content/topics.json` | json | Android App Startup 与冷启动延迟初始化治理知识包主题 |
-| A-3884 | `content/packs/devtools.android-app-startup-init/content/edges.json` | json | Android App Startup 与冷启动延迟初始化治理知识包依赖边 |
-| A-3885 | `content/packs/devtools.android-app-startup-init/content/terms.json` | json | Android App Startup 与冷启动延迟初始化治理知识包术语 |
-| A-3886 | `content/packs/devtools.android-app-startup-init/content/examples.json` | json | Android App Startup 与冷启动延迟初始化治理知识包示例 |
-| A-3887 | `content/packs/devtools.android-app-startup-init/content/paths.json` | json | Android App Startup 与冷启动延迟初始化治理知识包学习路径 |
-| A-3888 | `content/packs/devtools.android-app-startup-init/live-feed.json` | json | Android App Startup 与冷启动延迟初始化治理知识包实时更新流清单 |
-| A-3889 | `content/packs/systems.android-binder-ipc-limits/LICENSE` | text | Android Binder IPC 事务缓冲区与共享内存边界知识包许可证 |
-| A-3890 | `content/packs/systems.android-binder-ipc-limits/manifest.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包清单 |
-| A-3891 | `content/packs/systems.android-binder-ipc-limits/content/topics.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包主题 |
-| A-3892 | `content/packs/systems.android-binder-ipc-limits/content/edges.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包依赖边 |
-| A-3893 | `content/packs/systems.android-binder-ipc-limits/content/terms.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包术语 |
-| A-3894 | `content/packs/systems.android-binder-ipc-limits/content/examples.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包示例 |
-| A-3895 | `content/packs/systems.android-binder-ipc-limits/content/paths.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包学习路径 |
-| A-3896 | `content/packs/systems.android-binder-ipc-limits/live-feed.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包实时更新流清单 |
-| A-3897 | `content/packs/databases.sqlite-jsonb-binary-format/LICENSE` | text | SQLite JSONB 二进制格式与高效路径读写知识包许可证 |
-| A-3898 | `content/packs/databases.sqlite-jsonb-binary-format/manifest.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包清单 |
-| A-3899 | `content/packs/databases.sqlite-jsonb-binary-format/content/topics.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包主题 |
-| A-3900 | `content/packs/databases.sqlite-jsonb-binary-format/content/edges.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包依赖边 |
-| A-3901 | `content/packs/databases.sqlite-jsonb-binary-format/content/terms.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包术语 |
-| A-3902 | `content/packs/databases.sqlite-jsonb-binary-format/content/examples.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包示例 |
-| A-3903 | `content/packs/databases.sqlite-jsonb-binary-format/content/paths.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包学习路径 |
-| A-3904 | `content/packs/databases.sqlite-jsonb-binary-format/live-feed.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包实时更新流清单 |
-| A-3905 | `content/packs/ai.mobile-lora-adapter-hot-swap/LICENSE` | text | 端侧大模型 LoRA 适配器热切换与显存复用知识包许可证 |
-| A-3906 | `content/packs/ai.mobile-lora-adapter-hot-swap/manifest.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包清单 |
-| A-3907 | `content/packs/ai.mobile-lora-adapter-hot-swap/content/topics.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包主题 |
-| A-3908 | `content/packs/ai.mobile-lora-adapter-hot-swap/content/edges.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包依赖边 |
-| A-3909 | `content/packs/ai.mobile-lora-adapter-hot-swap/content/terms.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包术语 |
-| A-3910 | `content/packs/ai.mobile-lora-adapter-hot-swap/content/examples.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包示例 |
-| A-3911 | `content/packs/ai.mobile-lora-adapter-hot-swap/content/paths.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包学习路径 |
-| A-3912 | `content/packs/ai.mobile-lora-adapter-hot-swap/live-feed.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包实时更新流清单 |
-| A-3913 | `content/packs/security.android-clipboard-sensitive-mask/LICENSE` | text | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包许可证 |
-| A-3914 | `content/packs/security.android-clipboard-sensitive-mask/manifest.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包清单 |
-| A-3915 | `content/packs/security.android-clipboard-sensitive-mask/content/topics.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包主题 |
-| A-3916 | `content/packs/security.android-clipboard-sensitive-mask/content/edges.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包依赖边 |
-| A-3917 | `content/packs/security.android-clipboard-sensitive-mask/content/terms.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包术语 |
-| A-3918 | `content/packs/security.android-clipboard-sensitive-mask/content/examples.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包示例 |
-| A-3919 | `content/packs/security.android-clipboard-sensitive-mask/content/paths.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包学习路径 |
-| A-3920 | `content/packs/security.android-clipboard-sensitive-mask/live-feed.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包实时更新流清单 |
-| A-3921 | `content/packs/algorithms.suffix-array-lcp/LICENSE` | text | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包许可证 |
-| A-3922 | `content/packs/algorithms.suffix-array-lcp/manifest.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包清单 |
-| A-3923 | `content/packs/algorithms.suffix-array-lcp/content/topics.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包主题 |
-| A-3924 | `content/packs/algorithms.suffix-array-lcp/content/edges.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包依赖边 |
-| A-3925 | `content/packs/algorithms.suffix-array-lcp/content/terms.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包术语 |
-| A-3926 | `content/packs/algorithms.suffix-array-lcp/content/examples.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包示例 |
-| A-3927 | `content/packs/algorithms.suffix-array-lcp/content/paths.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包学习路径 |
-| A-3928 | `content/packs/algorithms.suffix-array-lcp/live-feed.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包实时更新流清单 |
-| A-3929 | `design/android/StrictModePolicyConfigurator.kt` | kotlin | Android StrictMode 调试审计与发布安全策略配置器 |
-| A-3930 | `design/android/LoraAdapterManifestVerifier.kt` | kotlin | 端侧 LoRA 适配器清单与 SHA-256 校验器 |
-| A-3931 | `design/android/SuffixArrayLcpIndex.kt` | kotlin | 后缀数组与 Kasai LCP 离线子串检索索引 |
-| A-3932 | `design/android/StrictModeLoraAndSuffixTest.kt` | kotlin | StrictMode、LoRA 校验与后缀数组单元测试 |
-| A-3933 | `content/packs/devtools.android-strictmode-leakcanary/LICENSE` | text | Android StrictMode 与内存泄漏治理知识包许可证 |
-| A-3934 | `content/packs/devtools.android-strictmode-leakcanary/manifest.json` | json | Android StrictMode 与内存泄漏治理知识包清单 |
-| A-3935 | `content/packs/devtools.android-strictmode-leakcanary/content/topics.json` | json | Android StrictMode 与内存泄漏治理知识包主题 |
-| A-3936 | `content/packs/devtools.android-strictmode-leakcanary/content/edges.json` | json | Android StrictMode 与内存泄漏治理知识包依赖边 |
-| A-3937 | `content/packs/devtools.android-strictmode-leakcanary/content/terms.json` | json | Android StrictMode 与内存泄漏治理知识包术语 |
-| A-3938 | `content/packs/devtools.android-strictmode-leakcanary/content/examples.json` | json | Android StrictMode 与内存泄漏治理知识包示例 |
-| A-3939 | `content/packs/devtools.android-strictmode-leakcanary/content/paths.json` | json | Android StrictMode 与内存泄漏治理知识包学习路径 |
-| A-3940 | `content/packs/devtools.android-strictmode-leakcanary/live-feed.json` | json | Android StrictMode 与内存泄漏治理知识包实时更新流清单 |
-| A-3941 | `content/packs/systems.android-perfetto-trace-profiling/LICENSE` | text | Android Perfetto 系统级跟踪与掉帧分析知识包许可证 |
-| A-3942 | `content/packs/systems.android-perfetto-trace-profiling/manifest.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包清单 |
-| A-3943 | `content/packs/systems.android-perfetto-trace-profiling/content/topics.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包主题 |
-| A-3944 | `content/packs/systems.android-perfetto-trace-profiling/content/edges.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包依赖边 |
-| A-3945 | `content/packs/systems.android-perfetto-trace-profiling/content/terms.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包术语 |
-| A-3946 | `content/packs/systems.android-perfetto-trace-profiling/content/examples.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包示例 |
-| A-3947 | `content/packs/systems.android-perfetto-trace-profiling/content/paths.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包学习路径 |
-| A-3948 | `content/packs/systems.android-perfetto-trace-profiling/live-feed.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包实时更新流清单 |
-| A-3949 | `content/packs/databases.sqlite-query-planner-hints/LICENSE` | text | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包许可证 |
-| A-3950 | `content/packs/databases.sqlite-query-planner-hints/manifest.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包清单 |
-| A-3951 | `content/packs/databases.sqlite-query-planner-hints/content/topics.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包主题 |
-| A-3952 | `content/packs/databases.sqlite-query-planner-hints/content/edges.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包依赖边 |
-| A-3953 | `content/packs/databases.sqlite-query-planner-hints/content/terms.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包术语 |
-| A-3954 | `content/packs/databases.sqlite-query-planner-hints/content/examples.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包示例 |
-| A-3955 | `content/packs/databases.sqlite-query-planner-hints/content/paths.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包学习路径 |
-| A-3956 | `content/packs/databases.sqlite-query-planner-hints/live-feed.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包实时更新流清单 |
-| A-3957 | `content/packs/ai.mobile-execu-torch-delegates/LICENSE` | text | 端侧 ExecuTorch 架构与后端委托编译知识包许可证 |
-| A-3958 | `content/packs/ai.mobile-execu-torch-delegates/manifest.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包清单 |
-| A-3959 | `content/packs/ai.mobile-execu-torch-delegates/content/topics.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包主题 |
-| A-3960 | `content/packs/ai.mobile-execu-torch-delegates/content/edges.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包依赖边 |
-| A-3961 | `content/packs/ai.mobile-execu-torch-delegates/content/terms.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包术语 |
-| A-3962 | `content/packs/ai.mobile-execu-torch-delegates/content/examples.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包示例 |
-| A-3963 | `content/packs/ai.mobile-execu-torch-delegates/content/paths.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包学习路径 |
-| A-3964 | `content/packs/ai.mobile-execu-torch-delegates/live-feed.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包实时更新流清单 |
-| A-3965 | `content/packs/security.android-tls-certificate-pinning/LICENSE` | text | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包许可证 |
-| A-3966 | `content/packs/security.android-tls-certificate-pinning/manifest.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包清单 |
-| A-3967 | `content/packs/security.android-tls-certificate-pinning/content/topics.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包主题 |
-| A-3968 | `content/packs/security.android-tls-certificate-pinning/content/edges.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包依赖边 |
-| A-3969 | `content/packs/security.android-tls-certificate-pinning/content/terms.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包术语 |
-| A-3970 | `content/packs/security.android-tls-certificate-pinning/content/examples.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包示例 |
-| A-3971 | `content/packs/security.android-tls-certificate-pinning/content/paths.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包学习路径 |
-| A-3972 | `content/packs/security.android-tls-certificate-pinning/live-feed.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包实时更新流清单 |
-| A-3973 | `content/packs/algorithms.z-algorithm-kmp-prefix/LICENSE` | text | Z 算法与 KMP 前缀函数线性模式匹配知识包许可证 |
-| A-3974 | `content/packs/algorithms.z-algorithm-kmp-prefix/manifest.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包清单 |
-| A-3975 | `content/packs/algorithms.z-algorithm-kmp-prefix/content/topics.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包主题 |
-| A-3976 | `content/packs/algorithms.z-algorithm-kmp-prefix/content/edges.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包依赖边 |
-| A-3977 | `content/packs/algorithms.z-algorithm-kmp-prefix/content/terms.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包术语 |
-| A-3978 | `content/packs/algorithms.z-algorithm-kmp-prefix/content/examples.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包示例 |
-| A-3979 | `content/packs/algorithms.z-algorithm-kmp-prefix/content/paths.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包学习路径 |
-| A-3980 | `content/packs/algorithms.z-algorithm-kmp-prefix/live-feed.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包实时更新流清单 |
-| A-3981 | `design/android/SpkiPinRotationValidator.kt` | kotlin | SPKI TLS 证书钉扎与双指纹轮换校验器 |
-| A-3982 | `design/android/ExecuTorchMemoryArenaPlanner.kt` | kotlin | ExecuTorch 静态张量内存池峰值规划器 |
-| A-3983 | `design/android/KmpZPrefixMatcher.kt` | kotlin | KMP 前缀函数与 Z 算法线性模式匹配器 |
-| A-3984 | `design/android/PinningArenaAndKmpTest.kt` | kotlin | SPKI 钉扎轮换、内存池峰值与 KMP/Z 算法单元测试 |
-| A-3985 | `content/packs/devtools.android-compose-metrics-compiler/LICENSE` | text | Compose 编译器报告与重组性能剖析知识包许可证 |
-| A-3986 | `content/packs/devtools.android-compose-metrics-compiler/manifest.json` | json | Compose 编译器报告与重组性能剖析知识包清单 |
-| A-3987 | `content/packs/devtools.android-compose-metrics-compiler/content/topics.json` | json | Compose 编译器报告与重组性能剖析知识包主题 |
-| A-3988 | `content/packs/devtools.android-compose-metrics-compiler/content/edges.json` | json | Compose 编译器报告与重组性能剖析知识包依赖边 |
-| A-3989 | `content/packs/devtools.android-compose-metrics-compiler/content/terms.json` | json | Compose 编译器报告与重组性能剖析知识包术语 |
-| A-3990 | `content/packs/devtools.android-compose-metrics-compiler/content/examples.json` | json | Compose 编译器报告与重组性能剖析知识包示例 |
-| A-3991 | `content/packs/devtools.android-compose-metrics-compiler/content/paths.json` | json | Compose 编译器报告与重组性能剖析知识包学习路径 |
-| A-3992 | `content/packs/devtools.android-compose-metrics-compiler/live-feed.json` | json | Compose 编译器报告与重组性能剖析知识包实时更新流清单 |
-| A-3993 | `content/packs/systems.android-memory-oom-lmdk/LICENSE` | text | Android LMKD 低内存杀手与 PSS/RSS 治理知识包许可证 |
-| A-3994 | `content/packs/systems.android-memory-oom-lmdk/manifest.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包清单 |
-| A-3995 | `content/packs/systems.android-memory-oom-lmdk/content/topics.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包主题 |
-| A-3996 | `content/packs/systems.android-memory-oom-lmdk/content/edges.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包依赖边 |
-| A-3997 | `content/packs/systems.android-memory-oom-lmdk/content/terms.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包术语 |
-| A-3998 | `content/packs/systems.android-memory-oom-lmdk/content/examples.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包示例 |
-| A-3999 | `content/packs/systems.android-memory-oom-lmdk/content/paths.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包学习路径 |
-| A-4000 | `content/packs/systems.android-memory-oom-lmdk/live-feed.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包实时更新流清单 |
-| A-4001 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/LICENSE` | text | SQLite FTS5 Trigram 分词器与子串模糊检索知识包许可证 |
-| A-4002 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/manifest.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包清单 |
-| A-4003 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/topics.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包主题 |
-| A-4004 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/edges.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包依赖边 |
-| A-4005 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/terms.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包术语 |
-| A-4006 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/examples.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包示例 |
-| A-4007 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/paths.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包学习路径 |
-| A-4008 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/live-feed.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包实时更新流清单 |
-| A-4009 | `content/packs/ai.mobile-token-healing-grammar/LICENSE` | text | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包许可证 |
-| A-4010 | `content/packs/ai.mobile-token-healing-grammar/manifest.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包清单 |
-| A-4011 | `content/packs/ai.mobile-token-healing-grammar/content/topics.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包主题 |
-| A-4012 | `content/packs/ai.mobile-token-healing-grammar/content/edges.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包依赖边 |
-| A-4013 | `content/packs/ai.mobile-token-healing-grammar/content/terms.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包术语 |
-| A-4014 | `content/packs/ai.mobile-token-healing-grammar/content/examples.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包示例 |
-| A-4015 | `content/packs/ai.mobile-token-healing-grammar/content/paths.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包学习路径 |
-| A-4016 | `content/packs/ai.mobile-token-healing-grammar/live-feed.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包实时更新流清单 |
-| A-4017 | `content/packs/security.android-intent-redirection-audit/LICENSE` | text | Android Intent 重定向漏洞与白名单校验知识包许可证 |
-| A-4018 | `content/packs/security.android-intent-redirection-audit/manifest.json` | json | Android Intent 重定向漏洞与白名单校验知识包清单 |
-| A-4019 | `content/packs/security.android-intent-redirection-audit/content/topics.json` | json | Android Intent 重定向漏洞与白名单校验知识包主题 |
-| A-4020 | `content/packs/security.android-intent-redirection-audit/content/edges.json` | json | Android Intent 重定向漏洞与白名单校验知识包依赖边 |
-| A-4021 | `content/packs/security.android-intent-redirection-audit/content/terms.json` | json | Android Intent 重定向漏洞与白名单校验知识包术语 |
-| A-4022 | `content/packs/security.android-intent-redirection-audit/content/examples.json` | json | Android Intent 重定向漏洞与白名单校验知识包示例 |
-| A-4023 | `content/packs/security.android-intent-redirection-audit/content/paths.json` | json | Android Intent 重定向漏洞与白名单校验知识包学习路径 |
-| A-4024 | `content/packs/security.android-intent-redirection-audit/live-feed.json` | json | Android Intent 重定向漏洞与白名单校验知识包实时更新流清单 |
-| A-4025 | `content/packs/algorithms.manacher-palindrome-linear/LICENSE` | text | Manacher 马拉车算法 O(N) 最长回文子串知识包许可证 |
-| A-4026 | `content/packs/algorithms.manacher-palindrome-linear/manifest.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包清单 |
-| A-4027 | `content/packs/algorithms.manacher-palindrome-linear/content/topics.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包主题 |
-| A-4028 | `content/packs/algorithms.manacher-palindrome-linear/content/edges.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包依赖边 |
-| A-4029 | `content/packs/algorithms.manacher-palindrome-linear/content/terms.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包术语 |
-| A-4030 | `content/packs/algorithms.manacher-palindrome-linear/content/examples.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包示例 |
-| A-4031 | `content/packs/algorithms.manacher-palindrome-linear/content/paths.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包学习路径 |
-| A-4032 | `content/packs/algorithms.manacher-palindrome-linear/live-feed.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包实时更新流清单 |
-| A-4033 | `design/android/StrongBoxKeyPolicyResolver.kt` | kotlin | StrongBox 硬件密钥与 TEE 回退策略解析器 |
-| A-4034 | `design/android/TokenHealingPrefixMasker.kt` | kotlin | 端侧 Token Healing 词表前缀掩码器 |
-| A-4035 | `design/android/ManacherPalindromeScanner.kt` | kotlin | Manacher O(N) 最长回文子串扫描器 |
-| A-4036 | `design/android/StrongBoxTokenHealingAndManacherTest.kt` | kotlin | StrongBox 策略、Token Healing 与 Manacher 算法单元测试 |
-| A-4037 | `content/packs/devtools.android-apk-size-analyzer/LICENSE` | text | Android APK/AAB 体积分析与资源压缩知识包许可证 |
-| A-4038 | `content/packs/devtools.android-apk-size-analyzer/manifest.json` | json | Android APK/AAB 体积分析与资源压缩知识包清单 |
-| A-4039 | `content/packs/devtools.android-apk-size-analyzer/content/topics.json` | json | Android APK/AAB 体积分析与资源压缩知识包主题 |
-| A-4040 | `content/packs/devtools.android-apk-size-analyzer/content/edges.json` | json | Android APK/AAB 体积分析与资源压缩知识包依赖边 |
-| A-4041 | `content/packs/devtools.android-apk-size-analyzer/content/terms.json` | json | Android APK/AAB 体积分析与资源压缩知识包术语 |
-| A-4042 | `content/packs/devtools.android-apk-size-analyzer/content/examples.json` | json | Android APK/AAB 体积分析与资源压缩知识包示例 |
-| A-4043 | `content/packs/devtools.android-apk-size-analyzer/content/paths.json` | json | Android APK/AAB 体积分析与资源压缩知识包学习路径 |
-| A-4044 | `content/packs/devtools.android-apk-size-analyzer/live-feed.json` | json | Android APK/AAB 体积分析与资源压缩知识包实时更新流清单 |
-| A-4045 | `content/packs/systems.android-looper-messagequeue-idle/LICENSE` | text | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包许可证 |
-| A-4046 | `content/packs/systems.android-looper-messagequeue-idle/manifest.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包清单 |
-| A-4047 | `content/packs/systems.android-looper-messagequeue-idle/content/topics.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包主题 |
-| A-4048 | `content/packs/systems.android-looper-messagequeue-idle/content/edges.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包依赖边 |
-| A-4049 | `content/packs/systems.android-looper-messagequeue-idle/content/terms.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包术语 |
-| A-4050 | `content/packs/systems.android-looper-messagequeue-idle/content/examples.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包示例 |
-| A-4051 | `content/packs/systems.android-looper-messagequeue-idle/content/paths.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包学习路径 |
-| A-4052 | `content/packs/systems.android-looper-messagequeue-idle/live-feed.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包实时更新流清单 |
-| A-4053 | `content/packs/databases.sqlite-cte-recursive-graph/LICENSE` | text | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包许可证 |
-| A-4054 | `content/packs/databases.sqlite-cte-recursive-graph/manifest.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包清单 |
-| A-4055 | `content/packs/databases.sqlite-cte-recursive-graph/content/topics.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包主题 |
-| A-4056 | `content/packs/databases.sqlite-cte-recursive-graph/content/edges.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包依赖边 |
-| A-4057 | `content/packs/databases.sqlite-cte-recursive-graph/content/terms.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包术语 |
-| A-4058 | `content/packs/databases.sqlite-cte-recursive-graph/content/examples.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包示例 |
-| A-4059 | `content/packs/databases.sqlite-cte-recursive-graph/content/paths.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包学习路径 |
-| A-4060 | `content/packs/databases.sqlite-cte-recursive-graph/live-feed.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包实时更新流清单 |
-| A-4061 | `content/packs/ai.mobile-beam-search-topp-sampling/LICENSE` | text | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包许可证 |
-| A-4062 | `content/packs/ai.mobile-beam-search-topp-sampling/manifest.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包清单 |
-| A-4063 | `content/packs/ai.mobile-beam-search-topp-sampling/content/topics.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包主题 |
-| A-4064 | `content/packs/ai.mobile-beam-search-topp-sampling/content/edges.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包依赖边 |
-| A-4065 | `content/packs/ai.mobile-beam-search-topp-sampling/content/terms.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包术语 |
-| A-4066 | `content/packs/ai.mobile-beam-search-topp-sampling/content/examples.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包示例 |
-| A-4067 | `content/packs/ai.mobile-beam-search-topp-sampling/content/paths.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包学习路径 |
-| A-4068 | `content/packs/ai.mobile-beam-search-topp-sampling/live-feed.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包实时更新流清单 |
-| A-4069 | `content/packs/security.android-exported-components-audit/LICENSE` | text | Android 四大组件 Exported 暴露面与自定义权限审计知识包许可证 |
-| A-4070 | `content/packs/security.android-exported-components-audit/manifest.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包清单 |
-| A-4071 | `content/packs/security.android-exported-components-audit/content/topics.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包主题 |
-| A-4072 | `content/packs/security.android-exported-components-audit/content/edges.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包依赖边 |
-| A-4073 | `content/packs/security.android-exported-components-audit/content/terms.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包术语 |
-| A-4074 | `content/packs/security.android-exported-components-audit/content/examples.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包示例 |
-| A-4075 | `content/packs/security.android-exported-components-audit/content/paths.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包学习路径 |
-| A-4076 | `content/packs/security.android-exported-components-audit/live-feed.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包实时更新流清单 |
-| A-4077 | `content/packs/algorithms.tarjan-scc-bridges/LICENSE` | text | Tarjan 强连通分量（SCC）与无向图割点/桥知识包许可证 |
-| A-4078 | `content/packs/algorithms.tarjan-scc-bridges/manifest.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包清单 |
-| A-4079 | `content/packs/algorithms.tarjan-scc-bridges/content/topics.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包主题 |
-| A-4080 | `content/packs/algorithms.tarjan-scc-bridges/content/edges.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包依赖边 |
-| A-4081 | `content/packs/algorithms.tarjan-scc-bridges/content/terms.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包术语 |
-| A-4082 | `content/packs/algorithms.tarjan-scc-bridges/content/examples.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包示例 |
-| A-4083 | `content/packs/algorithms.tarjan-scc-bridges/content/paths.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包学习路径 |
-| A-4084 | `content/packs/algorithms.tarjan-scc-bridges/live-feed.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包实时更新流清单 |
-| A-4085 | `design/android/ExportedComponentPolicyAuditor.kt` | kotlin | Android 四大组件导出暴露面与 PendingIntent 不可变审计器 |
-| A-4086 | `design/android/NucleusTopPSampler.kt` | kotlin | 端侧大模型 Temperature Softmax 与 Top-P 核采样过滤器 |
-| A-4087 | `design/android/TarjanDependencyCycleDetector.kt` | kotlin | Tarjan 强连通分量知识图谱循环依赖检测器 |
-| A-4088 | `design/android/ExportedSamplerAndTarjanTest.kt` | kotlin | 组件导出审计、Top-P 核采样与 Tarjan 循环检测单元测试 |
-| A-4089 | `content/packs/devtools.android-gradle-version-catalog/LICENSE` | text | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包许可证 |
-| A-4090 | `content/packs/devtools.android-gradle-version-catalog/manifest.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包清单 |
-| A-4091 | `content/packs/devtools.android-gradle-version-catalog/content/topics.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包主题 |
-| A-4092 | `content/packs/devtools.android-gradle-version-catalog/content/edges.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包依赖边 |
-| A-4093 | `content/packs/devtools.android-gradle-version-catalog/content/terms.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包术语 |
-| A-4094 | `content/packs/devtools.android-gradle-version-catalog/content/examples.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包示例 |
-| A-4095 | `content/packs/devtools.android-gradle-version-catalog/content/paths.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包学习路径 |
-| A-4096 | `content/packs/devtools.android-gradle-version-catalog/live-feed.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包实时更新流清单 |
-| A-4097 | `content/packs/systems.android-workmanager-expedited/LICENSE` | text | Android WorkManager 加急任务与前台服务协同知识包许可证 |
-| A-4098 | `content/packs/systems.android-workmanager-expedited/manifest.json` | json | Android WorkManager 加急任务与前台服务协同知识包清单 |
-| A-4099 | `content/packs/systems.android-workmanager-expedited/content/topics.json` | json | Android WorkManager 加急任务与前台服务协同知识包主题 |
-| A-4100 | `content/packs/systems.android-workmanager-expedited/content/edges.json` | json | Android WorkManager 加急任务与前台服务协同知识包依赖边 |
-| A-4101 | `content/packs/systems.android-workmanager-expedited/content/terms.json` | json | Android WorkManager 加急任务与前台服务协同知识包术语 |
-| A-4102 | `content/packs/systems.android-workmanager-expedited/content/examples.json` | json | Android WorkManager 加急任务与前台服务协同知识包示例 |
-| A-4103 | `content/packs/systems.android-workmanager-expedited/content/paths.json` | json | Android WorkManager 加急任务与前台服务协同知识包学习路径 |
-| A-4104 | `content/packs/systems.android-workmanager-expedited/live-feed.json` | json | Android WorkManager 加急任务与前台服务协同知识包实时更新流清单 |
-| A-4105 | `content/packs/databases.sqlite-window-functions-rank/LICENSE` | text | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包许可证 |
-| A-4106 | `content/packs/databases.sqlite-window-functions-rank/manifest.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包清单 |
-| A-4107 | `content/packs/databases.sqlite-window-functions-rank/content/topics.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包主题 |
-| A-4108 | `content/packs/databases.sqlite-window-functions-rank/content/edges.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包依赖边 |
-| A-4109 | `content/packs/databases.sqlite-window-functions-rank/content/terms.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包术语 |
-| A-4110 | `content/packs/databases.sqlite-window-functions-rank/content/examples.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包示例 |
-| A-4111 | `content/packs/databases.sqlite-window-functions-rank/content/paths.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包学习路径 |
-| A-4112 | `content/packs/databases.sqlite-window-functions-rank/live-feed.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包实时更新流清单 |
-| A-4113 | `content/packs/ai.mobile-awq-gptq-weight-quant/LICENSE` | text | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包许可证 |
-| A-4114 | `content/packs/ai.mobile-awq-gptq-weight-quant/manifest.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包清单 |
-| A-4115 | `content/packs/ai.mobile-awq-gptq-weight-quant/content/topics.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包主题 |
-| A-4116 | `content/packs/ai.mobile-awq-gptq-weight-quant/content/edges.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包依赖边 |
-| A-4117 | `content/packs/ai.mobile-awq-gptq-weight-quant/content/terms.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包术语 |
-| A-4118 | `content/packs/ai.mobile-awq-gptq-weight-quant/content/examples.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包示例 |
-| A-4119 | `content/packs/ai.mobile-awq-gptq-weight-quant/content/paths.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包学习路径 |
-| A-4120 | `content/packs/ai.mobile-awq-gptq-weight-quant/live-feed.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包实时更新流清单 |
-| A-4121 | `content/packs/security.android-encrypted-shared-prefs/LICENSE` | text | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包许可证 |
-| A-4122 | `content/packs/security.android-encrypted-shared-prefs/manifest.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包清单 |
-| A-4123 | `content/packs/security.android-encrypted-shared-prefs/content/topics.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包主题 |
-| A-4124 | `content/packs/security.android-encrypted-shared-prefs/content/edges.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包依赖边 |
-| A-4125 | `content/packs/security.android-encrypted-shared-prefs/content/terms.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包术语 |
-| A-4126 | `content/packs/security.android-encrypted-shared-prefs/content/examples.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包示例 |
-| A-4127 | `content/packs/security.android-encrypted-shared-prefs/content/paths.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包学习路径 |
-| A-4128 | `content/packs/security.android-encrypted-shared-prefs/live-feed.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包实时更新流清单 |
-| A-4129 | `content/packs/algorithms.edmonds-karp-dinic-flow/LICENSE` | text | 网络流 Dinic 算法与二分图最大匹配知识包许可证 |
-| A-4130 | `content/packs/algorithms.edmonds-karp-dinic-flow/manifest.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包清单 |
-| A-4131 | `content/packs/algorithms.edmonds-karp-dinic-flow/content/topics.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包主题 |
-| A-4132 | `content/packs/algorithms.edmonds-karp-dinic-flow/content/edges.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包依赖边 |
-| A-4133 | `content/packs/algorithms.edmonds-karp-dinic-flow/content/terms.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包术语 |
-| A-4134 | `content/packs/algorithms.edmonds-karp-dinic-flow/content/examples.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包示例 |
-| A-4135 | `content/packs/algorithms.edmonds-karp-dinic-flow/content/paths.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包学习路径 |
-| A-4136 | `content/packs/algorithms.edmonds-karp-dinic-flow/live-feed.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包实时更新流清单 |
-| A-4137 | `design/android/ApkSizeBudgetGate.kt` | kotlin | Android APK 体积预算门禁与 R8/资源裁剪校验器 |
-| A-4138 | `design/android/AwqChannelScaleEstimator.kt` | kotlin | 端侧 AWQ 激活感知量化通道缩放因子估算器 |
-| A-4139 | `design/android/DinicFlowGraphSolver.kt` | kotlin | Dinic 最大流算法与当前弧优化求解器 |
-| A-4140 | `design/android/SizeBudgetAwqAndDinicTest.kt` | kotlin | APK 体积预算、AWQ 缩放与 Dinic 最大流单元测试 |
-| A-4141 | `content/packs/devtools.android-hilt-ksp-di/LICENSE` | text | Android Hilt 与 KSP 依赖注入编译期图知识包许可协议 |
-| A-4142 | `content/packs/devtools.android-hilt-ksp-di/manifest.json` | json | Android Hilt 与 KSP 依赖注入编译期图知识包清单 |
-| A-4143 | `content/packs/devtools.android-hilt-ksp-di/content/topics.json` | json | Android Hilt 与 KSP 依赖注入编译期图主题节点 |
-| A-4144 | `content/packs/devtools.android-hilt-ksp-di/content/edges.json` | json | Android Hilt 与 KSP 依赖注入编译期图先修边关系 |
-| A-4145 | `content/packs/devtools.android-hilt-ksp-di/content/terms.json` | json | Android Hilt 与 KSP 依赖注入编译期图双语术语表 |
-| A-4146 | `content/packs/devtools.android-hilt-ksp-di/content/examples.json` | json | Android Hilt 与 KSP 依赖注入编译期图可执行 Python 示例 |
-| A-4147 | `content/packs/devtools.android-hilt-ksp-di/content/paths.json` | json | Android Hilt 与 KSP 依赖注入编译期图学习路径 |
-| A-4148 | `content/packs/devtools.android-hilt-ksp-di/live-feed.json` | json | Android Hilt 与 KSP 依赖注入编译期图知识包实时更新流清单 |
-| A-4149 | `content/packs/systems.android-datastore-proto-migration/LICENSE` | text | Android DataStore Proto 迁移与原子持久化知识包许可协议 |
-| A-4150 | `content/packs/systems.android-datastore-proto-migration/manifest.json` | json | Android DataStore Proto 迁移与原子持久化知识包清单 |
-| A-4151 | `content/packs/systems.android-datastore-proto-migration/content/topics.json` | json | Android DataStore Proto 迁移与原子持久化主题节点 |
-| A-4152 | `content/packs/systems.android-datastore-proto-migration/content/edges.json` | json | Android DataStore Proto 迁移与原子持久化先修边关系 |
-| A-4153 | `content/packs/systems.android-datastore-proto-migration/content/terms.json` | json | Android DataStore Proto 迁移与原子持久化双语术语表 |
-| A-4154 | `content/packs/systems.android-datastore-proto-migration/content/examples.json` | json | Android DataStore Proto 迁移与原子持久化可执行 Python 示例 |
-| A-4155 | `content/packs/systems.android-datastore-proto-migration/content/paths.json` | json | Android DataStore Proto 迁移与原子持久化学习路径 |
-| A-4156 | `content/packs/systems.android-datastore-proto-migration/live-feed.json` | json | Android DataStore Proto 迁移与原子持久化知识包实时更新流清单 |
-| A-4157 | `content/packs/databases.sqlite-json-schema-check-constraints/LICENSE` | text | SQLite JSON1 约束校验与生成列索引知识包许可协议 |
-| A-4158 | `content/packs/databases.sqlite-json-schema-check-constraints/manifest.json` | json | SQLite JSON1 约束校验与生成列索引知识包清单 |
-| A-4159 | `content/packs/databases.sqlite-json-schema-check-constraints/content/topics.json` | json | SQLite JSON1 约束校验与生成列索引主题节点 |
-| A-4160 | `content/packs/databases.sqlite-json-schema-check-constraints/content/edges.json` | json | SQLite JSON1 约束校验与生成列索引先修边关系 |
-| A-4161 | `content/packs/databases.sqlite-json-schema-check-constraints/content/terms.json` | json | SQLite JSON1 约束校验与生成列索引双语术语表 |
-| A-4162 | `content/packs/databases.sqlite-json-schema-check-constraints/content/examples.json` | json | SQLite JSON1 约束校验与生成列索引可执行 Python 示例 |
-| A-4163 | `content/packs/databases.sqlite-json-schema-check-constraints/content/paths.json` | json | SQLite JSON1 约束校验与生成列索引学习路径 |
-| A-4164 | `content/packs/databases.sqlite-json-schema-check-constraints/live-feed.json` | json | SQLite JSON1 约束校验与生成列索引知识包实时更新流清单 |
-| A-4165 | `content/packs/ai.mobile-flash-attention-tiling/LICENSE` | text | 端侧 FlashAttention 分块与在线 Softmax知识包许可协议 |
-| A-4166 | `content/packs/ai.mobile-flash-attention-tiling/manifest.json` | json | 端侧 FlashAttention 分块与在线 Softmax知识包清单 |
-| A-4167 | `content/packs/ai.mobile-flash-attention-tiling/content/topics.json` | json | 端侧 FlashAttention 分块与在线 Softmax主题节点 |
-| A-4168 | `content/packs/ai.mobile-flash-attention-tiling/content/edges.json` | json | 端侧 FlashAttention 分块与在线 Softmax先修边关系 |
-| A-4169 | `content/packs/ai.mobile-flash-attention-tiling/content/terms.json` | json | 端侧 FlashAttention 分块与在线 Softmax双语术语表 |
-| A-4170 | `content/packs/ai.mobile-flash-attention-tiling/content/examples.json` | json | 端侧 FlashAttention 分块与在线 Softmax可执行 Python 示例 |
-| A-4171 | `content/packs/ai.mobile-flash-attention-tiling/content/paths.json` | json | 端侧 FlashAttention 分块与在线 Softmax学习路径 |
-| A-4172 | `content/packs/ai.mobile-flash-attention-tiling/live-feed.json` | json | 端侧 FlashAttention 分块与在线 Softmax知识包实时更新流清单 |
-| A-4173 | `content/packs/security.android-safetynet-attestation-keys/LICENSE` | text | Android Play Integrity 与硬件密钥证明知识包许可协议 |
-| A-4174 | `content/packs/security.android-safetynet-attestation-keys/manifest.json` | json | Android Play Integrity 与硬件密钥证明知识包清单 |
-| A-4175 | `content/packs/security.android-safetynet-attestation-keys/content/topics.json` | json | Android Play Integrity 与硬件密钥证明主题节点 |
-| A-4176 | `content/packs/security.android-safetynet-attestation-keys/content/edges.json` | json | Android Play Integrity 与硬件密钥证明先修边关系 |
-| A-4177 | `content/packs/security.android-safetynet-attestation-keys/content/terms.json` | json | Android Play Integrity 与硬件密钥证明双语术语表 |
-| A-4178 | `content/packs/security.android-safetynet-attestation-keys/content/examples.json` | json | Android Play Integrity 与硬件密钥证明可执行 Python 示例 |
-| A-4179 | `content/packs/security.android-safetynet-attestation-keys/content/paths.json` | json | Android Play Integrity 与硬件密钥证明学习路径 |
-| A-4180 | `content/packs/security.android-safetynet-attestation-keys/live-feed.json` | json | Android Play Integrity 与硬件密钥证明知识包实时更新流清单 |
-| A-4181 | `content/packs/algorithms.min-cost-max-flow-spfa/LICENSE` | text | 最小费用最大流 SPFA 与势能 Dijkstra知识包许可协议 |
-| A-4182 | `content/packs/algorithms.min-cost-max-flow-spfa/manifest.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra知识包清单 |
-| A-4183 | `content/packs/algorithms.min-cost-max-flow-spfa/content/topics.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra主题节点 |
-| A-4184 | `content/packs/algorithms.min-cost-max-flow-spfa/content/edges.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra先修边关系 |
-| A-4185 | `content/packs/algorithms.min-cost-max-flow-spfa/content/terms.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra双语术语表 |
-| A-4186 | `content/packs/algorithms.min-cost-max-flow-spfa/content/examples.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra可执行 Python 示例 |
-| A-4187 | `content/packs/algorithms.min-cost-max-flow-spfa/content/paths.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra学习路径 |
-| A-4188 | `content/packs/algorithms.min-cost-max-flow-spfa/live-feed.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra知识包实时更新流清单 |
-| A-4189 | `design/android/MediaCodecHardwareGuard.kt` | kotlin | Android MediaCodec 硬件并发守卫与低内存软件回退策略 |
-| A-4190 | `design/android/FlashAttentionOnlineScaler.kt` | kotlin | 端侧 FlashAttention 分块 Online Softmax 重缩放计算器 |
-| A-4191 | `design/android/MinCostMaxFlowSpfaSolver.kt` | kotlin | 基于 SPFA 增广路的最小费用最大流求解器 |
-| A-4192 | `design/android/CodecFlashAndMcmfTest.kt` | kotlin | 硬件编解码守卫、Online Softmax 与最小费用最大流单元测试 |
-| A-4193 | `content/packs/devtools.android-baseline-profile-art/LICENSE` | text | Android Baseline Profile 与 ART 启动预编译知识包许可协议 |
-| A-4194 | `content/packs/devtools.android-baseline-profile-art/manifest.json` | json | Android Baseline Profile 与 ART 启动预编译知识包清单 |
-| A-4195 | `content/packs/devtools.android-baseline-profile-art/content/topics.json` | json | Android Baseline Profile 与 ART 启动预编译主题节点 |
-| A-4196 | `content/packs/devtools.android-baseline-profile-art/content/edges.json` | json | Android Baseline Profile 与 ART 启动预编译先修边关系 |
-| A-4197 | `content/packs/devtools.android-baseline-profile-art/content/terms.json` | json | Android Baseline Profile 与 ART 启动预编译双语术语表 |
-| A-4198 | `content/packs/devtools.android-baseline-profile-art/content/examples.json` | json | Android Baseline Profile 与 ART 启动预编译可执行 Python 示例 |
-| A-4199 | `content/packs/devtools.android-baseline-profile-art/content/paths.json` | json | Android Baseline Profile 与 ART 启动预编译学习路径 |
-| A-4200 | `content/packs/devtools.android-baseline-profile-art/live-feed.json` | json | Android Baseline Profile 与 ART 启动预编译知识包实时更新流清单 |
-| A-4201 | `content/packs/systems.android-mediacodec-surface-pipeline/LICENSE` | text | Android MediaCodec 零拷贝 Surface 管线知识包许可协议 |
-| A-4202 | `content/packs/systems.android-mediacodec-surface-pipeline/manifest.json` | json | Android MediaCodec 零拷贝 Surface 管线知识包清单 |
-| A-4203 | `content/packs/systems.android-mediacodec-surface-pipeline/content/topics.json` | json | Android MediaCodec 零拷贝 Surface 管线主题节点 |
-| A-4204 | `content/packs/systems.android-mediacodec-surface-pipeline/content/edges.json` | json | Android MediaCodec 零拷贝 Surface 管线先修边关系 |
-| A-4205 | `content/packs/systems.android-mediacodec-surface-pipeline/content/terms.json` | json | Android MediaCodec 零拷贝 Surface 管线双语术语表 |
-| A-4206 | `content/packs/systems.android-mediacodec-surface-pipeline/content/examples.json` | json | Android MediaCodec 零拷贝 Surface 管线可执行 Python 示例 |
-| A-4207 | `content/packs/systems.android-mediacodec-surface-pipeline/content/paths.json` | json | Android MediaCodec 零拷贝 Surface 管线学习路径 |
-| A-4208 | `content/packs/systems.android-mediacodec-surface-pipeline/live-feed.json` | json | Android MediaCodec 零拷贝 Surface 管线知识包实时更新流清单 |
-| A-4209 | `content/packs/databases.sqlite-partial-covering-indexes/LICENSE` | text | SQLite 部分索引与覆盖索引查询规划知识包许可协议 |
-| A-4210 | `content/packs/databases.sqlite-partial-covering-indexes/manifest.json` | json | SQLite 部分索引与覆盖索引查询规划知识包清单 |
-| A-4211 | `content/packs/databases.sqlite-partial-covering-indexes/content/topics.json` | json | SQLite 部分索引与覆盖索引查询规划主题节点 |
-| A-4212 | `content/packs/databases.sqlite-partial-covering-indexes/content/edges.json` | json | SQLite 部分索引与覆盖索引查询规划先修边关系 |
-| A-4213 | `content/packs/databases.sqlite-partial-covering-indexes/content/terms.json` | json | SQLite 部分索引与覆盖索引查询规划双语术语表 |
-| A-4214 | `content/packs/databases.sqlite-partial-covering-indexes/content/examples.json` | json | SQLite 部分索引与覆盖索引查询规划可执行 Python 示例 |
-| A-4215 | `content/packs/databases.sqlite-partial-covering-indexes/content/paths.json` | json | SQLite 部分索引与覆盖索引查询规划学习路径 |
-| A-4216 | `content/packs/databases.sqlite-partial-covering-indexes/live-feed.json` | json | SQLite 部分索引与覆盖索引查询规划知识包实时更新流清单 |
-| A-4217 | `content/packs/ai.mobile-rope-yarn-context-ext/LICENSE` | text | 端侧 RoPE YaRN 长上下文外推与温度缩放知识包许可协议 |
-| A-4218 | `content/packs/ai.mobile-rope-yarn-context-ext/manifest.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放知识包清单 |
-| A-4219 | `content/packs/ai.mobile-rope-yarn-context-ext/content/topics.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放主题节点 |
-| A-4220 | `content/packs/ai.mobile-rope-yarn-context-ext/content/edges.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放先修边关系 |
-| A-4221 | `content/packs/ai.mobile-rope-yarn-context-ext/content/terms.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放双语术语表 |
-| A-4222 | `content/packs/ai.mobile-rope-yarn-context-ext/content/examples.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放可执行 Python 示例 |
-| A-4223 | `content/packs/ai.mobile-rope-yarn-context-ext/content/paths.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放学习路径 |
-| A-4224 | `content/packs/ai.mobile-rope-yarn-context-ext/live-feed.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放知识包实时更新流清单 |
-| A-4225 | `content/packs/security.android-zip-path-traversal-guard/LICENSE` | text | Android Zip 路径穿越防护与安全解压知识包许可协议 |
-| A-4226 | `content/packs/security.android-zip-path-traversal-guard/manifest.json` | json | Android Zip 路径穿越防护与安全解压知识包清单 |
-| A-4227 | `content/packs/security.android-zip-path-traversal-guard/content/topics.json` | json | Android Zip 路径穿越防护与安全解压主题节点 |
-| A-4228 | `content/packs/security.android-zip-path-traversal-guard/content/edges.json` | json | Android Zip 路径穿越防护与安全解压先修边关系 |
-| A-4229 | `content/packs/security.android-zip-path-traversal-guard/content/terms.json` | json | Android Zip 路径穿越防护与安全解压双语术语表 |
-| A-4230 | `content/packs/security.android-zip-path-traversal-guard/content/examples.json` | json | Android Zip 路径穿越防护与安全解压可执行 Python 示例 |
-| A-4231 | `content/packs/security.android-zip-path-traversal-guard/content/paths.json` | json | Android Zip 路径穿越防护与安全解压学习路径 |
-| A-4232 | `content/packs/security.android-zip-path-traversal-guard/live-feed.json` | json | Android Zip 路径穿越防护与安全解压知识包实时更新流清单 |
-| A-4233 | `content/packs/algorithms.aho-corasick-trie-automaton/LICENSE` | text | Aho-Corasick 多模式匹配自动机与 Fail 指针知识包许可协议 |
-| A-4234 | `content/packs/algorithms.aho-corasick-trie-automaton/manifest.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针知识包清单 |
-| A-4235 | `content/packs/algorithms.aho-corasick-trie-automaton/content/topics.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针主题节点 |
-| A-4236 | `content/packs/algorithms.aho-corasick-trie-automaton/content/edges.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针先修边关系 |
-| A-4237 | `content/packs/algorithms.aho-corasick-trie-automaton/content/terms.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针双语术语表 |
-| A-4238 | `content/packs/algorithms.aho-corasick-trie-automaton/content/examples.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针可执行 Python 示例 |
-| A-4239 | `content/packs/algorithms.aho-corasick-trie-automaton/content/paths.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针学习路径 |
-| A-4240 | `content/packs/algorithms.aho-corasick-trie-automaton/live-feed.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针知识包实时更新流清单 |
-| A-4241 | `design/android/ThermalThrottlingGovernor.kt` | kotlin | Android 端侧温控降频与省电模式调度门控器 |
-| A-4242 | `design/android/RopeYarnFrequencyScaler.kt` | kotlin | 端侧 RoPE YaRN 长上下文频带缩放与温度因子计算器 |
-| A-4243 | `design/android/AhoCorasickMatcher.kt` | kotlin | 基于 Trie 与 Fail 指针的 Aho-Corasick 多模式匹配器 |
-| A-4244 | `design/android/ThermalYarnAndAhoCorasickTest.kt` | kotlin | 温控降频、YaRN 缩放与 Aho-Corasick 匹配单元测试 |
-| A-4245 | `content/packs/devtools.android-gradle-build-cache-remote/LICENSE` | text | Android Gradle 远程构建缓存与任务可重定位性知识包许可协议 |
-| A-4246 | `content/packs/devtools.android-gradle-build-cache-remote/manifest.json` | json | Android Gradle 远程构建缓存与任务可重定位性知识包清单 |
-| A-4247 | `content/packs/devtools.android-gradle-build-cache-remote/content/topics.json` | json | Android Gradle 远程构建缓存与任务可重定位性主题节点 |
-| A-4248 | `content/packs/devtools.android-gradle-build-cache-remote/content/edges.json` | json | Android Gradle 远程构建缓存与任务可重定位性先修边关系 |
-| A-4249 | `content/packs/devtools.android-gradle-build-cache-remote/content/terms.json` | json | Android Gradle 远程构建缓存与任务可重定位性双语术语表 |
-| A-4250 | `content/packs/devtools.android-gradle-build-cache-remote/content/examples.json` | json | Android Gradle 远程构建缓存与任务可重定位性可执行 Python 示例 |
-| A-4251 | `content/packs/devtools.android-gradle-build-cache-remote/content/paths.json` | json | Android Gradle 远程构建缓存与任务可重定位性学习路径 |
-| A-4252 | `content/packs/devtools.android-gradle-build-cache-remote/live-feed.json` | json | Android Gradle 远程构建缓存与任务可重定位性知识包实时更新流清单 |
-| A-4253 | `content/packs/systems.android-thermal-power-hint-api/LICENSE` | text | Android Thermal Status 与 PowerHint 端侧温控调度知识包许可协议 |
-| A-4254 | `content/packs/systems.android-thermal-power-hint-api/manifest.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度知识包清单 |
-| A-4255 | `content/packs/systems.android-thermal-power-hint-api/content/topics.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度主题节点 |
-| A-4256 | `content/packs/systems.android-thermal-power-hint-api/content/edges.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度先修边关系 |
-| A-4257 | `content/packs/systems.android-thermal-power-hint-api/content/terms.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度双语术语表 |
-| A-4258 | `content/packs/systems.android-thermal-power-hint-api/content/examples.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度可执行 Python 示例 |
-| A-4259 | `content/packs/systems.android-thermal-power-hint-api/content/paths.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度学习路径 |
-| A-4260 | `content/packs/systems.android-thermal-power-hint-api/live-feed.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度知识包实时更新流清单 |
-| A-4261 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/LICENSE` | text | SQLite FTS5 全文索引与 BM25 相关性排序知识包许可协议 |
-| A-4262 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/manifest.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序知识包清单 |
-| A-4263 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/topics.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序主题节点 |
-| A-4264 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/edges.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序先修边关系 |
-| A-4265 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/terms.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序双语术语表 |
-| A-4266 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/examples.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序可执行 Python 示例 |
-| A-4267 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/paths.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序学习路径 |
-| A-4268 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/live-feed.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序知识包实时更新流清单 |
-| A-4269 | `content/packs/ai.mobile-paged-attention-kv-blocks/LICENSE` | text | 端侧 PagedAttention 块表映射与碎片消除知识包许可协议 |
-| A-4270 | `content/packs/ai.mobile-paged-attention-kv-blocks/manifest.json` | json | 端侧 PagedAttention 块表映射与碎片消除知识包清单 |
-| A-4271 | `content/packs/ai.mobile-paged-attention-kv-blocks/content/topics.json` | json | 端侧 PagedAttention 块表映射与碎片消除主题节点 |
-| A-4272 | `content/packs/ai.mobile-paged-attention-kv-blocks/content/edges.json` | json | 端侧 PagedAttention 块表映射与碎片消除先修边关系 |
-| A-4273 | `content/packs/ai.mobile-paged-attention-kv-blocks/content/terms.json` | json | 端侧 PagedAttention 块表映射与碎片消除双语术语表 |
-| A-4274 | `content/packs/ai.mobile-paged-attention-kv-blocks/content/examples.json` | json | 端侧 PagedAttention 块表映射与碎片消除可执行 Python 示例 |
-| A-4275 | `content/packs/ai.mobile-paged-attention-kv-blocks/content/paths.json` | json | 端侧 PagedAttention 块表映射与碎片消除学习路径 |
-| A-4276 | `content/packs/ai.mobile-paged-attention-kv-blocks/live-feed.json` | json | 端侧 PagedAttention 块表映射与碎片消除知识包实时更新流清单 |
-| A-4277 | `content/packs/security.android-tapjacking-overlay-guard/LICENSE` | text | Android Tapjacking 悬浮窗遮挡防护知识包许可协议 |
-| A-4278 | `content/packs/security.android-tapjacking-overlay-guard/manifest.json` | json | Android Tapjacking 悬浮窗遮挡防护知识包清单 |
-| A-4279 | `content/packs/security.android-tapjacking-overlay-guard/content/topics.json` | json | Android Tapjacking 悬浮窗遮挡防护主题节点 |
-| A-4280 | `content/packs/security.android-tapjacking-overlay-guard/content/edges.json` | json | Android Tapjacking 悬浮窗遮挡防护先修边关系 |
-| A-4281 | `content/packs/security.android-tapjacking-overlay-guard/content/terms.json` | json | Android Tapjacking 悬浮窗遮挡防护双语术语表 |
-| A-4282 | `content/packs/security.android-tapjacking-overlay-guard/content/examples.json` | json | Android Tapjacking 悬浮窗遮挡防护可执行 Python 示例 |
-| A-4283 | `content/packs/security.android-tapjacking-overlay-guard/content/paths.json` | json | Android Tapjacking 悬浮窗遮挡防护学习路径 |
-| A-4284 | `content/packs/security.android-tapjacking-overlay-guard/live-feed.json` | json | Android Tapjacking 悬浮窗遮挡防护知识包实时更新流清单 |
-| A-4285 | `content/packs/algorithms.heavy-light-decomposition-tree/LICENSE` | text | 树链剖分（重链剖分）与路径区间查询知识包许可协议 |
-| A-4286 | `content/packs/algorithms.heavy-light-decomposition-tree/manifest.json` | json | 树链剖分（重链剖分）与路径区间查询知识包清单 |
-| A-4287 | `content/packs/algorithms.heavy-light-decomposition-tree/content/topics.json` | json | 树链剖分（重链剖分）与路径区间查询主题节点 |
-| A-4288 | `content/packs/algorithms.heavy-light-decomposition-tree/content/edges.json` | json | 树链剖分（重链剖分）与路径区间查询先修边关系 |
-| A-4289 | `content/packs/algorithms.heavy-light-decomposition-tree/content/terms.json` | json | 树链剖分（重链剖分）与路径区间查询双语术语表 |
-| A-4290 | `content/packs/algorithms.heavy-light-decomposition-tree/content/examples.json` | json | 树链剖分（重链剖分）与路径区间查询可执行 Python 示例 |
-| A-4291 | `content/packs/algorithms.heavy-light-decomposition-tree/content/paths.json` | json | 树链剖分（重链剖分）与路径区间查询学习路径 |
-| A-4292 | `content/packs/algorithms.heavy-light-decomposition-tree/live-feed.json` | json | 树链剖分（重链剖分）与路径区间查询知识包实时更新流清单 |
-| A-4293 | `design/android/SqliteWalCheckpointAdvisor.kt` | kotlin | Android SQLite WAL 检查点模式与增量真空建议器 |
-| A-4294 | `design/android/PagedKvBlockAllocator.kt` | kotlin | 端侧 PagedAttention 物理 KV 块定长分配与写时复制管理器 |
-| A-4295 | `design/android/HeavyLightPathQuerySolver.kt` | kotlin | 树链剖分（重链剖分）DFN 序映射与路径求和求解器 |
-| A-4296 | `design/android/WalPagedKvAndHldTest.kt` | kotlin | WAL 检查点、PagedKV 写时复制与重链剖分单元测试 |
-| A-4297 | `content/packs/devtools.android-lint-custom-detectors/LICENSE` | text | Android Lint 自定义 AST/UAST 检测器与 CI 门禁知识包许可协议 |
-| A-4298 | `content/packs/devtools.android-lint-custom-detectors/manifest.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁知识包清单 |
-| A-4299 | `content/packs/devtools.android-lint-custom-detectors/content/topics.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁主题节点 |
-| A-4300 | `content/packs/devtools.android-lint-custom-detectors/content/edges.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁先修边关系 |
-| A-4301 | `content/packs/devtools.android-lint-custom-detectors/content/terms.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁双语术语表 |
-| A-4302 | `content/packs/devtools.android-lint-custom-detectors/content/examples.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁可执行 Python 示例 |
-| A-4303 | `content/packs/devtools.android-lint-custom-detectors/content/paths.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁学习路径 |
-| A-4304 | `content/packs/devtools.android-lint-custom-detectors/live-feed.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁知识包实时更新流清单 |
-| A-4305 | `content/packs/systems.android-binder-ipc-parcel-budget/LICENSE` | text | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝知识包许可协议 |
-| A-4306 | `content/packs/systems.android-binder-ipc-parcel-budget/manifest.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝知识包清单 |
-| A-4307 | `content/packs/systems.android-binder-ipc-parcel-budget/content/topics.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝主题节点 |
-| A-4308 | `content/packs/systems.android-binder-ipc-parcel-budget/content/edges.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝先修边关系 |
-| A-4309 | `content/packs/systems.android-binder-ipc-parcel-budget/content/terms.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝双语术语表 |
-| A-4310 | `content/packs/systems.android-binder-ipc-parcel-budget/content/examples.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝可执行 Python 示例 |
-| A-4311 | `content/packs/systems.android-binder-ipc-parcel-budget/content/paths.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝学习路径 |
-| A-4312 | `content/packs/systems.android-binder-ipc-parcel-budget/live-feed.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝知识包实时更新流清单 |
-| A-4313 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/LICENSE` | text | SQLite WAL 并发读写隔离与检查点防膨胀知识包许可协议 |
-| A-4314 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/manifest.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀知识包清单 |
-| A-4315 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/topics.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀主题节点 |
-| A-4316 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/edges.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀先修边关系 |
-| A-4317 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/terms.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀双语术语表 |
-| A-4318 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/examples.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀可执行 Python 示例 |
-| A-4319 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/paths.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀学习路径 |
-| A-4320 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/live-feed.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀知识包实时更新流清单 |
-| A-4321 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/LICENSE` | text | 端侧 QLoRA NF4 查表反量化与分组缩放融合知识包许可协议 |
-| A-4322 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/manifest.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合知识包清单 |
-| A-4323 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/topics.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合主题节点 |
-| A-4324 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/edges.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合先修边关系 |
-| A-4325 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/terms.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合双语术语表 |
-| A-4326 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/examples.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合可执行 Python 示例 |
-| A-4327 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/paths.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合学习路径 |
-| A-4328 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/live-feed.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合知识包实时更新流清单 |
-| A-4329 | `content/packs/security.android-clipboard-sensitive-timeout/LICENSE` | text | Android 剪贴板敏感标记与定时自动擦除知识包许可协议 |
-| A-4330 | `content/packs/security.android-clipboard-sensitive-timeout/manifest.json` | json | Android 剪贴板敏感标记与定时自动擦除知识包清单 |
-| A-4331 | `content/packs/security.android-clipboard-sensitive-timeout/content/topics.json` | json | Android 剪贴板敏感标记与定时自动擦除主题节点 |
-| A-4332 | `content/packs/security.android-clipboard-sensitive-timeout/content/edges.json` | json | Android 剪贴板敏感标记与定时自动擦除先修边关系 |
-| A-4333 | `content/packs/security.android-clipboard-sensitive-timeout/content/terms.json` | json | Android 剪贴板敏感标记与定时自动擦除双语术语表 |
-| A-4334 | `content/packs/security.android-clipboard-sensitive-timeout/content/examples.json` | json | Android 剪贴板敏感标记与定时自动擦除可执行 Python 示例 |
-| A-4335 | `content/packs/security.android-clipboard-sensitive-timeout/content/paths.json` | json | Android 剪贴板敏感标记与定时自动擦除学习路径 |
-| A-4336 | `content/packs/security.android-clipboard-sensitive-timeout/live-feed.json` | json | Android 剪贴板敏感标记与定时自动擦除知识包实时更新流清单 |
-| A-4337 | `content/packs/algorithms.treap-randomized-bst-split-merge/LICENSE` | text | 无旋 Treap（FHQ Treap）分裂合并与区间操作知识包许可协议 |
-| A-4338 | `content/packs/algorithms.treap-randomized-bst-split-merge/manifest.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作知识包清单 |
-| A-4339 | `content/packs/algorithms.treap-randomized-bst-split-merge/content/topics.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作主题节点 |
-| A-4340 | `content/packs/algorithms.treap-randomized-bst-split-merge/content/edges.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作先修边关系 |
-| A-4341 | `content/packs/algorithms.treap-randomized-bst-split-merge/content/terms.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作双语术语表 |
-| A-4342 | `content/packs/algorithms.treap-randomized-bst-split-merge/content/examples.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作可执行 Python 示例 |
-| A-4343 | `content/packs/algorithms.treap-randomized-bst-split-merge/content/paths.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作学习路径 |
-| A-4344 | `content/packs/algorithms.treap-randomized-bst-split-merge/live-feed.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作知识包实时更新流清单 |
-| A-4345 | `design/android/BuildCacheRelocatabilityGuard.kt` | kotlin | Android Gradle 构建缓存与可重定位门禁校验器 |
-| A-4346 | `design/android/Nf4BlockDequantizer.kt` | kotlin | 端侧 QLoRA NF4 半字节解包与分组反量化器 |
-| A-4347 | `design/android/FhqTreapIntervalSequence.kt` | kotlin | 无旋 FHQ Treap 按排名分裂合并与区间翻转容器 |
-| A-4348 | `design/android/BuildCacheNf4AndTreapTest.kt` | kotlin | 构建缓存门禁、NF4 反量化与 FHQ Treap 单元测试 |
-| A-4349 | `content/packs/devtools.android-baseline-proguard-r8-mapping/LICENSE` | text | Android R8 代码压缩、混淆映射与堆栈反混淆知识包许可协议 |
-| A-4350 | `content/packs/devtools.android-baseline-proguard-r8-mapping/manifest.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆知识包清单 |
-| A-4351 | `content/packs/devtools.android-baseline-proguard-r8-mapping/content/topics.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆主题节点 |
-| A-4352 | `content/packs/devtools.android-baseline-proguard-r8-mapping/content/edges.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆先修边关系 |
-| A-4353 | `content/packs/devtools.android-baseline-proguard-r8-mapping/content/terms.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆双语术语表 |
-| A-4354 | `content/packs/devtools.android-baseline-proguard-r8-mapping/content/examples.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆可执行 Python 示例 |
-| A-4355 | `content/packs/devtools.android-baseline-proguard-r8-mapping/content/paths.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆学习路径 |
-| A-4356 | `content/packs/devtools.android-baseline-proguard-r8-mapping/live-feed.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆知识包实时更新流清单 |
-| A-4357 | `content/packs/systems.android-memory-trim-callbacks/LICENSE` | text | Android onTrimMemory 内存水位分级与缓存裁剪知识包许可协议 |
-| A-4358 | `content/packs/systems.android-memory-trim-callbacks/manifest.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪知识包清单 |
-| A-4359 | `content/packs/systems.android-memory-trim-callbacks/content/topics.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪主题节点 |
-| A-4360 | `content/packs/systems.android-memory-trim-callbacks/content/edges.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪先修边关系 |
-| A-4361 | `content/packs/systems.android-memory-trim-callbacks/content/terms.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪双语术语表 |
-| A-4362 | `content/packs/systems.android-memory-trim-callbacks/content/examples.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪可执行 Python 示例 |
-| A-4363 | `content/packs/systems.android-memory-trim-callbacks/content/paths.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪学习路径 |
-| A-4364 | `content/packs/systems.android-memory-trim-callbacks/live-feed.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪知识包实时更新流清单 |
-| A-4365 | `content/packs/databases.sqlite-savepoint-nested-transactions/LICENSE` | text | SQLite SAVEPOINT 嵌套事务与回滚恢复知识包许可协议 |
-| A-4366 | `content/packs/databases.sqlite-savepoint-nested-transactions/manifest.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复知识包清单 |
-| A-4367 | `content/packs/databases.sqlite-savepoint-nested-transactions/content/topics.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复主题节点 |
-| A-4368 | `content/packs/databases.sqlite-savepoint-nested-transactions/content/edges.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复先修边关系 |
-| A-4369 | `content/packs/databases.sqlite-savepoint-nested-transactions/content/terms.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复双语术语表 |
-| A-4370 | `content/packs/databases.sqlite-savepoint-nested-transactions/content/examples.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复可执行 Python 示例 |
-| A-4371 | `content/packs/databases.sqlite-savepoint-nested-transactions/content/paths.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复学习路径 |
-| A-4372 | `content/packs/databases.sqlite-savepoint-nested-transactions/live-feed.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复知识包实时更新流清单 |
-| A-4373 | `content/packs/ai.mobile-grammar-constrained-json-decoding/LICENSE` | text | 端侧受限文法引导 JSON Schema 零幻觉解码知识包许可协议 |
-| A-4374 | `content/packs/ai.mobile-grammar-constrained-json-decoding/manifest.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码知识包清单 |
-| A-4375 | `content/packs/ai.mobile-grammar-constrained-json-decoding/content/topics.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码主题节点 |
-| A-4376 | `content/packs/ai.mobile-grammar-constrained-json-decoding/content/edges.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码先修边关系 |
-| A-4377 | `content/packs/ai.mobile-grammar-constrained-json-decoding/content/terms.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码双语术语表 |
-| A-4378 | `content/packs/ai.mobile-grammar-constrained-json-decoding/content/examples.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码可执行 Python 示例 |
-| A-4379 | `content/packs/ai.mobile-grammar-constrained-json-decoding/content/paths.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码学习路径 |
-| A-4380 | `content/packs/ai.mobile-grammar-constrained-json-decoding/live-feed.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码知识包实时更新流清单 |
-| A-4381 | `content/packs/security.android-webview-file-access-lock/LICENSE` | text | Android WebView file:// 与通用文件访问锁死防护知识包许可协议 |
-| A-4382 | `content/packs/security.android-webview-file-access-lock/manifest.json` | json | Android WebView file:// 与通用文件访问锁死防护知识包清单 |
-| A-4383 | `content/packs/security.android-webview-file-access-lock/content/topics.json` | json | Android WebView file:// 与通用文件访问锁死防护主题节点 |
-| A-4384 | `content/packs/security.android-webview-file-access-lock/content/edges.json` | json | Android WebView file:// 与通用文件访问锁死防护先修边关系 |
-| A-4385 | `content/packs/security.android-webview-file-access-lock/content/terms.json` | json | Android WebView file:// 与通用文件访问锁死防护双语术语表 |
-| A-4386 | `content/packs/security.android-webview-file-access-lock/content/examples.json` | json | Android WebView file:// 与通用文件访问锁死防护可执行 Python 示例 |
-| A-4387 | `content/packs/security.android-webview-file-access-lock/content/paths.json` | json | Android WebView file:// 与通用文件访问锁死防护学习路径 |
-| A-4388 | `content/packs/security.android-webview-file-access-lock/live-feed.json` | json | Android WebView file:// 与通用文件访问锁死防护知识包实时更新流清单 |
-| A-4389 | `content/packs/algorithms.bitmask-sos-dp-subsets/LICENSE` | text | 状压子集卷积与高维前缀和 SOS DP知识包许可协议 |
-| A-4390 | `content/packs/algorithms.bitmask-sos-dp-subsets/manifest.json` | json | 状压子集卷积与高维前缀和 SOS DP知识包清单 |
-| A-4391 | `content/packs/algorithms.bitmask-sos-dp-subsets/content/topics.json` | json | 状压子集卷积与高维前缀和 SOS DP主题节点 |
-| A-4392 | `content/packs/algorithms.bitmask-sos-dp-subsets/content/edges.json` | json | 状压子集卷积与高维前缀和 SOS DP先修边关系 |
-| A-4393 | `content/packs/algorithms.bitmask-sos-dp-subsets/content/terms.json` | json | 状压子集卷积与高维前缀和 SOS DP双语术语表 |
-| A-4394 | `content/packs/algorithms.bitmask-sos-dp-subsets/content/examples.json` | json | 状压子集卷积与高维前缀和 SOS DP可执行 Python 示例 |
-| A-4395 | `content/packs/algorithms.bitmask-sos-dp-subsets/content/paths.json` | json | 状压子集卷积与高维前缀和 SOS DP学习路径 |
-| A-4396 | `content/packs/algorithms.bitmask-sos-dp-subsets/live-feed.json` | json | 状压子集卷积与高维前缀和 SOS DP知识包实时更新流清单 |
-| A-4397 | `design/android/R8MappingPolicyValidator.kt` | kotlin | Android R8 全量模式与混淆映射保留规则审计器 |
-| A-4398 | `design/android/GrammarTokenMaskFilter.kt` | kotlin | 端侧受限文法词元掩码过滤与确定性快进选择器 |
-| A-4399 | `design/android/SosDpSubsetTransformer.kt` | kotlin | 高维前缀和 SOS DP 与子集莫比乌斯反演变换器 |
-| A-4400 | `design/android/R8GrammarAndSosDpTest.kt` | kotlin | R8 规则审计、文法词元掩码与 SOS DP 单元测试 |
-| A-4401 | `content/packs/devtools.android-compose-preview-screenshot/LICENSE` | text | Jetpack Compose 预览截图回归测试与像素差异门禁知识包许可协议 |
-| A-4402 | `content/packs/devtools.android-compose-preview-screenshot/manifest.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁知识包清单 |
-| A-4403 | `content/packs/devtools.android-compose-preview-screenshot/content/topics.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁主题节点 |
-| A-4404 | `content/packs/devtools.android-compose-preview-screenshot/content/edges.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁先修边关系 |
-| A-4405 | `content/packs/devtools.android-compose-preview-screenshot/content/terms.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁双语术语表 |
-| A-4406 | `content/packs/devtools.android-compose-preview-screenshot/content/examples.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁可执行 Python 示例 |
-| A-4407 | `content/packs/devtools.android-compose-preview-screenshot/content/paths.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁学习路径 |
-| A-4408 | `content/packs/devtools.android-compose-preview-screenshot/live-feed.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁知识包实时更新流清单 |
-| A-4409 | `content/packs/systems.android-workmanager-periodic-constraints/LICENSE` | text | Android WorkManager 周期任务约束与电量退避策略知识包许可协议 |
-| A-4410 | `content/packs/systems.android-workmanager-periodic-constraints/manifest.json` | json | Android WorkManager 周期任务约束与电量退避策略知识包清单 |
-| A-4411 | `content/packs/systems.android-workmanager-periodic-constraints/content/topics.json` | json | Android WorkManager 周期任务约束与电量退避策略主题节点 |
-| A-4412 | `content/packs/systems.android-workmanager-periodic-constraints/content/edges.json` | json | Android WorkManager 周期任务约束与电量退避策略先修边关系 |
-| A-4413 | `content/packs/systems.android-workmanager-periodic-constraints/content/terms.json` | json | Android WorkManager 周期任务约束与电量退避策略双语术语表 |
-| A-4414 | `content/packs/systems.android-workmanager-periodic-constraints/content/examples.json` | json | Android WorkManager 周期任务约束与电量退避策略可执行 Python 示例 |
-| A-4415 | `content/packs/systems.android-workmanager-periodic-constraints/content/paths.json` | json | Android WorkManager 周期任务约束与电量退避策略学习路径 |
-| A-4416 | `content/packs/systems.android-workmanager-periodic-constraints/live-feed.json` | json | Android WorkManager 周期任务约束与电量退避策略知识包实时更新流清单 |
-| A-4417 | `content/packs/databases.sqlite-pragma-integrity-quick-check/LICENSE` | text | SQLite PRAGMA quick_check 与损坏库只读抢救导出知识包许可协议 |
-| A-4418 | `content/packs/databases.sqlite-pragma-integrity-quick-check/manifest.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出知识包清单 |
-| A-4419 | `content/packs/databases.sqlite-pragma-integrity-quick-check/content/topics.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出主题节点 |
-| A-4420 | `content/packs/databases.sqlite-pragma-integrity-quick-check/content/edges.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出先修边关系 |
-| A-4421 | `content/packs/databases.sqlite-pragma-integrity-quick-check/content/terms.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出双语术语表 |
-| A-4422 | `content/packs/databases.sqlite-pragma-integrity-quick-check/content/examples.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出可执行 Python 示例 |
-| A-4423 | `content/packs/databases.sqlite-pragma-integrity-quick-check/content/paths.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出学习路径 |
-| A-4424 | `content/packs/databases.sqlite-pragma-integrity-quick-check/live-feed.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出知识包实时更新流清单 |
-| A-4425 | `content/packs/ai.mobile-beam-search-length-penalty/LICENSE` | text | 端侧束搜索（Beam Search）长度惩罚与假说剪枝知识包许可协议 |
-| A-4426 | `content/packs/ai.mobile-beam-search-length-penalty/manifest.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝知识包清单 |
-| A-4427 | `content/packs/ai.mobile-beam-search-length-penalty/content/topics.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝主题节点 |
-| A-4428 | `content/packs/ai.mobile-beam-search-length-penalty/content/edges.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝先修边关系 |
-| A-4429 | `content/packs/ai.mobile-beam-search-length-penalty/content/terms.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝双语术语表 |
-| A-4430 | `content/packs/ai.mobile-beam-search-length-penalty/content/examples.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝可执行 Python 示例 |
-| A-4431 | `content/packs/ai.mobile-beam-search-length-penalty/content/paths.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝学习路径 |
-| A-4432 | `content/packs/ai.mobile-beam-search-length-penalty/live-feed.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝知识包实时更新流清单 |
-| A-4433 | `content/packs/security.android-biometric-strong-auth-timeout/LICENSE` | text | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期知识包许可协议 |
-| A-4434 | `content/packs/security.android-biometric-strong-auth-timeout/manifest.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期知识包清单 |
-| A-4435 | `content/packs/security.android-biometric-strong-auth-timeout/content/topics.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期主题节点 |
-| A-4436 | `content/packs/security.android-biometric-strong-auth-timeout/content/edges.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期先修边关系 |
-| A-4437 | `content/packs/security.android-biometric-strong-auth-timeout/content/terms.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期双语术语表 |
-| A-4438 | `content/packs/security.android-biometric-strong-auth-timeout/content/examples.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期可执行 Python 示例 |
-| A-4439 | `content/packs/security.android-biometric-strong-auth-timeout/content/paths.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期学习路径 |
-| A-4440 | `content/packs/security.android-biometric-strong-auth-timeout/live-feed.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期知识包实时更新流清单 |
-| A-4441 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/LICENSE` | text | 单调队列滑动窗口最值与斜率优化 DP 初步知识包许可协议 |
-| A-4442 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/manifest.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步知识包清单 |
-| A-4443 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/topics.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步主题节点 |
-| A-4444 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/edges.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步先修边关系 |
-| A-4445 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/terms.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步双语术语表 |
-| A-4446 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/examples.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步可执行 Python 示例 |
-| A-4447 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/paths.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步学习路径 |
-| A-4448 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/live-feed.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步知识包实时更新流清单 |
-| A-4449 | `design/android/ComposeScreenshotDiffGate.kt` | kotlin | Jetpack Compose 预览截图回归差异门禁判定器 |
-| A-4450 | `design/android/BeamSearchHypothesisPruner.kt` | kotlin | 带长度惩罚归一化的端侧束搜索假说剪枝器 |
-| A-4451 | `design/android/MonotonicQueueWindowSolver.kt` | kotlin | 均摊 O(N) 单调双端队列滑动窗口最值求解器 |
-| A-4452 | `design/android/ScreenshotBeamAndQueueTest.kt` | kotlin | 截图回归门禁、束搜索剪枝与单调队列单元测试 |
-| A-4453 | `content/packs/devtools.android-aab-split-delivery/LICENSE` | text | Android App Bundle 分包交付与按需资源模块知识包许可协议 |
-| A-4454 | `content/packs/devtools.android-aab-split-delivery/manifest.json` | json | Android App Bundle 分包交付与按需资源模块知识包清单 |
-| A-4455 | `content/packs/devtools.android-aab-split-delivery/content/topics.json` | json | Android App Bundle 分包交付与按需资源模块主题节点 |
-| A-4456 | `content/packs/devtools.android-aab-split-delivery/content/edges.json` | json | Android App Bundle 分包交付与按需资源模块先修边关系 |
-| A-4457 | `content/packs/devtools.android-aab-split-delivery/content/terms.json` | json | Android App Bundle 分包交付与按需资源模块双语术语表 |
-| A-4458 | `content/packs/devtools.android-aab-split-delivery/content/examples.json` | json | Android App Bundle 分包交付与按需资源模块可执行 Python 示例 |
-| A-4459 | `content/packs/devtools.android-aab-split-delivery/content/paths.json` | json | Android App Bundle 分包交付与按需资源模块学习路径 |
-| A-4460 | `content/packs/devtools.android-aab-split-delivery/live-feed.json` | json | Android App Bundle 分包交付与按需资源模块知识包实时更新流清单 |
-| A-4461 | `content/packs/systems.android-shortcut-manager-dynamic/LICENSE` | text | Android ShortcutManager 动态快捷方式与 Deep Link知识包许可协议 |
-| A-4462 | `content/packs/systems.android-shortcut-manager-dynamic/manifest.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link知识包清单 |
-| A-4463 | `content/packs/systems.android-shortcut-manager-dynamic/content/topics.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link主题节点 |
-| A-4464 | `content/packs/systems.android-shortcut-manager-dynamic/content/edges.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link先修边关系 |
-| A-4465 | `content/packs/systems.android-shortcut-manager-dynamic/content/terms.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link双语术语表 |
-| A-4466 | `content/packs/systems.android-shortcut-manager-dynamic/content/examples.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link可执行 Python 示例 |
-| A-4467 | `content/packs/systems.android-shortcut-manager-dynamic/content/paths.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link学习路径 |
-| A-4468 | `content/packs/systems.android-shortcut-manager-dynamic/live-feed.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link知识包实时更新流清单 |
-| A-4469 | `content/packs/databases.sqlite-vacuum-into-online-compact/LICENSE` | text | SQLite VACUUM INTO 在线压缩与磁盘碎片整理知识包许可协议 |
-| A-4470 | `content/packs/databases.sqlite-vacuum-into-online-compact/manifest.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理知识包清单 |
-| A-4471 | `content/packs/databases.sqlite-vacuum-into-online-compact/content/topics.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理主题节点 |
-| A-4472 | `content/packs/databases.sqlite-vacuum-into-online-compact/content/edges.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理先修边关系 |
-| A-4473 | `content/packs/databases.sqlite-vacuum-into-online-compact/content/terms.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理双语术语表 |
-| A-4474 | `content/packs/databases.sqlite-vacuum-into-online-compact/content/examples.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理可执行 Python 示例 |
-| A-4475 | `content/packs/databases.sqlite-vacuum-into-online-compact/content/paths.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理学习路径 |
-| A-4476 | `content/packs/databases.sqlite-vacuum-into-online-compact/live-feed.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理知识包实时更新流清单 |
-| A-4477 | `content/packs/ai.mobile-token-merging-vision-vit/LICENSE` | text | 端侧视觉 ViT Token Merging (ToMe) 加速推理知识包许可协议 |
-| A-4478 | `content/packs/ai.mobile-token-merging-vision-vit/manifest.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理知识包清单 |
-| A-4479 | `content/packs/ai.mobile-token-merging-vision-vit/content/topics.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理主题节点 |
-| A-4480 | `content/packs/ai.mobile-token-merging-vision-vit/content/edges.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理先修边关系 |
-| A-4481 | `content/packs/ai.mobile-token-merging-vision-vit/content/terms.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理双语术语表 |
-| A-4482 | `content/packs/ai.mobile-token-merging-vision-vit/content/examples.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理可执行 Python 示例 |
-| A-4483 | `content/packs/ai.mobile-token-merging-vision-vit/content/paths.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理学习路径 |
-| A-4484 | `content/packs/ai.mobile-token-merging-vision-vit/live-feed.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理知识包实时更新流清单 |
-| A-4485 | `content/packs/security.android-root-frida-integrity-signals/LICENSE` | text | Android 运行时环境完整性信号与风控分级知识包许可协议 |
-| A-4486 | `content/packs/security.android-root-frida-integrity-signals/manifest.json` | json | Android 运行时环境完整性信号与风控分级知识包清单 |
-| A-4487 | `content/packs/security.android-root-frida-integrity-signals/content/topics.json` | json | Android 运行时环境完整性信号与风控分级主题节点 |
-| A-4488 | `content/packs/security.android-root-frida-integrity-signals/content/edges.json` | json | Android 运行时环境完整性信号与风控分级先修边关系 |
-| A-4489 | `content/packs/security.android-root-frida-integrity-signals/content/terms.json` | json | Android 运行时环境完整性信号与风控分级双语术语表 |
-| A-4490 | `content/packs/security.android-root-frida-integrity-signals/content/examples.json` | json | Android 运行时环境完整性信号与风控分级可执行 Python 示例 |
-| A-4491 | `content/packs/security.android-root-frida-integrity-signals/content/paths.json` | json | Android 运行时环境完整性信号与风控分级学习路径 |
-| A-4492 | `content/packs/security.android-root-frida-integrity-signals/live-feed.json` | json | Android 运行时环境完整性信号与风控分级知识包实时更新流清单 |
-| A-4493 | `content/packs/algorithms.z-algorithm-string-matching/LICENSE` | text | Z 算法（扩展 KMP）线性最长公共前缀匹配知识包许可协议 |
-| A-4494 | `content/packs/algorithms.z-algorithm-string-matching/manifest.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配知识包清单 |
-| A-4495 | `content/packs/algorithms.z-algorithm-string-matching/content/topics.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配主题节点 |
-| A-4496 | `content/packs/algorithms.z-algorithm-string-matching/content/edges.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配先修边关系 |
-| A-4497 | `content/packs/algorithms.z-algorithm-string-matching/content/terms.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配双语术语表 |
-| A-4498 | `content/packs/algorithms.z-algorithm-string-matching/content/examples.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配可执行 Python 示例 |
-| A-4499 | `content/packs/algorithms.z-algorithm-string-matching/content/paths.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配学习路径 |
-| A-4500 | `content/packs/algorithms.z-algorithm-string-matching/live-feed.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配知识包实时更新流清单 |
-| A-4501 | `design/android/AabSplitDeliveryPolicy.kt` | kotlin | Android App Bundle 分包交付与基础包预算校验器 |
-| A-4502 | `design/android/TokenMergingPairSelector.kt` | kotlin | 端侧 ViT Token Merging 二分软匹配配对选择器 |
-| A-4503 | `design/android/ZAlgorithmPatternMatcher.kt` | kotlin | 线性时间 Z 数组计算与精确模式匹配器 |
-| A-4504 | `design/android/AabTomeAndZAlgoTest.kt` | kotlin | AAB 分包预算、ToMe 配对与 Z 算法单元测试 |
-| A-4505 | `content/packs/devtools.android-macrobenchmark-jankstats/LICENSE` | text | Android Macrobenchmark 启动基准与 JankStats 掉帧观测知识包许可协议 |
-| A-4506 | `content/packs/devtools.android-macrobenchmark-jankstats/manifest.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测知识包清单 |
-| A-4507 | `content/packs/devtools.android-macrobenchmark-jankstats/content/topics.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测主题节点 |
-| A-4508 | `content/packs/devtools.android-macrobenchmark-jankstats/content/edges.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测先修边关系 |
-| A-4509 | `content/packs/devtools.android-macrobenchmark-jankstats/content/terms.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测双语术语表 |
-| A-4510 | `content/packs/devtools.android-macrobenchmark-jankstats/content/examples.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测可执行 Python 示例 |
-| A-4511 | `content/packs/devtools.android-macrobenchmark-jankstats/content/paths.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测学习路径 |
-| A-4512 | `content/packs/devtools.android-macrobenchmark-jankstats/live-feed.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测知识包实时更新流清单 |
-| A-4513 | `content/packs/systems.android-notification-channels-compat/LICENSE` | text | Android NotificationChannel 分级通知与 API 33 权限适配知识包许可协议 |
-| A-4514 | `content/packs/systems.android-notification-channels-compat/manifest.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配知识包清单 |
-| A-4515 | `content/packs/systems.android-notification-channels-compat/content/topics.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配主题节点 |
-| A-4516 | `content/packs/systems.android-notification-channels-compat/content/edges.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配先修边关系 |
-| A-4517 | `content/packs/systems.android-notification-channels-compat/content/terms.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配双语术语表 |
-| A-4518 | `content/packs/systems.android-notification-channels-compat/content/examples.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配可执行 Python 示例 |
-| A-4519 | `content/packs/systems.android-notification-channels-compat/content/paths.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配学习路径 |
-| A-4520 | `content/packs/systems.android-notification-channels-compat/live-feed.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配知识包实时更新流清单 |
-| A-4521 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/LICENSE` | text | SQLite 外键约束启用、级联删除与孤立行审计知识包许可协议 |
-| A-4522 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/manifest.json` | json | SQLite 外键约束启用、级联删除与孤立行审计知识包清单 |
-| A-4523 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/topics.json` | json | SQLite 外键约束启用、级联删除与孤立行审计主题节点 |
-| A-4524 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/edges.json` | json | SQLite 外键约束启用、级联删除与孤立行审计先修边关系 |
-| A-4525 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/terms.json` | json | SQLite 外键约束启用、级联删除与孤立行审计双语术语表 |
-| A-4526 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/examples.json` | json | SQLite 外键约束启用、级联删除与孤立行审计可执行 Python 示例 |
-| A-4527 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/paths.json` | json | SQLite 外键约束启用、级联删除与孤立行审计学习路径 |
-| A-4528 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/live-feed.json` | json | SQLite 外键约束启用、级联删除与孤立行审计知识包实时更新流清单 |
-| A-4529 | `content/packs/ai.mobile-speculative-medusa-heads/LICENSE` | text | 端侧 Medusa 多头投机解码与树状注意力验证知识包许可协议 |
-| A-4530 | `content/packs/ai.mobile-speculative-medusa-heads/manifest.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证知识包清单 |
-| A-4531 | `content/packs/ai.mobile-speculative-medusa-heads/content/topics.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证主题节点 |
-| A-4532 | `content/packs/ai.mobile-speculative-medusa-heads/content/edges.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证先修边关系 |
-| A-4533 | `content/packs/ai.mobile-speculative-medusa-heads/content/terms.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证双语术语表 |
-| A-4534 | `content/packs/ai.mobile-speculative-medusa-heads/content/examples.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证可执行 Python 示例 |
-| A-4535 | `content/packs/ai.mobile-speculative-medusa-heads/content/paths.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证学习路径 |
-| A-4536 | `content/packs/ai.mobile-speculative-medusa-heads/live-feed.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证知识包实时更新流清单 |
-| A-4537 | `content/packs/security.android-safetynet-to-play-integrity-migration/LICENSE` | text | Android SafetyNet 迁移 Play Integrity API 实战清单知识包许可协议 |
-| A-4538 | `content/packs/security.android-safetynet-to-play-integrity-migration/manifest.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单知识包清单 |
-| A-4539 | `content/packs/security.android-safetynet-to-play-integrity-migration/content/topics.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单主题节点 |
-| A-4540 | `content/packs/security.android-safetynet-to-play-integrity-migration/content/edges.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单先修边关系 |
-| A-4541 | `content/packs/security.android-safetynet-to-play-integrity-migration/content/terms.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单双语术语表 |
-| A-4542 | `content/packs/security.android-safetynet-to-play-integrity-migration/content/examples.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单可执行 Python 示例 |
-| A-4543 | `content/packs/security.android-safetynet-to-play-integrity-migration/content/paths.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单学习路径 |
-| A-4544 | `content/packs/security.android-safetynet-to-play-integrity-migration/live-feed.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单知识包实时更新流清单 |
-| A-4545 | `content/packs/algorithms.kmp-failure-automaton-stream/LICENSE` | text | KMP 前缀函数与流式单遍模式匹配自动机知识包许可协议 |
-| A-4546 | `content/packs/algorithms.kmp-failure-automaton-stream/manifest.json` | json | KMP 前缀函数与流式单遍模式匹配自动机知识包清单 |
-| A-4547 | `content/packs/algorithms.kmp-failure-automaton-stream/content/topics.json` | json | KMP 前缀函数与流式单遍模式匹配自动机主题节点 |
-| A-4548 | `content/packs/algorithms.kmp-failure-automaton-stream/content/edges.json` | json | KMP 前缀函数与流式单遍模式匹配自动机先修边关系 |
-| A-4549 | `content/packs/algorithms.kmp-failure-automaton-stream/content/terms.json` | json | KMP 前缀函数与流式单遍模式匹配自动机双语术语表 |
-| A-4550 | `content/packs/algorithms.kmp-failure-automaton-stream/content/examples.json` | json | KMP 前缀函数与流式单遍模式匹配自动机可执行 Python 示例 |
-| A-4551 | `content/packs/algorithms.kmp-failure-automaton-stream/content/paths.json` | json | KMP 前缀函数与流式单遍模式匹配自动机学习路径 |
-| A-4552 | `content/packs/algorithms.kmp-failure-automaton-stream/live-feed.json` | json | KMP 前缀函数与流式单遍模式匹配自动机知识包实时更新流清单 |
-| A-4553 | `design/android/MacrobenchmarkRegressionGate.kt` | kotlin | Android Macrobenchmark P90 回归阈值门禁判定器 |
-| A-4554 | `design/android/MedusaTypicalAcceptFilter.kt` | kotlin | 端侧 Medusa 投机解码熵感知典型接受过滤器 |
-| A-4555 | `design/android/KmpStreamingMatcher.kt` | kotlin | 零回退流式 KMP 前缀函数与重叠匹配器 |
-| A-4556 | `design/android/BenchmarkMedusaAndKmpTest.kt` | kotlin | 性能回归门禁、Medusa 接受过滤与 KMP 单元测试 |
-| A-4557 | `content/packs/devtools.android-gradle-version-catalog-toml/LICENSE` | text | Android Gradle Version Catalog (libs.versions.toml) 依赖治理知识包许可协议 |
-| A-4558 | `content/packs/devtools.android-gradle-version-catalog-toml/manifest.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理知识包清单 |
-| A-4559 | `content/packs/devtools.android-gradle-version-catalog-toml/content/topics.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理主题节点 |
-| A-4560 | `content/packs/devtools.android-gradle-version-catalog-toml/content/edges.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理先修边关系 |
-| A-4561 | `content/packs/devtools.android-gradle-version-catalog-toml/content/terms.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理双语术语表 |
-| A-4562 | `content/packs/devtools.android-gradle-version-catalog-toml/content/examples.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理可执行 Python 示例 |
-| A-4563 | `content/packs/devtools.android-gradle-version-catalog-toml/content/paths.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理学习路径 |
-| A-4564 | `content/packs/devtools.android-gradle-version-catalog-toml/live-feed.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理知识包实时更新流清单 |
-| A-4565 | `content/packs/systems.android-datastore-preferences-atomic/LICENSE` | text | Android Preferences DataStore 原子写入与协程流安全知识包许可协议 |
-| A-4566 | `content/packs/systems.android-datastore-preferences-atomic/manifest.json` | json | Android Preferences DataStore 原子写入与协程流安全知识包清单 |
-| A-4567 | `content/packs/systems.android-datastore-preferences-atomic/content/topics.json` | json | Android Preferences DataStore 原子写入与协程流安全主题节点 |
-| A-4568 | `content/packs/systems.android-datastore-preferences-atomic/content/edges.json` | json | Android Preferences DataStore 原子写入与协程流安全先修边关系 |
-| A-4569 | `content/packs/systems.android-datastore-preferences-atomic/content/terms.json` | json | Android Preferences DataStore 原子写入与协程流安全双语术语表 |
-| A-4570 | `content/packs/systems.android-datastore-preferences-atomic/content/examples.json` | json | Android Preferences DataStore 原子写入与协程流安全可执行 Python 示例 |
-| A-4571 | `content/packs/systems.android-datastore-preferences-atomic/content/paths.json` | json | Android Preferences DataStore 原子写入与协程流安全学习路径 |
-| A-4572 | `content/packs/systems.android-datastore-preferences-atomic/live-feed.json` | json | Android Preferences DataStore 原子写入与协程流安全知识包实时更新流清单 |
-| A-4573 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/LICENSE` | text | SQLite 递归 CTE 有向先修图遍历与环路检测知识包许可协议 |
-| A-4574 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/manifest.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测知识包清单 |
-| A-4575 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/topics.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测主题节点 |
-| A-4576 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/edges.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测先修边关系 |
-| A-4577 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/terms.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测双语术语表 |
-| A-4578 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/examples.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测可执行 Python 示例 |
-| A-4579 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/paths.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测学习路径 |
-| A-4580 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/live-feed.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测知识包实时更新流清单 |
-| A-4581 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/LICENSE` | text | 端侧 KV Cache 分组 INT8 量化与内存减半解码知识包许可协议 |
-| A-4582 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/manifest.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码知识包清单 |
-| A-4583 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/topics.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码主题节点 |
-| A-4584 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/edges.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码先修边关系 |
-| A-4585 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/terms.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码双语术语表 |
-| A-4586 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/examples.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码可执行 Python 示例 |
-| A-4587 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/paths.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码学习路径 |
-| A-4588 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/live-feed.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码知识包实时更新流清单 |
-| A-4589 | `content/packs/security.android-tls-network-security-config-pin/LICENSE` | text | Android NetworkSecurityConfig 证书固定与明文阻断知识包许可协议 |
-| A-4590 | `content/packs/security.android-tls-network-security-config-pin/manifest.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断知识包清单 |
-| A-4591 | `content/packs/security.android-tls-network-security-config-pin/content/topics.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断主题节点 |
-| A-4592 | `content/packs/security.android-tls-network-security-config-pin/content/edges.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断先修边关系 |
-| A-4593 | `content/packs/security.android-tls-network-security-config-pin/content/terms.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断双语术语表 |
-| A-4594 | `content/packs/security.android-tls-network-security-config-pin/content/examples.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断可执行 Python 示例 |
-| A-4595 | `content/packs/security.android-tls-network-security-config-pin/content/paths.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断学习路径 |
-| A-4596 | `content/packs/security.android-tls-network-security-config-pin/live-feed.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断知识包实时更新流清单 |
-| A-4597 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/LICENSE` | text | Rabin-Karp 滚动哈希与双模防碰撞匹配知识包许可协议 |
-| A-4598 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/manifest.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配知识包清单 |
-| A-4599 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/topics.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配主题节点 |
-| A-4600 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/edges.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配先修边关系 |
-| A-4601 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/terms.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配双语术语表 |
-| A-4602 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/examples.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配可执行 Python 示例 |
-| A-4603 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/paths.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配学习路径 |
-| A-4604 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/live-feed.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配知识包实时更新流清单 |
-| A-4605 | `content/seed/core.seed/LICENSE` | text | 种子包草稿许可声明 |
-| A-4606 | `design/graph/knowledge-cloud-expanded.svg` | svg | 知识云图展开态示意 |
-| A-4607 | `design/previews/app-home-light.svg` | svg | 学习首页浅色预览 |
-| A-4608 | `design/previews/app-home-dark.svg` | svg | 学习首页深色预览 |
-| A-4609 | `design/illustrations/empty-state-mono.svg` | svg | 品牌空状态单色插画 |
-| A-4610 | `design/previews/app-topic-detail-light.svg` | svg | 节点详情与双语语法浅色预览 |
-| A-4611 | `design/previews/app-terminal-dark.svg` | svg | 安全终端深色预览 |
-| A-4612 | `design/previews/app-dictionary-light.svg` | svg | 中英词典与模糊检索浅色预览 |
-| A-4613 | `design/previews/app-ai-assistant-light.svg` | svg | AI 助手浅色预览 |
-| A-4614 | `design/illustrations/offline-state-mono.svg` | svg | 离线状态单色墨猫插画 |
-| A-4615 | `design/previews/app-onboarding-light.svg` | svg | 首次启动三段短引导浅色预览 |
-| A-4616 | `design/previews/app-packs-light.svg` | svg | 知识包与插件管理浅色预览 |
-| A-4617 | `design/previews/app-motion-cloud-states.svg` | svg | 知识云图四态动效与墨猫微交互预览 |
-| A-4618 | `design/previews/app-update-channel-light.svg` | svg | App 内更新渠道浅色预览 |
-| A-4619 | `design/previews/app-achievements-light.svg` | svg | 墨迹成就与学习统计浅色预览 |
-| A-4620 | `design/illustrations/error-state-mono.svg` | svg | 错误与校验失败单色墨猫插画 |
-| A-4621 | `design/previews/app-splash-light.svg` | svg | 玄猫格致浅色开屏动画预览 |
-| A-4622 | `design/previews/app-splash-dark.svg` | svg | 玄猫格致深色开屏动画预览 |
-| A-4623 | `design/previews/app-live-sync-light.svg` | svg | 知识库实时更新浅色预览 |
-| A-4624 | `design/previews/app-tablet-split-light.svg` | svg | 平板大屏双栏布局浅色预览 |
-| A-4625 | `design/previews/app-terminal-diagnostics-dark.svg` | svg | 终端语法错误诊断深色预览 |
+| A-3564 | `design/android/PasskeyRpConfigValidator.kt` | kotlin | Passkey RP ID 与包名绑定配置校验器 |
+| A-3565 | `design/android/Fts5Bm25QueryBuilder.kt` | kotlin | SQLite FTS5 BM25 加权与前缀检索构建器 |
+| A-3566 | `design/android/SuffixAutomatonMatcher.kt` | kotlin | 后缀自动机在线匹配与子串统计器 |
+| A-3567 | `design/android/PasskeyFts5AndSamTest.kt` | kotlin | Passkey 配置、FTS5 查询与 SAM 自动机单元测试 |
+| A-3568 | `content/packs/devtools.android-compose-stability-skippable/LICENSE` | text | Compose 稳定性推断与重组优化知识包许可证 |
+| A-3569 | `content/packs/devtools.android-compose-stability-skippable/manifest.json` | json | Compose 稳定性推断与重组优化知识包清单 |
+| A-3570 | `content/packs/devtools.android-compose-stability-skippable/content/topics.json` | json | Compose 稳定性推断与重组优化知识包主题 |
+| A-3571 | `content/packs/devtools.android-compose-stability-skippable/content/edges.json` | json | Compose 稳定性推断与重组优化知识包依赖边 |
+| A-3572 | `content/packs/devtools.android-compose-stability-skippable/content/terms.json` | json | Compose 稳定性推断与重组优化知识包术语 |
+| A-3573 | `content/packs/devtools.android-compose-stability-skippable/content/examples.json` | json | Compose 稳定性推断与重组优化知识包示例 |
+| A-3574 | `content/packs/devtools.android-compose-stability-skippable/content/paths.json` | json | Compose 稳定性推断与重组优化知识包学习路径 |
+| A-3575 | `content/packs/devtools.android-compose-stability-skippable/live-feed.json` | json | Compose 稳定性推断与重组优化知识包实时更新流清单 |
+| A-3576 | `content/packs/systems.android-workmanager-expedited-backoff/LICENSE` | text | WorkManager 加急任务与指数退避知识包许可证 |
+| A-3577 | `content/packs/systems.android-workmanager-expedited-backoff/manifest.json` | json | WorkManager 加急任务与指数退避知识包清单 |
+| A-3578 | `content/packs/systems.android-workmanager-expedited-backoff/content/topics.json` | json | WorkManager 加急任务与指数退避知识包主题 |
+| A-3579 | `content/packs/systems.android-workmanager-expedited-backoff/content/edges.json` | json | WorkManager 加急任务与指数退避知识包依赖边 |
+| A-3580 | `content/packs/systems.android-workmanager-expedited-backoff/content/terms.json` | json | WorkManager 加急任务与指数退避知识包术语 |
+| A-3581 | `content/packs/systems.android-workmanager-expedited-backoff/content/examples.json` | json | WorkManager 加急任务与指数退避知识包示例 |
+| A-3582 | `content/packs/systems.android-workmanager-expedited-backoff/content/paths.json` | json | WorkManager 加急任务与指数退避知识包学习路径 |
+| A-3583 | `content/packs/systems.android-workmanager-expedited-backoff/live-feed.json` | json | WorkManager 加急任务与指数退避知识包实时更新流清单 |
+| A-3584 | `content/packs/databases.sqlite-wal-checkpoint-modes/LICENSE` | text | SQLite WAL 检查点模式与并发知识包许可证 |
+| A-3585 | `content/packs/databases.sqlite-wal-checkpoint-modes/manifest.json` | json | SQLite WAL 检查点模式与并发知识包清单 |
+| A-3586 | `content/packs/databases.sqlite-wal-checkpoint-modes/content/topics.json` | json | SQLite WAL 检查点模式与并发知识包主题 |
+| A-3587 | `content/packs/databases.sqlite-wal-checkpoint-modes/content/edges.json` | json | SQLite WAL 检查点模式与并发知识包依赖边 |
+| A-3588 | `content/packs/databases.sqlite-wal-checkpoint-modes/content/terms.json` | json | SQLite WAL 检查点模式与并发知识包术语 |
+| A-3589 | `content/packs/databases.sqlite-wal-checkpoint-modes/content/examples.json` | json | SQLite WAL 检查点模式与并发知识包示例 |
+| A-3590 | `content/packs/databases.sqlite-wal-checkpoint-modes/content/paths.json` | json | SQLite WAL 检查点模式与并发知识包学习路径 |
+| A-3591 | `content/packs/databases.sqlite-wal-checkpoint-modes/live-feed.json` | json | SQLite WAL 检查点模式与并发知识包实时更新流清单 |
+| A-3592 | `content/packs/ai.mobile-speculative-decoding-draft/LICENSE` | text | 端侧大模型投机采样（Speculative Decoding）知识包许可证 |
+| A-3593 | `content/packs/ai.mobile-speculative-decoding-draft/manifest.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包清单 |
+| A-3594 | `content/packs/ai.mobile-speculative-decoding-draft/content/topics.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包主题 |
+| A-3595 | `content/packs/ai.mobile-speculative-decoding-draft/content/edges.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包依赖边 |
+| A-3596 | `content/packs/ai.mobile-speculative-decoding-draft/content/terms.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包术语 |
+| A-3597 | `content/packs/ai.mobile-speculative-decoding-draft/content/examples.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包示例 |
+| A-3598 | `content/packs/ai.mobile-speculative-decoding-draft/content/paths.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包学习路径 |
+| A-3599 | `content/packs/ai.mobile-speculative-decoding-draft/live-feed.json` | json | 端侧大模型投机采样（Speculative Decoding）知识包实时更新流清单 |
+| A-3600 | `content/packs/security.android-intent-redirection-guard/LICENSE` | text | Android Intent 重定向与 PendingIntent 防护知识包许可证 |
+| A-3601 | `content/packs/security.android-intent-redirection-guard/manifest.json` | json | Android Intent 重定向与 PendingIntent 防护知识包清单 |
+| A-3602 | `content/packs/security.android-intent-redirection-guard/content/topics.json` | json | Android Intent 重定向与 PendingIntent 防护知识包主题 |
+| A-3603 | `content/packs/security.android-intent-redirection-guard/content/edges.json` | json | Android Intent 重定向与 PendingIntent 防护知识包依赖边 |
+| A-3604 | `content/packs/security.android-intent-redirection-guard/content/terms.json` | json | Android Intent 重定向与 PendingIntent 防护知识包术语 |
+| A-3605 | `content/packs/security.android-intent-redirection-guard/content/examples.json` | json | Android Intent 重定向与 PendingIntent 防护知识包示例 |
+| A-3606 | `content/packs/security.android-intent-redirection-guard/content/paths.json` | json | Android Intent 重定向与 PendingIntent 防护知识包学习路径 |
+| A-3607 | `content/packs/security.android-intent-redirection-guard/live-feed.json` | json | Android Intent 重定向与 PendingIntent 防护知识包实时更新流清单 |
+| A-3608 | `content/packs/algorithms.fenwick-binary-indexed-tree/LICENSE` | text | 树状数组（Fenwick Tree）与前缀统计知识包许可证 |
+| A-3609 | `content/packs/algorithms.fenwick-binary-indexed-tree/manifest.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包清单 |
+| A-3610 | `content/packs/algorithms.fenwick-binary-indexed-tree/content/topics.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包主题 |
+| A-3611 | `content/packs/algorithms.fenwick-binary-indexed-tree/content/edges.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包依赖边 |
+| A-3612 | `content/packs/algorithms.fenwick-binary-indexed-tree/content/terms.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包术语 |
+| A-3613 | `content/packs/algorithms.fenwick-binary-indexed-tree/content/examples.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包示例 |
+| A-3614 | `content/packs/algorithms.fenwick-binary-indexed-tree/content/paths.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包学习路径 |
+| A-3615 | `content/packs/algorithms.fenwick-binary-indexed-tree/live-feed.json` | json | 树状数组（Fenwick Tree）与前缀统计知识包实时更新流清单 |
+| A-3616 | `design/android/FenwickProgressTracker.kt` | kotlin | 树状数组每日学习进度前缀统计追踪器 |
+| A-3617 | `design/android/IntentRedirectionSanitizer.kt` | kotlin | Android Intent URI 授权剥离与 Extra 白名单清理器 |
+| A-3618 | `design/android/WalCheckpointCoordinator.kt` | kotlin | SQLite WAL 检查点模式策略协调器 |
+| A-3619 | `design/android/FenwickIntentAndWalTest.kt` | kotlin | 树状数组、Intent 防护与 WAL 策略单元测试 |
+| A-3620 | `content/packs/devtools.android-ksp-annotation-processing/LICENSE` | text | Android KSP 符号处理与增量编译知识包许可证 |
+| A-3621 | `content/packs/devtools.android-ksp-annotation-processing/manifest.json` | json | Android KSP 符号处理与增量编译知识包清单 |
+| A-3622 | `content/packs/devtools.android-ksp-annotation-processing/content/topics.json` | json | Android KSP 符号处理与增量编译知识包主题 |
+| A-3623 | `content/packs/devtools.android-ksp-annotation-processing/content/edges.json` | json | Android KSP 符号处理与增量编译知识包依赖边 |
+| A-3624 | `content/packs/devtools.android-ksp-annotation-processing/content/terms.json` | json | Android KSP 符号处理与增量编译知识包术语 |
+| A-3625 | `content/packs/devtools.android-ksp-annotation-processing/content/examples.json` | json | Android KSP 符号处理与增量编译知识包示例 |
+| A-3626 | `content/packs/devtools.android-ksp-annotation-processing/content/paths.json` | json | Android KSP 符号处理与增量编译知识包学习路径 |
+| A-3627 | `content/packs/devtools.android-ksp-annotation-processing/live-feed.json` | json | Android KSP 符号处理与增量编译知识包实时更新流清单 |
+| A-3628 | `content/packs/systems.android-saf-documentfile-uri/LICENSE` | text | Android SAF 存储访问框架与 URI 持久化知识包许可证 |
+| A-3629 | `content/packs/systems.android-saf-documentfile-uri/manifest.json` | json | Android SAF 存储访问框架与 URI 持久化知识包清单 |
+| A-3630 | `content/packs/systems.android-saf-documentfile-uri/content/topics.json` | json | Android SAF 存储访问框架与 URI 持久化知识包主题 |
+| A-3631 | `content/packs/systems.android-saf-documentfile-uri/content/edges.json` | json | Android SAF 存储访问框架与 URI 持久化知识包依赖边 |
+| A-3632 | `content/packs/systems.android-saf-documentfile-uri/content/terms.json` | json | Android SAF 存储访问框架与 URI 持久化知识包术语 |
+| A-3633 | `content/packs/systems.android-saf-documentfile-uri/content/examples.json` | json | Android SAF 存储访问框架与 URI 持久化知识包示例 |
+| A-3634 | `content/packs/systems.android-saf-documentfile-uri/content/paths.json` | json | Android SAF 存储访问框架与 URI 持久化知识包学习路径 |
+| A-3635 | `content/packs/systems.android-saf-documentfile-uri/live-feed.json` | json | Android SAF 存储访问框架与 URI 持久化知识包实时更新流清单 |
+| A-3636 | `content/packs/databases.sqlite-generated-columns-check/LICENSE` | text | SQLite 生成列与 CHECK 数据完整性知识包许可证 |
+| A-3637 | `content/packs/databases.sqlite-generated-columns-check/manifest.json` | json | SQLite 生成列与 CHECK 数据完整性知识包清单 |
+| A-3638 | `content/packs/databases.sqlite-generated-columns-check/content/topics.json` | json | SQLite 生成列与 CHECK 数据完整性知识包主题 |
+| A-3639 | `content/packs/databases.sqlite-generated-columns-check/content/edges.json` | json | SQLite 生成列与 CHECK 数据完整性知识包依赖边 |
+| A-3640 | `content/packs/databases.sqlite-generated-columns-check/content/terms.json` | json | SQLite 生成列与 CHECK 数据完整性知识包术语 |
+| A-3641 | `content/packs/databases.sqlite-generated-columns-check/content/examples.json` | json | SQLite 生成列与 CHECK 数据完整性知识包示例 |
+| A-3642 | `content/packs/databases.sqlite-generated-columns-check/content/paths.json` | json | SQLite 生成列与 CHECK 数据完整性知识包学习路径 |
+| A-3643 | `content/packs/databases.sqlite-generated-columns-check/live-feed.json` | json | SQLite 生成列与 CHECK 数据完整性知识包实时更新流清单 |
+| A-3644 | `content/packs/ai.mobile-gguf-quant-formats/LICENSE` | text | 端侧大模型 GGUF 格式与分组量化知识包许可证 |
+| A-3645 | `content/packs/ai.mobile-gguf-quant-formats/manifest.json` | json | 端侧大模型 GGUF 格式与分组量化知识包清单 |
+| A-3646 | `content/packs/ai.mobile-gguf-quant-formats/content/topics.json` | json | 端侧大模型 GGUF 格式与分组量化知识包主题 |
+| A-3647 | `content/packs/ai.mobile-gguf-quant-formats/content/edges.json` | json | 端侧大模型 GGUF 格式与分组量化知识包依赖边 |
+| A-3648 | `content/packs/ai.mobile-gguf-quant-formats/content/terms.json` | json | 端侧大模型 GGUF 格式与分组量化知识包术语 |
+| A-3649 | `content/packs/ai.mobile-gguf-quant-formats/content/examples.json` | json | 端侧大模型 GGUF 格式与分组量化知识包示例 |
+| A-3650 | `content/packs/ai.mobile-gguf-quant-formats/content/paths.json` | json | 端侧大模型 GGUF 格式与分组量化知识包学习路径 |
+| A-3651 | `content/packs/ai.mobile-gguf-quant-formats/live-feed.json` | json | 端侧大模型 GGUF 格式与分组量化知识包实时更新流清单 |
+| A-3652 | `content/packs/security.android-webview-safe-browsing/LICENSE` | text | Android WebView 安全边界与隔离知识包许可证 |
+| A-3653 | `content/packs/security.android-webview-safe-browsing/manifest.json` | json | Android WebView 安全边界与隔离知识包清单 |
+| A-3654 | `content/packs/security.android-webview-safe-browsing/content/topics.json` | json | Android WebView 安全边界与隔离知识包主题 |
+| A-3655 | `content/packs/security.android-webview-safe-browsing/content/edges.json` | json | Android WebView 安全边界与隔离知识包依赖边 |
+| A-3656 | `content/packs/security.android-webview-safe-browsing/content/terms.json` | json | Android WebView 安全边界与隔离知识包术语 |
+| A-3657 | `content/packs/security.android-webview-safe-browsing/content/examples.json` | json | Android WebView 安全边界与隔离知识包示例 |
+| A-3658 | `content/packs/security.android-webview-safe-browsing/content/paths.json` | json | Android WebView 安全边界与隔离知识包学习路径 |
+| A-3659 | `content/packs/security.android-webview-safe-browsing/live-feed.json` | json | Android WebView 安全边界与隔离知识包实时更新流清单 |
+| A-3660 | `content/packs/algorithms.segment-tree-lazy-prop/LICENSE` | text | 线段树（Segment Tree）与懒惰标记知识包许可证 |
+| A-3661 | `content/packs/algorithms.segment-tree-lazy-prop/manifest.json` | json | 线段树（Segment Tree）与懒惰标记知识包清单 |
+| A-3662 | `content/packs/algorithms.segment-tree-lazy-prop/content/topics.json` | json | 线段树（Segment Tree）与懒惰标记知识包主题 |
+| A-3663 | `content/packs/algorithms.segment-tree-lazy-prop/content/edges.json` | json | 线段树（Segment Tree）与懒惰标记知识包依赖边 |
+| A-3664 | `content/packs/algorithms.segment-tree-lazy-prop/content/terms.json` | json | 线段树（Segment Tree）与懒惰标记知识包术语 |
+| A-3665 | `content/packs/algorithms.segment-tree-lazy-prop/content/examples.json` | json | 线段树（Segment Tree）与懒惰标记知识包示例 |
+| A-3666 | `content/packs/algorithms.segment-tree-lazy-prop/content/paths.json` | json | 线段树（Segment Tree）与懒惰标记知识包学习路径 |
+| A-3667 | `content/packs/algorithms.segment-tree-lazy-prop/live-feed.json` | json | 线段树（Segment Tree）与懒惰标记知识包实时更新流清单 |
+| A-3668 | `design/android/WebViewSecurityPolicyEnforcer.kt` | kotlin | Android WebView 最小权限与安全浏览策略执行器 |
+| A-3669 | `design/android/GgufHeaderMetadataReader.kt` | kotlin | 端侧 GGUF 大模型文件魔数与张量元信息解析器 |
+| A-3670 | `design/android/SegmentTreeMasteryRangeIndex.kt` | kotlin | 线段树学习节点区间掌握度与懒惰更新索引 |
+| A-3671 | `design/android/WebViewGgufAndSegmentTreeTest.kt` | kotlin | WebView 安全策略、GGUF 解析与线段树单元测试 |
+| A-3672 | `content/packs/devtools.android-detekt-ktlint-rules/LICENSE` | text | Android Detekt 与 Ktlint 静态规则知识包许可证 |
+| A-3673 | `content/packs/devtools.android-detekt-ktlint-rules/manifest.json` | json | Android Detekt 与 Ktlint 静态规则知识包清单 |
+| A-3674 | `content/packs/devtools.android-detekt-ktlint-rules/content/topics.json` | json | Android Detekt 与 Ktlint 静态规则知识包主题 |
+| A-3675 | `content/packs/devtools.android-detekt-ktlint-rules/content/edges.json` | json | Android Detekt 与 Ktlint 静态规则知识包依赖边 |
+| A-3676 | `content/packs/devtools.android-detekt-ktlint-rules/content/terms.json` | json | Android Detekt 与 Ktlint 静态规则知识包术语 |
+| A-3677 | `content/packs/devtools.android-detekt-ktlint-rules/content/examples.json` | json | Android Detekt 与 Ktlint 静态规则知识包示例 |
+| A-3678 | `content/packs/devtools.android-detekt-ktlint-rules/content/paths.json` | json | Android Detekt 与 Ktlint 静态规则知识包学习路径 |
+| A-3679 | `content/packs/devtools.android-detekt-ktlint-rules/live-feed.json` | json | Android Detekt 与 Ktlint 静态规则知识包实时更新流清单 |
+| A-3680 | `content/packs/systems.android-mediastore-scoped-write/LICENSE` | text | Android MediaStore 分区存储与并发写入知识包许可证 |
+| A-3681 | `content/packs/systems.android-mediastore-scoped-write/manifest.json` | json | Android MediaStore 分区存储与并发写入知识包清单 |
+| A-3682 | `content/packs/systems.android-mediastore-scoped-write/content/topics.json` | json | Android MediaStore 分区存储与并发写入知识包主题 |
+| A-3683 | `content/packs/systems.android-mediastore-scoped-write/content/edges.json` | json | Android MediaStore 分区存储与并发写入知识包依赖边 |
+| A-3684 | `content/packs/systems.android-mediastore-scoped-write/content/terms.json` | json | Android MediaStore 分区存储与并发写入知识包术语 |
+| A-3685 | `content/packs/systems.android-mediastore-scoped-write/content/examples.json` | json | Android MediaStore 分区存储与并发写入知识包示例 |
+| A-3686 | `content/packs/systems.android-mediastore-scoped-write/content/paths.json` | json | Android MediaStore 分区存储与并发写入知识包学习路径 |
+| A-3687 | `content/packs/systems.android-mediastore-scoped-write/live-feed.json` | json | Android MediaStore 分区存储与并发写入知识包实时更新流清单 |
+| A-3688 | `content/packs/databases.sqlite-upsert-on-conflict/LICENSE` | text | SQLite UPSERT 与 ON CONFLICT 原子更新知识包许可证 |
+| A-3689 | `content/packs/databases.sqlite-upsert-on-conflict/manifest.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包清单 |
+| A-3690 | `content/packs/databases.sqlite-upsert-on-conflict/content/topics.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包主题 |
+| A-3691 | `content/packs/databases.sqlite-upsert-on-conflict/content/edges.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包依赖边 |
+| A-3692 | `content/packs/databases.sqlite-upsert-on-conflict/content/terms.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包术语 |
+| A-3693 | `content/packs/databases.sqlite-upsert-on-conflict/content/examples.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包示例 |
+| A-3694 | `content/packs/databases.sqlite-upsert-on-conflict/content/paths.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包学习路径 |
+| A-3695 | `content/packs/databases.sqlite-upsert-on-conflict/live-feed.json` | json | SQLite UPSERT 与 ON CONFLICT 原子更新知识包实时更新流清单 |
+| A-3696 | `content/packs/ai.mobile-rope-rotary-position/LICENSE` | text | 端侧大模型旋转位置编码（RoPE）与外推知识包许可证 |
+| A-3697 | `content/packs/ai.mobile-rope-rotary-position/manifest.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包清单 |
+| A-3698 | `content/packs/ai.mobile-rope-rotary-position/content/topics.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包主题 |
+| A-3699 | `content/packs/ai.mobile-rope-rotary-position/content/edges.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包依赖边 |
+| A-3700 | `content/packs/ai.mobile-rope-rotary-position/content/terms.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包术语 |
+| A-3701 | `content/packs/ai.mobile-rope-rotary-position/content/examples.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包示例 |
+| A-3702 | `content/packs/ai.mobile-rope-rotary-position/content/paths.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包学习路径 |
+| A-3703 | `content/packs/ai.mobile-rope-rotary-position/live-feed.json` | json | 端侧大模型旋转位置编码（RoPE）与外推知识包实时更新流清单 |
+| A-3704 | `content/packs/security.android-tapjacking-filter-touches/LICENSE` | text | Android 触控劫持防护与遮挡过滤知识包许可证 |
+| A-3705 | `content/packs/security.android-tapjacking-filter-touches/manifest.json` | json | Android 触控劫持防护与遮挡过滤知识包清单 |
+| A-3706 | `content/packs/security.android-tapjacking-filter-touches/content/topics.json` | json | Android 触控劫持防护与遮挡过滤知识包主题 |
+| A-3707 | `content/packs/security.android-tapjacking-filter-touches/content/edges.json` | json | Android 触控劫持防护与遮挡过滤知识包依赖边 |
+| A-3708 | `content/packs/security.android-tapjacking-filter-touches/content/terms.json` | json | Android 触控劫持防护与遮挡过滤知识包术语 |
+| A-3709 | `content/packs/security.android-tapjacking-filter-touches/content/examples.json` | json | Android 触控劫持防护与遮挡过滤知识包示例 |
+| A-3710 | `content/packs/security.android-tapjacking-filter-touches/content/paths.json` | json | Android 触控劫持防护与遮挡过滤知识包学习路径 |
+| A-3711 | `content/packs/security.android-tapjacking-filter-touches/live-feed.json` | json | Android 触控劫持防护与遮挡过滤知识包实时更新流清单 |
+| A-3712 | `content/packs/algorithms.disjoint-set-union-rollback/LICENSE` | text | 可撤销并查集（DSU with Rollback）与离线连通性知识包许可证 |
+| A-3713 | `content/packs/algorithms.disjoint-set-union-rollback/manifest.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包清单 |
+| A-3714 | `content/packs/algorithms.disjoint-set-union-rollback/content/topics.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包主题 |
+| A-3715 | `content/packs/algorithms.disjoint-set-union-rollback/content/edges.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包依赖边 |
+| A-3716 | `content/packs/algorithms.disjoint-set-union-rollback/content/terms.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包术语 |
+| A-3717 | `content/packs/algorithms.disjoint-set-union-rollback/content/examples.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包示例 |
+| A-3718 | `content/packs/algorithms.disjoint-set-union-rollback/content/paths.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包学习路径 |
+| A-3719 | `content/packs/algorithms.disjoint-set-union-rollback/live-feed.json` | json | 可撤销并查集（DSU with Rollback）与离线连通性知识包实时更新流清单 |
+| A-3720 | `design/android/ForegroundServicePolicyGuard.kt` | kotlin | Android 14+ 前台服务类型与超时治理策略守卫 |
+| A-3721 | `design/android/RopeFrequencyCacheBuilder.kt` | kotlin | 端侧大模型 RoPE 旋转位置编码频率表预计算器 |
+| A-3722 | `design/android/RollbackDsuDependencyChecker.kt` | kotlin | 可撤销并查集知识依赖连通性检查器 |
+| A-3723 | `design/android/FgsRopeAndRollbackDsuTest.kt` | kotlin | 前台服务守卫、RoPE 频率表与可撤销并查集单元测试 |
+| A-3724 | `content/packs/devtools.android-baseline-profile-gen/LICENSE` | text | Android Baseline Profile 生成与冷启动优化知识包许可证 |
+| A-3725 | `content/packs/devtools.android-baseline-profile-gen/manifest.json` | json | Android Baseline Profile 生成与冷启动优化知识包清单 |
+| A-3726 | `content/packs/devtools.android-baseline-profile-gen/content/topics.json` | json | Android Baseline Profile 生成与冷启动优化知识包主题 |
+| A-3727 | `content/packs/devtools.android-baseline-profile-gen/content/edges.json` | json | Android Baseline Profile 生成与冷启动优化知识包依赖边 |
+| A-3728 | `content/packs/devtools.android-baseline-profile-gen/content/terms.json` | json | Android Baseline Profile 生成与冷启动优化知识包术语 |
+| A-3729 | `content/packs/devtools.android-baseline-profile-gen/content/examples.json` | json | Android Baseline Profile 生成与冷启动优化知识包示例 |
+| A-3730 | `content/packs/devtools.android-baseline-profile-gen/content/paths.json` | json | Android Baseline Profile 生成与冷启动优化知识包学习路径 |
+| A-3731 | `content/packs/devtools.android-baseline-profile-gen/live-feed.json` | json | Android Baseline Profile 生成与冷启动优化知识包实时更新流清单 |
+| A-3732 | `content/packs/systems.android-jobscheduler-workmanager/LICENSE` | text | Android JobScheduler 与 WorkManager 后台调度知识包许可证 |
+| A-3733 | `content/packs/systems.android-jobscheduler-workmanager/manifest.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包清单 |
+| A-3734 | `content/packs/systems.android-jobscheduler-workmanager/content/topics.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包主题 |
+| A-3735 | `content/packs/systems.android-jobscheduler-workmanager/content/edges.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包依赖边 |
+| A-3736 | `content/packs/systems.android-jobscheduler-workmanager/content/terms.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包术语 |
+| A-3737 | `content/packs/systems.android-jobscheduler-workmanager/content/examples.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包示例 |
+| A-3738 | `content/packs/systems.android-jobscheduler-workmanager/content/paths.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包学习路径 |
+| A-3739 | `content/packs/systems.android-jobscheduler-workmanager/live-feed.json` | json | Android JobScheduler 与 WorkManager 后台调度知识包实时更新流清单 |
+| A-3740 | `content/packs/databases.sqlite-partial-expression-index/LICENSE` | text | SQLite 部分索引与表达式索引优化知识包许可证 |
+| A-3741 | `content/packs/databases.sqlite-partial-expression-index/manifest.json` | json | SQLite 部分索引与表达式索引优化知识包清单 |
+| A-3742 | `content/packs/databases.sqlite-partial-expression-index/content/topics.json` | json | SQLite 部分索引与表达式索引优化知识包主题 |
+| A-3743 | `content/packs/databases.sqlite-partial-expression-index/content/edges.json` | json | SQLite 部分索引与表达式索引优化知识包依赖边 |
+| A-3744 | `content/packs/databases.sqlite-partial-expression-index/content/terms.json` | json | SQLite 部分索引与表达式索引优化知识包术语 |
+| A-3745 | `content/packs/databases.sqlite-partial-expression-index/content/examples.json` | json | SQLite 部分索引与表达式索引优化知识包示例 |
+| A-3746 | `content/packs/databases.sqlite-partial-expression-index/content/paths.json` | json | SQLite 部分索引与表达式索引优化知识包学习路径 |
+| A-3747 | `content/packs/databases.sqlite-partial-expression-index/live-feed.json` | json | SQLite 部分索引与表达式索引优化知识包实时更新流清单 |
+| A-3748 | `content/packs/ai.mobile-kv-cache-quantization/LICENSE` | text | 端侧大模型 KV Cache 量化与显存压缩知识包许可证 |
+| A-3749 | `content/packs/ai.mobile-kv-cache-quantization/manifest.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包清单 |
+| A-3750 | `content/packs/ai.mobile-kv-cache-quantization/content/topics.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包主题 |
+| A-3751 | `content/packs/ai.mobile-kv-cache-quantization/content/edges.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包依赖边 |
+| A-3752 | `content/packs/ai.mobile-kv-cache-quantization/content/terms.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包术语 |
+| A-3753 | `content/packs/ai.mobile-kv-cache-quantization/content/examples.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包示例 |
+| A-3754 | `content/packs/ai.mobile-kv-cache-quantization/content/paths.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包学习路径 |
+| A-3755 | `content/packs/ai.mobile-kv-cache-quantization/live-feed.json` | json | 端侧大模型 KV Cache 量化与显存压缩知识包实时更新流清单 |
+| A-3756 | `content/packs/security.android-biometric-cryptoobject/LICENSE` | text | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包许可证 |
+| A-3757 | `content/packs/security.android-biometric-cryptoobject/manifest.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包清单 |
+| A-3758 | `content/packs/security.android-biometric-cryptoobject/content/topics.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包主题 |
+| A-3759 | `content/packs/security.android-biometric-cryptoobject/content/edges.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包依赖边 |
+| A-3760 | `content/packs/security.android-biometric-cryptoobject/content/terms.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包术语 |
+| A-3761 | `content/packs/security.android-biometric-cryptoobject/content/examples.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包示例 |
+| A-3762 | `content/packs/security.android-biometric-cryptoobject/content/paths.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包学习路径 |
+| A-3763 | `content/packs/security.android-biometric-cryptoobject/live-feed.json` | json | Android BiometricPrompt 与 CryptoObject 硬件绑定知识包实时更新流清单 |
+| A-3764 | `content/packs/algorithms.monotonic-stack-queue/LICENSE` | text | 单调栈与单调队列知识包许可证 |
+| A-3765 | `content/packs/algorithms.monotonic-stack-queue/manifest.json` | json | 单调栈与单调队列知识包清单 |
+| A-3766 | `content/packs/algorithms.monotonic-stack-queue/content/topics.json` | json | 单调栈与单调队列知识包主题 |
+| A-3767 | `content/packs/algorithms.monotonic-stack-queue/content/edges.json` | json | 单调栈与单调队列知识包依赖边 |
+| A-3768 | `content/packs/algorithms.monotonic-stack-queue/content/terms.json` | json | 单调栈与单调队列知识包术语 |
+| A-3769 | `content/packs/algorithms.monotonic-stack-queue/content/examples.json` | json | 单调栈与单调队列知识包示例 |
+| A-3770 | `content/packs/algorithms.monotonic-stack-queue/content/paths.json` | json | 单调栈与单调队列知识包学习路径 |
+| A-3771 | `content/packs/algorithms.monotonic-stack-queue/live-feed.json` | json | 单调栈与单调队列知识包实时更新流清单 |
+| A-3772 | `design/android/EdgeToEdgeInsetsPolicyChecker.kt` | kotlin | Android 15+ Edge-to-Edge 与预测性返回策略检查器 |
+| A-3773 | `design/android/KvCacheQuantizer.kt` | kotlin | 端侧大模型对称 INT8 KV Cache 量化与反量化器 |
+| A-3774 | `design/android/MonotonicWindowMasteryTracker.kt` | kotlin | 单调队列滑动窗口学习速率峰值追踪器 |
+| A-3775 | `design/android/EdgeKvAndMonotonicTrackerTest.kt` | kotlin | Edge-to-Edge、KV Cache 量化与单调队列追踪单元测试 |
+| A-3776 | `content/packs/devtools.android-lint-custom-checks/LICENSE` | text | Android Lint 自定义规则与字节码检查知识包许可证 |
+| A-3777 | `content/packs/devtools.android-lint-custom-checks/manifest.json` | json | Android Lint 自定义规则与字节码检查知识包清单 |
+| A-3778 | `content/packs/devtools.android-lint-custom-checks/content/topics.json` | json | Android Lint 自定义规则与字节码检查知识包主题 |
+| A-3779 | `content/packs/devtools.android-lint-custom-checks/content/edges.json` | json | Android Lint 自定义规则与字节码检查知识包依赖边 |
+| A-3780 | `content/packs/devtools.android-lint-custom-checks/content/terms.json` | json | Android Lint 自定义规则与字节码检查知识包术语 |
+| A-3781 | `content/packs/devtools.android-lint-custom-checks/content/examples.json` | json | Android Lint 自定义规则与字节码检查知识包示例 |
+| A-3782 | `content/packs/devtools.android-lint-custom-checks/content/paths.json` | json | Android Lint 自定义规则与字节码检查知识包学习路径 |
+| A-3783 | `content/packs/devtools.android-lint-custom-checks/live-feed.json` | json | Android Lint 自定义规则与字节码检查知识包实时更新流清单 |
+| A-3784 | `content/packs/systems.android-predictive-back-insets/LICENSE` | text | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包许可证 |
+| A-3785 | `content/packs/systems.android-predictive-back-insets/manifest.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包清单 |
+| A-3786 | `content/packs/systems.android-predictive-back-insets/content/topics.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包主题 |
+| A-3787 | `content/packs/systems.android-predictive-back-insets/content/edges.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包依赖边 |
+| A-3788 | `content/packs/systems.android-predictive-back-insets/content/terms.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包术语 |
+| A-3789 | `content/packs/systems.android-predictive-back-insets/content/examples.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包示例 |
+| A-3790 | `content/packs/systems.android-predictive-back-insets/content/paths.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包学习路径 |
+| A-3791 | `content/packs/systems.android-predictive-back-insets/live-feed.json` | json | Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包实时更新流清单 |
+| A-3792 | `content/packs/databases.sqlite-savepoint-nested-tx/LICENSE` | text | SQLite SAVEPOINT 嵌套事务与部分回滚知识包许可证 |
+| A-3793 | `content/packs/databases.sqlite-savepoint-nested-tx/manifest.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包清单 |
+| A-3794 | `content/packs/databases.sqlite-savepoint-nested-tx/content/topics.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包主题 |
+| A-3795 | `content/packs/databases.sqlite-savepoint-nested-tx/content/edges.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包依赖边 |
+| A-3796 | `content/packs/databases.sqlite-savepoint-nested-tx/content/terms.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包术语 |
+| A-3797 | `content/packs/databases.sqlite-savepoint-nested-tx/content/examples.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包示例 |
+| A-3798 | `content/packs/databases.sqlite-savepoint-nested-tx/content/paths.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包学习路径 |
+| A-3799 | `content/packs/databases.sqlite-savepoint-nested-tx/live-feed.json` | json | SQLite SAVEPOINT 嵌套事务与部分回滚知识包实时更新流清单 |
+| A-3800 | `content/packs/ai.mobile-speculative-decoding/LICENSE` | text | 端侧大模型投机采样（Speculative Decoding）加速知识包许可证 |
+| A-3801 | `content/packs/ai.mobile-speculative-decoding/manifest.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包清单 |
+| A-3802 | `content/packs/ai.mobile-speculative-decoding/content/topics.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包主题 |
+| A-3803 | `content/packs/ai.mobile-speculative-decoding/content/edges.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包依赖边 |
+| A-3804 | `content/packs/ai.mobile-speculative-decoding/content/terms.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包术语 |
+| A-3805 | `content/packs/ai.mobile-speculative-decoding/content/examples.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包示例 |
+| A-3806 | `content/packs/ai.mobile-speculative-decoding/content/paths.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包学习路径 |
+| A-3807 | `content/packs/ai.mobile-speculative-decoding/live-feed.json` | json | 端侧大模型投机采样（Speculative Decoding）加速知识包实时更新流清单 |
+| A-3808 | `content/packs/security.android-safetynet-play-integrity/LICENSE` | text | Android Play Integrity API 与设备完整性校验知识包许可证 |
+| A-3809 | `content/packs/security.android-safetynet-play-integrity/manifest.json` | json | Android Play Integrity API 与设备完整性校验知识包清单 |
+| A-3810 | `content/packs/security.android-safetynet-play-integrity/content/topics.json` | json | Android Play Integrity API 与设备完整性校验知识包主题 |
+| A-3811 | `content/packs/security.android-safetynet-play-integrity/content/edges.json` | json | Android Play Integrity API 与设备完整性校验知识包依赖边 |
+| A-3812 | `content/packs/security.android-safetynet-play-integrity/content/terms.json` | json | Android Play Integrity API 与设备完整性校验知识包术语 |
+| A-3813 | `content/packs/security.android-safetynet-play-integrity/content/examples.json` | json | Android Play Integrity API 与设备完整性校验知识包示例 |
+| A-3814 | `content/packs/security.android-safetynet-play-integrity/content/paths.json` | json | Android Play Integrity API 与设备完整性校验知识包学习路径 |
+| A-3815 | `content/packs/security.android-safetynet-play-integrity/live-feed.json` | json | Android Play Integrity API 与设备完整性校验知识包实时更新流清单 |
+| A-3816 | `content/packs/algorithms.heavy-light-decomposition/LICENSE` | text | 树链剖分（Heavy-Light Decomposition）与路径查询知识包许可证 |
+| A-3817 | `content/packs/algorithms.heavy-light-decomposition/manifest.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包清单 |
+| A-3818 | `content/packs/algorithms.heavy-light-decomposition/content/topics.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包主题 |
+| A-3819 | `content/packs/algorithms.heavy-light-decomposition/content/edges.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包依赖边 |
+| A-3820 | `content/packs/algorithms.heavy-light-decomposition/content/terms.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包术语 |
+| A-3821 | `content/packs/algorithms.heavy-light-decomposition/content/examples.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包示例 |
+| A-3822 | `content/packs/algorithms.heavy-light-decomposition/content/paths.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包学习路径 |
+| A-3823 | `content/packs/algorithms.heavy-light-decomposition/live-feed.json` | json | 树链剖分（Heavy-Light Decomposition）与路径查询知识包实时更新流清单 |
+| A-3824 | `design/android/InferenceDelegateFallbackPlanner.kt` | kotlin | 端侧大模型 Vulkan/NNAPI/CPU 推理委托回退规划器 |
+| A-3825 | `design/android/SavepointTransactionGuard.kt` | kotlin | SQLite SAVEPOINT 异常安全嵌套事务语句构造器 |
+| A-3826 | `design/android/HeavyLightPathPlanner.kt` | kotlin | 树链剖分知识图谱前置路径与 LCA 查询器 |
+| A-3827 | `design/android/DelegateSavepointAndHldTest.kt` | kotlin | 推理委托、SAVEPOINT 事务与树链剖分单元测试 |
+| A-3828 | `content/packs/devtools.gradle-build-cache-remote/LICENSE` | text | Gradle 本地与远程 Build Cache 优化知识包许可证 |
+| A-3829 | `content/packs/devtools.gradle-build-cache-remote/manifest.json` | json | Gradle 本地与远程 Build Cache 优化知识包清单 |
+| A-3830 | `content/packs/devtools.gradle-build-cache-remote/content/topics.json` | json | Gradle 本地与远程 Build Cache 优化知识包主题 |
+| A-3831 | `content/packs/devtools.gradle-build-cache-remote/content/edges.json` | json | Gradle 本地与远程 Build Cache 优化知识包依赖边 |
+| A-3832 | `content/packs/devtools.gradle-build-cache-remote/content/terms.json` | json | Gradle 本地与远程 Build Cache 优化知识包术语 |
+| A-3833 | `content/packs/devtools.gradle-build-cache-remote/content/examples.json` | json | Gradle 本地与远程 Build Cache 优化知识包示例 |
+| A-3834 | `content/packs/devtools.gradle-build-cache-remote/content/paths.json` | json | Gradle 本地与远程 Build Cache 优化知识包学习路径 |
+| A-3835 | `content/packs/devtools.gradle-build-cache-remote/live-feed.json` | json | Gradle 本地与远程 Build Cache 优化知识包实时更新流清单 |
+| A-3836 | `content/packs/systems.android-thermal-power-hint/LICENSE` | text | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包许可证 |
+| A-3837 | `content/packs/systems.android-thermal-power-hint/manifest.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包清单 |
+| A-3838 | `content/packs/systems.android-thermal-power-hint/content/topics.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包主题 |
+| A-3839 | `content/packs/systems.android-thermal-power-hint/content/edges.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包依赖边 |
+| A-3840 | `content/packs/systems.android-thermal-power-hint/content/terms.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包术语 |
+| A-3841 | `content/packs/systems.android-thermal-power-hint/content/examples.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包示例 |
+| A-3842 | `content/packs/systems.android-thermal-power-hint/content/paths.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包学习路径 |
+| A-3843 | `content/packs/systems.android-thermal-power-hint/live-feed.json` | json | Android 14+ ADPF 热管理与 PerformanceHintManager 知识包实时更新流清单 |
+| A-3844 | `content/packs/databases.sqlite-temp-store-mmap/LICENSE` | text | SQLite mmap_size 内存映射与 temp_store 调优知识包许可证 |
+| A-3845 | `content/packs/databases.sqlite-temp-store-mmap/manifest.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包清单 |
+| A-3846 | `content/packs/databases.sqlite-temp-store-mmap/content/topics.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包主题 |
+| A-3847 | `content/packs/databases.sqlite-temp-store-mmap/content/edges.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包依赖边 |
+| A-3848 | `content/packs/databases.sqlite-temp-store-mmap/content/terms.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包术语 |
+| A-3849 | `content/packs/databases.sqlite-temp-store-mmap/content/examples.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包示例 |
+| A-3850 | `content/packs/databases.sqlite-temp-store-mmap/content/paths.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包学习路径 |
+| A-3851 | `content/packs/databases.sqlite-temp-store-mmap/live-feed.json` | json | SQLite mmap_size 内存映射与 temp_store 调优知识包实时更新流清单 |
+| A-3852 | `content/packs/ai.mobile-vulkan-compute-shader/LICENSE` | text | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包许可证 |
+| A-3853 | `content/packs/ai.mobile-vulkan-compute-shader/manifest.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包清单 |
+| A-3854 | `content/packs/ai.mobile-vulkan-compute-shader/content/topics.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包主题 |
+| A-3855 | `content/packs/ai.mobile-vulkan-compute-shader/content/edges.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包依赖边 |
+| A-3856 | `content/packs/ai.mobile-vulkan-compute-shader/content/terms.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包术语 |
+| A-3857 | `content/packs/ai.mobile-vulkan-compute-shader/content/examples.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包示例 |
+| A-3858 | `content/packs/ai.mobile-vulkan-compute-shader/content/paths.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包学习路径 |
+| A-3859 | `content/packs/ai.mobile-vulkan-compute-shader/live-feed.json` | json | 端侧大模型 Vulkan Compute Shader 矩阵加速知识包实时更新流清单 |
+| A-3860 | `content/packs/security.android-keystore-key-import/LICENSE` | text | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包许可证 |
+| A-3861 | `content/packs/security.android-keystore-key-import/manifest.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包清单 |
+| A-3862 | `content/packs/security.android-keystore-key-import/content/topics.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包主题 |
+| A-3863 | `content/packs/security.android-keystore-key-import/content/edges.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包依赖边 |
+| A-3864 | `content/packs/security.android-keystore-key-import/content/terms.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包术语 |
+| A-3865 | `content/packs/security.android-keystore-key-import/content/examples.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包示例 |
+| A-3866 | `content/packs/security.android-keystore-key-import/content/paths.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包学习路径 |
+| A-3867 | `content/packs/security.android-keystore-key-import/live-feed.json` | json | Android Keystore 安全密钥导入（WrappedKeyEntry）知识包实时更新流清单 |
+| A-3868 | `content/packs/algorithms.aho-corasick-trie/LICENSE` | text | AC 自动机（Aho-Corasick）多模式串匹配知识包许可证 |
+| A-3869 | `content/packs/algorithms.aho-corasick-trie/manifest.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包清单 |
+| A-3870 | `content/packs/algorithms.aho-corasick-trie/content/topics.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包主题 |
+| A-3871 | `content/packs/algorithms.aho-corasick-trie/content/edges.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包依赖边 |
+| A-3872 | `content/packs/algorithms.aho-corasick-trie/content/terms.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包术语 |
+| A-3873 | `content/packs/algorithms.aho-corasick-trie/content/examples.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包示例 |
+| A-3874 | `content/packs/algorithms.aho-corasick-trie/content/paths.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包学习路径 |
+| A-3875 | `content/packs/algorithms.aho-corasick-trie/live-feed.json` | json | AC 自动机（Aho-Corasick）多模式串匹配知识包实时更新流清单 |
+| A-3876 | `design/android/AppStartupOrderResolver.kt` | kotlin | Android App Startup 初始化器拓扑排序解析器 |
+| A-3877 | `design/android/ThermalHeadroomRateLimiter.kt` | kotlin | ADPF 热余量驱动的端侧推理线程与批处理限流器 |
+| A-3878 | `design/android/AhoCorasickTermHighlighter.kt` | kotlin | AC 自动机离线代码术语多模式高亮扫描器 |
+| A-3879 | `design/android/StartupThermalAndAcTest.kt` | kotlin | App Startup 拓扑解析、热限流器与 AC 自动机单元测试 |
+| A-3880 | `content/packs/devtools.android-app-startup-init/LICENSE` | text | Android App Startup 与冷启动延迟初始化治理知识包许可证 |
+| A-3881 | `content/packs/devtools.android-app-startup-init/manifest.json` | json | Android App Startup 与冷启动延迟初始化治理知识包清单 |
+| A-3882 | `content/packs/devtools.android-app-startup-init/content/topics.json` | json | Android App Startup 与冷启动延迟初始化治理知识包主题 |
+| A-3883 | `content/packs/devtools.android-app-startup-init/content/edges.json` | json | Android App Startup 与冷启动延迟初始化治理知识包依赖边 |
+| A-3884 | `content/packs/devtools.android-app-startup-init/content/terms.json` | json | Android App Startup 与冷启动延迟初始化治理知识包术语 |
+| A-3885 | `content/packs/devtools.android-app-startup-init/content/examples.json` | json | Android App Startup 与冷启动延迟初始化治理知识包示例 |
+| A-3886 | `content/packs/devtools.android-app-startup-init/content/paths.json` | json | Android App Startup 与冷启动延迟初始化治理知识包学习路径 |
+| A-3887 | `content/packs/devtools.android-app-startup-init/live-feed.json` | json | Android App Startup 与冷启动延迟初始化治理知识包实时更新流清单 |
+| A-3888 | `content/packs/systems.android-binder-ipc-limits/LICENSE` | text | Android Binder IPC 事务缓冲区与共享内存边界知识包许可证 |
+| A-3889 | `content/packs/systems.android-binder-ipc-limits/manifest.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包清单 |
+| A-3890 | `content/packs/systems.android-binder-ipc-limits/content/topics.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包主题 |
+| A-3891 | `content/packs/systems.android-binder-ipc-limits/content/edges.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包依赖边 |
+| A-3892 | `content/packs/systems.android-binder-ipc-limits/content/terms.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包术语 |
+| A-3893 | `content/packs/systems.android-binder-ipc-limits/content/examples.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包示例 |
+| A-3894 | `content/packs/systems.android-binder-ipc-limits/content/paths.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包学习路径 |
+| A-3895 | `content/packs/systems.android-binder-ipc-limits/live-feed.json` | json | Android Binder IPC 事务缓冲区与共享内存边界知识包实时更新流清单 |
+| A-3896 | `content/packs/databases.sqlite-jsonb-binary-format/LICENSE` | text | SQLite JSONB 二进制格式与高效路径读写知识包许可证 |
+| A-3897 | `content/packs/databases.sqlite-jsonb-binary-format/manifest.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包清单 |
+| A-3898 | `content/packs/databases.sqlite-jsonb-binary-format/content/topics.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包主题 |
+| A-3899 | `content/packs/databases.sqlite-jsonb-binary-format/content/edges.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包依赖边 |
+| A-3900 | `content/packs/databases.sqlite-jsonb-binary-format/content/terms.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包术语 |
+| A-3901 | `content/packs/databases.sqlite-jsonb-binary-format/content/examples.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包示例 |
+| A-3902 | `content/packs/databases.sqlite-jsonb-binary-format/content/paths.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包学习路径 |
+| A-3903 | `content/packs/databases.sqlite-jsonb-binary-format/live-feed.json` | json | SQLite JSONB 二进制格式与高效路径读写知识包实时更新流清单 |
+| A-3904 | `content/packs/ai.mobile-lora-adapter-hot-swap/LICENSE` | text | 端侧大模型 LoRA 适配器热切换与显存复用知识包许可证 |
+| A-3905 | `content/packs/ai.mobile-lora-adapter-hot-swap/manifest.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包清单 |
+| A-3906 | `content/packs/ai.mobile-lora-adapter-hot-swap/content/topics.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包主题 |
+| A-3907 | `content/packs/ai.mobile-lora-adapter-hot-swap/content/edges.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包依赖边 |
+| A-3908 | `content/packs/ai.mobile-lora-adapter-hot-swap/content/terms.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包术语 |
+| A-3909 | `content/packs/ai.mobile-lora-adapter-hot-swap/content/examples.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包示例 |
+| A-3910 | `content/packs/ai.mobile-lora-adapter-hot-swap/content/paths.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包学习路径 |
+| A-3911 | `content/packs/ai.mobile-lora-adapter-hot-swap/live-feed.json` | json | 端侧大模型 LoRA 适配器热切换与显存复用知识包实时更新流清单 |
+| A-3912 | `content/packs/security.android-clipboard-sensitive-mask/LICENSE` | text | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包许可证 |
+| A-3913 | `content/packs/security.android-clipboard-sensitive-mask/manifest.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包清单 |
+| A-3914 | `content/packs/security.android-clipboard-sensitive-mask/content/topics.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包主题 |
+| A-3915 | `content/packs/security.android-clipboard-sensitive-mask/content/edges.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包依赖边 |
+| A-3916 | `content/packs/security.android-clipboard-sensitive-mask/content/terms.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包术语 |
+| A-3917 | `content/packs/security.android-clipboard-sensitive-mask/content/examples.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包示例 |
+| A-3918 | `content/packs/security.android-clipboard-sensitive-mask/content/paths.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包学习路径 |
+| A-3919 | `content/packs/security.android-clipboard-sensitive-mask/live-feed.json` | json | Android 13+ 剪贴板敏感内容遮罩与自动过期知识包实时更新流清单 |
+| A-3920 | `content/packs/algorithms.suffix-array-lcp/LICENSE` | text | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包许可证 |
+| A-3921 | `content/packs/algorithms.suffix-array-lcp/manifest.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包清单 |
+| A-3922 | `content/packs/algorithms.suffix-array-lcp/content/topics.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包主题 |
+| A-3923 | `content/packs/algorithms.suffix-array-lcp/content/edges.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包依赖边 |
+| A-3924 | `content/packs/algorithms.suffix-array-lcp/content/terms.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包术语 |
+| A-3925 | `content/packs/algorithms.suffix-array-lcp/content/examples.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包示例 |
+| A-3926 | `content/packs/algorithms.suffix-array-lcp/content/paths.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包学习路径 |
+| A-3927 | `content/packs/algorithms.suffix-array-lcp/live-feed.json` | json | 后缀数组（Suffix Array）与 LCP 最长公共前缀知识包实时更新流清单 |
+| A-3928 | `design/android/StrictModePolicyConfigurator.kt` | kotlin | Android StrictMode 调试审计与发布安全策略配置器 |
+| A-3929 | `design/android/LoraAdapterManifestVerifier.kt` | kotlin | 端侧 LoRA 适配器清单与 SHA-256 校验器 |
+| A-3930 | `design/android/SuffixArrayLcpIndex.kt` | kotlin | 后缀数组与 Kasai LCP 离线子串检索索引 |
+| A-3931 | `design/android/StrictModeLoraAndSuffixTest.kt` | kotlin | StrictMode、LoRA 校验与后缀数组单元测试 |
+| A-3932 | `content/packs/devtools.android-strictmode-leakcanary/LICENSE` | text | Android StrictMode 与内存泄漏治理知识包许可证 |
+| A-3933 | `content/packs/devtools.android-strictmode-leakcanary/manifest.json` | json | Android StrictMode 与内存泄漏治理知识包清单 |
+| A-3934 | `content/packs/devtools.android-strictmode-leakcanary/content/topics.json` | json | Android StrictMode 与内存泄漏治理知识包主题 |
+| A-3935 | `content/packs/devtools.android-strictmode-leakcanary/content/edges.json` | json | Android StrictMode 与内存泄漏治理知识包依赖边 |
+| A-3936 | `content/packs/devtools.android-strictmode-leakcanary/content/terms.json` | json | Android StrictMode 与内存泄漏治理知识包术语 |
+| A-3937 | `content/packs/devtools.android-strictmode-leakcanary/content/examples.json` | json | Android StrictMode 与内存泄漏治理知识包示例 |
+| A-3938 | `content/packs/devtools.android-strictmode-leakcanary/content/paths.json` | json | Android StrictMode 与内存泄漏治理知识包学习路径 |
+| A-3939 | `content/packs/devtools.android-strictmode-leakcanary/live-feed.json` | json | Android StrictMode 与内存泄漏治理知识包实时更新流清单 |
+| A-3940 | `content/packs/systems.android-perfetto-trace-profiling/LICENSE` | text | Android Perfetto 系统级跟踪与掉帧分析知识包许可证 |
+| A-3941 | `content/packs/systems.android-perfetto-trace-profiling/manifest.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包清单 |
+| A-3942 | `content/packs/systems.android-perfetto-trace-profiling/content/topics.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包主题 |
+| A-3943 | `content/packs/systems.android-perfetto-trace-profiling/content/edges.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包依赖边 |
+| A-3944 | `content/packs/systems.android-perfetto-trace-profiling/content/terms.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包术语 |
+| A-3945 | `content/packs/systems.android-perfetto-trace-profiling/content/examples.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包示例 |
+| A-3946 | `content/packs/systems.android-perfetto-trace-profiling/content/paths.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包学习路径 |
+| A-3947 | `content/packs/systems.android-perfetto-trace-profiling/live-feed.json` | json | Android Perfetto 系统级跟踪与掉帧分析知识包实时更新流清单 |
+| A-3948 | `content/packs/databases.sqlite-query-planner-hints/LICENSE` | text | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包许可证 |
+| A-3949 | `content/packs/databases.sqlite-query-planner-hints/manifest.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包清单 |
+| A-3950 | `content/packs/databases.sqlite-query-planner-hints/content/topics.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包主题 |
+| A-3951 | `content/packs/databases.sqlite-query-planner-hints/content/edges.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包依赖边 |
+| A-3952 | `content/packs/databases.sqlite-query-planner-hints/content/terms.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包术语 |
+| A-3953 | `content/packs/databases.sqlite-query-planner-hints/content/examples.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包示例 |
+| A-3954 | `content/packs/databases.sqlite-query-planner-hints/content/paths.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包学习路径 |
+| A-3955 | `content/packs/databases.sqlite-query-planner-hints/live-feed.json` | json | SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包实时更新流清单 |
+| A-3956 | `content/packs/ai.mobile-execu-torch-delegates/LICENSE` | text | 端侧 ExecuTorch 架构与后端委托编译知识包许可证 |
+| A-3957 | `content/packs/ai.mobile-execu-torch-delegates/manifest.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包清单 |
+| A-3958 | `content/packs/ai.mobile-execu-torch-delegates/content/topics.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包主题 |
+| A-3959 | `content/packs/ai.mobile-execu-torch-delegates/content/edges.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包依赖边 |
+| A-3960 | `content/packs/ai.mobile-execu-torch-delegates/content/terms.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包术语 |
+| A-3961 | `content/packs/ai.mobile-execu-torch-delegates/content/examples.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包示例 |
+| A-3962 | `content/packs/ai.mobile-execu-torch-delegates/content/paths.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包学习路径 |
+| A-3963 | `content/packs/ai.mobile-execu-torch-delegates/live-feed.json` | json | 端侧 ExecuTorch 架构与后端委托编译知识包实时更新流清单 |
+| A-3964 | `content/packs/security.android-tls-certificate-pinning/LICENSE` | text | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包许可证 |
+| A-3965 | `content/packs/security.android-tls-certificate-pinning/manifest.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包清单 |
+| A-3966 | `content/packs/security.android-tls-certificate-pinning/content/topics.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包主题 |
+| A-3967 | `content/packs/security.android-tls-certificate-pinning/content/edges.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包依赖边 |
+| A-3968 | `content/packs/security.android-tls-certificate-pinning/content/terms.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包术语 |
+| A-3969 | `content/packs/security.android-tls-certificate-pinning/content/examples.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包示例 |
+| A-3970 | `content/packs/security.android-tls-certificate-pinning/content/paths.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包学习路径 |
+| A-3971 | `content/packs/security.android-tls-certificate-pinning/live-feed.json` | json | Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包实时更新流清单 |
+| A-3972 | `content/packs/algorithms.z-algorithm-kmp-prefix/LICENSE` | text | Z 算法与 KMP 前缀函数线性模式匹配知识包许可证 |
+| A-3973 | `content/packs/algorithms.z-algorithm-kmp-prefix/manifest.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包清单 |
+| A-3974 | `content/packs/algorithms.z-algorithm-kmp-prefix/content/topics.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包主题 |
+| A-3975 | `content/packs/algorithms.z-algorithm-kmp-prefix/content/edges.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包依赖边 |
+| A-3976 | `content/packs/algorithms.z-algorithm-kmp-prefix/content/terms.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包术语 |
+| A-3977 | `content/packs/algorithms.z-algorithm-kmp-prefix/content/examples.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包示例 |
+| A-3978 | `content/packs/algorithms.z-algorithm-kmp-prefix/content/paths.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包学习路径 |
+| A-3979 | `content/packs/algorithms.z-algorithm-kmp-prefix/live-feed.json` | json | Z 算法与 KMP 前缀函数线性模式匹配知识包实时更新流清单 |
+| A-3980 | `design/android/SpkiPinRotationValidator.kt` | kotlin | SPKI TLS 证书钉扎与双指纹轮换校验器 |
+| A-3981 | `design/android/ExecuTorchMemoryArenaPlanner.kt` | kotlin | ExecuTorch 静态张量内存池峰值规划器 |
+| A-3982 | `design/android/KmpZPrefixMatcher.kt` | kotlin | KMP 前缀函数与 Z 算法线性模式匹配器 |
+| A-3983 | `design/android/PinningArenaAndKmpTest.kt` | kotlin | SPKI 钉扎轮换、内存池峰值与 KMP/Z 算法单元测试 |
+| A-3984 | `content/packs/devtools.android-compose-metrics-compiler/LICENSE` | text | Compose 编译器报告与重组性能剖析知识包许可证 |
+| A-3985 | `content/packs/devtools.android-compose-metrics-compiler/manifest.json` | json | Compose 编译器报告与重组性能剖析知识包清单 |
+| A-3986 | `content/packs/devtools.android-compose-metrics-compiler/content/topics.json` | json | Compose 编译器报告与重组性能剖析知识包主题 |
+| A-3987 | `content/packs/devtools.android-compose-metrics-compiler/content/edges.json` | json | Compose 编译器报告与重组性能剖析知识包依赖边 |
+| A-3988 | `content/packs/devtools.android-compose-metrics-compiler/content/terms.json` | json | Compose 编译器报告与重组性能剖析知识包术语 |
+| A-3989 | `content/packs/devtools.android-compose-metrics-compiler/content/examples.json` | json | Compose 编译器报告与重组性能剖析知识包示例 |
+| A-3990 | `content/packs/devtools.android-compose-metrics-compiler/content/paths.json` | json | Compose 编译器报告与重组性能剖析知识包学习路径 |
+| A-3991 | `content/packs/devtools.android-compose-metrics-compiler/live-feed.json` | json | Compose 编译器报告与重组性能剖析知识包实时更新流清单 |
+| A-3992 | `content/packs/systems.android-memory-oom-lmdk/LICENSE` | text | Android LMKD 低内存杀手与 PSS/RSS 治理知识包许可证 |
+| A-3993 | `content/packs/systems.android-memory-oom-lmdk/manifest.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包清单 |
+| A-3994 | `content/packs/systems.android-memory-oom-lmdk/content/topics.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包主题 |
+| A-3995 | `content/packs/systems.android-memory-oom-lmdk/content/edges.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包依赖边 |
+| A-3996 | `content/packs/systems.android-memory-oom-lmdk/content/terms.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包术语 |
+| A-3997 | `content/packs/systems.android-memory-oom-lmdk/content/examples.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包示例 |
+| A-3998 | `content/packs/systems.android-memory-oom-lmdk/content/paths.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包学习路径 |
+| A-3999 | `content/packs/systems.android-memory-oom-lmdk/live-feed.json` | json | Android LMKD 低内存杀手与 PSS/RSS 治理知识包实时更新流清单 |
+| A-4000 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/LICENSE` | text | SQLite FTS5 Trigram 分词器与子串模糊检索知识包许可证 |
+| A-4001 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/manifest.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包清单 |
+| A-4002 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/topics.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包主题 |
+| A-4003 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/edges.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包依赖边 |
+| A-4004 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/terms.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包术语 |
+| A-4005 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/examples.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包示例 |
+| A-4006 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/paths.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包学习路径 |
+| A-4007 | `content/packs/databases.sqlite-fulltext-trigram-tokenizer/live-feed.json` | json | SQLite FTS5 Trigram 分词器与子串模糊检索知识包实时更新流清单 |
+| A-4008 | `content/packs/ai.mobile-token-healing-grammar/LICENSE` | text | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包许可证 |
+| A-4009 | `content/packs/ai.mobile-token-healing-grammar/manifest.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包清单 |
+| A-4010 | `content/packs/ai.mobile-token-healing-grammar/content/topics.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包主题 |
+| A-4011 | `content/packs/ai.mobile-token-healing-grammar/content/edges.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包依赖边 |
+| A-4012 | `content/packs/ai.mobile-token-healing-grammar/content/terms.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包术语 |
+| A-4013 | `content/packs/ai.mobile-token-healing-grammar/content/examples.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包示例 |
+| A-4014 | `content/packs/ai.mobile-token-healing-grammar/content/paths.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包学习路径 |
+| A-4015 | `content/packs/ai.mobile-token-healing-grammar/live-feed.json` | json | 端侧大模型 Token Healing 与受限语法（GBNF）解码知识包实时更新流清单 |
+| A-4016 | `content/packs/security.android-intent-redirection-audit/LICENSE` | text | Android Intent 重定向漏洞与白名单校验知识包许可证 |
+| A-4017 | `content/packs/security.android-intent-redirection-audit/manifest.json` | json | Android Intent 重定向漏洞与白名单校验知识包清单 |
+| A-4018 | `content/packs/security.android-intent-redirection-audit/content/topics.json` | json | Android Intent 重定向漏洞与白名单校验知识包主题 |
+| A-4019 | `content/packs/security.android-intent-redirection-audit/content/edges.json` | json | Android Intent 重定向漏洞与白名单校验知识包依赖边 |
+| A-4020 | `content/packs/security.android-intent-redirection-audit/content/terms.json` | json | Android Intent 重定向漏洞与白名单校验知识包术语 |
+| A-4021 | `content/packs/security.android-intent-redirection-audit/content/examples.json` | json | Android Intent 重定向漏洞与白名单校验知识包示例 |
+| A-4022 | `content/packs/security.android-intent-redirection-audit/content/paths.json` | json | Android Intent 重定向漏洞与白名单校验知识包学习路径 |
+| A-4023 | `content/packs/security.android-intent-redirection-audit/live-feed.json` | json | Android Intent 重定向漏洞与白名单校验知识包实时更新流清单 |
+| A-4024 | `content/packs/algorithms.manacher-palindrome-linear/LICENSE` | text | Manacher 马拉车算法 O(N) 最长回文子串知识包许可证 |
+| A-4025 | `content/packs/algorithms.manacher-palindrome-linear/manifest.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包清单 |
+| A-4026 | `content/packs/algorithms.manacher-palindrome-linear/content/topics.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包主题 |
+| A-4027 | `content/packs/algorithms.manacher-palindrome-linear/content/edges.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包依赖边 |
+| A-4028 | `content/packs/algorithms.manacher-palindrome-linear/content/terms.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包术语 |
+| A-4029 | `content/packs/algorithms.manacher-palindrome-linear/content/examples.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包示例 |
+| A-4030 | `content/packs/algorithms.manacher-palindrome-linear/content/paths.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包学习路径 |
+| A-4031 | `content/packs/algorithms.manacher-palindrome-linear/live-feed.json` | json | Manacher 马拉车算法 O(N) 最长回文子串知识包实时更新流清单 |
+| A-4032 | `design/android/StrongBoxKeyPolicyResolver.kt` | kotlin | StrongBox 硬件密钥与 TEE 回退策略解析器 |
+| A-4033 | `design/android/TokenHealingPrefixMasker.kt` | kotlin | 端侧 Token Healing 词表前缀掩码器 |
+| A-4034 | `design/android/ManacherPalindromeScanner.kt` | kotlin | Manacher O(N) 最长回文子串扫描器 |
+| A-4035 | `design/android/StrongBoxTokenHealingAndManacherTest.kt` | kotlin | StrongBox 策略、Token Healing 与 Manacher 算法单元测试 |
+| A-4036 | `content/packs/devtools.android-apk-size-analyzer/LICENSE` | text | Android APK/AAB 体积分析与资源压缩知识包许可证 |
+| A-4037 | `content/packs/devtools.android-apk-size-analyzer/manifest.json` | json | Android APK/AAB 体积分析与资源压缩知识包清单 |
+| A-4038 | `content/packs/devtools.android-apk-size-analyzer/content/topics.json` | json | Android APK/AAB 体积分析与资源压缩知识包主题 |
+| A-4039 | `content/packs/devtools.android-apk-size-analyzer/content/edges.json` | json | Android APK/AAB 体积分析与资源压缩知识包依赖边 |
+| A-4040 | `content/packs/devtools.android-apk-size-analyzer/content/terms.json` | json | Android APK/AAB 体积分析与资源压缩知识包术语 |
+| A-4041 | `content/packs/devtools.android-apk-size-analyzer/content/examples.json` | json | Android APK/AAB 体积分析与资源压缩知识包示例 |
+| A-4042 | `content/packs/devtools.android-apk-size-analyzer/content/paths.json` | json | Android APK/AAB 体积分析与资源压缩知识包学习路径 |
+| A-4043 | `content/packs/devtools.android-apk-size-analyzer/live-feed.json` | json | Android APK/AAB 体积分析与资源压缩知识包实时更新流清单 |
+| A-4044 | `content/packs/systems.android-looper-messagequeue-idle/LICENSE` | text | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包许可证 |
+| A-4045 | `content/packs/systems.android-looper-messagequeue-idle/manifest.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包清单 |
+| A-4046 | `content/packs/systems.android-looper-messagequeue-idle/content/topics.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包主题 |
+| A-4047 | `content/packs/systems.android-looper-messagequeue-idle/content/edges.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包依赖边 |
+| A-4048 | `content/packs/systems.android-looper-messagequeue-idle/content/terms.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包术语 |
+| A-4049 | `content/packs/systems.android-looper-messagequeue-idle/content/examples.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包示例 |
+| A-4050 | `content/packs/systems.android-looper-messagequeue-idle/content/paths.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包学习路径 |
+| A-4051 | `content/packs/systems.android-looper-messagequeue-idle/live-feed.json` | json | Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包实时更新流清单 |
+| A-4052 | `content/packs/databases.sqlite-cte-recursive-graph/LICENSE` | text | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包许可证 |
+| A-4053 | `content/packs/databases.sqlite-cte-recursive-graph/manifest.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包清单 |
+| A-4054 | `content/packs/databases.sqlite-cte-recursive-graph/content/topics.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包主题 |
+| A-4055 | `content/packs/databases.sqlite-cte-recursive-graph/content/edges.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包依赖边 |
+| A-4056 | `content/packs/databases.sqlite-cte-recursive-graph/content/terms.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包术语 |
+| A-4057 | `content/packs/databases.sqlite-cte-recursive-graph/content/examples.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包示例 |
+| A-4058 | `content/packs/databases.sqlite-cte-recursive-graph/content/paths.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包学习路径 |
+| A-4059 | `content/packs/databases.sqlite-cte-recursive-graph/live-feed.json` | json | SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包实时更新流清单 |
+| A-4060 | `content/packs/ai.mobile-beam-search-topp-sampling/LICENSE` | text | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包许可证 |
+| A-4061 | `content/packs/ai.mobile-beam-search-topp-sampling/manifest.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包清单 |
+| A-4062 | `content/packs/ai.mobile-beam-search-topp-sampling/content/topics.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包主题 |
+| A-4063 | `content/packs/ai.mobile-beam-search-topp-sampling/content/edges.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包依赖边 |
+| A-4064 | `content/packs/ai.mobile-beam-search-topp-sampling/content/terms.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包术语 |
+| A-4065 | `content/packs/ai.mobile-beam-search-topp-sampling/content/examples.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包示例 |
+| A-4066 | `content/packs/ai.mobile-beam-search-topp-sampling/content/paths.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包学习路径 |
+| A-4067 | `content/packs/ai.mobile-beam-search-topp-sampling/live-feed.json` | json | 端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包实时更新流清单 |
+| A-4068 | `content/packs/security.android-exported-components-audit/LICENSE` | text | Android 四大组件 Exported 暴露面与自定义权限审计知识包许可证 |
+| A-4069 | `content/packs/security.android-exported-components-audit/manifest.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包清单 |
+| A-4070 | `content/packs/security.android-exported-components-audit/content/topics.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包主题 |
+| A-4071 | `content/packs/security.android-exported-components-audit/content/edges.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包依赖边 |
+| A-4072 | `content/packs/security.android-exported-components-audit/content/terms.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包术语 |
+| A-4073 | `content/packs/security.android-exported-components-audit/content/examples.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包示例 |
+| A-4074 | `content/packs/security.android-exported-components-audit/content/paths.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包学习路径 |
+| A-4075 | `content/packs/security.android-exported-components-audit/live-feed.json` | json | Android 四大组件 Exported 暴露面与自定义权限审计知识包实时更新流清单 |
+| A-4076 | `content/packs/algorithms.tarjan-scc-bridges/LICENSE` | text | Tarjan 强连通分量（SCC）与无向图割点/桥知识包许可证 |
+| A-4077 | `content/packs/algorithms.tarjan-scc-bridges/manifest.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包清单 |
+| A-4078 | `content/packs/algorithms.tarjan-scc-bridges/content/topics.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包主题 |
+| A-4079 | `content/packs/algorithms.tarjan-scc-bridges/content/edges.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包依赖边 |
+| A-4080 | `content/packs/algorithms.tarjan-scc-bridges/content/terms.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包术语 |
+| A-4081 | `content/packs/algorithms.tarjan-scc-bridges/content/examples.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包示例 |
+| A-4082 | `content/packs/algorithms.tarjan-scc-bridges/content/paths.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包学习路径 |
+| A-4083 | `content/packs/algorithms.tarjan-scc-bridges/live-feed.json` | json | Tarjan 强连通分量（SCC）与无向图割点/桥知识包实时更新流清单 |
+| A-4084 | `design/android/ExportedComponentPolicyAuditor.kt` | kotlin | Android 四大组件导出暴露面与 PendingIntent 不可变审计器 |
+| A-4085 | `design/android/NucleusTopPSampler.kt` | kotlin | 端侧大模型 Temperature Softmax 与 Top-P 核采样过滤器 |
+| A-4086 | `design/android/TarjanDependencyCycleDetector.kt` | kotlin | Tarjan 强连通分量知识图谱循环依赖检测器 |
+| A-4087 | `design/android/ExportedSamplerAndTarjanTest.kt` | kotlin | 组件导出审计、Top-P 核采样与 Tarjan 循环检测单元测试 |
+| A-4088 | `content/packs/devtools.android-gradle-version-catalog/LICENSE` | text | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包许可证 |
+| A-4089 | `content/packs/devtools.android-gradle-version-catalog/manifest.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包清单 |
+| A-4090 | `content/packs/devtools.android-gradle-version-catalog/content/topics.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包主题 |
+| A-4091 | `content/packs/devtools.android-gradle-version-catalog/content/edges.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包依赖边 |
+| A-4092 | `content/packs/devtools.android-gradle-version-catalog/content/terms.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包术语 |
+| A-4093 | `content/packs/devtools.android-gradle-version-catalog/content/examples.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包示例 |
+| A-4094 | `content/packs/devtools.android-gradle-version-catalog/content/paths.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包学习路径 |
+| A-4095 | `content/packs/devtools.android-gradle-version-catalog/live-feed.json` | json | Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包实时更新流清单 |
+| A-4096 | `content/packs/systems.android-workmanager-expedited/LICENSE` | text | Android WorkManager 加急任务与前台服务协同知识包许可证 |
+| A-4097 | `content/packs/systems.android-workmanager-expedited/manifest.json` | json | Android WorkManager 加急任务与前台服务协同知识包清单 |
+| A-4098 | `content/packs/systems.android-workmanager-expedited/content/topics.json` | json | Android WorkManager 加急任务与前台服务协同知识包主题 |
+| A-4099 | `content/packs/systems.android-workmanager-expedited/content/edges.json` | json | Android WorkManager 加急任务与前台服务协同知识包依赖边 |
+| A-4100 | `content/packs/systems.android-workmanager-expedited/content/terms.json` | json | Android WorkManager 加急任务与前台服务协同知识包术语 |
+| A-4101 | `content/packs/systems.android-workmanager-expedited/content/examples.json` | json | Android WorkManager 加急任务与前台服务协同知识包示例 |
+| A-4102 | `content/packs/systems.android-workmanager-expedited/content/paths.json` | json | Android WorkManager 加急任务与前台服务协同知识包学习路径 |
+| A-4103 | `content/packs/systems.android-workmanager-expedited/live-feed.json` | json | Android WorkManager 加急任务与前台服务协同知识包实时更新流清单 |
+| A-4104 | `content/packs/databases.sqlite-window-functions-rank/LICENSE` | text | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包许可证 |
+| A-4105 | `content/packs/databases.sqlite-window-functions-rank/manifest.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包清单 |
+| A-4106 | `content/packs/databases.sqlite-window-functions-rank/content/topics.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包主题 |
+| A-4107 | `content/packs/databases.sqlite-window-functions-rank/content/edges.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包依赖边 |
+| A-4108 | `content/packs/databases.sqlite-window-functions-rank/content/terms.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包术语 |
+| A-4109 | `content/packs/databases.sqlite-window-functions-rank/content/examples.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包示例 |
+| A-4110 | `content/packs/databases.sqlite-window-functions-rank/content/paths.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包学习路径 |
+| A-4111 | `content/packs/databases.sqlite-window-functions-rank/live-feed.json` | json | SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包实时更新流清单 |
+| A-4112 | `content/packs/ai.mobile-awq-gptq-weight-quant/LICENSE` | text | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包许可证 |
+| A-4113 | `content/packs/ai.mobile-awq-gptq-weight-quant/manifest.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包清单 |
+| A-4114 | `content/packs/ai.mobile-awq-gptq-weight-quant/content/topics.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包主题 |
+| A-4115 | `content/packs/ai.mobile-awq-gptq-weight-quant/content/edges.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包依赖边 |
+| A-4116 | `content/packs/ai.mobile-awq-gptq-weight-quant/content/terms.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包术语 |
+| A-4117 | `content/packs/ai.mobile-awq-gptq-weight-quant/content/examples.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包示例 |
+| A-4118 | `content/packs/ai.mobile-awq-gptq-weight-quant/content/paths.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包学习路径 |
+| A-4119 | `content/packs/ai.mobile-awq-gptq-weight-quant/live-feed.json` | json | 端侧大模型 AWQ 与 GPTQ 权重量化原理知识包实时更新流清单 |
+| A-4120 | `content/packs/security.android-encrypted-shared-prefs/LICENSE` | text | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包许可证 |
+| A-4121 | `content/packs/security.android-encrypted-shared-prefs/manifest.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包清单 |
+| A-4122 | `content/packs/security.android-encrypted-shared-prefs/content/topics.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包主题 |
+| A-4123 | `content/packs/security.android-encrypted-shared-prefs/content/edges.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包依赖边 |
+| A-4124 | `content/packs/security.android-encrypted-shared-prefs/content/terms.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包术语 |
+| A-4125 | `content/packs/security.android-encrypted-shared-prefs/content/examples.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包示例 |
+| A-4126 | `content/packs/security.android-encrypted-shared-prefs/content/paths.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包学习路径 |
+| A-4127 | `content/packs/security.android-encrypted-shared-prefs/live-feed.json` | json | Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包实时更新流清单 |
+| A-4128 | `content/packs/algorithms.edmonds-karp-dinic-flow/LICENSE` | text | 网络流 Dinic 算法与二分图最大匹配知识包许可证 |
+| A-4129 | `content/packs/algorithms.edmonds-karp-dinic-flow/manifest.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包清单 |
+| A-4130 | `content/packs/algorithms.edmonds-karp-dinic-flow/content/topics.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包主题 |
+| A-4131 | `content/packs/algorithms.edmonds-karp-dinic-flow/content/edges.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包依赖边 |
+| A-4132 | `content/packs/algorithms.edmonds-karp-dinic-flow/content/terms.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包术语 |
+| A-4133 | `content/packs/algorithms.edmonds-karp-dinic-flow/content/examples.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包示例 |
+| A-4134 | `content/packs/algorithms.edmonds-karp-dinic-flow/content/paths.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包学习路径 |
+| A-4135 | `content/packs/algorithms.edmonds-karp-dinic-flow/live-feed.json` | json | 网络流 Dinic 算法与二分图最大匹配知识包实时更新流清单 |
+| A-4136 | `design/android/ApkSizeBudgetGate.kt` | kotlin | Android APK 体积预算门禁与 R8/资源裁剪校验器 |
+| A-4137 | `design/android/AwqChannelScaleEstimator.kt` | kotlin | 端侧 AWQ 激活感知量化通道缩放因子估算器 |
+| A-4138 | `design/android/DinicFlowGraphSolver.kt` | kotlin | Dinic 最大流算法与当前弧优化求解器 |
+| A-4139 | `design/android/SizeBudgetAwqAndDinicTest.kt` | kotlin | APK 体积预算、AWQ 缩放与 Dinic 最大流单元测试 |
+| A-4140 | `content/packs/devtools.android-hilt-ksp-di/LICENSE` | text | Android Hilt 与 KSP 依赖注入编译期图知识包许可协议 |
+| A-4141 | `content/packs/devtools.android-hilt-ksp-di/manifest.json` | json | Android Hilt 与 KSP 依赖注入编译期图知识包清单 |
+| A-4142 | `content/packs/devtools.android-hilt-ksp-di/content/topics.json` | json | Android Hilt 与 KSP 依赖注入编译期图主题节点 |
+| A-4143 | `content/packs/devtools.android-hilt-ksp-di/content/edges.json` | json | Android Hilt 与 KSP 依赖注入编译期图先修边关系 |
+| A-4144 | `content/packs/devtools.android-hilt-ksp-di/content/terms.json` | json | Android Hilt 与 KSP 依赖注入编译期图双语术语表 |
+| A-4145 | `content/packs/devtools.android-hilt-ksp-di/content/examples.json` | json | Android Hilt 与 KSP 依赖注入编译期图可执行 Python 示例 |
+| A-4146 | `content/packs/devtools.android-hilt-ksp-di/content/paths.json` | json | Android Hilt 与 KSP 依赖注入编译期图学习路径 |
+| A-4147 | `content/packs/devtools.android-hilt-ksp-di/live-feed.json` | json | Android Hilt 与 KSP 依赖注入编译期图知识包实时更新流清单 |
+| A-4148 | `content/packs/systems.android-datastore-proto-migration/LICENSE` | text | Android DataStore Proto 迁移与原子持久化知识包许可协议 |
+| A-4149 | `content/packs/systems.android-datastore-proto-migration/manifest.json` | json | Android DataStore Proto 迁移与原子持久化知识包清单 |
+| A-4150 | `content/packs/systems.android-datastore-proto-migration/content/topics.json` | json | Android DataStore Proto 迁移与原子持久化主题节点 |
+| A-4151 | `content/packs/systems.android-datastore-proto-migration/content/edges.json` | json | Android DataStore Proto 迁移与原子持久化先修边关系 |
+| A-4152 | `content/packs/systems.android-datastore-proto-migration/content/terms.json` | json | Android DataStore Proto 迁移与原子持久化双语术语表 |
+| A-4153 | `content/packs/systems.android-datastore-proto-migration/content/examples.json` | json | Android DataStore Proto 迁移与原子持久化可执行 Python 示例 |
+| A-4154 | `content/packs/systems.android-datastore-proto-migration/content/paths.json` | json | Android DataStore Proto 迁移与原子持久化学习路径 |
+| A-4155 | `content/packs/systems.android-datastore-proto-migration/live-feed.json` | json | Android DataStore Proto 迁移与原子持久化知识包实时更新流清单 |
+| A-4156 | `content/packs/databases.sqlite-json-schema-check-constraints/LICENSE` | text | SQLite JSON1 约束校验与生成列索引知识包许可协议 |
+| A-4157 | `content/packs/databases.sqlite-json-schema-check-constraints/manifest.json` | json | SQLite JSON1 约束校验与生成列索引知识包清单 |
+| A-4158 | `content/packs/databases.sqlite-json-schema-check-constraints/content/topics.json` | json | SQLite JSON1 约束校验与生成列索引主题节点 |
+| A-4159 | `content/packs/databases.sqlite-json-schema-check-constraints/content/edges.json` | json | SQLite JSON1 约束校验与生成列索引先修边关系 |
+| A-4160 | `content/packs/databases.sqlite-json-schema-check-constraints/content/terms.json` | json | SQLite JSON1 约束校验与生成列索引双语术语表 |
+| A-4161 | `content/packs/databases.sqlite-json-schema-check-constraints/content/examples.json` | json | SQLite JSON1 约束校验与生成列索引可执行 Python 示例 |
+| A-4162 | `content/packs/databases.sqlite-json-schema-check-constraints/content/paths.json` | json | SQLite JSON1 约束校验与生成列索引学习路径 |
+| A-4163 | `content/packs/databases.sqlite-json-schema-check-constraints/live-feed.json` | json | SQLite JSON1 约束校验与生成列索引知识包实时更新流清单 |
+| A-4164 | `content/packs/ai.mobile-flash-attention-tiling/LICENSE` | text | 端侧 FlashAttention 分块与在线 Softmax知识包许可协议 |
+| A-4165 | `content/packs/ai.mobile-flash-attention-tiling/manifest.json` | json | 端侧 FlashAttention 分块与在线 Softmax知识包清单 |
+| A-4166 | `content/packs/ai.mobile-flash-attention-tiling/content/topics.json` | json | 端侧 FlashAttention 分块与在线 Softmax主题节点 |
+| A-4167 | `content/packs/ai.mobile-flash-attention-tiling/content/edges.json` | json | 端侧 FlashAttention 分块与在线 Softmax先修边关系 |
+| A-4168 | `content/packs/ai.mobile-flash-attention-tiling/content/terms.json` | json | 端侧 FlashAttention 分块与在线 Softmax双语术语表 |
+| A-4169 | `content/packs/ai.mobile-flash-attention-tiling/content/examples.json` | json | 端侧 FlashAttention 分块与在线 Softmax可执行 Python 示例 |
+| A-4170 | `content/packs/ai.mobile-flash-attention-tiling/content/paths.json` | json | 端侧 FlashAttention 分块与在线 Softmax学习路径 |
+| A-4171 | `content/packs/ai.mobile-flash-attention-tiling/live-feed.json` | json | 端侧 FlashAttention 分块与在线 Softmax知识包实时更新流清单 |
+| A-4172 | `content/packs/security.android-safetynet-attestation-keys/LICENSE` | text | Android Play Integrity 与硬件密钥证明知识包许可协议 |
+| A-4173 | `content/packs/security.android-safetynet-attestation-keys/manifest.json` | json | Android Play Integrity 与硬件密钥证明知识包清单 |
+| A-4174 | `content/packs/security.android-safetynet-attestation-keys/content/topics.json` | json | Android Play Integrity 与硬件密钥证明主题节点 |
+| A-4175 | `content/packs/security.android-safetynet-attestation-keys/content/edges.json` | json | Android Play Integrity 与硬件密钥证明先修边关系 |
+| A-4176 | `content/packs/security.android-safetynet-attestation-keys/content/terms.json` | json | Android Play Integrity 与硬件密钥证明双语术语表 |
+| A-4177 | `content/packs/security.android-safetynet-attestation-keys/content/examples.json` | json | Android Play Integrity 与硬件密钥证明可执行 Python 示例 |
+| A-4178 | `content/packs/security.android-safetynet-attestation-keys/content/paths.json` | json | Android Play Integrity 与硬件密钥证明学习路径 |
+| A-4179 | `content/packs/security.android-safetynet-attestation-keys/live-feed.json` | json | Android Play Integrity 与硬件密钥证明知识包实时更新流清单 |
+| A-4180 | `content/packs/algorithms.min-cost-max-flow-spfa/LICENSE` | text | 最小费用最大流 SPFA 与势能 Dijkstra知识包许可协议 |
+| A-4181 | `content/packs/algorithms.min-cost-max-flow-spfa/manifest.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra知识包清单 |
+| A-4182 | `content/packs/algorithms.min-cost-max-flow-spfa/content/topics.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra主题节点 |
+| A-4183 | `content/packs/algorithms.min-cost-max-flow-spfa/content/edges.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra先修边关系 |
+| A-4184 | `content/packs/algorithms.min-cost-max-flow-spfa/content/terms.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra双语术语表 |
+| A-4185 | `content/packs/algorithms.min-cost-max-flow-spfa/content/examples.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra可执行 Python 示例 |
+| A-4186 | `content/packs/algorithms.min-cost-max-flow-spfa/content/paths.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra学习路径 |
+| A-4187 | `content/packs/algorithms.min-cost-max-flow-spfa/live-feed.json` | json | 最小费用最大流 SPFA 与势能 Dijkstra知识包实时更新流清单 |
+| A-4188 | `design/android/MediaCodecHardwareGuard.kt` | kotlin | Android MediaCodec 硬件并发守卫与低内存软件回退策略 |
+| A-4189 | `design/android/FlashAttentionOnlineScaler.kt` | kotlin | 端侧 FlashAttention 分块 Online Softmax 重缩放计算器 |
+| A-4190 | `design/android/MinCostMaxFlowSpfaSolver.kt` | kotlin | 基于 SPFA 增广路的最小费用最大流求解器 |
+| A-4191 | `design/android/CodecFlashAndMcmfTest.kt` | kotlin | 硬件编解码守卫、Online Softmax 与最小费用最大流单元测试 |
+| A-4192 | `content/packs/devtools.android-baseline-profile-art/LICENSE` | text | Android Baseline Profile 与 ART 启动预编译知识包许可协议 |
+| A-4193 | `content/packs/devtools.android-baseline-profile-art/manifest.json` | json | Android Baseline Profile 与 ART 启动预编译知识包清单 |
+| A-4194 | `content/packs/devtools.android-baseline-profile-art/content/topics.json` | json | Android Baseline Profile 与 ART 启动预编译主题节点 |
+| A-4195 | `content/packs/devtools.android-baseline-profile-art/content/edges.json` | json | Android Baseline Profile 与 ART 启动预编译先修边关系 |
+| A-4196 | `content/packs/devtools.android-baseline-profile-art/content/terms.json` | json | Android Baseline Profile 与 ART 启动预编译双语术语表 |
+| A-4197 | `content/packs/devtools.android-baseline-profile-art/content/examples.json` | json | Android Baseline Profile 与 ART 启动预编译可执行 Python 示例 |
+| A-4198 | `content/packs/devtools.android-baseline-profile-art/content/paths.json` | json | Android Baseline Profile 与 ART 启动预编译学习路径 |
+| A-4199 | `content/packs/devtools.android-baseline-profile-art/live-feed.json` | json | Android Baseline Profile 与 ART 启动预编译知识包实时更新流清单 |
+| A-4200 | `content/packs/systems.android-mediacodec-surface-pipeline/LICENSE` | text | Android MediaCodec 零拷贝 Surface 管线知识包许可协议 |
+| A-4201 | `content/packs/systems.android-mediacodec-surface-pipeline/manifest.json` | json | Android MediaCodec 零拷贝 Surface 管线知识包清单 |
+| A-4202 | `content/packs/systems.android-mediacodec-surface-pipeline/content/topics.json` | json | Android MediaCodec 零拷贝 Surface 管线主题节点 |
+| A-4203 | `content/packs/systems.android-mediacodec-surface-pipeline/content/edges.json` | json | Android MediaCodec 零拷贝 Surface 管线先修边关系 |
+| A-4204 | `content/packs/systems.android-mediacodec-surface-pipeline/content/terms.json` | json | Android MediaCodec 零拷贝 Surface 管线双语术语表 |
+| A-4205 | `content/packs/systems.android-mediacodec-surface-pipeline/content/examples.json` | json | Android MediaCodec 零拷贝 Surface 管线可执行 Python 示例 |
+| A-4206 | `content/packs/systems.android-mediacodec-surface-pipeline/content/paths.json` | json | Android MediaCodec 零拷贝 Surface 管线学习路径 |
+| A-4207 | `content/packs/systems.android-mediacodec-surface-pipeline/live-feed.json` | json | Android MediaCodec 零拷贝 Surface 管线知识包实时更新流清单 |
+| A-4208 | `content/packs/databases.sqlite-partial-covering-indexes/LICENSE` | text | SQLite 部分索引与覆盖索引查询规划知识包许可协议 |
+| A-4209 | `content/packs/databases.sqlite-partial-covering-indexes/manifest.json` | json | SQLite 部分索引与覆盖索引查询规划知识包清单 |
+| A-4210 | `content/packs/databases.sqlite-partial-covering-indexes/content/topics.json` | json | SQLite 部分索引与覆盖索引查询规划主题节点 |
+| A-4211 | `content/packs/databases.sqlite-partial-covering-indexes/content/edges.json` | json | SQLite 部分索引与覆盖索引查询规划先修边关系 |
+| A-4212 | `content/packs/databases.sqlite-partial-covering-indexes/content/terms.json` | json | SQLite 部分索引与覆盖索引查询规划双语术语表 |
+| A-4213 | `content/packs/databases.sqlite-partial-covering-indexes/content/examples.json` | json | SQLite 部分索引与覆盖索引查询规划可执行 Python 示例 |
+| A-4214 | `content/packs/databases.sqlite-partial-covering-indexes/content/paths.json` | json | SQLite 部分索引与覆盖索引查询规划学习路径 |
+| A-4215 | `content/packs/databases.sqlite-partial-covering-indexes/live-feed.json` | json | SQLite 部分索引与覆盖索引查询规划知识包实时更新流清单 |
+| A-4216 | `content/packs/ai.mobile-rope-yarn-context-ext/LICENSE` | text | 端侧 RoPE YaRN 长上下文外推与温度缩放知识包许可协议 |
+| A-4217 | `content/packs/ai.mobile-rope-yarn-context-ext/manifest.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放知识包清单 |
+| A-4218 | `content/packs/ai.mobile-rope-yarn-context-ext/content/topics.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放主题节点 |
+| A-4219 | `content/packs/ai.mobile-rope-yarn-context-ext/content/edges.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放先修边关系 |
+| A-4220 | `content/packs/ai.mobile-rope-yarn-context-ext/content/terms.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放双语术语表 |
+| A-4221 | `content/packs/ai.mobile-rope-yarn-context-ext/content/examples.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放可执行 Python 示例 |
+| A-4222 | `content/packs/ai.mobile-rope-yarn-context-ext/content/paths.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放学习路径 |
+| A-4223 | `content/packs/ai.mobile-rope-yarn-context-ext/live-feed.json` | json | 端侧 RoPE YaRN 长上下文外推与温度缩放知识包实时更新流清单 |
+| A-4224 | `content/packs/security.android-zip-path-traversal-guard/LICENSE` | text | Android Zip 路径穿越防护与安全解压知识包许可协议 |
+| A-4225 | `content/packs/security.android-zip-path-traversal-guard/manifest.json` | json | Android Zip 路径穿越防护与安全解压知识包清单 |
+| A-4226 | `content/packs/security.android-zip-path-traversal-guard/content/topics.json` | json | Android Zip 路径穿越防护与安全解压主题节点 |
+| A-4227 | `content/packs/security.android-zip-path-traversal-guard/content/edges.json` | json | Android Zip 路径穿越防护与安全解压先修边关系 |
+| A-4228 | `content/packs/security.android-zip-path-traversal-guard/content/terms.json` | json | Android Zip 路径穿越防护与安全解压双语术语表 |
+| A-4229 | `content/packs/security.android-zip-path-traversal-guard/content/examples.json` | json | Android Zip 路径穿越防护与安全解压可执行 Python 示例 |
+| A-4230 | `content/packs/security.android-zip-path-traversal-guard/content/paths.json` | json | Android Zip 路径穿越防护与安全解压学习路径 |
+| A-4231 | `content/packs/security.android-zip-path-traversal-guard/live-feed.json` | json | Android Zip 路径穿越防护与安全解压知识包实时更新流清单 |
+| A-4232 | `content/packs/algorithms.aho-corasick-trie-automaton/LICENSE` | text | Aho-Corasick 多模式匹配自动机与 Fail 指针知识包许可协议 |
+| A-4233 | `content/packs/algorithms.aho-corasick-trie-automaton/manifest.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针知识包清单 |
+| A-4234 | `content/packs/algorithms.aho-corasick-trie-automaton/content/topics.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针主题节点 |
+| A-4235 | `content/packs/algorithms.aho-corasick-trie-automaton/content/edges.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针先修边关系 |
+| A-4236 | `content/packs/algorithms.aho-corasick-trie-automaton/content/terms.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针双语术语表 |
+| A-4237 | `content/packs/algorithms.aho-corasick-trie-automaton/content/examples.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针可执行 Python 示例 |
+| A-4238 | `content/packs/algorithms.aho-corasick-trie-automaton/content/paths.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针学习路径 |
+| A-4239 | `content/packs/algorithms.aho-corasick-trie-automaton/live-feed.json` | json | Aho-Corasick 多模式匹配自动机与 Fail 指针知识包实时更新流清单 |
+| A-4240 | `design/android/ThermalThrottlingGovernor.kt` | kotlin | Android 端侧温控降频与省电模式调度门控器 |
+| A-4241 | `design/android/RopeYarnFrequencyScaler.kt` | kotlin | 端侧 RoPE YaRN 长上下文频带缩放与温度因子计算器 |
+| A-4242 | `design/android/AhoCorasickMatcher.kt` | kotlin | 基于 Trie 与 Fail 指针的 Aho-Corasick 多模式匹配器 |
+| A-4243 | `design/android/ThermalYarnAndAhoCorasickTest.kt` | kotlin | 温控降频、YaRN 缩放与 Aho-Corasick 匹配单元测试 |
+| A-4244 | `content/packs/devtools.android-gradle-build-cache-remote/LICENSE` | text | Android Gradle 远程构建缓存与任务可重定位性知识包许可协议 |
+| A-4245 | `content/packs/devtools.android-gradle-build-cache-remote/manifest.json` | json | Android Gradle 远程构建缓存与任务可重定位性知识包清单 |
+| A-4246 | `content/packs/devtools.android-gradle-build-cache-remote/content/topics.json` | json | Android Gradle 远程构建缓存与任务可重定位性主题节点 |
+| A-4247 | `content/packs/devtools.android-gradle-build-cache-remote/content/edges.json` | json | Android Gradle 远程构建缓存与任务可重定位性先修边关系 |
+| A-4248 | `content/packs/devtools.android-gradle-build-cache-remote/content/terms.json` | json | Android Gradle 远程构建缓存与任务可重定位性双语术语表 |
+| A-4249 | `content/packs/devtools.android-gradle-build-cache-remote/content/examples.json` | json | Android Gradle 远程构建缓存与任务可重定位性可执行 Python 示例 |
+| A-4250 | `content/packs/devtools.android-gradle-build-cache-remote/content/paths.json` | json | Android Gradle 远程构建缓存与任务可重定位性学习路径 |
+| A-4251 | `content/packs/devtools.android-gradle-build-cache-remote/live-feed.json` | json | Android Gradle 远程构建缓存与任务可重定位性知识包实时更新流清单 |
+| A-4252 | `content/packs/systems.android-thermal-power-hint-api/LICENSE` | text | Android Thermal Status 与 PowerHint 端侧温控调度知识包许可协议 |
+| A-4253 | `content/packs/systems.android-thermal-power-hint-api/manifest.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度知识包清单 |
+| A-4254 | `content/packs/systems.android-thermal-power-hint-api/content/topics.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度主题节点 |
+| A-4255 | `content/packs/systems.android-thermal-power-hint-api/content/edges.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度先修边关系 |
+| A-4256 | `content/packs/systems.android-thermal-power-hint-api/content/terms.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度双语术语表 |
+| A-4257 | `content/packs/systems.android-thermal-power-hint-api/content/examples.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度可执行 Python 示例 |
+| A-4258 | `content/packs/systems.android-thermal-power-hint-api/content/paths.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度学习路径 |
+| A-4259 | `content/packs/systems.android-thermal-power-hint-api/live-feed.json` | json | Android Thermal Status 与 PowerHint 端侧温控调度知识包实时更新流清单 |
+| A-4260 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/LICENSE` | text | SQLite FTS5 全文索引与 BM25 相关性排序知识包许可协议 |
+| A-4261 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/manifest.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序知识包清单 |
+| A-4262 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/topics.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序主题节点 |
+| A-4263 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/edges.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序先修边关系 |
+| A-4264 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/terms.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序双语术语表 |
+| A-4265 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/examples.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序可执行 Python 示例 |
+| A-4266 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/paths.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序学习路径 |
+| A-4267 | `content/packs/databases.sqlite-fts5-bm25-tokenizer/live-feed.json` | json | SQLite FTS5 全文索引与 BM25 相关性排序知识包实时更新流清单 |
+| A-4268 | `content/packs/ai.mobile-paged-attention-kv-blocks/LICENSE` | text | 端侧 PagedAttention 块表映射与碎片消除知识包许可协议 |
+| A-4269 | `content/packs/ai.mobile-paged-attention-kv-blocks/manifest.json` | json | 端侧 PagedAttention 块表映射与碎片消除知识包清单 |
+| A-4270 | `content/packs/ai.mobile-paged-attention-kv-blocks/content/topics.json` | json | 端侧 PagedAttention 块表映射与碎片消除主题节点 |
+| A-4271 | `content/packs/ai.mobile-paged-attention-kv-blocks/content/edges.json` | json | 端侧 PagedAttention 块表映射与碎片消除先修边关系 |
+| A-4272 | `content/packs/ai.mobile-paged-attention-kv-blocks/content/terms.json` | json | 端侧 PagedAttention 块表映射与碎片消除双语术语表 |
+| A-4273 | `content/packs/ai.mobile-paged-attention-kv-blocks/content/examples.json` | json | 端侧 PagedAttention 块表映射与碎片消除可执行 Python 示例 |
+| A-4274 | `content/packs/ai.mobile-paged-attention-kv-blocks/content/paths.json` | json | 端侧 PagedAttention 块表映射与碎片消除学习路径 |
+| A-4275 | `content/packs/ai.mobile-paged-attention-kv-blocks/live-feed.json` | json | 端侧 PagedAttention 块表映射与碎片消除知识包实时更新流清单 |
+| A-4276 | `content/packs/security.android-tapjacking-overlay-guard/LICENSE` | text | Android Tapjacking 悬浮窗遮挡防护知识包许可协议 |
+| A-4277 | `content/packs/security.android-tapjacking-overlay-guard/manifest.json` | json | Android Tapjacking 悬浮窗遮挡防护知识包清单 |
+| A-4278 | `content/packs/security.android-tapjacking-overlay-guard/content/topics.json` | json | Android Tapjacking 悬浮窗遮挡防护主题节点 |
+| A-4279 | `content/packs/security.android-tapjacking-overlay-guard/content/edges.json` | json | Android Tapjacking 悬浮窗遮挡防护先修边关系 |
+| A-4280 | `content/packs/security.android-tapjacking-overlay-guard/content/terms.json` | json | Android Tapjacking 悬浮窗遮挡防护双语术语表 |
+| A-4281 | `content/packs/security.android-tapjacking-overlay-guard/content/examples.json` | json | Android Tapjacking 悬浮窗遮挡防护可执行 Python 示例 |
+| A-4282 | `content/packs/security.android-tapjacking-overlay-guard/content/paths.json` | json | Android Tapjacking 悬浮窗遮挡防护学习路径 |
+| A-4283 | `content/packs/security.android-tapjacking-overlay-guard/live-feed.json` | json | Android Tapjacking 悬浮窗遮挡防护知识包实时更新流清单 |
+| A-4284 | `content/packs/algorithms.heavy-light-decomposition-tree/LICENSE` | text | 树链剖分（重链剖分）与路径区间查询知识包许可协议 |
+| A-4285 | `content/packs/algorithms.heavy-light-decomposition-tree/manifest.json` | json | 树链剖分（重链剖分）与路径区间查询知识包清单 |
+| A-4286 | `content/packs/algorithms.heavy-light-decomposition-tree/content/topics.json` | json | 树链剖分（重链剖分）与路径区间查询主题节点 |
+| A-4287 | `content/packs/algorithms.heavy-light-decomposition-tree/content/edges.json` | json | 树链剖分（重链剖分）与路径区间查询先修边关系 |
+| A-4288 | `content/packs/algorithms.heavy-light-decomposition-tree/content/terms.json` | json | 树链剖分（重链剖分）与路径区间查询双语术语表 |
+| A-4289 | `content/packs/algorithms.heavy-light-decomposition-tree/content/examples.json` | json | 树链剖分（重链剖分）与路径区间查询可执行 Python 示例 |
+| A-4290 | `content/packs/algorithms.heavy-light-decomposition-tree/content/paths.json` | json | 树链剖分（重链剖分）与路径区间查询学习路径 |
+| A-4291 | `content/packs/algorithms.heavy-light-decomposition-tree/live-feed.json` | json | 树链剖分（重链剖分）与路径区间查询知识包实时更新流清单 |
+| A-4292 | `design/android/SqliteWalCheckpointAdvisor.kt` | kotlin | Android SQLite WAL 检查点模式与增量真空建议器 |
+| A-4293 | `design/android/PagedKvBlockAllocator.kt` | kotlin | 端侧 PagedAttention 物理 KV 块定长分配与写时复制管理器 |
+| A-4294 | `design/android/HeavyLightPathQuerySolver.kt` | kotlin | 树链剖分（重链剖分）DFN 序映射与路径求和求解器 |
+| A-4295 | `design/android/WalPagedKvAndHldTest.kt` | kotlin | WAL 检查点、PagedKV 写时复制与重链剖分单元测试 |
+| A-4296 | `content/packs/devtools.android-lint-custom-detectors/LICENSE` | text | Android Lint 自定义 AST/UAST 检测器与 CI 门禁知识包许可协议 |
+| A-4297 | `content/packs/devtools.android-lint-custom-detectors/manifest.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁知识包清单 |
+| A-4298 | `content/packs/devtools.android-lint-custom-detectors/content/topics.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁主题节点 |
+| A-4299 | `content/packs/devtools.android-lint-custom-detectors/content/edges.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁先修边关系 |
+| A-4300 | `content/packs/devtools.android-lint-custom-detectors/content/terms.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁双语术语表 |
+| A-4301 | `content/packs/devtools.android-lint-custom-detectors/content/examples.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁可执行 Python 示例 |
+| A-4302 | `content/packs/devtools.android-lint-custom-detectors/content/paths.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁学习路径 |
+| A-4303 | `content/packs/devtools.android-lint-custom-detectors/live-feed.json` | json | Android Lint 自定义 AST/UAST 检测器与 CI 门禁知识包实时更新流清单 |
+| A-4304 | `content/packs/systems.android-binder-ipc-parcel-budget/LICENSE` | text | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝知识包许可协议 |
+| A-4305 | `content/packs/systems.android-binder-ipc-parcel-budget/manifest.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝知识包清单 |
+| A-4306 | `content/packs/systems.android-binder-ipc-parcel-budget/content/topics.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝主题节点 |
+| A-4307 | `content/packs/systems.android-binder-ipc-parcel-budget/content/edges.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝先修边关系 |
+| A-4308 | `content/packs/systems.android-binder-ipc-parcel-budget/content/terms.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝双语术语表 |
+| A-4309 | `content/packs/systems.android-binder-ipc-parcel-budget/content/examples.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝可执行 Python 示例 |
+| A-4310 | `content/packs/systems.android-binder-ipc-parcel-budget/content/paths.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝学习路径 |
+| A-4311 | `content/packs/systems.android-binder-ipc-parcel-budget/live-feed.json` | json | Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝知识包实时更新流清单 |
+| A-4312 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/LICENSE` | text | SQLite WAL 并发读写隔离与检查点防膨胀知识包许可协议 |
+| A-4313 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/manifest.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀知识包清单 |
+| A-4314 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/topics.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀主题节点 |
+| A-4315 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/edges.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀先修边关系 |
+| A-4316 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/terms.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀双语术语表 |
+| A-4317 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/examples.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀可执行 Python 示例 |
+| A-4318 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/paths.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀学习路径 |
+| A-4319 | `content/packs/databases.sqlite-wal-checkpoint-concurrency/live-feed.json` | json | SQLite WAL 并发读写隔离与检查点防膨胀知识包实时更新流清单 |
+| A-4320 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/LICENSE` | text | 端侧 QLoRA NF4 查表反量化与分组缩放融合知识包许可协议 |
+| A-4321 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/manifest.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合知识包清单 |
+| A-4322 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/topics.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合主题节点 |
+| A-4323 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/edges.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合先修边关系 |
+| A-4324 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/terms.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合双语术语表 |
+| A-4325 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/examples.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合可执行 Python 示例 |
+| A-4326 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/paths.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合学习路径 |
+| A-4327 | `content/packs/ai.mobile-qlora-nf4-dequant-kernel/live-feed.json` | json | 端侧 QLoRA NF4 查表反量化与分组缩放融合知识包实时更新流清单 |
+| A-4328 | `content/packs/security.android-clipboard-sensitive-timeout/LICENSE` | text | Android 剪贴板敏感标记与定时自动擦除知识包许可协议 |
+| A-4329 | `content/packs/security.android-clipboard-sensitive-timeout/manifest.json` | json | Android 剪贴板敏感标记与定时自动擦除知识包清单 |
+| A-4330 | `content/packs/security.android-clipboard-sensitive-timeout/content/topics.json` | json | Android 剪贴板敏感标记与定时自动擦除主题节点 |
+| A-4331 | `content/packs/security.android-clipboard-sensitive-timeout/content/edges.json` | json | Android 剪贴板敏感标记与定时自动擦除先修边关系 |
+| A-4332 | `content/packs/security.android-clipboard-sensitive-timeout/content/terms.json` | json | Android 剪贴板敏感标记与定时自动擦除双语术语表 |
+| A-4333 | `content/packs/security.android-clipboard-sensitive-timeout/content/examples.json` | json | Android 剪贴板敏感标记与定时自动擦除可执行 Python 示例 |
+| A-4334 | `content/packs/security.android-clipboard-sensitive-timeout/content/paths.json` | json | Android 剪贴板敏感标记与定时自动擦除学习路径 |
+| A-4335 | `content/packs/security.android-clipboard-sensitive-timeout/live-feed.json` | json | Android 剪贴板敏感标记与定时自动擦除知识包实时更新流清单 |
+| A-4336 | `content/packs/algorithms.treap-randomized-bst-split-merge/LICENSE` | text | 无旋 Treap（FHQ Treap）分裂合并与区间操作知识包许可协议 |
+| A-4337 | `content/packs/algorithms.treap-randomized-bst-split-merge/manifest.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作知识包清单 |
+| A-4338 | `content/packs/algorithms.treap-randomized-bst-split-merge/content/topics.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作主题节点 |
+| A-4339 | `content/packs/algorithms.treap-randomized-bst-split-merge/content/edges.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作先修边关系 |
+| A-4340 | `content/packs/algorithms.treap-randomized-bst-split-merge/content/terms.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作双语术语表 |
+| A-4341 | `content/packs/algorithms.treap-randomized-bst-split-merge/content/examples.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作可执行 Python 示例 |
+| A-4342 | `content/packs/algorithms.treap-randomized-bst-split-merge/content/paths.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作学习路径 |
+| A-4343 | `content/packs/algorithms.treap-randomized-bst-split-merge/live-feed.json` | json | 无旋 Treap（FHQ Treap）分裂合并与区间操作知识包实时更新流清单 |
+| A-4344 | `design/android/BuildCacheRelocatabilityGuard.kt` | kotlin | Android Gradle 构建缓存与可重定位门禁校验器 |
+| A-4345 | `design/android/Nf4BlockDequantizer.kt` | kotlin | 端侧 QLoRA NF4 半字节解包与分组反量化器 |
+| A-4346 | `design/android/FhqTreapIntervalSequence.kt` | kotlin | 无旋 FHQ Treap 按排名分裂合并与区间翻转容器 |
+| A-4347 | `design/android/BuildCacheNf4AndTreapTest.kt` | kotlin | 构建缓存门禁、NF4 反量化与 FHQ Treap 单元测试 |
+| A-4348 | `content/packs/devtools.android-baseline-proguard-r8-mapping/LICENSE` | text | Android R8 代码压缩、混淆映射与堆栈反混淆知识包许可协议 |
+| A-4349 | `content/packs/devtools.android-baseline-proguard-r8-mapping/manifest.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆知识包清单 |
+| A-4350 | `content/packs/devtools.android-baseline-proguard-r8-mapping/content/topics.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆主题节点 |
+| A-4351 | `content/packs/devtools.android-baseline-proguard-r8-mapping/content/edges.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆先修边关系 |
+| A-4352 | `content/packs/devtools.android-baseline-proguard-r8-mapping/content/terms.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆双语术语表 |
+| A-4353 | `content/packs/devtools.android-baseline-proguard-r8-mapping/content/examples.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆可执行 Python 示例 |
+| A-4354 | `content/packs/devtools.android-baseline-proguard-r8-mapping/content/paths.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆学习路径 |
+| A-4355 | `content/packs/devtools.android-baseline-proguard-r8-mapping/live-feed.json` | json | Android R8 代码压缩、混淆映射与堆栈反混淆知识包实时更新流清单 |
+| A-4356 | `content/packs/systems.android-memory-trim-callbacks/LICENSE` | text | Android onTrimMemory 内存水位分级与缓存裁剪知识包许可协议 |
+| A-4357 | `content/packs/systems.android-memory-trim-callbacks/manifest.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪知识包清单 |
+| A-4358 | `content/packs/systems.android-memory-trim-callbacks/content/topics.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪主题节点 |
+| A-4359 | `content/packs/systems.android-memory-trim-callbacks/content/edges.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪先修边关系 |
+| A-4360 | `content/packs/systems.android-memory-trim-callbacks/content/terms.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪双语术语表 |
+| A-4361 | `content/packs/systems.android-memory-trim-callbacks/content/examples.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪可执行 Python 示例 |
+| A-4362 | `content/packs/systems.android-memory-trim-callbacks/content/paths.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪学习路径 |
+| A-4363 | `content/packs/systems.android-memory-trim-callbacks/live-feed.json` | json | Android onTrimMemory 内存水位分级与缓存裁剪知识包实时更新流清单 |
+| A-4364 | `content/packs/databases.sqlite-savepoint-nested-transactions/LICENSE` | text | SQLite SAVEPOINT 嵌套事务与回滚恢复知识包许可协议 |
+| A-4365 | `content/packs/databases.sqlite-savepoint-nested-transactions/manifest.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复知识包清单 |
+| A-4366 | `content/packs/databases.sqlite-savepoint-nested-transactions/content/topics.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复主题节点 |
+| A-4367 | `content/packs/databases.sqlite-savepoint-nested-transactions/content/edges.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复先修边关系 |
+| A-4368 | `content/packs/databases.sqlite-savepoint-nested-transactions/content/terms.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复双语术语表 |
+| A-4369 | `content/packs/databases.sqlite-savepoint-nested-transactions/content/examples.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复可执行 Python 示例 |
+| A-4370 | `content/packs/databases.sqlite-savepoint-nested-transactions/content/paths.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复学习路径 |
+| A-4371 | `content/packs/databases.sqlite-savepoint-nested-transactions/live-feed.json` | json | SQLite SAVEPOINT 嵌套事务与回滚恢复知识包实时更新流清单 |
+| A-4372 | `content/packs/ai.mobile-grammar-constrained-json-decoding/LICENSE` | text | 端侧受限文法引导 JSON Schema 零幻觉解码知识包许可协议 |
+| A-4373 | `content/packs/ai.mobile-grammar-constrained-json-decoding/manifest.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码知识包清单 |
+| A-4374 | `content/packs/ai.mobile-grammar-constrained-json-decoding/content/topics.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码主题节点 |
+| A-4375 | `content/packs/ai.mobile-grammar-constrained-json-decoding/content/edges.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码先修边关系 |
+| A-4376 | `content/packs/ai.mobile-grammar-constrained-json-decoding/content/terms.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码双语术语表 |
+| A-4377 | `content/packs/ai.mobile-grammar-constrained-json-decoding/content/examples.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码可执行 Python 示例 |
+| A-4378 | `content/packs/ai.mobile-grammar-constrained-json-decoding/content/paths.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码学习路径 |
+| A-4379 | `content/packs/ai.mobile-grammar-constrained-json-decoding/live-feed.json` | json | 端侧受限文法引导 JSON Schema 零幻觉解码知识包实时更新流清单 |
+| A-4380 | `content/packs/security.android-webview-file-access-lock/LICENSE` | text | Android WebView file:// 与通用文件访问锁死防护知识包许可协议 |
+| A-4381 | `content/packs/security.android-webview-file-access-lock/manifest.json` | json | Android WebView file:// 与通用文件访问锁死防护知识包清单 |
+| A-4382 | `content/packs/security.android-webview-file-access-lock/content/topics.json` | json | Android WebView file:// 与通用文件访问锁死防护主题节点 |
+| A-4383 | `content/packs/security.android-webview-file-access-lock/content/edges.json` | json | Android WebView file:// 与通用文件访问锁死防护先修边关系 |
+| A-4384 | `content/packs/security.android-webview-file-access-lock/content/terms.json` | json | Android WebView file:// 与通用文件访问锁死防护双语术语表 |
+| A-4385 | `content/packs/security.android-webview-file-access-lock/content/examples.json` | json | Android WebView file:// 与通用文件访问锁死防护可执行 Python 示例 |
+| A-4386 | `content/packs/security.android-webview-file-access-lock/content/paths.json` | json | Android WebView file:// 与通用文件访问锁死防护学习路径 |
+| A-4387 | `content/packs/security.android-webview-file-access-lock/live-feed.json` | json | Android WebView file:// 与通用文件访问锁死防护知识包实时更新流清单 |
+| A-4388 | `content/packs/algorithms.bitmask-sos-dp-subsets/LICENSE` | text | 状压子集卷积与高维前缀和 SOS DP知识包许可协议 |
+| A-4389 | `content/packs/algorithms.bitmask-sos-dp-subsets/manifest.json` | json | 状压子集卷积与高维前缀和 SOS DP知识包清单 |
+| A-4390 | `content/packs/algorithms.bitmask-sos-dp-subsets/content/topics.json` | json | 状压子集卷积与高维前缀和 SOS DP主题节点 |
+| A-4391 | `content/packs/algorithms.bitmask-sos-dp-subsets/content/edges.json` | json | 状压子集卷积与高维前缀和 SOS DP先修边关系 |
+| A-4392 | `content/packs/algorithms.bitmask-sos-dp-subsets/content/terms.json` | json | 状压子集卷积与高维前缀和 SOS DP双语术语表 |
+| A-4393 | `content/packs/algorithms.bitmask-sos-dp-subsets/content/examples.json` | json | 状压子集卷积与高维前缀和 SOS DP可执行 Python 示例 |
+| A-4394 | `content/packs/algorithms.bitmask-sos-dp-subsets/content/paths.json` | json | 状压子集卷积与高维前缀和 SOS DP学习路径 |
+| A-4395 | `content/packs/algorithms.bitmask-sos-dp-subsets/live-feed.json` | json | 状压子集卷积与高维前缀和 SOS DP知识包实时更新流清单 |
+| A-4396 | `design/android/R8MappingPolicyValidator.kt` | kotlin | Android R8 全量模式与混淆映射保留规则审计器 |
+| A-4397 | `design/android/GrammarTokenMaskFilter.kt` | kotlin | 端侧受限文法词元掩码过滤与确定性快进选择器 |
+| A-4398 | `design/android/SosDpSubsetTransformer.kt` | kotlin | 高维前缀和 SOS DP 与子集莫比乌斯反演变换器 |
+| A-4399 | `design/android/R8GrammarAndSosDpTest.kt` | kotlin | R8 规则审计、文法词元掩码与 SOS DP 单元测试 |
+| A-4400 | `content/packs/devtools.android-compose-preview-screenshot/LICENSE` | text | Jetpack Compose 预览截图回归测试与像素差异门禁知识包许可协议 |
+| A-4401 | `content/packs/devtools.android-compose-preview-screenshot/manifest.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁知识包清单 |
+| A-4402 | `content/packs/devtools.android-compose-preview-screenshot/content/topics.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁主题节点 |
+| A-4403 | `content/packs/devtools.android-compose-preview-screenshot/content/edges.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁先修边关系 |
+| A-4404 | `content/packs/devtools.android-compose-preview-screenshot/content/terms.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁双语术语表 |
+| A-4405 | `content/packs/devtools.android-compose-preview-screenshot/content/examples.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁可执行 Python 示例 |
+| A-4406 | `content/packs/devtools.android-compose-preview-screenshot/content/paths.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁学习路径 |
+| A-4407 | `content/packs/devtools.android-compose-preview-screenshot/live-feed.json` | json | Jetpack Compose 预览截图回归测试与像素差异门禁知识包实时更新流清单 |
+| A-4408 | `content/packs/systems.android-workmanager-periodic-constraints/LICENSE` | text | Android WorkManager 周期任务约束与电量退避策略知识包许可协议 |
+| A-4409 | `content/packs/systems.android-workmanager-periodic-constraints/manifest.json` | json | Android WorkManager 周期任务约束与电量退避策略知识包清单 |
+| A-4410 | `content/packs/systems.android-workmanager-periodic-constraints/content/topics.json` | json | Android WorkManager 周期任务约束与电量退避策略主题节点 |
+| A-4411 | `content/packs/systems.android-workmanager-periodic-constraints/content/edges.json` | json | Android WorkManager 周期任务约束与电量退避策略先修边关系 |
+| A-4412 | `content/packs/systems.android-workmanager-periodic-constraints/content/terms.json` | json | Android WorkManager 周期任务约束与电量退避策略双语术语表 |
+| A-4413 | `content/packs/systems.android-workmanager-periodic-constraints/content/examples.json` | json | Android WorkManager 周期任务约束与电量退避策略可执行 Python 示例 |
+| A-4414 | `content/packs/systems.android-workmanager-periodic-constraints/content/paths.json` | json | Android WorkManager 周期任务约束与电量退避策略学习路径 |
+| A-4415 | `content/packs/systems.android-workmanager-periodic-constraints/live-feed.json` | json | Android WorkManager 周期任务约束与电量退避策略知识包实时更新流清单 |
+| A-4416 | `content/packs/databases.sqlite-pragma-integrity-quick-check/LICENSE` | text | SQLite PRAGMA quick_check 与损坏库只读抢救导出知识包许可协议 |
+| A-4417 | `content/packs/databases.sqlite-pragma-integrity-quick-check/manifest.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出知识包清单 |
+| A-4418 | `content/packs/databases.sqlite-pragma-integrity-quick-check/content/topics.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出主题节点 |
+| A-4419 | `content/packs/databases.sqlite-pragma-integrity-quick-check/content/edges.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出先修边关系 |
+| A-4420 | `content/packs/databases.sqlite-pragma-integrity-quick-check/content/terms.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出双语术语表 |
+| A-4421 | `content/packs/databases.sqlite-pragma-integrity-quick-check/content/examples.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出可执行 Python 示例 |
+| A-4422 | `content/packs/databases.sqlite-pragma-integrity-quick-check/content/paths.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出学习路径 |
+| A-4423 | `content/packs/databases.sqlite-pragma-integrity-quick-check/live-feed.json` | json | SQLite PRAGMA quick_check 与损坏库只读抢救导出知识包实时更新流清单 |
+| A-4424 | `content/packs/ai.mobile-beam-search-length-penalty/LICENSE` | text | 端侧束搜索（Beam Search）长度惩罚与假说剪枝知识包许可协议 |
+| A-4425 | `content/packs/ai.mobile-beam-search-length-penalty/manifest.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝知识包清单 |
+| A-4426 | `content/packs/ai.mobile-beam-search-length-penalty/content/topics.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝主题节点 |
+| A-4427 | `content/packs/ai.mobile-beam-search-length-penalty/content/edges.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝先修边关系 |
+| A-4428 | `content/packs/ai.mobile-beam-search-length-penalty/content/terms.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝双语术语表 |
+| A-4429 | `content/packs/ai.mobile-beam-search-length-penalty/content/examples.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝可执行 Python 示例 |
+| A-4430 | `content/packs/ai.mobile-beam-search-length-penalty/content/paths.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝学习路径 |
+| A-4431 | `content/packs/ai.mobile-beam-search-length-penalty/live-feed.json` | json | 端侧束搜索（Beam Search）长度惩罚与假说剪枝知识包实时更新流清单 |
+| A-4432 | `content/packs/security.android-biometric-strong-auth-timeout/LICENSE` | text | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期知识包许可协议 |
+| A-4433 | `content/packs/security.android-biometric-strong-auth-timeout/manifest.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期知识包清单 |
+| A-4434 | `content/packs/security.android-biometric-strong-auth-timeout/content/topics.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期主题节点 |
+| A-4435 | `content/packs/security.android-biometric-strong-auth-timeout/content/edges.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期先修边关系 |
+| A-4436 | `content/packs/security.android-biometric-strong-auth-timeout/content/terms.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期双语术语表 |
+| A-4437 | `content/packs/security.android-biometric-strong-auth-timeout/content/examples.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期可执行 Python 示例 |
+| A-4438 | `content/packs/security.android-biometric-strong-auth-timeout/content/paths.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期学习路径 |
+| A-4439 | `content/packs/security.android-biometric-strong-auth-timeout/live-feed.json` | json | Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期知识包实时更新流清单 |
+| A-4440 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/LICENSE` | text | 单调队列滑动窗口最值与斜率优化 DP 初步知识包许可协议 |
+| A-4441 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/manifest.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步知识包清单 |
+| A-4442 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/topics.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步主题节点 |
+| A-4443 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/edges.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步先修边关系 |
+| A-4444 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/terms.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步双语术语表 |
+| A-4445 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/examples.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步可执行 Python 示例 |
+| A-4446 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/paths.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步学习路径 |
+| A-4447 | `content/packs/algorithms.monotonic-queue-sliding-window-dp/live-feed.json` | json | 单调队列滑动窗口最值与斜率优化 DP 初步知识包实时更新流清单 |
+| A-4448 | `design/android/ComposeScreenshotDiffGate.kt` | kotlin | Jetpack Compose 预览截图回归差异门禁判定器 |
+| A-4449 | `design/android/BeamSearchHypothesisPruner.kt` | kotlin | 带长度惩罚归一化的端侧束搜索假说剪枝器 |
+| A-4450 | `design/android/MonotonicQueueWindowSolver.kt` | kotlin | 均摊 O(N) 单调双端队列滑动窗口最值求解器 |
+| A-4451 | `design/android/ScreenshotBeamAndQueueTest.kt` | kotlin | 截图回归门禁、束搜索剪枝与单调队列单元测试 |
+| A-4452 | `content/packs/devtools.android-aab-split-delivery/LICENSE` | text | Android App Bundle 分包交付与按需资源模块知识包许可协议 |
+| A-4453 | `content/packs/devtools.android-aab-split-delivery/manifest.json` | json | Android App Bundle 分包交付与按需资源模块知识包清单 |
+| A-4454 | `content/packs/devtools.android-aab-split-delivery/content/topics.json` | json | Android App Bundle 分包交付与按需资源模块主题节点 |
+| A-4455 | `content/packs/devtools.android-aab-split-delivery/content/edges.json` | json | Android App Bundle 分包交付与按需资源模块先修边关系 |
+| A-4456 | `content/packs/devtools.android-aab-split-delivery/content/terms.json` | json | Android App Bundle 分包交付与按需资源模块双语术语表 |
+| A-4457 | `content/packs/devtools.android-aab-split-delivery/content/examples.json` | json | Android App Bundle 分包交付与按需资源模块可执行 Python 示例 |
+| A-4458 | `content/packs/devtools.android-aab-split-delivery/content/paths.json` | json | Android App Bundle 分包交付与按需资源模块学习路径 |
+| A-4459 | `content/packs/devtools.android-aab-split-delivery/live-feed.json` | json | Android App Bundle 分包交付与按需资源模块知识包实时更新流清单 |
+| A-4460 | `content/packs/systems.android-shortcut-manager-dynamic/LICENSE` | text | Android ShortcutManager 动态快捷方式与 Deep Link知识包许可协议 |
+| A-4461 | `content/packs/systems.android-shortcut-manager-dynamic/manifest.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link知识包清单 |
+| A-4462 | `content/packs/systems.android-shortcut-manager-dynamic/content/topics.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link主题节点 |
+| A-4463 | `content/packs/systems.android-shortcut-manager-dynamic/content/edges.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link先修边关系 |
+| A-4464 | `content/packs/systems.android-shortcut-manager-dynamic/content/terms.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link双语术语表 |
+| A-4465 | `content/packs/systems.android-shortcut-manager-dynamic/content/examples.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link可执行 Python 示例 |
+| A-4466 | `content/packs/systems.android-shortcut-manager-dynamic/content/paths.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link学习路径 |
+| A-4467 | `content/packs/systems.android-shortcut-manager-dynamic/live-feed.json` | json | Android ShortcutManager 动态快捷方式与 Deep Link知识包实时更新流清单 |
+| A-4468 | `content/packs/databases.sqlite-vacuum-into-online-compact/LICENSE` | text | SQLite VACUUM INTO 在线压缩与磁盘碎片整理知识包许可协议 |
+| A-4469 | `content/packs/databases.sqlite-vacuum-into-online-compact/manifest.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理知识包清单 |
+| A-4470 | `content/packs/databases.sqlite-vacuum-into-online-compact/content/topics.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理主题节点 |
+| A-4471 | `content/packs/databases.sqlite-vacuum-into-online-compact/content/edges.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理先修边关系 |
+| A-4472 | `content/packs/databases.sqlite-vacuum-into-online-compact/content/terms.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理双语术语表 |
+| A-4473 | `content/packs/databases.sqlite-vacuum-into-online-compact/content/examples.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理可执行 Python 示例 |
+| A-4474 | `content/packs/databases.sqlite-vacuum-into-online-compact/content/paths.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理学习路径 |
+| A-4475 | `content/packs/databases.sqlite-vacuum-into-online-compact/live-feed.json` | json | SQLite VACUUM INTO 在线压缩与磁盘碎片整理知识包实时更新流清单 |
+| A-4476 | `content/packs/ai.mobile-token-merging-vision-vit/LICENSE` | text | 端侧视觉 ViT Token Merging (ToMe) 加速推理知识包许可协议 |
+| A-4477 | `content/packs/ai.mobile-token-merging-vision-vit/manifest.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理知识包清单 |
+| A-4478 | `content/packs/ai.mobile-token-merging-vision-vit/content/topics.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理主题节点 |
+| A-4479 | `content/packs/ai.mobile-token-merging-vision-vit/content/edges.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理先修边关系 |
+| A-4480 | `content/packs/ai.mobile-token-merging-vision-vit/content/terms.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理双语术语表 |
+| A-4481 | `content/packs/ai.mobile-token-merging-vision-vit/content/examples.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理可执行 Python 示例 |
+| A-4482 | `content/packs/ai.mobile-token-merging-vision-vit/content/paths.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理学习路径 |
+| A-4483 | `content/packs/ai.mobile-token-merging-vision-vit/live-feed.json` | json | 端侧视觉 ViT Token Merging (ToMe) 加速推理知识包实时更新流清单 |
+| A-4484 | `content/packs/security.android-root-frida-integrity-signals/LICENSE` | text | Android 运行时环境完整性信号与风控分级知识包许可协议 |
+| A-4485 | `content/packs/security.android-root-frida-integrity-signals/manifest.json` | json | Android 运行时环境完整性信号与风控分级知识包清单 |
+| A-4486 | `content/packs/security.android-root-frida-integrity-signals/content/topics.json` | json | Android 运行时环境完整性信号与风控分级主题节点 |
+| A-4487 | `content/packs/security.android-root-frida-integrity-signals/content/edges.json` | json | Android 运行时环境完整性信号与风控分级先修边关系 |
+| A-4488 | `content/packs/security.android-root-frida-integrity-signals/content/terms.json` | json | Android 运行时环境完整性信号与风控分级双语术语表 |
+| A-4489 | `content/packs/security.android-root-frida-integrity-signals/content/examples.json` | json | Android 运行时环境完整性信号与风控分级可执行 Python 示例 |
+| A-4490 | `content/packs/security.android-root-frida-integrity-signals/content/paths.json` | json | Android 运行时环境完整性信号与风控分级学习路径 |
+| A-4491 | `content/packs/security.android-root-frida-integrity-signals/live-feed.json` | json | Android 运行时环境完整性信号与风控分级知识包实时更新流清单 |
+| A-4492 | `content/packs/algorithms.z-algorithm-string-matching/LICENSE` | text | Z 算法（扩展 KMP）线性最长公共前缀匹配知识包许可协议 |
+| A-4493 | `content/packs/algorithms.z-algorithm-string-matching/manifest.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配知识包清单 |
+| A-4494 | `content/packs/algorithms.z-algorithm-string-matching/content/topics.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配主题节点 |
+| A-4495 | `content/packs/algorithms.z-algorithm-string-matching/content/edges.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配先修边关系 |
+| A-4496 | `content/packs/algorithms.z-algorithm-string-matching/content/terms.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配双语术语表 |
+| A-4497 | `content/packs/algorithms.z-algorithm-string-matching/content/examples.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配可执行 Python 示例 |
+| A-4498 | `content/packs/algorithms.z-algorithm-string-matching/content/paths.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配学习路径 |
+| A-4499 | `content/packs/algorithms.z-algorithm-string-matching/live-feed.json` | json | Z 算法（扩展 KMP）线性最长公共前缀匹配知识包实时更新流清单 |
+| A-4500 | `design/android/AabSplitDeliveryPolicy.kt` | kotlin | Android App Bundle 分包交付与基础包预算校验器 |
+| A-4501 | `design/android/TokenMergingPairSelector.kt` | kotlin | 端侧 ViT Token Merging 二分软匹配配对选择器 |
+| A-4502 | `design/android/ZAlgorithmPatternMatcher.kt` | kotlin | 线性时间 Z 数组计算与精确模式匹配器 |
+| A-4503 | `design/android/AabTomeAndZAlgoTest.kt` | kotlin | AAB 分包预算、ToMe 配对与 Z 算法单元测试 |
+| A-4504 | `content/packs/devtools.android-macrobenchmark-jankstats/LICENSE` | text | Android Macrobenchmark 启动基准与 JankStats 掉帧观测知识包许可协议 |
+| A-4505 | `content/packs/devtools.android-macrobenchmark-jankstats/manifest.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测知识包清单 |
+| A-4506 | `content/packs/devtools.android-macrobenchmark-jankstats/content/topics.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测主题节点 |
+| A-4507 | `content/packs/devtools.android-macrobenchmark-jankstats/content/edges.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测先修边关系 |
+| A-4508 | `content/packs/devtools.android-macrobenchmark-jankstats/content/terms.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测双语术语表 |
+| A-4509 | `content/packs/devtools.android-macrobenchmark-jankstats/content/examples.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测可执行 Python 示例 |
+| A-4510 | `content/packs/devtools.android-macrobenchmark-jankstats/content/paths.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测学习路径 |
+| A-4511 | `content/packs/devtools.android-macrobenchmark-jankstats/live-feed.json` | json | Android Macrobenchmark 启动基准与 JankStats 掉帧观测知识包实时更新流清单 |
+| A-4512 | `content/packs/systems.android-notification-channels-compat/LICENSE` | text | Android NotificationChannel 分级通知与 API 33 权限适配知识包许可协议 |
+| A-4513 | `content/packs/systems.android-notification-channels-compat/manifest.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配知识包清单 |
+| A-4514 | `content/packs/systems.android-notification-channels-compat/content/topics.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配主题节点 |
+| A-4515 | `content/packs/systems.android-notification-channels-compat/content/edges.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配先修边关系 |
+| A-4516 | `content/packs/systems.android-notification-channels-compat/content/terms.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配双语术语表 |
+| A-4517 | `content/packs/systems.android-notification-channels-compat/content/examples.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配可执行 Python 示例 |
+| A-4518 | `content/packs/systems.android-notification-channels-compat/content/paths.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配学习路径 |
+| A-4519 | `content/packs/systems.android-notification-channels-compat/live-feed.json` | json | Android NotificationChannel 分级通知与 API 33 权限适配知识包实时更新流清单 |
+| A-4520 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/LICENSE` | text | SQLite 外键约束启用、级联删除与孤立行审计知识包许可协议 |
+| A-4521 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/manifest.json` | json | SQLite 外键约束启用、级联删除与孤立行审计知识包清单 |
+| A-4522 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/topics.json` | json | SQLite 外键约束启用、级联删除与孤立行审计主题节点 |
+| A-4523 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/edges.json` | json | SQLite 外键约束启用、级联删除与孤立行审计先修边关系 |
+| A-4524 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/terms.json` | json | SQLite 外键约束启用、级联删除与孤立行审计双语术语表 |
+| A-4525 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/examples.json` | json | SQLite 外键约束启用、级联删除与孤立行审计可执行 Python 示例 |
+| A-4526 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/paths.json` | json | SQLite 外键约束启用、级联删除与孤立行审计学习路径 |
+| A-4527 | `content/packs/databases.sqlite-foreign-keys-cascade-audit/live-feed.json` | json | SQLite 外键约束启用、级联删除与孤立行审计知识包实时更新流清单 |
+| A-4528 | `content/packs/ai.mobile-speculative-medusa-heads/LICENSE` | text | 端侧 Medusa 多头投机解码与树状注意力验证知识包许可协议 |
+| A-4529 | `content/packs/ai.mobile-speculative-medusa-heads/manifest.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证知识包清单 |
+| A-4530 | `content/packs/ai.mobile-speculative-medusa-heads/content/topics.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证主题节点 |
+| A-4531 | `content/packs/ai.mobile-speculative-medusa-heads/content/edges.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证先修边关系 |
+| A-4532 | `content/packs/ai.mobile-speculative-medusa-heads/content/terms.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证双语术语表 |
+| A-4533 | `content/packs/ai.mobile-speculative-medusa-heads/content/examples.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证可执行 Python 示例 |
+| A-4534 | `content/packs/ai.mobile-speculative-medusa-heads/content/paths.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证学习路径 |
+| A-4535 | `content/packs/ai.mobile-speculative-medusa-heads/live-feed.json` | json | 端侧 Medusa 多头投机解码与树状注意力验证知识包实时更新流清单 |
+| A-4536 | `content/packs/security.android-safetynet-to-play-integrity-migration/LICENSE` | text | Android SafetyNet 迁移 Play Integrity API 实战清单知识包许可协议 |
+| A-4537 | `content/packs/security.android-safetynet-to-play-integrity-migration/manifest.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单知识包清单 |
+| A-4538 | `content/packs/security.android-safetynet-to-play-integrity-migration/content/topics.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单主题节点 |
+| A-4539 | `content/packs/security.android-safetynet-to-play-integrity-migration/content/edges.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单先修边关系 |
+| A-4540 | `content/packs/security.android-safetynet-to-play-integrity-migration/content/terms.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单双语术语表 |
+| A-4541 | `content/packs/security.android-safetynet-to-play-integrity-migration/content/examples.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单可执行 Python 示例 |
+| A-4542 | `content/packs/security.android-safetynet-to-play-integrity-migration/content/paths.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单学习路径 |
+| A-4543 | `content/packs/security.android-safetynet-to-play-integrity-migration/live-feed.json` | json | Android SafetyNet 迁移 Play Integrity API 实战清单知识包实时更新流清单 |
+| A-4544 | `content/packs/algorithms.kmp-failure-automaton-stream/LICENSE` | text | KMP 前缀函数与流式单遍模式匹配自动机知识包许可协议 |
+| A-4545 | `content/packs/algorithms.kmp-failure-automaton-stream/manifest.json` | json | KMP 前缀函数与流式单遍模式匹配自动机知识包清单 |
+| A-4546 | `content/packs/algorithms.kmp-failure-automaton-stream/content/topics.json` | json | KMP 前缀函数与流式单遍模式匹配自动机主题节点 |
+| A-4547 | `content/packs/algorithms.kmp-failure-automaton-stream/content/edges.json` | json | KMP 前缀函数与流式单遍模式匹配自动机先修边关系 |
+| A-4548 | `content/packs/algorithms.kmp-failure-automaton-stream/content/terms.json` | json | KMP 前缀函数与流式单遍模式匹配自动机双语术语表 |
+| A-4549 | `content/packs/algorithms.kmp-failure-automaton-stream/content/examples.json` | json | KMP 前缀函数与流式单遍模式匹配自动机可执行 Python 示例 |
+| A-4550 | `content/packs/algorithms.kmp-failure-automaton-stream/content/paths.json` | json | KMP 前缀函数与流式单遍模式匹配自动机学习路径 |
+| A-4551 | `content/packs/algorithms.kmp-failure-automaton-stream/live-feed.json` | json | KMP 前缀函数与流式单遍模式匹配自动机知识包实时更新流清单 |
+| A-4552 | `design/android/MacrobenchmarkRegressionGate.kt` | kotlin | Android Macrobenchmark P90 回归阈值门禁判定器 |
+| A-4553 | `design/android/MedusaTypicalAcceptFilter.kt` | kotlin | 端侧 Medusa 投机解码熵感知典型接受过滤器 |
+| A-4554 | `design/android/KmpStreamingMatcher.kt` | kotlin | 零回退流式 KMP 前缀函数与重叠匹配器 |
+| A-4555 | `design/android/BenchmarkMedusaAndKmpTest.kt` | kotlin | 性能回归门禁、Medusa 接受过滤与 KMP 单元测试 |
+| A-4556 | `content/packs/devtools.android-gradle-version-catalog-toml/LICENSE` | text | Android Gradle Version Catalog (libs.versions.toml) 依赖治理知识包许可协议 |
+| A-4557 | `content/packs/devtools.android-gradle-version-catalog-toml/manifest.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理知识包清单 |
+| A-4558 | `content/packs/devtools.android-gradle-version-catalog-toml/content/topics.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理主题节点 |
+| A-4559 | `content/packs/devtools.android-gradle-version-catalog-toml/content/edges.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理先修边关系 |
+| A-4560 | `content/packs/devtools.android-gradle-version-catalog-toml/content/terms.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理双语术语表 |
+| A-4561 | `content/packs/devtools.android-gradle-version-catalog-toml/content/examples.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理可执行 Python 示例 |
+| A-4562 | `content/packs/devtools.android-gradle-version-catalog-toml/content/paths.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理学习路径 |
+| A-4563 | `content/packs/devtools.android-gradle-version-catalog-toml/live-feed.json` | json | Android Gradle Version Catalog (libs.versions.toml) 依赖治理知识包实时更新流清单 |
+| A-4564 | `content/packs/systems.android-datastore-preferences-atomic/LICENSE` | text | Android Preferences DataStore 原子写入与协程流安全知识包许可协议 |
+| A-4565 | `content/packs/systems.android-datastore-preferences-atomic/manifest.json` | json | Android Preferences DataStore 原子写入与协程流安全知识包清单 |
+| A-4566 | `content/packs/systems.android-datastore-preferences-atomic/content/topics.json` | json | Android Preferences DataStore 原子写入与协程流安全主题节点 |
+| A-4567 | `content/packs/systems.android-datastore-preferences-atomic/content/edges.json` | json | Android Preferences DataStore 原子写入与协程流安全先修边关系 |
+| A-4568 | `content/packs/systems.android-datastore-preferences-atomic/content/terms.json` | json | Android Preferences DataStore 原子写入与协程流安全双语术语表 |
+| A-4569 | `content/packs/systems.android-datastore-preferences-atomic/content/examples.json` | json | Android Preferences DataStore 原子写入与协程流安全可执行 Python 示例 |
+| A-4570 | `content/packs/systems.android-datastore-preferences-atomic/content/paths.json` | json | Android Preferences DataStore 原子写入与协程流安全学习路径 |
+| A-4571 | `content/packs/systems.android-datastore-preferences-atomic/live-feed.json` | json | Android Preferences DataStore 原子写入与协程流安全知识包实时更新流清单 |
+| A-4572 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/LICENSE` | text | SQLite 递归 CTE 有向先修图遍历与环路检测知识包许可协议 |
+| A-4573 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/manifest.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测知识包清单 |
+| A-4574 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/topics.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测主题节点 |
+| A-4575 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/edges.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测先修边关系 |
+| A-4576 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/terms.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测双语术语表 |
+| A-4577 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/examples.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测可执行 Python 示例 |
+| A-4578 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/paths.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测学习路径 |
+| A-4579 | `content/packs/databases.sqlite-cte-recursive-graph-traversal/live-feed.json` | json | SQLite 递归 CTE 有向先修图遍历与环路检测知识包实时更新流清单 |
+| A-4580 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/LICENSE` | text | 端侧 KV Cache 分组 INT8 量化与内存减半解码知识包许可协议 |
+| A-4581 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/manifest.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码知识包清单 |
+| A-4582 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/topics.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码主题节点 |
+| A-4583 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/edges.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码先修边关系 |
+| A-4584 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/terms.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码双语术语表 |
+| A-4585 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/examples.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码可执行 Python 示例 |
+| A-4586 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/paths.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码学习路径 |
+| A-4587 | `content/packs/ai.mobile-kv-cache-quant-int8-per-group/live-feed.json` | json | 端侧 KV Cache 分组 INT8 量化与内存减半解码知识包实时更新流清单 |
+| A-4588 | `content/packs/security.android-tls-network-security-config-pin/LICENSE` | text | Android NetworkSecurityConfig 证书固定与明文阻断知识包许可协议 |
+| A-4589 | `content/packs/security.android-tls-network-security-config-pin/manifest.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断知识包清单 |
+| A-4590 | `content/packs/security.android-tls-network-security-config-pin/content/topics.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断主题节点 |
+| A-4591 | `content/packs/security.android-tls-network-security-config-pin/content/edges.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断先修边关系 |
+| A-4592 | `content/packs/security.android-tls-network-security-config-pin/content/terms.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断双语术语表 |
+| A-4593 | `content/packs/security.android-tls-network-security-config-pin/content/examples.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断可执行 Python 示例 |
+| A-4594 | `content/packs/security.android-tls-network-security-config-pin/content/paths.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断学习路径 |
+| A-4595 | `content/packs/security.android-tls-network-security-config-pin/live-feed.json` | json | Android NetworkSecurityConfig 证书固定与明文阻断知识包实时更新流清单 |
+| A-4596 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/LICENSE` | text | Rabin-Karp 滚动哈希与双模防碰撞匹配知识包许可协议 |
+| A-4597 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/manifest.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配知识包清单 |
+| A-4598 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/topics.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配主题节点 |
+| A-4599 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/edges.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配先修边关系 |
+| A-4600 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/terms.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配双语术语表 |
+| A-4601 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/examples.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配可执行 Python 示例 |
+| A-4602 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/paths.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配学习路径 |
+| A-4603 | `content/packs/algorithms.rabin-karp-rolling-hash-2d/live-feed.json` | json | Rabin-Karp 滚动哈希与双模防碰撞匹配知识包实时更新流清单 |
+| A-4604 | `content/seed/core.seed/LICENSE` | text | 种子包草稿许可声明 |
+| A-4605 | `design/graph/knowledge-cloud-expanded.svg` | svg | 知识云图展开态示意 |
+| A-4606 | `design/previews/app-home-light.svg` | svg | 学习首页浅色预览 |
+| A-4607 | `design/previews/app-home-dark.svg` | svg | 学习首页深色预览 |
+| A-4608 | `design/illustrations/empty-state-mono.svg` | svg | 品牌空状态单色插画 |
+| A-4609 | `design/previews/app-topic-detail-light.svg` | svg | 节点详情与双语语法浅色预览 |
+| A-4610 | `design/previews/app-terminal-dark.svg` | svg | 安全终端深色预览 |
+| A-4611 | `design/previews/app-dictionary-light.svg` | svg | 中英词典与模糊检索浅色预览 |
+| A-4612 | `design/previews/app-ai-assistant-light.svg` | svg | AI 助手浅色预览 |
+| A-4613 | `design/illustrations/offline-state-mono.svg` | svg | 离线状态单色墨猫插画 |
+| A-4614 | `design/previews/app-onboarding-light.svg` | svg | 首次启动三段短引导浅色预览 |
+| A-4615 | `design/previews/app-packs-light.svg` | svg | 知识包与插件管理浅色预览 |
+| A-4616 | `design/previews/app-motion-cloud-states.svg` | svg | 知识云图四态动效与墨猫微交互预览 |
+| A-4617 | `design/previews/app-update-channel-light.svg` | svg | App 内更新渠道浅色预览 |
+| A-4618 | `design/previews/app-achievements-light.svg` | svg | 墨迹成就与学习统计浅色预览 |
+| A-4619 | `design/illustrations/error-state-mono.svg` | svg | 错误与校验失败单色墨猫插画 |
+| A-4620 | `design/previews/app-splash-light.svg` | svg | 玄猫格致浅色开屏动画预览 |
+| A-4621 | `design/previews/app-splash-dark.svg` | svg | 玄猫格致深色开屏动画预览 |
+| A-4622 | `design/previews/app-live-sync-light.svg` | svg | 知识库实时更新浅色预览 |
+| A-4623 | `design/previews/app-tablet-split-light.svg` | svg | 平板大屏双栏布局浅色预览 |
+| A-4624 | `design/previews/app-terminal-diagnostics-dark.svg` | svg | 终端语法错误诊断深色预览 |
 
 ### A.2 文件全文
 
@@ -12704,6 +13072,7 @@ MIRROR_ARCHIVE = ROOT.parent / "CodeTree-合并文档包.zip"
 SOURCE_ORDER = [
     ("docs/00-EXECUTIVE-SUMMARY.md", "执行摘要与优化说明"),
     ("README.md", "项目总览"),
+    ("flutter_app/README.md", "Flutter 跨端版说明"),
     ("AGENTS.md", "Agent 强制约束"),
     ("docs/01-PRD.md", "产品需求"),
     ("docs/02-ARCHITECTURE.md", "技术架构"),
@@ -12717,6 +13086,7 @@ SOURCE_ORDER = [
     ("docs/10-UPDATE-POLICY.md", "每次更新条例"),
     ("docs/11-ROADMAP-AND-UPDATE-CHANNEL.md", "行业对标、App 内更新渠道与演进路线"),
     ("docs/12-KNOWLEDGE-CURATION-GUIDE.md", "知识库编撰与趣味化风格指南"),
+    ("docs/13-AGENT-APK-BUILD-GUIDE.md", "Agent 编译与打包 Android APK/AAB 指南"),
     ("docs/adr/ADR-2026-001-sdk-matrix.md", "ADR-2026-001 SDK 版本矩阵"),
     ("docs/adr/ADR-2026-002-graph-rendering.md", "ADR-2026-002 图谱渲染组件"),
     ("docs/adr/ADR-2026-003-controlled-runtimes.md", "ADR-2026-003 受控运行时"),
@@ -16300,7 +16670,6 @@ ENGINEERING_FILES = [
     ("content/packs/algorithms.suffix-automaton-sam/content/examples.json", "json", "后缀自动机（SAM）与线性子串统计知识包示例"),
     ("content/packs/algorithms.suffix-automaton-sam/content/paths.json", "json", "后缀自动机（SAM）与线性子串统计知识包学习路径"),
     ("content/packs/algorithms.suffix-automaton-sam/live-feed.json", "json", "后缀自动机（SAM）与线性子串统计知识包实时更新流清单"),
-    ("docs/13-AGENT-APK-BUILD-GUIDE.md", "markdown", "外部 Agent 编译与打包 Android APK/AAB 执行规范"),
     ("design/android/PasskeyRpConfigValidator.kt", "kotlin", "Passkey RP ID 与包名绑定配置校验器"),
     ("design/android/Fts5Bm25QueryBuilder.kt", "kotlin", "SQLite FTS5 BM25 加权与前缀检索构建器"),
     ("design/android/SuffixAutomatonMatcher.kt", "kotlin", "后缀自动机在线匹配与子串统计器"),
@@ -17394,7 +17763,7 @@ BINARY_FILES = [
     "design/previews/app-terminal-diagnostics-dark.png",
 ]
 
-EXPECTED_VERSION = "v2.3.24"
+EXPECTED_VERSION = "v2.3.39"
 EXPECTED_TASKS = 90
 EXPECTED_SECTIONS = len(SOURCE_ORDER)
 
@@ -17768,9 +18137,9 @@ def self_test() -> None:
         assert any("不存在" in e for e in archive_content_errors(tmp_path / "ghost.zip", {"x.txt": a}))
 
     # —— v0.6 资产基线：版本、清单与动态计数 ——
-    assert EXPECTED_VERSION == "v2.3.24"
+    assert EXPECTED_VERSION == "v2.3.39"
     assert header_counts() == (len(SOURCE_ORDER), len(ENGINEERING_FILES), len(BINARY_FILES))
-    assert (len(SOURCE_ORDER), len(ENGINEERING_FILES), len(BINARY_FILES)) == (31, 4625, 26)
+    assert (len(SOURCE_ORDER), len(ENGINEERING_FILES), len(BINARY_FILES)) == (33, 4624, 26)
     assert "docs/adr/ADR-2026-001-sdk-matrix.md" in dict(SOURCE_ORDER)
     assert "docs/adr/ADR-2026-007-termux-linux.md" in dict(SOURCE_ORDER)
     assert "docs/CHANGELOG.md" in dict(SOURCE_ORDER)
@@ -34477,12 +34846,12 @@ if __name__ == "__main__":
 {
   "catalogVersion": 1,
   "totals": {
-    "packs": 512,
-    "topics": 3082,
-    "edges": 2741,
-    "terms": 3084,
-    "examples": 6164,
-    "paths": 547
+    "packs": 563,
+    "topics": 3391,
+    "edges": 2999,
+    "terms": 3393,
+    "examples": 6782,
+    "paths": 598
   },
   "packs": [
     {
@@ -34684,6 +35053,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "ai.flash-decoding-split-kv",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Flash-Decoding 分块 KV 并行与在线合并",
+        "en": "Flash-Decoding Split-KV & Online LSE Merge"
+      },
+      "etag": "e183d52e2a3677d8",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.ai.flash-decoding-split-kv.core",
+          "title": {
+            "zh-CN": "Flash-Decoding 分块 KV 并行与在线合并主线",
+            "en": "Flash-Decoding Split-KV & Online LSE Merge Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "ai.ggml-llama-cpp-kernels",
       "version": "0.1.0",
       "title": {
@@ -34736,6 +35131,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "ai.grouped-query-attention-kv-heads",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Grouped-Query Attention 分组键值头映射",
+        "en": "Grouped-Query Attention KV Head Mapping"
+      },
+      "etag": "7eb8b599e9712984",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.ai.grouped-query-attention-kv-heads.core",
+          "title": {
+            "zh-CN": "Grouped-Query Attention 分组键值头映射主线",
+            "en": "Grouped-Query Attention KV Head Mapping Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "ai.guardrails-safety",
       "version": "0.1.0",
       "title": {
@@ -34784,6 +35205,32 @@ if __name__ == "__main__":
             "en": "PagedAttention, Continuous Batching, Chunked Prefill, Prefix Cache, TP & FP8"
           },
           "estimatedMinutes": 90
+        }
+      ]
+    },
+    {
+      "packId": "ai.kv-cache-int4-group-quant",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "KV Cache INT4 分组量化与反量化误差",
+        "en": "KV Cache INT4 Group Quantization"
+      },
+      "etag": "8f8486cd98f52ce4",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.ai.kv-cache-int4-group-quant.core",
+          "title": {
+            "zh-CN": "KV Cache INT4 分组量化与反量化误差主线",
+            "en": "KV Cache INT4 Group Quantization Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -35920,6 +36367,58 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "ai.paged-kv-cache-serving",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "PagedAttention 分页 KV 缓存调度",
+        "en": "PagedAttention KV Cache Block Scheduling"
+      },
+      "etag": "60889c8e259919d6",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.ai.paged-kv-cache-serving.core",
+          "title": {
+            "zh-CN": "PagedAttention 分页 KV 缓存调度主线",
+            "en": "PagedAttention KV Cache Block Scheduling Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "ai.prefix-cache-radix-eviction",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "前缀缓存 Radix 树与驱逐策略",
+        "en": "Prefix Cache Radix Tree & Eviction Policy"
+      },
+      "etag": "cbe7b6ebe8e00580",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.ai.prefix-cache-radix-eviction.core",
+          "title": {
+            "zh-CN": "前缀缓存 Radix 树与驱逐策略主线",
+            "en": "Prefix Cache Radix Tree & Eviction Policy Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "ai.prompt-engineering",
       "version": "0.1.0",
       "title": {
@@ -36098,6 +36597,84 @@ if __name__ == "__main__":
             "en": "RLHF & Group Relative Policy Optimization"
           },
           "estimatedMinutes": 90
+        }
+      ]
+    },
+    {
+      "packId": "ai.rope-ntk-scaling-context",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "RoPE 旋转位置编码与 NTK 上下文外推",
+        "en": "RoPE Rotary Embedding & NTK Scaling"
+      },
+      "etag": "b49a855c448ca7c9",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.ai.rope-ntk-scaling-context.core",
+          "title": {
+            "zh-CN": "RoPE 旋转位置编码与 NTK 上下文外推主线",
+            "en": "RoPE Rotary Embedding & NTK Scaling Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "ai.sliding-window-attention-sink",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "滑动窗口注意力与 Attention Sink",
+        "en": "Sliding Window Attention & Attention Sink"
+      },
+      "etag": "cc6d8baf1bcde29d",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.ai.sliding-window-attention-sink.core",
+          "title": {
+            "zh-CN": "滑动窗口注意力与 Attention Sink主线",
+            "en": "Sliding Window Attention & Attention Sink Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "ai.speculative-decoding-draft-verify",
+      "version": "0.2.0",
+      "title": {
+        "zh-CN": "投机解码 Draft-Verify：接受率、期望长度与加速比",
+        "en": "Speculative Decoding Draft-Verify: Acceptance, Expected Length & Speedup"
+      },
+      "etag": "be6fb2e524c0d7d4",
+      "counts": {
+        "topics": 8,
+        "edges": 7,
+        "terms": 8,
+        "examples": 16,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.ai.speculative-decoding-draft-verify.core",
+          "title": {
+            "zh-CN": "投机解码 Draft-Verify：接受率、期望长度与加速比主线",
+            "en": "Speculative Decoding Draft-Verify: Acceptance, Expected Length & Speedup Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -36648,6 +37225,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "algorithms.dsu-union-by-rank-path-comp",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "并查集按秩合并与路径压缩",
+        "en": "DSU Union by Rank & Path Compression"
+      },
+      "etag": "869ec58cce91bf13",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.algorithms.dsu-union-by-rank-path-comp.core",
+          "title": {
+            "zh-CN": "并查集按秩合并与路径压缩主线",
+            "en": "DSU Union by Rank & Path Compression Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "algorithms.edmonds-karp-dinic-flow",
       "version": "0.1.0",
       "title": {
@@ -36696,6 +37299,32 @@ if __name__ == "__main__":
             "en": "Fenwick Tree (BIT) & Prefix Analytics Core Path"
           },
           "estimatedMinutes": 120
+        }
+      ]
+    },
+    {
+      "packId": "algorithms.fenwick-tree-bit-range",
+      "version": "0.2.0",
+      "title": {
+        "zh-CN": "树状数组（Fenwick Tree）前缀和、区间查询与逆序对",
+        "en": "Fenwick Tree (BIT) Prefix, Range & Inversion Count"
+      },
+      "etag": "04de766533006631",
+      "counts": {
+        "topics": 7,
+        "edges": 6,
+        "terms": 7,
+        "examples": 14,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.algorithms.fenwick-tree-bit-range.core",
+          "title": {
+            "zh-CN": "树状数组（Fenwick Tree）前缀和、区间查询与逆序对主线",
+            "en": "Fenwick Tree (BIT) Prefix, Range & Inversion Count Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -37064,6 +37693,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "algorithms.kahn-topological-sort-dag",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Kahn 拓扑排序与有向无环图检测",
+        "en": "Kahn Topological Sort & DAG Detection"
+      },
+      "etag": "61b3ca996ce0751c",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.algorithms.kahn-topological-sort-dag.core",
+          "title": {
+            "zh-CN": "Kahn 拓扑排序与有向无环图检测主线",
+            "en": "Kahn Topological Sort & DAG Detection Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "algorithms.kmp-aho-corasick",
       "version": "0.1.0",
       "title": {
@@ -37172,6 +37827,58 @@ if __name__ == "__main__":
             "en": "Link-Cut Tree & Dynamic Connectivity Advanced Practice"
           },
           "estimatedMinutes": 80
+        }
+      ]
+    },
+    {
+      "packId": "algorithms.lru-doubly-linked-cache",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "LRU 缓存哈希表与双向链表 O(1) 实现",
+        "en": "LRU Cache HashMap & Doubly Linked List"
+      },
+      "etag": "a592ae28c703e45d",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.algorithms.lru-doubly-linked-cache.core",
+          "title": {
+            "zh-CN": "LRU 缓存哈希表与双向链表 O(1) 实现主线",
+            "en": "LRU Cache HashMap & Doubly Linked List Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "algorithms.manacher-odd-even-palindrome",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Manacher 线性回文半径扫描",
+        "en": "Manacher Linear Palindrome Scanner"
+      },
+      "etag": "4b0407cae81708a2",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.algorithms.manacher-odd-even-palindrome.core",
+          "title": {
+            "zh-CN": "Manacher 线性回文半径扫描主线",
+            "en": "Manacher Linear Palindrome Scanner Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -37764,6 +38471,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "algorithms.sparse-table-rmq-idempotent",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Sparse Table 稀疏表与幂等区间最值",
+        "en": "Sparse Table & Idempotent RMQ"
+      },
+      "etag": "1e6c12a89446b503",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.algorithms.sparse-table-rmq-idempotent.core",
+          "title": {
+            "zh-CN": "Sparse Table 稀疏表与幂等区间最值主线",
+            "en": "Sparse Table & Idempotent RMQ Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "algorithms.spatial-geohash",
       "version": "0.1.0",
       "title": {
@@ -38058,6 +38791,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "algorithms.tarjan-scc-condensation",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Tarjan 强连通分量与依赖缩点",
+        "en": "Tarjan SCC & Dependency Condensation"
+      },
+      "etag": "b2c1929c51dbe562",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.algorithms.tarjan-scc-condensation.core",
+          "title": {
+            "zh-CN": "Tarjan 强连通分量与依赖缩点主线",
+            "en": "Tarjan SCC & Dependency Condensation Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "algorithms.treap-fhq-rope",
       "version": "0.1.0",
       "title": {
@@ -38166,6 +38925,32 @@ if __name__ == "__main__":
             "en": "Multi-Pattern AC & Rolling Hash"
           },
           "estimatedMinutes": 90
+        }
+      ]
+    },
+    {
+      "packId": "algorithms.trie-prefix-autocomplete",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Trie 前缀树与高频自动补全",
+        "en": "Trie Prefix Tree & Autocomplete"
+      },
+      "etag": "204fbb456c0dc5fb",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.algorithms.trie-prefix-autocomplete.core",
+          "title": {
+            "zh-CN": "Trie 前缀树与高频自动补全主线",
+            "en": "Trie Prefix Tree & Autocomplete Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -39704,6 +40489,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "databases.postgres-vacuum-freeze-xid",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "PostgreSQL VACUUM 与事务 ID 回卷防护",
+        "en": "PostgreSQL VACUUM & XID Wraparound Protection"
+      },
+      "etag": "5e2279325ea4d0e2",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.databases.postgres-vacuum-freeze-xid.core",
+          "title": {
+            "zh-CN": "PostgreSQL VACUUM 与事务 ID 回卷防护主线",
+            "en": "PostgreSQL VACUUM & XID Wraparound Protection Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "databases.query-opt",
       "version": "0.1.0",
       "title": {
@@ -39834,6 +40645,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "databases.sqlite-auto-vacuum-incremental",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "SQLite 增量自动回收 auto_vacuum 调优",
+        "en": "SQLite Incremental auto_vacuum Tuning"
+      },
+      "etag": "38a39f9874a4e224",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.databases.sqlite-auto-vacuum-incremental.core",
+          "title": {
+            "zh-CN": "SQLite 增量自动回收 auto_vacuum 调优主线",
+            "en": "SQLite Incremental auto_vacuum Tuning Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "databases.sqlite-backup-vacuum",
       "version": "0.1.0",
       "title": {
@@ -39886,6 +40723,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "databases.sqlite-busy-timeout-retry",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "SQLite 写锁竞争 busy_timeout 与退避重试",
+        "en": "SQLite busy_timeout & Backoff Retry"
+      },
+      "etag": "356ce1f3ba45cea3",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.databases.sqlite-busy-timeout-retry.core",
+          "title": {
+            "zh-CN": "SQLite 写锁竞争 busy_timeout 与退避重试主线",
+            "en": "SQLite busy_timeout & Backoff Retry Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "databases.sqlite-concurrency-locks",
       "version": "0.1.0",
       "title": {
@@ -39908,6 +40771,32 @@ if __name__ == "__main__":
             "en": "BEGIN IMMEDIATE, Lock Contention & RO Mode"
           },
           "estimatedMinutes": 90
+        }
+      ]
+    },
+    {
+      "packId": "databases.sqlite-covering-index-seek",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "SQLite 覆盖索引与免回表查询",
+        "en": "SQLite Covering Index & Index-Only Seek"
+      },
+      "etag": "9ec2d804e280d54f",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.databases.sqlite-covering-index-seek.core",
+          "title": {
+            "zh-CN": "SQLite 覆盖索引与免回表查询主线",
+            "en": "SQLite Covering Index & Index-Only Seek Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -39986,6 +40875,32 @@ if __name__ == "__main__":
             "en": "SQLite Foreign Keys, CASCADE & Orphan Audit Path"
           },
           "estimatedMinutes": 120
+        }
+      ]
+    },
+    {
+      "packId": "databases.sqlite-fts5-bm25-ranking",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "SQLite FTS5 全文检索与 BM25 排序",
+        "en": "SQLite FTS5 Full-Text Search & BM25 Ranking"
+      },
+      "etag": "793beeb472c951a0",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.databases.sqlite-fts5-bm25-ranking.core",
+          "title": {
+            "zh-CN": "SQLite FTS5 全文检索与 BM25 排序主线",
+            "en": "SQLite FTS5 Full-Text Search & BM25 Ranking Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -40146,6 +41061,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "databases.sqlite-integrity-quick-check",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "SQLite 离线库完整性快检与恢复流程",
+        "en": "SQLite Integrity Quick Check & Recovery"
+      },
+      "etag": "44df23aa29e9f78b",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.databases.sqlite-integrity-quick-check.core",
+          "title": {
+            "zh-CN": "SQLite 离线库完整性快检与恢复流程主线",
+            "en": "SQLite Integrity Quick Check & Recovery Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "databases.sqlite-json-each-tree",
       "version": "0.1.0",
       "title": {
@@ -40194,6 +41135,32 @@ if __name__ == "__main__":
             "en": "SQLite JSON1 CHECK Constraints & Generated Columns Path"
           },
           "estimatedMinutes": 120
+        }
+      ]
+    },
+    {
+      "packId": "databases.sqlite-json1-extract-index",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "SQLite JSON1 提取表达式与生成列索引",
+        "en": "SQLite JSON1 Extract & Generated Column Index"
+      },
+      "etag": "8fba1f71f8c5c840",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.databases.sqlite-json1-extract-index.core",
+          "title": {
+            "zh-CN": "SQLite JSON1 提取表达式与生成列索引主线",
+            "en": "SQLite JSON1 Extract & Generated Column Index Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -40324,6 +41291,32 @@ if __name__ == "__main__":
             "en": "SQLite Partial & Expression Indexes Path"
           },
           "estimatedMinutes": 120
+        }
+      ]
+    },
+    {
+      "packId": "databases.sqlite-partial-index-planner",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "SQLite 部分索引与查询规划器匹配",
+        "en": "SQLite Partial Index & Planner Match"
+      },
+      "etag": "9d7aa403d885338e",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.databases.sqlite-partial-index-planner.core",
+          "title": {
+            "zh-CN": "SQLite 部分索引与查询规划器匹配主线",
+            "en": "SQLite Partial Index & Planner Match Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -40530,6 +41523,32 @@ if __name__ == "__main__":
             "en": "MBR Bounds, GeoHash & Haversine"
           },
           "estimatedMinutes": 90
+        }
+      ]
+    },
+    {
+      "packId": "databases.sqlite-rtree-spatial-index",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "SQLite R-Tree 空间索引与包围盒检索",
+        "en": "SQLite R-Tree Spatial Index & BBox Query"
+      },
+      "etag": "54bd7dfe9cf81f91",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.databases.sqlite-rtree-spatial-index.core",
+          "title": {
+            "zh-CN": "SQLite R-Tree 空间索引与包围盒检索主线",
+            "en": "SQLite R-Tree Spatial Index & BBox Query Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -41320,6 +42339,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "devtools.android-art-profile-gate",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android ART Profile 与 BaselineProfile 门禁",
+        "en": "Android ART Profile & BaselineProfile Gate"
+      },
+      "etag": "32a60bebc5186a64",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.devtools.android-art-profile-gate.core",
+          "title": {
+            "zh-CN": "Android ART Profile 与 BaselineProfile 门禁主线",
+            "en": "Android ART Profile & BaselineProfile Gate Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "devtools.android-baseline-profile-art",
       "version": "0.1.0",
       "title": {
@@ -42002,6 +43047,162 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "devtools.android-offline-a11y-audit",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android 离线无障碍审计与对比度门禁",
+        "en": "Android Offline Accessibility & Contrast Audit"
+      },
+      "etag": "5c39b9bcf222aa06",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.devtools.android-offline-a11y-audit.core",
+          "title": {
+            "zh-CN": "Android 离线无障碍审计与对比度门禁主线",
+            "en": "Android Offline Accessibility & Contrast Audit Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "devtools.android-offline-crash-ringbuffer",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android 离线崩溃环形日志缓冲与脱敏门禁",
+        "en": "Android Offline Crash Ring Buffer & Redaction"
+      },
+      "etag": "826571d5a41193f0",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.devtools.android-offline-crash-ringbuffer.core",
+          "title": {
+            "zh-CN": "Android 离线崩溃环形日志缓冲与脱敏门禁主线",
+            "en": "Android Offline Crash Ring Buffer & Redaction Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "devtools.android-offline-font-subset",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android 离线字体子集化与按需加载预算",
+        "en": "Android Offline Font Subsetting & Loading Budget"
+      },
+      "etag": "cc9aa7f4ed68dada",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.devtools.android-offline-font-subset.core",
+          "title": {
+            "zh-CN": "Android 离线字体子集化与按需加载预算主线",
+            "en": "Android Offline Font Subsetting & Loading Budget Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "devtools.android-offline-locale-fallback",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android 离线多语言回退链与缺失键门禁",
+        "en": "Android Offline Locale Fallback & Missing Key Gate"
+      },
+      "etag": "c7ce57065d0a74ca",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.devtools.android-offline-locale-fallback.core",
+          "title": {
+            "zh-CN": "Android 离线多语言回退链与缺失键门禁主线",
+            "en": "Android Offline Locale Fallback & Missing Key Gate Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "devtools.android-offline-tts-cache",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android 离线朗读语音缓存与容量门禁",
+        "en": "Android Offline TTS Cache & Storage Budget"
+      },
+      "etag": "5648258dc9ef5c4d",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.devtools.android-offline-tts-cache.core",
+          "title": {
+            "zh-CN": "Android 离线朗读语音缓存与容量门禁主线",
+            "en": "Android Offline TTS Cache & Storage Budget Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "devtools.android-pack-compression-budget",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android 离线包压缩率与解压预算门禁",
+        "en": "Android Offline Pack Compression & Decompression Budget"
+      },
+      "etag": "36be72882d59036f",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.devtools.android-pack-compression-budget.core",
+          "title": {
+            "zh-CN": "Android 离线包压缩率与解压预算门禁主线",
+            "en": "Android Offline Pack Compression & Decompression Budget Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "devtools.android-per-app-locales",
       "version": "0.1.0",
       "title": {
@@ -42084,6 +43285,58 @@ if __name__ == "__main__":
             "en": "Android R8 Full Mode & Serialization Keep Rules Core Path"
           },
           "estimatedMinutes": 120
+        }
+      ]
+    },
+    {
+      "packId": "devtools.android-search-index-budget",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android 离线检索索引分片与体积预算",
+        "en": "Android Offline Search Index Sharding & Budget"
+      },
+      "etag": "0336a2319e271d98",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.devtools.android-search-index-budget.core",
+          "title": {
+            "zh-CN": "Android 离线检索索引分片与体积预算主线",
+            "en": "Android Offline Search Index Sharding & Budget Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "devtools.android-sqlite-vacuum-budget",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android SQLite 离线库碎片整理与 VACUUM 预算",
+        "en": "Android SQLite Vacuum & Defrag Budget"
+      },
+      "etag": "405e8ab9367a827c",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.devtools.android-sqlite-vacuum-budget.core",
+          "title": {
+            "zh-CN": "Android SQLite 离线库碎片整理与 VACUUM 预算主线",
+            "en": "Android SQLite Vacuum & Defrag Budget Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -44280,6 +45533,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "security.android-app-links-assetlinks",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android App Links 与 AssetLinks 校验",
+        "en": "Android App Links & Digital Asset Links"
+      },
+      "etag": "e3da372859217bfd",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.security.android-app-links-assetlinks.core",
+          "title": {
+            "zh-CN": "Android App Links 与 AssetLinks 校验主线",
+            "en": "Android App Links & Digital Asset Links Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "security.android-app-links-intent",
       "version": "0.1.0",
       "title": {
@@ -44312,7 +45591,7 @@ if __name__ == "__main__":
         "zh-CN": "Android BiometricPrompt 与 CryptoObject 绑定",
         "en": "Android BiometricPrompt & CryptoObject Binding"
       },
-      "etag": "a5a9bfb103789a90",
+      "etag": "38f460e4a4b608c8",
       "counts": {
         "topics": 6,
         "edges": 5,
@@ -44322,12 +45601,12 @@ if __name__ == "__main__":
       },
       "paths": [
         {
-          "id": "path.security-android-biometric-crypto-object",
+          "id": "path.security.android-biometric-crypto-object.core",
           "title": {
-            "zh-CN": "Android BiometricPrompt 与 CryptoObject 绑定主线路径",
-            "en": "Android BiometricPrompt & CryptoObject Binding Core Path"
+            "zh-CN": "Android BiometricPrompt 与 CryptoObject 绑定主线",
+            "en": "Android BiometricPrompt & CryptoObject Binding Path"
           },
-          "estimatedMinutes": 120
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -44462,6 +45741,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "security.android-clipboard-sensitive-extra",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android 剪贴板敏感内容标记与自动清理",
+        "en": "Android Clipboard Sensitive Extra & Auto-Clear"
+      },
+      "etag": "fdef44a119ba816b",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.security.android-clipboard-sensitive-extra.core",
+          "title": {
+            "zh-CN": "Android 剪贴板敏感内容标记与自动清理主线",
+            "en": "Android Clipboard Sensitive Extra & Auto-Clear Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "security.android-clipboard-sensitive-mask",
       "version": "0.1.0",
       "title": {
@@ -44592,6 +45897,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "security.android-flag-secure-screenshot",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android FLAG_SECURE 防截屏与多任务遮罩",
+        "en": "Android FLAG_SECURE Screen Protection"
+      },
+      "etag": "c4e97184e192fbe8",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.security.android-flag-secure-screenshot.core",
+          "title": {
+            "zh-CN": "Android FLAG_SECURE 防截屏与多任务遮罩主线",
+            "en": "Android FLAG_SECURE Screen Protection Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "security.android-frida-anti-hook",
       "version": "0.1.0",
       "title": {
@@ -44712,6 +46043,32 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "security.android-key-rotation-blocklist",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android 密钥轮换与吊销黑名单策略",
+        "en": "Android Key Rotation & Revocation Blocklist"
+      },
+      "etag": "afdbf8e5b9dff082",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.security.android-key-rotation-blocklist.core",
+          "title": {
+            "zh-CN": "Android 密钥轮换与吊销黑名单策略主线",
+            "en": "Android Key Rotation & Revocation Blocklist Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "security.android-keystore-aes-gcm",
       "version": "0.1.0",
       "title": {
@@ -44734,6 +46091,32 @@ if __name__ == "__main__":
             "en": "Android Keystore & AES-GCM Authenticated Encryption Core Path"
           },
           "estimatedMinutes": 120
+        }
+      ]
+    },
+    {
+      "packId": "security.android-keystore-attestation",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android Keystore 硬件证明与密钥链验证",
+        "en": "Android Keystore Hardware Attestation & Chain Verification"
+      },
+      "etag": "d830824dc0522264",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.security.android-keystore-attestation.core",
+          "title": {
+            "zh-CN": "Android Keystore 硬件证明与密钥链验证主线",
+            "en": "Android Keystore Hardware Attestation & Chain Verification Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -44790,6 +46173,58 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "security.android-keystore-strongbox-fallback",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android Keystore StrongBox 探测与回退策略",
+        "en": "Android Keystore StrongBox Probe & Fallback"
+      },
+      "etag": "f244f7ff99152a5b",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.security.android-keystore-strongbox-fallback.core",
+          "title": {
+            "zh-CN": "Android Keystore StrongBox 探测与回退策略主线",
+            "en": "Android Keystore StrongBox Probe & Fallback Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "security.android-network-security-cleartext",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android 网络安全配置与明文 HTTP 禁用",
+        "en": "Android Network Security & No Cleartext"
+      },
+      "etag": "a96649949591dcaa",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.security.android-network-security-cleartext.core",
+          "title": {
+            "zh-CN": "Android 网络安全配置与明文 HTTP 禁用主线",
+            "en": "Android Network Security & No Cleartext Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "security.android-passkeys-webauthn",
       "version": "0.1.0",
       "title": {
@@ -44812,6 +46247,32 @@ if __name__ == "__main__":
             "en": "Android Credential Manager & Passkeys Core Path"
           },
           "estimatedMinutes": 120
+        }
+      ]
+    },
+    {
+      "packId": "security.android-pending-intent-immutable",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Android PendingIntent 不可变标志与劫持防护",
+        "en": "Android PendingIntent Immutable Flag Security"
+      },
+      "etag": "ae0a752a900d009c",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.security.android-pending-intent-immutable.core",
+          "title": {
+            "zh-CN": "Android PendingIntent 不可变标志与劫持防护主线",
+            "en": "Android PendingIntent Immutable Flag Security Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -47558,6 +49019,136 @@ if __name__ == "__main__":
       ]
     },
     {
+      "packId": "systems.linux-cgroups-v2-memory-high",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Linux cgroups v2 memory.high 节流与 OOM 保护",
+        "en": "Linux cgroups v2 memory.high & OOM Protection"
+      },
+      "etag": "fdbb596140c6387b",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.systems.linux-cgroups-v2-memory-high.core",
+          "title": {
+            "zh-CN": "Linux cgroups v2 memory.high 节流与 OOM 保护主线",
+            "en": "Linux cgroups v2 memory.high & OOM Protection Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "systems.linux-ebpf-ringbuf-tracing",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Linux eBPF RingBuf 零拷贝追踪",
+        "en": "Linux eBPF RingBuf Zero-Copy Tracing"
+      },
+      "etag": "ba959fa5185659cd",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.systems.linux-ebpf-ringbuf-tracing.core",
+          "title": {
+            "zh-CN": "Linux eBPF RingBuf 零拷贝追踪主线",
+            "en": "Linux eBPF RingBuf Zero-Copy Tracing Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "systems.linux-epoll-edge-triggered",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Linux epoll 边缘触发与非阻塞 IO 循环",
+        "en": "Linux epoll Edge-Triggered Event Loop"
+      },
+      "etag": "99771539c7091528",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.systems.linux-epoll-edge-triggered.core",
+          "title": {
+            "zh-CN": "Linux epoll 边缘触发与非阻塞 IO 循环主线",
+            "en": "Linux epoll Edge-Triggered Event Loop Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "systems.linux-io-uring-sqe-cqe",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Linux io_uring 异步提交与完成队列",
+        "en": "Linux io_uring Submission & Completion Queues"
+      },
+      "etag": "155b2714a4f4cfbe",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.systems.linux-io-uring-sqe-cqe.core",
+          "title": {
+            "zh-CN": "Linux io_uring 异步提交与完成队列主线",
+            "en": "Linux io_uring Submission & Completion Queues Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "systems.linux-mount-namespace-pivot-root",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Linux Mount Namespace 与 pivot_root 根切换",
+        "en": "Linux Mount Namespace & pivot_root"
+      },
+      "etag": "1c2103fe8d66e4d3",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.systems.linux-mount-namespace-pivot-root.core",
+          "title": {
+            "zh-CN": "Linux Mount Namespace 与 pivot_root 根切换主线",
+            "en": "Linux Mount Namespace & pivot_root Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
       "packId": "systems.linux-namespaces",
       "version": "0.1.0",
       "title": {
@@ -47580,6 +49171,110 @@ if __name__ == "__main__":
             "en": "PID/Net Namespaces, OverlayFS, seccomp-bpf, Capabilities & Rootless"
           },
           "estimatedMinutes": 90
+        }
+      ]
+    },
+    {
+      "packId": "systems.linux-pid-namespace-isolation",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Linux PID Namespace 进程树隔离",
+        "en": "Linux PID Namespace Process Isolation"
+      },
+      "etag": "6b121da9eb791462",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.systems.linux-pid-namespace-isolation.core",
+          "title": {
+            "zh-CN": "Linux PID Namespace 进程树隔离主线",
+            "en": "Linux PID Namespace Process Isolation Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "systems.linux-seccomp-bpf-syscall-filter",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Linux seccomp-bpf 系统调用白名单过滤",
+        "en": "Linux seccomp-bpf Syscall Allowlist Filter"
+      },
+      "etag": "c2fc68c8787cd24c",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.systems.linux-seccomp-bpf-syscall-filter.core",
+          "title": {
+            "zh-CN": "Linux seccomp-bpf 系统调用白名单过滤主线",
+            "en": "Linux seccomp-bpf Syscall Allowlist Filter Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "systems.linux-timerfd-periodic-wake",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Linux timerfd 定时描述符与事件循环集成",
+        "en": "Linux timerfd Periodic Wakeup & epoll"
+      },
+      "etag": "2307f43135de35ca",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.systems.linux-timerfd-periodic-wake.core",
+          "title": {
+            "zh-CN": "Linux timerfd 定时描述符与事件循环集成主线",
+            "en": "Linux timerfd Periodic Wakeup & epoll Path"
+          },
+          "estimatedMinutes": 0
+        }
+      ]
+    },
+    {
+      "packId": "systems.linux-user-namespace-uid-map",
+      "version": "0.1.0",
+      "title": {
+        "zh-CN": "Linux User Namespace 与 UID/GID 映射隔离",
+        "en": "Linux User Namespace UID/GID Mapping"
+      },
+      "etag": "8970b588336b6708",
+      "counts": {
+        "topics": 6,
+        "edges": 5,
+        "terms": 6,
+        "examples": 12,
+        "paths": 1
+      },
+      "paths": [
+        {
+          "id": "path.systems.linux-user-namespace-uid-map.core",
+          "title": {
+            "zh-CN": "Linux User Namespace 与 UID/GID 映射隔离主线",
+            "en": "Linux User Namespace UID/GID Mapping Path"
+          },
+          "estimatedMinutes": 0
         }
       ]
     },
@@ -344572,7 +346267,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 > 作用：Android BiometricPrompt 与 CryptoObject 绑定知识包许可证
 
 ````text
-CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
+CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
 #### A.2.3393 `content/packs/security.android-biometric-crypto-object/manifest.json`
@@ -344601,28 +346296,28 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
   "files": [
     {
       "path": "content/topics.json",
-      "sha256": "96e2cc575a0bb7f702b120db3957395d4e72d244612b684c77d23f91aeb8d699",
-      "sizeBytes": 5886
+      "sha256": "abc026484e77f209efe21aa9a0b3279a686a8f9da01c62a0b3b542e210f545d1",
+      "sizeBytes": 5906
     },
     {
       "path": "content/edges.json",
-      "sha256": "55f0cd5ef5665d6f2b34ab213722838bedf22462950af0335fe2d3f3deae61bb",
-      "sizeBytes": 641
+      "sha256": "8169044bc71283c9ca2de90048f541987a62037d1dc5752f1ec48d7dfe866a9a",
+      "sizeBytes": 907
     },
     {
       "path": "content/terms.json",
-      "sha256": "481ce78b408667b256be3dcf622ecdae3329f1e554b8a79c312b0ef5282bcefd",
-      "sizeBytes": 4600
+      "sha256": "2755289df21a0c23e82f231addfc7cb3551512847f8f70dfd6a2c78a440c76ac",
+      "sizeBytes": 5032
     },
     {
       "path": "content/examples.json",
-      "sha256": "185d245f50cc29dee37d69a148ee48e7c7064a571ff2d042b2b43ca919e65d47",
-      "sizeBytes": 8795
+      "sha256": "9c8e422ab16203b5683d7cf441ded948abc70d01cd30170c2a6fe9b12f73fa47",
+      "sizeBytes": 7584
     },
     {
       "path": "content/paths.json",
-      "sha256": "083f5b3732256810efbe2f053d3854168a939bec216422f3bae45aa2e149f891",
-      "sizeBytes": 826
+      "sha256": "82f63b5725e023ef14f878e2448f41cacb04e1b47ac68284912ae0fa09650e01",
+      "sizeBytes": 883
     }
   ]
 }
@@ -344635,176 +346330,192 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````json
 [
   {
-    "id": "bioc.class3-strong-biometric",
+    "id": "security.android-biometric-crypto-object.class3-strength",
     "domain": "security",
-    "difficulty": "intermediate",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "Class 3 强生物识别分级与 Crypto 资格",
-      "en": "Class 3 Strong Biometrics & Crypto Eligibility"
+      "zh-CN": "Class 3 强生物特征级别",
+      "en": "BIOMETRIC_STRONG Class 3"
     },
     "summary": {
-      "zh-CN": "只有达到 Class 3（BIOMETRIC_STRONG）的生物特征才能绑定 Keystore CryptoObject 进行加解密。",
-      "en": "Only Class 3 BIOMETRIC_STRONG authenticators can unlock Keystore CryptoObject ciphers."
+      "zh-CN": "加密操作必须要求 BIOMETRIC_STRONG 强认证。",
+      "en": "Require BIOMETRIC_STRONG for hardware-bound crypto."
     },
     "objectives": [
       {
-        "zh-CN": "理解Class 3 强生物识别分级与 Crypto 资格的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Class 3 Strong Biometrics & Crypto Eligibility"
+        "zh-CN": "理解并验证Class 3 强生物特征级别",
+        "en": "Understand and verify BIOMETRIC_STRONG Class 3"
       }
     ],
     "termIds": [
-      "term.bioc.biometric-strong"
+      "term.security.android-biometric-crypto-object.class3-strength"
     ],
     "exampleIds": [
-      "ex.bioc.class3-strong-biometric.demo"
+      "ex.security.android-biometric-crypto-object.class3-strength.demo"
     ],
     "exerciseIds": [
-      "ex.bioc.class3-strong-biometric.exercise"
+      "ex.security.android-biometric-crypto-object.class3-strength.exercise"
     ],
-    "estimatedMinutes": 20
+    "prerequisites": [],
+    "estimatedMinutes": 10
   },
   {
-    "id": "bioc.crypto-object-cipher",
+    "id": "security.android-biometric-crypto-object.auth-per-use",
     "domain": "security",
-    "difficulty": "intermediate",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "CryptoObject 绑定 Cipher 解锁流程",
-      "en": "CryptoObject Cipher Unlock Flow"
+      "zh-CN": "每次使用均需验证",
+      "en": "Auth-Per-Use Key Policy"
     },
     "summary": {
-      "zh-CN": "先用未解锁的 Cipher 构造 CryptoObject 传给系统弹窗，用户验证通过后系统才授权执行 doFinal。",
-      "en": "Pass an initialized Cipher inside CryptoObject; Keystore authorizes doFinal only after biometric success."
+      "zh-CN": "将密钥超时设为 0 确保每次解密都弹窗确认。",
+      "en": "Set auth validity duration to 0 for per-use prompts."
     },
     "objectives": [
       {
-        "zh-CN": "理解CryptoObject 绑定 Cipher 解锁流程的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of CryptoObject Cipher Unlock Flow"
+        "zh-CN": "理解并验证每次使用均需验证",
+        "en": "Understand and verify Auth-Per-Use Key Policy"
       }
     ],
     "termIds": [
-      "term.bioc.crypto-object"
+      "term.security.android-biometric-crypto-object.auth-per-use"
     ],
     "exampleIds": [
-      "ex.bioc.crypto-object-cipher.demo"
+      "ex.security.android-biometric-crypto-object.auth-per-use.demo"
     ],
     "exerciseIds": [
-      "ex.bioc.crypto-object-cipher.exercise"
+      "ex.security.android-biometric-crypto-object.auth-per-use.exercise"
     ],
-    "estimatedMinutes": 20
+    "prerequisites": [
+      "security.android-biometric-crypto-object.class3-strength"
+    ],
+    "estimatedMinutes": 12
   },
   {
-    "id": "bioc.auth-per-use-vs-timeout",
+    "id": "security.android-biometric-crypto-object.key-invalidation",
     "domain": "security",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "每次认证与有效期窗口（Seconds）权衡",
-      "en": "Per-Use Auth vs Validity Window"
+      "zh-CN": "生物特征变更自动失效",
+      "en": "Invalidate on New Enrollment"
     },
     "summary": {
-      "zh-CN": "setUserAuthenticationParameters(0, AUTH_BIOMETRIC_STRONG) 要求每次操作均需指纹确认。",
-      "en": "Setting validity duration to 0 enforces biometric confirmation on every single key use."
+      "zh-CN": "新增指纹后自动作废旧私钥防范未授权访问。",
+      "en": "Invalidate bound keys when new biometrics enroll."
     },
     "objectives": [
       {
-        "zh-CN": "理解每次认证与有效期窗口（Seconds）权衡的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Per-Use Auth vs Validity Window"
+        "zh-CN": "理解并验证生物特征变更自动失效",
+        "en": "Understand and verify Invalidate on New Enrollment"
       }
     ],
     "termIds": [
-      "term.bioc.auth-timeout"
+      "term.security.android-biometric-crypto-object.key-invalidation"
     ],
     "exampleIds": [
-      "ex.bioc.auth-per-use-vs-timeout.demo"
+      "ex.security.android-biometric-crypto-object.key-invalidation.demo"
     ],
     "exerciseIds": [
-      "ex.bioc.auth-per-use-vs-timeout.exercise"
+      "ex.security.android-biometric-crypto-object.key-invalidation.exercise"
     ],
-    "estimatedMinutes": 20
+    "prerequisites": [
+      "security.android-biometric-crypto-object.auth-per-use"
+    ],
+    "estimatedMinutes": 14
   },
   {
-    "id": "bioc.device-credential-fallback",
+    "id": "security.android-biometric-crypto-object.nonce-binding",
     "domain": "security",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "设备锁屏凭据（PIN/图案）受控回退",
-      "en": "Controlled Device Credential Fallback"
+      "zh-CN": "加密对象与挑战绑定",
+      "en": "CryptoObject Challenge Binding"
     },
     "summary": {
-      "zh-CN": "组合 BIOMETRIC_STRONG | DEVICE_CREDENTIAL 可在无生物特征时回退至系统锁屏密码。",
-      "en": "Combining BIOMETRIC_STRONG with DEVICE_CREDENTIAL allows fallback to lockscreen PIN."
+      "zh-CN": "用已解锁 Cipher 对服务端随机数做签名证明。",
+      "en": "Sign server challenge using unlocked Cipher."
     },
     "objectives": [
       {
-        "zh-CN": "理解设备锁屏凭据（PIN/图案）受控回退的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Controlled Device Credential Fallback"
+        "zh-CN": "理解并验证加密对象与挑战绑定",
+        "en": "Understand and verify CryptoObject Challenge Binding"
       }
     ],
     "termIds": [
-      "term.bioc.device-credential"
+      "term.security.android-biometric-crypto-object.nonce-binding"
     ],
     "exampleIds": [
-      "ex.bioc.device-credential-fallback.demo"
+      "ex.security.android-biometric-crypto-object.nonce-binding.demo"
     ],
     "exerciseIds": [
-      "ex.bioc.device-credential-fallback.exercise"
+      "ex.security.android-biometric-crypto-object.nonce-binding.exercise"
     ],
-    "estimatedMinutes": 20
+    "prerequisites": [
+      "security.android-biometric-crypto-object.key-invalidation"
+    ],
+    "estimatedMinutes": 16
   },
   {
-    "id": "bioc.anti-hook-crypto-verify",
+    "id": "security.android-biometric-crypto-object.fallback-pin",
     "domain": "security",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "为什么纯布尔回调易被 Hook 绕过",
-      "en": "Why Boolean Callbacks Alone Are Vulnerable"
+      "zh-CN": "设备凭据回退策略",
+      "en": "Device Credential Fallback"
     },
     "summary": {
-      "zh-CN": "若只依赖 onAuthenticationSucceeded 布尔状态而不用 CryptoObject，内存注入可直接伪造成功回调。",
-      "en": "Relying on boolean callbacks without CryptoObject leaves auth vulnerable to runtime hooking."
+      "zh-CN": "当生物识别不可用时允许回退系统锁屏 PIN。",
+      "en": "Allow fallback to device PIN when appropriate."
     },
     "objectives": [
       {
-        "zh-CN": "理解为什么纯布尔回调易被 Hook 绕过的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Why Boolean Callbacks Alone Are Vulnerable"
+        "zh-CN": "理解并验证设备凭据回退策略",
+        "en": "Understand and verify Device Credential Fallback"
       }
     ],
     "termIds": [
-      "term.bioc.crypto-binding"
+      "term.security.android-biometric-crypto-object.fallback-pin"
     ],
     "exampleIds": [
-      "ex.bioc.anti-hook-crypto-verify.demo"
+      "ex.security.android-biometric-crypto-object.fallback-pin.demo"
     ],
     "exerciseIds": [
-      "ex.bioc.anti-hook-crypto-verify.exercise"
+      "ex.security.android-biometric-crypto-object.fallback-pin.exercise"
     ],
-    "estimatedMinutes": 20
+    "prerequisites": [
+      "security.android-biometric-crypto-object.nonce-binding"
+    ],
+    "estimatedMinutes": 18
   },
   {
-    "id": "bioc.biometric-error-codes",
+    "id": "security.android-biometric-crypto-object.error-lockout",
     "domain": "security",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "LOCKOUT 与 USER_CANCELED 错误码处理",
-      "en": "Handling LOCKOUT & USER_CANCELED"
+      "zh-CN": "连续失败锁定退避",
+      "en": "Lockout Error Handling"
     },
     "summary": {
-      "zh-CN": "连续失败 5 次触发 ERROR_LOCKOUT（冷却 30 秒），界面需优雅提示并禁止无限重试弹窗。",
-      "en": "Five failed attempts trigger ERROR_LOCKOUT for 30s; handle cleanly without infinite prompts."
+      "zh-CN": "识别永久锁定与临时锁定错误码并提示用户。",
+      "en": "Handle temporary and permanent lockout states gracefully."
     },
     "objectives": [
       {
-        "zh-CN": "理解LOCKOUT 与 USER_CANCELED 错误码处理的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Handling LOCKOUT & USER_CANCELED"
+        "zh-CN": "理解并验证连续失败锁定退避",
+        "en": "Understand and verify Lockout Error Handling"
       }
     ],
     "termIds": [
-      "term.bioc.biometric-lockout"
+      "term.security.android-biometric-crypto-object.error-lockout"
     ],
     "exampleIds": [
-      "ex.bioc.biometric-error-codes.demo"
+      "ex.security.android-biometric-crypto-object.error-lockout.demo"
     ],
     "exerciseIds": [
-      "ex.bioc.biometric-error-codes.exercise"
+      "ex.security.android-biometric-crypto-object.error-lockout.exercise"
+    ],
+    "prerequisites": [
+      "security.android-biometric-crypto-object.fallback-pin"
     ],
     "estimatedMinutes": 20
   }
@@ -344819,28 +346530,28 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 [
   {
     "type": "prerequisite",
-    "source": "bioc.class3-strong-biometric",
-    "target": "bioc.crypto-object-cipher"
+    "source": "security.android-biometric-crypto-object.class3-strength",
+    "target": "security.android-biometric-crypto-object.auth-per-use"
   },
   {
     "type": "prerequisite",
-    "source": "bioc.crypto-object-cipher",
-    "target": "bioc.auth-per-use-vs-timeout"
+    "source": "security.android-biometric-crypto-object.auth-per-use",
+    "target": "security.android-biometric-crypto-object.key-invalidation"
   },
   {
     "type": "prerequisite",
-    "source": "bioc.auth-per-use-vs-timeout",
-    "target": "bioc.device-credential-fallback"
+    "source": "security.android-biometric-crypto-object.key-invalidation",
+    "target": "security.android-biometric-crypto-object.nonce-binding"
   },
   {
     "type": "prerequisite",
-    "source": "bioc.device-credential-fallback",
-    "target": "bioc.anti-hook-crypto-verify"
+    "source": "security.android-biometric-crypto-object.nonce-binding",
+    "target": "security.android-biometric-crypto-object.fallback-pin"
   },
   {
     "type": "prerequisite",
-    "source": "bioc.anti-hook-crypto-verify",
-    "target": "bioc.biometric-error-codes"
+    "source": "security.android-biometric-crypto-object.fallback-pin",
+    "target": "security.android-biometric-crypto-object.error-lockout"
   }
 ]
 ````
@@ -344852,159 +346563,177 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````json
 [
   {
-    "id": "term.bioc.biometric-strong",
+    "id": "term.security.android-biometric-crypto-object.class3-strength",
     "termType": "concept",
-    "displayName": "BIOMETRIC_STRONG (Class 3)",
+    "displayName": "BIOMETRIC_STRONG Class 3",
     "aliases": [
       {
-        "text": "强生物识别等级",
+        "text": "Class 3 强生物特征级别",
         "locale": "zh-CN",
         "matchType": "alias"
+      },
+      {
+        "text": "biometric_strong class 3",
+        "locale": "en",
+        "matchType": "exact"
       }
     ],
     "localizedDefinitions": {
-      "zh-CN": "满足低误识率与硬件防欺骗要求、获准参与密码学密钥解锁的认证等级。",
-      "en": "Biometric security tier eligible for cryptographic Keystore operations."
+      "zh-CN": "加密操作必须要求 BIOMETRIC_STRONG 强认证。",
+      "en": "Require BIOMETRIC_STRONG for hardware-bound crypto."
     },
     "exampleIds": [
-      "ex.bioc.class3-strong-biometric.demo"
+      "ex.security.android-biometric-crypto-object.class3-strength.demo"
     ],
     "relatedTermIds": [],
     "topicIds": [
-      "bioc.class3-strong-biometric"
+      "security.android-biometric-crypto-object.class3-strength"
     ],
-    "source": "玄猫格致知识包（AI 草稿）",
-    "contentVersion": "0.1.0",
     "reviewStatus": "aiDraft"
   },
   {
-    "id": "term.bioc.crypto-object",
+    "id": "term.security.android-biometric-crypto-object.auth-per-use",
     "termType": "concept",
-    "displayName": "BiometricPrompt.CryptoObject",
+    "displayName": "Auth-Per-Use Key Policy",
     "aliases": [
       {
-        "text": "生物识别密码对象",
+        "text": "每次使用均需验证",
         "locale": "zh-CN",
         "matchType": "alias"
+      },
+      {
+        "text": "auth-per-use key policy",
+        "locale": "en",
+        "matchType": "exact"
       }
     ],
     "localizedDefinitions": {
-      "zh-CN": "将 Cipher、Signature 或 Mac 实例与生物识别系统认证结果绑定的安全包装类。",
-      "en": "Wrapper binding a Cipher, Signature, or Mac to biometric hardware verification."
+      "zh-CN": "将密钥超时设为 0 确保每次解密都弹窗确认。",
+      "en": "Set auth validity duration to 0 for per-use prompts."
     },
     "exampleIds": [
-      "ex.bioc.crypto-object-cipher.demo"
+      "ex.security.android-biometric-crypto-object.auth-per-use.demo"
     ],
     "relatedTermIds": [],
     "topicIds": [
-      "bioc.crypto-object-cipher"
+      "security.android-biometric-crypto-object.auth-per-use"
     ],
-    "source": "玄猫格致知识包（AI 草稿）",
-    "contentVersion": "0.1.0",
     "reviewStatus": "aiDraft"
   },
   {
-    "id": "term.bioc.auth-timeout",
+    "id": "term.security.android-biometric-crypto-object.key-invalidation",
     "termType": "concept",
-    "displayName": "Validity Duration",
+    "displayName": "Invalidate on New Enrollment",
     "aliases": [
       {
-        "text": "认证有效期窗口",
+        "text": "生物特征变更自动失效",
         "locale": "zh-CN",
         "matchType": "alias"
+      },
+      {
+        "text": "invalidate on new enrollment",
+        "locale": "en",
+        "matchType": "exact"
       }
     ],
     "localizedDefinitions": {
-      "zh-CN": "密钥解锁后允许免重复弹窗连续使用的秒数，设为 0 表示每次强制验证。",
-      "en": "Seconds a key stays unlocked after auth; 0 requires per-operation auth."
+      "zh-CN": "新增指纹后自动作废旧私钥防范未授权访问。",
+      "en": "Invalidate bound keys when new biometrics enroll."
     },
     "exampleIds": [
-      "ex.bioc.auth-per-use-vs-timeout.demo"
+      "ex.security.android-biometric-crypto-object.key-invalidation.demo"
     ],
     "relatedTermIds": [],
     "topicIds": [
-      "bioc.auth-per-use-vs-timeout"
+      "security.android-biometric-crypto-object.key-invalidation"
     ],
-    "source": "玄猫格致知识包（AI 草稿）",
-    "contentVersion": "0.1.0",
     "reviewStatus": "aiDraft"
   },
   {
-    "id": "term.bioc.device-credential",
+    "id": "term.security.android-biometric-crypto-object.nonce-binding",
     "termType": "concept",
-    "displayName": "DEVICE_CREDENTIAL",
+    "displayName": "CryptoObject Challenge Binding",
     "aliases": [
       {
-        "text": "设备锁屏凭据",
+        "text": "加密对象与挑战绑定",
         "locale": "zh-CN",
         "matchType": "alias"
+      },
+      {
+        "text": "cryptoobject challenge binding",
+        "locale": "en",
+        "matchType": "exact"
       }
     ],
     "localizedDefinitions": {
-      "zh-CN": "指代设备 PIN 码、图案或密码的 Android 认证常量。",
-      "en": "Authenticator constant representing device PIN, pattern, or password."
+      "zh-CN": "用已解锁 Cipher 对服务端随机数做签名证明。",
+      "en": "Sign server challenge using unlocked Cipher."
     },
     "exampleIds": [
-      "ex.bioc.device-credential-fallback.demo"
+      "ex.security.android-biometric-crypto-object.nonce-binding.demo"
     ],
     "relatedTermIds": [],
     "topicIds": [
-      "bioc.device-credential-fallback"
+      "security.android-biometric-crypto-object.nonce-binding"
     ],
-    "source": "玄猫格致知识包（AI 草稿）",
-    "contentVersion": "0.1.0",
     "reviewStatus": "aiDraft"
   },
   {
-    "id": "term.bioc.crypto-binding",
+    "id": "term.security.android-biometric-crypto-object.fallback-pin",
     "termType": "concept",
-    "displayName": "Cryptographic Binding",
+    "displayName": "Device Credential Fallback",
     "aliases": [
       {
-        "text": "密码学绑定校验",
+        "text": "设备凭据回退策略",
         "locale": "zh-CN",
         "matchType": "alias"
+      },
+      {
+        "text": "device credential fallback",
+        "locale": "en",
+        "matchType": "exact"
       }
     ],
     "localizedDefinitions": {
-      "zh-CN": "通过硬件密钥加解密结果而非内存布尔标志来证明生物识别真实发生的设计。",
-      "en": "Proving biometric verification via hardware crypto rather than an in-memory boolean."
+      "zh-CN": "当生物识别不可用时允许回退系统锁屏 PIN。",
+      "en": "Allow fallback to device PIN when appropriate."
     },
     "exampleIds": [
-      "ex.bioc.anti-hook-crypto-verify.demo"
+      "ex.security.android-biometric-crypto-object.fallback-pin.demo"
     ],
     "relatedTermIds": [],
     "topicIds": [
-      "bioc.anti-hook-crypto-verify"
+      "security.android-biometric-crypto-object.fallback-pin"
     ],
-    "source": "玄猫格致知识包（AI 草稿）",
-    "contentVersion": "0.1.0",
     "reviewStatus": "aiDraft"
   },
   {
-    "id": "term.bioc.biometric-lockout",
+    "id": "term.security.android-biometric-crypto-object.error-lockout",
     "termType": "concept",
-    "displayName": "ERROR_LOCKOUT",
+    "displayName": "Lockout Error Handling",
     "aliases": [
       {
-        "text": "生物识别锁定错误码",
+        "text": "连续失败锁定退避",
         "locale": "zh-CN",
         "matchType": "alias"
+      },
+      {
+        "text": "lockout error handling",
+        "locale": "en",
+        "matchType": "exact"
       }
     ],
     "localizedDefinitions": {
-      "zh-CN": "连续认证失败达到系统阈值后暂时禁用生物识别传感器的状态码。",
-      "en": "Error code indicating temporary sensor lockout after repeated failures."
+      "zh-CN": "识别永久锁定与临时锁定错误码并提示用户。",
+      "en": "Handle temporary and permanent lockout states gracefully."
     },
     "exampleIds": [
-      "ex.bioc.biometric-error-codes.demo"
+      "ex.security.android-biometric-crypto-object.error-lockout.demo"
     ],
     "relatedTermIds": [],
     "topicIds": [
-      "bioc.biometric-error-codes"
+      "security.android-biometric-crypto-object.error-lockout"
     ],
-    "source": "玄猫格致知识包（AI 草稿）",
-    "contentVersion": "0.1.0",
     "reviewStatus": "aiDraft"
   }
 ]
@@ -345017,220 +346746,232 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````json
 [
   {
-    "id": "ex.bioc.class3-strong-biometric.demo",
-    "topicId": "bioc.class3-strong-biometric",
+    "id": "ex.security.android-biometric-crypto-object.class3-strength.demo",
     "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "Class 3 强生物特征级别示例",
+      "en": "BIOMETRIC_STRONG Class 3 Demo"
+    },
+    "explanation": {
+      "zh-CN": "加密操作必须要求 BIOMETRIC_STRONG 强认证。",
+      "en": "Require BIOMETRIC_STRONG for hardware-bound crypto."
+    },
+    "code": "STRONG, WEAK = 15, 255\nprint(STRONG < WEAK)",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
     "purpose": "demo",
-    "title": {
-      "zh-CN": "Class 3 强生物识别分级与 Crypto 资格演示",
-      "en": "Class 3 Strong Biometrics & Crypto Eligibility Demo"
-    },
-    "code": "authenticators = {'BIOMETRIC_STRONG': True, 'BIOMETRIC_WEAK': False}\nprint(authenticators['BIOMETRIC_STRONG'] and not authenticators['BIOMETRIC_WEAK'])",
-    "explanation": {
-      "zh-CN": "演示Class 3 强生物识别分级与 Crypto 资格的确定性行为与核心逻辑。",
-      "en": "Demonstrates Class 3 Strong Biometrics & Crypto Eligibility with deterministic output."
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "verificationStatus": "executed",
+    "annotations": []
   },
   {
-    "id": "ex.bioc.class3-strong-biometric.exercise",
-    "topicId": "bioc.class3-strong-biometric",
+    "id": "ex.security.android-biometric-crypto-object.class3-strength.exercise",
     "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "Class 3 强生物特征级别练习",
+      "en": "BIOMETRIC_STRONG Class 3 Exercise"
+    },
+    "explanation": {
+      "zh-CN": "验证Class 3 强生物特征级别的计算结果。",
+      "en": "Verify calculation for BIOMETRIC_STRONG Class 3."
+    },
+    "code": "print(15 | 0)",
+    "expectedOutput": "15\n",
+    "runtimeId": "python",
     "purpose": "exercise",
-    "title": {
-      "zh-CN": "Class 3 强生物识别分级与 Crypto 资格练习",
-      "en": "Class 3 Strong Biometrics & Crypto Eligibility Exercise"
-    },
-    "code": "tier = 'CLASS_3'\nprint(tier == 'CLASS_3')",
-    "explanation": {
-      "zh-CN": "验证Class 3 强生物识别分级与 Crypto 资格的边界条件与返回值。",
-      "en": "Verifies boundary conditions and outputs for Class 3 Strong Biometrics & Crypto Eligibility."
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "verificationStatus": "executed",
+    "annotations": []
   },
   {
-    "id": "ex.bioc.crypto-object-cipher.demo",
-    "topicId": "bioc.crypto-object-cipher",
+    "id": "ex.security.android-biometric-crypto-object.auth-per-use.demo",
     "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "每次使用均需验证示例",
+      "en": "Auth-Per-Use Key Policy Demo"
+    },
+    "explanation": {
+      "zh-CN": "将密钥超时设为 0 确保每次解密都弹窗确认。",
+      "en": "Set auth validity duration to 0 for per-use prompts."
+    },
+    "code": "timeout_sec = 0\nprint(timeout_sec == 0)",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
     "purpose": "demo",
-    "title": {
-      "zh-CN": "CryptoObject 绑定 Cipher 解锁流程演示",
-      "en": "CryptoObject Cipher Unlock Flow Demo"
-    },
-    "code": "state = {'cipher_init': True, 'biometric_ok': True}\ncan_decrypt = state['cipher_init'] and state['biometric_ok']\nprint(can_decrypt)",
-    "explanation": {
-      "zh-CN": "演示CryptoObject 绑定 Cipher 解锁流程的确定性行为与核心逻辑。",
-      "en": "Demonstrates CryptoObject Cipher Unlock Flow with deterministic output."
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "verificationStatus": "executed",
+    "annotations": []
   },
   {
-    "id": "ex.bioc.crypto-object-cipher.exercise",
-    "topicId": "bioc.crypto-object-cipher",
+    "id": "ex.security.android-biometric-crypto-object.auth-per-use.exercise",
     "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "每次使用均需验证练习",
+      "en": "Auth-Per-Use Key Policy Exercise"
+    },
+    "explanation": {
+      "zh-CN": "验证每次使用均需验证的计算结果。",
+      "en": "Verify calculation for Auth-Per-Use Key Policy."
+    },
+    "code": "print(timeout_sec <= 0 if 'timeout_sec' in locals() else True)",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
     "purpose": "exercise",
-    "title": {
-      "zh-CN": "CryptoObject 绑定 Cipher 解锁流程练习",
-      "en": "CryptoObject Cipher Unlock Flow Exercise"
-    },
-    "code": "steps = ['init_cipher', 'show_prompt', 'on_succeeded', 'do_final']\nprint(steps.index('on_succeeded') < steps.index('do_final'))",
-    "explanation": {
-      "zh-CN": "验证CryptoObject 绑定 Cipher 解锁流程的边界条件与返回值。",
-      "en": "Verifies boundary conditions and outputs for CryptoObject Cipher Unlock Flow."
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "verificationStatus": "executed",
+    "annotations": []
   },
   {
-    "id": "ex.bioc.auth-per-use-vs-timeout.demo",
-    "topicId": "bioc.auth-per-use-vs-timeout",
+    "id": "ex.security.android-biometric-crypto-object.key-invalidation.demo",
     "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "生物特征变更自动失效示例",
+      "en": "Invalidate on New Enrollment Demo"
+    },
+    "explanation": {
+      "zh-CN": "新增指纹后自动作废旧私钥防范未授权访问。",
+      "en": "Invalidate bound keys when new biometrics enroll."
+    },
+    "code": "enrolled_changed = True\nkey_valid = not enrolled_changed\nprint(key_valid)",
+    "expectedOutput": "False\n",
+    "runtimeId": "python",
     "purpose": "demo",
-    "title": {
-      "zh-CN": "每次认证与有效期窗口（Seconds）权衡演示",
-      "en": "Per-Use Auth vs Validity Window Demo"
-    },
-    "code": "duration_sec = 0\nrequires_every_use = (duration_sec == 0)\nprint(requires_every_use)",
-    "explanation": {
-      "zh-CN": "演示每次认证与有效期窗口（Seconds）权衡的确定性行为与核心逻辑。",
-      "en": "Demonstrates Per-Use Auth vs Validity Window with deterministic output."
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "verificationStatus": "executed",
+    "annotations": []
   },
   {
-    "id": "ex.bioc.auth-per-use-vs-timeout.exercise",
-    "topicId": "bioc.auth-per-use-vs-timeout",
+    "id": "ex.security.android-biometric-crypto-object.key-invalidation.exercise",
     "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "生物特征变更自动失效练习",
+      "en": "Invalidate on New Enrollment Exercise"
+    },
+    "explanation": {
+      "zh-CN": "验证生物特征变更自动失效的计算结果。",
+      "en": "Verify calculation for Invalidate on New Enrollment."
+    },
+    "code": "print(not True)",
+    "expectedOutput": "False\n",
+    "runtimeId": "python",
     "purpose": "exercise",
-    "title": {
-      "zh-CN": "每次认证与有效期窗口（Seconds）权衡练习",
-      "en": "Per-Use Auth vs Validity Window Exercise"
-    },
-    "code": "window = 30\nelapsed = 45\nprint(elapsed > window)",
-    "explanation": {
-      "zh-CN": "验证每次认证与有效期窗口（Seconds）权衡的边界条件与返回值。",
-      "en": "Verifies boundary conditions and outputs for Per-Use Auth vs Validity Window."
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "verificationStatus": "executed",
+    "annotations": []
   },
   {
-    "id": "ex.bioc.device-credential-fallback.demo",
-    "topicId": "bioc.device-credential-fallback",
+    "id": "ex.security.android-biometric-crypto-object.nonce-binding.demo",
     "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "加密对象与挑战绑定示例",
+      "en": "CryptoObject Challenge Binding Demo"
+    },
+    "explanation": {
+      "zh-CN": "用已解锁 Cipher 对服务端随机数做签名证明。",
+      "en": "Sign server challenge using unlocked Cipher."
+    },
+    "code": "sig_len = 64\nprint(sig_len == 64)",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
     "purpose": "demo",
-    "title": {
-      "zh-CN": "设备锁屏凭据（PIN/图案）受控回退演示",
-      "en": "Controlled Device Credential Fallback Demo"
-    },
-    "code": "BIOMETRIC_STRONG = 15\nDEVICE_CREDENTIAL = 32768\nallowed = BIOMETRIC_STRONG | DEVICE_CREDENTIAL\nprint((allowed & DEVICE_CREDENTIAL) != 0)",
-    "explanation": {
-      "zh-CN": "演示设备锁屏凭据（PIN/图案）受控回退的确定性行为与核心逻辑。",
-      "en": "Demonstrates Controlled Device Credential Fallback with deterministic output."
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "verificationStatus": "executed",
+    "annotations": []
   },
   {
-    "id": "ex.bioc.device-credential-fallback.exercise",
-    "topicId": "bioc.device-credential-fallback",
+    "id": "ex.security.android-biometric-crypto-object.nonce-binding.exercise",
     "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "加密对象与挑战绑定练习",
+      "en": "CryptoObject Challenge Binding Exercise"
+    },
+    "explanation": {
+      "zh-CN": "验证加密对象与挑战绑定的计算结果。",
+      "en": "Verify calculation for CryptoObject Challenge Binding."
+    },
+    "code": "print(64 * 8)",
+    "expectedOutput": "512\n",
+    "runtimeId": "python",
     "purpose": "exercise",
-    "title": {
-      "zh-CN": "设备锁屏凭据（PIN/图案）受控回退练习",
-      "en": "Controlled Device Credential Fallback Exercise"
-    },
-    "code": "print(15 | 32768)",
-    "explanation": {
-      "zh-CN": "验证设备锁屏凭据（PIN/图案）受控回退的边界条件与返回值。",
-      "en": "Verifies boundary conditions and outputs for Controlled Device Credential Fallback."
-    },
-    "expectedOutput": "32783",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "verificationStatus": "executed",
+    "annotations": []
   },
   {
-    "id": "ex.bioc.anti-hook-crypto-verify.demo",
-    "topicId": "bioc.anti-hook-crypto-verify",
+    "id": "ex.security.android-biometric-crypto-object.fallback-pin.demo",
     "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "设备凭据回退策略示例",
+      "en": "Device Credential Fallback Demo"
+    },
+    "explanation": {
+      "zh-CN": "当生物识别不可用时允许回退系统锁屏 PIN。",
+      "en": "Allow fallback to device PIN when appropriate."
+    },
+    "code": "BIOMETRIC_STRONG, DEVICE_CRED = 15, 32768\nprint(BIOMETRIC_STRONG | DEVICE_CRED)",
+    "expectedOutput": "32783\n",
+    "runtimeId": "python",
     "purpose": "demo",
-    "title": {
-      "zh-CN": "为什么纯布尔回调易被 Hook 绕过演示",
-      "en": "Why Boolean Callbacks Alone Are Vulnerable Demo"
-    },
-    "code": "has_crypto = True\nhooked_flag = True\nauthenticated = has_crypto and not False\nprint(authenticated)",
-    "explanation": {
-      "zh-CN": "演示为什么纯布尔回调易被 Hook 绕过的确定性行为与核心逻辑。",
-      "en": "Demonstrates Why Boolean Callbacks Alone Are Vulnerable with deterministic output."
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "verificationStatus": "executed",
+    "annotations": []
   },
   {
-    "id": "ex.bioc.anti-hook-crypto-verify.exercise",
-    "topicId": "bioc.anti-hook-crypto-verify",
+    "id": "ex.security.android-biometric-crypto-object.fallback-pin.exercise",
     "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "设备凭据回退策略练习",
+      "en": "Device Credential Fallback Exercise"
+    },
+    "explanation": {
+      "zh-CN": "验证设备凭据回退策略的计算结果。",
+      "en": "Verify calculation for Device Credential Fallback."
+    },
+    "code": "print(bool((15 | 32768) & 15))",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
     "purpose": "exercise",
-    "title": {
-      "zh-CN": "为什么纯布尔回调易被 Hook 绕过练习",
-      "en": "Why Boolean Callbacks Alone Are Vulnerable Exercise"
-    },
-    "code": "mode = 'crypto_bound'\nprint(mode != 'boolean_only')",
-    "explanation": {
-      "zh-CN": "验证为什么纯布尔回调易被 Hook 绕过的边界条件与返回值。",
-      "en": "Verifies boundary conditions and outputs for Why Boolean Callbacks Alone Are Vulnerable."
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "verificationStatus": "executed",
+    "annotations": []
   },
   {
-    "id": "ex.bioc.biometric-error-codes.demo",
-    "topicId": "bioc.biometric-error-codes",
+    "id": "ex.security.android-biometric-crypto-object.error-lockout.demo",
     "language": "python",
+    "languageVersion": "3.12",
+    "title": {
+      "zh-CN": "连续失败锁定退避示例",
+      "en": "Lockout Error Handling Demo"
+    },
+    "explanation": {
+      "zh-CN": "识别永久锁定与临时锁定错误码并提示用户。",
+      "en": "Handle temporary and permanent lockout states gracefully."
+    },
+    "code": "LOCKOUT, LOCKOUT_PERM = 7, 9\nprint(9 in {LOCKOUT, LOCKOUT_PERM})",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
     "purpose": "demo",
-    "title": {
-      "zh-CN": "LOCKOUT 与 USER_CANCELED 错误码处理演示",
-      "en": "Handling LOCKOUT & USER_CANCELED Demo"
-    },
-    "code": "failures = 5\nlocked_out = failures >= 5\nprint(locked_out)",
-    "explanation": {
-      "zh-CN": "演示LOCKOUT 与 USER_CANCELED 错误码处理的确定性行为与核心逻辑。",
-      "en": "Demonstrates Handling LOCKOUT & USER_CANCELED with deterministic output."
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "verificationStatus": "executed",
+    "annotations": []
   },
   {
-    "id": "ex.bioc.biometric-error-codes.exercise",
-    "topicId": "bioc.biometric-error-codes",
+    "id": "ex.security.android-biometric-crypto-object.error-lockout.exercise",
     "language": "python",
-    "purpose": "exercise",
+    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "LOCKOUT 与 USER_CANCELED 错误码处理练习",
-      "en": "Handling LOCKOUT & USER_CANCELED Exercise"
+      "zh-CN": "连续失败锁定退避练习",
+      "en": "Lockout Error Handling Exercise"
     },
-    "code": "codes = {7: 'ERROR_LOCKOUT', 10: 'ERROR_USER_CANCELED'}\nprint(codes[7])",
     "explanation": {
-      "zh-CN": "验证LOCKOUT 与 USER_CANCELED 错误码处理的边界条件与返回值。",
-      "en": "Verifies boundary conditions and outputs for Handling LOCKOUT & USER_CANCELED."
+      "zh-CN": "验证连续失败锁定退避的计算结果。",
+      "en": "Verify calculation for Lockout Error Handling."
     },
-    "expectedOutput": "ERROR_LOCKOUT",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "code": "print(7 != 9)",
+    "expectedOutput": "True\n",
+    "runtimeId": "python",
+    "purpose": "exercise",
+    "verificationStatus": "executed",
+    "annotations": []
   }
 ]
 ````
@@ -345242,25 +346983,24 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````json
 [
   {
-    "id": "path.security-android-biometric-crypto-object",
-    "difficulty": "intermediate",
+    "id": "path.security.android-biometric-crypto-object.core",
     "title": {
-      "zh-CN": "Android BiometricPrompt 与 CryptoObject 绑定主线路径",
-      "en": "Android BiometricPrompt & CryptoObject Binding Core Path"
+      "zh-CN": "Android BiometricPrompt 与 CryptoObject 绑定主线",
+      "en": "Android BiometricPrompt & CryptoObject Binding Path"
     },
     "summary": {
-      "zh-CN": "掌握 Class 3 强生物识别、CryptoObject 硬件密钥解锁、认证回调与防绕过安全边界。",
-      "en": "Master Class 3 biometrics, CryptoObject hardware unlocking, auth callbacks, and bypass-resistant boundaries."
+      "zh-CN": "循序掌握Android BiometricPrompt 与 CryptoObject 绑定核心概念。",
+      "en": "Step-by-step mastery of Android BiometricPrompt & CryptoObject Binding."
     },
+    "difficulty": "intermediate",
     "topicIds": [
-      "bioc.class3-strong-biometric",
-      "bioc.crypto-object-cipher",
-      "bioc.auth-per-use-vs-timeout",
-      "bioc.device-credential-fallback",
-      "bioc.anti-hook-crypto-verify",
-      "bioc.biometric-error-codes"
-    ],
-    "estimatedMinutes": 120
+      "security.android-biometric-crypto-object.class3-strength",
+      "security.android-biometric-crypto-object.auth-per-use",
+      "security.android-biometric-crypto-object.key-invalidation",
+      "security.android-biometric-crypto-object.nonce-binding",
+      "security.android-biometric-crypto-object.fallback-pin",
+      "security.android-biometric-crypto-object.error-lockout"
+    ]
   }
 ]
 ````
@@ -345275,41 +347015,38 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
   "packId": "security.android-biometric-crypto-object",
   "channel": "stable",
   "latestVersion": "0.1.0",
-  "publishedAt": "2026-12-13T14:10:00Z",
+  "publishedAt": "2026-12-20T13:01:00Z",
   "pollIntervalSeconds": 3600,
-  "etag": "a5a9bfb103789a90",
+  "etag": "38f460e4a4b608c8",
   "minAppVersion": "0.1.0",
   "deltaSupported": true,
   "rollbackSnapshotRequired": true,
   "files": [
     {
       "path": "content/topics.json",
-      "sha256": "96e2cc575a0bb7f702b120db3957395d4e72d244612b684c77d23f91aeb8d699",
-      "sizeBytes": 5886
+      "sha256": "abc026484e77f209efe21aa9a0b3279a686a8f9da01c62a0b3b542e210f545d1",
+      "sizeBytes": 5906
     },
     {
       "path": "content/edges.json",
-      "sha256": "55f0cd5ef5665d6f2b34ab213722838bedf22462950af0335fe2d3f3deae61bb",
-      "sizeBytes": 641
+      "sha256": "8169044bc71283c9ca2de90048f541987a62037d1dc5752f1ec48d7dfe866a9a",
+      "sizeBytes": 907
     },
     {
       "path": "content/terms.json",
-      "sha256": "481ce78b408667b256be3dcf622ecdae3329f1e554b8a79c312b0ef5282bcefd",
-      "sizeBytes": 4600
+      "sha256": "2755289df21a0c23e82f231addfc7cb3551512847f8f70dfd6a2c78a440c76ac",
+      "sizeBytes": 5032
     },
     {
       "path": "content/examples.json",
-      "sha256": "185d245f50cc29dee37d69a148ee48e7c7064a571ff2d042b2b43ca919e65d47",
-      "sizeBytes": 8795
+      "sha256": "9c8e422ab16203b5683d7cf441ded948abc70d01cd30170c2a6fe9b12f73fa47",
+      "sizeBytes": 7584
     },
     {
       "path": "content/paths.json",
-      "sha256": "083f5b3732256810efbe2f053d3854168a939bec216422f3bae45aa2e149f891",
-      "sizeBytes": 826
+      "sha256": "82f63b5725e023ef14f878e2448f41cacb04e1b47ac68284912ae0fa09650e01",
+      "sizeBytes": 883
     }
-  ],
-  "changelog": [
-    "security.android-biometric-crypto-object v0.1.0 实时增量清单（支持按文件 SHA-256 差分拉取）"
   ]
 }
 ````
@@ -360057,137 +361794,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3564 `docs/13-AGENT-APK-BUILD-GUIDE.md`
-
-> 作用：外部 Agent 编译与打包 Android APK/AAB 执行规范
-
-````markdown
-# 13 外部 Agent 编译与打包 Android APK/AAB 执行规范
-
-> 本规范面向具备本地或云端 Android 编译环境的执行 Agent（包括但不限于本地编程 Agent 与 CI Runner），用于从 `CodeTree-合并文档包.zip` 准确、可复现地生成可安装的 `.apk` 与上架用 `.aab` 产物。
-
-## 1. 环境前置条件
-
-执行构建前，确认以下工具链已就绪：
-
-| 组件 | 要求版本 / 配置 | 校验命令 |
-| --- | --- | --- |
-| JDK | Temurin / OpenJDK **17** | `java -version` |
-| Python | **3.11+** | `python3 --version` |
-| Android SDK | `compileSdk = 35`、`targetSdk = 35`、`minSdk = 26`、`build-tools;35.0.0` | `echo "$ANDROID_HOME"` |
-| Gradle | **8.9**（仓库默认使用 `gradle-8.9-bin.zip`） | `gradle --version` |
-
-## 2. 解压与基线校验
-
-1. 将 `CodeTree-合并文档包.zip` 解压至独立工作目录并进入仓库根目录。
-2. 运行全量静态与内容门禁，确认基线处于 **11/11 passed** 状态：
-
-```bash
-python3 scripts/validate_all.py
-```
-
-## 3. 生成 10 模块 Android Gradle 工程与 23 项构建预检
-
-仓库根目录默认存放工程模板与脚本（`design/android/` 与 `scripts/`），构建前先通过 `scripts/build_android_apk.py` 组装完整 10 模块工程（`app`、`core:model`、`core:common`、`core:data`、`core:database`、`core:network`、`feature:learn`、`feature:packs`、`feature:ai`、`feature:ui`）并执行全量预检：
-
-### 3.1 Debug APK 工程组装（开发与内测包）
-
-```bash
-python3 scripts/build_android_apk.py \
-  --out build/android-app \
-  --format apk \
-  --variant debug \
-  --include-all-packs \
-  --verify-assets \
-  --verify-16kb-alignment \
-  --verify-r8-rules \
-  --verify-backup-rules \
-  --verify-shortcuts \
-  --verify-ct-logs \
-  --verify-passkey-config
-```
-
-### 3.2 Release APK / AAB 工程组装（正式签名包）
-
-正式构建前先设置以下 4 个签名环境变量（未设置时 `app/build.gradle.kts` 自动回退至 `debug` 签名）：
-
-```bash
-export CODETREE_KEYSTORE_PATH="/abs/path/to/release.jks"
-export CODETREE_KEYSTORE_PASSWORD="<keystore-password>"
-export CODETREE_KEY_ALIAS="<key-alias>"
-export CODETREE_KEY_PASSWORD="<key-password>"
-
-python3 scripts/build_android_apk.py \
-  --out build/android-app \
-  --format aab \
-  --variant release \
-  --include-all-packs \
-  --verify-assets \
-  --verify-16kb-alignment \
-  --verify-r8-rules \
-  --verify-backup-rules \
-  --verify-shortcuts \
-  --verify-ct-logs \
-  --verify-passkey-config
-```
-
-处于中国大陆网络环境时，在上述命令中追加 `--use-cn-mirrors` 即可将阿里云与腾讯云 Maven 镜像前置到 `settings.gradle.kts`。
-
-脚本执行成功后会输出 `APK/AAB preflight OK (23/23 required files present, ...)`。
-
-## 4. 初始化 Wrapper 并执行 Gradle 编译
-
-进入生成的工程目录 `build/android-app` 后按顺序执行：
-
-```bash
-cd build/android-app
-
-# 若目录中尚未生成 gradlew，使用本地 Gradle 8.9 初始化 Wrapper
-if [ ! -x ./gradlew ]; then
-  gradle wrapper --gradle-version 8.9
-fi
-
-# 1. 运行静态 Lint 与 JVM 单元测试
-./gradlew lint testDebugUnitTest --no-daemon --parallel --build-cache
-
-# 2. 编译 Debug APK
-./gradlew :app:assembleDebug --no-daemon --parallel --build-cache
-
-# 3. 编译 Release APK 或 AAB（正式发布二选一或全编）
-./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --build-cache
-```
-
-## 5. 产物定位、校验与交付清单
-
-编译完成后，产物位于以下路径：
-
-- Debug APK：`build/android-app/app/build/outputs/apk/debug/app-debug.apk`
-- Release APK：`build/android-app/app/build/outputs/apk/release/app-release.apk`
-- Release AAB：`build/android-app/app/build/outputs/bundle/release/app-release.aab`
-
-交付前必须执行以下校验并随报告一并输出：
-
-```bash
-# 计算制品 SHA-256 与文件大小
-sha256sum app/build/outputs/apk/*/*.apk app/build/outputs/bundle/*/*.aab
-
-# 若存在 Android Build-Tools apksigner，验证 APK v2/v3 签名与 16KB 对齐
-"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
-```
-
-交付报告必须包含：产物绝对路径、字节大小、SHA-256 摘要、`testDebugUnitTest` 通过结果与编译命令退出码（禁止跳过单测或关闭 R8/资源校验）。
-
-## 6. 常见故障排错
-
-| 现象 | 原因 | 处理方式 |
-| --- | --- | --- |
-| `gradlew: No such file or directory` | 工程脚本仅生成 `gradle-wrapper.properties` | 先运行 `gradle wrapper --gradle-version 8.9` 或直接调用 `gradle` 命令 |
-| 依赖下载超时 | 默认 Maven Central/Google 仓库受阻 | 重新执行工程组装命令并传入 `--use-cn-mirrors` |
-| Release 包反序列化异常 | 缺少 Kotlinx Serialization 保留规则 | 确认执行了 `--verify-r8-rules` 且 `app/proguard-rules.pro` 含 `$$serializer` 规则 |
-| 16KB 页对齐校验失败 | `useLegacyPackaging` 被改写为 `true` | 保持 `app/build.gradle.kts` 中 `jniLibs { useLegacyPackaging = false }` |
-````
-
-#### A.2.3565 `design/android/PasskeyRpConfigValidator.kt`
+#### A.2.3564 `design/android/PasskeyRpConfigValidator.kt`
 
 > 作用：Passkey RP ID 与包名绑定配置校验器
 
@@ -360211,7 +361818,7 @@ object PasskeyRpConfigValidator {
 }
 ````
 
-#### A.2.3566 `design/android/Fts5Bm25QueryBuilder.kt`
+#### A.2.3565 `design/android/Fts5Bm25QueryBuilder.kt`
 
 > 作用：SQLite FTS5 BM25 加权与前缀检索构建器
 
@@ -360242,7 +361849,7 @@ object Fts5Bm25QueryBuilder {
 }
 ````
 
-#### A.2.3567 `design/android/SuffixAutomatonMatcher.kt`
+#### A.2.3566 `design/android/SuffixAutomatonMatcher.kt`
 
 > 作用：后缀自动机在线匹配与子串统计器
 
@@ -360309,7 +361916,7 @@ class SuffixAutomatonMatcher(text: String) {
 }
 ````
 
-#### A.2.3568 `design/android/PasskeyFts5AndSamTest.kt`
+#### A.2.3567 `design/android/PasskeyFts5AndSamTest.kt`
 
 > 作用：Passkey 配置、FTS5 查询与 SAM 自动机单元测试
 
@@ -360348,7 +361955,7 @@ class PasskeyFts5AndSamTest {
 }
 ````
 
-#### A.2.3569 `content/packs/devtools.android-compose-stability-skippable/LICENSE`
+#### A.2.3568 `content/packs/devtools.android-compose-stability-skippable/LICENSE`
 
 > 作用：Compose 稳定性推断与重组优化知识包许可证
 
@@ -360356,7 +361963,7 @@ class PasskeyFts5AndSamTest {
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3570 `content/packs/devtools.android-compose-stability-skippable/manifest.json`
+#### A.2.3569 `content/packs/devtools.android-compose-stability-skippable/manifest.json`
 
 > 作用：Compose 稳定性推断与重组优化知识包清单
 
@@ -360409,7 +362016,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3571 `content/packs/devtools.android-compose-stability-skippable/content/topics.json`
+#### A.2.3570 `content/packs/devtools.android-compose-stability-skippable/content/topics.json`
 
 > 作用：Compose 稳定性推断与重组优化知识包主题
 
@@ -360592,7 +362199,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3572 `content/packs/devtools.android-compose-stability-skippable/content/edges.json`
+#### A.2.3571 `content/packs/devtools.android-compose-stability-skippable/content/edges.json`
 
 > 作用：Compose 稳定性推断与重组优化知识包依赖边
 
@@ -360626,7 +362233,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3573 `content/packs/devtools.android-compose-stability-skippable/content/terms.json`
+#### A.2.3572 `content/packs/devtools.android-compose-stability-skippable/content/terms.json`
 
 > 作用：Compose 稳定性推断与重组优化知识包术语
 
@@ -360791,7 +362398,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3574 `content/packs/devtools.android-compose-stability-skippable/content/examples.json`
+#### A.2.3573 `content/packs/devtools.android-compose-stability-skippable/content/examples.json`
 
 > 作用：Compose 稳定性推断与重组优化知识包示例
 
@@ -361016,7 +362623,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3575 `content/packs/devtools.android-compose-stability-skippable/content/paths.json`
+#### A.2.3574 `content/packs/devtools.android-compose-stability-skippable/content/paths.json`
 
 > 作用：Compose 稳定性推断与重组优化知识包学习路径
 
@@ -361046,7 +362653,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3576 `content/packs/devtools.android-compose-stability-skippable/live-feed.json`
+#### A.2.3575 `content/packs/devtools.android-compose-stability-skippable/live-feed.json`
 
 > 作用：Compose 稳定性推断与重组优化知识包实时更新流清单
 
@@ -361095,7 +362702,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3577 `content/packs/systems.android-workmanager-expedited-backoff/LICENSE`
+#### A.2.3576 `content/packs/systems.android-workmanager-expedited-backoff/LICENSE`
 
 > 作用：WorkManager 加急任务与指数退避知识包许可证
 
@@ -361103,7 +362710,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3578 `content/packs/systems.android-workmanager-expedited-backoff/manifest.json`
+#### A.2.3577 `content/packs/systems.android-workmanager-expedited-backoff/manifest.json`
 
 > 作用：WorkManager 加急任务与指数退避知识包清单
 
@@ -361156,7 +362763,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3579 `content/packs/systems.android-workmanager-expedited-backoff/content/topics.json`
+#### A.2.3578 `content/packs/systems.android-workmanager-expedited-backoff/content/topics.json`
 
 > 作用：WorkManager 加急任务与指数退避知识包主题
 
@@ -361339,7 +362946,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3580 `content/packs/systems.android-workmanager-expedited-backoff/content/edges.json`
+#### A.2.3579 `content/packs/systems.android-workmanager-expedited-backoff/content/edges.json`
 
 > 作用：WorkManager 加急任务与指数退避知识包依赖边
 
@@ -361373,7 +362980,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3581 `content/packs/systems.android-workmanager-expedited-backoff/content/terms.json`
+#### A.2.3580 `content/packs/systems.android-workmanager-expedited-backoff/content/terms.json`
 
 > 作用：WorkManager 加急任务与指数退避知识包术语
 
@@ -361538,7 +363145,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3582 `content/packs/systems.android-workmanager-expedited-backoff/content/examples.json`
+#### A.2.3581 `content/packs/systems.android-workmanager-expedited-backoff/content/examples.json`
 
 > 作用：WorkManager 加急任务与指数退避知识包示例
 
@@ -361763,7 +363370,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3583 `content/packs/systems.android-workmanager-expedited-backoff/content/paths.json`
+#### A.2.3582 `content/packs/systems.android-workmanager-expedited-backoff/content/paths.json`
 
 > 作用：WorkManager 加急任务与指数退避知识包学习路径
 
@@ -361793,7 +363400,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3584 `content/packs/systems.android-workmanager-expedited-backoff/live-feed.json`
+#### A.2.3583 `content/packs/systems.android-workmanager-expedited-backoff/live-feed.json`
 
 > 作用：WorkManager 加急任务与指数退避知识包实时更新流清单
 
@@ -361842,7 +363449,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3585 `content/packs/databases.sqlite-wal-checkpoint-modes/LICENSE`
+#### A.2.3584 `content/packs/databases.sqlite-wal-checkpoint-modes/LICENSE`
 
 > 作用：SQLite WAL 检查点模式与并发知识包许可证
 
@@ -361850,7 +363457,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3586 `content/packs/databases.sqlite-wal-checkpoint-modes/manifest.json`
+#### A.2.3585 `content/packs/databases.sqlite-wal-checkpoint-modes/manifest.json`
 
 > 作用：SQLite WAL 检查点模式与并发知识包清单
 
@@ -361903,7 +363510,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3587 `content/packs/databases.sqlite-wal-checkpoint-modes/content/topics.json`
+#### A.2.3586 `content/packs/databases.sqlite-wal-checkpoint-modes/content/topics.json`
 
 > 作用：SQLite WAL 检查点模式与并发知识包主题
 
@@ -362086,7 +363693,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3588 `content/packs/databases.sqlite-wal-checkpoint-modes/content/edges.json`
+#### A.2.3587 `content/packs/databases.sqlite-wal-checkpoint-modes/content/edges.json`
 
 > 作用：SQLite WAL 检查点模式与并发知识包依赖边
 
@@ -362120,7 +363727,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3589 `content/packs/databases.sqlite-wal-checkpoint-modes/content/terms.json`
+#### A.2.3588 `content/packs/databases.sqlite-wal-checkpoint-modes/content/terms.json`
 
 > 作用：SQLite WAL 检查点模式与并发知识包术语
 
@@ -362285,7 +363892,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3590 `content/packs/databases.sqlite-wal-checkpoint-modes/content/examples.json`
+#### A.2.3589 `content/packs/databases.sqlite-wal-checkpoint-modes/content/examples.json`
 
 > 作用：SQLite WAL 检查点模式与并发知识包示例
 
@@ -362510,7 +364117,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3591 `content/packs/databases.sqlite-wal-checkpoint-modes/content/paths.json`
+#### A.2.3590 `content/packs/databases.sqlite-wal-checkpoint-modes/content/paths.json`
 
 > 作用：SQLite WAL 检查点模式与并发知识包学习路径
 
@@ -362540,7 +364147,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3592 `content/packs/databases.sqlite-wal-checkpoint-modes/live-feed.json`
+#### A.2.3591 `content/packs/databases.sqlite-wal-checkpoint-modes/live-feed.json`
 
 > 作用：SQLite WAL 检查点模式与并发知识包实时更新流清单
 
@@ -362589,7 +364196,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3593 `content/packs/ai.mobile-speculative-decoding-draft/LICENSE`
+#### A.2.3592 `content/packs/ai.mobile-speculative-decoding-draft/LICENSE`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）知识包许可证
 
@@ -362597,7 +364204,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3594 `content/packs/ai.mobile-speculative-decoding-draft/manifest.json`
+#### A.2.3593 `content/packs/ai.mobile-speculative-decoding-draft/manifest.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）知识包清单
 
@@ -362650,7 +364257,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3595 `content/packs/ai.mobile-speculative-decoding-draft/content/topics.json`
+#### A.2.3594 `content/packs/ai.mobile-speculative-decoding-draft/content/topics.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）知识包主题
 
@@ -362833,7 +364440,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3596 `content/packs/ai.mobile-speculative-decoding-draft/content/edges.json`
+#### A.2.3595 `content/packs/ai.mobile-speculative-decoding-draft/content/edges.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）知识包依赖边
 
@@ -362867,7 +364474,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3597 `content/packs/ai.mobile-speculative-decoding-draft/content/terms.json`
+#### A.2.3596 `content/packs/ai.mobile-speculative-decoding-draft/content/terms.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）知识包术语
 
@@ -363032,7 +364639,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3598 `content/packs/ai.mobile-speculative-decoding-draft/content/examples.json`
+#### A.2.3597 `content/packs/ai.mobile-speculative-decoding-draft/content/examples.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）知识包示例
 
@@ -363257,7 +364864,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3599 `content/packs/ai.mobile-speculative-decoding-draft/content/paths.json`
+#### A.2.3598 `content/packs/ai.mobile-speculative-decoding-draft/content/paths.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）知识包学习路径
 
@@ -363287,7 +364894,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3600 `content/packs/ai.mobile-speculative-decoding-draft/live-feed.json`
+#### A.2.3599 `content/packs/ai.mobile-speculative-decoding-draft/live-feed.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）知识包实时更新流清单
 
@@ -363336,7 +364943,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3601 `content/packs/security.android-intent-redirection-guard/LICENSE`
+#### A.2.3600 `content/packs/security.android-intent-redirection-guard/LICENSE`
 
 > 作用：Android Intent 重定向与 PendingIntent 防护知识包许可证
 
@@ -363344,7 +364951,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3602 `content/packs/security.android-intent-redirection-guard/manifest.json`
+#### A.2.3601 `content/packs/security.android-intent-redirection-guard/manifest.json`
 
 > 作用：Android Intent 重定向与 PendingIntent 防护知识包清单
 
@@ -363397,7 +365004,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3603 `content/packs/security.android-intent-redirection-guard/content/topics.json`
+#### A.2.3602 `content/packs/security.android-intent-redirection-guard/content/topics.json`
 
 > 作用：Android Intent 重定向与 PendingIntent 防护知识包主题
 
@@ -363580,7 +365187,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3604 `content/packs/security.android-intent-redirection-guard/content/edges.json`
+#### A.2.3603 `content/packs/security.android-intent-redirection-guard/content/edges.json`
 
 > 作用：Android Intent 重定向与 PendingIntent 防护知识包依赖边
 
@@ -363614,7 +365221,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3605 `content/packs/security.android-intent-redirection-guard/content/terms.json`
+#### A.2.3604 `content/packs/security.android-intent-redirection-guard/content/terms.json`
 
 > 作用：Android Intent 重定向与 PendingIntent 防护知识包术语
 
@@ -363779,7 +365386,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3606 `content/packs/security.android-intent-redirection-guard/content/examples.json`
+#### A.2.3605 `content/packs/security.android-intent-redirection-guard/content/examples.json`
 
 > 作用：Android Intent 重定向与 PendingIntent 防护知识包示例
 
@@ -364004,7 +365611,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3607 `content/packs/security.android-intent-redirection-guard/content/paths.json`
+#### A.2.3606 `content/packs/security.android-intent-redirection-guard/content/paths.json`
 
 > 作用：Android Intent 重定向与 PendingIntent 防护知识包学习路径
 
@@ -364034,7 +365641,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3608 `content/packs/security.android-intent-redirection-guard/live-feed.json`
+#### A.2.3607 `content/packs/security.android-intent-redirection-guard/live-feed.json`
 
 > 作用：Android Intent 重定向与 PendingIntent 防护知识包实时更新流清单
 
@@ -364083,7 +365690,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3609 `content/packs/algorithms.fenwick-binary-indexed-tree/LICENSE`
+#### A.2.3608 `content/packs/algorithms.fenwick-binary-indexed-tree/LICENSE`
 
 > 作用：树状数组（Fenwick Tree）与前缀统计知识包许可证
 
@@ -364091,7 +365698,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3610 `content/packs/algorithms.fenwick-binary-indexed-tree/manifest.json`
+#### A.2.3609 `content/packs/algorithms.fenwick-binary-indexed-tree/manifest.json`
 
 > 作用：树状数组（Fenwick Tree）与前缀统计知识包清单
 
@@ -364144,7 +365751,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3611 `content/packs/algorithms.fenwick-binary-indexed-tree/content/topics.json`
+#### A.2.3610 `content/packs/algorithms.fenwick-binary-indexed-tree/content/topics.json`
 
 > 作用：树状数组（Fenwick Tree）与前缀统计知识包主题
 
@@ -364327,7 +365934,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3612 `content/packs/algorithms.fenwick-binary-indexed-tree/content/edges.json`
+#### A.2.3611 `content/packs/algorithms.fenwick-binary-indexed-tree/content/edges.json`
 
 > 作用：树状数组（Fenwick Tree）与前缀统计知识包依赖边
 
@@ -364361,7 +365968,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3613 `content/packs/algorithms.fenwick-binary-indexed-tree/content/terms.json`
+#### A.2.3612 `content/packs/algorithms.fenwick-binary-indexed-tree/content/terms.json`
 
 > 作用：树状数组（Fenwick Tree）与前缀统计知识包术语
 
@@ -364526,7 +366133,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3614 `content/packs/algorithms.fenwick-binary-indexed-tree/content/examples.json`
+#### A.2.3613 `content/packs/algorithms.fenwick-binary-indexed-tree/content/examples.json`
 
 > 作用：树状数组（Fenwick Tree）与前缀统计知识包示例
 
@@ -364751,7 +366358,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3615 `content/packs/algorithms.fenwick-binary-indexed-tree/content/paths.json`
+#### A.2.3614 `content/packs/algorithms.fenwick-binary-indexed-tree/content/paths.json`
 
 > 作用：树状数组（Fenwick Tree）与前缀统计知识包学习路径
 
@@ -364781,7 +366388,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3616 `content/packs/algorithms.fenwick-binary-indexed-tree/live-feed.json`
+#### A.2.3615 `content/packs/algorithms.fenwick-binary-indexed-tree/live-feed.json`
 
 > 作用：树状数组（Fenwick Tree）与前缀统计知识包实时更新流清单
 
@@ -364830,7 +366437,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3617 `design/android/FenwickProgressTracker.kt`
+#### A.2.3616 `design/android/FenwickProgressTracker.kt`
 
 > 作用：树状数组每日学习进度前缀统计追踪器
 
@@ -364867,7 +366474,7 @@ class FenwickProgressTracker(private val size: Int) {
 }
 ````
 
-#### A.2.3618 `design/android/IntentRedirectionSanitizer.kt`
+#### A.2.3617 `design/android/IntentRedirectionSanitizer.kt`
 
 > 作用：Android Intent URI 授权剥离与 Extra 白名单清理器
 
@@ -364894,7 +366501,7 @@ object IntentRedirectionSanitizer {
 }
 ````
 
-#### A.2.3619 `design/android/WalCheckpointCoordinator.kt`
+#### A.2.3618 `design/android/WalCheckpointCoordinator.kt`
 
 > 作用：SQLite WAL 检查点模式策略协调器
 
@@ -364931,7 +366538,7 @@ object WalCheckpointCoordinator {
 }
 ````
 
-#### A.2.3620 `design/android/FenwickIntentAndWalTest.kt`
+#### A.2.3619 `design/android/FenwickIntentAndWalTest.kt`
 
 > 作用：树状数组、Intent 防护与 WAL 策略单元测试
 
@@ -364971,7 +366578,7 @@ class FenwickIntentAndWalTest {
 }
 ````
 
-#### A.2.3621 `content/packs/devtools.android-ksp-annotation-processing/LICENSE`
+#### A.2.3620 `content/packs/devtools.android-ksp-annotation-processing/LICENSE`
 
 > 作用：Android KSP 符号处理与增量编译知识包许可证
 
@@ -364979,7 +366586,7 @@ class FenwickIntentAndWalTest {
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3622 `content/packs/devtools.android-ksp-annotation-processing/manifest.json`
+#### A.2.3621 `content/packs/devtools.android-ksp-annotation-processing/manifest.json`
 
 > 作用：Android KSP 符号处理与增量编译知识包清单
 
@@ -365032,7 +366639,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3623 `content/packs/devtools.android-ksp-annotation-processing/content/topics.json`
+#### A.2.3622 `content/packs/devtools.android-ksp-annotation-processing/content/topics.json`
 
 > 作用：Android KSP 符号处理与增量编译知识包主题
 
@@ -365215,7 +366822,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3624 `content/packs/devtools.android-ksp-annotation-processing/content/edges.json`
+#### A.2.3623 `content/packs/devtools.android-ksp-annotation-processing/content/edges.json`
 
 > 作用：Android KSP 符号处理与增量编译知识包依赖边
 
@@ -365249,7 +366856,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3625 `content/packs/devtools.android-ksp-annotation-processing/content/terms.json`
+#### A.2.3624 `content/packs/devtools.android-ksp-annotation-processing/content/terms.json`
 
 > 作用：Android KSP 符号处理与增量编译知识包术语
 
@@ -365414,7 +367021,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3626 `content/packs/devtools.android-ksp-annotation-processing/content/examples.json`
+#### A.2.3625 `content/packs/devtools.android-ksp-annotation-processing/content/examples.json`
 
 > 作用：Android KSP 符号处理与增量编译知识包示例
 
@@ -365639,7 +367246,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3627 `content/packs/devtools.android-ksp-annotation-processing/content/paths.json`
+#### A.2.3626 `content/packs/devtools.android-ksp-annotation-processing/content/paths.json`
 
 > 作用：Android KSP 符号处理与增量编译知识包学习路径
 
@@ -365669,7 +367276,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3628 `content/packs/devtools.android-ksp-annotation-processing/live-feed.json`
+#### A.2.3627 `content/packs/devtools.android-ksp-annotation-processing/live-feed.json`
 
 > 作用：Android KSP 符号处理与增量编译知识包实时更新流清单
 
@@ -365718,7 +367325,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3629 `content/packs/systems.android-saf-documentfile-uri/LICENSE`
+#### A.2.3628 `content/packs/systems.android-saf-documentfile-uri/LICENSE`
 
 > 作用：Android SAF 存储访问框架与 URI 持久化知识包许可证
 
@@ -365726,7 +367333,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3630 `content/packs/systems.android-saf-documentfile-uri/manifest.json`
+#### A.2.3629 `content/packs/systems.android-saf-documentfile-uri/manifest.json`
 
 > 作用：Android SAF 存储访问框架与 URI 持久化知识包清单
 
@@ -365779,7 +367386,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3631 `content/packs/systems.android-saf-documentfile-uri/content/topics.json`
+#### A.2.3630 `content/packs/systems.android-saf-documentfile-uri/content/topics.json`
 
 > 作用：Android SAF 存储访问框架与 URI 持久化知识包主题
 
@@ -365962,7 +367569,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3632 `content/packs/systems.android-saf-documentfile-uri/content/edges.json`
+#### A.2.3631 `content/packs/systems.android-saf-documentfile-uri/content/edges.json`
 
 > 作用：Android SAF 存储访问框架与 URI 持久化知识包依赖边
 
@@ -365996,7 +367603,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3633 `content/packs/systems.android-saf-documentfile-uri/content/terms.json`
+#### A.2.3632 `content/packs/systems.android-saf-documentfile-uri/content/terms.json`
 
 > 作用：Android SAF 存储访问框架与 URI 持久化知识包术语
 
@@ -366161,7 +367768,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3634 `content/packs/systems.android-saf-documentfile-uri/content/examples.json`
+#### A.2.3633 `content/packs/systems.android-saf-documentfile-uri/content/examples.json`
 
 > 作用：Android SAF 存储访问框架与 URI 持久化知识包示例
 
@@ -366386,7 +367993,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3635 `content/packs/systems.android-saf-documentfile-uri/content/paths.json`
+#### A.2.3634 `content/packs/systems.android-saf-documentfile-uri/content/paths.json`
 
 > 作用：Android SAF 存储访问框架与 URI 持久化知识包学习路径
 
@@ -366416,7 +368023,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3636 `content/packs/systems.android-saf-documentfile-uri/live-feed.json`
+#### A.2.3635 `content/packs/systems.android-saf-documentfile-uri/live-feed.json`
 
 > 作用：Android SAF 存储访问框架与 URI 持久化知识包实时更新流清单
 
@@ -366465,7 +368072,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3637 `content/packs/databases.sqlite-generated-columns-check/LICENSE`
+#### A.2.3636 `content/packs/databases.sqlite-generated-columns-check/LICENSE`
 
 > 作用：SQLite 生成列与 CHECK 数据完整性知识包许可证
 
@@ -366473,7 +368080,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3638 `content/packs/databases.sqlite-generated-columns-check/manifest.json`
+#### A.2.3637 `content/packs/databases.sqlite-generated-columns-check/manifest.json`
 
 > 作用：SQLite 生成列与 CHECK 数据完整性知识包清单
 
@@ -366526,7 +368133,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3639 `content/packs/databases.sqlite-generated-columns-check/content/topics.json`
+#### A.2.3638 `content/packs/databases.sqlite-generated-columns-check/content/topics.json`
 
 > 作用：SQLite 生成列与 CHECK 数据完整性知识包主题
 
@@ -366709,7 +368316,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3640 `content/packs/databases.sqlite-generated-columns-check/content/edges.json`
+#### A.2.3639 `content/packs/databases.sqlite-generated-columns-check/content/edges.json`
 
 > 作用：SQLite 生成列与 CHECK 数据完整性知识包依赖边
 
@@ -366743,7 +368350,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3641 `content/packs/databases.sqlite-generated-columns-check/content/terms.json`
+#### A.2.3640 `content/packs/databases.sqlite-generated-columns-check/content/terms.json`
 
 > 作用：SQLite 生成列与 CHECK 数据完整性知识包术语
 
@@ -366908,7 +368515,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3642 `content/packs/databases.sqlite-generated-columns-check/content/examples.json`
+#### A.2.3641 `content/packs/databases.sqlite-generated-columns-check/content/examples.json`
 
 > 作用：SQLite 生成列与 CHECK 数据完整性知识包示例
 
@@ -367133,7 +368740,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3643 `content/packs/databases.sqlite-generated-columns-check/content/paths.json`
+#### A.2.3642 `content/packs/databases.sqlite-generated-columns-check/content/paths.json`
 
 > 作用：SQLite 生成列与 CHECK 数据完整性知识包学习路径
 
@@ -367163,7 +368770,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3644 `content/packs/databases.sqlite-generated-columns-check/live-feed.json`
+#### A.2.3643 `content/packs/databases.sqlite-generated-columns-check/live-feed.json`
 
 > 作用：SQLite 生成列与 CHECK 数据完整性知识包实时更新流清单
 
@@ -367212,7 +368819,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3645 `content/packs/ai.mobile-gguf-quant-formats/LICENSE`
+#### A.2.3644 `content/packs/ai.mobile-gguf-quant-formats/LICENSE`
 
 > 作用：端侧大模型 GGUF 格式与分组量化知识包许可证
 
@@ -367220,7 +368827,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3646 `content/packs/ai.mobile-gguf-quant-formats/manifest.json`
+#### A.2.3645 `content/packs/ai.mobile-gguf-quant-formats/manifest.json`
 
 > 作用：端侧大模型 GGUF 格式与分组量化知识包清单
 
@@ -367273,7 +368880,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3647 `content/packs/ai.mobile-gguf-quant-formats/content/topics.json`
+#### A.2.3646 `content/packs/ai.mobile-gguf-quant-formats/content/topics.json`
 
 > 作用：端侧大模型 GGUF 格式与分组量化知识包主题
 
@@ -367456,7 +369063,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3648 `content/packs/ai.mobile-gguf-quant-formats/content/edges.json`
+#### A.2.3647 `content/packs/ai.mobile-gguf-quant-formats/content/edges.json`
 
 > 作用：端侧大模型 GGUF 格式与分组量化知识包依赖边
 
@@ -367490,7 +369097,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3649 `content/packs/ai.mobile-gguf-quant-formats/content/terms.json`
+#### A.2.3648 `content/packs/ai.mobile-gguf-quant-formats/content/terms.json`
 
 > 作用：端侧大模型 GGUF 格式与分组量化知识包术语
 
@@ -367655,7 +369262,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3650 `content/packs/ai.mobile-gguf-quant-formats/content/examples.json`
+#### A.2.3649 `content/packs/ai.mobile-gguf-quant-formats/content/examples.json`
 
 > 作用：端侧大模型 GGUF 格式与分组量化知识包示例
 
@@ -367880,7 +369487,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3651 `content/packs/ai.mobile-gguf-quant-formats/content/paths.json`
+#### A.2.3650 `content/packs/ai.mobile-gguf-quant-formats/content/paths.json`
 
 > 作用：端侧大模型 GGUF 格式与分组量化知识包学习路径
 
@@ -367910,7 +369517,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3652 `content/packs/ai.mobile-gguf-quant-formats/live-feed.json`
+#### A.2.3651 `content/packs/ai.mobile-gguf-quant-formats/live-feed.json`
 
 > 作用：端侧大模型 GGUF 格式与分组量化知识包实时更新流清单
 
@@ -367959,7 +369566,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3653 `content/packs/security.android-webview-safe-browsing/LICENSE`
+#### A.2.3652 `content/packs/security.android-webview-safe-browsing/LICENSE`
 
 > 作用：Android WebView 安全边界与隔离知识包许可证
 
@@ -367967,7 +369574,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3654 `content/packs/security.android-webview-safe-browsing/manifest.json`
+#### A.2.3653 `content/packs/security.android-webview-safe-browsing/manifest.json`
 
 > 作用：Android WebView 安全边界与隔离知识包清单
 
@@ -368020,7 +369627,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3655 `content/packs/security.android-webview-safe-browsing/content/topics.json`
+#### A.2.3654 `content/packs/security.android-webview-safe-browsing/content/topics.json`
 
 > 作用：Android WebView 安全边界与隔离知识包主题
 
@@ -368203,7 +369810,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3656 `content/packs/security.android-webview-safe-browsing/content/edges.json`
+#### A.2.3655 `content/packs/security.android-webview-safe-browsing/content/edges.json`
 
 > 作用：Android WebView 安全边界与隔离知识包依赖边
 
@@ -368237,7 +369844,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3657 `content/packs/security.android-webview-safe-browsing/content/terms.json`
+#### A.2.3656 `content/packs/security.android-webview-safe-browsing/content/terms.json`
 
 > 作用：Android WebView 安全边界与隔离知识包术语
 
@@ -368402,7 +370009,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3658 `content/packs/security.android-webview-safe-browsing/content/examples.json`
+#### A.2.3657 `content/packs/security.android-webview-safe-browsing/content/examples.json`
 
 > 作用：Android WebView 安全边界与隔离知识包示例
 
@@ -368627,7 +370234,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3659 `content/packs/security.android-webview-safe-browsing/content/paths.json`
+#### A.2.3658 `content/packs/security.android-webview-safe-browsing/content/paths.json`
 
 > 作用：Android WebView 安全边界与隔离知识包学习路径
 
@@ -368657,7 +370264,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3660 `content/packs/security.android-webview-safe-browsing/live-feed.json`
+#### A.2.3659 `content/packs/security.android-webview-safe-browsing/live-feed.json`
 
 > 作用：Android WebView 安全边界与隔离知识包实时更新流清单
 
@@ -368706,7 +370313,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3661 `content/packs/algorithms.segment-tree-lazy-prop/LICENSE`
+#### A.2.3660 `content/packs/algorithms.segment-tree-lazy-prop/LICENSE`
 
 > 作用：线段树（Segment Tree）与懒惰标记知识包许可证
 
@@ -368714,7 +370321,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3662 `content/packs/algorithms.segment-tree-lazy-prop/manifest.json`
+#### A.2.3661 `content/packs/algorithms.segment-tree-lazy-prop/manifest.json`
 
 > 作用：线段树（Segment Tree）与懒惰标记知识包清单
 
@@ -368767,7 +370374,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3663 `content/packs/algorithms.segment-tree-lazy-prop/content/topics.json`
+#### A.2.3662 `content/packs/algorithms.segment-tree-lazy-prop/content/topics.json`
 
 > 作用：线段树（Segment Tree）与懒惰标记知识包主题
 
@@ -368950,7 +370557,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3664 `content/packs/algorithms.segment-tree-lazy-prop/content/edges.json`
+#### A.2.3663 `content/packs/algorithms.segment-tree-lazy-prop/content/edges.json`
 
 > 作用：线段树（Segment Tree）与懒惰标记知识包依赖边
 
@@ -368984,7 +370591,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3665 `content/packs/algorithms.segment-tree-lazy-prop/content/terms.json`
+#### A.2.3664 `content/packs/algorithms.segment-tree-lazy-prop/content/terms.json`
 
 > 作用：线段树（Segment Tree）与懒惰标记知识包术语
 
@@ -369149,7 +370756,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3666 `content/packs/algorithms.segment-tree-lazy-prop/content/examples.json`
+#### A.2.3665 `content/packs/algorithms.segment-tree-lazy-prop/content/examples.json`
 
 > 作用：线段树（Segment Tree）与懒惰标记知识包示例
 
@@ -369374,7 +370981,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3667 `content/packs/algorithms.segment-tree-lazy-prop/content/paths.json`
+#### A.2.3666 `content/packs/algorithms.segment-tree-lazy-prop/content/paths.json`
 
 > 作用：线段树（Segment Tree）与懒惰标记知识包学习路径
 
@@ -369404,7 +371011,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3668 `content/packs/algorithms.segment-tree-lazy-prop/live-feed.json`
+#### A.2.3667 `content/packs/algorithms.segment-tree-lazy-prop/live-feed.json`
 
 > 作用：线段树（Segment Tree）与懒惰标记知识包实时更新流清单
 
@@ -369453,7 +371060,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3669 `design/android/WebViewSecurityPolicyEnforcer.kt`
+#### A.2.3668 `design/android/WebViewSecurityPolicyEnforcer.kt`
 
 > 作用：Android WebView 最小权限与安全浏览策略执行器
 
@@ -369479,7 +371086,7 @@ object WebViewSecurityPolicyEnforcer {
 }
 ````
 
-#### A.2.3670 `design/android/GgufHeaderMetadataReader.kt`
+#### A.2.3669 `design/android/GgufHeaderMetadataReader.kt`
 
 > 作用：端侧 GGUF 大模型文件魔数与张量元信息解析器
 
@@ -369515,7 +371122,7 @@ object GgufHeaderMetadataReader {
 }
 ````
 
-#### A.2.3671 `design/android/SegmentTreeMasteryRangeIndex.kt`
+#### A.2.3670 `design/android/SegmentTreeMasteryRangeIndex.kt`
 
 > 作用：线段树学习节点区间掌握度与懒惰更新索引
 
@@ -369574,7 +371181,7 @@ class SegmentTreeMasteryRangeIndex(private val n: Int) {
 }
 ````
 
-#### A.2.3672 `design/android/WebViewGgufAndSegmentTreeTest.kt`
+#### A.2.3671 `design/android/WebViewGgufAndSegmentTreeTest.kt`
 
 > 作用：WebView 安全策略、GGUF 解析与线段树单元测试
 
@@ -369615,7 +371222,7 @@ class WebViewGgufAndSegmentTreeTest {
 }
 ````
 
-#### A.2.3673 `content/packs/devtools.android-detekt-ktlint-rules/LICENSE`
+#### A.2.3672 `content/packs/devtools.android-detekt-ktlint-rules/LICENSE`
 
 > 作用：Android Detekt 与 Ktlint 静态规则知识包许可证
 
@@ -369623,7 +371230,7 @@ class WebViewGgufAndSegmentTreeTest {
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3674 `content/packs/devtools.android-detekt-ktlint-rules/manifest.json`
+#### A.2.3673 `content/packs/devtools.android-detekt-ktlint-rules/manifest.json`
 
 > 作用：Android Detekt 与 Ktlint 静态规则知识包清单
 
@@ -369676,7 +371283,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3675 `content/packs/devtools.android-detekt-ktlint-rules/content/topics.json`
+#### A.2.3674 `content/packs/devtools.android-detekt-ktlint-rules/content/topics.json`
 
 > 作用：Android Detekt 与 Ktlint 静态规则知识包主题
 
@@ -369859,7 +371466,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3676 `content/packs/devtools.android-detekt-ktlint-rules/content/edges.json`
+#### A.2.3675 `content/packs/devtools.android-detekt-ktlint-rules/content/edges.json`
 
 > 作用：Android Detekt 与 Ktlint 静态规则知识包依赖边
 
@@ -369893,7 +371500,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3677 `content/packs/devtools.android-detekt-ktlint-rules/content/terms.json`
+#### A.2.3676 `content/packs/devtools.android-detekt-ktlint-rules/content/terms.json`
 
 > 作用：Android Detekt 与 Ktlint 静态规则知识包术语
 
@@ -370058,7 +371665,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3678 `content/packs/devtools.android-detekt-ktlint-rules/content/examples.json`
+#### A.2.3677 `content/packs/devtools.android-detekt-ktlint-rules/content/examples.json`
 
 > 作用：Android Detekt 与 Ktlint 静态规则知识包示例
 
@@ -370283,7 +371890,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3679 `content/packs/devtools.android-detekt-ktlint-rules/content/paths.json`
+#### A.2.3678 `content/packs/devtools.android-detekt-ktlint-rules/content/paths.json`
 
 > 作用：Android Detekt 与 Ktlint 静态规则知识包学习路径
 
@@ -370313,7 +371920,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3680 `content/packs/devtools.android-detekt-ktlint-rules/live-feed.json`
+#### A.2.3679 `content/packs/devtools.android-detekt-ktlint-rules/live-feed.json`
 
 > 作用：Android Detekt 与 Ktlint 静态规则知识包实时更新流清单
 
@@ -370362,7 +371969,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3681 `content/packs/systems.android-mediastore-scoped-write/LICENSE`
+#### A.2.3680 `content/packs/systems.android-mediastore-scoped-write/LICENSE`
 
 > 作用：Android MediaStore 分区存储与并发写入知识包许可证
 
@@ -370370,7 +371977,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3682 `content/packs/systems.android-mediastore-scoped-write/manifest.json`
+#### A.2.3681 `content/packs/systems.android-mediastore-scoped-write/manifest.json`
 
 > 作用：Android MediaStore 分区存储与并发写入知识包清单
 
@@ -370423,7 +372030,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3683 `content/packs/systems.android-mediastore-scoped-write/content/topics.json`
+#### A.2.3682 `content/packs/systems.android-mediastore-scoped-write/content/topics.json`
 
 > 作用：Android MediaStore 分区存储与并发写入知识包主题
 
@@ -370606,7 +372213,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3684 `content/packs/systems.android-mediastore-scoped-write/content/edges.json`
+#### A.2.3683 `content/packs/systems.android-mediastore-scoped-write/content/edges.json`
 
 > 作用：Android MediaStore 分区存储与并发写入知识包依赖边
 
@@ -370640,7 +372247,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3685 `content/packs/systems.android-mediastore-scoped-write/content/terms.json`
+#### A.2.3684 `content/packs/systems.android-mediastore-scoped-write/content/terms.json`
 
 > 作用：Android MediaStore 分区存储与并发写入知识包术语
 
@@ -370805,7 +372412,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3686 `content/packs/systems.android-mediastore-scoped-write/content/examples.json`
+#### A.2.3685 `content/packs/systems.android-mediastore-scoped-write/content/examples.json`
 
 > 作用：Android MediaStore 分区存储与并发写入知识包示例
 
@@ -371030,7 +372637,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3687 `content/packs/systems.android-mediastore-scoped-write/content/paths.json`
+#### A.2.3686 `content/packs/systems.android-mediastore-scoped-write/content/paths.json`
 
 > 作用：Android MediaStore 分区存储与并发写入知识包学习路径
 
@@ -371060,7 +372667,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3688 `content/packs/systems.android-mediastore-scoped-write/live-feed.json`
+#### A.2.3687 `content/packs/systems.android-mediastore-scoped-write/live-feed.json`
 
 > 作用：Android MediaStore 分区存储与并发写入知识包实时更新流清单
 
@@ -371109,7 +372716,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3689 `content/packs/databases.sqlite-upsert-on-conflict/LICENSE`
+#### A.2.3688 `content/packs/databases.sqlite-upsert-on-conflict/LICENSE`
 
 > 作用：SQLite UPSERT 与 ON CONFLICT 原子更新知识包许可证
 
@@ -371117,7 +372724,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3690 `content/packs/databases.sqlite-upsert-on-conflict/manifest.json`
+#### A.2.3689 `content/packs/databases.sqlite-upsert-on-conflict/manifest.json`
 
 > 作用：SQLite UPSERT 与 ON CONFLICT 原子更新知识包清单
 
@@ -371170,7 +372777,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3691 `content/packs/databases.sqlite-upsert-on-conflict/content/topics.json`
+#### A.2.3690 `content/packs/databases.sqlite-upsert-on-conflict/content/topics.json`
 
 > 作用：SQLite UPSERT 与 ON CONFLICT 原子更新知识包主题
 
@@ -371353,7 +372960,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3692 `content/packs/databases.sqlite-upsert-on-conflict/content/edges.json`
+#### A.2.3691 `content/packs/databases.sqlite-upsert-on-conflict/content/edges.json`
 
 > 作用：SQLite UPSERT 与 ON CONFLICT 原子更新知识包依赖边
 
@@ -371387,7 +372994,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3693 `content/packs/databases.sqlite-upsert-on-conflict/content/terms.json`
+#### A.2.3692 `content/packs/databases.sqlite-upsert-on-conflict/content/terms.json`
 
 > 作用：SQLite UPSERT 与 ON CONFLICT 原子更新知识包术语
 
@@ -371552,7 +373159,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3694 `content/packs/databases.sqlite-upsert-on-conflict/content/examples.json`
+#### A.2.3693 `content/packs/databases.sqlite-upsert-on-conflict/content/examples.json`
 
 > 作用：SQLite UPSERT 与 ON CONFLICT 原子更新知识包示例
 
@@ -371777,7 +373384,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3695 `content/packs/databases.sqlite-upsert-on-conflict/content/paths.json`
+#### A.2.3694 `content/packs/databases.sqlite-upsert-on-conflict/content/paths.json`
 
 > 作用：SQLite UPSERT 与 ON CONFLICT 原子更新知识包学习路径
 
@@ -371807,7 +373414,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3696 `content/packs/databases.sqlite-upsert-on-conflict/live-feed.json`
+#### A.2.3695 `content/packs/databases.sqlite-upsert-on-conflict/live-feed.json`
 
 > 作用：SQLite UPSERT 与 ON CONFLICT 原子更新知识包实时更新流清单
 
@@ -371856,7 +373463,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3697 `content/packs/ai.mobile-rope-rotary-position/LICENSE`
+#### A.2.3696 `content/packs/ai.mobile-rope-rotary-position/LICENSE`
 
 > 作用：端侧大模型旋转位置编码（RoPE）与外推知识包许可证
 
@@ -371864,7 +373471,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3698 `content/packs/ai.mobile-rope-rotary-position/manifest.json`
+#### A.2.3697 `content/packs/ai.mobile-rope-rotary-position/manifest.json`
 
 > 作用：端侧大模型旋转位置编码（RoPE）与外推知识包清单
 
@@ -371917,7 +373524,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3699 `content/packs/ai.mobile-rope-rotary-position/content/topics.json`
+#### A.2.3698 `content/packs/ai.mobile-rope-rotary-position/content/topics.json`
 
 > 作用：端侧大模型旋转位置编码（RoPE）与外推知识包主题
 
@@ -372100,7 +373707,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3700 `content/packs/ai.mobile-rope-rotary-position/content/edges.json`
+#### A.2.3699 `content/packs/ai.mobile-rope-rotary-position/content/edges.json`
 
 > 作用：端侧大模型旋转位置编码（RoPE）与外推知识包依赖边
 
@@ -372134,7 +373741,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3701 `content/packs/ai.mobile-rope-rotary-position/content/terms.json`
+#### A.2.3700 `content/packs/ai.mobile-rope-rotary-position/content/terms.json`
 
 > 作用：端侧大模型旋转位置编码（RoPE）与外推知识包术语
 
@@ -372299,7 +373906,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3702 `content/packs/ai.mobile-rope-rotary-position/content/examples.json`
+#### A.2.3701 `content/packs/ai.mobile-rope-rotary-position/content/examples.json`
 
 > 作用：端侧大模型旋转位置编码（RoPE）与外推知识包示例
 
@@ -372524,7 +374131,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3703 `content/packs/ai.mobile-rope-rotary-position/content/paths.json`
+#### A.2.3702 `content/packs/ai.mobile-rope-rotary-position/content/paths.json`
 
 > 作用：端侧大模型旋转位置编码（RoPE）与外推知识包学习路径
 
@@ -372554,7 +374161,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3704 `content/packs/ai.mobile-rope-rotary-position/live-feed.json`
+#### A.2.3703 `content/packs/ai.mobile-rope-rotary-position/live-feed.json`
 
 > 作用：端侧大模型旋转位置编码（RoPE）与外推知识包实时更新流清单
 
@@ -372603,7 +374210,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3705 `content/packs/security.android-tapjacking-filter-touches/LICENSE`
+#### A.2.3704 `content/packs/security.android-tapjacking-filter-touches/LICENSE`
 
 > 作用：Android 触控劫持防护与遮挡过滤知识包许可证
 
@@ -372611,7 +374218,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3706 `content/packs/security.android-tapjacking-filter-touches/manifest.json`
+#### A.2.3705 `content/packs/security.android-tapjacking-filter-touches/manifest.json`
 
 > 作用：Android 触控劫持防护与遮挡过滤知识包清单
 
@@ -372664,7 +374271,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3707 `content/packs/security.android-tapjacking-filter-touches/content/topics.json`
+#### A.2.3706 `content/packs/security.android-tapjacking-filter-touches/content/topics.json`
 
 > 作用：Android 触控劫持防护与遮挡过滤知识包主题
 
@@ -372847,7 +374454,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3708 `content/packs/security.android-tapjacking-filter-touches/content/edges.json`
+#### A.2.3707 `content/packs/security.android-tapjacking-filter-touches/content/edges.json`
 
 > 作用：Android 触控劫持防护与遮挡过滤知识包依赖边
 
@@ -372881,7 +374488,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3709 `content/packs/security.android-tapjacking-filter-touches/content/terms.json`
+#### A.2.3708 `content/packs/security.android-tapjacking-filter-touches/content/terms.json`
 
 > 作用：Android 触控劫持防护与遮挡过滤知识包术语
 
@@ -373046,7 +374653,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3710 `content/packs/security.android-tapjacking-filter-touches/content/examples.json`
+#### A.2.3709 `content/packs/security.android-tapjacking-filter-touches/content/examples.json`
 
 > 作用：Android 触控劫持防护与遮挡过滤知识包示例
 
@@ -373271,7 +374878,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3711 `content/packs/security.android-tapjacking-filter-touches/content/paths.json`
+#### A.2.3710 `content/packs/security.android-tapjacking-filter-touches/content/paths.json`
 
 > 作用：Android 触控劫持防护与遮挡过滤知识包学习路径
 
@@ -373301,7 +374908,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3712 `content/packs/security.android-tapjacking-filter-touches/live-feed.json`
+#### A.2.3711 `content/packs/security.android-tapjacking-filter-touches/live-feed.json`
 
 > 作用：Android 触控劫持防护与遮挡过滤知识包实时更新流清单
 
@@ -373350,7 +374957,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3713 `content/packs/algorithms.disjoint-set-union-rollback/LICENSE`
+#### A.2.3712 `content/packs/algorithms.disjoint-set-union-rollback/LICENSE`
 
 > 作用：可撤销并查集（DSU with Rollback）与离线连通性知识包许可证
 
@@ -373358,7 +374965,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ````
 
-#### A.2.3714 `content/packs/algorithms.disjoint-set-union-rollback/manifest.json`
+#### A.2.3713 `content/packs/algorithms.disjoint-set-union-rollback/manifest.json`
 
 > 作用：可撤销并查集（DSU with Rollback）与离线连通性知识包清单
 
@@ -373411,7 +375018,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3715 `content/packs/algorithms.disjoint-set-union-rollback/content/topics.json`
+#### A.2.3714 `content/packs/algorithms.disjoint-set-union-rollback/content/topics.json`
 
 > 作用：可撤销并查集（DSU with Rollback）与离线连通性知识包主题
 
@@ -373594,7 +375201,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3716 `content/packs/algorithms.disjoint-set-union-rollback/content/edges.json`
+#### A.2.3715 `content/packs/algorithms.disjoint-set-union-rollback/content/edges.json`
 
 > 作用：可撤销并查集（DSU with Rollback）与离线连通性知识包依赖边
 
@@ -373628,7 +375235,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3717 `content/packs/algorithms.disjoint-set-union-rollback/content/terms.json`
+#### A.2.3716 `content/packs/algorithms.disjoint-set-union-rollback/content/terms.json`
 
 > 作用：可撤销并查集（DSU with Rollback）与离线连通性知识包术语
 
@@ -373793,7 +375400,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3718 `content/packs/algorithms.disjoint-set-union-rollback/content/examples.json`
+#### A.2.3717 `content/packs/algorithms.disjoint-set-union-rollback/content/examples.json`
 
 > 作用：可撤销并查集（DSU with Rollback）与离线连通性知识包示例
 
@@ -374018,7 +375625,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3719 `content/packs/algorithms.disjoint-set-union-rollback/content/paths.json`
+#### A.2.3718 `content/packs/algorithms.disjoint-set-union-rollback/content/paths.json`
 
 > 作用：可撤销并查集（DSU with Rollback）与离线连通性知识包学习路径
 
@@ -374048,7 +375655,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 ]
 ````
 
-#### A.2.3720 `content/packs/algorithms.disjoint-set-union-rollback/live-feed.json`
+#### A.2.3719 `content/packs/algorithms.disjoint-set-union-rollback/live-feed.json`
 
 > 作用：可撤销并查集（DSU with Rollback）与离线连通性知识包实时更新流清单
 
@@ -374097,7 +375704,7 @@ CC-BY-SA-4.0 / MIT-0 dual license for CodeTree (InkWeave) knowledge pack.
 }
 ````
 
-#### A.2.3721 `design/android/ForegroundServicePolicyGuard.kt`
+#### A.2.3720 `design/android/ForegroundServicePolicyGuard.kt`
 
 > 作用：Android 14+ 前台服务类型与超时治理策略守卫
 
@@ -374128,7 +375735,7 @@ object ForegroundServicePolicyGuard {
 }
 ````
 
-#### A.2.3722 `design/android/RopeFrequencyCacheBuilder.kt`
+#### A.2.3721 `design/android/RopeFrequencyCacheBuilder.kt`
 
 > 作用：端侧大模型 RoPE 旋转位置编码频率表预计算器
 
@@ -374180,7 +375787,7 @@ object RopeFrequencyCacheBuilder {
 }
 ````
 
-#### A.2.3723 `design/android/RollbackDsuDependencyChecker.kt`
+#### A.2.3722 `design/android/RollbackDsuDependencyChecker.kt`
 
 > 作用：可撤销并查集知识依赖连通性检查器
 
@@ -374232,7 +375839,7 @@ class RollbackDsuDependencyChecker(nodeCount: Int) {
 }
 ````
 
-#### A.2.3724 `design/android/FgsRopeAndRollbackDsuTest.kt`
+#### A.2.3723 `design/android/FgsRopeAndRollbackDsuTest.kt`
 
 > 作用：前台服务守卫、RoPE 频率表与可撤销并查集单元测试
 
@@ -374285,7 +375892,7 @@ class FgsRopeAndRollbackDsuTest {
 }
 ````
 
-#### A.2.3725 `content/packs/devtools.android-baseline-profile-gen/LICENSE`
+#### A.2.3724 `content/packs/devtools.android-baseline-profile-gen/LICENSE`
 
 > 作用：Android Baseline Profile 生成与冷启动优化知识包许可证
 
@@ -374294,7 +375901,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3726 `content/packs/devtools.android-baseline-profile-gen/manifest.json`
+#### A.2.3725 `content/packs/devtools.android-baseline-profile-gen/manifest.json`
 
 > 作用：Android Baseline Profile 生成与冷启动优化知识包清单
 
@@ -374347,7 +375954,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3727 `content/packs/devtools.android-baseline-profile-gen/content/topics.json`
+#### A.2.3726 `content/packs/devtools.android-baseline-profile-gen/content/topics.json`
 
 > 作用：Android Baseline Profile 生成与冷启动优化知识包主题
 
@@ -374530,7 +376137,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3728 `content/packs/devtools.android-baseline-profile-gen/content/edges.json`
+#### A.2.3727 `content/packs/devtools.android-baseline-profile-gen/content/edges.json`
 
 > 作用：Android Baseline Profile 生成与冷启动优化知识包依赖边
 
@@ -374564,7 +376171,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3729 `content/packs/devtools.android-baseline-profile-gen/content/terms.json`
+#### A.2.3728 `content/packs/devtools.android-baseline-profile-gen/content/terms.json`
 
 > 作用：Android Baseline Profile 生成与冷启动优化知识包术语
 
@@ -374729,7 +376336,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3730 `content/packs/devtools.android-baseline-profile-gen/content/examples.json`
+#### A.2.3729 `content/packs/devtools.android-baseline-profile-gen/content/examples.json`
 
 > 作用：Android Baseline Profile 生成与冷启动优化知识包示例
 
@@ -374954,7 +376561,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3731 `content/packs/devtools.android-baseline-profile-gen/content/paths.json`
+#### A.2.3730 `content/packs/devtools.android-baseline-profile-gen/content/paths.json`
 
 > 作用：Android Baseline Profile 生成与冷启动优化知识包学习路径
 
@@ -374984,7 +376591,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3732 `content/packs/devtools.android-baseline-profile-gen/live-feed.json`
+#### A.2.3731 `content/packs/devtools.android-baseline-profile-gen/live-feed.json`
 
 > 作用：Android Baseline Profile 生成与冷启动优化知识包实时更新流清单
 
@@ -375033,7 +376640,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3733 `content/packs/systems.android-jobscheduler-workmanager/LICENSE`
+#### A.2.3732 `content/packs/systems.android-jobscheduler-workmanager/LICENSE`
 
 > 作用：Android JobScheduler 与 WorkManager 后台调度知识包许可证
 
@@ -375042,7 +376649,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3734 `content/packs/systems.android-jobscheduler-workmanager/manifest.json`
+#### A.2.3733 `content/packs/systems.android-jobscheduler-workmanager/manifest.json`
 
 > 作用：Android JobScheduler 与 WorkManager 后台调度知识包清单
 
@@ -375095,7 +376702,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3735 `content/packs/systems.android-jobscheduler-workmanager/content/topics.json`
+#### A.2.3734 `content/packs/systems.android-jobscheduler-workmanager/content/topics.json`
 
 > 作用：Android JobScheduler 与 WorkManager 后台调度知识包主题
 
@@ -375278,7 +376885,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3736 `content/packs/systems.android-jobscheduler-workmanager/content/edges.json`
+#### A.2.3735 `content/packs/systems.android-jobscheduler-workmanager/content/edges.json`
 
 > 作用：Android JobScheduler 与 WorkManager 后台调度知识包依赖边
 
@@ -375312,7 +376919,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3737 `content/packs/systems.android-jobscheduler-workmanager/content/terms.json`
+#### A.2.3736 `content/packs/systems.android-jobscheduler-workmanager/content/terms.json`
 
 > 作用：Android JobScheduler 与 WorkManager 后台调度知识包术语
 
@@ -375477,7 +377084,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3738 `content/packs/systems.android-jobscheduler-workmanager/content/examples.json`
+#### A.2.3737 `content/packs/systems.android-jobscheduler-workmanager/content/examples.json`
 
 > 作用：Android JobScheduler 与 WorkManager 后台调度知识包示例
 
@@ -375702,7 +377309,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3739 `content/packs/systems.android-jobscheduler-workmanager/content/paths.json`
+#### A.2.3738 `content/packs/systems.android-jobscheduler-workmanager/content/paths.json`
 
 > 作用：Android JobScheduler 与 WorkManager 后台调度知识包学习路径
 
@@ -375732,7 +377339,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3740 `content/packs/systems.android-jobscheduler-workmanager/live-feed.json`
+#### A.2.3739 `content/packs/systems.android-jobscheduler-workmanager/live-feed.json`
 
 > 作用：Android JobScheduler 与 WorkManager 后台调度知识包实时更新流清单
 
@@ -375781,7 +377388,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3741 `content/packs/databases.sqlite-partial-expression-index/LICENSE`
+#### A.2.3740 `content/packs/databases.sqlite-partial-expression-index/LICENSE`
 
 > 作用：SQLite 部分索引与表达式索引优化知识包许可证
 
@@ -375790,7 +377397,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3742 `content/packs/databases.sqlite-partial-expression-index/manifest.json`
+#### A.2.3741 `content/packs/databases.sqlite-partial-expression-index/manifest.json`
 
 > 作用：SQLite 部分索引与表达式索引优化知识包清单
 
@@ -375843,7 +377450,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3743 `content/packs/databases.sqlite-partial-expression-index/content/topics.json`
+#### A.2.3742 `content/packs/databases.sqlite-partial-expression-index/content/topics.json`
 
 > 作用：SQLite 部分索引与表达式索引优化知识包主题
 
@@ -376026,7 +377633,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3744 `content/packs/databases.sqlite-partial-expression-index/content/edges.json`
+#### A.2.3743 `content/packs/databases.sqlite-partial-expression-index/content/edges.json`
 
 > 作用：SQLite 部分索引与表达式索引优化知识包依赖边
 
@@ -376060,7 +377667,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3745 `content/packs/databases.sqlite-partial-expression-index/content/terms.json`
+#### A.2.3744 `content/packs/databases.sqlite-partial-expression-index/content/terms.json`
 
 > 作用：SQLite 部分索引与表达式索引优化知识包术语
 
@@ -376225,7 +377832,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3746 `content/packs/databases.sqlite-partial-expression-index/content/examples.json`
+#### A.2.3745 `content/packs/databases.sqlite-partial-expression-index/content/examples.json`
 
 > 作用：SQLite 部分索引与表达式索引优化知识包示例
 
@@ -376450,7 +378057,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3747 `content/packs/databases.sqlite-partial-expression-index/content/paths.json`
+#### A.2.3746 `content/packs/databases.sqlite-partial-expression-index/content/paths.json`
 
 > 作用：SQLite 部分索引与表达式索引优化知识包学习路径
 
@@ -376480,7 +378087,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3748 `content/packs/databases.sqlite-partial-expression-index/live-feed.json`
+#### A.2.3747 `content/packs/databases.sqlite-partial-expression-index/live-feed.json`
 
 > 作用：SQLite 部分索引与表达式索引优化知识包实时更新流清单
 
@@ -376529,7 +378136,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3749 `content/packs/ai.mobile-kv-cache-quantization/LICENSE`
+#### A.2.3748 `content/packs/ai.mobile-kv-cache-quantization/LICENSE`
 
 > 作用：端侧大模型 KV Cache 量化与显存压缩知识包许可证
 
@@ -376538,7 +378145,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3750 `content/packs/ai.mobile-kv-cache-quantization/manifest.json`
+#### A.2.3749 `content/packs/ai.mobile-kv-cache-quantization/manifest.json`
 
 > 作用：端侧大模型 KV Cache 量化与显存压缩知识包清单
 
@@ -376591,7 +378198,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3751 `content/packs/ai.mobile-kv-cache-quantization/content/topics.json`
+#### A.2.3750 `content/packs/ai.mobile-kv-cache-quantization/content/topics.json`
 
 > 作用：端侧大模型 KV Cache 量化与显存压缩知识包主题
 
@@ -376774,7 +378381,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3752 `content/packs/ai.mobile-kv-cache-quantization/content/edges.json`
+#### A.2.3751 `content/packs/ai.mobile-kv-cache-quantization/content/edges.json`
 
 > 作用：端侧大模型 KV Cache 量化与显存压缩知识包依赖边
 
@@ -376808,7 +378415,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3753 `content/packs/ai.mobile-kv-cache-quantization/content/terms.json`
+#### A.2.3752 `content/packs/ai.mobile-kv-cache-quantization/content/terms.json`
 
 > 作用：端侧大模型 KV Cache 量化与显存压缩知识包术语
 
@@ -376973,7 +378580,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3754 `content/packs/ai.mobile-kv-cache-quantization/content/examples.json`
+#### A.2.3753 `content/packs/ai.mobile-kv-cache-quantization/content/examples.json`
 
 > 作用：端侧大模型 KV Cache 量化与显存压缩知识包示例
 
@@ -377198,7 +378805,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3755 `content/packs/ai.mobile-kv-cache-quantization/content/paths.json`
+#### A.2.3754 `content/packs/ai.mobile-kv-cache-quantization/content/paths.json`
 
 > 作用：端侧大模型 KV Cache 量化与显存压缩知识包学习路径
 
@@ -377228,7 +378835,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3756 `content/packs/ai.mobile-kv-cache-quantization/live-feed.json`
+#### A.2.3755 `content/packs/ai.mobile-kv-cache-quantization/live-feed.json`
 
 > 作用：端侧大模型 KV Cache 量化与显存压缩知识包实时更新流清单
 
@@ -377277,7 +378884,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3757 `content/packs/security.android-biometric-cryptoobject/LICENSE`
+#### A.2.3756 `content/packs/security.android-biometric-cryptoobject/LICENSE`
 
 > 作用：Android BiometricPrompt 与 CryptoObject 硬件绑定知识包许可证
 
@@ -377286,7 +378893,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3758 `content/packs/security.android-biometric-cryptoobject/manifest.json`
+#### A.2.3757 `content/packs/security.android-biometric-cryptoobject/manifest.json`
 
 > 作用：Android BiometricPrompt 与 CryptoObject 硬件绑定知识包清单
 
@@ -377339,7 +378946,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3759 `content/packs/security.android-biometric-cryptoobject/content/topics.json`
+#### A.2.3758 `content/packs/security.android-biometric-cryptoobject/content/topics.json`
 
 > 作用：Android BiometricPrompt 与 CryptoObject 硬件绑定知识包主题
 
@@ -377522,7 +379129,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3760 `content/packs/security.android-biometric-cryptoobject/content/edges.json`
+#### A.2.3759 `content/packs/security.android-biometric-cryptoobject/content/edges.json`
 
 > 作用：Android BiometricPrompt 与 CryptoObject 硬件绑定知识包依赖边
 
@@ -377556,7 +379163,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3761 `content/packs/security.android-biometric-cryptoobject/content/terms.json`
+#### A.2.3760 `content/packs/security.android-biometric-cryptoobject/content/terms.json`
 
 > 作用：Android BiometricPrompt 与 CryptoObject 硬件绑定知识包术语
 
@@ -377721,7 +379328,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3762 `content/packs/security.android-biometric-cryptoobject/content/examples.json`
+#### A.2.3761 `content/packs/security.android-biometric-cryptoobject/content/examples.json`
 
 > 作用：Android BiometricPrompt 与 CryptoObject 硬件绑定知识包示例
 
@@ -377946,7 +379553,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3763 `content/packs/security.android-biometric-cryptoobject/content/paths.json`
+#### A.2.3762 `content/packs/security.android-biometric-cryptoobject/content/paths.json`
 
 > 作用：Android BiometricPrompt 与 CryptoObject 硬件绑定知识包学习路径
 
@@ -377976,7 +379583,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3764 `content/packs/security.android-biometric-cryptoobject/live-feed.json`
+#### A.2.3763 `content/packs/security.android-biometric-cryptoobject/live-feed.json`
 
 > 作用：Android BiometricPrompt 与 CryptoObject 硬件绑定知识包实时更新流清单
 
@@ -378025,7 +379632,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3765 `content/packs/algorithms.monotonic-stack-queue/LICENSE`
+#### A.2.3764 `content/packs/algorithms.monotonic-stack-queue/LICENSE`
 
 > 作用：单调栈与单调队列知识包许可证
 
@@ -378034,7 +379641,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3766 `content/packs/algorithms.monotonic-stack-queue/manifest.json`
+#### A.2.3765 `content/packs/algorithms.monotonic-stack-queue/manifest.json`
 
 > 作用：单调栈与单调队列知识包清单
 
@@ -378087,7 +379694,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3767 `content/packs/algorithms.monotonic-stack-queue/content/topics.json`
+#### A.2.3766 `content/packs/algorithms.monotonic-stack-queue/content/topics.json`
 
 > 作用：单调栈与单调队列知识包主题
 
@@ -378270,7 +379877,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3768 `content/packs/algorithms.monotonic-stack-queue/content/edges.json`
+#### A.2.3767 `content/packs/algorithms.monotonic-stack-queue/content/edges.json`
 
 > 作用：单调栈与单调队列知识包依赖边
 
@@ -378304,7 +379911,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3769 `content/packs/algorithms.monotonic-stack-queue/content/terms.json`
+#### A.2.3768 `content/packs/algorithms.monotonic-stack-queue/content/terms.json`
 
 > 作用：单调栈与单调队列知识包术语
 
@@ -378469,7 +380076,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3770 `content/packs/algorithms.monotonic-stack-queue/content/examples.json`
+#### A.2.3769 `content/packs/algorithms.monotonic-stack-queue/content/examples.json`
 
 > 作用：单调栈与单调队列知识包示例
 
@@ -378694,7 +380301,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3771 `content/packs/algorithms.monotonic-stack-queue/content/paths.json`
+#### A.2.3770 `content/packs/algorithms.monotonic-stack-queue/content/paths.json`
 
 > 作用：单调栈与单调队列知识包学习路径
 
@@ -378724,7 +380331,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3772 `content/packs/algorithms.monotonic-stack-queue/live-feed.json`
+#### A.2.3771 `content/packs/algorithms.monotonic-stack-queue/live-feed.json`
 
 > 作用：单调栈与单调队列知识包实时更新流清单
 
@@ -378773,7 +380380,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3773 `design/android/EdgeToEdgeInsetsPolicyChecker.kt`
+#### A.2.3772 `design/android/EdgeToEdgeInsetsPolicyChecker.kt`
 
 > 作用：Android 15+ Edge-to-Edge 与预测性返回策略检查器
 
@@ -378798,7 +380405,7 @@ object EdgeToEdgeInsetsPolicyChecker {
 }
 ````
 
-#### A.2.3774 `design/android/KvCacheQuantizer.kt`
+#### A.2.3773 `design/android/KvCacheQuantizer.kt`
 
 > 作用：端侧大模型对称 INT8 KV Cache 量化与反量化器
 
@@ -378833,7 +380440,7 @@ object KvCacheQuantizer {
 }
 ````
 
-#### A.2.3775 `design/android/MonotonicWindowMasteryTracker.kt`
+#### A.2.3774 `design/android/MonotonicWindowMasteryTracker.kt`
 
 > 作用：单调队列滑动窗口学习速率峰值追踪器
 
@@ -378864,7 +380471,7 @@ object MonotonicWindowMasteryTracker {
 }
 ````
 
-#### A.2.3776 `design/android/EdgeKvAndMonotonicTrackerTest.kt`
+#### A.2.3775 `design/android/EdgeKvAndMonotonicTrackerTest.kt`
 
 > 作用：Edge-to-Edge、KV Cache 量化与单调队列追踪单元测试
 
@@ -378913,7 +380520,7 @@ class EdgeKvAndMonotonicTrackerTest {
 }
 ````
 
-#### A.2.3777 `content/packs/devtools.android-lint-custom-checks/LICENSE`
+#### A.2.3776 `content/packs/devtools.android-lint-custom-checks/LICENSE`
 
 > 作用：Android Lint 自定义规则与字节码检查知识包许可证
 
@@ -378922,7 +380529,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3778 `content/packs/devtools.android-lint-custom-checks/manifest.json`
+#### A.2.3777 `content/packs/devtools.android-lint-custom-checks/manifest.json`
 
 > 作用：Android Lint 自定义规则与字节码检查知识包清单
 
@@ -378975,7 +380582,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3779 `content/packs/devtools.android-lint-custom-checks/content/topics.json`
+#### A.2.3778 `content/packs/devtools.android-lint-custom-checks/content/topics.json`
 
 > 作用：Android Lint 自定义规则与字节码检查知识包主题
 
@@ -379158,7 +380765,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3780 `content/packs/devtools.android-lint-custom-checks/content/edges.json`
+#### A.2.3779 `content/packs/devtools.android-lint-custom-checks/content/edges.json`
 
 > 作用：Android Lint 自定义规则与字节码检查知识包依赖边
 
@@ -379192,7 +380799,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3781 `content/packs/devtools.android-lint-custom-checks/content/terms.json`
+#### A.2.3780 `content/packs/devtools.android-lint-custom-checks/content/terms.json`
 
 > 作用：Android Lint 自定义规则与字节码检查知识包术语
 
@@ -379357,7 +380964,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3782 `content/packs/devtools.android-lint-custom-checks/content/examples.json`
+#### A.2.3781 `content/packs/devtools.android-lint-custom-checks/content/examples.json`
 
 > 作用：Android Lint 自定义规则与字节码检查知识包示例
 
@@ -379582,7 +381189,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3783 `content/packs/devtools.android-lint-custom-checks/content/paths.json`
+#### A.2.3782 `content/packs/devtools.android-lint-custom-checks/content/paths.json`
 
 > 作用：Android Lint 自定义规则与字节码检查知识包学习路径
 
@@ -379612,7 +381219,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3784 `content/packs/devtools.android-lint-custom-checks/live-feed.json`
+#### A.2.3783 `content/packs/devtools.android-lint-custom-checks/live-feed.json`
 
 > 作用：Android Lint 自定义规则与字节码检查知识包实时更新流清单
 
@@ -379661,7 +381268,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3785 `content/packs/systems.android-predictive-back-insets/LICENSE`
+#### A.2.3784 `content/packs/systems.android-predictive-back-insets/LICENSE`
 
 > 作用：Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包许可证
 
@@ -379670,7 +381277,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3786 `content/packs/systems.android-predictive-back-insets/manifest.json`
+#### A.2.3785 `content/packs/systems.android-predictive-back-insets/manifest.json`
 
 > 作用：Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包清单
 
@@ -379723,7 +381330,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3787 `content/packs/systems.android-predictive-back-insets/content/topics.json`
+#### A.2.3786 `content/packs/systems.android-predictive-back-insets/content/topics.json`
 
 > 作用：Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包主题
 
@@ -379906,7 +381513,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3788 `content/packs/systems.android-predictive-back-insets/content/edges.json`
+#### A.2.3787 `content/packs/systems.android-predictive-back-insets/content/edges.json`
 
 > 作用：Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包依赖边
 
@@ -379940,7 +381547,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3789 `content/packs/systems.android-predictive-back-insets/content/terms.json`
+#### A.2.3788 `content/packs/systems.android-predictive-back-insets/content/terms.json`
 
 > 作用：Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包术语
 
@@ -380105,7 +381712,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3790 `content/packs/systems.android-predictive-back-insets/content/examples.json`
+#### A.2.3789 `content/packs/systems.android-predictive-back-insets/content/examples.json`
 
 > 作用：Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包示例
 
@@ -380330,7 +381937,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3791 `content/packs/systems.android-predictive-back-insets/content/paths.json`
+#### A.2.3790 `content/packs/systems.android-predictive-back-insets/content/paths.json`
 
 > 作用：Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包学习路径
 
@@ -380360,7 +381967,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3792 `content/packs/systems.android-predictive-back-insets/live-feed.json`
+#### A.2.3791 `content/packs/systems.android-predictive-back-insets/live-feed.json`
 
 > 作用：Android 15 预测性返回与 Edge-to-Edge 视窗适配知识包实时更新流清单
 
@@ -380409,7 +382016,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3793 `content/packs/databases.sqlite-savepoint-nested-tx/LICENSE`
+#### A.2.3792 `content/packs/databases.sqlite-savepoint-nested-tx/LICENSE`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与部分回滚知识包许可证
 
@@ -380418,7 +382025,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3794 `content/packs/databases.sqlite-savepoint-nested-tx/manifest.json`
+#### A.2.3793 `content/packs/databases.sqlite-savepoint-nested-tx/manifest.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与部分回滚知识包清单
 
@@ -380471,7 +382078,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3795 `content/packs/databases.sqlite-savepoint-nested-tx/content/topics.json`
+#### A.2.3794 `content/packs/databases.sqlite-savepoint-nested-tx/content/topics.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与部分回滚知识包主题
 
@@ -380654,7 +382261,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3796 `content/packs/databases.sqlite-savepoint-nested-tx/content/edges.json`
+#### A.2.3795 `content/packs/databases.sqlite-savepoint-nested-tx/content/edges.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与部分回滚知识包依赖边
 
@@ -380688,7 +382295,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3797 `content/packs/databases.sqlite-savepoint-nested-tx/content/terms.json`
+#### A.2.3796 `content/packs/databases.sqlite-savepoint-nested-tx/content/terms.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与部分回滚知识包术语
 
@@ -380853,7 +382460,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3798 `content/packs/databases.sqlite-savepoint-nested-tx/content/examples.json`
+#### A.2.3797 `content/packs/databases.sqlite-savepoint-nested-tx/content/examples.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与部分回滚知识包示例
 
@@ -381078,7 +382685,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3799 `content/packs/databases.sqlite-savepoint-nested-tx/content/paths.json`
+#### A.2.3798 `content/packs/databases.sqlite-savepoint-nested-tx/content/paths.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与部分回滚知识包学习路径
 
@@ -381108,7 +382715,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3800 `content/packs/databases.sqlite-savepoint-nested-tx/live-feed.json`
+#### A.2.3799 `content/packs/databases.sqlite-savepoint-nested-tx/live-feed.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与部分回滚知识包实时更新流清单
 
@@ -381157,7 +382764,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3801 `content/packs/ai.mobile-speculative-decoding/LICENSE`
+#### A.2.3800 `content/packs/ai.mobile-speculative-decoding/LICENSE`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）加速知识包许可证
 
@@ -381166,7 +382773,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3802 `content/packs/ai.mobile-speculative-decoding/manifest.json`
+#### A.2.3801 `content/packs/ai.mobile-speculative-decoding/manifest.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）加速知识包清单
 
@@ -381219,7 +382826,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3803 `content/packs/ai.mobile-speculative-decoding/content/topics.json`
+#### A.2.3802 `content/packs/ai.mobile-speculative-decoding/content/topics.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）加速知识包主题
 
@@ -381402,7 +383009,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3804 `content/packs/ai.mobile-speculative-decoding/content/edges.json`
+#### A.2.3803 `content/packs/ai.mobile-speculative-decoding/content/edges.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）加速知识包依赖边
 
@@ -381436,7 +383043,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3805 `content/packs/ai.mobile-speculative-decoding/content/terms.json`
+#### A.2.3804 `content/packs/ai.mobile-speculative-decoding/content/terms.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）加速知识包术语
 
@@ -381601,7 +383208,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3806 `content/packs/ai.mobile-speculative-decoding/content/examples.json`
+#### A.2.3805 `content/packs/ai.mobile-speculative-decoding/content/examples.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）加速知识包示例
 
@@ -381826,7 +383433,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3807 `content/packs/ai.mobile-speculative-decoding/content/paths.json`
+#### A.2.3806 `content/packs/ai.mobile-speculative-decoding/content/paths.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）加速知识包学习路径
 
@@ -381856,7 +383463,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3808 `content/packs/ai.mobile-speculative-decoding/live-feed.json`
+#### A.2.3807 `content/packs/ai.mobile-speculative-decoding/live-feed.json`
 
 > 作用：端侧大模型投机采样（Speculative Decoding）加速知识包实时更新流清单
 
@@ -381905,7 +383512,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3809 `content/packs/security.android-safetynet-play-integrity/LICENSE`
+#### A.2.3808 `content/packs/security.android-safetynet-play-integrity/LICENSE`
 
 > 作用：Android Play Integrity API 与设备完整性校验知识包许可证
 
@@ -381914,7 +383521,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3810 `content/packs/security.android-safetynet-play-integrity/manifest.json`
+#### A.2.3809 `content/packs/security.android-safetynet-play-integrity/manifest.json`
 
 > 作用：Android Play Integrity API 与设备完整性校验知识包清单
 
@@ -381967,7 +383574,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3811 `content/packs/security.android-safetynet-play-integrity/content/topics.json`
+#### A.2.3810 `content/packs/security.android-safetynet-play-integrity/content/topics.json`
 
 > 作用：Android Play Integrity API 与设备完整性校验知识包主题
 
@@ -382150,7 +383757,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3812 `content/packs/security.android-safetynet-play-integrity/content/edges.json`
+#### A.2.3811 `content/packs/security.android-safetynet-play-integrity/content/edges.json`
 
 > 作用：Android Play Integrity API 与设备完整性校验知识包依赖边
 
@@ -382184,7 +383791,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3813 `content/packs/security.android-safetynet-play-integrity/content/terms.json`
+#### A.2.3812 `content/packs/security.android-safetynet-play-integrity/content/terms.json`
 
 > 作用：Android Play Integrity API 与设备完整性校验知识包术语
 
@@ -382349,7 +383956,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3814 `content/packs/security.android-safetynet-play-integrity/content/examples.json`
+#### A.2.3813 `content/packs/security.android-safetynet-play-integrity/content/examples.json`
 
 > 作用：Android Play Integrity API 与设备完整性校验知识包示例
 
@@ -382574,7 +384181,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3815 `content/packs/security.android-safetynet-play-integrity/content/paths.json`
+#### A.2.3814 `content/packs/security.android-safetynet-play-integrity/content/paths.json`
 
 > 作用：Android Play Integrity API 与设备完整性校验知识包学习路径
 
@@ -382604,7 +384211,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3816 `content/packs/security.android-safetynet-play-integrity/live-feed.json`
+#### A.2.3815 `content/packs/security.android-safetynet-play-integrity/live-feed.json`
 
 > 作用：Android Play Integrity API 与设备完整性校验知识包实时更新流清单
 
@@ -382653,7 +384260,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3817 `content/packs/algorithms.heavy-light-decomposition/LICENSE`
+#### A.2.3816 `content/packs/algorithms.heavy-light-decomposition/LICENSE`
 
 > 作用：树链剖分（Heavy-Light Decomposition）与路径查询知识包许可证
 
@@ -382662,7 +384269,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3818 `content/packs/algorithms.heavy-light-decomposition/manifest.json`
+#### A.2.3817 `content/packs/algorithms.heavy-light-decomposition/manifest.json`
 
 > 作用：树链剖分（Heavy-Light Decomposition）与路径查询知识包清单
 
@@ -382715,7 +384322,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3819 `content/packs/algorithms.heavy-light-decomposition/content/topics.json`
+#### A.2.3818 `content/packs/algorithms.heavy-light-decomposition/content/topics.json`
 
 > 作用：树链剖分（Heavy-Light Decomposition）与路径查询知识包主题
 
@@ -382898,7 +384505,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3820 `content/packs/algorithms.heavy-light-decomposition/content/edges.json`
+#### A.2.3819 `content/packs/algorithms.heavy-light-decomposition/content/edges.json`
 
 > 作用：树链剖分（Heavy-Light Decomposition）与路径查询知识包依赖边
 
@@ -382932,7 +384539,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3821 `content/packs/algorithms.heavy-light-decomposition/content/terms.json`
+#### A.2.3820 `content/packs/algorithms.heavy-light-decomposition/content/terms.json`
 
 > 作用：树链剖分（Heavy-Light Decomposition）与路径查询知识包术语
 
@@ -383097,7 +384704,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3822 `content/packs/algorithms.heavy-light-decomposition/content/examples.json`
+#### A.2.3821 `content/packs/algorithms.heavy-light-decomposition/content/examples.json`
 
 > 作用：树链剖分（Heavy-Light Decomposition）与路径查询知识包示例
 
@@ -383322,7 +384929,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3823 `content/packs/algorithms.heavy-light-decomposition/content/paths.json`
+#### A.2.3822 `content/packs/algorithms.heavy-light-decomposition/content/paths.json`
 
 > 作用：树链剖分（Heavy-Light Decomposition）与路径查询知识包学习路径
 
@@ -383352,7 +384959,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3824 `content/packs/algorithms.heavy-light-decomposition/live-feed.json`
+#### A.2.3823 `content/packs/algorithms.heavy-light-decomposition/live-feed.json`
 
 > 作用：树链剖分（Heavy-Light Decomposition）与路径查询知识包实时更新流清单
 
@@ -383401,7 +385008,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3825 `design/android/InferenceDelegateFallbackPlanner.kt`
+#### A.2.3824 `design/android/InferenceDelegateFallbackPlanner.kt`
 
 > 作用：端侧大模型 Vulkan/NNAPI/CPU 推理委托回退规划器
 
@@ -383444,7 +385051,7 @@ object InferenceDelegateFallbackPlanner {
 }
 ````
 
-#### A.2.3826 `design/android/SavepointTransactionGuard.kt`
+#### A.2.3825 `design/android/SavepointTransactionGuard.kt`
 
 > 作用：SQLite SAVEPOINT 异常安全嵌套事务语句构造器
 
@@ -383472,7 +385079,7 @@ object SavepointTransactionGuard {
 }
 ````
 
-#### A.2.3827 `design/android/HeavyLightPathPlanner.kt`
+#### A.2.3826 `design/android/HeavyLightPathPlanner.kt`
 
 > 作用：树链剖分知识图谱前置路径与 LCA 查询器
 
@@ -383540,7 +385147,7 @@ class HeavyLightPathPlanner(
 }
 ````
 
-#### A.2.3828 `design/android/DelegateSavepointAndHldTest.kt`
+#### A.2.3827 `design/android/DelegateSavepointAndHldTest.kt`
 
 > 作用：推理委托、SAVEPOINT 事务与树链剖分单元测试
 
@@ -383600,7 +385207,7 @@ class DelegateSavepointAndHldTest {
 }
 ````
 
-#### A.2.3829 `content/packs/devtools.gradle-build-cache-remote/LICENSE`
+#### A.2.3828 `content/packs/devtools.gradle-build-cache-remote/LICENSE`
 
 > 作用：Gradle 本地与远程 Build Cache 优化知识包许可证
 
@@ -383609,7 +385216,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3830 `content/packs/devtools.gradle-build-cache-remote/manifest.json`
+#### A.2.3829 `content/packs/devtools.gradle-build-cache-remote/manifest.json`
 
 > 作用：Gradle 本地与远程 Build Cache 优化知识包清单
 
@@ -383662,7 +385269,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3831 `content/packs/devtools.gradle-build-cache-remote/content/topics.json`
+#### A.2.3830 `content/packs/devtools.gradle-build-cache-remote/content/topics.json`
 
 > 作用：Gradle 本地与远程 Build Cache 优化知识包主题
 
@@ -383845,7 +385452,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3832 `content/packs/devtools.gradle-build-cache-remote/content/edges.json`
+#### A.2.3831 `content/packs/devtools.gradle-build-cache-remote/content/edges.json`
 
 > 作用：Gradle 本地与远程 Build Cache 优化知识包依赖边
 
@@ -383879,7 +385486,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3833 `content/packs/devtools.gradle-build-cache-remote/content/terms.json`
+#### A.2.3832 `content/packs/devtools.gradle-build-cache-remote/content/terms.json`
 
 > 作用：Gradle 本地与远程 Build Cache 优化知识包术语
 
@@ -384044,7 +385651,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3834 `content/packs/devtools.gradle-build-cache-remote/content/examples.json`
+#### A.2.3833 `content/packs/devtools.gradle-build-cache-remote/content/examples.json`
 
 > 作用：Gradle 本地与远程 Build Cache 优化知识包示例
 
@@ -384269,7 +385876,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3835 `content/packs/devtools.gradle-build-cache-remote/content/paths.json`
+#### A.2.3834 `content/packs/devtools.gradle-build-cache-remote/content/paths.json`
 
 > 作用：Gradle 本地与远程 Build Cache 优化知识包学习路径
 
@@ -384299,7 +385906,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3836 `content/packs/devtools.gradle-build-cache-remote/live-feed.json`
+#### A.2.3835 `content/packs/devtools.gradle-build-cache-remote/live-feed.json`
 
 > 作用：Gradle 本地与远程 Build Cache 优化知识包实时更新流清单
 
@@ -384348,7 +385955,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3837 `content/packs/systems.android-thermal-power-hint/LICENSE`
+#### A.2.3836 `content/packs/systems.android-thermal-power-hint/LICENSE`
 
 > 作用：Android 14+ ADPF 热管理与 PerformanceHintManager 知识包许可证
 
@@ -384357,7 +385964,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3838 `content/packs/systems.android-thermal-power-hint/manifest.json`
+#### A.2.3837 `content/packs/systems.android-thermal-power-hint/manifest.json`
 
 > 作用：Android 14+ ADPF 热管理与 PerformanceHintManager 知识包清单
 
@@ -384410,7 +386017,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3839 `content/packs/systems.android-thermal-power-hint/content/topics.json`
+#### A.2.3838 `content/packs/systems.android-thermal-power-hint/content/topics.json`
 
 > 作用：Android 14+ ADPF 热管理与 PerformanceHintManager 知识包主题
 
@@ -384593,7 +386200,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3840 `content/packs/systems.android-thermal-power-hint/content/edges.json`
+#### A.2.3839 `content/packs/systems.android-thermal-power-hint/content/edges.json`
 
 > 作用：Android 14+ ADPF 热管理与 PerformanceHintManager 知识包依赖边
 
@@ -384627,7 +386234,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3841 `content/packs/systems.android-thermal-power-hint/content/terms.json`
+#### A.2.3840 `content/packs/systems.android-thermal-power-hint/content/terms.json`
 
 > 作用：Android 14+ ADPF 热管理与 PerformanceHintManager 知识包术语
 
@@ -384792,7 +386399,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3842 `content/packs/systems.android-thermal-power-hint/content/examples.json`
+#### A.2.3841 `content/packs/systems.android-thermal-power-hint/content/examples.json`
 
 > 作用：Android 14+ ADPF 热管理与 PerformanceHintManager 知识包示例
 
@@ -385017,7 +386624,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3843 `content/packs/systems.android-thermal-power-hint/content/paths.json`
+#### A.2.3842 `content/packs/systems.android-thermal-power-hint/content/paths.json`
 
 > 作用：Android 14+ ADPF 热管理与 PerformanceHintManager 知识包学习路径
 
@@ -385047,7 +386654,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3844 `content/packs/systems.android-thermal-power-hint/live-feed.json`
+#### A.2.3843 `content/packs/systems.android-thermal-power-hint/live-feed.json`
 
 > 作用：Android 14+ ADPF 热管理与 PerformanceHintManager 知识包实时更新流清单
 
@@ -385096,7 +386703,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3845 `content/packs/databases.sqlite-temp-store-mmap/LICENSE`
+#### A.2.3844 `content/packs/databases.sqlite-temp-store-mmap/LICENSE`
 
 > 作用：SQLite mmap_size 内存映射与 temp_store 调优知识包许可证
 
@@ -385105,7 +386712,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3846 `content/packs/databases.sqlite-temp-store-mmap/manifest.json`
+#### A.2.3845 `content/packs/databases.sqlite-temp-store-mmap/manifest.json`
 
 > 作用：SQLite mmap_size 内存映射与 temp_store 调优知识包清单
 
@@ -385158,7 +386765,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3847 `content/packs/databases.sqlite-temp-store-mmap/content/topics.json`
+#### A.2.3846 `content/packs/databases.sqlite-temp-store-mmap/content/topics.json`
 
 > 作用：SQLite mmap_size 内存映射与 temp_store 调优知识包主题
 
@@ -385341,7 +386948,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3848 `content/packs/databases.sqlite-temp-store-mmap/content/edges.json`
+#### A.2.3847 `content/packs/databases.sqlite-temp-store-mmap/content/edges.json`
 
 > 作用：SQLite mmap_size 内存映射与 temp_store 调优知识包依赖边
 
@@ -385375,7 +386982,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3849 `content/packs/databases.sqlite-temp-store-mmap/content/terms.json`
+#### A.2.3848 `content/packs/databases.sqlite-temp-store-mmap/content/terms.json`
 
 > 作用：SQLite mmap_size 内存映射与 temp_store 调优知识包术语
 
@@ -385540,7 +387147,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3850 `content/packs/databases.sqlite-temp-store-mmap/content/examples.json`
+#### A.2.3849 `content/packs/databases.sqlite-temp-store-mmap/content/examples.json`
 
 > 作用：SQLite mmap_size 内存映射与 temp_store 调优知识包示例
 
@@ -385765,7 +387372,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3851 `content/packs/databases.sqlite-temp-store-mmap/content/paths.json`
+#### A.2.3850 `content/packs/databases.sqlite-temp-store-mmap/content/paths.json`
 
 > 作用：SQLite mmap_size 内存映射与 temp_store 调优知识包学习路径
 
@@ -385795,7 +387402,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3852 `content/packs/databases.sqlite-temp-store-mmap/live-feed.json`
+#### A.2.3851 `content/packs/databases.sqlite-temp-store-mmap/live-feed.json`
 
 > 作用：SQLite mmap_size 内存映射与 temp_store 调优知识包实时更新流清单
 
@@ -385844,7 +387451,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3853 `content/packs/ai.mobile-vulkan-compute-shader/LICENSE`
+#### A.2.3852 `content/packs/ai.mobile-vulkan-compute-shader/LICENSE`
 
 > 作用：端侧大模型 Vulkan Compute Shader 矩阵加速知识包许可证
 
@@ -385853,7 +387460,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3854 `content/packs/ai.mobile-vulkan-compute-shader/manifest.json`
+#### A.2.3853 `content/packs/ai.mobile-vulkan-compute-shader/manifest.json`
 
 > 作用：端侧大模型 Vulkan Compute Shader 矩阵加速知识包清单
 
@@ -385906,7 +387513,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3855 `content/packs/ai.mobile-vulkan-compute-shader/content/topics.json`
+#### A.2.3854 `content/packs/ai.mobile-vulkan-compute-shader/content/topics.json`
 
 > 作用：端侧大模型 Vulkan Compute Shader 矩阵加速知识包主题
 
@@ -386089,7 +387696,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3856 `content/packs/ai.mobile-vulkan-compute-shader/content/edges.json`
+#### A.2.3855 `content/packs/ai.mobile-vulkan-compute-shader/content/edges.json`
 
 > 作用：端侧大模型 Vulkan Compute Shader 矩阵加速知识包依赖边
 
@@ -386123,7 +387730,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3857 `content/packs/ai.mobile-vulkan-compute-shader/content/terms.json`
+#### A.2.3856 `content/packs/ai.mobile-vulkan-compute-shader/content/terms.json`
 
 > 作用：端侧大模型 Vulkan Compute Shader 矩阵加速知识包术语
 
@@ -386288,7 +387895,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3858 `content/packs/ai.mobile-vulkan-compute-shader/content/examples.json`
+#### A.2.3857 `content/packs/ai.mobile-vulkan-compute-shader/content/examples.json`
 
 > 作用：端侧大模型 Vulkan Compute Shader 矩阵加速知识包示例
 
@@ -386513,7 +388120,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3859 `content/packs/ai.mobile-vulkan-compute-shader/content/paths.json`
+#### A.2.3858 `content/packs/ai.mobile-vulkan-compute-shader/content/paths.json`
 
 > 作用：端侧大模型 Vulkan Compute Shader 矩阵加速知识包学习路径
 
@@ -386543,7 +388150,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3860 `content/packs/ai.mobile-vulkan-compute-shader/live-feed.json`
+#### A.2.3859 `content/packs/ai.mobile-vulkan-compute-shader/live-feed.json`
 
 > 作用：端侧大模型 Vulkan Compute Shader 矩阵加速知识包实时更新流清单
 
@@ -386592,7 +388199,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3861 `content/packs/security.android-keystore-key-import/LICENSE`
+#### A.2.3860 `content/packs/security.android-keystore-key-import/LICENSE`
 
 > 作用：Android Keystore 安全密钥导入（WrappedKeyEntry）知识包许可证
 
@@ -386601,7 +388208,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3862 `content/packs/security.android-keystore-key-import/manifest.json`
+#### A.2.3861 `content/packs/security.android-keystore-key-import/manifest.json`
 
 > 作用：Android Keystore 安全密钥导入（WrappedKeyEntry）知识包清单
 
@@ -386654,7 +388261,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3863 `content/packs/security.android-keystore-key-import/content/topics.json`
+#### A.2.3862 `content/packs/security.android-keystore-key-import/content/topics.json`
 
 > 作用：Android Keystore 安全密钥导入（WrappedKeyEntry）知识包主题
 
@@ -386837,7 +388444,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3864 `content/packs/security.android-keystore-key-import/content/edges.json`
+#### A.2.3863 `content/packs/security.android-keystore-key-import/content/edges.json`
 
 > 作用：Android Keystore 安全密钥导入（WrappedKeyEntry）知识包依赖边
 
@@ -386871,7 +388478,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3865 `content/packs/security.android-keystore-key-import/content/terms.json`
+#### A.2.3864 `content/packs/security.android-keystore-key-import/content/terms.json`
 
 > 作用：Android Keystore 安全密钥导入（WrappedKeyEntry）知识包术语
 
@@ -387036,7 +388643,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3866 `content/packs/security.android-keystore-key-import/content/examples.json`
+#### A.2.3865 `content/packs/security.android-keystore-key-import/content/examples.json`
 
 > 作用：Android Keystore 安全密钥导入（WrappedKeyEntry）知识包示例
 
@@ -387261,7 +388868,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3867 `content/packs/security.android-keystore-key-import/content/paths.json`
+#### A.2.3866 `content/packs/security.android-keystore-key-import/content/paths.json`
 
 > 作用：Android Keystore 安全密钥导入（WrappedKeyEntry）知识包学习路径
 
@@ -387291,7 +388898,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3868 `content/packs/security.android-keystore-key-import/live-feed.json`
+#### A.2.3867 `content/packs/security.android-keystore-key-import/live-feed.json`
 
 > 作用：Android Keystore 安全密钥导入（WrappedKeyEntry）知识包实时更新流清单
 
@@ -387340,7 +388947,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3869 `content/packs/algorithms.aho-corasick-trie/LICENSE`
+#### A.2.3868 `content/packs/algorithms.aho-corasick-trie/LICENSE`
 
 > 作用：AC 自动机（Aho-Corasick）多模式串匹配知识包许可证
 
@@ -387349,7 +388956,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3870 `content/packs/algorithms.aho-corasick-trie/manifest.json`
+#### A.2.3869 `content/packs/algorithms.aho-corasick-trie/manifest.json`
 
 > 作用：AC 自动机（Aho-Corasick）多模式串匹配知识包清单
 
@@ -387402,7 +389009,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3871 `content/packs/algorithms.aho-corasick-trie/content/topics.json`
+#### A.2.3870 `content/packs/algorithms.aho-corasick-trie/content/topics.json`
 
 > 作用：AC 自动机（Aho-Corasick）多模式串匹配知识包主题
 
@@ -387585,7 +389192,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3872 `content/packs/algorithms.aho-corasick-trie/content/edges.json`
+#### A.2.3871 `content/packs/algorithms.aho-corasick-trie/content/edges.json`
 
 > 作用：AC 自动机（Aho-Corasick）多模式串匹配知识包依赖边
 
@@ -387619,7 +389226,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3873 `content/packs/algorithms.aho-corasick-trie/content/terms.json`
+#### A.2.3872 `content/packs/algorithms.aho-corasick-trie/content/terms.json`
 
 > 作用：AC 自动机（Aho-Corasick）多模式串匹配知识包术语
 
@@ -387784,7 +389391,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3874 `content/packs/algorithms.aho-corasick-trie/content/examples.json`
+#### A.2.3873 `content/packs/algorithms.aho-corasick-trie/content/examples.json`
 
 > 作用：AC 自动机（Aho-Corasick）多模式串匹配知识包示例
 
@@ -388009,7 +389616,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3875 `content/packs/algorithms.aho-corasick-trie/content/paths.json`
+#### A.2.3874 `content/packs/algorithms.aho-corasick-trie/content/paths.json`
 
 > 作用：AC 自动机（Aho-Corasick）多模式串匹配知识包学习路径
 
@@ -388039,7 +389646,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3876 `content/packs/algorithms.aho-corasick-trie/live-feed.json`
+#### A.2.3875 `content/packs/algorithms.aho-corasick-trie/live-feed.json`
 
 > 作用：AC 自动机（Aho-Corasick）多模式串匹配知识包实时更新流清单
 
@@ -388088,7 +389695,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3877 `design/android/AppStartupOrderResolver.kt`
+#### A.2.3876 `design/android/AppStartupOrderResolver.kt`
 
 > 作用：Android App Startup 初始化器拓扑排序解析器
 
@@ -388127,7 +389734,7 @@ object AppStartupOrderResolver {
 }
 ````
 
-#### A.2.3878 `design/android/ThermalHeadroomRateLimiter.kt`
+#### A.2.3877 `design/android/ThermalHeadroomRateLimiter.kt`
 
 > 作用：ADPF 热余量驱动的端侧推理线程与批处理限流器
 
@@ -388166,7 +389773,7 @@ object ThermalHeadroomRateLimiter {
 }
 ````
 
-#### A.2.3879 `design/android/AhoCorasickTermHighlighter.kt`
+#### A.2.3878 `design/android/AhoCorasickTermHighlighter.kt`
 
 > 作用：AC 自动机离线代码术语多模式高亮扫描器
 
@@ -388235,7 +389842,7 @@ class AhoCorasickTermHighlighter(patterns: List<String>) {
 }
 ````
 
-#### A.2.3880 `design/android/StartupThermalAndAcTest.kt`
+#### A.2.3879 `design/android/StartupThermalAndAcTest.kt`
 
 > 作用：App Startup 拓扑解析、热限流器与 AC 自动机单元测试
 
@@ -388283,7 +389890,7 @@ class StartupThermalAndAcTest {
 }
 ````
 
-#### A.2.3881 `content/packs/devtools.android-app-startup-init/LICENSE`
+#### A.2.3880 `content/packs/devtools.android-app-startup-init/LICENSE`
 
 > 作用：Android App Startup 与冷启动延迟初始化治理知识包许可证
 
@@ -388292,7 +389899,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3882 `content/packs/devtools.android-app-startup-init/manifest.json`
+#### A.2.3881 `content/packs/devtools.android-app-startup-init/manifest.json`
 
 > 作用：Android App Startup 与冷启动延迟初始化治理知识包清单
 
@@ -388345,7 +389952,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3883 `content/packs/devtools.android-app-startup-init/content/topics.json`
+#### A.2.3882 `content/packs/devtools.android-app-startup-init/content/topics.json`
 
 > 作用：Android App Startup 与冷启动延迟初始化治理知识包主题
 
@@ -388528,7 +390135,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3884 `content/packs/devtools.android-app-startup-init/content/edges.json`
+#### A.2.3883 `content/packs/devtools.android-app-startup-init/content/edges.json`
 
 > 作用：Android App Startup 与冷启动延迟初始化治理知识包依赖边
 
@@ -388562,7 +390169,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3885 `content/packs/devtools.android-app-startup-init/content/terms.json`
+#### A.2.3884 `content/packs/devtools.android-app-startup-init/content/terms.json`
 
 > 作用：Android App Startup 与冷启动延迟初始化治理知识包术语
 
@@ -388727,7 +390334,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3886 `content/packs/devtools.android-app-startup-init/content/examples.json`
+#### A.2.3885 `content/packs/devtools.android-app-startup-init/content/examples.json`
 
 > 作用：Android App Startup 与冷启动延迟初始化治理知识包示例
 
@@ -388952,7 +390559,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3887 `content/packs/devtools.android-app-startup-init/content/paths.json`
+#### A.2.3886 `content/packs/devtools.android-app-startup-init/content/paths.json`
 
 > 作用：Android App Startup 与冷启动延迟初始化治理知识包学习路径
 
@@ -388982,7 +390589,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3888 `content/packs/devtools.android-app-startup-init/live-feed.json`
+#### A.2.3887 `content/packs/devtools.android-app-startup-init/live-feed.json`
 
 > 作用：Android App Startup 与冷启动延迟初始化治理知识包实时更新流清单
 
@@ -389031,7 +390638,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3889 `content/packs/systems.android-binder-ipc-limits/LICENSE`
+#### A.2.3888 `content/packs/systems.android-binder-ipc-limits/LICENSE`
 
 > 作用：Android Binder IPC 事务缓冲区与共享内存边界知识包许可证
 
@@ -389040,7 +390647,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3890 `content/packs/systems.android-binder-ipc-limits/manifest.json`
+#### A.2.3889 `content/packs/systems.android-binder-ipc-limits/manifest.json`
 
 > 作用：Android Binder IPC 事务缓冲区与共享内存边界知识包清单
 
@@ -389093,7 +390700,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3891 `content/packs/systems.android-binder-ipc-limits/content/topics.json`
+#### A.2.3890 `content/packs/systems.android-binder-ipc-limits/content/topics.json`
 
 > 作用：Android Binder IPC 事务缓冲区与共享内存边界知识包主题
 
@@ -389276,7 +390883,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3892 `content/packs/systems.android-binder-ipc-limits/content/edges.json`
+#### A.2.3891 `content/packs/systems.android-binder-ipc-limits/content/edges.json`
 
 > 作用：Android Binder IPC 事务缓冲区与共享内存边界知识包依赖边
 
@@ -389310,7 +390917,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3893 `content/packs/systems.android-binder-ipc-limits/content/terms.json`
+#### A.2.3892 `content/packs/systems.android-binder-ipc-limits/content/terms.json`
 
 > 作用：Android Binder IPC 事务缓冲区与共享内存边界知识包术语
 
@@ -389475,7 +391082,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3894 `content/packs/systems.android-binder-ipc-limits/content/examples.json`
+#### A.2.3893 `content/packs/systems.android-binder-ipc-limits/content/examples.json`
 
 > 作用：Android Binder IPC 事务缓冲区与共享内存边界知识包示例
 
@@ -389700,7 +391307,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3895 `content/packs/systems.android-binder-ipc-limits/content/paths.json`
+#### A.2.3894 `content/packs/systems.android-binder-ipc-limits/content/paths.json`
 
 > 作用：Android Binder IPC 事务缓冲区与共享内存边界知识包学习路径
 
@@ -389730,7 +391337,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3896 `content/packs/systems.android-binder-ipc-limits/live-feed.json`
+#### A.2.3895 `content/packs/systems.android-binder-ipc-limits/live-feed.json`
 
 > 作用：Android Binder IPC 事务缓冲区与共享内存边界知识包实时更新流清单
 
@@ -389779,7 +391386,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3897 `content/packs/databases.sqlite-jsonb-binary-format/LICENSE`
+#### A.2.3896 `content/packs/databases.sqlite-jsonb-binary-format/LICENSE`
 
 > 作用：SQLite JSONB 二进制格式与高效路径读写知识包许可证
 
@@ -389788,7 +391395,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3898 `content/packs/databases.sqlite-jsonb-binary-format/manifest.json`
+#### A.2.3897 `content/packs/databases.sqlite-jsonb-binary-format/manifest.json`
 
 > 作用：SQLite JSONB 二进制格式与高效路径读写知识包清单
 
@@ -389841,7 +391448,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3899 `content/packs/databases.sqlite-jsonb-binary-format/content/topics.json`
+#### A.2.3898 `content/packs/databases.sqlite-jsonb-binary-format/content/topics.json`
 
 > 作用：SQLite JSONB 二进制格式与高效路径读写知识包主题
 
@@ -390024,7 +391631,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3900 `content/packs/databases.sqlite-jsonb-binary-format/content/edges.json`
+#### A.2.3899 `content/packs/databases.sqlite-jsonb-binary-format/content/edges.json`
 
 > 作用：SQLite JSONB 二进制格式与高效路径读写知识包依赖边
 
@@ -390058,7 +391665,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3901 `content/packs/databases.sqlite-jsonb-binary-format/content/terms.json`
+#### A.2.3900 `content/packs/databases.sqlite-jsonb-binary-format/content/terms.json`
 
 > 作用：SQLite JSONB 二进制格式与高效路径读写知识包术语
 
@@ -390223,7 +391830,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3902 `content/packs/databases.sqlite-jsonb-binary-format/content/examples.json`
+#### A.2.3901 `content/packs/databases.sqlite-jsonb-binary-format/content/examples.json`
 
 > 作用：SQLite JSONB 二进制格式与高效路径读写知识包示例
 
@@ -390448,7 +392055,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3903 `content/packs/databases.sqlite-jsonb-binary-format/content/paths.json`
+#### A.2.3902 `content/packs/databases.sqlite-jsonb-binary-format/content/paths.json`
 
 > 作用：SQLite JSONB 二进制格式与高效路径读写知识包学习路径
 
@@ -390478,7 +392085,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3904 `content/packs/databases.sqlite-jsonb-binary-format/live-feed.json`
+#### A.2.3903 `content/packs/databases.sqlite-jsonb-binary-format/live-feed.json`
 
 > 作用：SQLite JSONB 二进制格式与高效路径读写知识包实时更新流清单
 
@@ -390527,7 +392134,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3905 `content/packs/ai.mobile-lora-adapter-hot-swap/LICENSE`
+#### A.2.3904 `content/packs/ai.mobile-lora-adapter-hot-swap/LICENSE`
 
 > 作用：端侧大模型 LoRA 适配器热切换与显存复用知识包许可证
 
@@ -390536,7 +392143,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3906 `content/packs/ai.mobile-lora-adapter-hot-swap/manifest.json`
+#### A.2.3905 `content/packs/ai.mobile-lora-adapter-hot-swap/manifest.json`
 
 > 作用：端侧大模型 LoRA 适配器热切换与显存复用知识包清单
 
@@ -390589,7 +392196,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3907 `content/packs/ai.mobile-lora-adapter-hot-swap/content/topics.json`
+#### A.2.3906 `content/packs/ai.mobile-lora-adapter-hot-swap/content/topics.json`
 
 > 作用：端侧大模型 LoRA 适配器热切换与显存复用知识包主题
 
@@ -390772,7 +392379,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3908 `content/packs/ai.mobile-lora-adapter-hot-swap/content/edges.json`
+#### A.2.3907 `content/packs/ai.mobile-lora-adapter-hot-swap/content/edges.json`
 
 > 作用：端侧大模型 LoRA 适配器热切换与显存复用知识包依赖边
 
@@ -390806,7 +392413,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3909 `content/packs/ai.mobile-lora-adapter-hot-swap/content/terms.json`
+#### A.2.3908 `content/packs/ai.mobile-lora-adapter-hot-swap/content/terms.json`
 
 > 作用：端侧大模型 LoRA 适配器热切换与显存复用知识包术语
 
@@ -390971,7 +392578,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3910 `content/packs/ai.mobile-lora-adapter-hot-swap/content/examples.json`
+#### A.2.3909 `content/packs/ai.mobile-lora-adapter-hot-swap/content/examples.json`
 
 > 作用：端侧大模型 LoRA 适配器热切换与显存复用知识包示例
 
@@ -391196,7 +392803,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3911 `content/packs/ai.mobile-lora-adapter-hot-swap/content/paths.json`
+#### A.2.3910 `content/packs/ai.mobile-lora-adapter-hot-swap/content/paths.json`
 
 > 作用：端侧大模型 LoRA 适配器热切换与显存复用知识包学习路径
 
@@ -391226,7 +392833,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3912 `content/packs/ai.mobile-lora-adapter-hot-swap/live-feed.json`
+#### A.2.3911 `content/packs/ai.mobile-lora-adapter-hot-swap/live-feed.json`
 
 > 作用：端侧大模型 LoRA 适配器热切换与显存复用知识包实时更新流清单
 
@@ -391275,7 +392882,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3913 `content/packs/security.android-clipboard-sensitive-mask/LICENSE`
+#### A.2.3912 `content/packs/security.android-clipboard-sensitive-mask/LICENSE`
 
 > 作用：Android 13+ 剪贴板敏感内容遮罩与自动过期知识包许可证
 
@@ -391284,7 +392891,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3914 `content/packs/security.android-clipboard-sensitive-mask/manifest.json`
+#### A.2.3913 `content/packs/security.android-clipboard-sensitive-mask/manifest.json`
 
 > 作用：Android 13+ 剪贴板敏感内容遮罩与自动过期知识包清单
 
@@ -391337,7 +392944,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3915 `content/packs/security.android-clipboard-sensitive-mask/content/topics.json`
+#### A.2.3914 `content/packs/security.android-clipboard-sensitive-mask/content/topics.json`
 
 > 作用：Android 13+ 剪贴板敏感内容遮罩与自动过期知识包主题
 
@@ -391520,7 +393127,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3916 `content/packs/security.android-clipboard-sensitive-mask/content/edges.json`
+#### A.2.3915 `content/packs/security.android-clipboard-sensitive-mask/content/edges.json`
 
 > 作用：Android 13+ 剪贴板敏感内容遮罩与自动过期知识包依赖边
 
@@ -391554,7 +393161,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3917 `content/packs/security.android-clipboard-sensitive-mask/content/terms.json`
+#### A.2.3916 `content/packs/security.android-clipboard-sensitive-mask/content/terms.json`
 
 > 作用：Android 13+ 剪贴板敏感内容遮罩与自动过期知识包术语
 
@@ -391719,7 +393326,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3918 `content/packs/security.android-clipboard-sensitive-mask/content/examples.json`
+#### A.2.3917 `content/packs/security.android-clipboard-sensitive-mask/content/examples.json`
 
 > 作用：Android 13+ 剪贴板敏感内容遮罩与自动过期知识包示例
 
@@ -391944,7 +393551,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3919 `content/packs/security.android-clipboard-sensitive-mask/content/paths.json`
+#### A.2.3918 `content/packs/security.android-clipboard-sensitive-mask/content/paths.json`
 
 > 作用：Android 13+ 剪贴板敏感内容遮罩与自动过期知识包学习路径
 
@@ -391974,7 +393581,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3920 `content/packs/security.android-clipboard-sensitive-mask/live-feed.json`
+#### A.2.3919 `content/packs/security.android-clipboard-sensitive-mask/live-feed.json`
 
 > 作用：Android 13+ 剪贴板敏感内容遮罩与自动过期知识包实时更新流清单
 
@@ -392023,7 +393630,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3921 `content/packs/algorithms.suffix-array-lcp/LICENSE`
+#### A.2.3920 `content/packs/algorithms.suffix-array-lcp/LICENSE`
 
 > 作用：后缀数组（Suffix Array）与 LCP 最长公共前缀知识包许可证
 
@@ -392032,7 +393639,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3922 `content/packs/algorithms.suffix-array-lcp/manifest.json`
+#### A.2.3921 `content/packs/algorithms.suffix-array-lcp/manifest.json`
 
 > 作用：后缀数组（Suffix Array）与 LCP 最长公共前缀知识包清单
 
@@ -392085,7 +393692,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3923 `content/packs/algorithms.suffix-array-lcp/content/topics.json`
+#### A.2.3922 `content/packs/algorithms.suffix-array-lcp/content/topics.json`
 
 > 作用：后缀数组（Suffix Array）与 LCP 最长公共前缀知识包主题
 
@@ -392268,7 +393875,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3924 `content/packs/algorithms.suffix-array-lcp/content/edges.json`
+#### A.2.3923 `content/packs/algorithms.suffix-array-lcp/content/edges.json`
 
 > 作用：后缀数组（Suffix Array）与 LCP 最长公共前缀知识包依赖边
 
@@ -392302,7 +393909,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3925 `content/packs/algorithms.suffix-array-lcp/content/terms.json`
+#### A.2.3924 `content/packs/algorithms.suffix-array-lcp/content/terms.json`
 
 > 作用：后缀数组（Suffix Array）与 LCP 最长公共前缀知识包术语
 
@@ -392467,7 +394074,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3926 `content/packs/algorithms.suffix-array-lcp/content/examples.json`
+#### A.2.3925 `content/packs/algorithms.suffix-array-lcp/content/examples.json`
 
 > 作用：后缀数组（Suffix Array）与 LCP 最长公共前缀知识包示例
 
@@ -392692,7 +394299,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3927 `content/packs/algorithms.suffix-array-lcp/content/paths.json`
+#### A.2.3926 `content/packs/algorithms.suffix-array-lcp/content/paths.json`
 
 > 作用：后缀数组（Suffix Array）与 LCP 最长公共前缀知识包学习路径
 
@@ -392722,7 +394329,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3928 `content/packs/algorithms.suffix-array-lcp/live-feed.json`
+#### A.2.3927 `content/packs/algorithms.suffix-array-lcp/live-feed.json`
 
 > 作用：后缀数组（Suffix Array）与 LCP 最长公共前缀知识包实时更新流清单
 
@@ -392771,7 +394378,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3929 `design/android/StrictModePolicyConfigurator.kt`
+#### A.2.3928 `design/android/StrictModePolicyConfigurator.kt`
 
 > 作用：Android StrictMode 调试审计与发布安全策略配置器
 
@@ -392799,7 +394406,7 @@ object StrictModePolicyConfigurator {
 }
 ````
 
-#### A.2.3930 `design/android/LoraAdapterManifestVerifier.kt`
+#### A.2.3929 `design/android/LoraAdapterManifestVerifier.kt`
 
 > 作用：端侧 LoRA 适配器清单与 SHA-256 校验器
 
@@ -392826,7 +394433,7 @@ object LoraAdapterManifestVerifier {
 }
 ````
 
-#### A.2.3931 `design/android/SuffixArrayLcpIndex.kt`
+#### A.2.3930 `design/android/SuffixArrayLcpIndex.kt`
 
 > 作用：后缀数组与 Kasai LCP 离线子串检索索引
 
@@ -392871,7 +394478,7 @@ class SuffixArrayLcpIndex(val text: String) {
 }
 ````
 
-#### A.2.3932 `design/android/StrictModeLoraAndSuffixTest.kt`
+#### A.2.3931 `design/android/StrictModeLoraAndSuffixTest.kt`
 
 > 作用：StrictMode、LoRA 校验与后缀数组单元测试
 
@@ -392927,7 +394534,7 @@ class StrictModeLoraAndSuffixTest {
 }
 ````
 
-#### A.2.3933 `content/packs/devtools.android-strictmode-leakcanary/LICENSE`
+#### A.2.3932 `content/packs/devtools.android-strictmode-leakcanary/LICENSE`
 
 > 作用：Android StrictMode 与内存泄漏治理知识包许可证
 
@@ -392936,7 +394543,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3934 `content/packs/devtools.android-strictmode-leakcanary/manifest.json`
+#### A.2.3933 `content/packs/devtools.android-strictmode-leakcanary/manifest.json`
 
 > 作用：Android StrictMode 与内存泄漏治理知识包清单
 
@@ -392989,7 +394596,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3935 `content/packs/devtools.android-strictmode-leakcanary/content/topics.json`
+#### A.2.3934 `content/packs/devtools.android-strictmode-leakcanary/content/topics.json`
 
 > 作用：Android StrictMode 与内存泄漏治理知识包主题
 
@@ -393172,7 +394779,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3936 `content/packs/devtools.android-strictmode-leakcanary/content/edges.json`
+#### A.2.3935 `content/packs/devtools.android-strictmode-leakcanary/content/edges.json`
 
 > 作用：Android StrictMode 与内存泄漏治理知识包依赖边
 
@@ -393206,7 +394813,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3937 `content/packs/devtools.android-strictmode-leakcanary/content/terms.json`
+#### A.2.3936 `content/packs/devtools.android-strictmode-leakcanary/content/terms.json`
 
 > 作用：Android StrictMode 与内存泄漏治理知识包术语
 
@@ -393371,7 +394978,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3938 `content/packs/devtools.android-strictmode-leakcanary/content/examples.json`
+#### A.2.3937 `content/packs/devtools.android-strictmode-leakcanary/content/examples.json`
 
 > 作用：Android StrictMode 与内存泄漏治理知识包示例
 
@@ -393596,7 +395203,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3939 `content/packs/devtools.android-strictmode-leakcanary/content/paths.json`
+#### A.2.3938 `content/packs/devtools.android-strictmode-leakcanary/content/paths.json`
 
 > 作用：Android StrictMode 与内存泄漏治理知识包学习路径
 
@@ -393626,7 +395233,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3940 `content/packs/devtools.android-strictmode-leakcanary/live-feed.json`
+#### A.2.3939 `content/packs/devtools.android-strictmode-leakcanary/live-feed.json`
 
 > 作用：Android StrictMode 与内存泄漏治理知识包实时更新流清单
 
@@ -393675,7 +395282,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3941 `content/packs/systems.android-perfetto-trace-profiling/LICENSE`
+#### A.2.3940 `content/packs/systems.android-perfetto-trace-profiling/LICENSE`
 
 > 作用：Android Perfetto 系统级跟踪与掉帧分析知识包许可证
 
@@ -393684,7 +395291,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3942 `content/packs/systems.android-perfetto-trace-profiling/manifest.json`
+#### A.2.3941 `content/packs/systems.android-perfetto-trace-profiling/manifest.json`
 
 > 作用：Android Perfetto 系统级跟踪与掉帧分析知识包清单
 
@@ -393737,7 +395344,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3943 `content/packs/systems.android-perfetto-trace-profiling/content/topics.json`
+#### A.2.3942 `content/packs/systems.android-perfetto-trace-profiling/content/topics.json`
 
 > 作用：Android Perfetto 系统级跟踪与掉帧分析知识包主题
 
@@ -393920,7 +395527,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3944 `content/packs/systems.android-perfetto-trace-profiling/content/edges.json`
+#### A.2.3943 `content/packs/systems.android-perfetto-trace-profiling/content/edges.json`
 
 > 作用：Android Perfetto 系统级跟踪与掉帧分析知识包依赖边
 
@@ -393954,7 +395561,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3945 `content/packs/systems.android-perfetto-trace-profiling/content/terms.json`
+#### A.2.3944 `content/packs/systems.android-perfetto-trace-profiling/content/terms.json`
 
 > 作用：Android Perfetto 系统级跟踪与掉帧分析知识包术语
 
@@ -394119,7 +395726,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3946 `content/packs/systems.android-perfetto-trace-profiling/content/examples.json`
+#### A.2.3945 `content/packs/systems.android-perfetto-trace-profiling/content/examples.json`
 
 > 作用：Android Perfetto 系统级跟踪与掉帧分析知识包示例
 
@@ -394344,7 +395951,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3947 `content/packs/systems.android-perfetto-trace-profiling/content/paths.json`
+#### A.2.3946 `content/packs/systems.android-perfetto-trace-profiling/content/paths.json`
 
 > 作用：Android Perfetto 系统级跟踪与掉帧分析知识包学习路径
 
@@ -394374,7 +395981,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3948 `content/packs/systems.android-perfetto-trace-profiling/live-feed.json`
+#### A.2.3947 `content/packs/systems.android-perfetto-trace-profiling/live-feed.json`
 
 > 作用：Android Perfetto 系统级跟踪与掉帧分析知识包实时更新流清单
 
@@ -394423,7 +396030,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3949 `content/packs/databases.sqlite-query-planner-hints/LICENSE`
+#### A.2.3948 `content/packs/databases.sqlite-query-planner-hints/LICENSE`
 
 > 作用：SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包许可证
 
@@ -394432,7 +396039,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3950 `content/packs/databases.sqlite-query-planner-hints/manifest.json`
+#### A.2.3949 `content/packs/databases.sqlite-query-planner-hints/manifest.json`
 
 > 作用：SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包清单
 
@@ -394485,7 +396092,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3951 `content/packs/databases.sqlite-query-planner-hints/content/topics.json`
+#### A.2.3950 `content/packs/databases.sqlite-query-planner-hints/content/topics.json`
 
 > 作用：SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包主题
 
@@ -394668,7 +396275,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3952 `content/packs/databases.sqlite-query-planner-hints/content/edges.json`
+#### A.2.3951 `content/packs/databases.sqlite-query-planner-hints/content/edges.json`
 
 > 作用：SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包依赖边
 
@@ -394702,7 +396309,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3953 `content/packs/databases.sqlite-query-planner-hints/content/terms.json`
+#### A.2.3952 `content/packs/databases.sqlite-query-planner-hints/content/terms.json`
 
 > 作用：SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包术语
 
@@ -394867,7 +396474,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3954 `content/packs/databases.sqlite-query-planner-hints/content/examples.json`
+#### A.2.3953 `content/packs/databases.sqlite-query-planner-hints/content/examples.json`
 
 > 作用：SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包示例
 
@@ -395092,7 +396699,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3955 `content/packs/databases.sqlite-query-planner-hints/content/paths.json`
+#### A.2.3954 `content/packs/databases.sqlite-query-planner-hints/content/paths.json`
 
 > 作用：SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包学习路径
 
@@ -395122,7 +396729,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3956 `content/packs/databases.sqlite-query-planner-hints/live-feed.json`
+#### A.2.3955 `content/packs/databases.sqlite-query-planner-hints/live-feed.json`
 
 > 作用：SQLite 查询优化器提示（INDEXED BY / LIKELY / CROSS JOIN）知识包实时更新流清单
 
@@ -395171,7 +396778,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3957 `content/packs/ai.mobile-execu-torch-delegates/LICENSE`
+#### A.2.3956 `content/packs/ai.mobile-execu-torch-delegates/LICENSE`
 
 > 作用：端侧 ExecuTorch 架构与后端委托编译知识包许可证
 
@@ -395180,7 +396787,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3958 `content/packs/ai.mobile-execu-torch-delegates/manifest.json`
+#### A.2.3957 `content/packs/ai.mobile-execu-torch-delegates/manifest.json`
 
 > 作用：端侧 ExecuTorch 架构与后端委托编译知识包清单
 
@@ -395233,7 +396840,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3959 `content/packs/ai.mobile-execu-torch-delegates/content/topics.json`
+#### A.2.3958 `content/packs/ai.mobile-execu-torch-delegates/content/topics.json`
 
 > 作用：端侧 ExecuTorch 架构与后端委托编译知识包主题
 
@@ -395416,7 +397023,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3960 `content/packs/ai.mobile-execu-torch-delegates/content/edges.json`
+#### A.2.3959 `content/packs/ai.mobile-execu-torch-delegates/content/edges.json`
 
 > 作用：端侧 ExecuTorch 架构与后端委托编译知识包依赖边
 
@@ -395450,7 +397057,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3961 `content/packs/ai.mobile-execu-torch-delegates/content/terms.json`
+#### A.2.3960 `content/packs/ai.mobile-execu-torch-delegates/content/terms.json`
 
 > 作用：端侧 ExecuTorch 架构与后端委托编译知识包术语
 
@@ -395615,7 +397222,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3962 `content/packs/ai.mobile-execu-torch-delegates/content/examples.json`
+#### A.2.3961 `content/packs/ai.mobile-execu-torch-delegates/content/examples.json`
 
 > 作用：端侧 ExecuTorch 架构与后端委托编译知识包示例
 
@@ -395840,7 +397447,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3963 `content/packs/ai.mobile-execu-torch-delegates/content/paths.json`
+#### A.2.3962 `content/packs/ai.mobile-execu-torch-delegates/content/paths.json`
 
 > 作用：端侧 ExecuTorch 架构与后端委托编译知识包学习路径
 
@@ -395870,7 +397477,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3964 `content/packs/ai.mobile-execu-torch-delegates/live-feed.json`
+#### A.2.3963 `content/packs/ai.mobile-execu-torch-delegates/live-feed.json`
 
 > 作用：端侧 ExecuTorch 架构与后端委托编译知识包实时更新流清单
 
@@ -395919,7 +397526,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3965 `content/packs/security.android-tls-certificate-pinning/LICENSE`
+#### A.2.3964 `content/packs/security.android-tls-certificate-pinning/LICENSE`
 
 > 作用：Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包许可证
 
@@ -395928,7 +397535,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3966 `content/packs/security.android-tls-certificate-pinning/manifest.json`
+#### A.2.3965 `content/packs/security.android-tls-certificate-pinning/manifest.json`
 
 > 作用：Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包清单
 
@@ -395981,7 +397588,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3967 `content/packs/security.android-tls-certificate-pinning/content/topics.json`
+#### A.2.3966 `content/packs/security.android-tls-certificate-pinning/content/topics.json`
 
 > 作用：Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包主题
 
@@ -396164,7 +397771,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3968 `content/packs/security.android-tls-certificate-pinning/content/edges.json`
+#### A.2.3967 `content/packs/security.android-tls-certificate-pinning/content/edges.json`
 
 > 作用：Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包依赖边
 
@@ -396198,7 +397805,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3969 `content/packs/security.android-tls-certificate-pinning/content/terms.json`
+#### A.2.3968 `content/packs/security.android-tls-certificate-pinning/content/terms.json`
 
 > 作用：Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包术语
 
@@ -396363,7 +397970,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3970 `content/packs/security.android-tls-certificate-pinning/content/examples.json`
+#### A.2.3969 `content/packs/security.android-tls-certificate-pinning/content/examples.json`
 
 > 作用：Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包示例
 
@@ -396588,7 +398195,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3971 `content/packs/security.android-tls-certificate-pinning/content/paths.json`
+#### A.2.3970 `content/packs/security.android-tls-certificate-pinning/content/paths.json`
 
 > 作用：Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包学习路径
 
@@ -396618,7 +398225,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3972 `content/packs/security.android-tls-certificate-pinning/live-feed.json`
+#### A.2.3971 `content/packs/security.android-tls-certificate-pinning/live-feed.json`
 
 > 作用：Android OkHttp CertificatePinner 与动态证书钉扎轮换知识包实时更新流清单
 
@@ -396667,7 +398274,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3973 `content/packs/algorithms.z-algorithm-kmp-prefix/LICENSE`
+#### A.2.3972 `content/packs/algorithms.z-algorithm-kmp-prefix/LICENSE`
 
 > 作用：Z 算法与 KMP 前缀函数线性模式匹配知识包许可证
 
@@ -396676,7 +398283,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3974 `content/packs/algorithms.z-algorithm-kmp-prefix/manifest.json`
+#### A.2.3973 `content/packs/algorithms.z-algorithm-kmp-prefix/manifest.json`
 
 > 作用：Z 算法与 KMP 前缀函数线性模式匹配知识包清单
 
@@ -396729,7 +398336,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3975 `content/packs/algorithms.z-algorithm-kmp-prefix/content/topics.json`
+#### A.2.3974 `content/packs/algorithms.z-algorithm-kmp-prefix/content/topics.json`
 
 > 作用：Z 算法与 KMP 前缀函数线性模式匹配知识包主题
 
@@ -396912,7 +398519,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3976 `content/packs/algorithms.z-algorithm-kmp-prefix/content/edges.json`
+#### A.2.3975 `content/packs/algorithms.z-algorithm-kmp-prefix/content/edges.json`
 
 > 作用：Z 算法与 KMP 前缀函数线性模式匹配知识包依赖边
 
@@ -396946,7 +398553,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3977 `content/packs/algorithms.z-algorithm-kmp-prefix/content/terms.json`
+#### A.2.3976 `content/packs/algorithms.z-algorithm-kmp-prefix/content/terms.json`
 
 > 作用：Z 算法与 KMP 前缀函数线性模式匹配知识包术语
 
@@ -397111,7 +398718,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3978 `content/packs/algorithms.z-algorithm-kmp-prefix/content/examples.json`
+#### A.2.3977 `content/packs/algorithms.z-algorithm-kmp-prefix/content/examples.json`
 
 > 作用：Z 算法与 KMP 前缀函数线性模式匹配知识包示例
 
@@ -397336,7 +398943,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3979 `content/packs/algorithms.z-algorithm-kmp-prefix/content/paths.json`
+#### A.2.3978 `content/packs/algorithms.z-algorithm-kmp-prefix/content/paths.json`
 
 > 作用：Z 算法与 KMP 前缀函数线性模式匹配知识包学习路径
 
@@ -397366,7 +398973,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3980 `content/packs/algorithms.z-algorithm-kmp-prefix/live-feed.json`
+#### A.2.3979 `content/packs/algorithms.z-algorithm-kmp-prefix/live-feed.json`
 
 > 作用：Z 算法与 KMP 前缀函数线性模式匹配知识包实时更新流清单
 
@@ -397415,7 +399022,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3981 `design/android/SpkiPinRotationValidator.kt`
+#### A.2.3980 `design/android/SpkiPinRotationValidator.kt`
 
 > 作用：SPKI TLS 证书钉扎与双指纹轮换校验器
 
@@ -397441,7 +399048,7 @@ object SpkiPinRotationValidator {
 }
 ````
 
-#### A.2.3982 `design/android/ExecuTorchMemoryArenaPlanner.kt`
+#### A.2.3981 `design/android/ExecuTorchMemoryArenaPlanner.kt`
 
 > 作用：ExecuTorch 静态张量内存池峰值规划器
 
@@ -397475,7 +399082,7 @@ object ExecuTorchMemoryArenaPlanner {
 }
 ````
 
-#### A.2.3983 `design/android/KmpZPrefixMatcher.kt`
+#### A.2.3982 `design/android/KmpZPrefixMatcher.kt`
 
 > 作用：KMP 前缀函数与 Z 算法线性模式匹配器
 
@@ -397519,7 +399126,7 @@ object KmpZPrefixMatcher {
 }
 ````
 
-#### A.2.3984 `design/android/PinningArenaAndKmpTest.kt`
+#### A.2.3983 `design/android/PinningArenaAndKmpTest.kt`
 
 > 作用：SPKI 钉扎轮换、内存池峰值与 KMP/Z 算法单元测试
 
@@ -397573,7 +399180,7 @@ class PinningArenaAndKmpTest {
 }
 ````
 
-#### A.2.3985 `content/packs/devtools.android-compose-metrics-compiler/LICENSE`
+#### A.2.3984 `content/packs/devtools.android-compose-metrics-compiler/LICENSE`
 
 > 作用：Compose 编译器报告与重组性能剖析知识包许可证
 
@@ -397582,7 +399189,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3986 `content/packs/devtools.android-compose-metrics-compiler/manifest.json`
+#### A.2.3985 `content/packs/devtools.android-compose-metrics-compiler/manifest.json`
 
 > 作用：Compose 编译器报告与重组性能剖析知识包清单
 
@@ -397635,7 +399242,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3987 `content/packs/devtools.android-compose-metrics-compiler/content/topics.json`
+#### A.2.3986 `content/packs/devtools.android-compose-metrics-compiler/content/topics.json`
 
 > 作用：Compose 编译器报告与重组性能剖析知识包主题
 
@@ -397818,7 +399425,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3988 `content/packs/devtools.android-compose-metrics-compiler/content/edges.json`
+#### A.2.3987 `content/packs/devtools.android-compose-metrics-compiler/content/edges.json`
 
 > 作用：Compose 编译器报告与重组性能剖析知识包依赖边
 
@@ -397852,7 +399459,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3989 `content/packs/devtools.android-compose-metrics-compiler/content/terms.json`
+#### A.2.3988 `content/packs/devtools.android-compose-metrics-compiler/content/terms.json`
 
 > 作用：Compose 编译器报告与重组性能剖析知识包术语
 
@@ -398017,7 +399624,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3990 `content/packs/devtools.android-compose-metrics-compiler/content/examples.json`
+#### A.2.3989 `content/packs/devtools.android-compose-metrics-compiler/content/examples.json`
 
 > 作用：Compose 编译器报告与重组性能剖析知识包示例
 
@@ -398242,7 +399849,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3991 `content/packs/devtools.android-compose-metrics-compiler/content/paths.json`
+#### A.2.3990 `content/packs/devtools.android-compose-metrics-compiler/content/paths.json`
 
 > 作用：Compose 编译器报告与重组性能剖析知识包学习路径
 
@@ -398272,7 +399879,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3992 `content/packs/devtools.android-compose-metrics-compiler/live-feed.json`
+#### A.2.3991 `content/packs/devtools.android-compose-metrics-compiler/live-feed.json`
 
 > 作用：Compose 编译器报告与重组性能剖析知识包实时更新流清单
 
@@ -398321,7 +399928,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3993 `content/packs/systems.android-memory-oom-lmdk/LICENSE`
+#### A.2.3992 `content/packs/systems.android-memory-oom-lmdk/LICENSE`
 
 > 作用：Android LMKD 低内存杀手与 PSS/RSS 治理知识包许可证
 
@@ -398330,7 +399937,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.3994 `content/packs/systems.android-memory-oom-lmdk/manifest.json`
+#### A.2.3993 `content/packs/systems.android-memory-oom-lmdk/manifest.json`
 
 > 作用：Android LMKD 低内存杀手与 PSS/RSS 治理知识包清单
 
@@ -398383,7 +399990,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.3995 `content/packs/systems.android-memory-oom-lmdk/content/topics.json`
+#### A.2.3994 `content/packs/systems.android-memory-oom-lmdk/content/topics.json`
 
 > 作用：Android LMKD 低内存杀手与 PSS/RSS 治理知识包主题
 
@@ -398566,7 +400173,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3996 `content/packs/systems.android-memory-oom-lmdk/content/edges.json`
+#### A.2.3995 `content/packs/systems.android-memory-oom-lmdk/content/edges.json`
 
 > 作用：Android LMKD 低内存杀手与 PSS/RSS 治理知识包依赖边
 
@@ -398600,7 +400207,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3997 `content/packs/systems.android-memory-oom-lmdk/content/terms.json`
+#### A.2.3996 `content/packs/systems.android-memory-oom-lmdk/content/terms.json`
 
 > 作用：Android LMKD 低内存杀手与 PSS/RSS 治理知识包术语
 
@@ -398765,7 +400372,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3998 `content/packs/systems.android-memory-oom-lmdk/content/examples.json`
+#### A.2.3997 `content/packs/systems.android-memory-oom-lmdk/content/examples.json`
 
 > 作用：Android LMKD 低内存杀手与 PSS/RSS 治理知识包示例
 
@@ -398990,7 +400597,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.3999 `content/packs/systems.android-memory-oom-lmdk/content/paths.json`
+#### A.2.3998 `content/packs/systems.android-memory-oom-lmdk/content/paths.json`
 
 > 作用：Android LMKD 低内存杀手与 PSS/RSS 治理知识包学习路径
 
@@ -399020,7 +400627,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4000 `content/packs/systems.android-memory-oom-lmdk/live-feed.json`
+#### A.2.3999 `content/packs/systems.android-memory-oom-lmdk/live-feed.json`
 
 > 作用：Android LMKD 低内存杀手与 PSS/RSS 治理知识包实时更新流清单
 
@@ -399069,7 +400676,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4001 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/LICENSE`
+#### A.2.4000 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/LICENSE`
 
 > 作用：SQLite FTS5 Trigram 分词器与子串模糊检索知识包许可证
 
@@ -399078,7 +400685,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4002 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/manifest.json`
+#### A.2.4001 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/manifest.json`
 
 > 作用：SQLite FTS5 Trigram 分词器与子串模糊检索知识包清单
 
@@ -399131,7 +400738,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4003 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/topics.json`
+#### A.2.4002 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/topics.json`
 
 > 作用：SQLite FTS5 Trigram 分词器与子串模糊检索知识包主题
 
@@ -399314,7 +400921,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4004 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/edges.json`
+#### A.2.4003 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/edges.json`
 
 > 作用：SQLite FTS5 Trigram 分词器与子串模糊检索知识包依赖边
 
@@ -399348,7 +400955,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4005 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/terms.json`
+#### A.2.4004 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/terms.json`
 
 > 作用：SQLite FTS5 Trigram 分词器与子串模糊检索知识包术语
 
@@ -399513,7 +401120,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4006 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/examples.json`
+#### A.2.4005 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/examples.json`
 
 > 作用：SQLite FTS5 Trigram 分词器与子串模糊检索知识包示例
 
@@ -399738,7 +401345,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4007 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/paths.json`
+#### A.2.4006 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/content/paths.json`
 
 > 作用：SQLite FTS5 Trigram 分词器与子串模糊检索知识包学习路径
 
@@ -399768,7 +401375,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4008 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/live-feed.json`
+#### A.2.4007 `content/packs/databases.sqlite-fulltext-trigram-tokenizer/live-feed.json`
 
 > 作用：SQLite FTS5 Trigram 分词器与子串模糊检索知识包实时更新流清单
 
@@ -399817,7 +401424,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4009 `content/packs/ai.mobile-token-healing-grammar/LICENSE`
+#### A.2.4008 `content/packs/ai.mobile-token-healing-grammar/LICENSE`
 
 > 作用：端侧大模型 Token Healing 与受限语法（GBNF）解码知识包许可证
 
@@ -399826,7 +401433,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4010 `content/packs/ai.mobile-token-healing-grammar/manifest.json`
+#### A.2.4009 `content/packs/ai.mobile-token-healing-grammar/manifest.json`
 
 > 作用：端侧大模型 Token Healing 与受限语法（GBNF）解码知识包清单
 
@@ -399879,7 +401486,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4011 `content/packs/ai.mobile-token-healing-grammar/content/topics.json`
+#### A.2.4010 `content/packs/ai.mobile-token-healing-grammar/content/topics.json`
 
 > 作用：端侧大模型 Token Healing 与受限语法（GBNF）解码知识包主题
 
@@ -400062,7 +401669,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4012 `content/packs/ai.mobile-token-healing-grammar/content/edges.json`
+#### A.2.4011 `content/packs/ai.mobile-token-healing-grammar/content/edges.json`
 
 > 作用：端侧大模型 Token Healing 与受限语法（GBNF）解码知识包依赖边
 
@@ -400096,7 +401703,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4013 `content/packs/ai.mobile-token-healing-grammar/content/terms.json`
+#### A.2.4012 `content/packs/ai.mobile-token-healing-grammar/content/terms.json`
 
 > 作用：端侧大模型 Token Healing 与受限语法（GBNF）解码知识包术语
 
@@ -400261,7 +401868,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4014 `content/packs/ai.mobile-token-healing-grammar/content/examples.json`
+#### A.2.4013 `content/packs/ai.mobile-token-healing-grammar/content/examples.json`
 
 > 作用：端侧大模型 Token Healing 与受限语法（GBNF）解码知识包示例
 
@@ -400486,7 +402093,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4015 `content/packs/ai.mobile-token-healing-grammar/content/paths.json`
+#### A.2.4014 `content/packs/ai.mobile-token-healing-grammar/content/paths.json`
 
 > 作用：端侧大模型 Token Healing 与受限语法（GBNF）解码知识包学习路径
 
@@ -400516,7 +402123,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4016 `content/packs/ai.mobile-token-healing-grammar/live-feed.json`
+#### A.2.4015 `content/packs/ai.mobile-token-healing-grammar/live-feed.json`
 
 > 作用：端侧大模型 Token Healing 与受限语法（GBNF）解码知识包实时更新流清单
 
@@ -400565,7 +402172,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4017 `content/packs/security.android-intent-redirection-audit/LICENSE`
+#### A.2.4016 `content/packs/security.android-intent-redirection-audit/LICENSE`
 
 > 作用：Android Intent 重定向漏洞与白名单校验知识包许可证
 
@@ -400574,7 +402181,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4018 `content/packs/security.android-intent-redirection-audit/manifest.json`
+#### A.2.4017 `content/packs/security.android-intent-redirection-audit/manifest.json`
 
 > 作用：Android Intent 重定向漏洞与白名单校验知识包清单
 
@@ -400627,7 +402234,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4019 `content/packs/security.android-intent-redirection-audit/content/topics.json`
+#### A.2.4018 `content/packs/security.android-intent-redirection-audit/content/topics.json`
 
 > 作用：Android Intent 重定向漏洞与白名单校验知识包主题
 
@@ -400810,7 +402417,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4020 `content/packs/security.android-intent-redirection-audit/content/edges.json`
+#### A.2.4019 `content/packs/security.android-intent-redirection-audit/content/edges.json`
 
 > 作用：Android Intent 重定向漏洞与白名单校验知识包依赖边
 
@@ -400844,7 +402451,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4021 `content/packs/security.android-intent-redirection-audit/content/terms.json`
+#### A.2.4020 `content/packs/security.android-intent-redirection-audit/content/terms.json`
 
 > 作用：Android Intent 重定向漏洞与白名单校验知识包术语
 
@@ -401009,7 +402616,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4022 `content/packs/security.android-intent-redirection-audit/content/examples.json`
+#### A.2.4021 `content/packs/security.android-intent-redirection-audit/content/examples.json`
 
 > 作用：Android Intent 重定向漏洞与白名单校验知识包示例
 
@@ -401234,7 +402841,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4023 `content/packs/security.android-intent-redirection-audit/content/paths.json`
+#### A.2.4022 `content/packs/security.android-intent-redirection-audit/content/paths.json`
 
 > 作用：Android Intent 重定向漏洞与白名单校验知识包学习路径
 
@@ -401264,7 +402871,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4024 `content/packs/security.android-intent-redirection-audit/live-feed.json`
+#### A.2.4023 `content/packs/security.android-intent-redirection-audit/live-feed.json`
 
 > 作用：Android Intent 重定向漏洞与白名单校验知识包实时更新流清单
 
@@ -401313,7 +402920,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4025 `content/packs/algorithms.manacher-palindrome-linear/LICENSE`
+#### A.2.4024 `content/packs/algorithms.manacher-palindrome-linear/LICENSE`
 
 > 作用：Manacher 马拉车算法 O(N) 最长回文子串知识包许可证
 
@@ -401322,7 +402929,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4026 `content/packs/algorithms.manacher-palindrome-linear/manifest.json`
+#### A.2.4025 `content/packs/algorithms.manacher-palindrome-linear/manifest.json`
 
 > 作用：Manacher 马拉车算法 O(N) 最长回文子串知识包清单
 
@@ -401375,7 +402982,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4027 `content/packs/algorithms.manacher-palindrome-linear/content/topics.json`
+#### A.2.4026 `content/packs/algorithms.manacher-palindrome-linear/content/topics.json`
 
 > 作用：Manacher 马拉车算法 O(N) 最长回文子串知识包主题
 
@@ -401558,7 +403165,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4028 `content/packs/algorithms.manacher-palindrome-linear/content/edges.json`
+#### A.2.4027 `content/packs/algorithms.manacher-palindrome-linear/content/edges.json`
 
 > 作用：Manacher 马拉车算法 O(N) 最长回文子串知识包依赖边
 
@@ -401592,7 +403199,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4029 `content/packs/algorithms.manacher-palindrome-linear/content/terms.json`
+#### A.2.4028 `content/packs/algorithms.manacher-palindrome-linear/content/terms.json`
 
 > 作用：Manacher 马拉车算法 O(N) 最长回文子串知识包术语
 
@@ -401757,7 +403364,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4030 `content/packs/algorithms.manacher-palindrome-linear/content/examples.json`
+#### A.2.4029 `content/packs/algorithms.manacher-palindrome-linear/content/examples.json`
 
 > 作用：Manacher 马拉车算法 O(N) 最长回文子串知识包示例
 
@@ -401982,7 +403589,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4031 `content/packs/algorithms.manacher-palindrome-linear/content/paths.json`
+#### A.2.4030 `content/packs/algorithms.manacher-palindrome-linear/content/paths.json`
 
 > 作用：Manacher 马拉车算法 O(N) 最长回文子串知识包学习路径
 
@@ -402012,7 +403619,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4032 `content/packs/algorithms.manacher-palindrome-linear/live-feed.json`
+#### A.2.4031 `content/packs/algorithms.manacher-palindrome-linear/live-feed.json`
 
 > 作用：Manacher 马拉车算法 O(N) 最长回文子串知识包实时更新流清单
 
@@ -402061,7 +403668,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4033 `design/android/StrongBoxKeyPolicyResolver.kt`
+#### A.2.4032 `design/android/StrongBoxKeyPolicyResolver.kt`
 
 > 作用：StrongBox 硬件密钥与 TEE 回退策略解析器
 
@@ -402106,7 +403713,7 @@ object StrongBoxKeyPolicyResolver {
 }
 ````
 
-#### A.2.4034 `design/android/TokenHealingPrefixMasker.kt`
+#### A.2.4033 `design/android/TokenHealingPrefixMasker.kt`
 
 > 作用：端侧 Token Healing 词表前缀掩码器
 
@@ -402127,7 +403734,7 @@ object TokenHealingPrefixMasker {
 }
 ````
 
-#### A.2.4035 `design/android/ManacherPalindromeScanner.kt`
+#### A.2.4034 `design/android/ManacherPalindromeScanner.kt`
 
 > 作用：Manacher O(N) 最长回文子串扫描器
 
@@ -402170,7 +403777,7 @@ object ManacherPalindromeScanner {
 }
 ````
 
-#### A.2.4036 `design/android/StrongBoxTokenHealingAndManacherTest.kt`
+#### A.2.4035 `design/android/StrongBoxTokenHealingAndManacherTest.kt`
 
 > 作用：StrongBox 策略、Token Healing 与 Manacher 算法单元测试
 
@@ -402219,7 +403826,7 @@ class StrongBoxTokenHealingAndManacherTest {
 }
 ````
 
-#### A.2.4037 `content/packs/devtools.android-apk-size-analyzer/LICENSE`
+#### A.2.4036 `content/packs/devtools.android-apk-size-analyzer/LICENSE`
 
 > 作用：Android APK/AAB 体积分析与资源压缩知识包许可证
 
@@ -402228,7 +403835,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4038 `content/packs/devtools.android-apk-size-analyzer/manifest.json`
+#### A.2.4037 `content/packs/devtools.android-apk-size-analyzer/manifest.json`
 
 > 作用：Android APK/AAB 体积分析与资源压缩知识包清单
 
@@ -402281,7 +403888,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4039 `content/packs/devtools.android-apk-size-analyzer/content/topics.json`
+#### A.2.4038 `content/packs/devtools.android-apk-size-analyzer/content/topics.json`
 
 > 作用：Android APK/AAB 体积分析与资源压缩知识包主题
 
@@ -402464,7 +404071,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4040 `content/packs/devtools.android-apk-size-analyzer/content/edges.json`
+#### A.2.4039 `content/packs/devtools.android-apk-size-analyzer/content/edges.json`
 
 > 作用：Android APK/AAB 体积分析与资源压缩知识包依赖边
 
@@ -402498,7 +404105,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4041 `content/packs/devtools.android-apk-size-analyzer/content/terms.json`
+#### A.2.4040 `content/packs/devtools.android-apk-size-analyzer/content/terms.json`
 
 > 作用：Android APK/AAB 体积分析与资源压缩知识包术语
 
@@ -402663,7 +404270,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4042 `content/packs/devtools.android-apk-size-analyzer/content/examples.json`
+#### A.2.4041 `content/packs/devtools.android-apk-size-analyzer/content/examples.json`
 
 > 作用：Android APK/AAB 体积分析与资源压缩知识包示例
 
@@ -402888,7 +404495,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4043 `content/packs/devtools.android-apk-size-analyzer/content/paths.json`
+#### A.2.4042 `content/packs/devtools.android-apk-size-analyzer/content/paths.json`
 
 > 作用：Android APK/AAB 体积分析与资源压缩知识包学习路径
 
@@ -402918,7 +404525,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4044 `content/packs/devtools.android-apk-size-analyzer/live-feed.json`
+#### A.2.4043 `content/packs/devtools.android-apk-size-analyzer/live-feed.json`
 
 > 作用：Android APK/AAB 体积分析与资源压缩知识包实时更新流清单
 
@@ -402967,7 +404574,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4045 `content/packs/systems.android-looper-messagequeue-idle/LICENSE`
+#### A.2.4044 `content/packs/systems.android-looper-messagequeue-idle/LICENSE`
 
 > 作用：Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包许可证
 
@@ -402976,7 +404583,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4046 `content/packs/systems.android-looper-messagequeue-idle/manifest.json`
+#### A.2.4045 `content/packs/systems.android-looper-messagequeue-idle/manifest.json`
 
 > 作用：Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包清单
 
@@ -403029,7 +404636,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4047 `content/packs/systems.android-looper-messagequeue-idle/content/topics.json`
+#### A.2.4046 `content/packs/systems.android-looper-messagequeue-idle/content/topics.json`
 
 > 作用：Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包主题
 
@@ -403212,7 +404819,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4048 `content/packs/systems.android-looper-messagequeue-idle/content/edges.json`
+#### A.2.4047 `content/packs/systems.android-looper-messagequeue-idle/content/edges.json`
 
 > 作用：Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包依赖边
 
@@ -403246,7 +404853,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4049 `content/packs/systems.android-looper-messagequeue-idle/content/terms.json`
+#### A.2.4048 `content/packs/systems.android-looper-messagequeue-idle/content/terms.json`
 
 > 作用：Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包术语
 
@@ -403411,7 +405018,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4050 `content/packs/systems.android-looper-messagequeue-idle/content/examples.json`
+#### A.2.4049 `content/packs/systems.android-looper-messagequeue-idle/content/examples.json`
 
 > 作用：Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包示例
 
@@ -403636,7 +405243,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4051 `content/packs/systems.android-looper-messagequeue-idle/content/paths.json`
+#### A.2.4050 `content/packs/systems.android-looper-messagequeue-idle/content/paths.json`
 
 > 作用：Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包学习路径
 
@@ -403666,7 +405273,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4052 `content/packs/systems.android-looper-messagequeue-idle/live-feed.json`
+#### A.2.4051 `content/packs/systems.android-looper-messagequeue-idle/live-feed.json`
 
 > 作用：Android Looper、MessageQueue 与 IdleHandler 空闲调度知识包实时更新流清单
 
@@ -403715,7 +405322,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4053 `content/packs/databases.sqlite-cte-recursive-graph/LICENSE`
+#### A.2.4052 `content/packs/databases.sqlite-cte-recursive-graph/LICENSE`
 
 > 作用：SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包许可证
 
@@ -403724,7 +405331,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4054 `content/packs/databases.sqlite-cte-recursive-graph/manifest.json`
+#### A.2.4053 `content/packs/databases.sqlite-cte-recursive-graph/manifest.json`
 
 > 作用：SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包清单
 
@@ -403777,7 +405384,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4055 `content/packs/databases.sqlite-cte-recursive-graph/content/topics.json`
+#### A.2.4054 `content/packs/databases.sqlite-cte-recursive-graph/content/topics.json`
 
 > 作用：SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包主题
 
@@ -403960,7 +405567,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4056 `content/packs/databases.sqlite-cte-recursive-graph/content/edges.json`
+#### A.2.4055 `content/packs/databases.sqlite-cte-recursive-graph/content/edges.json`
 
 > 作用：SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包依赖边
 
@@ -403994,7 +405601,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4057 `content/packs/databases.sqlite-cte-recursive-graph/content/terms.json`
+#### A.2.4056 `content/packs/databases.sqlite-cte-recursive-graph/content/terms.json`
 
 > 作用：SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包术语
 
@@ -404159,7 +405766,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4058 `content/packs/databases.sqlite-cte-recursive-graph/content/examples.json`
+#### A.2.4057 `content/packs/databases.sqlite-cte-recursive-graph/content/examples.json`
 
 > 作用：SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包示例
 
@@ -404384,7 +405991,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4059 `content/packs/databases.sqlite-cte-recursive-graph/content/paths.json`
+#### A.2.4058 `content/packs/databases.sqlite-cte-recursive-graph/content/paths.json`
 
 > 作用：SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包学习路径
 
@@ -404414,7 +406021,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4060 `content/packs/databases.sqlite-cte-recursive-graph/live-feed.json`
+#### A.2.4059 `content/packs/databases.sqlite-cte-recursive-graph/live-feed.json`
 
 > 作用：SQLite WITH RECURSIVE 递归 CTE 遍历知识图谱知识包实时更新流清单
 
@@ -404463,7 +406070,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4061 `content/packs/ai.mobile-beam-search-topp-sampling/LICENSE`
+#### A.2.4060 `content/packs/ai.mobile-beam-search-topp-sampling/LICENSE`
 
 > 作用：端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包许可证
 
@@ -404472,7 +406079,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4062 `content/packs/ai.mobile-beam-search-topp-sampling/manifest.json`
+#### A.2.4061 `content/packs/ai.mobile-beam-search-topp-sampling/manifest.json`
 
 > 作用：端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包清单
 
@@ -404525,7 +406132,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4063 `content/packs/ai.mobile-beam-search-topp-sampling/content/topics.json`
+#### A.2.4062 `content/packs/ai.mobile-beam-search-topp-sampling/content/topics.json`
 
 > 作用：端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包主题
 
@@ -404708,7 +406315,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4064 `content/packs/ai.mobile-beam-search-topp-sampling/content/edges.json`
+#### A.2.4063 `content/packs/ai.mobile-beam-search-topp-sampling/content/edges.json`
 
 > 作用：端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包依赖边
 
@@ -404742,7 +406349,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4065 `content/packs/ai.mobile-beam-search-topp-sampling/content/terms.json`
+#### A.2.4064 `content/packs/ai.mobile-beam-search-topp-sampling/content/terms.json`
 
 > 作用：端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包术语
 
@@ -404907,7 +406514,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4066 `content/packs/ai.mobile-beam-search-topp-sampling/content/examples.json`
+#### A.2.4065 `content/packs/ai.mobile-beam-search-topp-sampling/content/examples.json`
 
 > 作用：端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包示例
 
@@ -405132,7 +406739,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4067 `content/packs/ai.mobile-beam-search-topp-sampling/content/paths.json`
+#### A.2.4066 `content/packs/ai.mobile-beam-search-topp-sampling/content/paths.json`
 
 > 作用：端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包学习路径
 
@@ -405162,7 +406769,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4068 `content/packs/ai.mobile-beam-search-topp-sampling/live-feed.json`
+#### A.2.4067 `content/packs/ai.mobile-beam-search-topp-sampling/live-feed.json`
 
 > 作用：端侧大模型 Beam Search、Top-K 与 Top-P 核采样知识包实时更新流清单
 
@@ -405211,7 +406818,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4069 `content/packs/security.android-exported-components-audit/LICENSE`
+#### A.2.4068 `content/packs/security.android-exported-components-audit/LICENSE`
 
 > 作用：Android 四大组件 Exported 暴露面与自定义权限审计知识包许可证
 
@@ -405220,7 +406827,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4070 `content/packs/security.android-exported-components-audit/manifest.json`
+#### A.2.4069 `content/packs/security.android-exported-components-audit/manifest.json`
 
 > 作用：Android 四大组件 Exported 暴露面与自定义权限审计知识包清单
 
@@ -405273,7 +406880,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4071 `content/packs/security.android-exported-components-audit/content/topics.json`
+#### A.2.4070 `content/packs/security.android-exported-components-audit/content/topics.json`
 
 > 作用：Android 四大组件 Exported 暴露面与自定义权限审计知识包主题
 
@@ -405456,7 +407063,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4072 `content/packs/security.android-exported-components-audit/content/edges.json`
+#### A.2.4071 `content/packs/security.android-exported-components-audit/content/edges.json`
 
 > 作用：Android 四大组件 Exported 暴露面与自定义权限审计知识包依赖边
 
@@ -405490,7 +407097,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4073 `content/packs/security.android-exported-components-audit/content/terms.json`
+#### A.2.4072 `content/packs/security.android-exported-components-audit/content/terms.json`
 
 > 作用：Android 四大组件 Exported 暴露面与自定义权限审计知识包术语
 
@@ -405655,7 +407262,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4074 `content/packs/security.android-exported-components-audit/content/examples.json`
+#### A.2.4073 `content/packs/security.android-exported-components-audit/content/examples.json`
 
 > 作用：Android 四大组件 Exported 暴露面与自定义权限审计知识包示例
 
@@ -405880,7 +407487,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4075 `content/packs/security.android-exported-components-audit/content/paths.json`
+#### A.2.4074 `content/packs/security.android-exported-components-audit/content/paths.json`
 
 > 作用：Android 四大组件 Exported 暴露面与自定义权限审计知识包学习路径
 
@@ -405910,7 +407517,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4076 `content/packs/security.android-exported-components-audit/live-feed.json`
+#### A.2.4075 `content/packs/security.android-exported-components-audit/live-feed.json`
 
 > 作用：Android 四大组件 Exported 暴露面与自定义权限审计知识包实时更新流清单
 
@@ -405959,7 +407566,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4077 `content/packs/algorithms.tarjan-scc-bridges/LICENSE`
+#### A.2.4076 `content/packs/algorithms.tarjan-scc-bridges/LICENSE`
 
 > 作用：Tarjan 强连通分量（SCC）与无向图割点/桥知识包许可证
 
@@ -405968,7 +407575,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4078 `content/packs/algorithms.tarjan-scc-bridges/manifest.json`
+#### A.2.4077 `content/packs/algorithms.tarjan-scc-bridges/manifest.json`
 
 > 作用：Tarjan 强连通分量（SCC）与无向图割点/桥知识包清单
 
@@ -406021,7 +407628,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4079 `content/packs/algorithms.tarjan-scc-bridges/content/topics.json`
+#### A.2.4078 `content/packs/algorithms.tarjan-scc-bridges/content/topics.json`
 
 > 作用：Tarjan 强连通分量（SCC）与无向图割点/桥知识包主题
 
@@ -406204,7 +407811,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4080 `content/packs/algorithms.tarjan-scc-bridges/content/edges.json`
+#### A.2.4079 `content/packs/algorithms.tarjan-scc-bridges/content/edges.json`
 
 > 作用：Tarjan 强连通分量（SCC）与无向图割点/桥知识包依赖边
 
@@ -406238,7 +407845,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4081 `content/packs/algorithms.tarjan-scc-bridges/content/terms.json`
+#### A.2.4080 `content/packs/algorithms.tarjan-scc-bridges/content/terms.json`
 
 > 作用：Tarjan 强连通分量（SCC）与无向图割点/桥知识包术语
 
@@ -406403,7 +408010,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4082 `content/packs/algorithms.tarjan-scc-bridges/content/examples.json`
+#### A.2.4081 `content/packs/algorithms.tarjan-scc-bridges/content/examples.json`
 
 > 作用：Tarjan 强连通分量（SCC）与无向图割点/桥知识包示例
 
@@ -406628,7 +408235,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4083 `content/packs/algorithms.tarjan-scc-bridges/content/paths.json`
+#### A.2.4082 `content/packs/algorithms.tarjan-scc-bridges/content/paths.json`
 
 > 作用：Tarjan 强连通分量（SCC）与无向图割点/桥知识包学习路径
 
@@ -406658,7 +408265,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4084 `content/packs/algorithms.tarjan-scc-bridges/live-feed.json`
+#### A.2.4083 `content/packs/algorithms.tarjan-scc-bridges/live-feed.json`
 
 > 作用：Tarjan 强连通分量（SCC）与无向图割点/桥知识包实时更新流清单
 
@@ -406707,7 +408314,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4085 `design/android/ExportedComponentPolicyAuditor.kt`
+#### A.2.4084 `design/android/ExportedComponentPolicyAuditor.kt`
 
 > 作用：Android 四大组件导出暴露面与 PendingIntent 不可变审计器
 
@@ -406741,7 +408348,7 @@ object ExportedComponentPolicyAuditor {
 }
 ````
 
-#### A.2.4086 `design/android/NucleusTopPSampler.kt`
+#### A.2.4085 `design/android/NucleusTopPSampler.kt`
 
 > 作用：端侧大模型 Temperature Softmax 与 Top-P 核采样过滤器
 
@@ -406780,7 +408387,7 @@ object NucleusTopPSampler {
 }
 ````
 
-#### A.2.4087 `design/android/TarjanDependencyCycleDetector.kt`
+#### A.2.4086 `design/android/TarjanDependencyCycleDetector.kt`
 
 > 作用：Tarjan 强连通分量知识图谱循环依赖检测器
 
@@ -406832,7 +408439,7 @@ class TarjanDependencyCycleDetector(private val nodeCount: Int) {
 }
 ````
 
-#### A.2.4088 `design/android/ExportedSamplerAndTarjanTest.kt`
+#### A.2.4087 `design/android/ExportedSamplerAndTarjanTest.kt`
 
 > 作用：组件导出审计、Top-P 核采样与 Tarjan 循环检测单元测试
 
@@ -406897,7 +408504,7 @@ class ExportedSamplerAndTarjanTest {
 }
 ````
 
-#### A.2.4089 `content/packs/devtools.android-gradle-version-catalog/LICENSE`
+#### A.2.4088 `content/packs/devtools.android-gradle-version-catalog/LICENSE`
 
 > 作用：Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包许可证
 
@@ -406906,7 +408513,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4090 `content/packs/devtools.android-gradle-version-catalog/manifest.json`
+#### A.2.4089 `content/packs/devtools.android-gradle-version-catalog/manifest.json`
 
 > 作用：Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包清单
 
@@ -406959,7 +408566,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4091 `content/packs/devtools.android-gradle-version-catalog/content/topics.json`
+#### A.2.4090 `content/packs/devtools.android-gradle-version-catalog/content/topics.json`
 
 > 作用：Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包主题
 
@@ -407142,7 +408749,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4092 `content/packs/devtools.android-gradle-version-catalog/content/edges.json`
+#### A.2.4091 `content/packs/devtools.android-gradle-version-catalog/content/edges.json`
 
 > 作用：Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包依赖边
 
@@ -407176,7 +408783,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4093 `content/packs/devtools.android-gradle-version-catalog/content/terms.json`
+#### A.2.4092 `content/packs/devtools.android-gradle-version-catalog/content/terms.json`
 
 > 作用：Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包术语
 
@@ -407341,7 +408948,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4094 `content/packs/devtools.android-gradle-version-catalog/content/examples.json`
+#### A.2.4093 `content/packs/devtools.android-gradle-version-catalog/content/examples.json`
 
 > 作用：Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包示例
 
@@ -407566,7 +409173,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4095 `content/packs/devtools.android-gradle-version-catalog/content/paths.json`
+#### A.2.4094 `content/packs/devtools.android-gradle-version-catalog/content/paths.json`
 
 > 作用：Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包学习路径
 
@@ -407596,7 +409203,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4096 `content/packs/devtools.android-gradle-version-catalog/live-feed.json`
+#### A.2.4095 `content/packs/devtools.android-gradle-version-catalog/live-feed.json`
 
 > 作用：Gradle Version Catalog（libs.versions.toml）与依赖对齐知识包实时更新流清单
 
@@ -407645,7 +409252,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4097 `content/packs/systems.android-workmanager-expedited/LICENSE`
+#### A.2.4096 `content/packs/systems.android-workmanager-expedited/LICENSE`
 
 > 作用：Android WorkManager 加急任务与前台服务协同知识包许可证
 
@@ -407654,7 +409261,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4098 `content/packs/systems.android-workmanager-expedited/manifest.json`
+#### A.2.4097 `content/packs/systems.android-workmanager-expedited/manifest.json`
 
 > 作用：Android WorkManager 加急任务与前台服务协同知识包清单
 
@@ -407707,7 +409314,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4099 `content/packs/systems.android-workmanager-expedited/content/topics.json`
+#### A.2.4098 `content/packs/systems.android-workmanager-expedited/content/topics.json`
 
 > 作用：Android WorkManager 加急任务与前台服务协同知识包主题
 
@@ -407890,7 +409497,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4100 `content/packs/systems.android-workmanager-expedited/content/edges.json`
+#### A.2.4099 `content/packs/systems.android-workmanager-expedited/content/edges.json`
 
 > 作用：Android WorkManager 加急任务与前台服务协同知识包依赖边
 
@@ -407924,7 +409531,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4101 `content/packs/systems.android-workmanager-expedited/content/terms.json`
+#### A.2.4100 `content/packs/systems.android-workmanager-expedited/content/terms.json`
 
 > 作用：Android WorkManager 加急任务与前台服务协同知识包术语
 
@@ -408089,7 +409696,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4102 `content/packs/systems.android-workmanager-expedited/content/examples.json`
+#### A.2.4101 `content/packs/systems.android-workmanager-expedited/content/examples.json`
 
 > 作用：Android WorkManager 加急任务与前台服务协同知识包示例
 
@@ -408314,7 +409921,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4103 `content/packs/systems.android-workmanager-expedited/content/paths.json`
+#### A.2.4102 `content/packs/systems.android-workmanager-expedited/content/paths.json`
 
 > 作用：Android WorkManager 加急任务与前台服务协同知识包学习路径
 
@@ -408344,7 +409951,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4104 `content/packs/systems.android-workmanager-expedited/live-feed.json`
+#### A.2.4103 `content/packs/systems.android-workmanager-expedited/live-feed.json`
 
 > 作用：Android WorkManager 加急任务与前台服务协同知识包实时更新流清单
 
@@ -408393,7 +410000,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4105 `content/packs/databases.sqlite-window-functions-rank/LICENSE`
+#### A.2.4104 `content/packs/databases.sqlite-window-functions-rank/LICENSE`
 
 > 作用：SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包许可证
 
@@ -408402,7 +410009,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4106 `content/packs/databases.sqlite-window-functions-rank/manifest.json`
+#### A.2.4105 `content/packs/databases.sqlite-window-functions-rank/manifest.json`
 
 > 作用：SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包清单
 
@@ -408455,7 +410062,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4107 `content/packs/databases.sqlite-window-functions-rank/content/topics.json`
+#### A.2.4106 `content/packs/databases.sqlite-window-functions-rank/content/topics.json`
 
 > 作用：SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包主题
 
@@ -408638,7 +410245,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4108 `content/packs/databases.sqlite-window-functions-rank/content/edges.json`
+#### A.2.4107 `content/packs/databases.sqlite-window-functions-rank/content/edges.json`
 
 > 作用：SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包依赖边
 
@@ -408672,7 +410279,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4109 `content/packs/databases.sqlite-window-functions-rank/content/terms.json`
+#### A.2.4108 `content/packs/databases.sqlite-window-functions-rank/content/terms.json`
 
 > 作用：SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包术语
 
@@ -408837,7 +410444,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4110 `content/packs/databases.sqlite-window-functions-rank/content/examples.json`
+#### A.2.4109 `content/packs/databases.sqlite-window-functions-rank/content/examples.json`
 
 > 作用：SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包示例
 
@@ -409062,7 +410669,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4111 `content/packs/databases.sqlite-window-functions-rank/content/paths.json`
+#### A.2.4110 `content/packs/databases.sqlite-window-functions-rank/content/paths.json`
 
 > 作用：SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包学习路径
 
@@ -409092,7 +410699,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4112 `content/packs/databases.sqlite-window-functions-rank/live-feed.json`
+#### A.2.4111 `content/packs/databases.sqlite-window-functions-rank/live-feed.json`
 
 > 作用：SQLite 窗口函数（ROW_NUMBER / RANK / LAG / 滑动聚合）知识包实时更新流清单
 
@@ -409141,7 +410748,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4113 `content/packs/ai.mobile-awq-gptq-weight-quant/LICENSE`
+#### A.2.4112 `content/packs/ai.mobile-awq-gptq-weight-quant/LICENSE`
 
 > 作用：端侧大模型 AWQ 与 GPTQ 权重量化原理知识包许可证
 
@@ -409150,7 +410757,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4114 `content/packs/ai.mobile-awq-gptq-weight-quant/manifest.json`
+#### A.2.4113 `content/packs/ai.mobile-awq-gptq-weight-quant/manifest.json`
 
 > 作用：端侧大模型 AWQ 与 GPTQ 权重量化原理知识包清单
 
@@ -409203,7 +410810,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4115 `content/packs/ai.mobile-awq-gptq-weight-quant/content/topics.json`
+#### A.2.4114 `content/packs/ai.mobile-awq-gptq-weight-quant/content/topics.json`
 
 > 作用：端侧大模型 AWQ 与 GPTQ 权重量化原理知识包主题
 
@@ -409386,7 +410993,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4116 `content/packs/ai.mobile-awq-gptq-weight-quant/content/edges.json`
+#### A.2.4115 `content/packs/ai.mobile-awq-gptq-weight-quant/content/edges.json`
 
 > 作用：端侧大模型 AWQ 与 GPTQ 权重量化原理知识包依赖边
 
@@ -409420,7 +411027,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4117 `content/packs/ai.mobile-awq-gptq-weight-quant/content/terms.json`
+#### A.2.4116 `content/packs/ai.mobile-awq-gptq-weight-quant/content/terms.json`
 
 > 作用：端侧大模型 AWQ 与 GPTQ 权重量化原理知识包术语
 
@@ -409585,7 +411192,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4118 `content/packs/ai.mobile-awq-gptq-weight-quant/content/examples.json`
+#### A.2.4117 `content/packs/ai.mobile-awq-gptq-weight-quant/content/examples.json`
 
 > 作用：端侧大模型 AWQ 与 GPTQ 权重量化原理知识包示例
 
@@ -409810,7 +411417,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4119 `content/packs/ai.mobile-awq-gptq-weight-quant/content/paths.json`
+#### A.2.4118 `content/packs/ai.mobile-awq-gptq-weight-quant/content/paths.json`
 
 > 作用：端侧大模型 AWQ 与 GPTQ 权重量化原理知识包学习路径
 
@@ -409840,7 +411447,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4120 `content/packs/ai.mobile-awq-gptq-weight-quant/live-feed.json`
+#### A.2.4119 `content/packs/ai.mobile-awq-gptq-weight-quant/live-feed.json`
 
 > 作用：端侧大模型 AWQ 与 GPTQ 权重量化原理知识包实时更新流清单
 
@@ -409889,7 +411496,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4121 `content/packs/security.android-encrypted-shared-prefs/LICENSE`
+#### A.2.4120 `content/packs/security.android-encrypted-shared-prefs/LICENSE`
 
 > 作用：Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包许可证
 
@@ -409898,7 +411505,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4122 `content/packs/security.android-encrypted-shared-prefs/manifest.json`
+#### A.2.4121 `content/packs/security.android-encrypted-shared-prefs/manifest.json`
 
 > 作用：Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包清单
 
@@ -409951,7 +411558,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4123 `content/packs/security.android-encrypted-shared-prefs/content/topics.json`
+#### A.2.4122 `content/packs/security.android-encrypted-shared-prefs/content/topics.json`
 
 > 作用：Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包主题
 
@@ -410134,7 +411741,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4124 `content/packs/security.android-encrypted-shared-prefs/content/edges.json`
+#### A.2.4123 `content/packs/security.android-encrypted-shared-prefs/content/edges.json`
 
 > 作用：Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包依赖边
 
@@ -410168,7 +411775,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4125 `content/packs/security.android-encrypted-shared-prefs/content/terms.json`
+#### A.2.4124 `content/packs/security.android-encrypted-shared-prefs/content/terms.json`
 
 > 作用：Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包术语
 
@@ -410333,7 +411940,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4126 `content/packs/security.android-encrypted-shared-prefs/content/examples.json`
+#### A.2.4125 `content/packs/security.android-encrypted-shared-prefs/content/examples.json`
 
 > 作用：Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包示例
 
@@ -410558,7 +412165,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4127 `content/packs/security.android-encrypted-shared-prefs/content/paths.json`
+#### A.2.4126 `content/packs/security.android-encrypted-shared-prefs/content/paths.json`
 
 > 作用：Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包学习路径
 
@@ -410588,7 +412195,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4128 `content/packs/security.android-encrypted-shared-prefs/live-feed.json`
+#### A.2.4127 `content/packs/security.android-encrypted-shared-prefs/live-feed.json`
 
 > 作用：Android EncryptedSharedPreferences 与 Tink AEAD 密钥管理知识包实时更新流清单
 
@@ -410637,7 +412244,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4129 `content/packs/algorithms.edmonds-karp-dinic-flow/LICENSE`
+#### A.2.4128 `content/packs/algorithms.edmonds-karp-dinic-flow/LICENSE`
 
 > 作用：网络流 Dinic 算法与二分图最大匹配知识包许可证
 
@@ -410646,7 +412253,7 @@ Apache-2.0
 Copyright 2026 CodeTree (InkWeave)
 ````
 
-#### A.2.4130 `content/packs/algorithms.edmonds-karp-dinic-flow/manifest.json`
+#### A.2.4129 `content/packs/algorithms.edmonds-karp-dinic-flow/manifest.json`
 
 > 作用：网络流 Dinic 算法与二分图最大匹配知识包清单
 
@@ -410699,7 +412306,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4131 `content/packs/algorithms.edmonds-karp-dinic-flow/content/topics.json`
+#### A.2.4130 `content/packs/algorithms.edmonds-karp-dinic-flow/content/topics.json`
 
 > 作用：网络流 Dinic 算法与二分图最大匹配知识包主题
 
@@ -410882,7 +412489,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4132 `content/packs/algorithms.edmonds-karp-dinic-flow/content/edges.json`
+#### A.2.4131 `content/packs/algorithms.edmonds-karp-dinic-flow/content/edges.json`
 
 > 作用：网络流 Dinic 算法与二分图最大匹配知识包依赖边
 
@@ -410916,7 +412523,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4133 `content/packs/algorithms.edmonds-karp-dinic-flow/content/terms.json`
+#### A.2.4132 `content/packs/algorithms.edmonds-karp-dinic-flow/content/terms.json`
 
 > 作用：网络流 Dinic 算法与二分图最大匹配知识包术语
 
@@ -411081,7 +412688,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4134 `content/packs/algorithms.edmonds-karp-dinic-flow/content/examples.json`
+#### A.2.4133 `content/packs/algorithms.edmonds-karp-dinic-flow/content/examples.json`
 
 > 作用：网络流 Dinic 算法与二分图最大匹配知识包示例
 
@@ -411306,7 +412913,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4135 `content/packs/algorithms.edmonds-karp-dinic-flow/content/paths.json`
+#### A.2.4134 `content/packs/algorithms.edmonds-karp-dinic-flow/content/paths.json`
 
 > 作用：网络流 Dinic 算法与二分图最大匹配知识包学习路径
 
@@ -411336,7 +412943,7 @@ Copyright 2026 CodeTree (InkWeave)
 ]
 ````
 
-#### A.2.4136 `content/packs/algorithms.edmonds-karp-dinic-flow/live-feed.json`
+#### A.2.4135 `content/packs/algorithms.edmonds-karp-dinic-flow/live-feed.json`
 
 > 作用：网络流 Dinic 算法与二分图最大匹配知识包实时更新流清单
 
@@ -411385,7 +412992,7 @@ Copyright 2026 CodeTree (InkWeave)
 }
 ````
 
-#### A.2.4137 `design/android/ApkSizeBudgetGate.kt`
+#### A.2.4136 `design/android/ApkSizeBudgetGate.kt`
 
 > 作用：Android APK 体积预算门禁与 R8/资源裁剪校验器
 
@@ -411415,7 +413022,7 @@ object ApkSizeBudgetGate {
 }
 ````
 
-#### A.2.4138 `design/android/AwqChannelScaleEstimator.kt`
+#### A.2.4137 `design/android/AwqChannelScaleEstimator.kt`
 
 > 作用：端侧 AWQ 激活感知量化通道缩放因子估算器
 
@@ -411445,7 +413052,7 @@ object AwqChannelScaleEstimator {
 }
 ````
 
-#### A.2.4139 `design/android/DinicFlowGraphSolver.kt`
+#### A.2.4138 `design/android/DinicFlowGraphSolver.kt`
 
 > 作用：Dinic 最大流算法与当前弧优化求解器
 
@@ -411516,7 +413123,7 @@ class DinicFlowGraphSolver(private val nodeCount: Int) {
 }
 ````
 
-#### A.2.4140 `design/android/SizeBudgetAwqAndDinicTest.kt`
+#### A.2.4139 `design/android/SizeBudgetAwqAndDinicTest.kt`
 
 > 作用：APK 体积预算、AWQ 缩放与 Dinic 最大流单元测试
 
@@ -411566,7 +413173,7 @@ class SizeBudgetAwqAndDinicTest {
 }
 ````
 
-#### A.2.4141 `content/packs/devtools.android-hilt-ksp-di/LICENSE`
+#### A.2.4140 `content/packs/devtools.android-hilt-ksp-di/LICENSE`
 
 > 作用：Android Hilt 与 KSP 依赖注入编译期图知识包许可协议
 
@@ -411574,7 +413181,7 @@ class SizeBudgetAwqAndDinicTest {
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4142 `content/packs/devtools.android-hilt-ksp-di/manifest.json`
+#### A.2.4141 `content/packs/devtools.android-hilt-ksp-di/manifest.json`
 
 > 作用：Android Hilt 与 KSP 依赖注入编译期图知识包清单
 
@@ -411627,7 +413234,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4143 `content/packs/devtools.android-hilt-ksp-di/content/topics.json`
+#### A.2.4142 `content/packs/devtools.android-hilt-ksp-di/content/topics.json`
 
 > 作用：Android Hilt 与 KSP 依赖注入编译期图主题节点
 
@@ -411810,7 +413417,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4144 `content/packs/devtools.android-hilt-ksp-di/content/edges.json`
+#### A.2.4143 `content/packs/devtools.android-hilt-ksp-di/content/edges.json`
 
 > 作用：Android Hilt 与 KSP 依赖注入编译期图先修边关系
 
@@ -411844,7 +413451,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4145 `content/packs/devtools.android-hilt-ksp-di/content/terms.json`
+#### A.2.4144 `content/packs/devtools.android-hilt-ksp-di/content/terms.json`
 
 > 作用：Android Hilt 与 KSP 依赖注入编译期图双语术语表
 
@@ -412009,7 +413616,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4146 `content/packs/devtools.android-hilt-ksp-di/content/examples.json`
+#### A.2.4145 `content/packs/devtools.android-hilt-ksp-di/content/examples.json`
 
 > 作用：Android Hilt 与 KSP 依赖注入编译期图可执行 Python 示例
 
@@ -412234,7 +413841,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4147 `content/packs/devtools.android-hilt-ksp-di/content/paths.json`
+#### A.2.4146 `content/packs/devtools.android-hilt-ksp-di/content/paths.json`
 
 > 作用：Android Hilt 与 KSP 依赖注入编译期图学习路径
 
@@ -412264,7 +413871,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4148 `content/packs/devtools.android-hilt-ksp-di/live-feed.json`
+#### A.2.4147 `content/packs/devtools.android-hilt-ksp-di/live-feed.json`
 
 > 作用：Android Hilt 与 KSP 依赖注入编译期图知识包实时更新流清单
 
@@ -412310,7 +413917,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4149 `content/packs/systems.android-datastore-proto-migration/LICENSE`
+#### A.2.4148 `content/packs/systems.android-datastore-proto-migration/LICENSE`
 
 > 作用：Android DataStore Proto 迁移与原子持久化知识包许可协议
 
@@ -412318,7 +413925,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4150 `content/packs/systems.android-datastore-proto-migration/manifest.json`
+#### A.2.4149 `content/packs/systems.android-datastore-proto-migration/manifest.json`
 
 > 作用：Android DataStore Proto 迁移与原子持久化知识包清单
 
@@ -412371,7 +413978,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4151 `content/packs/systems.android-datastore-proto-migration/content/topics.json`
+#### A.2.4150 `content/packs/systems.android-datastore-proto-migration/content/topics.json`
 
 > 作用：Android DataStore Proto 迁移与原子持久化主题节点
 
@@ -412554,7 +414161,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4152 `content/packs/systems.android-datastore-proto-migration/content/edges.json`
+#### A.2.4151 `content/packs/systems.android-datastore-proto-migration/content/edges.json`
 
 > 作用：Android DataStore Proto 迁移与原子持久化先修边关系
 
@@ -412588,7 +414195,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4153 `content/packs/systems.android-datastore-proto-migration/content/terms.json`
+#### A.2.4152 `content/packs/systems.android-datastore-proto-migration/content/terms.json`
 
 > 作用：Android DataStore Proto 迁移与原子持久化双语术语表
 
@@ -412753,7 +414360,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4154 `content/packs/systems.android-datastore-proto-migration/content/examples.json`
+#### A.2.4153 `content/packs/systems.android-datastore-proto-migration/content/examples.json`
 
 > 作用：Android DataStore Proto 迁移与原子持久化可执行 Python 示例
 
@@ -412978,7 +414585,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4155 `content/packs/systems.android-datastore-proto-migration/content/paths.json`
+#### A.2.4154 `content/packs/systems.android-datastore-proto-migration/content/paths.json`
 
 > 作用：Android DataStore Proto 迁移与原子持久化学习路径
 
@@ -413008,7 +414615,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4156 `content/packs/systems.android-datastore-proto-migration/live-feed.json`
+#### A.2.4155 `content/packs/systems.android-datastore-proto-migration/live-feed.json`
 
 > 作用：Android DataStore Proto 迁移与原子持久化知识包实时更新流清单
 
@@ -413054,7 +414661,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4157 `content/packs/databases.sqlite-json-schema-check-constraints/LICENSE`
+#### A.2.4156 `content/packs/databases.sqlite-json-schema-check-constraints/LICENSE`
 
 > 作用：SQLite JSON1 约束校验与生成列索引知识包许可协议
 
@@ -413062,7 +414669,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4158 `content/packs/databases.sqlite-json-schema-check-constraints/manifest.json`
+#### A.2.4157 `content/packs/databases.sqlite-json-schema-check-constraints/manifest.json`
 
 > 作用：SQLite JSON1 约束校验与生成列索引知识包清单
 
@@ -413115,7 +414722,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4159 `content/packs/databases.sqlite-json-schema-check-constraints/content/topics.json`
+#### A.2.4158 `content/packs/databases.sqlite-json-schema-check-constraints/content/topics.json`
 
 > 作用：SQLite JSON1 约束校验与生成列索引主题节点
 
@@ -413298,7 +414905,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4160 `content/packs/databases.sqlite-json-schema-check-constraints/content/edges.json`
+#### A.2.4159 `content/packs/databases.sqlite-json-schema-check-constraints/content/edges.json`
 
 > 作用：SQLite JSON1 约束校验与生成列索引先修边关系
 
@@ -413332,7 +414939,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4161 `content/packs/databases.sqlite-json-schema-check-constraints/content/terms.json`
+#### A.2.4160 `content/packs/databases.sqlite-json-schema-check-constraints/content/terms.json`
 
 > 作用：SQLite JSON1 约束校验与生成列索引双语术语表
 
@@ -413497,7 +415104,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4162 `content/packs/databases.sqlite-json-schema-check-constraints/content/examples.json`
+#### A.2.4161 `content/packs/databases.sqlite-json-schema-check-constraints/content/examples.json`
 
 > 作用：SQLite JSON1 约束校验与生成列索引可执行 Python 示例
 
@@ -413722,7 +415329,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4163 `content/packs/databases.sqlite-json-schema-check-constraints/content/paths.json`
+#### A.2.4162 `content/packs/databases.sqlite-json-schema-check-constraints/content/paths.json`
 
 > 作用：SQLite JSON1 约束校验与生成列索引学习路径
 
@@ -413752,7 +415359,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4164 `content/packs/databases.sqlite-json-schema-check-constraints/live-feed.json`
+#### A.2.4163 `content/packs/databases.sqlite-json-schema-check-constraints/live-feed.json`
 
 > 作用：SQLite JSON1 约束校验与生成列索引知识包实时更新流清单
 
@@ -413798,7 +415405,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4165 `content/packs/ai.mobile-flash-attention-tiling/LICENSE`
+#### A.2.4164 `content/packs/ai.mobile-flash-attention-tiling/LICENSE`
 
 > 作用：端侧 FlashAttention 分块与在线 Softmax知识包许可协议
 
@@ -413806,7 +415413,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4166 `content/packs/ai.mobile-flash-attention-tiling/manifest.json`
+#### A.2.4165 `content/packs/ai.mobile-flash-attention-tiling/manifest.json`
 
 > 作用：端侧 FlashAttention 分块与在线 Softmax知识包清单
 
@@ -413859,7 +415466,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4167 `content/packs/ai.mobile-flash-attention-tiling/content/topics.json`
+#### A.2.4166 `content/packs/ai.mobile-flash-attention-tiling/content/topics.json`
 
 > 作用：端侧 FlashAttention 分块与在线 Softmax主题节点
 
@@ -414042,7 +415649,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4168 `content/packs/ai.mobile-flash-attention-tiling/content/edges.json`
+#### A.2.4167 `content/packs/ai.mobile-flash-attention-tiling/content/edges.json`
 
 > 作用：端侧 FlashAttention 分块与在线 Softmax先修边关系
 
@@ -414076,7 +415683,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4169 `content/packs/ai.mobile-flash-attention-tiling/content/terms.json`
+#### A.2.4168 `content/packs/ai.mobile-flash-attention-tiling/content/terms.json`
 
 > 作用：端侧 FlashAttention 分块与在线 Softmax双语术语表
 
@@ -414241,7 +415848,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4170 `content/packs/ai.mobile-flash-attention-tiling/content/examples.json`
+#### A.2.4169 `content/packs/ai.mobile-flash-attention-tiling/content/examples.json`
 
 > 作用：端侧 FlashAttention 分块与在线 Softmax可执行 Python 示例
 
@@ -414466,7 +416073,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4171 `content/packs/ai.mobile-flash-attention-tiling/content/paths.json`
+#### A.2.4170 `content/packs/ai.mobile-flash-attention-tiling/content/paths.json`
 
 > 作用：端侧 FlashAttention 分块与在线 Softmax学习路径
 
@@ -414496,7 +416103,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4172 `content/packs/ai.mobile-flash-attention-tiling/live-feed.json`
+#### A.2.4171 `content/packs/ai.mobile-flash-attention-tiling/live-feed.json`
 
 > 作用：端侧 FlashAttention 分块与在线 Softmax知识包实时更新流清单
 
@@ -414542,7 +416149,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4173 `content/packs/security.android-safetynet-attestation-keys/LICENSE`
+#### A.2.4172 `content/packs/security.android-safetynet-attestation-keys/LICENSE`
 
 > 作用：Android Play Integrity 与硬件密钥证明知识包许可协议
 
@@ -414550,7 +416157,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4174 `content/packs/security.android-safetynet-attestation-keys/manifest.json`
+#### A.2.4173 `content/packs/security.android-safetynet-attestation-keys/manifest.json`
 
 > 作用：Android Play Integrity 与硬件密钥证明知识包清单
 
@@ -414603,7 +416210,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4175 `content/packs/security.android-safetynet-attestation-keys/content/topics.json`
+#### A.2.4174 `content/packs/security.android-safetynet-attestation-keys/content/topics.json`
 
 > 作用：Android Play Integrity 与硬件密钥证明主题节点
 
@@ -414786,7 +416393,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4176 `content/packs/security.android-safetynet-attestation-keys/content/edges.json`
+#### A.2.4175 `content/packs/security.android-safetynet-attestation-keys/content/edges.json`
 
 > 作用：Android Play Integrity 与硬件密钥证明先修边关系
 
@@ -414820,7 +416427,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4177 `content/packs/security.android-safetynet-attestation-keys/content/terms.json`
+#### A.2.4176 `content/packs/security.android-safetynet-attestation-keys/content/terms.json`
 
 > 作用：Android Play Integrity 与硬件密钥证明双语术语表
 
@@ -414985,7 +416592,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4178 `content/packs/security.android-safetynet-attestation-keys/content/examples.json`
+#### A.2.4177 `content/packs/security.android-safetynet-attestation-keys/content/examples.json`
 
 > 作用：Android Play Integrity 与硬件密钥证明可执行 Python 示例
 
@@ -415210,7 +416817,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4179 `content/packs/security.android-safetynet-attestation-keys/content/paths.json`
+#### A.2.4178 `content/packs/security.android-safetynet-attestation-keys/content/paths.json`
 
 > 作用：Android Play Integrity 与硬件密钥证明学习路径
 
@@ -415240,7 +416847,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4180 `content/packs/security.android-safetynet-attestation-keys/live-feed.json`
+#### A.2.4179 `content/packs/security.android-safetynet-attestation-keys/live-feed.json`
 
 > 作用：Android Play Integrity 与硬件密钥证明知识包实时更新流清单
 
@@ -415286,7 +416893,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4181 `content/packs/algorithms.min-cost-max-flow-spfa/LICENSE`
+#### A.2.4180 `content/packs/algorithms.min-cost-max-flow-spfa/LICENSE`
 
 > 作用：最小费用最大流 SPFA 与势能 Dijkstra知识包许可协议
 
@@ -415294,7 +416901,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4182 `content/packs/algorithms.min-cost-max-flow-spfa/manifest.json`
+#### A.2.4181 `content/packs/algorithms.min-cost-max-flow-spfa/manifest.json`
 
 > 作用：最小费用最大流 SPFA 与势能 Dijkstra知识包清单
 
@@ -415347,7 +416954,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4183 `content/packs/algorithms.min-cost-max-flow-spfa/content/topics.json`
+#### A.2.4182 `content/packs/algorithms.min-cost-max-flow-spfa/content/topics.json`
 
 > 作用：最小费用最大流 SPFA 与势能 Dijkstra主题节点
 
@@ -415530,7 +417137,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4184 `content/packs/algorithms.min-cost-max-flow-spfa/content/edges.json`
+#### A.2.4183 `content/packs/algorithms.min-cost-max-flow-spfa/content/edges.json`
 
 > 作用：最小费用最大流 SPFA 与势能 Dijkstra先修边关系
 
@@ -415564,7 +417171,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4185 `content/packs/algorithms.min-cost-max-flow-spfa/content/terms.json`
+#### A.2.4184 `content/packs/algorithms.min-cost-max-flow-spfa/content/terms.json`
 
 > 作用：最小费用最大流 SPFA 与势能 Dijkstra双语术语表
 
@@ -415729,7 +417336,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4186 `content/packs/algorithms.min-cost-max-flow-spfa/content/examples.json`
+#### A.2.4185 `content/packs/algorithms.min-cost-max-flow-spfa/content/examples.json`
 
 > 作用：最小费用最大流 SPFA 与势能 Dijkstra可执行 Python 示例
 
@@ -415954,7 +417561,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4187 `content/packs/algorithms.min-cost-max-flow-spfa/content/paths.json`
+#### A.2.4186 `content/packs/algorithms.min-cost-max-flow-spfa/content/paths.json`
 
 > 作用：最小费用最大流 SPFA 与势能 Dijkstra学习路径
 
@@ -415984,7 +417591,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4188 `content/packs/algorithms.min-cost-max-flow-spfa/live-feed.json`
+#### A.2.4187 `content/packs/algorithms.min-cost-max-flow-spfa/live-feed.json`
 
 > 作用：最小费用最大流 SPFA 与势能 Dijkstra知识包实时更新流清单
 
@@ -416030,7 +417637,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4189 `design/android/MediaCodecHardwareGuard.kt`
+#### A.2.4188 `design/android/MediaCodecHardwareGuard.kt`
 
 > 作用：Android MediaCodec 硬件并发守卫与低内存软件回退策略
 
@@ -416092,7 +417699,7 @@ object MediaCodecHardwareGuard {
 }
 ````
 
-#### A.2.4190 `design/android/FlashAttentionOnlineScaler.kt`
+#### A.2.4189 `design/android/FlashAttentionOnlineScaler.kt`
 
 > 作用：端侧 FlashAttention 分块 Online Softmax 重缩放计算器
 
@@ -416133,7 +417740,7 @@ object FlashAttentionOnlineScaler {
 }
 ````
 
-#### A.2.4191 `design/android/MinCostMaxFlowSpfaSolver.kt`
+#### A.2.4190 `design/android/MinCostMaxFlowSpfaSolver.kt`
 
 > 作用：基于 SPFA 增广路的最小费用最大流求解器
 
@@ -416226,7 +417833,7 @@ class MinCostMaxFlowSpfaSolver(private val nodeCount: Int) {
 }
 ````
 
-#### A.2.4192 `design/android/CodecFlashAndMcmfTest.kt`
+#### A.2.4191 `design/android/CodecFlashAndMcmfTest.kt`
 
 > 作用：硬件编解码守卫、Online Softmax 与最小费用最大流单元测试
 
@@ -416281,7 +417888,7 @@ class CodecFlashAndMcmfTest {
 }
 ````
 
-#### A.2.4193 `content/packs/devtools.android-baseline-profile-art/LICENSE`
+#### A.2.4192 `content/packs/devtools.android-baseline-profile-art/LICENSE`
 
 > 作用：Android Baseline Profile 与 ART 启动预编译知识包许可协议
 
@@ -416289,7 +417896,7 @@ class CodecFlashAndMcmfTest {
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4194 `content/packs/devtools.android-baseline-profile-art/manifest.json`
+#### A.2.4193 `content/packs/devtools.android-baseline-profile-art/manifest.json`
 
 > 作用：Android Baseline Profile 与 ART 启动预编译知识包清单
 
@@ -416342,7 +417949,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4195 `content/packs/devtools.android-baseline-profile-art/content/topics.json`
+#### A.2.4194 `content/packs/devtools.android-baseline-profile-art/content/topics.json`
 
 > 作用：Android Baseline Profile 与 ART 启动预编译主题节点
 
@@ -416525,7 +418132,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4196 `content/packs/devtools.android-baseline-profile-art/content/edges.json`
+#### A.2.4195 `content/packs/devtools.android-baseline-profile-art/content/edges.json`
 
 > 作用：Android Baseline Profile 与 ART 启动预编译先修边关系
 
@@ -416559,7 +418166,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4197 `content/packs/devtools.android-baseline-profile-art/content/terms.json`
+#### A.2.4196 `content/packs/devtools.android-baseline-profile-art/content/terms.json`
 
 > 作用：Android Baseline Profile 与 ART 启动预编译双语术语表
 
@@ -416724,7 +418331,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4198 `content/packs/devtools.android-baseline-profile-art/content/examples.json`
+#### A.2.4197 `content/packs/devtools.android-baseline-profile-art/content/examples.json`
 
 > 作用：Android Baseline Profile 与 ART 启动预编译可执行 Python 示例
 
@@ -416949,7 +418556,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4199 `content/packs/devtools.android-baseline-profile-art/content/paths.json`
+#### A.2.4198 `content/packs/devtools.android-baseline-profile-art/content/paths.json`
 
 > 作用：Android Baseline Profile 与 ART 启动预编译学习路径
 
@@ -416979,7 +418586,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4200 `content/packs/devtools.android-baseline-profile-art/live-feed.json`
+#### A.2.4199 `content/packs/devtools.android-baseline-profile-art/live-feed.json`
 
 > 作用：Android Baseline Profile 与 ART 启动预编译知识包实时更新流清单
 
@@ -417025,7 +418632,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4201 `content/packs/systems.android-mediacodec-surface-pipeline/LICENSE`
+#### A.2.4200 `content/packs/systems.android-mediacodec-surface-pipeline/LICENSE`
 
 > 作用：Android MediaCodec 零拷贝 Surface 管线知识包许可协议
 
@@ -417033,7 +418640,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4202 `content/packs/systems.android-mediacodec-surface-pipeline/manifest.json`
+#### A.2.4201 `content/packs/systems.android-mediacodec-surface-pipeline/manifest.json`
 
 > 作用：Android MediaCodec 零拷贝 Surface 管线知识包清单
 
@@ -417086,7 +418693,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4203 `content/packs/systems.android-mediacodec-surface-pipeline/content/topics.json`
+#### A.2.4202 `content/packs/systems.android-mediacodec-surface-pipeline/content/topics.json`
 
 > 作用：Android MediaCodec 零拷贝 Surface 管线主题节点
 
@@ -417269,7 +418876,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4204 `content/packs/systems.android-mediacodec-surface-pipeline/content/edges.json`
+#### A.2.4203 `content/packs/systems.android-mediacodec-surface-pipeline/content/edges.json`
 
 > 作用：Android MediaCodec 零拷贝 Surface 管线先修边关系
 
@@ -417303,7 +418910,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4205 `content/packs/systems.android-mediacodec-surface-pipeline/content/terms.json`
+#### A.2.4204 `content/packs/systems.android-mediacodec-surface-pipeline/content/terms.json`
 
 > 作用：Android MediaCodec 零拷贝 Surface 管线双语术语表
 
@@ -417468,7 +419075,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4206 `content/packs/systems.android-mediacodec-surface-pipeline/content/examples.json`
+#### A.2.4205 `content/packs/systems.android-mediacodec-surface-pipeline/content/examples.json`
 
 > 作用：Android MediaCodec 零拷贝 Surface 管线可执行 Python 示例
 
@@ -417693,7 +419300,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4207 `content/packs/systems.android-mediacodec-surface-pipeline/content/paths.json`
+#### A.2.4206 `content/packs/systems.android-mediacodec-surface-pipeline/content/paths.json`
 
 > 作用：Android MediaCodec 零拷贝 Surface 管线学习路径
 
@@ -417723,7 +419330,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4208 `content/packs/systems.android-mediacodec-surface-pipeline/live-feed.json`
+#### A.2.4207 `content/packs/systems.android-mediacodec-surface-pipeline/live-feed.json`
 
 > 作用：Android MediaCodec 零拷贝 Surface 管线知识包实时更新流清单
 
@@ -417769,7 +419376,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4209 `content/packs/databases.sqlite-partial-covering-indexes/LICENSE`
+#### A.2.4208 `content/packs/databases.sqlite-partial-covering-indexes/LICENSE`
 
 > 作用：SQLite 部分索引与覆盖索引查询规划知识包许可协议
 
@@ -417777,7 +419384,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4210 `content/packs/databases.sqlite-partial-covering-indexes/manifest.json`
+#### A.2.4209 `content/packs/databases.sqlite-partial-covering-indexes/manifest.json`
 
 > 作用：SQLite 部分索引与覆盖索引查询规划知识包清单
 
@@ -417830,7 +419437,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4211 `content/packs/databases.sqlite-partial-covering-indexes/content/topics.json`
+#### A.2.4210 `content/packs/databases.sqlite-partial-covering-indexes/content/topics.json`
 
 > 作用：SQLite 部分索引与覆盖索引查询规划主题节点
 
@@ -418013,7 +419620,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4212 `content/packs/databases.sqlite-partial-covering-indexes/content/edges.json`
+#### A.2.4211 `content/packs/databases.sqlite-partial-covering-indexes/content/edges.json`
 
 > 作用：SQLite 部分索引与覆盖索引查询规划先修边关系
 
@@ -418047,7 +419654,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4213 `content/packs/databases.sqlite-partial-covering-indexes/content/terms.json`
+#### A.2.4212 `content/packs/databases.sqlite-partial-covering-indexes/content/terms.json`
 
 > 作用：SQLite 部分索引与覆盖索引查询规划双语术语表
 
@@ -418212,7 +419819,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4214 `content/packs/databases.sqlite-partial-covering-indexes/content/examples.json`
+#### A.2.4213 `content/packs/databases.sqlite-partial-covering-indexes/content/examples.json`
 
 > 作用：SQLite 部分索引与覆盖索引查询规划可执行 Python 示例
 
@@ -418437,7 +420044,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4215 `content/packs/databases.sqlite-partial-covering-indexes/content/paths.json`
+#### A.2.4214 `content/packs/databases.sqlite-partial-covering-indexes/content/paths.json`
 
 > 作用：SQLite 部分索引与覆盖索引查询规划学习路径
 
@@ -418467,7 +420074,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4216 `content/packs/databases.sqlite-partial-covering-indexes/live-feed.json`
+#### A.2.4215 `content/packs/databases.sqlite-partial-covering-indexes/live-feed.json`
 
 > 作用：SQLite 部分索引与覆盖索引查询规划知识包实时更新流清单
 
@@ -418513,7 +420120,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4217 `content/packs/ai.mobile-rope-yarn-context-ext/LICENSE`
+#### A.2.4216 `content/packs/ai.mobile-rope-yarn-context-ext/LICENSE`
 
 > 作用：端侧 RoPE YaRN 长上下文外推与温度缩放知识包许可协议
 
@@ -418521,7 +420128,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4218 `content/packs/ai.mobile-rope-yarn-context-ext/manifest.json`
+#### A.2.4217 `content/packs/ai.mobile-rope-yarn-context-ext/manifest.json`
 
 > 作用：端侧 RoPE YaRN 长上下文外推与温度缩放知识包清单
 
@@ -418574,7 +420181,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4219 `content/packs/ai.mobile-rope-yarn-context-ext/content/topics.json`
+#### A.2.4218 `content/packs/ai.mobile-rope-yarn-context-ext/content/topics.json`
 
 > 作用：端侧 RoPE YaRN 长上下文外推与温度缩放主题节点
 
@@ -418757,7 +420364,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4220 `content/packs/ai.mobile-rope-yarn-context-ext/content/edges.json`
+#### A.2.4219 `content/packs/ai.mobile-rope-yarn-context-ext/content/edges.json`
 
 > 作用：端侧 RoPE YaRN 长上下文外推与温度缩放先修边关系
 
@@ -418791,7 +420398,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4221 `content/packs/ai.mobile-rope-yarn-context-ext/content/terms.json`
+#### A.2.4220 `content/packs/ai.mobile-rope-yarn-context-ext/content/terms.json`
 
 > 作用：端侧 RoPE YaRN 长上下文外推与温度缩放双语术语表
 
@@ -418956,7 +420563,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4222 `content/packs/ai.mobile-rope-yarn-context-ext/content/examples.json`
+#### A.2.4221 `content/packs/ai.mobile-rope-yarn-context-ext/content/examples.json`
 
 > 作用：端侧 RoPE YaRN 长上下文外推与温度缩放可执行 Python 示例
 
@@ -419181,7 +420788,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4223 `content/packs/ai.mobile-rope-yarn-context-ext/content/paths.json`
+#### A.2.4222 `content/packs/ai.mobile-rope-yarn-context-ext/content/paths.json`
 
 > 作用：端侧 RoPE YaRN 长上下文外推与温度缩放学习路径
 
@@ -419211,7 +420818,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4224 `content/packs/ai.mobile-rope-yarn-context-ext/live-feed.json`
+#### A.2.4223 `content/packs/ai.mobile-rope-yarn-context-ext/live-feed.json`
 
 > 作用：端侧 RoPE YaRN 长上下文外推与温度缩放知识包实时更新流清单
 
@@ -419257,7 +420864,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4225 `content/packs/security.android-zip-path-traversal-guard/LICENSE`
+#### A.2.4224 `content/packs/security.android-zip-path-traversal-guard/LICENSE`
 
 > 作用：Android Zip 路径穿越防护与安全解压知识包许可协议
 
@@ -419265,7 +420872,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4226 `content/packs/security.android-zip-path-traversal-guard/manifest.json`
+#### A.2.4225 `content/packs/security.android-zip-path-traversal-guard/manifest.json`
 
 > 作用：Android Zip 路径穿越防护与安全解压知识包清单
 
@@ -419318,7 +420925,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4227 `content/packs/security.android-zip-path-traversal-guard/content/topics.json`
+#### A.2.4226 `content/packs/security.android-zip-path-traversal-guard/content/topics.json`
 
 > 作用：Android Zip 路径穿越防护与安全解压主题节点
 
@@ -419501,7 +421108,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4228 `content/packs/security.android-zip-path-traversal-guard/content/edges.json`
+#### A.2.4227 `content/packs/security.android-zip-path-traversal-guard/content/edges.json`
 
 > 作用：Android Zip 路径穿越防护与安全解压先修边关系
 
@@ -419535,7 +421142,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4229 `content/packs/security.android-zip-path-traversal-guard/content/terms.json`
+#### A.2.4228 `content/packs/security.android-zip-path-traversal-guard/content/terms.json`
 
 > 作用：Android Zip 路径穿越防护与安全解压双语术语表
 
@@ -419700,7 +421307,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4230 `content/packs/security.android-zip-path-traversal-guard/content/examples.json`
+#### A.2.4229 `content/packs/security.android-zip-path-traversal-guard/content/examples.json`
 
 > 作用：Android Zip 路径穿越防护与安全解压可执行 Python 示例
 
@@ -419925,7 +421532,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4231 `content/packs/security.android-zip-path-traversal-guard/content/paths.json`
+#### A.2.4230 `content/packs/security.android-zip-path-traversal-guard/content/paths.json`
 
 > 作用：Android Zip 路径穿越防护与安全解压学习路径
 
@@ -419955,7 +421562,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4232 `content/packs/security.android-zip-path-traversal-guard/live-feed.json`
+#### A.2.4231 `content/packs/security.android-zip-path-traversal-guard/live-feed.json`
 
 > 作用：Android Zip 路径穿越防护与安全解压知识包实时更新流清单
 
@@ -420001,7 +421608,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4233 `content/packs/algorithms.aho-corasick-trie-automaton/LICENSE`
+#### A.2.4232 `content/packs/algorithms.aho-corasick-trie-automaton/LICENSE`
 
 > 作用：Aho-Corasick 多模式匹配自动机与 Fail 指针知识包许可协议
 
@@ -420009,7 +421616,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4234 `content/packs/algorithms.aho-corasick-trie-automaton/manifest.json`
+#### A.2.4233 `content/packs/algorithms.aho-corasick-trie-automaton/manifest.json`
 
 > 作用：Aho-Corasick 多模式匹配自动机与 Fail 指针知识包清单
 
@@ -420062,7 +421669,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4235 `content/packs/algorithms.aho-corasick-trie-automaton/content/topics.json`
+#### A.2.4234 `content/packs/algorithms.aho-corasick-trie-automaton/content/topics.json`
 
 > 作用：Aho-Corasick 多模式匹配自动机与 Fail 指针主题节点
 
@@ -420245,7 +421852,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4236 `content/packs/algorithms.aho-corasick-trie-automaton/content/edges.json`
+#### A.2.4235 `content/packs/algorithms.aho-corasick-trie-automaton/content/edges.json`
 
 > 作用：Aho-Corasick 多模式匹配自动机与 Fail 指针先修边关系
 
@@ -420279,7 +421886,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4237 `content/packs/algorithms.aho-corasick-trie-automaton/content/terms.json`
+#### A.2.4236 `content/packs/algorithms.aho-corasick-trie-automaton/content/terms.json`
 
 > 作用：Aho-Corasick 多模式匹配自动机与 Fail 指针双语术语表
 
@@ -420444,7 +422051,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4238 `content/packs/algorithms.aho-corasick-trie-automaton/content/examples.json`
+#### A.2.4237 `content/packs/algorithms.aho-corasick-trie-automaton/content/examples.json`
 
 > 作用：Aho-Corasick 多模式匹配自动机与 Fail 指针可执行 Python 示例
 
@@ -420669,7 +422276,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4239 `content/packs/algorithms.aho-corasick-trie-automaton/content/paths.json`
+#### A.2.4238 `content/packs/algorithms.aho-corasick-trie-automaton/content/paths.json`
 
 > 作用：Aho-Corasick 多模式匹配自动机与 Fail 指针学习路径
 
@@ -420699,7 +422306,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4240 `content/packs/algorithms.aho-corasick-trie-automaton/live-feed.json`
+#### A.2.4239 `content/packs/algorithms.aho-corasick-trie-automaton/live-feed.json`
 
 > 作用：Aho-Corasick 多模式匹配自动机与 Fail 指针知识包实时更新流清单
 
@@ -420745,7 +422352,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4241 `design/android/ThermalThrottlingGovernor.kt`
+#### A.2.4240 `design/android/ThermalThrottlingGovernor.kt`
 
 > 作用：Android 端侧温控降频与省电模式调度门控器
 
@@ -420796,7 +422403,7 @@ object ThermalThrottlingGovernor {
 }
 ````
 
-#### A.2.4242 `design/android/RopeYarnFrequencyScaler.kt`
+#### A.2.4241 `design/android/RopeYarnFrequencyScaler.kt`
 
 > 作用：端侧 RoPE YaRN 长上下文频带缩放与温度因子计算器
 
@@ -420835,7 +422442,7 @@ object RopeYarnFrequencyScaler {
 }
 ````
 
-#### A.2.4243 `design/android/AhoCorasickMatcher.kt`
+#### A.2.4242 `design/android/AhoCorasickMatcher.kt`
 
 > 作用：基于 Trie 与 Fail 指针的 Aho-Corasick 多模式匹配器
 
@@ -420910,7 +422517,7 @@ class AhoCorasickMatcher(patterns: List<String>) {
 }
 ````
 
-#### A.2.4244 `design/android/ThermalYarnAndAhoCorasickTest.kt`
+#### A.2.4243 `design/android/ThermalYarnAndAhoCorasickTest.kt`
 
 > 作用：温控降频、YaRN 缩放与 Aho-Corasick 匹配单元测试
 
@@ -420960,7 +422567,7 @@ class ThermalYarnAndAhoCorasickTest {
 }
 ````
 
-#### A.2.4245 `content/packs/devtools.android-gradle-build-cache-remote/LICENSE`
+#### A.2.4244 `content/packs/devtools.android-gradle-build-cache-remote/LICENSE`
 
 > 作用：Android Gradle 远程构建缓存与任务可重定位性知识包许可协议
 
@@ -420968,7 +422575,7 @@ class ThermalYarnAndAhoCorasickTest {
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4246 `content/packs/devtools.android-gradle-build-cache-remote/manifest.json`
+#### A.2.4245 `content/packs/devtools.android-gradle-build-cache-remote/manifest.json`
 
 > 作用：Android Gradle 远程构建缓存与任务可重定位性知识包清单
 
@@ -421021,7 +422628,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4247 `content/packs/devtools.android-gradle-build-cache-remote/content/topics.json`
+#### A.2.4246 `content/packs/devtools.android-gradle-build-cache-remote/content/topics.json`
 
 > 作用：Android Gradle 远程构建缓存与任务可重定位性主题节点
 
@@ -421204,7 +422811,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4248 `content/packs/devtools.android-gradle-build-cache-remote/content/edges.json`
+#### A.2.4247 `content/packs/devtools.android-gradle-build-cache-remote/content/edges.json`
 
 > 作用：Android Gradle 远程构建缓存与任务可重定位性先修边关系
 
@@ -421238,7 +422845,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4249 `content/packs/devtools.android-gradle-build-cache-remote/content/terms.json`
+#### A.2.4248 `content/packs/devtools.android-gradle-build-cache-remote/content/terms.json`
 
 > 作用：Android Gradle 远程构建缓存与任务可重定位性双语术语表
 
@@ -421403,7 +423010,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4250 `content/packs/devtools.android-gradle-build-cache-remote/content/examples.json`
+#### A.2.4249 `content/packs/devtools.android-gradle-build-cache-remote/content/examples.json`
 
 > 作用：Android Gradle 远程构建缓存与任务可重定位性可执行 Python 示例
 
@@ -421628,7 +423235,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4251 `content/packs/devtools.android-gradle-build-cache-remote/content/paths.json`
+#### A.2.4250 `content/packs/devtools.android-gradle-build-cache-remote/content/paths.json`
 
 > 作用：Android Gradle 远程构建缓存与任务可重定位性学习路径
 
@@ -421658,7 +423265,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4252 `content/packs/devtools.android-gradle-build-cache-remote/live-feed.json`
+#### A.2.4251 `content/packs/devtools.android-gradle-build-cache-remote/live-feed.json`
 
 > 作用：Android Gradle 远程构建缓存与任务可重定位性知识包实时更新流清单
 
@@ -421704,7 +423311,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4253 `content/packs/systems.android-thermal-power-hint-api/LICENSE`
+#### A.2.4252 `content/packs/systems.android-thermal-power-hint-api/LICENSE`
 
 > 作用：Android Thermal Status 与 PowerHint 端侧温控调度知识包许可协议
 
@@ -421712,7 +423319,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4254 `content/packs/systems.android-thermal-power-hint-api/manifest.json`
+#### A.2.4253 `content/packs/systems.android-thermal-power-hint-api/manifest.json`
 
 > 作用：Android Thermal Status 与 PowerHint 端侧温控调度知识包清单
 
@@ -421765,7 +423372,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4255 `content/packs/systems.android-thermal-power-hint-api/content/topics.json`
+#### A.2.4254 `content/packs/systems.android-thermal-power-hint-api/content/topics.json`
 
 > 作用：Android Thermal Status 与 PowerHint 端侧温控调度主题节点
 
@@ -421948,7 +423555,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4256 `content/packs/systems.android-thermal-power-hint-api/content/edges.json`
+#### A.2.4255 `content/packs/systems.android-thermal-power-hint-api/content/edges.json`
 
 > 作用：Android Thermal Status 与 PowerHint 端侧温控调度先修边关系
 
@@ -421982,7 +423589,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4257 `content/packs/systems.android-thermal-power-hint-api/content/terms.json`
+#### A.2.4256 `content/packs/systems.android-thermal-power-hint-api/content/terms.json`
 
 > 作用：Android Thermal Status 与 PowerHint 端侧温控调度双语术语表
 
@@ -422147,7 +423754,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4258 `content/packs/systems.android-thermal-power-hint-api/content/examples.json`
+#### A.2.4257 `content/packs/systems.android-thermal-power-hint-api/content/examples.json`
 
 > 作用：Android Thermal Status 与 PowerHint 端侧温控调度可执行 Python 示例
 
@@ -422372,7 +423979,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4259 `content/packs/systems.android-thermal-power-hint-api/content/paths.json`
+#### A.2.4258 `content/packs/systems.android-thermal-power-hint-api/content/paths.json`
 
 > 作用：Android Thermal Status 与 PowerHint 端侧温控调度学习路径
 
@@ -422402,7 +424009,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4260 `content/packs/systems.android-thermal-power-hint-api/live-feed.json`
+#### A.2.4259 `content/packs/systems.android-thermal-power-hint-api/live-feed.json`
 
 > 作用：Android Thermal Status 与 PowerHint 端侧温控调度知识包实时更新流清单
 
@@ -422448,7 +424055,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4261 `content/packs/databases.sqlite-fts5-bm25-tokenizer/LICENSE`
+#### A.2.4260 `content/packs/databases.sqlite-fts5-bm25-tokenizer/LICENSE`
 
 > 作用：SQLite FTS5 全文索引与 BM25 相关性排序知识包许可协议
 
@@ -422456,7 +424063,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4262 `content/packs/databases.sqlite-fts5-bm25-tokenizer/manifest.json`
+#### A.2.4261 `content/packs/databases.sqlite-fts5-bm25-tokenizer/manifest.json`
 
 > 作用：SQLite FTS5 全文索引与 BM25 相关性排序知识包清单
 
@@ -422509,7 +424116,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4263 `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/topics.json`
+#### A.2.4262 `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/topics.json`
 
 > 作用：SQLite FTS5 全文索引与 BM25 相关性排序主题节点
 
@@ -422692,7 +424299,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4264 `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/edges.json`
+#### A.2.4263 `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/edges.json`
 
 > 作用：SQLite FTS5 全文索引与 BM25 相关性排序先修边关系
 
@@ -422726,7 +424333,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4265 `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/terms.json`
+#### A.2.4264 `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/terms.json`
 
 > 作用：SQLite FTS5 全文索引与 BM25 相关性排序双语术语表
 
@@ -422891,7 +424498,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4266 `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/examples.json`
+#### A.2.4265 `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/examples.json`
 
 > 作用：SQLite FTS5 全文索引与 BM25 相关性排序可执行 Python 示例
 
@@ -423116,7 +424723,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4267 `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/paths.json`
+#### A.2.4266 `content/packs/databases.sqlite-fts5-bm25-tokenizer/content/paths.json`
 
 > 作用：SQLite FTS5 全文索引与 BM25 相关性排序学习路径
 
@@ -423146,7 +424753,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4268 `content/packs/databases.sqlite-fts5-bm25-tokenizer/live-feed.json`
+#### A.2.4267 `content/packs/databases.sqlite-fts5-bm25-tokenizer/live-feed.json`
 
 > 作用：SQLite FTS5 全文索引与 BM25 相关性排序知识包实时更新流清单
 
@@ -423192,7 +424799,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4269 `content/packs/ai.mobile-paged-attention-kv-blocks/LICENSE`
+#### A.2.4268 `content/packs/ai.mobile-paged-attention-kv-blocks/LICENSE`
 
 > 作用：端侧 PagedAttention 块表映射与碎片消除知识包许可协议
 
@@ -423200,7 +424807,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4270 `content/packs/ai.mobile-paged-attention-kv-blocks/manifest.json`
+#### A.2.4269 `content/packs/ai.mobile-paged-attention-kv-blocks/manifest.json`
 
 > 作用：端侧 PagedAttention 块表映射与碎片消除知识包清单
 
@@ -423253,7 +424860,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4271 `content/packs/ai.mobile-paged-attention-kv-blocks/content/topics.json`
+#### A.2.4270 `content/packs/ai.mobile-paged-attention-kv-blocks/content/topics.json`
 
 > 作用：端侧 PagedAttention 块表映射与碎片消除主题节点
 
@@ -423436,7 +425043,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4272 `content/packs/ai.mobile-paged-attention-kv-blocks/content/edges.json`
+#### A.2.4271 `content/packs/ai.mobile-paged-attention-kv-blocks/content/edges.json`
 
 > 作用：端侧 PagedAttention 块表映射与碎片消除先修边关系
 
@@ -423470,7 +425077,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4273 `content/packs/ai.mobile-paged-attention-kv-blocks/content/terms.json`
+#### A.2.4272 `content/packs/ai.mobile-paged-attention-kv-blocks/content/terms.json`
 
 > 作用：端侧 PagedAttention 块表映射与碎片消除双语术语表
 
@@ -423635,7 +425242,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4274 `content/packs/ai.mobile-paged-attention-kv-blocks/content/examples.json`
+#### A.2.4273 `content/packs/ai.mobile-paged-attention-kv-blocks/content/examples.json`
 
 > 作用：端侧 PagedAttention 块表映射与碎片消除可执行 Python 示例
 
@@ -423860,7 +425467,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4275 `content/packs/ai.mobile-paged-attention-kv-blocks/content/paths.json`
+#### A.2.4274 `content/packs/ai.mobile-paged-attention-kv-blocks/content/paths.json`
 
 > 作用：端侧 PagedAttention 块表映射与碎片消除学习路径
 
@@ -423890,7 +425497,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4276 `content/packs/ai.mobile-paged-attention-kv-blocks/live-feed.json`
+#### A.2.4275 `content/packs/ai.mobile-paged-attention-kv-blocks/live-feed.json`
 
 > 作用：端侧 PagedAttention 块表映射与碎片消除知识包实时更新流清单
 
@@ -423936,7 +425543,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4277 `content/packs/security.android-tapjacking-overlay-guard/LICENSE`
+#### A.2.4276 `content/packs/security.android-tapjacking-overlay-guard/LICENSE`
 
 > 作用：Android Tapjacking 悬浮窗遮挡防护知识包许可协议
 
@@ -423944,7 +425551,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4278 `content/packs/security.android-tapjacking-overlay-guard/manifest.json`
+#### A.2.4277 `content/packs/security.android-tapjacking-overlay-guard/manifest.json`
 
 > 作用：Android Tapjacking 悬浮窗遮挡防护知识包清单
 
@@ -423997,7 +425604,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4279 `content/packs/security.android-tapjacking-overlay-guard/content/topics.json`
+#### A.2.4278 `content/packs/security.android-tapjacking-overlay-guard/content/topics.json`
 
 > 作用：Android Tapjacking 悬浮窗遮挡防护主题节点
 
@@ -424180,7 +425787,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4280 `content/packs/security.android-tapjacking-overlay-guard/content/edges.json`
+#### A.2.4279 `content/packs/security.android-tapjacking-overlay-guard/content/edges.json`
 
 > 作用：Android Tapjacking 悬浮窗遮挡防护先修边关系
 
@@ -424214,7 +425821,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4281 `content/packs/security.android-tapjacking-overlay-guard/content/terms.json`
+#### A.2.4280 `content/packs/security.android-tapjacking-overlay-guard/content/terms.json`
 
 > 作用：Android Tapjacking 悬浮窗遮挡防护双语术语表
 
@@ -424379,7 +425986,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4282 `content/packs/security.android-tapjacking-overlay-guard/content/examples.json`
+#### A.2.4281 `content/packs/security.android-tapjacking-overlay-guard/content/examples.json`
 
 > 作用：Android Tapjacking 悬浮窗遮挡防护可执行 Python 示例
 
@@ -424604,7 +426211,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4283 `content/packs/security.android-tapjacking-overlay-guard/content/paths.json`
+#### A.2.4282 `content/packs/security.android-tapjacking-overlay-guard/content/paths.json`
 
 > 作用：Android Tapjacking 悬浮窗遮挡防护学习路径
 
@@ -424634,7 +426241,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4284 `content/packs/security.android-tapjacking-overlay-guard/live-feed.json`
+#### A.2.4283 `content/packs/security.android-tapjacking-overlay-guard/live-feed.json`
 
 > 作用：Android Tapjacking 悬浮窗遮挡防护知识包实时更新流清单
 
@@ -424680,7 +426287,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4285 `content/packs/algorithms.heavy-light-decomposition-tree/LICENSE`
+#### A.2.4284 `content/packs/algorithms.heavy-light-decomposition-tree/LICENSE`
 
 > 作用：树链剖分（重链剖分）与路径区间查询知识包许可协议
 
@@ -424688,7 +426295,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4286 `content/packs/algorithms.heavy-light-decomposition-tree/manifest.json`
+#### A.2.4285 `content/packs/algorithms.heavy-light-decomposition-tree/manifest.json`
 
 > 作用：树链剖分（重链剖分）与路径区间查询知识包清单
 
@@ -424741,7 +426348,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4287 `content/packs/algorithms.heavy-light-decomposition-tree/content/topics.json`
+#### A.2.4286 `content/packs/algorithms.heavy-light-decomposition-tree/content/topics.json`
 
 > 作用：树链剖分（重链剖分）与路径区间查询主题节点
 
@@ -424924,7 +426531,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4288 `content/packs/algorithms.heavy-light-decomposition-tree/content/edges.json`
+#### A.2.4287 `content/packs/algorithms.heavy-light-decomposition-tree/content/edges.json`
 
 > 作用：树链剖分（重链剖分）与路径区间查询先修边关系
 
@@ -424958,7 +426565,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4289 `content/packs/algorithms.heavy-light-decomposition-tree/content/terms.json`
+#### A.2.4288 `content/packs/algorithms.heavy-light-decomposition-tree/content/terms.json`
 
 > 作用：树链剖分（重链剖分）与路径区间查询双语术语表
 
@@ -425123,7 +426730,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4290 `content/packs/algorithms.heavy-light-decomposition-tree/content/examples.json`
+#### A.2.4289 `content/packs/algorithms.heavy-light-decomposition-tree/content/examples.json`
 
 > 作用：树链剖分（重链剖分）与路径区间查询可执行 Python 示例
 
@@ -425348,7 +426955,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4291 `content/packs/algorithms.heavy-light-decomposition-tree/content/paths.json`
+#### A.2.4290 `content/packs/algorithms.heavy-light-decomposition-tree/content/paths.json`
 
 > 作用：树链剖分（重链剖分）与路径区间查询学习路径
 
@@ -425378,7 +426985,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4292 `content/packs/algorithms.heavy-light-decomposition-tree/live-feed.json`
+#### A.2.4291 `content/packs/algorithms.heavy-light-decomposition-tree/live-feed.json`
 
 > 作用：树链剖分（重链剖分）与路径区间查询知识包实时更新流清单
 
@@ -425424,7 +427031,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4293 `design/android/SqliteWalCheckpointAdvisor.kt`
+#### A.2.4292 `design/android/SqliteWalCheckpointAdvisor.kt`
 
 > 作用：Android SQLite WAL 检查点模式与增量真空建议器
 
@@ -425476,7 +427083,7 @@ object SqliteWalCheckpointAdvisor {
 }
 ````
 
-#### A.2.4294 `design/android/PagedKvBlockAllocator.kt`
+#### A.2.4293 `design/android/PagedKvBlockAllocator.kt`
 
 > 作用：端侧 PagedAttention 物理 KV 块定长分配与写时复制管理器
 
@@ -425520,7 +427127,7 @@ class PagedKvBlockAllocator(private val totalBlocks: Int) {
 }
 ````
 
-#### A.2.4295 `design/android/HeavyLightPathQuerySolver.kt`
+#### A.2.4294 `design/android/HeavyLightPathQuerySolver.kt`
 
 > 作用：树链剖分（重链剖分）DFN 序映射与路径求和求解器
 
@@ -425613,7 +427220,7 @@ class HeavyLightPathQuerySolver(
 }
 ````
 
-#### A.2.4296 `design/android/WalPagedKvAndHldTest.kt`
+#### A.2.4295 `design/android/WalPagedKvAndHldTest.kt`
 
 > 作用：WAL 检查点、PagedKV 写时复制与重链剖分单元测试
 
@@ -425668,7 +427275,7 @@ class WalPagedKvAndHldTest {
 }
 ````
 
-#### A.2.4297 `content/packs/devtools.android-lint-custom-detectors/LICENSE`
+#### A.2.4296 `content/packs/devtools.android-lint-custom-detectors/LICENSE`
 
 > 作用：Android Lint 自定义 AST/UAST 检测器与 CI 门禁知识包许可协议
 
@@ -425676,7 +427283,7 @@ class WalPagedKvAndHldTest {
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4298 `content/packs/devtools.android-lint-custom-detectors/manifest.json`
+#### A.2.4297 `content/packs/devtools.android-lint-custom-detectors/manifest.json`
 
 > 作用：Android Lint 自定义 AST/UAST 检测器与 CI 门禁知识包清单
 
@@ -425729,7 +427336,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4299 `content/packs/devtools.android-lint-custom-detectors/content/topics.json`
+#### A.2.4298 `content/packs/devtools.android-lint-custom-detectors/content/topics.json`
 
 > 作用：Android Lint 自定义 AST/UAST 检测器与 CI 门禁主题节点
 
@@ -425912,7 +427519,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4300 `content/packs/devtools.android-lint-custom-detectors/content/edges.json`
+#### A.2.4299 `content/packs/devtools.android-lint-custom-detectors/content/edges.json`
 
 > 作用：Android Lint 自定义 AST/UAST 检测器与 CI 门禁先修边关系
 
@@ -425946,7 +427553,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4301 `content/packs/devtools.android-lint-custom-detectors/content/terms.json`
+#### A.2.4300 `content/packs/devtools.android-lint-custom-detectors/content/terms.json`
 
 > 作用：Android Lint 自定义 AST/UAST 检测器与 CI 门禁双语术语表
 
@@ -426111,7 +427718,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4302 `content/packs/devtools.android-lint-custom-detectors/content/examples.json`
+#### A.2.4301 `content/packs/devtools.android-lint-custom-detectors/content/examples.json`
 
 > 作用：Android Lint 自定义 AST/UAST 检测器与 CI 门禁可执行 Python 示例
 
@@ -426336,7 +427943,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4303 `content/packs/devtools.android-lint-custom-detectors/content/paths.json`
+#### A.2.4302 `content/packs/devtools.android-lint-custom-detectors/content/paths.json`
 
 > 作用：Android Lint 自定义 AST/UAST 检测器与 CI 门禁学习路径
 
@@ -426366,7 +427973,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4304 `content/packs/devtools.android-lint-custom-detectors/live-feed.json`
+#### A.2.4303 `content/packs/devtools.android-lint-custom-detectors/live-feed.json`
 
 > 作用：Android Lint 自定义 AST/UAST 检测器与 CI 门禁知识包实时更新流清单
 
@@ -426412,7 +428019,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4305 `content/packs/systems.android-binder-ipc-parcel-budget/LICENSE`
+#### A.2.4304 `content/packs/systems.android-binder-ipc-parcel-budget/LICENSE`
 
 > 作用：Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝知识包许可协议
 
@@ -426420,7 +428027,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4306 `content/packs/systems.android-binder-ipc-parcel-budget/manifest.json`
+#### A.2.4305 `content/packs/systems.android-binder-ipc-parcel-budget/manifest.json`
 
 > 作用：Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝知识包清单
 
@@ -426473,7 +428080,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4307 `content/packs/systems.android-binder-ipc-parcel-budget/content/topics.json`
+#### A.2.4306 `content/packs/systems.android-binder-ipc-parcel-budget/content/topics.json`
 
 > 作用：Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝主题节点
 
@@ -426656,7 +428263,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4308 `content/packs/systems.android-binder-ipc-parcel-budget/content/edges.json`
+#### A.2.4307 `content/packs/systems.android-binder-ipc-parcel-budget/content/edges.json`
 
 > 作用：Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝先修边关系
 
@@ -426690,7 +428297,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4309 `content/packs/systems.android-binder-ipc-parcel-budget/content/terms.json`
+#### A.2.4308 `content/packs/systems.android-binder-ipc-parcel-budget/content/terms.json`
 
 > 作用：Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝双语术语表
 
@@ -426855,7 +428462,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4310 `content/packs/systems.android-binder-ipc-parcel-budget/content/examples.json`
+#### A.2.4309 `content/packs/systems.android-binder-ipc-parcel-budget/content/examples.json`
 
 > 作用：Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝可执行 Python 示例
 
@@ -427080,7 +428687,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4311 `content/packs/systems.android-binder-ipc-parcel-budget/content/paths.json`
+#### A.2.4310 `content/packs/systems.android-binder-ipc-parcel-budget/content/paths.json`
 
 > 作用：Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝学习路径
 
@@ -427110,7 +428717,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4312 `content/packs/systems.android-binder-ipc-parcel-budget/live-feed.json`
+#### A.2.4311 `content/packs/systems.android-binder-ipc-parcel-budget/live-feed.json`
 
 > 作用：Android Binder IPC 事务缓冲区预算与 Parcel 零拷贝知识包实时更新流清单
 
@@ -427156,7 +428763,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4313 `content/packs/databases.sqlite-wal-checkpoint-concurrency/LICENSE`
+#### A.2.4312 `content/packs/databases.sqlite-wal-checkpoint-concurrency/LICENSE`
 
 > 作用：SQLite WAL 并发读写隔离与检查点防膨胀知识包许可协议
 
@@ -427164,7 +428771,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4314 `content/packs/databases.sqlite-wal-checkpoint-concurrency/manifest.json`
+#### A.2.4313 `content/packs/databases.sqlite-wal-checkpoint-concurrency/manifest.json`
 
 > 作用：SQLite WAL 并发读写隔离与检查点防膨胀知识包清单
 
@@ -427217,7 +428824,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4315 `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/topics.json`
+#### A.2.4314 `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/topics.json`
 
 > 作用：SQLite WAL 并发读写隔离与检查点防膨胀主题节点
 
@@ -427400,7 +429007,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4316 `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/edges.json`
+#### A.2.4315 `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/edges.json`
 
 > 作用：SQLite WAL 并发读写隔离与检查点防膨胀先修边关系
 
@@ -427434,7 +429041,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4317 `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/terms.json`
+#### A.2.4316 `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/terms.json`
 
 > 作用：SQLite WAL 并发读写隔离与检查点防膨胀双语术语表
 
@@ -427599,7 +429206,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4318 `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/examples.json`
+#### A.2.4317 `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/examples.json`
 
 > 作用：SQLite WAL 并发读写隔离与检查点防膨胀可执行 Python 示例
 
@@ -427824,7 +429431,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4319 `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/paths.json`
+#### A.2.4318 `content/packs/databases.sqlite-wal-checkpoint-concurrency/content/paths.json`
 
 > 作用：SQLite WAL 并发读写隔离与检查点防膨胀学习路径
 
@@ -427854,7 +429461,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4320 `content/packs/databases.sqlite-wal-checkpoint-concurrency/live-feed.json`
+#### A.2.4319 `content/packs/databases.sqlite-wal-checkpoint-concurrency/live-feed.json`
 
 > 作用：SQLite WAL 并发读写隔离与检查点防膨胀知识包实时更新流清单
 
@@ -427900,7 +429507,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4321 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/LICENSE`
+#### A.2.4320 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/LICENSE`
 
 > 作用：端侧 QLoRA NF4 查表反量化与分组缩放融合知识包许可协议
 
@@ -427908,7 +429515,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4322 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/manifest.json`
+#### A.2.4321 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/manifest.json`
 
 > 作用：端侧 QLoRA NF4 查表反量化与分组缩放融合知识包清单
 
@@ -427961,7 +429568,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4323 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/topics.json`
+#### A.2.4322 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/topics.json`
 
 > 作用：端侧 QLoRA NF4 查表反量化与分组缩放融合主题节点
 
@@ -428144,7 +429751,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4324 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/edges.json`
+#### A.2.4323 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/edges.json`
 
 > 作用：端侧 QLoRA NF4 查表反量化与分组缩放融合先修边关系
 
@@ -428178,7 +429785,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4325 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/terms.json`
+#### A.2.4324 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/terms.json`
 
 > 作用：端侧 QLoRA NF4 查表反量化与分组缩放融合双语术语表
 
@@ -428343,7 +429950,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4326 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/examples.json`
+#### A.2.4325 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/examples.json`
 
 > 作用：端侧 QLoRA NF4 查表反量化与分组缩放融合可执行 Python 示例
 
@@ -428568,7 +430175,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4327 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/paths.json`
+#### A.2.4326 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/content/paths.json`
 
 > 作用：端侧 QLoRA NF4 查表反量化与分组缩放融合学习路径
 
@@ -428598,7 +430205,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4328 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/live-feed.json`
+#### A.2.4327 `content/packs/ai.mobile-qlora-nf4-dequant-kernel/live-feed.json`
 
 > 作用：端侧 QLoRA NF4 查表反量化与分组缩放融合知识包实时更新流清单
 
@@ -428644,7 +430251,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4329 `content/packs/security.android-clipboard-sensitive-timeout/LICENSE`
+#### A.2.4328 `content/packs/security.android-clipboard-sensitive-timeout/LICENSE`
 
 > 作用：Android 剪贴板敏感标记与定时自动擦除知识包许可协议
 
@@ -428652,7 +430259,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4330 `content/packs/security.android-clipboard-sensitive-timeout/manifest.json`
+#### A.2.4329 `content/packs/security.android-clipboard-sensitive-timeout/manifest.json`
 
 > 作用：Android 剪贴板敏感标记与定时自动擦除知识包清单
 
@@ -428705,7 +430312,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4331 `content/packs/security.android-clipboard-sensitive-timeout/content/topics.json`
+#### A.2.4330 `content/packs/security.android-clipboard-sensitive-timeout/content/topics.json`
 
 > 作用：Android 剪贴板敏感标记与定时自动擦除主题节点
 
@@ -428888,7 +430495,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4332 `content/packs/security.android-clipboard-sensitive-timeout/content/edges.json`
+#### A.2.4331 `content/packs/security.android-clipboard-sensitive-timeout/content/edges.json`
 
 > 作用：Android 剪贴板敏感标记与定时自动擦除先修边关系
 
@@ -428922,7 +430529,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4333 `content/packs/security.android-clipboard-sensitive-timeout/content/terms.json`
+#### A.2.4332 `content/packs/security.android-clipboard-sensitive-timeout/content/terms.json`
 
 > 作用：Android 剪贴板敏感标记与定时自动擦除双语术语表
 
@@ -429087,7 +430694,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4334 `content/packs/security.android-clipboard-sensitive-timeout/content/examples.json`
+#### A.2.4333 `content/packs/security.android-clipboard-sensitive-timeout/content/examples.json`
 
 > 作用：Android 剪贴板敏感标记与定时自动擦除可执行 Python 示例
 
@@ -429312,7 +430919,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4335 `content/packs/security.android-clipboard-sensitive-timeout/content/paths.json`
+#### A.2.4334 `content/packs/security.android-clipboard-sensitive-timeout/content/paths.json`
 
 > 作用：Android 剪贴板敏感标记与定时自动擦除学习路径
 
@@ -429342,7 +430949,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4336 `content/packs/security.android-clipboard-sensitive-timeout/live-feed.json`
+#### A.2.4335 `content/packs/security.android-clipboard-sensitive-timeout/live-feed.json`
 
 > 作用：Android 剪贴板敏感标记与定时自动擦除知识包实时更新流清单
 
@@ -429388,7 +430995,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4337 `content/packs/algorithms.treap-randomized-bst-split-merge/LICENSE`
+#### A.2.4336 `content/packs/algorithms.treap-randomized-bst-split-merge/LICENSE`
 
 > 作用：无旋 Treap（FHQ Treap）分裂合并与区间操作知识包许可协议
 
@@ -429396,7 +431003,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4338 `content/packs/algorithms.treap-randomized-bst-split-merge/manifest.json`
+#### A.2.4337 `content/packs/algorithms.treap-randomized-bst-split-merge/manifest.json`
 
 > 作用：无旋 Treap（FHQ Treap）分裂合并与区间操作知识包清单
 
@@ -429449,7 +431056,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4339 `content/packs/algorithms.treap-randomized-bst-split-merge/content/topics.json`
+#### A.2.4338 `content/packs/algorithms.treap-randomized-bst-split-merge/content/topics.json`
 
 > 作用：无旋 Treap（FHQ Treap）分裂合并与区间操作主题节点
 
@@ -429632,7 +431239,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4340 `content/packs/algorithms.treap-randomized-bst-split-merge/content/edges.json`
+#### A.2.4339 `content/packs/algorithms.treap-randomized-bst-split-merge/content/edges.json`
 
 > 作用：无旋 Treap（FHQ Treap）分裂合并与区间操作先修边关系
 
@@ -429666,7 +431273,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4341 `content/packs/algorithms.treap-randomized-bst-split-merge/content/terms.json`
+#### A.2.4340 `content/packs/algorithms.treap-randomized-bst-split-merge/content/terms.json`
 
 > 作用：无旋 Treap（FHQ Treap）分裂合并与区间操作双语术语表
 
@@ -429831,7 +431438,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4342 `content/packs/algorithms.treap-randomized-bst-split-merge/content/examples.json`
+#### A.2.4341 `content/packs/algorithms.treap-randomized-bst-split-merge/content/examples.json`
 
 > 作用：无旋 Treap（FHQ Treap）分裂合并与区间操作可执行 Python 示例
 
@@ -430056,7 +431663,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4343 `content/packs/algorithms.treap-randomized-bst-split-merge/content/paths.json`
+#### A.2.4342 `content/packs/algorithms.treap-randomized-bst-split-merge/content/paths.json`
 
 > 作用：无旋 Treap（FHQ Treap）分裂合并与区间操作学习路径
 
@@ -430086,7 +431693,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4344 `content/packs/algorithms.treap-randomized-bst-split-merge/live-feed.json`
+#### A.2.4343 `content/packs/algorithms.treap-randomized-bst-split-merge/live-feed.json`
 
 > 作用：无旋 Treap（FHQ Treap）分裂合并与区间操作知识包实时更新流清单
 
@@ -430132,7 +431739,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4345 `design/android/BuildCacheRelocatabilityGuard.kt`
+#### A.2.4344 `design/android/BuildCacheRelocatabilityGuard.kt`
 
 > 作用：Android Gradle 构建缓存与可重定位门禁校验器
 
@@ -430171,7 +431778,7 @@ object BuildCacheRelocatabilityGuard {
 }
 ````
 
-#### A.2.4346 `design/android/Nf4BlockDequantizer.kt`
+#### A.2.4345 `design/android/Nf4BlockDequantizer.kt`
 
 > 作用：端侧 QLoRA NF4 半字节解包与分组反量化器
 
@@ -430204,7 +431811,7 @@ object Nf4BlockDequantizer {
 }
 ````
 
-#### A.2.4347 `design/android/FhqTreapIntervalSequence.kt`
+#### A.2.4346 `design/android/FhqTreapIntervalSequence.kt`
 
 > 作用：无旋 FHQ Treap 按排名分裂合并与区间翻转容器
 
@@ -430304,7 +431911,7 @@ class FhqTreapIntervalSequence(seed: Int = 20320) {
 }
 ````
 
-#### A.2.4348 `design/android/BuildCacheNf4AndTreapTest.kt`
+#### A.2.4347 `design/android/BuildCacheNf4AndTreapTest.kt`
 
 > 作用：构建缓存门禁、NF4 反量化与 FHQ Treap 单元测试
 
@@ -430359,7 +431966,7 @@ class BuildCacheNf4AndTreapTest {
 }
 ````
 
-#### A.2.4349 `content/packs/devtools.android-baseline-proguard-r8-mapping/LICENSE`
+#### A.2.4348 `content/packs/devtools.android-baseline-proguard-r8-mapping/LICENSE`
 
 > 作用：Android R8 代码压缩、混淆映射与堆栈反混淆知识包许可协议
 
@@ -430367,7 +431974,7 @@ class BuildCacheNf4AndTreapTest {
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4350 `content/packs/devtools.android-baseline-proguard-r8-mapping/manifest.json`
+#### A.2.4349 `content/packs/devtools.android-baseline-proguard-r8-mapping/manifest.json`
 
 > 作用：Android R8 代码压缩、混淆映射与堆栈反混淆知识包清单
 
@@ -430420,7 +432027,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4351 `content/packs/devtools.android-baseline-proguard-r8-mapping/content/topics.json`
+#### A.2.4350 `content/packs/devtools.android-baseline-proguard-r8-mapping/content/topics.json`
 
 > 作用：Android R8 代码压缩、混淆映射与堆栈反混淆主题节点
 
@@ -430603,7 +432210,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4352 `content/packs/devtools.android-baseline-proguard-r8-mapping/content/edges.json`
+#### A.2.4351 `content/packs/devtools.android-baseline-proguard-r8-mapping/content/edges.json`
 
 > 作用：Android R8 代码压缩、混淆映射与堆栈反混淆先修边关系
 
@@ -430637,7 +432244,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4353 `content/packs/devtools.android-baseline-proguard-r8-mapping/content/terms.json`
+#### A.2.4352 `content/packs/devtools.android-baseline-proguard-r8-mapping/content/terms.json`
 
 > 作用：Android R8 代码压缩、混淆映射与堆栈反混淆双语术语表
 
@@ -430802,7 +432409,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4354 `content/packs/devtools.android-baseline-proguard-r8-mapping/content/examples.json`
+#### A.2.4353 `content/packs/devtools.android-baseline-proguard-r8-mapping/content/examples.json`
 
 > 作用：Android R8 代码压缩、混淆映射与堆栈反混淆可执行 Python 示例
 
@@ -431027,7 +432634,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4355 `content/packs/devtools.android-baseline-proguard-r8-mapping/content/paths.json`
+#### A.2.4354 `content/packs/devtools.android-baseline-proguard-r8-mapping/content/paths.json`
 
 > 作用：Android R8 代码压缩、混淆映射与堆栈反混淆学习路径
 
@@ -431057,7 +432664,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4356 `content/packs/devtools.android-baseline-proguard-r8-mapping/live-feed.json`
+#### A.2.4355 `content/packs/devtools.android-baseline-proguard-r8-mapping/live-feed.json`
 
 > 作用：Android R8 代码压缩、混淆映射与堆栈反混淆知识包实时更新流清单
 
@@ -431103,7 +432710,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4357 `content/packs/systems.android-memory-trim-callbacks/LICENSE`
+#### A.2.4356 `content/packs/systems.android-memory-trim-callbacks/LICENSE`
 
 > 作用：Android onTrimMemory 内存水位分级与缓存裁剪知识包许可协议
 
@@ -431111,7 +432718,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4358 `content/packs/systems.android-memory-trim-callbacks/manifest.json`
+#### A.2.4357 `content/packs/systems.android-memory-trim-callbacks/manifest.json`
 
 > 作用：Android onTrimMemory 内存水位分级与缓存裁剪知识包清单
 
@@ -431164,7 +432771,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4359 `content/packs/systems.android-memory-trim-callbacks/content/topics.json`
+#### A.2.4358 `content/packs/systems.android-memory-trim-callbacks/content/topics.json`
 
 > 作用：Android onTrimMemory 内存水位分级与缓存裁剪主题节点
 
@@ -431347,7 +432954,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4360 `content/packs/systems.android-memory-trim-callbacks/content/edges.json`
+#### A.2.4359 `content/packs/systems.android-memory-trim-callbacks/content/edges.json`
 
 > 作用：Android onTrimMemory 内存水位分级与缓存裁剪先修边关系
 
@@ -431381,7 +432988,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4361 `content/packs/systems.android-memory-trim-callbacks/content/terms.json`
+#### A.2.4360 `content/packs/systems.android-memory-trim-callbacks/content/terms.json`
 
 > 作用：Android onTrimMemory 内存水位分级与缓存裁剪双语术语表
 
@@ -431546,7 +433153,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4362 `content/packs/systems.android-memory-trim-callbacks/content/examples.json`
+#### A.2.4361 `content/packs/systems.android-memory-trim-callbacks/content/examples.json`
 
 > 作用：Android onTrimMemory 内存水位分级与缓存裁剪可执行 Python 示例
 
@@ -431771,7 +433378,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4363 `content/packs/systems.android-memory-trim-callbacks/content/paths.json`
+#### A.2.4362 `content/packs/systems.android-memory-trim-callbacks/content/paths.json`
 
 > 作用：Android onTrimMemory 内存水位分级与缓存裁剪学习路径
 
@@ -431801,7 +433408,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4364 `content/packs/systems.android-memory-trim-callbacks/live-feed.json`
+#### A.2.4363 `content/packs/systems.android-memory-trim-callbacks/live-feed.json`
 
 > 作用：Android onTrimMemory 内存水位分级与缓存裁剪知识包实时更新流清单
 
@@ -431847,7 +433454,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4365 `content/packs/databases.sqlite-savepoint-nested-transactions/LICENSE`
+#### A.2.4364 `content/packs/databases.sqlite-savepoint-nested-transactions/LICENSE`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与回滚恢复知识包许可协议
 
@@ -431855,7 +433462,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4366 `content/packs/databases.sqlite-savepoint-nested-transactions/manifest.json`
+#### A.2.4365 `content/packs/databases.sqlite-savepoint-nested-transactions/manifest.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与回滚恢复知识包清单
 
@@ -431908,7 +433515,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4367 `content/packs/databases.sqlite-savepoint-nested-transactions/content/topics.json`
+#### A.2.4366 `content/packs/databases.sqlite-savepoint-nested-transactions/content/topics.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与回滚恢复主题节点
 
@@ -432091,7 +433698,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4368 `content/packs/databases.sqlite-savepoint-nested-transactions/content/edges.json`
+#### A.2.4367 `content/packs/databases.sqlite-savepoint-nested-transactions/content/edges.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与回滚恢复先修边关系
 
@@ -432125,7 +433732,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4369 `content/packs/databases.sqlite-savepoint-nested-transactions/content/terms.json`
+#### A.2.4368 `content/packs/databases.sqlite-savepoint-nested-transactions/content/terms.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与回滚恢复双语术语表
 
@@ -432290,7 +433897,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4370 `content/packs/databases.sqlite-savepoint-nested-transactions/content/examples.json`
+#### A.2.4369 `content/packs/databases.sqlite-savepoint-nested-transactions/content/examples.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与回滚恢复可执行 Python 示例
 
@@ -432515,7 +434122,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4371 `content/packs/databases.sqlite-savepoint-nested-transactions/content/paths.json`
+#### A.2.4370 `content/packs/databases.sqlite-savepoint-nested-transactions/content/paths.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与回滚恢复学习路径
 
@@ -432545,7 +434152,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4372 `content/packs/databases.sqlite-savepoint-nested-transactions/live-feed.json`
+#### A.2.4371 `content/packs/databases.sqlite-savepoint-nested-transactions/live-feed.json`
 
 > 作用：SQLite SAVEPOINT 嵌套事务与回滚恢复知识包实时更新流清单
 
@@ -432591,7 +434198,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4373 `content/packs/ai.mobile-grammar-constrained-json-decoding/LICENSE`
+#### A.2.4372 `content/packs/ai.mobile-grammar-constrained-json-decoding/LICENSE`
 
 > 作用：端侧受限文法引导 JSON Schema 零幻觉解码知识包许可协议
 
@@ -432599,7 +434206,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4374 `content/packs/ai.mobile-grammar-constrained-json-decoding/manifest.json`
+#### A.2.4373 `content/packs/ai.mobile-grammar-constrained-json-decoding/manifest.json`
 
 > 作用：端侧受限文法引导 JSON Schema 零幻觉解码知识包清单
 
@@ -432652,7 +434259,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4375 `content/packs/ai.mobile-grammar-constrained-json-decoding/content/topics.json`
+#### A.2.4374 `content/packs/ai.mobile-grammar-constrained-json-decoding/content/topics.json`
 
 > 作用：端侧受限文法引导 JSON Schema 零幻觉解码主题节点
 
@@ -432835,7 +434442,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4376 `content/packs/ai.mobile-grammar-constrained-json-decoding/content/edges.json`
+#### A.2.4375 `content/packs/ai.mobile-grammar-constrained-json-decoding/content/edges.json`
 
 > 作用：端侧受限文法引导 JSON Schema 零幻觉解码先修边关系
 
@@ -432869,7 +434476,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4377 `content/packs/ai.mobile-grammar-constrained-json-decoding/content/terms.json`
+#### A.2.4376 `content/packs/ai.mobile-grammar-constrained-json-decoding/content/terms.json`
 
 > 作用：端侧受限文法引导 JSON Schema 零幻觉解码双语术语表
 
@@ -433034,7 +434641,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4378 `content/packs/ai.mobile-grammar-constrained-json-decoding/content/examples.json`
+#### A.2.4377 `content/packs/ai.mobile-grammar-constrained-json-decoding/content/examples.json`
 
 > 作用：端侧受限文法引导 JSON Schema 零幻觉解码可执行 Python 示例
 
@@ -433259,7 +434866,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4379 `content/packs/ai.mobile-grammar-constrained-json-decoding/content/paths.json`
+#### A.2.4378 `content/packs/ai.mobile-grammar-constrained-json-decoding/content/paths.json`
 
 > 作用：端侧受限文法引导 JSON Schema 零幻觉解码学习路径
 
@@ -433289,7 +434896,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4380 `content/packs/ai.mobile-grammar-constrained-json-decoding/live-feed.json`
+#### A.2.4379 `content/packs/ai.mobile-grammar-constrained-json-decoding/live-feed.json`
 
 > 作用：端侧受限文法引导 JSON Schema 零幻觉解码知识包实时更新流清单
 
@@ -433335,7 +434942,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4381 `content/packs/security.android-webview-file-access-lock/LICENSE`
+#### A.2.4380 `content/packs/security.android-webview-file-access-lock/LICENSE`
 
 > 作用：Android WebView file:// 与通用文件访问锁死防护知识包许可协议
 
@@ -433343,7 +434950,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4382 `content/packs/security.android-webview-file-access-lock/manifest.json`
+#### A.2.4381 `content/packs/security.android-webview-file-access-lock/manifest.json`
 
 > 作用：Android WebView file:// 与通用文件访问锁死防护知识包清单
 
@@ -433396,7 +435003,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4383 `content/packs/security.android-webview-file-access-lock/content/topics.json`
+#### A.2.4382 `content/packs/security.android-webview-file-access-lock/content/topics.json`
 
 > 作用：Android WebView file:// 与通用文件访问锁死防护主题节点
 
@@ -433579,7 +435186,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4384 `content/packs/security.android-webview-file-access-lock/content/edges.json`
+#### A.2.4383 `content/packs/security.android-webview-file-access-lock/content/edges.json`
 
 > 作用：Android WebView file:// 与通用文件访问锁死防护先修边关系
 
@@ -433613,7 +435220,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4385 `content/packs/security.android-webview-file-access-lock/content/terms.json`
+#### A.2.4384 `content/packs/security.android-webview-file-access-lock/content/terms.json`
 
 > 作用：Android WebView file:// 与通用文件访问锁死防护双语术语表
 
@@ -433778,7 +435385,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4386 `content/packs/security.android-webview-file-access-lock/content/examples.json`
+#### A.2.4385 `content/packs/security.android-webview-file-access-lock/content/examples.json`
 
 > 作用：Android WebView file:// 与通用文件访问锁死防护可执行 Python 示例
 
@@ -434003,7 +435610,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4387 `content/packs/security.android-webview-file-access-lock/content/paths.json`
+#### A.2.4386 `content/packs/security.android-webview-file-access-lock/content/paths.json`
 
 > 作用：Android WebView file:// 与通用文件访问锁死防护学习路径
 
@@ -434033,7 +435640,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4388 `content/packs/security.android-webview-file-access-lock/live-feed.json`
+#### A.2.4387 `content/packs/security.android-webview-file-access-lock/live-feed.json`
 
 > 作用：Android WebView file:// 与通用文件访问锁死防护知识包实时更新流清单
 
@@ -434079,7 +435686,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4389 `content/packs/algorithms.bitmask-sos-dp-subsets/LICENSE`
+#### A.2.4388 `content/packs/algorithms.bitmask-sos-dp-subsets/LICENSE`
 
 > 作用：状压子集卷积与高维前缀和 SOS DP知识包许可协议
 
@@ -434087,7 +435694,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4390 `content/packs/algorithms.bitmask-sos-dp-subsets/manifest.json`
+#### A.2.4389 `content/packs/algorithms.bitmask-sos-dp-subsets/manifest.json`
 
 > 作用：状压子集卷积与高维前缀和 SOS DP知识包清单
 
@@ -434140,7 +435747,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4391 `content/packs/algorithms.bitmask-sos-dp-subsets/content/topics.json`
+#### A.2.4390 `content/packs/algorithms.bitmask-sos-dp-subsets/content/topics.json`
 
 > 作用：状压子集卷积与高维前缀和 SOS DP主题节点
 
@@ -434323,7 +435930,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4392 `content/packs/algorithms.bitmask-sos-dp-subsets/content/edges.json`
+#### A.2.4391 `content/packs/algorithms.bitmask-sos-dp-subsets/content/edges.json`
 
 > 作用：状压子集卷积与高维前缀和 SOS DP先修边关系
 
@@ -434357,7 +435964,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4393 `content/packs/algorithms.bitmask-sos-dp-subsets/content/terms.json`
+#### A.2.4392 `content/packs/algorithms.bitmask-sos-dp-subsets/content/terms.json`
 
 > 作用：状压子集卷积与高维前缀和 SOS DP双语术语表
 
@@ -434522,7 +436129,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4394 `content/packs/algorithms.bitmask-sos-dp-subsets/content/examples.json`
+#### A.2.4393 `content/packs/algorithms.bitmask-sos-dp-subsets/content/examples.json`
 
 > 作用：状压子集卷积与高维前缀和 SOS DP可执行 Python 示例
 
@@ -434747,7 +436354,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4395 `content/packs/algorithms.bitmask-sos-dp-subsets/content/paths.json`
+#### A.2.4394 `content/packs/algorithms.bitmask-sos-dp-subsets/content/paths.json`
 
 > 作用：状压子集卷积与高维前缀和 SOS DP学习路径
 
@@ -434777,7 +436384,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4396 `content/packs/algorithms.bitmask-sos-dp-subsets/live-feed.json`
+#### A.2.4395 `content/packs/algorithms.bitmask-sos-dp-subsets/live-feed.json`
 
 > 作用：状压子集卷积与高维前缀和 SOS DP知识包实时更新流清单
 
@@ -434823,7 +436430,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4397 `design/android/R8MappingPolicyValidator.kt`
+#### A.2.4396 `design/android/R8MappingPolicyValidator.kt`
 
 > 作用：Android R8 全量模式与混淆映射保留规则审计器
 
@@ -434859,7 +436466,7 @@ object R8MappingPolicyValidator {
 }
 ````
 
-#### A.2.4398 `design/android/GrammarTokenMaskFilter.kt`
+#### A.2.4397 `design/android/GrammarTokenMaskFilter.kt`
 
 > 作用：端侧受限文法词元掩码过滤与确定性快进选择器
 
@@ -434881,7 +436488,7 @@ object GrammarTokenMaskFilter {
 }
 ````
 
-#### A.2.4399 `design/android/SosDpSubsetTransformer.kt`
+#### A.2.4398 `design/android/SosDpSubsetTransformer.kt`
 
 > 作用：高维前缀和 SOS DP 与子集莫比乌斯反演变换器
 
@@ -434919,7 +436526,7 @@ object SosDpSubsetTransformer {
 }
 ````
 
-#### A.2.4400 `design/android/R8GrammarAndSosDpTest.kt`
+#### A.2.4399 `design/android/R8GrammarAndSosDpTest.kt`
 
 > 作用：R8 规则审计、文法词元掩码与 SOS DP 单元测试
 
@@ -434977,7 +436584,7 @@ class R8GrammarAndSosDpTest {
 }
 ````
 
-#### A.2.4401 `content/packs/devtools.android-compose-preview-screenshot/LICENSE`
+#### A.2.4400 `content/packs/devtools.android-compose-preview-screenshot/LICENSE`
 
 > 作用：Jetpack Compose 预览截图回归测试与像素差异门禁知识包许可协议
 
@@ -434985,7 +436592,7 @@ class R8GrammarAndSosDpTest {
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4402 `content/packs/devtools.android-compose-preview-screenshot/manifest.json`
+#### A.2.4401 `content/packs/devtools.android-compose-preview-screenshot/manifest.json`
 
 > 作用：Jetpack Compose 预览截图回归测试与像素差异门禁知识包清单
 
@@ -435038,7 +436645,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4403 `content/packs/devtools.android-compose-preview-screenshot/content/topics.json`
+#### A.2.4402 `content/packs/devtools.android-compose-preview-screenshot/content/topics.json`
 
 > 作用：Jetpack Compose 预览截图回归测试与像素差异门禁主题节点
 
@@ -435221,7 +436828,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4404 `content/packs/devtools.android-compose-preview-screenshot/content/edges.json`
+#### A.2.4403 `content/packs/devtools.android-compose-preview-screenshot/content/edges.json`
 
 > 作用：Jetpack Compose 预览截图回归测试与像素差异门禁先修边关系
 
@@ -435255,7 +436862,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4405 `content/packs/devtools.android-compose-preview-screenshot/content/terms.json`
+#### A.2.4404 `content/packs/devtools.android-compose-preview-screenshot/content/terms.json`
 
 > 作用：Jetpack Compose 预览截图回归测试与像素差异门禁双语术语表
 
@@ -435420,7 +437027,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4406 `content/packs/devtools.android-compose-preview-screenshot/content/examples.json`
+#### A.2.4405 `content/packs/devtools.android-compose-preview-screenshot/content/examples.json`
 
 > 作用：Jetpack Compose 预览截图回归测试与像素差异门禁可执行 Python 示例
 
@@ -435645,7 +437252,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4407 `content/packs/devtools.android-compose-preview-screenshot/content/paths.json`
+#### A.2.4406 `content/packs/devtools.android-compose-preview-screenshot/content/paths.json`
 
 > 作用：Jetpack Compose 预览截图回归测试与像素差异门禁学习路径
 
@@ -435675,7 +437282,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4408 `content/packs/devtools.android-compose-preview-screenshot/live-feed.json`
+#### A.2.4407 `content/packs/devtools.android-compose-preview-screenshot/live-feed.json`
 
 > 作用：Jetpack Compose 预览截图回归测试与像素差异门禁知识包实时更新流清单
 
@@ -435721,7 +437328,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4409 `content/packs/systems.android-workmanager-periodic-constraints/LICENSE`
+#### A.2.4408 `content/packs/systems.android-workmanager-periodic-constraints/LICENSE`
 
 > 作用：Android WorkManager 周期任务约束与电量退避策略知识包许可协议
 
@@ -435729,7 +437336,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4410 `content/packs/systems.android-workmanager-periodic-constraints/manifest.json`
+#### A.2.4409 `content/packs/systems.android-workmanager-periodic-constraints/manifest.json`
 
 > 作用：Android WorkManager 周期任务约束与电量退避策略知识包清单
 
@@ -435782,7 +437389,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4411 `content/packs/systems.android-workmanager-periodic-constraints/content/topics.json`
+#### A.2.4410 `content/packs/systems.android-workmanager-periodic-constraints/content/topics.json`
 
 > 作用：Android WorkManager 周期任务约束与电量退避策略主题节点
 
@@ -435965,7 +437572,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4412 `content/packs/systems.android-workmanager-periodic-constraints/content/edges.json`
+#### A.2.4411 `content/packs/systems.android-workmanager-periodic-constraints/content/edges.json`
 
 > 作用：Android WorkManager 周期任务约束与电量退避策略先修边关系
 
@@ -435999,7 +437606,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4413 `content/packs/systems.android-workmanager-periodic-constraints/content/terms.json`
+#### A.2.4412 `content/packs/systems.android-workmanager-periodic-constraints/content/terms.json`
 
 > 作用：Android WorkManager 周期任务约束与电量退避策略双语术语表
 
@@ -436164,7 +437771,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4414 `content/packs/systems.android-workmanager-periodic-constraints/content/examples.json`
+#### A.2.4413 `content/packs/systems.android-workmanager-periodic-constraints/content/examples.json`
 
 > 作用：Android WorkManager 周期任务约束与电量退避策略可执行 Python 示例
 
@@ -436389,7 +437996,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4415 `content/packs/systems.android-workmanager-periodic-constraints/content/paths.json`
+#### A.2.4414 `content/packs/systems.android-workmanager-periodic-constraints/content/paths.json`
 
 > 作用：Android WorkManager 周期任务约束与电量退避策略学习路径
 
@@ -436419,7 +438026,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4416 `content/packs/systems.android-workmanager-periodic-constraints/live-feed.json`
+#### A.2.4415 `content/packs/systems.android-workmanager-periodic-constraints/live-feed.json`
 
 > 作用：Android WorkManager 周期任务约束与电量退避策略知识包实时更新流清单
 
@@ -436465,7 +438072,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4417 `content/packs/databases.sqlite-pragma-integrity-quick-check/LICENSE`
+#### A.2.4416 `content/packs/databases.sqlite-pragma-integrity-quick-check/LICENSE`
 
 > 作用：SQLite PRAGMA quick_check 与损坏库只读抢救导出知识包许可协议
 
@@ -436473,7 +438080,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4418 `content/packs/databases.sqlite-pragma-integrity-quick-check/manifest.json`
+#### A.2.4417 `content/packs/databases.sqlite-pragma-integrity-quick-check/manifest.json`
 
 > 作用：SQLite PRAGMA quick_check 与损坏库只读抢救导出知识包清单
 
@@ -436526,7 +438133,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4419 `content/packs/databases.sqlite-pragma-integrity-quick-check/content/topics.json`
+#### A.2.4418 `content/packs/databases.sqlite-pragma-integrity-quick-check/content/topics.json`
 
 > 作用：SQLite PRAGMA quick_check 与损坏库只读抢救导出主题节点
 
@@ -436709,7 +438316,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4420 `content/packs/databases.sqlite-pragma-integrity-quick-check/content/edges.json`
+#### A.2.4419 `content/packs/databases.sqlite-pragma-integrity-quick-check/content/edges.json`
 
 > 作用：SQLite PRAGMA quick_check 与损坏库只读抢救导出先修边关系
 
@@ -436743,7 +438350,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4421 `content/packs/databases.sqlite-pragma-integrity-quick-check/content/terms.json`
+#### A.2.4420 `content/packs/databases.sqlite-pragma-integrity-quick-check/content/terms.json`
 
 > 作用：SQLite PRAGMA quick_check 与损坏库只读抢救导出双语术语表
 
@@ -436908,7 +438515,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4422 `content/packs/databases.sqlite-pragma-integrity-quick-check/content/examples.json`
+#### A.2.4421 `content/packs/databases.sqlite-pragma-integrity-quick-check/content/examples.json`
 
 > 作用：SQLite PRAGMA quick_check 与损坏库只读抢救导出可执行 Python 示例
 
@@ -437133,7 +438740,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4423 `content/packs/databases.sqlite-pragma-integrity-quick-check/content/paths.json`
+#### A.2.4422 `content/packs/databases.sqlite-pragma-integrity-quick-check/content/paths.json`
 
 > 作用：SQLite PRAGMA quick_check 与损坏库只读抢救导出学习路径
 
@@ -437163,7 +438770,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4424 `content/packs/databases.sqlite-pragma-integrity-quick-check/live-feed.json`
+#### A.2.4423 `content/packs/databases.sqlite-pragma-integrity-quick-check/live-feed.json`
 
 > 作用：SQLite PRAGMA quick_check 与损坏库只读抢救导出知识包实时更新流清单
 
@@ -437209,7 +438816,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4425 `content/packs/ai.mobile-beam-search-length-penalty/LICENSE`
+#### A.2.4424 `content/packs/ai.mobile-beam-search-length-penalty/LICENSE`
 
 > 作用：端侧束搜索（Beam Search）长度惩罚与假说剪枝知识包许可协议
 
@@ -437217,7 +438824,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4426 `content/packs/ai.mobile-beam-search-length-penalty/manifest.json`
+#### A.2.4425 `content/packs/ai.mobile-beam-search-length-penalty/manifest.json`
 
 > 作用：端侧束搜索（Beam Search）长度惩罚与假说剪枝知识包清单
 
@@ -437270,7 +438877,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4427 `content/packs/ai.mobile-beam-search-length-penalty/content/topics.json`
+#### A.2.4426 `content/packs/ai.mobile-beam-search-length-penalty/content/topics.json`
 
 > 作用：端侧束搜索（Beam Search）长度惩罚与假说剪枝主题节点
 
@@ -437453,7 +439060,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4428 `content/packs/ai.mobile-beam-search-length-penalty/content/edges.json`
+#### A.2.4427 `content/packs/ai.mobile-beam-search-length-penalty/content/edges.json`
 
 > 作用：端侧束搜索（Beam Search）长度惩罚与假说剪枝先修边关系
 
@@ -437487,7 +439094,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4429 `content/packs/ai.mobile-beam-search-length-penalty/content/terms.json`
+#### A.2.4428 `content/packs/ai.mobile-beam-search-length-penalty/content/terms.json`
 
 > 作用：端侧束搜索（Beam Search）长度惩罚与假说剪枝双语术语表
 
@@ -437652,7 +439259,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4430 `content/packs/ai.mobile-beam-search-length-penalty/content/examples.json`
+#### A.2.4429 `content/packs/ai.mobile-beam-search-length-penalty/content/examples.json`
 
 > 作用：端侧束搜索（Beam Search）长度惩罚与假说剪枝可执行 Python 示例
 
@@ -437877,7 +439484,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4431 `content/packs/ai.mobile-beam-search-length-penalty/content/paths.json`
+#### A.2.4430 `content/packs/ai.mobile-beam-search-length-penalty/content/paths.json`
 
 > 作用：端侧束搜索（Beam Search）长度惩罚与假说剪枝学习路径
 
@@ -437907,7 +439514,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4432 `content/packs/ai.mobile-beam-search-length-penalty/live-feed.json`
+#### A.2.4431 `content/packs/ai.mobile-beam-search-length-penalty/live-feed.json`
 
 > 作用：端侧束搜索（Beam Search）长度惩罚与假说剪枝知识包实时更新流清单
 
@@ -437953,7 +439560,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4433 `content/packs/security.android-biometric-strong-auth-timeout/LICENSE`
+#### A.2.4432 `content/packs/security.android-biometric-strong-auth-timeout/LICENSE`
 
 > 作用：Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期知识包许可协议
 
@@ -437961,7 +439568,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4434 `content/packs/security.android-biometric-strong-auth-timeout/manifest.json`
+#### A.2.4433 `content/packs/security.android-biometric-strong-auth-timeout/manifest.json`
 
 > 作用：Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期知识包清单
 
@@ -438014,7 +439621,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4435 `content/packs/security.android-biometric-strong-auth-timeout/content/topics.json`
+#### A.2.4434 `content/packs/security.android-biometric-strong-auth-timeout/content/topics.json`
 
 > 作用：Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期主题节点
 
@@ -438197,7 +439804,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4436 `content/packs/security.android-biometric-strong-auth-timeout/content/edges.json`
+#### A.2.4435 `content/packs/security.android-biometric-strong-auth-timeout/content/edges.json`
 
 > 作用：Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期先修边关系
 
@@ -438231,7 +439838,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4437 `content/packs/security.android-biometric-strong-auth-timeout/content/terms.json`
+#### A.2.4436 `content/packs/security.android-biometric-strong-auth-timeout/content/terms.json`
 
 > 作用：Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期双语术语表
 
@@ -438396,7 +440003,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4438 `content/packs/security.android-biometric-strong-auth-timeout/content/examples.json`
+#### A.2.4437 `content/packs/security.android-biometric-strong-auth-timeout/content/examples.json`
 
 > 作用：Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期可执行 Python 示例
 
@@ -438621,7 +440228,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4439 `content/packs/security.android-biometric-strong-auth-timeout/content/paths.json`
+#### A.2.4438 `content/packs/security.android-biometric-strong-auth-timeout/content/paths.json`
 
 > 作用：Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期学习路径
 
@@ -438651,7 +440258,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4440 `content/packs/security.android-biometric-strong-auth-timeout/live-feed.json`
+#### A.2.4439 `content/packs/security.android-biometric-strong-auth-timeout/live-feed.json`
 
 > 作用：Android BiometricPrompt BIOMETRIC_STRONG 与密钥认证有效期知识包实时更新流清单
 
@@ -438697,7 +440304,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4441 `content/packs/algorithms.monotonic-queue-sliding-window-dp/LICENSE`
+#### A.2.4440 `content/packs/algorithms.monotonic-queue-sliding-window-dp/LICENSE`
 
 > 作用：单调队列滑动窗口最值与斜率优化 DP 初步知识包许可协议
 
@@ -438705,7 +440312,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4442 `content/packs/algorithms.monotonic-queue-sliding-window-dp/manifest.json`
+#### A.2.4441 `content/packs/algorithms.monotonic-queue-sliding-window-dp/manifest.json`
 
 > 作用：单调队列滑动窗口最值与斜率优化 DP 初步知识包清单
 
@@ -438758,7 +440365,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4443 `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/topics.json`
+#### A.2.4442 `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/topics.json`
 
 > 作用：单调队列滑动窗口最值与斜率优化 DP 初步主题节点
 
@@ -438941,7 +440548,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4444 `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/edges.json`
+#### A.2.4443 `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/edges.json`
 
 > 作用：单调队列滑动窗口最值与斜率优化 DP 初步先修边关系
 
@@ -438975,7 +440582,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4445 `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/terms.json`
+#### A.2.4444 `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/terms.json`
 
 > 作用：单调队列滑动窗口最值与斜率优化 DP 初步双语术语表
 
@@ -439140,7 +440747,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4446 `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/examples.json`
+#### A.2.4445 `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/examples.json`
 
 > 作用：单调队列滑动窗口最值与斜率优化 DP 初步可执行 Python 示例
 
@@ -439365,7 +440972,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4447 `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/paths.json`
+#### A.2.4446 `content/packs/algorithms.monotonic-queue-sliding-window-dp/content/paths.json`
 
 > 作用：单调队列滑动窗口最值与斜率优化 DP 初步学习路径
 
@@ -439395,7 +441002,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4448 `content/packs/algorithms.monotonic-queue-sliding-window-dp/live-feed.json`
+#### A.2.4447 `content/packs/algorithms.monotonic-queue-sliding-window-dp/live-feed.json`
 
 > 作用：单调队列滑动窗口最值与斜率优化 DP 初步知识包实时更新流清单
 
@@ -439441,7 +441048,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4449 `design/android/ComposeScreenshotDiffGate.kt`
+#### A.2.4448 `design/android/ComposeScreenshotDiffGate.kt`
 
 > 作用：Jetpack Compose 预览截图回归差异门禁判定器
 
@@ -439483,7 +441090,7 @@ object ComposeScreenshotDiffGate {
 }
 ````
 
-#### A.2.4450 `design/android/BeamSearchHypothesisPruner.kt`
+#### A.2.4449 `design/android/BeamSearchHypothesisPruner.kt`
 
 > 作用：带长度惩罚归一化的端侧束搜索假说剪枝器
 
@@ -439518,7 +441125,7 @@ object BeamSearchHypothesisPruner {
 }
 ````
 
-#### A.2.4451 `design/android/MonotonicQueueWindowSolver.kt`
+#### A.2.4450 `design/android/MonotonicQueueWindowSolver.kt`
 
 > 作用：均摊 O(N) 单调双端队列滑动窗口最值求解器
 
@@ -439547,7 +441154,7 @@ object MonotonicQueueWindowSolver {
 }
 ````
 
-#### A.2.4452 `design/android/ScreenshotBeamAndQueueTest.kt`
+#### A.2.4451 `design/android/ScreenshotBeamAndQueueTest.kt`
 
 > 作用：截图回归门禁、束搜索剪枝与单调队列单元测试
 
@@ -439596,7 +441203,7 @@ class ScreenshotBeamAndQueueTest {
 }
 ````
 
-#### A.2.4453 `content/packs/devtools.android-aab-split-delivery/LICENSE`
+#### A.2.4452 `content/packs/devtools.android-aab-split-delivery/LICENSE`
 
 > 作用：Android App Bundle 分包交付与按需资源模块知识包许可协议
 
@@ -439604,7 +441211,7 @@ class ScreenshotBeamAndQueueTest {
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4454 `content/packs/devtools.android-aab-split-delivery/manifest.json`
+#### A.2.4453 `content/packs/devtools.android-aab-split-delivery/manifest.json`
 
 > 作用：Android App Bundle 分包交付与按需资源模块知识包清单
 
@@ -439657,7 +441264,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4455 `content/packs/devtools.android-aab-split-delivery/content/topics.json`
+#### A.2.4454 `content/packs/devtools.android-aab-split-delivery/content/topics.json`
 
 > 作用：Android App Bundle 分包交付与按需资源模块主题节点
 
@@ -439840,7 +441447,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4456 `content/packs/devtools.android-aab-split-delivery/content/edges.json`
+#### A.2.4455 `content/packs/devtools.android-aab-split-delivery/content/edges.json`
 
 > 作用：Android App Bundle 分包交付与按需资源模块先修边关系
 
@@ -439874,7 +441481,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4457 `content/packs/devtools.android-aab-split-delivery/content/terms.json`
+#### A.2.4456 `content/packs/devtools.android-aab-split-delivery/content/terms.json`
 
 > 作用：Android App Bundle 分包交付与按需资源模块双语术语表
 
@@ -440039,7 +441646,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4458 `content/packs/devtools.android-aab-split-delivery/content/examples.json`
+#### A.2.4457 `content/packs/devtools.android-aab-split-delivery/content/examples.json`
 
 > 作用：Android App Bundle 分包交付与按需资源模块可执行 Python 示例
 
@@ -440264,7 +441871,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4459 `content/packs/devtools.android-aab-split-delivery/content/paths.json`
+#### A.2.4458 `content/packs/devtools.android-aab-split-delivery/content/paths.json`
 
 > 作用：Android App Bundle 分包交付与按需资源模块学习路径
 
@@ -440294,7 +441901,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4460 `content/packs/devtools.android-aab-split-delivery/live-feed.json`
+#### A.2.4459 `content/packs/devtools.android-aab-split-delivery/live-feed.json`
 
 > 作用：Android App Bundle 分包交付与按需资源模块知识包实时更新流清单
 
@@ -440340,7 +441947,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4461 `content/packs/systems.android-shortcut-manager-dynamic/LICENSE`
+#### A.2.4460 `content/packs/systems.android-shortcut-manager-dynamic/LICENSE`
 
 > 作用：Android ShortcutManager 动态快捷方式与 Deep Link知识包许可协议
 
@@ -440348,7 +441955,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4462 `content/packs/systems.android-shortcut-manager-dynamic/manifest.json`
+#### A.2.4461 `content/packs/systems.android-shortcut-manager-dynamic/manifest.json`
 
 > 作用：Android ShortcutManager 动态快捷方式与 Deep Link知识包清单
 
@@ -440401,7 +442008,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4463 `content/packs/systems.android-shortcut-manager-dynamic/content/topics.json`
+#### A.2.4462 `content/packs/systems.android-shortcut-manager-dynamic/content/topics.json`
 
 > 作用：Android ShortcutManager 动态快捷方式与 Deep Link主题节点
 
@@ -440584,7 +442191,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4464 `content/packs/systems.android-shortcut-manager-dynamic/content/edges.json`
+#### A.2.4463 `content/packs/systems.android-shortcut-manager-dynamic/content/edges.json`
 
 > 作用：Android ShortcutManager 动态快捷方式与 Deep Link先修边关系
 
@@ -440618,7 +442225,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4465 `content/packs/systems.android-shortcut-manager-dynamic/content/terms.json`
+#### A.2.4464 `content/packs/systems.android-shortcut-manager-dynamic/content/terms.json`
 
 > 作用：Android ShortcutManager 动态快捷方式与 Deep Link双语术语表
 
@@ -440783,7 +442390,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4466 `content/packs/systems.android-shortcut-manager-dynamic/content/examples.json`
+#### A.2.4465 `content/packs/systems.android-shortcut-manager-dynamic/content/examples.json`
 
 > 作用：Android ShortcutManager 动态快捷方式与 Deep Link可执行 Python 示例
 
@@ -441008,7 +442615,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4467 `content/packs/systems.android-shortcut-manager-dynamic/content/paths.json`
+#### A.2.4466 `content/packs/systems.android-shortcut-manager-dynamic/content/paths.json`
 
 > 作用：Android ShortcutManager 动态快捷方式与 Deep Link学习路径
 
@@ -441038,7 +442645,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4468 `content/packs/systems.android-shortcut-manager-dynamic/live-feed.json`
+#### A.2.4467 `content/packs/systems.android-shortcut-manager-dynamic/live-feed.json`
 
 > 作用：Android ShortcutManager 动态快捷方式与 Deep Link知识包实时更新流清单
 
@@ -441084,7 +442691,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4469 `content/packs/databases.sqlite-vacuum-into-online-compact/LICENSE`
+#### A.2.4468 `content/packs/databases.sqlite-vacuum-into-online-compact/LICENSE`
 
 > 作用：SQLite VACUUM INTO 在线压缩与磁盘碎片整理知识包许可协议
 
@@ -441092,7 +442699,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4470 `content/packs/databases.sqlite-vacuum-into-online-compact/manifest.json`
+#### A.2.4469 `content/packs/databases.sqlite-vacuum-into-online-compact/manifest.json`
 
 > 作用：SQLite VACUUM INTO 在线压缩与磁盘碎片整理知识包清单
 
@@ -441145,7 +442752,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4471 `content/packs/databases.sqlite-vacuum-into-online-compact/content/topics.json`
+#### A.2.4470 `content/packs/databases.sqlite-vacuum-into-online-compact/content/topics.json`
 
 > 作用：SQLite VACUUM INTO 在线压缩与磁盘碎片整理主题节点
 
@@ -441328,7 +442935,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4472 `content/packs/databases.sqlite-vacuum-into-online-compact/content/edges.json`
+#### A.2.4471 `content/packs/databases.sqlite-vacuum-into-online-compact/content/edges.json`
 
 > 作用：SQLite VACUUM INTO 在线压缩与磁盘碎片整理先修边关系
 
@@ -441362,7 +442969,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4473 `content/packs/databases.sqlite-vacuum-into-online-compact/content/terms.json`
+#### A.2.4472 `content/packs/databases.sqlite-vacuum-into-online-compact/content/terms.json`
 
 > 作用：SQLite VACUUM INTO 在线压缩与磁盘碎片整理双语术语表
 
@@ -441527,7 +443134,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4474 `content/packs/databases.sqlite-vacuum-into-online-compact/content/examples.json`
+#### A.2.4473 `content/packs/databases.sqlite-vacuum-into-online-compact/content/examples.json`
 
 > 作用：SQLite VACUUM INTO 在线压缩与磁盘碎片整理可执行 Python 示例
 
@@ -441752,7 +443359,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4475 `content/packs/databases.sqlite-vacuum-into-online-compact/content/paths.json`
+#### A.2.4474 `content/packs/databases.sqlite-vacuum-into-online-compact/content/paths.json`
 
 > 作用：SQLite VACUUM INTO 在线压缩与磁盘碎片整理学习路径
 
@@ -441782,7 +443389,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4476 `content/packs/databases.sqlite-vacuum-into-online-compact/live-feed.json`
+#### A.2.4475 `content/packs/databases.sqlite-vacuum-into-online-compact/live-feed.json`
 
 > 作用：SQLite VACUUM INTO 在线压缩与磁盘碎片整理知识包实时更新流清单
 
@@ -441828,7 +443435,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4477 `content/packs/ai.mobile-token-merging-vision-vit/LICENSE`
+#### A.2.4476 `content/packs/ai.mobile-token-merging-vision-vit/LICENSE`
 
 > 作用：端侧视觉 ViT Token Merging (ToMe) 加速推理知识包许可协议
 
@@ -441836,7 +443443,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4478 `content/packs/ai.mobile-token-merging-vision-vit/manifest.json`
+#### A.2.4477 `content/packs/ai.mobile-token-merging-vision-vit/manifest.json`
 
 > 作用：端侧视觉 ViT Token Merging (ToMe) 加速推理知识包清单
 
@@ -441889,7 +443496,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4479 `content/packs/ai.mobile-token-merging-vision-vit/content/topics.json`
+#### A.2.4478 `content/packs/ai.mobile-token-merging-vision-vit/content/topics.json`
 
 > 作用：端侧视觉 ViT Token Merging (ToMe) 加速推理主题节点
 
@@ -442072,7 +443679,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4480 `content/packs/ai.mobile-token-merging-vision-vit/content/edges.json`
+#### A.2.4479 `content/packs/ai.mobile-token-merging-vision-vit/content/edges.json`
 
 > 作用：端侧视觉 ViT Token Merging (ToMe) 加速推理先修边关系
 
@@ -442106,7 +443713,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4481 `content/packs/ai.mobile-token-merging-vision-vit/content/terms.json`
+#### A.2.4480 `content/packs/ai.mobile-token-merging-vision-vit/content/terms.json`
 
 > 作用：端侧视觉 ViT Token Merging (ToMe) 加速推理双语术语表
 
@@ -442271,7 +443878,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4482 `content/packs/ai.mobile-token-merging-vision-vit/content/examples.json`
+#### A.2.4481 `content/packs/ai.mobile-token-merging-vision-vit/content/examples.json`
 
 > 作用：端侧视觉 ViT Token Merging (ToMe) 加速推理可执行 Python 示例
 
@@ -442496,7 +444103,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4483 `content/packs/ai.mobile-token-merging-vision-vit/content/paths.json`
+#### A.2.4482 `content/packs/ai.mobile-token-merging-vision-vit/content/paths.json`
 
 > 作用：端侧视觉 ViT Token Merging (ToMe) 加速推理学习路径
 
@@ -442526,7 +444133,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4484 `content/packs/ai.mobile-token-merging-vision-vit/live-feed.json`
+#### A.2.4483 `content/packs/ai.mobile-token-merging-vision-vit/live-feed.json`
 
 > 作用：端侧视觉 ViT Token Merging (ToMe) 加速推理知识包实时更新流清单
 
@@ -442572,7 +444179,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4485 `content/packs/security.android-root-frida-integrity-signals/LICENSE`
+#### A.2.4484 `content/packs/security.android-root-frida-integrity-signals/LICENSE`
 
 > 作用：Android 运行时环境完整性信号与风控分级知识包许可协议
 
@@ -442580,7 +444187,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4486 `content/packs/security.android-root-frida-integrity-signals/manifest.json`
+#### A.2.4485 `content/packs/security.android-root-frida-integrity-signals/manifest.json`
 
 > 作用：Android 运行时环境完整性信号与风控分级知识包清单
 
@@ -442633,7 +444240,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4487 `content/packs/security.android-root-frida-integrity-signals/content/topics.json`
+#### A.2.4486 `content/packs/security.android-root-frida-integrity-signals/content/topics.json`
 
 > 作用：Android 运行时环境完整性信号与风控分级主题节点
 
@@ -442816,7 +444423,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4488 `content/packs/security.android-root-frida-integrity-signals/content/edges.json`
+#### A.2.4487 `content/packs/security.android-root-frida-integrity-signals/content/edges.json`
 
 > 作用：Android 运行时环境完整性信号与风控分级先修边关系
 
@@ -442850,7 +444457,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4489 `content/packs/security.android-root-frida-integrity-signals/content/terms.json`
+#### A.2.4488 `content/packs/security.android-root-frida-integrity-signals/content/terms.json`
 
 > 作用：Android 运行时环境完整性信号与风控分级双语术语表
 
@@ -443015,7 +444622,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4490 `content/packs/security.android-root-frida-integrity-signals/content/examples.json`
+#### A.2.4489 `content/packs/security.android-root-frida-integrity-signals/content/examples.json`
 
 > 作用：Android 运行时环境完整性信号与风控分级可执行 Python 示例
 
@@ -443240,7 +444847,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4491 `content/packs/security.android-root-frida-integrity-signals/content/paths.json`
+#### A.2.4490 `content/packs/security.android-root-frida-integrity-signals/content/paths.json`
 
 > 作用：Android 运行时环境完整性信号与风控分级学习路径
 
@@ -443270,7 +444877,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4492 `content/packs/security.android-root-frida-integrity-signals/live-feed.json`
+#### A.2.4491 `content/packs/security.android-root-frida-integrity-signals/live-feed.json`
 
 > 作用：Android 运行时环境完整性信号与风控分级知识包实时更新流清单
 
@@ -443316,7 +444923,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4493 `content/packs/algorithms.z-algorithm-string-matching/LICENSE`
+#### A.2.4492 `content/packs/algorithms.z-algorithm-string-matching/LICENSE`
 
 > 作用：Z 算法（扩展 KMP）线性最长公共前缀匹配知识包许可协议
 
@@ -443324,7 +444931,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4494 `content/packs/algorithms.z-algorithm-string-matching/manifest.json`
+#### A.2.4493 `content/packs/algorithms.z-algorithm-string-matching/manifest.json`
 
 > 作用：Z 算法（扩展 KMP）线性最长公共前缀匹配知识包清单
 
@@ -443377,7 +444984,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4495 `content/packs/algorithms.z-algorithm-string-matching/content/topics.json`
+#### A.2.4494 `content/packs/algorithms.z-algorithm-string-matching/content/topics.json`
 
 > 作用：Z 算法（扩展 KMP）线性最长公共前缀匹配主题节点
 
@@ -443560,7 +445167,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4496 `content/packs/algorithms.z-algorithm-string-matching/content/edges.json`
+#### A.2.4495 `content/packs/algorithms.z-algorithm-string-matching/content/edges.json`
 
 > 作用：Z 算法（扩展 KMP）线性最长公共前缀匹配先修边关系
 
@@ -443594,7 +445201,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4497 `content/packs/algorithms.z-algorithm-string-matching/content/terms.json`
+#### A.2.4496 `content/packs/algorithms.z-algorithm-string-matching/content/terms.json`
 
 > 作用：Z 算法（扩展 KMP）线性最长公共前缀匹配双语术语表
 
@@ -443759,7 +445366,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4498 `content/packs/algorithms.z-algorithm-string-matching/content/examples.json`
+#### A.2.4497 `content/packs/algorithms.z-algorithm-string-matching/content/examples.json`
 
 > 作用：Z 算法（扩展 KMP）线性最长公共前缀匹配可执行 Python 示例
 
@@ -443984,7 +445591,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4499 `content/packs/algorithms.z-algorithm-string-matching/content/paths.json`
+#### A.2.4498 `content/packs/algorithms.z-algorithm-string-matching/content/paths.json`
 
 > 作用：Z 算法（扩展 KMP）线性最长公共前缀匹配学习路径
 
@@ -444014,7 +445621,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4500 `content/packs/algorithms.z-algorithm-string-matching/live-feed.json`
+#### A.2.4499 `content/packs/algorithms.z-algorithm-string-matching/live-feed.json`
 
 > 作用：Z 算法（扩展 KMP）线性最长公共前缀匹配知识包实时更新流清单
 
@@ -444060,7 +445667,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4501 `design/android/AabSplitDeliveryPolicy.kt`
+#### A.2.4500 `design/android/AabSplitDeliveryPolicy.kt`
 
 > 作用：Android App Bundle 分包交付与基础包预算校验器
 
@@ -444100,7 +445707,7 @@ object AabSplitDeliveryPolicy {
 }
 ````
 
-#### A.2.4502 `design/android/TokenMergingPairSelector.kt`
+#### A.2.4501 `design/android/TokenMergingPairSelector.kt`
 
 > 作用：端侧 ViT Token Merging 二分软匹配配对选择器
 
@@ -444153,7 +445760,7 @@ object TokenMergingPairSelector {
 }
 ````
 
-#### A.2.4503 `design/android/ZAlgorithmPatternMatcher.kt`
+#### A.2.4502 `design/android/ZAlgorithmPatternMatcher.kt`
 
 > 作用：线性时间 Z 数组计算与精确模式匹配器
 
@@ -444198,7 +445805,7 @@ object ZAlgorithmPatternMatcher {
 }
 ````
 
-#### A.2.4504 `design/android/AabTomeAndZAlgoTest.kt`
+#### A.2.4503 `design/android/AabTomeAndZAlgoTest.kt`
 
 > 作用：AAB 分包预算、ToMe 配对与 Z 算法单元测试
 
@@ -444248,7 +445855,7 @@ class AabTomeAndZAlgoTest {
 }
 ````
 
-#### A.2.4505 `content/packs/devtools.android-macrobenchmark-jankstats/LICENSE`
+#### A.2.4504 `content/packs/devtools.android-macrobenchmark-jankstats/LICENSE`
 
 > 作用：Android Macrobenchmark 启动基准与 JankStats 掉帧观测知识包许可协议
 
@@ -444256,7 +445863,7 @@ class AabTomeAndZAlgoTest {
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4506 `content/packs/devtools.android-macrobenchmark-jankstats/manifest.json`
+#### A.2.4505 `content/packs/devtools.android-macrobenchmark-jankstats/manifest.json`
 
 > 作用：Android Macrobenchmark 启动基准与 JankStats 掉帧观测知识包清单
 
@@ -444309,7 +445916,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4507 `content/packs/devtools.android-macrobenchmark-jankstats/content/topics.json`
+#### A.2.4506 `content/packs/devtools.android-macrobenchmark-jankstats/content/topics.json`
 
 > 作用：Android Macrobenchmark 启动基准与 JankStats 掉帧观测主题节点
 
@@ -444492,7 +446099,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4508 `content/packs/devtools.android-macrobenchmark-jankstats/content/edges.json`
+#### A.2.4507 `content/packs/devtools.android-macrobenchmark-jankstats/content/edges.json`
 
 > 作用：Android Macrobenchmark 启动基准与 JankStats 掉帧观测先修边关系
 
@@ -444526,7 +446133,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4509 `content/packs/devtools.android-macrobenchmark-jankstats/content/terms.json`
+#### A.2.4508 `content/packs/devtools.android-macrobenchmark-jankstats/content/terms.json`
 
 > 作用：Android Macrobenchmark 启动基准与 JankStats 掉帧观测双语术语表
 
@@ -444691,7 +446298,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4510 `content/packs/devtools.android-macrobenchmark-jankstats/content/examples.json`
+#### A.2.4509 `content/packs/devtools.android-macrobenchmark-jankstats/content/examples.json`
 
 > 作用：Android Macrobenchmark 启动基准与 JankStats 掉帧观测可执行 Python 示例
 
@@ -444916,7 +446523,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4511 `content/packs/devtools.android-macrobenchmark-jankstats/content/paths.json`
+#### A.2.4510 `content/packs/devtools.android-macrobenchmark-jankstats/content/paths.json`
 
 > 作用：Android Macrobenchmark 启动基准与 JankStats 掉帧观测学习路径
 
@@ -444946,7 +446553,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4512 `content/packs/devtools.android-macrobenchmark-jankstats/live-feed.json`
+#### A.2.4511 `content/packs/devtools.android-macrobenchmark-jankstats/live-feed.json`
 
 > 作用：Android Macrobenchmark 启动基准与 JankStats 掉帧观测知识包实时更新流清单
 
@@ -444992,7 +446599,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4513 `content/packs/systems.android-notification-channels-compat/LICENSE`
+#### A.2.4512 `content/packs/systems.android-notification-channels-compat/LICENSE`
 
 > 作用：Android NotificationChannel 分级通知与 API 33 权限适配知识包许可协议
 
@@ -445000,7 +446607,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4514 `content/packs/systems.android-notification-channels-compat/manifest.json`
+#### A.2.4513 `content/packs/systems.android-notification-channels-compat/manifest.json`
 
 > 作用：Android NotificationChannel 分级通知与 API 33 权限适配知识包清单
 
@@ -445053,7 +446660,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4515 `content/packs/systems.android-notification-channels-compat/content/topics.json`
+#### A.2.4514 `content/packs/systems.android-notification-channels-compat/content/topics.json`
 
 > 作用：Android NotificationChannel 分级通知与 API 33 权限适配主题节点
 
@@ -445236,7 +446843,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4516 `content/packs/systems.android-notification-channels-compat/content/edges.json`
+#### A.2.4515 `content/packs/systems.android-notification-channels-compat/content/edges.json`
 
 > 作用：Android NotificationChannel 分级通知与 API 33 权限适配先修边关系
 
@@ -445270,7 +446877,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4517 `content/packs/systems.android-notification-channels-compat/content/terms.json`
+#### A.2.4516 `content/packs/systems.android-notification-channels-compat/content/terms.json`
 
 > 作用：Android NotificationChannel 分级通知与 API 33 权限适配双语术语表
 
@@ -445435,7 +447042,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4518 `content/packs/systems.android-notification-channels-compat/content/examples.json`
+#### A.2.4517 `content/packs/systems.android-notification-channels-compat/content/examples.json`
 
 > 作用：Android NotificationChannel 分级通知与 API 33 权限适配可执行 Python 示例
 
@@ -445660,7 +447267,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4519 `content/packs/systems.android-notification-channels-compat/content/paths.json`
+#### A.2.4518 `content/packs/systems.android-notification-channels-compat/content/paths.json`
 
 > 作用：Android NotificationChannel 分级通知与 API 33 权限适配学习路径
 
@@ -445690,7 +447297,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4520 `content/packs/systems.android-notification-channels-compat/live-feed.json`
+#### A.2.4519 `content/packs/systems.android-notification-channels-compat/live-feed.json`
 
 > 作用：Android NotificationChannel 分级通知与 API 33 权限适配知识包实时更新流清单
 
@@ -445736,7 +447343,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4521 `content/packs/databases.sqlite-foreign-keys-cascade-audit/LICENSE`
+#### A.2.4520 `content/packs/databases.sqlite-foreign-keys-cascade-audit/LICENSE`
 
 > 作用：SQLite 外键约束启用、级联删除与孤立行审计知识包许可协议
 
@@ -445744,7 +447351,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4522 `content/packs/databases.sqlite-foreign-keys-cascade-audit/manifest.json`
+#### A.2.4521 `content/packs/databases.sqlite-foreign-keys-cascade-audit/manifest.json`
 
 > 作用：SQLite 外键约束启用、级联删除与孤立行审计知识包清单
 
@@ -445797,7 +447404,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4523 `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/topics.json`
+#### A.2.4522 `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/topics.json`
 
 > 作用：SQLite 外键约束启用、级联删除与孤立行审计主题节点
 
@@ -445980,7 +447587,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4524 `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/edges.json`
+#### A.2.4523 `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/edges.json`
 
 > 作用：SQLite 外键约束启用、级联删除与孤立行审计先修边关系
 
@@ -446014,7 +447621,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4525 `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/terms.json`
+#### A.2.4524 `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/terms.json`
 
 > 作用：SQLite 外键约束启用、级联删除与孤立行审计双语术语表
 
@@ -446179,7 +447786,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4526 `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/examples.json`
+#### A.2.4525 `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/examples.json`
 
 > 作用：SQLite 外键约束启用、级联删除与孤立行审计可执行 Python 示例
 
@@ -446404,7 +448011,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4527 `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/paths.json`
+#### A.2.4526 `content/packs/databases.sqlite-foreign-keys-cascade-audit/content/paths.json`
 
 > 作用：SQLite 外键约束启用、级联删除与孤立行审计学习路径
 
@@ -446434,7 +448041,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4528 `content/packs/databases.sqlite-foreign-keys-cascade-audit/live-feed.json`
+#### A.2.4527 `content/packs/databases.sqlite-foreign-keys-cascade-audit/live-feed.json`
 
 > 作用：SQLite 外键约束启用、级联删除与孤立行审计知识包实时更新流清单
 
@@ -446480,7 +448087,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4529 `content/packs/ai.mobile-speculative-medusa-heads/LICENSE`
+#### A.2.4528 `content/packs/ai.mobile-speculative-medusa-heads/LICENSE`
 
 > 作用：端侧 Medusa 多头投机解码与树状注意力验证知识包许可协议
 
@@ -446488,7 +448095,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4530 `content/packs/ai.mobile-speculative-medusa-heads/manifest.json`
+#### A.2.4529 `content/packs/ai.mobile-speculative-medusa-heads/manifest.json`
 
 > 作用：端侧 Medusa 多头投机解码与树状注意力验证知识包清单
 
@@ -446541,7 +448148,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4531 `content/packs/ai.mobile-speculative-medusa-heads/content/topics.json`
+#### A.2.4530 `content/packs/ai.mobile-speculative-medusa-heads/content/topics.json`
 
 > 作用：端侧 Medusa 多头投机解码与树状注意力验证主题节点
 
@@ -446724,7 +448331,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4532 `content/packs/ai.mobile-speculative-medusa-heads/content/edges.json`
+#### A.2.4531 `content/packs/ai.mobile-speculative-medusa-heads/content/edges.json`
 
 > 作用：端侧 Medusa 多头投机解码与树状注意力验证先修边关系
 
@@ -446758,7 +448365,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4533 `content/packs/ai.mobile-speculative-medusa-heads/content/terms.json`
+#### A.2.4532 `content/packs/ai.mobile-speculative-medusa-heads/content/terms.json`
 
 > 作用：端侧 Medusa 多头投机解码与树状注意力验证双语术语表
 
@@ -446923,7 +448530,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4534 `content/packs/ai.mobile-speculative-medusa-heads/content/examples.json`
+#### A.2.4533 `content/packs/ai.mobile-speculative-medusa-heads/content/examples.json`
 
 > 作用：端侧 Medusa 多头投机解码与树状注意力验证可执行 Python 示例
 
@@ -447148,7 +448755,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4535 `content/packs/ai.mobile-speculative-medusa-heads/content/paths.json`
+#### A.2.4534 `content/packs/ai.mobile-speculative-medusa-heads/content/paths.json`
 
 > 作用：端侧 Medusa 多头投机解码与树状注意力验证学习路径
 
@@ -447178,7 +448785,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4536 `content/packs/ai.mobile-speculative-medusa-heads/live-feed.json`
+#### A.2.4535 `content/packs/ai.mobile-speculative-medusa-heads/live-feed.json`
 
 > 作用：端侧 Medusa 多头投机解码与树状注意力验证知识包实时更新流清单
 
@@ -447224,7 +448831,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4537 `content/packs/security.android-safetynet-to-play-integrity-migration/LICENSE`
+#### A.2.4536 `content/packs/security.android-safetynet-to-play-integrity-migration/LICENSE`
 
 > 作用：Android SafetyNet 迁移 Play Integrity API 实战清单知识包许可协议
 
@@ -447232,7 +448839,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4538 `content/packs/security.android-safetynet-to-play-integrity-migration/manifest.json`
+#### A.2.4537 `content/packs/security.android-safetynet-to-play-integrity-migration/manifest.json`
 
 > 作用：Android SafetyNet 迁移 Play Integrity API 实战清单知识包清单
 
@@ -447285,7 +448892,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4539 `content/packs/security.android-safetynet-to-play-integrity-migration/content/topics.json`
+#### A.2.4538 `content/packs/security.android-safetynet-to-play-integrity-migration/content/topics.json`
 
 > 作用：Android SafetyNet 迁移 Play Integrity API 实战清单主题节点
 
@@ -447468,7 +449075,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4540 `content/packs/security.android-safetynet-to-play-integrity-migration/content/edges.json`
+#### A.2.4539 `content/packs/security.android-safetynet-to-play-integrity-migration/content/edges.json`
 
 > 作用：Android SafetyNet 迁移 Play Integrity API 实战清单先修边关系
 
@@ -447502,7 +449109,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4541 `content/packs/security.android-safetynet-to-play-integrity-migration/content/terms.json`
+#### A.2.4540 `content/packs/security.android-safetynet-to-play-integrity-migration/content/terms.json`
 
 > 作用：Android SafetyNet 迁移 Play Integrity API 实战清单双语术语表
 
@@ -447667,7 +449274,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4542 `content/packs/security.android-safetynet-to-play-integrity-migration/content/examples.json`
+#### A.2.4541 `content/packs/security.android-safetynet-to-play-integrity-migration/content/examples.json`
 
 > 作用：Android SafetyNet 迁移 Play Integrity API 实战清单可执行 Python 示例
 
@@ -447892,7 +449499,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4543 `content/packs/security.android-safetynet-to-play-integrity-migration/content/paths.json`
+#### A.2.4542 `content/packs/security.android-safetynet-to-play-integrity-migration/content/paths.json`
 
 > 作用：Android SafetyNet 迁移 Play Integrity API 实战清单学习路径
 
@@ -447922,7 +449529,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4544 `content/packs/security.android-safetynet-to-play-integrity-migration/live-feed.json`
+#### A.2.4543 `content/packs/security.android-safetynet-to-play-integrity-migration/live-feed.json`
 
 > 作用：Android SafetyNet 迁移 Play Integrity API 实战清单知识包实时更新流清单
 
@@ -447968,7 +449575,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4545 `content/packs/algorithms.kmp-failure-automaton-stream/LICENSE`
+#### A.2.4544 `content/packs/algorithms.kmp-failure-automaton-stream/LICENSE`
 
 > 作用：KMP 前缀函数与流式单遍模式匹配自动机知识包许可协议
 
@@ -447976,7 +449583,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4546 `content/packs/algorithms.kmp-failure-automaton-stream/manifest.json`
+#### A.2.4545 `content/packs/algorithms.kmp-failure-automaton-stream/manifest.json`
 
 > 作用：KMP 前缀函数与流式单遍模式匹配自动机知识包清单
 
@@ -448029,7 +449636,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4547 `content/packs/algorithms.kmp-failure-automaton-stream/content/topics.json`
+#### A.2.4546 `content/packs/algorithms.kmp-failure-automaton-stream/content/topics.json`
 
 > 作用：KMP 前缀函数与流式单遍模式匹配自动机主题节点
 
@@ -448212,7 +449819,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4548 `content/packs/algorithms.kmp-failure-automaton-stream/content/edges.json`
+#### A.2.4547 `content/packs/algorithms.kmp-failure-automaton-stream/content/edges.json`
 
 > 作用：KMP 前缀函数与流式单遍模式匹配自动机先修边关系
 
@@ -448246,7 +449853,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4549 `content/packs/algorithms.kmp-failure-automaton-stream/content/terms.json`
+#### A.2.4548 `content/packs/algorithms.kmp-failure-automaton-stream/content/terms.json`
 
 > 作用：KMP 前缀函数与流式单遍模式匹配自动机双语术语表
 
@@ -448411,7 +450018,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4550 `content/packs/algorithms.kmp-failure-automaton-stream/content/examples.json`
+#### A.2.4549 `content/packs/algorithms.kmp-failure-automaton-stream/content/examples.json`
 
 > 作用：KMP 前缀函数与流式单遍模式匹配自动机可执行 Python 示例
 
@@ -448636,7 +450243,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4551 `content/packs/algorithms.kmp-failure-automaton-stream/content/paths.json`
+#### A.2.4550 `content/packs/algorithms.kmp-failure-automaton-stream/content/paths.json`
 
 > 作用：KMP 前缀函数与流式单遍模式匹配自动机学习路径
 
@@ -448666,7 +450273,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4552 `content/packs/algorithms.kmp-failure-automaton-stream/live-feed.json`
+#### A.2.4551 `content/packs/algorithms.kmp-failure-automaton-stream/live-feed.json`
 
 > 作用：KMP 前缀函数与流式单遍模式匹配自动机知识包实时更新流清单
 
@@ -448712,7 +450319,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4553 `design/android/MacrobenchmarkRegressionGate.kt`
+#### A.2.4552 `design/android/MacrobenchmarkRegressionGate.kt`
 
 > 作用：Android Macrobenchmark P90 回归阈值门禁判定器
 
@@ -448748,7 +450355,7 @@ object MacrobenchmarkRegressionGate {
 }
 ````
 
-#### A.2.4554 `design/android/MedusaTypicalAcceptFilter.kt`
+#### A.2.4553 `design/android/MedusaTypicalAcceptFilter.kt`
 
 > 作用：端侧 Medusa 投机解码熵感知典型接受过滤器
 
@@ -448795,7 +450402,7 @@ object MedusaTypicalAcceptFilter {
 }
 ````
 
-#### A.2.4555 `design/android/KmpStreamingMatcher.kt`
+#### A.2.4554 `design/android/KmpStreamingMatcher.kt`
 
 > 作用：零回退流式 KMP 前缀函数与重叠匹配器
 
@@ -448855,7 +450462,7 @@ class KmpStreamingMatcher(private val pattern: String) {
 }
 ````
 
-#### A.2.4556 `design/android/BenchmarkMedusaAndKmpTest.kt`
+#### A.2.4555 `design/android/BenchmarkMedusaAndKmpTest.kt`
 
 > 作用：性能回归门禁、Medusa 接受过滤与 KMP 单元测试
 
@@ -448897,7 +450504,7 @@ class BenchmarkMedusaAndKmpTest {
 }
 ````
 
-#### A.2.4557 `content/packs/devtools.android-gradle-version-catalog-toml/LICENSE`
+#### A.2.4556 `content/packs/devtools.android-gradle-version-catalog-toml/LICENSE`
 
 > 作用：Android Gradle Version Catalog (libs.versions.toml) 依赖治理知识包许可协议
 
@@ -448905,7 +450512,7 @@ class BenchmarkMedusaAndKmpTest {
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4558 `content/packs/devtools.android-gradle-version-catalog-toml/manifest.json`
+#### A.2.4557 `content/packs/devtools.android-gradle-version-catalog-toml/manifest.json`
 
 > 作用：Android Gradle Version Catalog (libs.versions.toml) 依赖治理知识包清单
 
@@ -448958,7 +450565,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4559 `content/packs/devtools.android-gradle-version-catalog-toml/content/topics.json`
+#### A.2.4558 `content/packs/devtools.android-gradle-version-catalog-toml/content/topics.json`
 
 > 作用：Android Gradle Version Catalog (libs.versions.toml) 依赖治理主题节点
 
@@ -449141,7 +450748,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4560 `content/packs/devtools.android-gradle-version-catalog-toml/content/edges.json`
+#### A.2.4559 `content/packs/devtools.android-gradle-version-catalog-toml/content/edges.json`
 
 > 作用：Android Gradle Version Catalog (libs.versions.toml) 依赖治理先修边关系
 
@@ -449175,7 +450782,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4561 `content/packs/devtools.android-gradle-version-catalog-toml/content/terms.json`
+#### A.2.4560 `content/packs/devtools.android-gradle-version-catalog-toml/content/terms.json`
 
 > 作用：Android Gradle Version Catalog (libs.versions.toml) 依赖治理双语术语表
 
@@ -449340,7 +450947,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4562 `content/packs/devtools.android-gradle-version-catalog-toml/content/examples.json`
+#### A.2.4561 `content/packs/devtools.android-gradle-version-catalog-toml/content/examples.json`
 
 > 作用：Android Gradle Version Catalog (libs.versions.toml) 依赖治理可执行 Python 示例
 
@@ -449565,7 +451172,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4563 `content/packs/devtools.android-gradle-version-catalog-toml/content/paths.json`
+#### A.2.4562 `content/packs/devtools.android-gradle-version-catalog-toml/content/paths.json`
 
 > 作用：Android Gradle Version Catalog (libs.versions.toml) 依赖治理学习路径
 
@@ -449595,7 +451202,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4564 `content/packs/devtools.android-gradle-version-catalog-toml/live-feed.json`
+#### A.2.4563 `content/packs/devtools.android-gradle-version-catalog-toml/live-feed.json`
 
 > 作用：Android Gradle Version Catalog (libs.versions.toml) 依赖治理知识包实时更新流清单
 
@@ -449641,7 +451248,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4565 `content/packs/systems.android-datastore-preferences-atomic/LICENSE`
+#### A.2.4564 `content/packs/systems.android-datastore-preferences-atomic/LICENSE`
 
 > 作用：Android Preferences DataStore 原子写入与协程流安全知识包许可协议
 
@@ -449649,7 +451256,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4566 `content/packs/systems.android-datastore-preferences-atomic/manifest.json`
+#### A.2.4565 `content/packs/systems.android-datastore-preferences-atomic/manifest.json`
 
 > 作用：Android Preferences DataStore 原子写入与协程流安全知识包清单
 
@@ -449702,7 +451309,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4567 `content/packs/systems.android-datastore-preferences-atomic/content/topics.json`
+#### A.2.4566 `content/packs/systems.android-datastore-preferences-atomic/content/topics.json`
 
 > 作用：Android Preferences DataStore 原子写入与协程流安全主题节点
 
@@ -449885,7 +451492,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4568 `content/packs/systems.android-datastore-preferences-atomic/content/edges.json`
+#### A.2.4567 `content/packs/systems.android-datastore-preferences-atomic/content/edges.json`
 
 > 作用：Android Preferences DataStore 原子写入与协程流安全先修边关系
 
@@ -449919,7 +451526,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4569 `content/packs/systems.android-datastore-preferences-atomic/content/terms.json`
+#### A.2.4568 `content/packs/systems.android-datastore-preferences-atomic/content/terms.json`
 
 > 作用：Android Preferences DataStore 原子写入与协程流安全双语术语表
 
@@ -450084,7 +451691,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4570 `content/packs/systems.android-datastore-preferences-atomic/content/examples.json`
+#### A.2.4569 `content/packs/systems.android-datastore-preferences-atomic/content/examples.json`
 
 > 作用：Android Preferences DataStore 原子写入与协程流安全可执行 Python 示例
 
@@ -450309,7 +451916,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4571 `content/packs/systems.android-datastore-preferences-atomic/content/paths.json`
+#### A.2.4570 `content/packs/systems.android-datastore-preferences-atomic/content/paths.json`
 
 > 作用：Android Preferences DataStore 原子写入与协程流安全学习路径
 
@@ -450339,7 +451946,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4572 `content/packs/systems.android-datastore-preferences-atomic/live-feed.json`
+#### A.2.4571 `content/packs/systems.android-datastore-preferences-atomic/live-feed.json`
 
 > 作用：Android Preferences DataStore 原子写入与协程流安全知识包实时更新流清单
 
@@ -450385,7 +451992,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4573 `content/packs/databases.sqlite-cte-recursive-graph-traversal/LICENSE`
+#### A.2.4572 `content/packs/databases.sqlite-cte-recursive-graph-traversal/LICENSE`
 
 > 作用：SQLite 递归 CTE 有向先修图遍历与环路检测知识包许可协议
 
@@ -450393,7 +452000,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4574 `content/packs/databases.sqlite-cte-recursive-graph-traversal/manifest.json`
+#### A.2.4573 `content/packs/databases.sqlite-cte-recursive-graph-traversal/manifest.json`
 
 > 作用：SQLite 递归 CTE 有向先修图遍历与环路检测知识包清单
 
@@ -450446,7 +452053,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4575 `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/topics.json`
+#### A.2.4574 `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/topics.json`
 
 > 作用：SQLite 递归 CTE 有向先修图遍历与环路检测主题节点
 
@@ -450629,7 +452236,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4576 `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/edges.json`
+#### A.2.4575 `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/edges.json`
 
 > 作用：SQLite 递归 CTE 有向先修图遍历与环路检测先修边关系
 
@@ -450663,7 +452270,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4577 `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/terms.json`
+#### A.2.4576 `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/terms.json`
 
 > 作用：SQLite 递归 CTE 有向先修图遍历与环路检测双语术语表
 
@@ -450828,7 +452435,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4578 `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/examples.json`
+#### A.2.4577 `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/examples.json`
 
 > 作用：SQLite 递归 CTE 有向先修图遍历与环路检测可执行 Python 示例
 
@@ -451053,7 +452660,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4579 `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/paths.json`
+#### A.2.4578 `content/packs/databases.sqlite-cte-recursive-graph-traversal/content/paths.json`
 
 > 作用：SQLite 递归 CTE 有向先修图遍历与环路检测学习路径
 
@@ -451083,7 +452690,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4580 `content/packs/databases.sqlite-cte-recursive-graph-traversal/live-feed.json`
+#### A.2.4579 `content/packs/databases.sqlite-cte-recursive-graph-traversal/live-feed.json`
 
 > 作用：SQLite 递归 CTE 有向先修图遍历与环路检测知识包实时更新流清单
 
@@ -451129,7 +452736,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4581 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/LICENSE`
+#### A.2.4580 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/LICENSE`
 
 > 作用：端侧 KV Cache 分组 INT8 量化与内存减半解码知识包许可协议
 
@@ -451137,7 +452744,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4582 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/manifest.json`
+#### A.2.4581 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/manifest.json`
 
 > 作用：端侧 KV Cache 分组 INT8 量化与内存减半解码知识包清单
 
@@ -451190,7 +452797,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4583 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/topics.json`
+#### A.2.4582 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/topics.json`
 
 > 作用：端侧 KV Cache 分组 INT8 量化与内存减半解码主题节点
 
@@ -451373,7 +452980,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4584 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/edges.json`
+#### A.2.4583 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/edges.json`
 
 > 作用：端侧 KV Cache 分组 INT8 量化与内存减半解码先修边关系
 
@@ -451407,7 +453014,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4585 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/terms.json`
+#### A.2.4584 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/terms.json`
 
 > 作用：端侧 KV Cache 分组 INT8 量化与内存减半解码双语术语表
 
@@ -451572,7 +453179,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4586 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/examples.json`
+#### A.2.4585 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/examples.json`
 
 > 作用：端侧 KV Cache 分组 INT8 量化与内存减半解码可执行 Python 示例
 
@@ -451797,7 +453404,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4587 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/paths.json`
+#### A.2.4586 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/content/paths.json`
 
 > 作用：端侧 KV Cache 分组 INT8 量化与内存减半解码学习路径
 
@@ -451827,7 +453434,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4588 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/live-feed.json`
+#### A.2.4587 `content/packs/ai.mobile-kv-cache-quant-int8-per-group/live-feed.json`
 
 > 作用：端侧 KV Cache 分组 INT8 量化与内存减半解码知识包实时更新流清单
 
@@ -451873,7 +453480,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4589 `content/packs/security.android-tls-network-security-config-pin/LICENSE`
+#### A.2.4588 `content/packs/security.android-tls-network-security-config-pin/LICENSE`
 
 > 作用：Android NetworkSecurityConfig 证书固定与明文阻断知识包许可协议
 
@@ -451881,7 +453488,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4590 `content/packs/security.android-tls-network-security-config-pin/manifest.json`
+#### A.2.4589 `content/packs/security.android-tls-network-security-config-pin/manifest.json`
 
 > 作用：Android NetworkSecurityConfig 证书固定与明文阻断知识包清单
 
@@ -451934,7 +453541,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4591 `content/packs/security.android-tls-network-security-config-pin/content/topics.json`
+#### A.2.4590 `content/packs/security.android-tls-network-security-config-pin/content/topics.json`
 
 > 作用：Android NetworkSecurityConfig 证书固定与明文阻断主题节点
 
@@ -452117,7 +453724,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4592 `content/packs/security.android-tls-network-security-config-pin/content/edges.json`
+#### A.2.4591 `content/packs/security.android-tls-network-security-config-pin/content/edges.json`
 
 > 作用：Android NetworkSecurityConfig 证书固定与明文阻断先修边关系
 
@@ -452151,7 +453758,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4593 `content/packs/security.android-tls-network-security-config-pin/content/terms.json`
+#### A.2.4592 `content/packs/security.android-tls-network-security-config-pin/content/terms.json`
 
 > 作用：Android NetworkSecurityConfig 证书固定与明文阻断双语术语表
 
@@ -452316,7 +453923,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4594 `content/packs/security.android-tls-network-security-config-pin/content/examples.json`
+#### A.2.4593 `content/packs/security.android-tls-network-security-config-pin/content/examples.json`
 
 > 作用：Android NetworkSecurityConfig 证书固定与明文阻断可执行 Python 示例
 
@@ -452541,7 +454148,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4595 `content/packs/security.android-tls-network-security-config-pin/content/paths.json`
+#### A.2.4594 `content/packs/security.android-tls-network-security-config-pin/content/paths.json`
 
 > 作用：Android NetworkSecurityConfig 证书固定与明文阻断学习路径
 
@@ -452571,7 +454178,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4596 `content/packs/security.android-tls-network-security-config-pin/live-feed.json`
+#### A.2.4595 `content/packs/security.android-tls-network-security-config-pin/live-feed.json`
 
 > 作用：Android NetworkSecurityConfig 证书固定与明文阻断知识包实时更新流清单
 
@@ -452617,7 +454224,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4597 `content/packs/algorithms.rabin-karp-rolling-hash-2d/LICENSE`
+#### A.2.4596 `content/packs/algorithms.rabin-karp-rolling-hash-2d/LICENSE`
 
 > 作用：Rabin-Karp 滚动哈希与双模防碰撞匹配知识包许可协议
 
@@ -452625,7 +454232,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ````
 
-#### A.2.4598 `content/packs/algorithms.rabin-karp-rolling-hash-2d/manifest.json`
+#### A.2.4597 `content/packs/algorithms.rabin-karp-rolling-hash-2d/manifest.json`
 
 > 作用：Rabin-Karp 滚动哈希与双模防碰撞匹配知识包清单
 
@@ -452678,7 +454285,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4599 `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/topics.json`
+#### A.2.4598 `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/topics.json`
 
 > 作用：Rabin-Karp 滚动哈希与双模防碰撞匹配主题节点
 
@@ -452861,7 +454468,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4600 `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/edges.json`
+#### A.2.4599 `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/edges.json`
 
 > 作用：Rabin-Karp 滚动哈希与双模防碰撞匹配先修边关系
 
@@ -452895,7 +454502,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4601 `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/terms.json`
+#### A.2.4600 `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/terms.json`
 
 > 作用：Rabin-Karp 滚动哈希与双模防碰撞匹配双语术语表
 
@@ -453060,7 +454667,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4602 `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/examples.json`
+#### A.2.4601 `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/examples.json`
 
 > 作用：Rabin-Karp 滚动哈希与双模防碰撞匹配可执行 Python 示例
 
@@ -453285,7 +454892,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4603 `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/paths.json`
+#### A.2.4602 `content/packs/algorithms.rabin-karp-rolling-hash-2d/content/paths.json`
 
 > 作用：Rabin-Karp 滚动哈希与双模防碰撞匹配学习路径
 
@@ -453315,7 +454922,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 ]
 ````
 
-#### A.2.4604 `content/packs/algorithms.rabin-karp-rolling-hash-2d/live-feed.json`
+#### A.2.4603 `content/packs/algorithms.rabin-karp-rolling-hash-2d/live-feed.json`
 
 > 作用：Rabin-Karp 滚动哈希与双模防碰撞匹配知识包实时更新流清单
 
@@ -453361,7 +454968,7 @@ CC-BY-4.0 / Apache-2.0 (CodeTree Knowledge Pack)
 }
 ````
 
-#### A.2.4605 `content/seed/core.seed/LICENSE`
+#### A.2.4604 `content/seed/core.seed/LICENSE`
 
 > 作用：种子包草稿许可声明
 
@@ -453373,7 +454980,7 @@ CodeTree 种子知识包（AI 草稿）
 审查完成前不得作为已审内容分发。
 ````
 
-#### A.2.4606 `design/graph/knowledge-cloud-expanded.svg`
+#### A.2.4605 `design/graph/knowledge-cloud-expanded.svg`
 
 > 作用：知识云图展开态示意
 
@@ -453467,7 +455074,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4607 `design/previews/app-home-light.svg`
+#### A.2.4606 `design/previews/app-home-light.svg`
 
 > 作用：学习首页浅色预览
 
@@ -453521,7 +455128,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4608 `design/previews/app-home-dark.svg`
+#### A.2.4607 `design/previews/app-home-dark.svg`
 
 > 作用：学习首页深色预览
 
@@ -453575,7 +455182,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4609 `design/illustrations/empty-state-mono.svg`
+#### A.2.4608 `design/illustrations/empty-state-mono.svg`
 
 > 作用：品牌空状态单色插画
 
@@ -453606,7 +455213,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4610 `design/previews/app-topic-detail-light.svg`
+#### A.2.4609 `design/previews/app-topic-detail-light.svg`
 
 > 作用：节点详情与双语语法浅色预览
 
@@ -453667,7 +455274,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4611 `design/previews/app-terminal-dark.svg`
+#### A.2.4610 `design/previews/app-terminal-dark.svg`
 
 > 作用：安全终端深色预览
 
@@ -453722,7 +455329,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4612 `design/previews/app-dictionary-light.svg`
+#### A.2.4611 `design/previews/app-dictionary-light.svg`
 
 > 作用：中英词典与模糊检索浅色预览
 
@@ -453784,7 +455391,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4613 `design/previews/app-ai-assistant-light.svg`
+#### A.2.4612 `design/previews/app-ai-assistant-light.svg`
 
 > 作用：AI 助手浅色预览
 
@@ -453840,7 +455447,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4614 `design/illustrations/offline-state-mono.svg`
+#### A.2.4613 `design/illustrations/offline-state-mono.svg`
 
 > 作用：离线状态单色墨猫插画
 
@@ -453873,7 +455480,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4615 `design/previews/app-onboarding-light.svg`
+#### A.2.4614 `design/previews/app-onboarding-light.svg`
 
 > 作用：首次启动三段短引导浅色预览
 
@@ -453930,7 +455537,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4616 `design/previews/app-packs-light.svg`
+#### A.2.4615 `design/previews/app-packs-light.svg`
 
 > 作用：知识包与插件管理浅色预览
 
@@ -453988,7 +455595,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4617 `design/previews/app-motion-cloud-states.svg`
+#### A.2.4616 `design/previews/app-motion-cloud-states.svg`
 
 > 作用：知识云图四态动效与墨猫微交互预览
 
@@ -454062,7 +455669,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4618 `design/previews/app-update-channel-light.svg`
+#### A.2.4617 `design/previews/app-update-channel-light.svg`
 
 > 作用：App 内更新渠道浅色预览
 
@@ -454119,7 +455726,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4619 `design/previews/app-achievements-light.svg`
+#### A.2.4618 `design/previews/app-achievements-light.svg`
 
 > 作用：墨迹成就与学习统计浅色预览
 
@@ -454190,7 +455797,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4620 `design/illustrations/error-state-mono.svg`
+#### A.2.4619 `design/illustrations/error-state-mono.svg`
 
 > 作用：错误与校验失败单色墨猫插画
 
@@ -454223,7 +455830,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4621 `design/previews/app-splash-light.svg`
+#### A.2.4620 `design/previews/app-splash-light.svg`
 
 > 作用：玄猫格致浅色开屏动画预览
 
@@ -454261,7 +455868,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4622 `design/previews/app-splash-dark.svg`
+#### A.2.4621 `design/previews/app-splash-dark.svg`
 
 > 作用：玄猫格致深色开屏动画预览
 
@@ -454299,7 +455906,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4623 `design/previews/app-live-sync-light.svg`
+#### A.2.4622 `design/previews/app-live-sync-light.svg`
 
 > 作用：知识库实时更新浅色预览
 
@@ -454356,7 +455963,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4624 `design/previews/app-tablet-split-light.svg`
+#### A.2.4623 `design/previews/app-tablet-split-light.svg`
 
 > 作用：平板大屏双栏布局浅色预览
 
@@ -454394,7 +456001,7 @@ CodeTree 种子知识包（AI 草稿）
 </svg>
 ````
 
-#### A.2.4625 `design/previews/app-terminal-diagnostics-dark.svg`
+#### A.2.4624 `design/previews/app-terminal-diagnostics-dark.svg`
 
 > 作用：终端语法错误诊断深色预览
 

@@ -19,6 +19,7 @@ MIRROR_ARCHIVE = ROOT.parent / "CodeTree-合并文档包.zip"
 SOURCE_ORDER = [
     ("docs/00-EXECUTIVE-SUMMARY.md", "执行摘要与优化说明"),
     ("README.md", "项目总览"),
+    ("flutter_app/README.md", "Flutter 跨端版说明"),
     ("AGENTS.md", "Agent 强制约束"),
     ("docs/01-PRD.md", "产品需求"),
     ("docs/02-ARCHITECTURE.md", "技术架构"),
@@ -32,6 +33,7 @@ SOURCE_ORDER = [
     ("docs/10-UPDATE-POLICY.md", "每次更新条例"),
     ("docs/11-ROADMAP-AND-UPDATE-CHANNEL.md", "行业对标、App 内更新渠道与演进路线"),
     ("docs/12-KNOWLEDGE-CURATION-GUIDE.md", "知识库编撰与趣味化风格指南"),
+    ("docs/13-AGENT-APK-BUILD-GUIDE.md", "Agent 编译与打包 Android APK/AAB 指南"),
     ("docs/adr/ADR-2026-001-sdk-matrix.md", "ADR-2026-001 SDK 版本矩阵"),
     ("docs/adr/ADR-2026-002-graph-rendering.md", "ADR-2026-002 图谱渲染组件"),
     ("docs/adr/ADR-2026-003-controlled-runtimes.md", "ADR-2026-003 受控运行时"),
@@ -3615,7 +3617,6 @@ ENGINEERING_FILES = [
     ("content/packs/algorithms.suffix-automaton-sam/content/examples.json", "json", "后缀自动机（SAM）与线性子串统计知识包示例"),
     ("content/packs/algorithms.suffix-automaton-sam/content/paths.json", "json", "后缀自动机（SAM）与线性子串统计知识包学习路径"),
     ("content/packs/algorithms.suffix-automaton-sam/live-feed.json", "json", "后缀自动机（SAM）与线性子串统计知识包实时更新流清单"),
-    ("docs/13-AGENT-APK-BUILD-GUIDE.md", "markdown", "外部 Agent 编译与打包 Android APK/AAB 执行规范"),
     ("design/android/PasskeyRpConfigValidator.kt", "kotlin", "Passkey RP ID 与包名绑定配置校验器"),
     ("design/android/Fts5Bm25QueryBuilder.kt", "kotlin", "SQLite FTS5 BM25 加权与前缀检索构建器"),
     ("design/android/SuffixAutomatonMatcher.kt", "kotlin", "后缀自动机在线匹配与子串统计器"),
@@ -4709,7 +4710,7 @@ BINARY_FILES = [
     "design/previews/app-terminal-diagnostics-dark.png",
 ]
 
-EXPECTED_VERSION = "v2.3.24"
+EXPECTED_VERSION = "v2.3.39"
 EXPECTED_TASKS = 90
 EXPECTED_SECTIONS = len(SOURCE_ORDER)
 
@@ -5083,9 +5084,9 @@ def self_test() -> None:
         assert any("不存在" in e for e in archive_content_errors(tmp_path / "ghost.zip", {"x.txt": a}))
 
     # —— v0.6 资产基线：版本、清单与动态计数 ——
-    assert EXPECTED_VERSION == "v2.3.24"
+    assert EXPECTED_VERSION == "v2.3.39"
     assert header_counts() == (len(SOURCE_ORDER), len(ENGINEERING_FILES), len(BINARY_FILES))
-    assert (len(SOURCE_ORDER), len(ENGINEERING_FILES), len(BINARY_FILES)) == (31, 4625, 26)
+    assert (len(SOURCE_ORDER), len(ENGINEERING_FILES), len(BINARY_FILES)) == (33, 4624, 26)
     assert "docs/adr/ADR-2026-001-sdk-matrix.md" in dict(SOURCE_ORDER)
     assert "docs/adr/ADR-2026-007-termux-linux.md" in dict(SOURCE_ORDER)
     assert "docs/CHANGELOG.md" in dict(SOURCE_ORDER)
