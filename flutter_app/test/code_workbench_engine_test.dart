@@ -97,6 +97,9 @@ void main() {
             ]
           }),
           200,
+          // 无 charset 时 http.Response 按 latin1 编码，中文内容会直接抛错，
+          // 模拟真实接口的 UTF-8 JSON 响应头。
+          headers: {'content-type': 'application/json; charset=utf-8'},
         );
       });
       final aiDiag = await AiChatService.diagnoseCode(

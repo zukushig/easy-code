@@ -15,7 +15,6 @@ import 'screens/profile_screen.dart';
 import 'screens/tech_hotspots_screen.dart';
 import 'screens/terminal_screen.dart';
 import 'theme/ink_weave_theme.dart';
-import 'theme/ink_weave_tokens.dart';
 import 'widgets/floating_tab_bar.dart';
 import 'widgets/ink_motion.dart';
 
