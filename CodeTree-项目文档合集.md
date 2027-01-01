@@ -12541,9 +12541,9 @@ on:
   workflow_dispatch:
     inputs:
       use-cn-mirrors:
-        description: '启用按仓库分别设置的国内 Maven 镜像'
+        description: '启用国内 Maven 镜像（CI 默认开启）'
         type: boolean
-        default: false
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -12571,12 +12571,22 @@ jobs:
         with:
           java-version: '17'
           gradle-version: '8.9'
-          use-cn-mirrors: ${{ inputs.use-cn-mirrors || false }}
+          use-cn-mirrors: 'true'
       - name: 静态检查与单元测试
         run: |
           GRADLE_CMD=$([ -x ./gradlew ] && echo "./gradlew" || echo "gradle")
-          "$GRADLE_CMD" -I "$CODETREE_GRADLE_INIT" lint test \
-            --no-daemon --parallel --build-cache --configure-on-demand
+          for attempt in 1 2 3; do
+            if "$GRADLE_CMD" -I "$CODETREE_GRADLE_INIT" lint test --no-daemon --parallel --build-cache --configure-on-demand; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Gradle lint test failed after 3 attempts" >&2
+              exit 1
+            fi
+            delay=$(( attempt == 1 ? 20 : 60 ))
+            echo "Gradle lint test failed (attempt $attempt), retrying in ${delay}s..."
+            sleep "$delay"
+          done
       - name: 上传测试报告
         if: always()
         uses: actions/upload-artifact@v4
@@ -12605,12 +12615,22 @@ jobs:
         with:
           java-version: '17'
           gradle-version: '8.9'
-          use-cn-mirrors: ${{ inputs.use-cn-mirrors || false }}
+          use-cn-mirrors: 'true'
       - name: 构建 Debug 包
         run: |
           GRADLE_CMD=$([ -x ./gradlew ] && echo "./gradlew" || echo "gradle")
-          "$GRADLE_CMD" -I "$CODETREE_GRADLE_INIT" assembleDebug \
-            --no-daemon --parallel --build-cache --configure-on-demand
+          for attempt in 1 2 3; do
+            if "$GRADLE_CMD" -I "$CODETREE_GRADLE_INIT" assembleDebug --no-daemon --parallel --build-cache --configure-on-demand; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Gradle assembleDebug failed after 3 attempts" >&2
+              exit 1
+            fi
+            delay=$(( attempt == 1 ? 20 : 60 ))
+            echo "Gradle assembleDebug failed (attempt $attempt), retrying in ${delay}s..."
+            sleep "$delay"
+          done
       - name: 上传 Debug 制品
         uses: actions/upload-artifact@v4
         with:
@@ -12900,21 +12920,25 @@ runs:
 > 作用：可选国内镜像初始化脚本
 
 ````gradle
-// 任务专用初始化脚本：Central 与 Google Maven 分别设置，保留项目原有仓库与校验元数据。
+// 任务专用初始化脚本：优先使用国内镜像，官方源兜底；插件解析与普通依赖使用同一镜像策略。
 // Maven 镜像不作用于 Gradle Wrapper 分发包与 Android SDK 组件下载。
 settingsEvaluated { settings ->
-    settings.pluginManagement.repositories {
-        maven { url = uri('https://maven.aliyun.com/repository/google') }
-        google()
-        mavenCentral()
-        gradlePluginPortal()
-    }
-    settings.dependencyResolutionManagement.repositories {
-        maven { url = uri('https://maven.aliyun.com/repository/central') }
-        maven { url = uri('https://maven.aliyun.com/repository/google') }
-        google()
-        mavenCentral()
-    }
+    def pluginRepos = settings.pluginManagement.repositories
+    pluginRepos.clear()
+    pluginRepos.maven { url = uri('https://maven.aliyun.com/repository/google') }
+    pluginRepos.maven { url = uri('https://maven.aliyun.com/repository/central') }
+    pluginRepos.maven { url = uri('https://maven.aliyun.com/repository/public') }
+    pluginRepos.google()
+    pluginRepos.mavenCentral()
+    pluginRepos.gradlePluginPortal()
+
+    def projectRepos = settings.dependencyResolutionManagement.repositories
+    projectRepos.clear()
+    projectRepos.maven { url = uri('https://maven.aliyun.com/repository/google') }
+    projectRepos.maven { url = uri('https://maven.aliyun.com/repository/central') }
+    projectRepos.maven { url = uri('https://maven.aliyun.com/repository/public') }
+    projectRepos.google()
+    projectRepos.mavenCentral()
 }
 ````
 
