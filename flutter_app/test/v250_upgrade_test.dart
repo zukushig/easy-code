@@ -296,14 +296,17 @@ void main() {
       expect(find.text('自测回忆 · 变量绑定'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-        find.text('良好'),
+        find.textContaining('良好 · '),
         120,
         scrollable: find.byWidgetPredicate(
           (w) => w is Scrollable && w.axis == Axis.vertical,
         ),
       );
       await tester.pumpAndSettle();
-      final goodBtn = find.widgetWithText(OutlinedButton, '良好');
+      final goodBtn = find.ancestor(
+        of: find.textContaining('良好 · '),
+        matching: find.byType(OutlinedButton),
+      );
       expect(goodBtn, findsOneWidget);
       expect(tester.getSize(goodBtn).height, greaterThanOrEqualTo(48.0));
     });
