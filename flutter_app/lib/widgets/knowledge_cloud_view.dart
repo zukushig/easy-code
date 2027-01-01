@@ -355,8 +355,7 @@ class KnowledgeCloudView extends StatelessWidget {
   }
 
   Widget _buildRingNode({
-    required String topicId,
-    required String title,
+    required TopicItem topic,
     required Offset position,
     required _EdgeDirection direction,
     required double width,
@@ -369,8 +368,8 @@ class KnowledgeCloudView extends StatelessWidget {
     required Color dueColor,
     required Color masteredTint,
   }) {
-    final isMastered = masteredIds.contains(topicId);
-    final isDue = dueIds.contains(topicId);
+    final isMastered = masteredIds.contains(topic.id);
+    final isDue = dueIds.contains(topic.id);
     final borderColor = isDue
         ? dueColor.withValues(alpha: 0.85)
         : switch (direction) {
@@ -383,7 +382,7 @@ class KnowledgeCloudView extends StatelessWidget {
       left: position.dx - width / 2,
       top: position.dy - height / 2,
       child: GestureDetector(
-        onTap: () => onSelectTopic(topicId),
+        onTap: () => onSelectTopic(topic.id),
         child: Container(
           width: width,
           height: height,
@@ -400,7 +399,7 @@ class KnowledgeCloudView extends StatelessWidget {
             ),
           ),
           child: Text(
-            title,
+            topic.titleZh,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
