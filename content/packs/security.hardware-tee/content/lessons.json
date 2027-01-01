@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.hardware-tee.tee-trust-boundary",
+    "title": "REE（普通环境）与 TEE（安全世界）硬件隔离",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "TEE",
+      "TrustZone",
+      "REE"
+    ],
+    "hook": "Android 手机即使整机被 Root，硬件级 **TEE**（如 ARM TrustZone / StrongBox）仍与普通 Android 系统（REE）物理隔离。签名私钥永不离开安全芯片，只能送进待签摘要拿回签名结果。",
+    "predict": {
+      "language": "python",
+      "code": "key_leaves_tee = False\nprint('safe' if not key_leaves_tee else 'exposed')",
+      "options": [
+        {
+          "label": "safe",
+          "isCorrect": true,
+          "feedback": "硬件 TEE 确保私钥永不以明文形式暴露给操作系统内存。"
+        },
+        {
+          "label": "exposed",
+          "isCorrect": false,
+          "feedback": "私钥始终锁死在安全硬件内部。"
+        }
+      ]
+    },
+    "pitfall": "误以为只要把应用代码搬进普通内存混淆一下就和硬件 TEE 等价——软件混淆永远防不住内存 dump。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 `REE -> TEE` 模型中，一个已 Root 攻击者可以直接从普通系统内存读走硬件隔离私钥的数量是几把（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "私钥永不离开 TEE。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "Android 硬件 Keystore/TEE 如何在设备已 Root 的情况下依然保护私钥不被直接导出？",
+      "answer": "私钥生成并存储在隔离的安全世界/独立安全芯片中，所有加解密/签名运算都在硬件内部完成，从不向外输出明文私钥。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.hardware-tee.tcb-minimal",
+    "title": "最小化可信计算基（TCB）减少安全漏洞面",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.hardware-tee.tee-trust-boundary"
+    ],
+    "terms": [
+      "TCB",
+      "攻击面",
+      "最小权限"
+    ],
+    "hook": "放进 TEE 的代码越多，引入缓冲区溢出或侧信道漏洞的风险就越高。工程原则是**把 TCB（可信计算基）压到最小**——只把密码运算、证书核验、密钥解封放进 TEE，其余 UI 与网络全留在普通世界。",
+    "predict": {
+      "language": "python",
+      "code": "total_loc, tee_loc = 100000, 1200\nprint(round(tee_loc / total_loc * 100, 1))",
+      "options": [
+        {
+          "label": "1.2",
+          "isCorrect": true,
+          "feedback": "仅 1.2% 的关键安全代码进入 TEE，便于做彻底形式化审计。"
+        },
+        {
+          "label": "98.8",
+          "isCorrect": false,
+          "feedback": "98.8% 的业务代码留在普通非可信环境。"
+        }
+      ]
+    },
+    "pitfall": "把整套 JSON 解析器、日志库和网络栈统统塞进飞地，既爆内存又让 TCB 失去审计可行性。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某应用把 `50000` 行代码精简到只放 `500` 行核心验签代码进 TEE，TCB 缩小了多少倍（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "50000 // 500 = 100。"
+      ],
+      "solutionCode": "print(50000 // 500)"
+    },
+    "review": {
+      "question": "为什么应该尽可能缩小放入 TEE 飞地内的可信计算基（TCB）？",
+      "answer": "减少受信任代码的漏洞攻击面，降低审计成本并提升内存利用效率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.hardware-tee.side-channel-aware",
+    "title": "防时序与缓存侧信道：使用恒定时间比较",
+    "difficulty": "advanced",
+    "prereq": [
+      "security.hardware-tee.tcb-minimal"
+    ],
+    "terms": [
+      "恒定时间",
+      "侧信道",
+      "hmac.compare_digest"
+    ],
+    "hook": "普通字符串 `a == b` 在第一个不匹配字节处立刻提前返回，攻击者通过统计微秒级耗时差即可逐字节猜出 HMAC 签名。TEE 与密码代码必须使用**恒定时间比较**（如 `hmac.compare_digest`）。",
+    "predict": {
+      "language": "python",
+      "code": "import hmac\nprint(hmac.compare_digest('abc', 'abc'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "compare_digest 在比较等长字符串时耗时恒定，防范时序侧信道。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个字符串完全相等。"
+        }
+      ]
+    },
+    "pitfall": "用 `==` 比较 API 签名、Webhook HMAC 或密码哈希，把本来极强的加密体系撕开一道时序旁路。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一段 32 字节 HMAC 逐字节恒定时间异或累加比较，无论是第 1 字节错还是第 32 字节错，循环都要执行几次（`32`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "32\n",
+      "validationMode": "exact",
+      "hints": [
+        "绝不提前 break，固定执行 32 次。"
+      ],
+      "solutionCode": "print(32)"
+    },
+    "review": {
+      "question": "校验 HMAC 签名或令牌哈希时，为什么必须用 `compare_digest` 而不是普通 `==`？",
+      "answer": "防止提前返回带来的微秒级执行时间差异被用于时序侧信道攻击。"
+    }
+  }
+]

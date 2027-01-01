@@ -1,176 +1,71 @@
 [
   {
-    "id": "oauth.pkce.s256",
-    "domain": "security",
+    "id": "security.oauth-oidc.oauth-vs-oidc",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "PKCE S256 挑战码生成与服务端校验",
-      "en": "PKCE S256 Challenge Verification"
+      "zh-CN": "OAuth 管授权（Access Token），OIDC 管认证（ID Token）"
     },
     "summary": {
-      "zh-CN": "客户端发送 code_verifier 的 SHA-256 Base64URL 摘要，换取令牌时再提交原串核验。",
-      "en": "Send SHA-256 challenge upfront and verify original code_verifier at token exchange."
+      "zh-CN": "很多人把两者混为一谈：**OAuth 2.1** 解决的是“允许这个 App 替我读网盘文件”（**授权**，发 Access Token）；**OIDC** 叠在 OAuth 之上解决“我是谁”（**身份认证**，额外发签名 JWT 格式的 **ID Token**）。"
     },
     "objectives": [
       {
-        "zh-CN": "用 hashlib 与 base64 验证 PKCE S256 挑战码匹配",
-        "en": "Verify PKCE S256 code_challenge from code_verifier"
+        "zh-CN": "OAuth 2.1 与 OpenID Connect（OIDC）分别解决什么问题？"
       }
     ],
     "termIds": [
-      "term.oauth-pkce"
+      "term.OAuth 2.1",
+      "term.OIDC",
+      "term.ID Token"
     ],
     "exampleIds": [
-      "ex.oauth.pkce.s256.demo"
-    ],
-    "exerciseIds": [
-      "ex.oauth.pkce.s256.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.oauth-oidc.oauth-vs-oidc.drill"
+    ]
   },
   {
-    "id": "oauth.code.replay",
-    "domain": "security",
+    "id": "security.oauth-oidc.pkce-mandatory-21",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Authorization Code 一次性消费防重放",
-      "en": "Single-Use Authorization Code"
+      "zh-CN": "OAuth 2.1 全面强制 PKCE 并彻底废除隐式模式"
     },
     "summary": {
-      "zh-CN": "授权码仅可兑换一次令牌，若检测到重复使用应立即拒绝并吊销关联会话。",
-      "en": "Authorization codes are single-use; replay revokes associated tokens."
+      "zh-CN": "移动端/SPA 没法安全藏住 `client_secret`，一旦授权码 `code` 被恶意 App 通过自定义 scheme 劫持就会被换走令牌。**PKCE** 在发起授权时先生成随机 **`code_verifier`** 并传其 SHA-256 摘要 **`code_challenge`**；换 token 时必须出示原值证明“是同一个人”。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟授权码首次消费成功、二次重放被拦截",
-        "en": "Allow first code exchange and reject replay"
+        "zh-CN": "OAuth 2.1 强制所有客户端（包括机密客户端）使用 PKCE 的主要目的是什么？"
       }
     ],
     "termIds": [
-      "term.oauth-code"
+      "term.PKCE",
+      "term.code_verifier",
+      "term.code_challenge"
     ],
     "exampleIds": [
-      "ex.oauth.code.replay.demo"
-    ],
-    "exerciseIds": [
-      "ex.oauth.code.replay.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.oauth-oidc.pkce-mandatory-21.drill"
+    ]
   },
   {
-    "id": "oauth.jwt.exp",
-    "domain": "security",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "JWT 声明过期时间与签发者校验",
-      "en": "JWT Expiration & Issuer Check"
-    },
-    "summary": {
-      "zh-CN": "验签后必须检查 exp > now、iss 匹配且 aud 包含当前客户端 ID。",
-      "en": "After signature check, verify exp > now, iss, and aud claims."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验 JWT claims 的过期窗口与受众匹配",
-        "en": "Validate JWT exp and aud claims against current time"
-      }
-    ],
-    "termIds": [
-      "term.oauth-jwt"
-    ],
-    "exampleIds": [
-      "ex.oauth.jwt.exp.demo"
-    ],
-    "exerciseIds": [
-      "ex.oauth.jwt.exp.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "oauth.refresh.rotate",
-    "domain": "security",
+    "id": "security.oauth-oidc.state-csrf-protection",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Refresh Token 轮换与家族吊销",
-      "en": "Refresh Token Rotation & Family Revoke"
+      "zh-CN": "state 参数防登录 CSRF，nonce 参数防 ID Token 重放"
     },
     "summary": {
-      "zh-CN": "每次刷新颁发新 Refresh Token 并作废旧令牌，若旧令牌被复用则整族吊销。",
-      "en": "Issue new refresh token per use; reuse of old token revokes entire family."
+      "zh-CN": "授权回调时有两道不可省略的随机令牌：**`state`** 绑定当前浏览器会话与回调请求，防止攻击者诱导你绑定他的账号（**登录 CSRF**）；**`nonce`** 签进 ID Token 内部，防止重放旧令牌。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟正常轮换与旧令牌重放触发家族吊销",
-        "en": "Simulate refresh rotation and family revocation on reuse"
+        "zh-CN": "OAuth 授权请求中的 `state` 参数主要防御什么类型的攻击？"
       }
     ],
     "termIds": [
-      "term.oauth-refresh"
+      "term.state",
+      "term.nonce",
+      "term.CSRF 防御"
     ],
     "exampleIds": [
-      "ex.oauth.refresh.rotate.demo"
-    ],
-    "exerciseIds": [
-      "ex.oauth.refresh.rotate.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "oauth.scope.least",
-    "domain": "security",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Scope 最小权限交集授权校验",
-      "en": "Least-Privilege Scope Check"
-    },
-    "summary": {
-      "zh-CN": "接口仅放行令牌 scopes 集合包含全部所需权限的请求。",
-      "en": "Authorize endpoint only if token scopes cover all required scopes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "检查令牌权限集合是否满足写操作所需 scope",
-        "en": "Check whether token scopes satisfy required scopes"
-      }
-    ],
-    "termIds": [
-      "term.oauth-scope"
-    ],
-    "exampleIds": [
-      "ex.oauth.scope.least.demo"
-    ],
-    "exerciseIds": [
-      "ex.oauth.scope.least.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "oauth.oidc.nonce",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "OIDC ID Token Nonce 防重放校验",
-      "en": "OIDC ID Token Nonce Check"
-    },
-    "summary": {
-      "zh-CN": "认证请求携带随机 nonce 并绑定会话，回调拿到 ID Token 后比对 nonce 一致性。",
-      "en": "Bind random nonce to auth session and verify matching nonce in ID token."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验回调 ID Token 中的 nonce 是否与本地会话一致",
-        "en": "Verify ID token nonce matches local session nonce"
-      }
-    ],
-    "termIds": [
-      "term.oauth-nonce"
-    ],
-    "exampleIds": [
-      "ex.oauth.oidc.nonce.demo"
-    ],
-    "exerciseIds": [
-      "ex.oauth.oidc.nonce.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.oauth-oidc.state-csrf-protection.drill"
+    ]
   }
 ]

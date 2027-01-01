@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.number-theory-ntt.mod-pow-inv",
+    "title": "快速幂与费马小定理模逆元",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "快速幂",
+      "费马小定理",
+      "模逆元"
+    ],
+    "hook": "模意义下没有直接除法，当模数 `p` 为质数（如 NTT 常用 `998244353`）时，除以 `a` 等价于乘上逆元 `a^(p-2) mod p`，借助二进制快速幂可在 `O(log p)` 求出。",
+    "predict": {
+      "language": "python",
+      "code": "p = 7\na = 3\ninv = pow(a, p - 2, p)\nprint(inv, (a * inv) % p)",
+      "options": [
+        {
+          "label": "5 1",
+          "isCorrect": true,
+          "feedback": "3 * 5 = 15 ≡ 1 (mod 7)，5 是 3 模 7 的逆元。"
+        },
+        {
+          "label": "2 6",
+          "isCorrect": false,
+          "feedback": "3 * 2 = 6 而不是 1。"
+        }
+      ]
+    },
+    "pitfall": "费马小定理只适用于 `p` 为质数且 `a % p != 0`；合数模数必须改用扩展欧几里得算法。",
+    "drill": {
+      "language": "python",
+      "prompt": "模质数 `p=11` 下，`a=2` 的模逆元是多少（满足 `(2 * inv) % 11 == 1`）（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "pow(2, 9, 11) = 6。"
+      ],
+      "solutionCode": "print(pow(2, 11 - 2, 11))"
+    },
+    "review": {
+      "question": "模质数 `p` 下，如何用快速幂求非零整数 `a` 的乘法逆元？",
+      "answer": "计算 `pow(a, p - 2, p)`（依据费马小定理）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.number-theory-ntt.ntt-primitive-root",
+    "title": "原根替代复数单位根消除浮点误差",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.number-theory-ntt.mod-pow-inv"
+    ],
+    "terms": [
+      "NTT",
+      "原根",
+      "998244353"
+    ],
+    "hook": "FFT 依赖复数单位根 `e^(2πi/n)`，大系数多项式容易丢浮点精度。数论变换（NTT）在模质数 `p = c * 2^k + 1`（如 `998244353 = 119 * 2^23 + 1`，原根 `g = 3`）下用 `g^((p-1)/n) mod p` 完美替代单位根。",
+    "predict": {
+      "language": "python",
+      "code": "c, k = 119, 23\nprint(c * (2 ** k) + 1)",
+      "options": [
+        {
+          "label": "998244353",
+          "isCorrect": true,
+          "feedback": "著名的 NTT 质数 998244353 恰好可拆为 119 * 2^23 + 1。"
+        },
+        {
+          "label": "1000000007",
+          "isCorrect": false,
+          "feedback": "1e9+7 不具备大的 2 的幂因子，不适合常规 NTT。"
+        }
+      ]
+    },
+    "pitfall": "若选错不支持 `2^k` 长度的模数（如 `10^9+7`），无法直接进行二进制蝶形 NTT。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个 NTT 模数满足 `p = 1 * 2^4 + 1`，它等于多少（`17`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "17\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 + 1 = 17。"
+      ],
+      "solutionCode": "print(1 * (2 ** 4) + 1)"
+    },
+    "review": {
+      "question": "相比 FFT，NTT 多项式乘法最大的优势是什么？",
+      "answer": "全程在整数模域内运算，完全没有浮点数精度误差。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.number-theory-ntt.ntt-convolution-len",
+    "title": "补零至 2 的幂长度完成卷积与逆变换",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.number-theory-ntt.ntt-primitive-root"
+    ],
+    "terms": [
+      "循环卷积",
+      "补零",
+      "INTT"
+    ],
+    "hook": "次数为 `n` 与 `m` 的两个多项式相乘后最高次数为 `n + m`（共 `n + m + 1` 项）。做 NTT 前必须把变换长度 `L` 向上取整到**不小于 `n + m + 1` 的 2 的幂**，否则高位会回绕覆盖低位。",
+    "predict": {
+      "language": "python",
+      "code": "len_a, len_b = 5, 4\nneeded = len_a + len_b - 1\nL = 1\nwhile L < needed:\n    L <<= 1\nprint(L)",
+      "options": [
+        {
+          "label": "8",
+          "isCorrect": true,
+          "feedback": "5+4-1=8 项，最小 2 的幂变换长度为 8。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "8 恰好已经是 2 的幂，无需翻倍到 16。"
+        }
+      ]
+    },
+    "pitfall": "逆变换（INTT）结束后忘记给每个系数乘以 `L` 的模逆元 `inv(L)`，结果会整体放大 `L` 倍。",
+    "drill": {
+      "language": "python",
+      "prompt": "长度为 `6` 和 `5` 的两个系数数组卷积，最小 2 的幂 NTT 长度 `L` 是多少（`16`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "需要 10 项，大于等于 10 的最小 2 的幂是 16。"
+      ],
+      "solutionCode": "L = 1\nwhile L < 6 + 5 - 1:\n    L <<= 1\nprint(L)"
+    },
+    "review": {
+      "question": "执行逆 NTT（INTT）最后一步必须做哪项归一化操作？",
+      "answer": "把结果数组的每一项乘以变换长度 `L` 在模 `p` 下的逆元。"
+    }
+  }
+]

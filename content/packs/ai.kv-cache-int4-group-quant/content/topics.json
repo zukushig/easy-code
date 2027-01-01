@@ -1,192 +1,71 @@
 [
   {
-    "id": "ai.kv-cache-int4-group-quant.group-scale",
-    "domain": "ai-inference",
+    "id": "ai.kv-cache-int4-group-quant.group-quant",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "分组最大绝对值缩放",
-      "en": "Per-Group AbsMax Scale"
+      "zh-CN": "为什么分组量化比整张量量化精度高"
     },
     "summary": {
-      "zh-CN": "每 G 个元素共享一个 FP16 缩放因子降低异常值拉伸影响。",
-      "en": "Share one scale per G elements to curb outlier distortion."
+      "zh-CN": "如果整张 KV 张量共用同一个缩放因子 `scale`，只要里面混进一个 `100.0` 的离群值，其余正常值（`0.1` 左右）全会被压扁成 `0`；**分组量化**每 `64` 或 `128` 个元素独立算一个 `scale`，把离群值影响锁死在小组内。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证分组最大绝对值缩放",
-        "en": "Understand and verify Per-Group AbsMax Scale"
+        "zh-CN": "为什么 KV Cache 量化通常采用分组（per-group）而不是整张量共用一个 `scale`？"
       }
     ],
     "termIds": [
-      "term.ai.kv-cache-int4-group-quant.group-scale"
+      "term.INT4",
+      "term.分组量化",
+      "term.离群值"
     ],
     "exampleIds": [
-      "ex.ai.kv-cache-int4-group-quant.group-scale.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.kv-cache-int4-group-quant.group-scale.exercise"
+      "ex.ai.kv-cache-int4-group-quant.group-quant.drill"
     ]
   },
   {
-    "id": "ai.kv-cache-int4-group-quant.quant-round",
-    "domain": "ai-inference",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "INT4 对称量化取整",
-      "en": "Symmetric INT4 Rounding"
-    },
-    "summary": {
-      "zh-CN": "将浮点值除以缩放因子并裁剪到 [-7, 7] 有符号整数区间。",
-      "en": "Divide by scale and clamp quantized values to [-7, 7]."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证INT4 对称量化取整",
-        "en": "Understand and verify Symmetric INT4 Rounding"
-      }
-    ],
-    "termIds": [
-      "term.ai.kv-cache-int4-group-quant.quant-round"
-    ],
-    "exampleIds": [
-      "ex.ai.kv-cache-int4-group-quant.quant-round.demo"
-    ],
-    "prerequisites": [
-      "ai.kv-cache-int4-group-quant.group-scale"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.kv-cache-int4-group-quant.quant-round.exercise"
-    ]
-  },
-  {
-    "id": "ai.kv-cache-int4-group-quant.nibble-pack",
-    "domain": "ai-inference",
+    "id": "ai.kv-cache-int4-group-quant.compression-ratio",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "双 INT4 字节打包",
-      "en": "Dual INT4 Byte Packing"
+      "zh-CN": "INT4 量化压缩率计算（含元数据开销）"
     },
     "summary": {
-      "zh-CN": "将两个 4 位整数高低半字节打包进单字节节省 50% 空间。",
-      "en": "Pack two 4-bit ints into one byte for 2x storage density."
+      "zh-CN": "很多人口算「FP16 变 INT4 = 4 倍压缩」，其实每组还要额外存一个 FP16 `scale`（及可选零点 `zero_point`），真实压缩比会略低于 4 倍（例如 `group_size=64` 时约为 `3.76x`）。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证双 INT4 字节打包",
-        "en": "Understand and verify Dual INT4 Byte Packing"
+        "zh-CN": "把 `group_size` 从 128 缩小到 32，精度和显存压缩比会怎么变化？"
       }
     ],
     "termIds": [
-      "term.ai.kv-cache-int4-group-quant.nibble-pack"
+      "term.压缩比",
+      "term.metadata",
+      "term.FP16"
     ],
     "exampleIds": [
-      "ex.ai.kv-cache-int4-group-quant.nibble-pack.demo"
-    ],
-    "prerequisites": [
-      "ai.kv-cache-int4-group-quant.quant-round"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.kv-cache-int4-group-quant.nibble-pack.exercise"
+      "ex.ai.kv-cache-int4-group-quant.compression-ratio.drill"
     ]
   },
   {
-    "id": "ai.kv-cache-int4-group-quant.dequant-err",
-    "domain": "ai-inference",
+    "id": "ai.kv-cache-int4-group-quant.dequant-error",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "反量化重建误差",
-      "en": "Dequantization Error"
+      "zh-CN": "反量化误差与长上下文累积效应"
     },
     "summary": {
-      "zh-CN": "计算量化前后最大绝对误差与均方误差评估精度损失。",
-      "en": "Measure max absolute error between original and restored values."
+      "zh-CN": "量化后再乘回 `scale` 恢复浮点称为**反量化**；在超长上下文中，开头少数「Attention Sink」token 权重极大，对其保持 FP16 高精度、其余历史 token 用 INT4，往往能用极小开销稳住输出质量。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证反量化重建误差",
-        "en": "Understand and verify Dequantization Error"
+        "zh-CN": "为什么 KV Cache 量化里常对开头少数 Sink Token 保留高精度（如 FP16）？"
       }
     ],
     "termIds": [
-      "term.ai.kv-cache-int4-group-quant.dequant-err"
+      "term.反量化",
+      "term.量化误差",
+      "term.Sink Token"
     ],
     "exampleIds": [
-      "ex.ai.kv-cache-int4-group-quant.dequant-err.demo"
-    ],
-    "prerequisites": [
-      "ai.kv-cache-int4-group-quant.nibble-pack"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.kv-cache-int4-group-quant.dequant-err.exercise"
-    ]
-  },
-  {
-    "id": "ai.kv-cache-int4-group-quant.mem-savings",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "相对 FP16 压缩比",
-      "en": "FP16 Compression Factor"
-    },
-    "summary": {
-      "zh-CN": "含每组缩放开销后 INT4 仍可获得接近 3.5x 的 KV 节省。",
-      "en": "INT4 with group scale yields roughly 3.5x savings vs FP16."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证相对 FP16 压缩比",
-        "en": "Understand and verify FP16 Compression Factor"
-      }
-    ],
-    "termIds": [
-      "term.ai.kv-cache-int4-group-quant.mem-savings"
-    ],
-    "exampleIds": [
-      "ex.ai.kv-cache-int4-group-quant.mem-savings.demo"
-    ],
-    "prerequisites": [
-      "ai.kv-cache-int4-group-quant.dequant-err"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.kv-cache-int4-group-quant.mem-savings.exercise"
-    ]
-  },
-  {
-    "id": "ai.kv-cache-int4-group-quant.group-size-trade",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "分组大小权衡",
-      "en": "Group Size Tradeoff"
-    },
-    "summary": {
-      "zh-CN": "较小分组精度更高但元数据比例增大，常用 32/64/128。",
-      "en": "Smaller groups improve accuracy at slightly higher scale overhead."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证分组大小权衡",
-        "en": "Understand and verify Group Size Tradeoff"
-      }
-    ],
-    "termIds": [
-      "term.ai.kv-cache-int4-group-quant.group-size-trade"
-    ],
-    "exampleIds": [
-      "ex.ai.kv-cache-int4-group-quant.group-size-trade.demo"
-    ],
-    "prerequisites": [
-      "ai.kv-cache-int4-group-quant.mem-savings"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.kv-cache-int4-group-quant.group-size-trade.exercise"
+      "ex.ai.kv-cache-int4-group-quant.dequant-error.drill"
     ]
   }
 ]

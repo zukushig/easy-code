@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.appsec.parameterized-sql",
+    "title": "参数化查询从语法层彻底根除 SQL 注入",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SQL 注入",
+      "参数化查询",
+      "Prepared Statement"
+    ],
+    "hook": "手写字符串拼接 `\"WHERE name = '\" + user + \"'\"` 只要用户输入 `' OR '1'='1`，数据指令就会把 SQL 结构篡改。**参数化查询（`?` 占位符）**先编译 SQL 语法树，再把输入纯当**数据字面量**绑定，永远无法变成代码。",
+    "predict": {
+      "language": "python",
+      "code": "sql = 'SELECT * FROM users WHERE name = ?'\nparams = (\"' OR '1'='1\",)\nprint('?' in sql, len(params))",
+      "options": [
+        {
+          "label": "True 1",
+          "isCorrect": true,
+          "feedback": "恶意字符串只被当作普通用户名文本匹配，不会改变 SQL 语义。"
+        },
+        {
+          "label": "False 1",
+          "isCorrect": false,
+          "feedback": "该语句已正确使用占位符 ? 分离代码与数据。"
+        }
+      ]
+    },
+    "pitfall": "表名、列名和 `ORDER BY` 排序方向不能用 `?` 占位符绑定——它们必须经过**服务端严格白名单枚举**校验。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某接口接收排序字段参数，只允许白名单 `{'created_at', 'title'}`，用户输入 `'title; DROP TABLE users'` 是否放行（输出 `0` 表示拒绝）（`0`）。",
+      "starterCode": "print(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "不在严格枚举白名单内，直接拒绝。"
+      ],
+      "solutionCode": "allowed = {'created_at', 'title'}\nprint(1 if 'title; DROP TABLE users' in allowed else 0)"
+    },
+    "review": {
+      "question": "遇到 `ORDER BY` 动态列名或表名无法使用 `?` 参数化占位符时，应该如何安全处理？",
+      "answer": "将用户输入映射到服务端预定义的严格白名单枚举，仅将白名单内的安全常量拼入 SQL。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.appsec.output-encoding-xss",
+    "title": "防御 XSS：按输出上下文转义 + CSP 内容安全策略",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.appsec.parameterized-sql"
+    ],
+    "terms": [
+      "XSS",
+      "输出编码",
+      "CSP"
+    ],
+    "hook": "防御 XSS 最忌讳“入库时用正则粗暴删掉 `<script>`”（很容易被 `<img onerror=...>` 绕过）。正确做法是在**渲染输出时按上下文做严格转义**（HTML 实体、JS JSON 转义、URL 编码），并叠加 **`Content-Security-Policy`（CSP）**纵深防御。",
+    "predict": {
+      "language": "python",
+      "code": "import html\nsafe = html.escape('<script>alert(1)</script>')\nprint('<script>' in safe)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "尖括号已被转为 &lt; 和 &gt;，浏览器只会按纯文本显示而不会执行。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "转义后不再包含可执行 HTML 标签。"
+        }
+      ]
+    },
+    "pitfall": "绝不要把未经消毒的用户富文本直接塞进 `dangerouslySetInnerHTML` 或 `innerHTML`；若确需富文本，使用 `DOMPurify` 白名单净化。",
+    "drill": {
+      "language": "python",
+      "prompt": "将字符串 `'<b/>'` 进行 HTML 转义后（`'&lt;b/&gt;'`），总字符长度是多少（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "'&lt;' (4) + 'b/' (2) + '&gt;' (4) = 10。"
+      ],
+      "solutionCode": "import html\nprint(len(html.escape('<b/>')))"
+    },
+    "review": {
+      "question": "为什么说仅靠黑名单正则删除 `<script>` 标签无法有效防御 XSS？",
+      "answer": "攻击者可以轻松通过事件处理器（如 `<img onerror=...>`）、大小写混淆或 `javascript:` 协议绕过黑名单。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.appsec.secret-scanning-rotation",
+    "title": "密钥绝不进 Git 仓库：一旦泄露立即吊销轮转",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.appsec.output-encoding-xss"
+    ],
+    "terms": [
+      "密钥管理",
+      "Pre-commit",
+      "吊销轮转"
+    ],
+    "hook": "把 API Key 误推到 GitHub 后，**就算紧接着写个新 commit 删掉它也毫无用处**——它早就躺在 Git 历史和别人的爬虫缓存里了！必须**立刻去云厂商控制台吊销并轮转新密钥**，并在 CI/本地配置 `gitleaks` 预拦截。",
+    "predict": {
+      "language": "python",
+      "code": "deleted_in_next_commit = True\nstill_in_git_history = True\nprint('REVOKE_NOW' if still_in_git_history else 'SAFE')",
+      "options": [
+        {
+          "label": "REVOKE_NOW",
+          "isCorrect": true,
+          "feedback": "Git 历史不可磨灭，泄露密钥的唯一补救措施是立刻吊销轮转。"
+        },
+        {
+          "label": "SAFE",
+          "isCorrect": false,
+          "feedback": "普通 delete commit 不会抹除之前的提交对象。"
+        }
+      ]
+    },
+    "pitfall": "客户端 App 打包的二进制里不要放拥有无限权力的服务端 Master Key；若必须调第三方模型 API，要么走后端代理，要么让用户自行填入加密保存的个人 Key。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某项目不慎在 3 天前把 `2` 把生产 API Key 提交进了公开仓库，需要去控制台**立刻吊销并重新签发**几把密钥（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "全部 2 把都必须立即吊销轮转。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "误将密钥提交并推送到 Git 仓库后，为什么“再提交一个删除该行的 commit”是不够的？",
+      "answer": "密钥仍完整保留在历史提交记录中且可能已被自动化扫描器抓走，必须立刻吊销旧密钥并轮转新密钥。"
+    }
+  }
+]

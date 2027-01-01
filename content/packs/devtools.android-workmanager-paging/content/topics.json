@@ -1,176 +1,71 @@
 [
   {
-    "id": "wm.constraints-backoff",
-    "domain": "systems",
+    "id": "devtools.android-workmanager-paging.workmanager-guaranteed",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "WorkManager 约束与指数退避重试",
-      "en": "WorkManager Constraints & Backoff"
+      "zh-CN": "WorkManager 保障可延迟后台任务跨重启必达"
     },
     "summary": {
-      "zh-CN": "仅在满足 Wi-Fi 与电量充足约束时调度知识包同步，失败时按指数退避延迟重试。",
-      "en": "Run sync work only when network and battery constraints hold, backing off on failure."
+      "zh-CN": "离线日志上传、知识包定期同步绝不能裸开线程跑（App 一被杀就没了）。**WorkManager** 把任务与约束（`CONNECTED`、`CHARGING`）持久化进内置 SQLite，即使**手机重启**也会在条件满足时可靠续跑。"
     },
     "objectives": [
       {
-        "zh-CN": "计算连续 3 次失败的指数退避重试延迟秒数",
-        "en": "Compute exponential backoff delays across 3 failed attempts"
+        "zh-CN": "WorkManager 相比普通协程 `Dispatchers.IO` 执行重要数据同步任务有什么核心保障？"
       }
     ],
     "termIds": [
-      "term.wm-backoff"
+      "term.WorkManager",
+      "term.Constraints",
+      "term.持久化队列"
     ],
     "exampleIds": [
-      "ex.wm.constraints-backoff.demo"
-    ],
-    "exerciseIds": [
-      "ex.wm.constraints-backoff.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-workmanager-paging.workmanager-guaranteed.drill"
+    ]
   },
   {
-    "id": "wm.unique-work-policy",
-    "domain": "systems",
+    "id": "devtools.android-workmanager-paging.paging3-prefetch",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "ExistingPeriodicWorkPolicy KEEP/UPDATE",
-      "en": "UniqueWork KEEP vs UPDATE"
+      "zh-CN": "Paging 3 用 pageSize + prefetchDistance 实现丝滑无限滚"
     },
     "summary": {
-      "zh-CN": "使用 `enqueueUniquePeriodicWork` 防止重复入队同一同步任务，`KEEP` 保留旧调度而 `UPDATE` 替换配置。",
-      "en": "Unique work names prevent duplicate schedules using KEEP or UPDATE conflict policies."
+      "zh-CN": "一次性把 5000 条词典或课程全 `SELECT` 进内存会瞬间卡死 UI 甚至 OOM。**Paging 3** 按 `pageSize` 惰性切片加载，当用户滑到距底部还剩 **`prefetchDistance`** 项时就提前在后台拉下一页，实现无感滚动。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 `KEEP` 与 `REPLACE` 在同名任务已存在时的行为差异",
-        "en": "Simulate KEEP vs REPLACE when a unique work name exists"
+        "zh-CN": "在 ViewModel 中暴露 Paging 3 的 `Flow<PagingData<T>>` 时，为什么要调用 `.cachedIn(viewModelScope)`？"
       }
     ],
     "termIds": [
-      "term.unique-work"
+      "term.Paging 3",
+      "term.PagingSource",
+      "term.prefetchDistance"
     ],
     "exampleIds": [
-      "ex.wm.unique-work-policy.demo"
-    ],
-    "exerciseIds": [
-      "ex.wm.unique-work-policy.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-workmanager-paging.paging3-prefetch.drill"
+    ]
   },
   {
-    "id": "wm.paging-source",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Paging 3 PagingSource 上下页键游标",
-      "en": "PagingSource Keyed Page Load"
-    },
-    "summary": {
-      "zh-CN": "`PagingSource.load()` 返回当前切片及 `prevKey`/`nextKey`，到首页或末页时置 null 停止拉取。",
-      "en": "PagingSource returns slice items with prevKey and nextKey (null at boundaries)."
-    },
-    "objectives": [
-      {
-        "zh-CN": "为第 2 页计算 `prevKey`、`nextKey` 与切片元素",
-        "en": "Compute prevKey, nextKey, and items for page 2"
-      }
-    ],
-    "termIds": [
-      "term.paging-source"
-    ],
-    "exampleIds": [
-      "ex.wm.paging-source.demo"
-    ],
-    "exerciseIds": [
-      "ex.wm.paging-source.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wm.remote-mediator",
-    "domain": "systems",
+    "id": "devtools.android-workmanager-paging.remote-mediator-offline-first",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "RemoteMediator 离线优先缓存同步",
-      "en": "RemoteMediator Offline-First"
+      "zh-CN": "RemoteMediator 实现“本地数据库单一真源”离线优先"
     },
     "summary": {
-      "zh-CN": "UI 始终只观察本地 Room `PagingSource`，`RemoteMediator` 在本地数据见底时才请求远端并落库。",
-      "en": "UI observes local Room as single source of truth while RemoteMediator fetches remote pages on demand."
+      "zh-CN": "Paging 3 结合 **`RemoteMediator`** 后，UI **永远只读本地 Room 数据库**（零闪烁、断网可看）；滑到末尾本地没数据时，`RemoteMediator` 异步去网络拉新页写进 Room，数据库自动推送流刷新列表。"
     },
     "objectives": [
       {
-        "zh-CN": "当本地剩余缓存不足阈值时触发远端拉取并追加本地库",
-        "en": "Trigger RemoteMediator fetch when local cache runs low"
+        "zh-CN": "使用 Paging 3 的 `RemoteMediator` 时，为什么要在 `REFRESH` 阶段使用数据库事务包裹“删旧数据”和“插新数据”？"
       }
     ],
     "termIds": [
-      "term.remote-mediator"
+      "term.RemoteMediator",
+      "term.Room",
+      "term.Offline-First"
     ],
     "exampleIds": [
-      "ex.wm.remote-mediator.demo"
-    ],
-    "exerciseIds": [
-      "ex.wm.remote-mediator.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wm.foreground-info",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "ForegroundInfo 长时间同步前台通知",
-      "en": "WorkManager ForegroundInfo"
-    },
-    "summary": {
-      "zh-CN": "全量下载百兆知识包耗时较长时，通过 `setForeground(ForegroundInfo)` 展示进度通知避免系统强杀。",
-      "en": "Long-running pack downloads promote to foreground via ForegroundInfo notification."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算当前同步百分比并生成状态栏进度通知文本",
-        "en": "Format foreground sync notification progress percentage"
-      }
-    ],
-    "termIds": [
-      "term.foreground-info"
-    ],
-    "exampleIds": [
-      "ex.wm.foreground-info.demo"
-    ],
-    "exerciseIds": [
-      "ex.wm.foreground-info.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wm.cached-in-scope",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "cachedIn(viewModelScope) 旋转屏保活",
-      "en": "PagingData cachedIn(viewModelScope)"
-    },
-    "summary": {
-      "zh-CN": "`cachedIn(viewModelScope)` 在配置变更（旋转屏幕/折叠展开）时缓存已加载分页流，零重复查询。",
-      "en": "cachedIn(viewModelScope) retains loaded PagingData across Android configuration changes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟屏幕旋转重建 Activity 时直接复用 ViewModel 缓存页",
-        "en": "Reuse cached pages on Activity recreation"
-      }
-    ],
-    "termIds": [
-      "term.cached-in"
-    ],
-    "exampleIds": [
-      "ex.wm.cached-in-scope.demo"
-    ],
-    "exerciseIds": [
-      "ex.wm.cached-in-scope.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-workmanager-paging.remote-mediator-offline-first.drill"
+    ]
   }
 ]

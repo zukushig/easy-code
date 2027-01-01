@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.trie-prefix-autocomplete.trie-prefix-lookup",
+    "title": "Trie 查前缀时间只取决于词长 O(L)，与词典规模 N 无关",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Trie",
+      "前缀树",
+      "O(L)"
+    ],
+    "hook": "哪怕词典里有 100 万个单词，用 **Trie（前缀树）**查 `auto` 开头的候选词也只需沿着 `a -> u -> t -> o` 走 **4 步**！公共前缀只存一次，检索耗时严格 **`O(L)`**（`L` 是前缀长度）。",
+    "predict": {
+      "language": "python",
+      "code": "words = ['app', 'apple', 'apt']\nshared_prefix = 'ap'\nprint(len(shared_prefix))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "三个词共享 'ap' 路径，只在树中存储 1 次。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "Trie 合并公共前缀，不会重复存储三份 'ap'。"
+        }
+      ]
+    },
+    "pitfall": "在查找完整单词时，不能只看路径存在就返回 `True`，还必须检查末尾节点的 **`is_end == True`**（否则 `'app'` 会误命中 `'apple'`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "在一个只包含 `'code'`、`'codex'`、`'core'` 三个单词的 Trie 中，根节点下共有多少个字符节点（不含虚拟根）（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "前缀集合共 7 个节点：c, co, cod, code, codex, cor, core。"
+      ],
+      "solutionCode": "print(len({'c', 'co', 'cod', 'code', 'codex', 'cor', 'core'}))"
+    },
+    "review": {
+      "question": "Trie 树相比哈希表在搜索框自动补全（Autocomplete）场景有什么不可替代的优势？",
+      "answer": "哈希表只支持精确全词匹配，而 Trie 天然支持按输入前缀 `O(L)` 定位并枚举该前缀下的所有候选词。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.trie-prefix-autocomplete.trie-topk-cache",
+    "title": "在每个前缀节点预存 Top-K 热词避免敲一字就遍历整棵子树",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.trie-prefix-autocomplete.trie-prefix-lookup"
+    ],
+    "terms": [
+      "Top-K 缓存",
+      "热词补全",
+      "预计算"
+    ],
+    "hook": "用户刚敲下字母 `'a'` 时，如果现场 DFS 扫完 `'a'` 子树下的 50,000 个单词再排序，搜索框直接卡顿！工程做法是在每个前缀节点直接缓存一个**长度固定的 Top-5 热词列表**，敲键瞬间 **`O(1)` 吐出候选**。",
+    "predict": {
+      "language": "python",
+      "code": "k = 5\nprefix_len = 2\nprint(prefix_len + k)",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "走 2 步前缀 + 直接读取缓存的 5 条热词，无需遍历庞大的子树。"
+        },
+        {
+          "label": "50000",
+          "isCorrect": false,
+          "feedback": "预存 Top-K 缓存正是为了消除现场遍历整棵子树。"
+        }
+      ]
+    },
+    "pitfall": "若词典支持实时高频热搜更新，离线重构或异步定期刷新 Top-K 列表通常比每次写入都同步重排整条路径更稳健。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 Trie 共有 `1000` 个前缀节点，每个节点只预存 `Top-5` 候选词 ID（每 ID `4` 字节），额外缓存总共仅占多少 `KB`（`1000 * 5 * 4 // 1000`）（`20`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "20000 字节 = 20 KB。"
+      ],
+      "solutionCode": "print(1000 * 5 * 4 // 1000)"
+    },
+    "review": {
+      "question": "搜索自动补全系统在 Trie 每个节点预存 Top-K 热词列表，是在用什么换什么？",
+      "answer": "用少量额外的内存空间与离线更新开销，换取用户敲击键盘时极速稳定的 `O(L)` 查询响应。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.trie-prefix-autocomplete.radix-tree-compress",
+    "title": "Radix Tree / 压缩前缀树消除单链浪费的内存",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.trie-prefix-autocomplete.trie-topk-cache"
+    ],
+    "terms": [
+      "Radix Tree",
+      "路径压缩",
+      "内存优化"
+    ],
+    "hook": "如果词典里只有一个很长的单词 `'internationalization'`，朴素 Trie 会生生建出 20 个单分支节点！**Radix Tree（基数树 / 压缩前缀树）**把所有无分叉的单链压缩成**一条携带整段字符串的边**，内存锐减数倍。",
+    "predict": {
+      "language": "python",
+      "code": "word = 'benchmark'\n# 单链压缩后仅 1 条边\nprint(1)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "整条无分叉链被压缩为 1 个边标签 'benchmark'。"
+        },
+        {
+          "label": "9",
+          "isCorrect": false,
+          "feedback": "9 是朴素逐字符 Trie 的节点数，不是压缩后的边数。"
+        }
+      ]
+    },
+    "pitfall": "在插入新词产生部分前缀分叉时，Radix Tree 需要把旧边**一分为二分裂**（如 `'benchmark'` 与 `'bench'` 分裂出 `'bench' -> 'mark'`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `'prefix_a'`（8 字符）和 `'prefix_b'`（8 字符）存进 Radix Tree，压缩后共有几个非根边节点（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "共同前缀 'prefix_' (1) + 'a' (1) + 'b' (1) = 3 个。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "Radix Tree（基数树）相比朴素 Trie 树主要优化了什么缺点？",
+      "answer": "压缩单分支长链为单个边标签，大幅减少树节点对象数量、内存占用以及指针跳转造成的缓存未命中。"
+    }
+  }
+]

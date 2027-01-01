@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-mediacodec-surface.surface-zerocopy",
+    "title": "Surface 输入/输出绕开 CPU 字节拷贝",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "MediaCodec",
+      "Surface",
+      "零拷贝"
+    ],
+    "hook": "把视频硬解码输出直接绑到 `Surface` 渲染到屏幕，像素全程留在 GPU/硬件缓冲区里，绝不回传 CPU 内存，省电又流畅。",
+    "predict": {
+      "language": "python",
+      "code": "path = 'GPU->Surface'\nprint('zero_copy' if 'CPU' not in path else 'copy')",
+      "options": [
+        {
+          "label": "zero_copy",
+          "isCorrect": true,
+          "feedback": "绕过 CPU ByteBuffer 拷贝直通显示合成。"
+        },
+        {
+          "label": "copy",
+          "isCorrect": false,
+          "feedback": "只有读回 ByteBuffer 才会产生高开销拷贝。"
+        }
+      ]
+    },
+    "pitfall": "在 4K 60fps 视频里把每帧解码像素读回 Java `ByteArray` 再做渲染，CPU 和内存带宽会瞬间拉满发烫掉帧。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查管线 `'Decoder->ByteBuffer->CPU'` 是否存在内存拷贝（打印 `copy`）。",
+      "starterCode": "path = 'Decoder->ByteBuffer->CPU'\nprint('zero_copy')",
+      "expectedOutput": "copy\n",
+      "validationMode": "exact",
+      "hints": [
+        "经过 CPU 即产生拷贝。"
+      ],
+      "solutionCode": "path = 'Decoder->ByteBuffer->CPU'\nprint('zero_copy' if 'CPU' not in path else 'copy')"
+    },
+    "review": {
+      "question": "Android 播放高清视频时为什么推荐直接输出到 `Surface` 而不是 `ByteBuffer`？",
+      "answer": "实现 GPU/硬件缓冲区零拷贝直显，大幅降低 CPU 占用、内存带宽和发热耗电。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-mediacodec-surface.async-callback",
+    "title": "异步 Callback 模式避免轮询阻塞",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-mediacodec-surface.surface-zerocopy"
+    ],
+    "terms": [
+      "MediaCodec",
+      "异步",
+      "HandlerThread"
+    ],
+    "hook": "Android 5.0+ 支持 `setCallback()` 在专用 `HandlerThread` 里被动接收可用输入/输出缓冲事件，彻底淘汰低效的 `while` 同步轮询。",
+    "predict": {
+      "language": "python",
+      "code": "mode = 'async_cb'\nprint(mode == 'async_cb')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "仅在缓冲就绪时触发回调，零空转等待。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "示例为异步回调模式。"
+        }
+      ]
+    },
+    "pitfall": "把 `MediaCodec.Callback` 跑在主线程 Handler 上，一旦遇上高码率关键帧解码抖动就会直接卡顿掉帧。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查状态 `'sync_poll'` 是否属于推荐的现代低功耗模式（打印 `False`）。",
+      "starterCode": "mode = 'sync_poll'\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "应优先使用异步回调模式。"
+      ],
+      "solutionCode": "mode = 'sync_poll'\nprint(mode == 'async_cb')"
+    },
+    "review": {
+      "question": "使用 MediaCodec 异步 `setCallback` 时应该绑定哪个线程？",
+      "answer": "独立的后台 `HandlerThread`，防止阻塞 UI 主线程。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-mediacodec-surface.drain-eos",
+    "title": "正确传递 EOS 结束帧并 flush 排空",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-mediacodec-surface.async-callback"
+    ],
+    "terms": [
+      "EOS",
+      "MediaCodec",
+      "编码"
+    ],
+    "hook": "视频编码末尾必须发送 `BUFFER_FLAG_END_OF_STREAM` 信号并继续排出剩余缓冲帧，否则导出 MP4 会硬生生丢掉最后几帧画面。",
+    "predict": {
+      "language": "python",
+      "code": "flags = {'EOS'}\nprint('drain_done' if 'EOS' in flags else 'running')",
+      "options": [
+        {
+          "label": "drain_done",
+          "isCorrect": true,
+          "feedback": "收到输出端 EOS 标志后才可安全 stop/release。"
+        },
+        {
+          "label": "running",
+          "isCorrect": false,
+          "feedback": "已见 EOS 标志。"
+        }
+      ]
+    },
+    "pitfall": "Seek 拖动进度条时忘了调用 `codec.flush()` 清空旧缓冲，屏幕会短暂闪现上一时间点的残影花屏。",
+    "drill": {
+      "language": "python",
+      "prompt": "若输出状态 `flags = set()`，打印当前解码器状态（`running`）。",
+      "starterCode": "flags = set()\nprint('drain_done')",
+      "expectedOutput": "running\n",
+      "validationMode": "exact",
+      "hints": [
+        "未见 EOS 继续排空输出。"
+      ],
+      "solutionCode": "flags = set()\nprint('drain_done' if 'EOS' in flags else 'running')"
+    },
+    "review": {
+      "question": "硬编码器停止录制前如果不先发 `EOS` 并等输出排空会怎样？",
+      "answer": "编码管线里尚未吐出的末尾帧（尤其是 B/P 参考帧）会直接丢失导致视频尾部截断。"
+    }
+  }
+]

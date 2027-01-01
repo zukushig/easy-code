@@ -1,176 +1,71 @@
 [
   {
-    "id": "cteg.with-recursive-anchor-step",
-    "domain": "databases",
-    "difficulty": "advanced",
+    "id": "databases.sqlite-cte-recursive-graph-traversal.recursive-cte-anatomy",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "WITH RECURSIVE 锚点查询与递归 UNION ALL 结构",
-      "en": "WITH RECURSIVE Anchor & Step"
+      "zh-CN": "WITH RECURSIVE 由锚点查询与递归步骤组成"
     },
     "summary": {
-      "zh-CN": "锚点选出起始知识点，递归项沿 edges 表不断展开先修依赖直至无新节点。",
-      "en": "Combine a base anchor SELECT with a recursive UNION ALL join over edges."
+      "zh-CN": "SQLite 无需应用层反复查库，一条 `WITH RECURSIVE` 就能展开整棵知识树或先修图。结构固定两段：**锚点查询**（第 0 层起点）+ `UNION ALL` + **引用自身的递归查询**（每次推进一层）。"
     },
     "objectives": [
       {
-        "zh-CN": "理解WITH RECURSIVE 锚点查询与递归 UNION ALL 结构的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of WITH RECURSIVE Anchor & Step"
+        "zh-CN": "SQLite 递归 CTE 中使用 `UNION` 与 `UNION ALL` 在图遍历上有何核心区别？"
       }
     ],
     "termIds": [
-      "term.cteg.recursive-cte"
+      "term.WITH RECURSIVE",
+      "term.UNION ALL",
+      "term.锚点成员"
     ],
     "exampleIds": [
-      "ex.cteg.with-recursive-anchor-step.demo"
-    ],
-    "exerciseIds": [
-      "ex.cteg.with-recursive-anchor-step.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-cte-recursive-graph-traversal.recursive-cte-anatomy.drill"
+    ]
   },
   {
-    "id": "cteg.union-vs-union-all-cycle",
-    "domain": "databases",
+    "id": "databases.sqlite-cte-recursive-graph-traversal.cycle-detection-path",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "UNION 自动去重防死循环 vs UNION ALL 保留路径重数",
-      "en": "UNION Deduplication vs UNION ALL"
+      "zh-CN": "维护路径字符串 + 深度上限双保险防死循环"
     },
     "summary": {
-      "zh-CN": "可能存在环路的有向图使用 UNION 自动跳过已访问行，防止递归无限发散。",
-      "en": "Use UNION to deduplicate rows and avoid infinite loops on cyclic graphs."
+      "zh-CN": "一旦先修图里不小心插进一条 `A -> B -> A` 环边，递归 CTE 就会无限循环直至超时。经典写法是在 CTE 里拼接路径 `path = path || '/' || next_id`，并用 **`instr(path, '/' || next_id || '/') = 0`** 搭配 `depth < 32` 双保险拦截。"
     },
     "objectives": [
       {
-        "zh-CN": "理解UNION 自动去重防死循环 vs UNION ALL 保留路径重数的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of UNION Deduplication vs UNION ALL"
+        "zh-CN": "在递归 CTE 的路径环路检测中，为什么要给每个节点 ID 前后都加上分隔符（如 `/`）？"
       }
     ],
     "termIds": [
-      "term.cteg.union-dedup"
+      "term.环路检测",
+      "term.instr()",
+      "term.max_depth"
     ],
     "exampleIds": [
-      "ex.cteg.union-vs-union-all-cycle.demo"
-    ],
-    "exerciseIds": [
-      "ex.cteg.union-vs-union-all-cycle.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-cte-recursive-graph-traversal.cycle-detection-path.drill"
+    ]
   },
   {
-    "id": "cteg.depth-limit-guard-column",
-    "domain": "databases",
-    "difficulty": "advanced",
+    "id": "databases.sqlite-cte-recursive-graph-traversal.toposort-prereq-ready",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "携带 depth 计数列限制最大遍历深度（如 depth < 12）",
-      "en": "Explicit Depth Counter Guard"
+      "zh-CN": "用入度聚合找出当前“可立即学习”的课程节点"
     },
     "summary": {
-      "zh-CN": "在递归项维护 depth + 1 并加 WHERE depth < 12，为任意图查询提供硬超时保护。",
-      "en": "Track depth + 1 in the recursive term and bound traversal with WHERE depth < 12."
+      "zh-CN": "判断哪些课程现在就能学，只需一条反向过滤：所有尚未完成的课程中，**不存在任何一个未完成的先修依赖**（`NOT EXISTS`）。把它和 `INDEX (pack_id, prereq_id)` 配合，端侧毫秒级刷出解锁推荐。"
     },
     "objectives": [
       {
-        "zh-CN": "理解携带 depth 计数列限制最大遍历深度（如 depth < 12）的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Explicit Depth Counter Guard"
+        "zh-CN": "为什么必须在知识包构建期就验证先修图是有向无环图（DAG）？"
       }
     ],
     "termIds": [
-      "term.cteg.depth-bound"
+      "term.先修图",
+      "term.NOT EXISTS",
+      "term.拓扑就绪"
     ],
     "exampleIds": [
-      "ex.cteg.depth-limit-guard-column.demo"
-    ],
-    "exerciseIds": [
-      "ex.cteg.depth-limit-guard-column.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "cteg.path-string-cycle-detect",
-    "domain": "databases",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "拼接路径串 ',a,b,' 用 INSTR 检测单条路径环路",
-      "en": "Detecting Path Cycles with INSTR"
-    },
-    "summary": {
-      "zh-CN": "维护逗号包裹的祖先路径字符串，展开前用 INSTR(path, ',' || target || ',') == 0 判环。",
-      "en": "Encode visited ancestors as ',a,b,' and check INSTR == 0 before extending the path."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解拼接路径串 ',a,b,' 用 INSTR 检测单条路径环路的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Detecting Path Cycles with INSTR"
-      }
-    ],
-    "termIds": [
-      "term.cteg.path-instr"
-    ],
-    "exampleIds": [
-      "ex.cteg.path-string-cycle-detect.demo"
-    ],
-    "exerciseIds": [
-      "ex.cteg.path-string-cycle-detect.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "cteg.topological-level-computation",
-    "domain": "databases",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "递归计算所有先修主题的最深依赖层级（Learning Level）",
-      "en": "Computing Prerequisite Depth Levels"
-    },
-    "summary": {
-      "zh-CN": "按 MAX(depth) 分组即可为知识图谱生成分层学习阶段与拓扑排序依据。",
-      "en": "Group by node ID and take MAX(depth) to compute layered learning progression."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解递归计算所有先修主题的最深依赖层级（Learning Level）的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Computing Prerequisite Depth Levels"
-      }
-    ],
-    "termIds": [
-      "term.cteg.topo-depth"
-    ],
-    "exampleIds": [
-      "ex.cteg.topological-level-computation.demo"
-    ],
-    "exerciseIds": [
-      "ex.cteg.topological-level-computation.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "cteg.materialized-cte-plan-hint",
-    "domain": "databases",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "SQLite 3.35+ AS MATERIALIZED 避免重复子查询展开",
-      "en": "AS MATERIALIZED Query Plan Hint"
-    },
-    "summary": {
-      "zh-CN": "对被多次引用的 CTE 显式标注 AS MATERIALIZED 可固定物化临时结果避免重复扫描。",
-      "en": "Annotate heavily reused CTEs with AS MATERIALIZED to compute them once."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解SQLite 3.35+ AS MATERIALIZED 避免重复子查询展开的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of AS MATERIALIZED Query Plan Hint"
-      }
-    ],
-    "termIds": [
-      "term.cteg.materialized"
-    ],
-    "exampleIds": [
-      "ex.cteg.materialized-cte-plan-hint.demo"
-    ],
-    "exerciseIds": [
-      "ex.cteg.materialized-cte-plan-hint.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-cte-recursive-graph-traversal.toposort-prereq-ready.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.transactions-mvcc.mvcc-snapshot-read",
+    "title": "MVCC 为每行保留多版本，让历史快照读无锁并发",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "MVCC",
+      "ReadView",
+      "版本链"
+    ],
+    "hook": "事务 A 在读报表时，事务 B 修改了同一行。传统锁机制必须让双方排队；**MVCC** 不覆盖旧值，而是保留带事务 ID（`xmin/xmax` 或 `trx_id`）的**多版本链**，每个读事务只看符合自己 **ReadView** 水位的版本。",
+    "predict": {
+      "language": "python",
+      "code": "read_ts = 10\nversions = [(5, 'v1'), (12, 'v2')]\nvisible = [val for ts, val in versions if ts <= read_ts][-1]\nprint(visible)",
+      "options": [
+        {
+          "label": "v1",
+          "isCorrect": true,
+          "feedback": "版本号 12 晚于读事务快照 10，因此可见最新有效版本为 v1。"
+        },
+        {
+          "label": "v2",
+          "isCorrect": false,
+          "feedback": "v2 是快照之后才提交的新版本，对本事务不可见。"
+        }
+      ]
+    },
+    "pitfall": "在 PostgreSQL 中，频繁更新行会产生大量死元组（Dead Tuples），必须依赖 **Autovacuum** 定期回收防止表膨胀与事务 ID 回卷。",
+    "drill": {
+      "language": "python",
+      "prompt": "读事务快照水位为 `20`，某行有 3 个已提交版本 `(8, 'a'), (19, 'b'), (25, 'c')`，它读到第几个版本（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "19 <= 20 < 25，看到第 2 个版本 'b'。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "数据库实现 MVCC（多版本并发控制）最核心的并发收益是什么？",
+      "answer": "实现了读不阻塞写、写不阻塞读，普通快照读无需申请共享锁即可看到一致的数据视图。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.transactions-mvcc.isolation-anomalies",
+    "title": "RC、RR 与 Serializable：脏读、不可重复读、幻读与写偏斜",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.transactions-mvcc.mvcc-snapshot-read"
+    ],
+    "terms": [
+      "隔离级别",
+      "不可重复读",
+      "Write Skew"
+    ],
+    "hook": "Read Committed（RC）每条 SQL 刷新快照，防脏读但可能**不可重复读**；Repeatable Read（RR / Snapshot Isolation）固定事务开头快照，却仍可能撞上**写偏斜（Write Skew）**——两个值班医生同时看“还有 2 人值班”于是各自请假，最后只剩 0 人！",
+    "predict": {
+      "language": "python",
+      "code": "on_call = 2\n# 两个并发事务各自读到 2，各自减 1\nfinal = on_call - 1 - 1\nprint(final)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "快照隔离下双方读写集不冲突，导致同时请假出现写偏斜异常。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "缺乏行锁（SELECT FOR UPDATE）或 Serializable 校验时，双方都会成功提交。"
+        }
+      ]
+    },
+    "pitfall": "防御写偏斜除了升到 `Serializable`，工程上最常用的是给约束锚点行加 **`SELECT ... FOR UPDATE`** 强制串行。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 `Read Committed` 隔离级别下，同一个事务内先后执行两条相同的 `SELECT`，每次创建的 ReadView 数量共几个（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "RC 级别每条语句重新生成一次 ReadView，共 2 个。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "为什么说标准的快照隔离（Snapshot Isolation）依然无法完全避免“写偏斜（Write Skew）”异常？",
+      "answer": "两个并发事务基于同一旧快照分别修改了**不同**的数据行，彼此没有直接写-写锁冲突，却共同破坏了跨行业务不变量。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.transactions-mvcc.lost-update-optimistic",
+    "title": "用版本号 CAS 乐观锁消灭“丢失更新”",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.transactions-mvcc.isolation-anomalies"
+    ],
+    "terms": [
+      "丢失更新",
+      "乐观锁",
+      "CAS version"
+    ],
+    "hook": "用户先读出余额 `100`、在应用层算完再 `SET bal = 150`。并发下另一个扣款会被直接覆盖！改写为 **`UPDATE accounts SET bal = ?, ver = ver + 1 WHERE id = ? AND ver = ?`**，检查 `affected_rows == 1` 即可无锁防覆盖。",
+    "predict": {
+      "language": "python",
+      "code": "db_ver, req_ver = 5, 4\naffected = 1 if db_ver == req_ver else 0\nprint(affected)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "数据库版本已升到 5，旧请求带着 ver=4 更新失败（0 行受影响），必须重试。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "版本不匹配时 WHERE 条件不成立，不会覆盖新值。"
+        }
+      ]
+    },
+    "pitfall": "乐观锁适合**读多写少、冲突概率低**的场景；若热点库存每秒被抢几千次，大量 CAS 失败重试会拖垮库，应改用悲观锁或原子 `SET stock = stock - 1 WHERE stock >= 1`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某行当前 `ver = 9`，连续经历 `3` 次成功的乐观锁更新后，`ver` 变成多少（`12`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "9 + 3 = 12。"
+      ],
+      "solutionCode": "print(9 + 3)"
+    },
+    "review": {
+      "question": "高并发抢购扣库存场景中，为什么简单 `WHERE ver = ?` 乐观锁有时不如原子条件更新？",
+      "answer": "极端热点争抢会导致海量并发请求同时失败重试放大数据库压力，而 `SET stock = stock - 1 WHERE stock > 0` 只需行锁一次完成。"
+    }
+  }
+]

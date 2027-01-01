@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.string-automata.dfa-pattern-states",
+    "title": "用确定有限自动机（DFA）理解线性匹配",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "DFA",
+      "状态转移",
+      "线性匹配"
+    ],
+    "hook": "暴力匹配失配时要回退文本指针；**DFA（确定有限自动机）**把当前“已匹配模式串的最长前缀长度”当作状态，文本指针**永不回退**，每个字符只做一次查表跳转。",
+    "predict": {
+      "language": "python",
+      "code": "pattern = 'abab'\nprint(len(pattern) + 1)",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "状态代表已匹配长度 0, 1, 2, 3, 4，共 len(pattern)+1 个状态。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "不要忘记代表“尚未匹配任何字符”的初始状态 0。"
+        }
+      ]
+    },
+    "pitfall": "完整二维 DFA 转移表空间复杂度是 `O(m * |Σ|)`，在字符集很大（如 Unicode/中文）时内存会爆炸；工程里改用 **KMP 的 `lps` 回退函数**把空间压到 `O(m)`。",
+    "drill": {
+      "language": "python",
+      "prompt": "模式串 `'abcde'` 对应的 DFA 一共有多少个状态（包含初始状态 0 和接受状态 5）。",
+      "starterCode": "pat = 'abcde'\nprint(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "len(pat) + 1 = 6。"
+      ],
+      "solutionCode": "pat = 'abcde'\nprint(len(pat) + 1)"
+    },
+    "review": {
+      "question": "KMP 相比直接构建完整 DFA 转移表最大的工程优势是什么？",
+      "answer": "空间复杂度从 `O(m * |Σ|)` 降为 `O(m)`，对大字符集（如 Unicode）非常友好。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.string-automata.kmp-prefix-function",
+    "title": "前缀函数（LPS）的自我回退构造",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.string-automata.dfa-pattern-states"
+    ],
+    "terms": [
+      "前缀函数",
+      "LPS",
+      "真前后缀"
+    ],
+    "hook": "`pi[i]` 记录子串 `s[0..i]` 的**最长相等真前缀与真后缀长度**。构造 `pi` 数组其实就是让模式串**自己跟自己做匹配**，失配时直接跳回 `j = pi[j-1]`。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'ababaca'\npi = [0] * len(s)\nj = 0\nfor i in range(1, len(s)):\n    while j > 0 and s[i] != s[j]: j = pi[j-1]\n    if s[i] == s[j]: j += 1\n    pi[i] = j\nprint(pi[3], pi[4])",
+      "options": [
+        {
+          "label": "2 3",
+          "isCorrect": true,
+          "feedback": "'abab' 最长真前后缀 'ab'(2)，'ababa' 为 'aba'(3)。"
+        },
+        {
+          "label": "1 2",
+          "isCorrect": false,
+          "feedback": "'ab' 和 'aba' 均同时是前缀和后缀。"
+        }
+      ]
+    },
+    "pitfall": "必须强调是**真**前后缀（长度严格小于子串本身），否则每个位置的 `pi[i]` 就永远退化成 `i+1` 了。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算字符串 `'aaaa'` 的前缀函数 `pi` 数组并打印最后一个值 `pi[-1]`。",
+      "starterCode": "s = 'aaaa'\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "'aaaa' 的最长相等真前后缀是 'aaa'，长度为 3。"
+      ],
+      "solutionCode": "s = 'aaaa'\npi = [0] * len(s)\nj = 0\nfor i in range(1, len(s)):\n    while j > 0 and s[i] != s[j]: j = pi[j-1]\n    if s[i] == s[j]: j += 1\n    pi[i] = j\nprint(pi[-1])"
+    },
+    "review": {
+      "question": "KMP 匹配中发现字符串 `s` 失配后，指针 `j` 为什么跳转到 `pi[j-1]` 而不是 `0`？",
+      "answer": "因为 `s[0..j-1]` 已经与文本匹配，其最长真前缀等于真后缀，可以直接保留这段已知重合而无需从头比对。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.string-automata.string-period-theorem",
+    "title": "用前缀函数秒判最小循环节",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.string-automata.kmp-prefix-function"
+    ],
+    "terms": [
+      "最小周期",
+      "循环节",
+      "n - pi[n-1]"
+    ],
+    "hook": "KMP 的经典隐藏彩蛋：设 $p = n - \\pi[n-1]$。如果 **$n \\bmod p == 0$**，那么整个字符串一定是由长度为 $p$ 的子串完美重复拼接而成的！",
+    "predict": {
+      "language": "python",
+      "code": "s = 'abcabcabc'\npi_last = 6\np = len(s) - pi_last\nprint(p, len(s) % p == 0)",
+      "options": [
+        {
+          "label": "3 True",
+          "isCorrect": true,
+          "feedback": "p = 9 - 6 = 3，且 9 能被 3 整除，最小循环节是 'abc'。"
+        },
+        {
+          "label": "6 False",
+          "isCorrect": false,
+          "feedback": "最小周期公式是 n - pi[n-1]，不是 pi[n-1] 本身。"
+        }
+      ]
+    },
+    "pitfall": "若 `n % p != 0`，说明字符串不能整除重复，但 `p` 仍然是它的**最短周期前缀**（最后一段可能是截断的前缀）。",
+    "drill": {
+      "language": "python",
+      "prompt": "字符串 `'ababab'` 长度 `6`、`pi[-1] = 4`，打印它的最小循环节长度。",
+      "starterCode": "n, pi_last = 6, 4\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "6 - 4 = 2（即 'ab'）。"
+      ],
+      "solutionCode": "n, pi_last = 6, 4\nprint(n - pi_last)"
+    },
+    "review": {
+      "question": "已知长度 `n` 的字符串末位前缀函数为 `pi[n-1]`，如何判断它是否由某子串完整重复多次构成？",
+      "answer": "令 `p = n - pi[n-1]`，当且仅当 `pi[n-1] > 0` 且 `n % p == 0` 时成立。"
+    }
+  }
+]

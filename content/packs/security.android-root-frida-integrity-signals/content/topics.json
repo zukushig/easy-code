@@ -1,176 +1,71 @@
 [
   {
-    "id": "rfis.signal-fusion-vs-single-check",
-    "domain": "security",
-    "difficulty": "advanced",
+    "id": "security.android-root-frida-integrity-signals.hook-signals",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "多信号加权评分替代单一 Root 判断降低误报",
-      "en": "Multi-Signal Risk Scoring vs Single Check"
+      "zh-CN": "常见运行时 Hook 与异常端口信号"
     },
     "summary": {
-      "zh-CN": "将 Build.TAGS、调试器附着、异常挂载与 Play Integrity 组合打分，避免误杀极客用户。",
-      "en": "Combine multiple weighted signals instead of blocking solely on a single Root heuristic."
+      "zh-CN": "除 Root 文件外，运行时安全风控常采集进程异常库映射、调试器挂载状态（`TracerPid != 0`）等信号作为弱特征上传服务端综合评估。"
     },
     "objectives": [
       {
-        "zh-CN": "理解多信号加权评分替代单一 Root 判断降低误报的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Multi-Signal Risk Scoring vs Single Check"
+        "zh-CN": "Android 进程 `/proc/self/status` 中的 `TracerPid` 非 0 代表什么？"
       }
     ],
     "termIds": [
-      "term.rfis.risk-scoring"
+      "term.Frida",
+      "term.maps",
+      "term.完整性信号"
     ],
     "exampleIds": [
-      "ex.rfis.signal-fusion-vs-single-check.demo"
-    ],
-    "exerciseIds": [
-      "ex.rfis.signal-fusion-vs-single-check.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-root-frida-integrity-signals.hook-signals.drill"
+    ]
   },
   {
-    "id": "rfis.build-tags-test-keys",
-    "domain": "security",
-    "difficulty": "advanced",
+    "id": "security.android-root-frida-integrity-signals.risk-tiers",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "检查 Build.TAGS 是否包含 test-keys 非正式签名",
-      "en": "Checking Build.TAGS for test-keys"
+      "zh-CN": "低/中/高三档风控处置矩阵"
     },
     "summary": {
-      "zh-CN": "官方量产 ROM 使用 release-keys；test-keys 常作为低权重辅助信号上报。",
-      "en": "Production ROMs sign builds with release-keys; treat test-keys as a low-weight signal."
+      "zh-CN": "将环境风险分为低（正常放行）、中（增加二次校验/限频）、高（拦截高敏操作并留痕审计），既能遏制黑产又避免误伤发烧友。"
     },
     "objectives": [
       {
-        "zh-CN": "理解检查 Build.TAGS 是否包含 test-keys 非正式签名的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Checking Build.TAGS for test-keys"
+        "zh-CN": "为什么不建议在纯公开浏览功能上拦截 Root 或解锁 Bootloader 的设备？"
       }
     ],
     "termIds": [
-      "term.rfis.test-keys"
+      "term.风控分级",
+      "term.降级体验",
+      "term.人工复核"
     ],
     "exampleIds": [
-      "ex.rfis.build-tags-test-keys.demo"
-    ],
-    "exerciseIds": [
-      "ex.rfis.build-tags-test-keys.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-root-frida-integrity-signals.risk-tiers.drill"
+    ]
   },
   {
-    "id": "rfis.debugger-attached-check",
-    "domain": "security",
-    "difficulty": "advanced",
+    "id": "security.android-root-frida-integrity-signals.no-sensitive-leak",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "Debug.isDebuggerConnected() 与 TracerPid 探测",
-      "en": "Debugger & TracerPid Detection"
+      "zh-CN": "不在风控上报中夹带敏感个人数据"
     },
     "summary": {
-      "zh-CN": "在 Release 构建中检测调试器连接状态与 /proc/self/status 的非零 TracerPid。",
-      "en": "Inspect Debug.isDebuggerConnected() and /proc/self/status TracerPid in release builds."
+      "zh-CN": "采集完整性信号必须遵守最小化原则：仅上报布尔/枚举特征与签名哈希，绝不扫描或上传用户的通讯录、已安装全量私人应用列表等无关隐私。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Debug.isDebuggerConnected() 与 TracerPid 探测的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Debugger & TracerPid Detection"
+        "zh-CN": "设计客户端安全风控上报字段时必须遵循哪项隐私原则？"
       }
     ],
     "termIds": [
-      "term.rfis.tracer-pid"
+      "term.数据最小化",
+      "term.合规",
+      "term.脱敏"
     ],
     "exampleIds": [
-      "ex.rfis.debugger-attached-check.demo"
-    ],
-    "exerciseIds": [
-      "ex.rfis.debugger-attached-check.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rfis.proc-maps-hook-library",
-    "domain": "security",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "扫描 /proc/self/maps 可疑注入动态库特征",
-      "en": "Inspecting /proc/self/maps for Injected SOs"
-    },
-    "summary": {
-      "zh-CN": "检查进程内存映射表中是否存在非系统路径或异常动态注入的共享库片段。",
-      "en": "Review /proc/self/maps entries for unexpected injected shared libraries."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解扫描 /proc/self/maps 可疑注入动态库特征的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Inspecting /proc/self/maps for Injected SOs"
-      }
-    ],
-    "termIds": [
-      "term.rfis.proc-maps"
-    ],
-    "exampleIds": [
-      "ex.rfis.proc-maps-hook-library.demo"
-    ],
-    "exerciseIds": [
-      "ex.rfis.proc-maps-hook-library.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rfis.graceful-degrade-read-only",
-    "domain": "security",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "高风险环境仅降级敏感操作而不闪退阻断离线阅读",
-      "en": "Graceful Degradation Instead of Hard Crashes"
-    },
-    "summary": {
-      "zh-CN": "检测到高风险信号时禁用离线导出或支付等敏感能力，但保留公开知识浏览体验。",
-      "en": "Disable sensitive actions under elevated risk while keeping public reading accessible."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解高风险环境仅降级敏感操作而不闪退阻断离线阅读的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Graceful Degradation Instead of Hard Crashes"
-      }
-    ],
-    "termIds": [
-      "term.rfis.graceful-degrade"
-    ],
-    "exampleIds": [
-      "ex.rfis.graceful-degrade-read-only.demo"
-    ],
-    "exerciseIds": [
-      "ex.rfis.graceful-degrade-read-only.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rfis.server-side-verdict-authority",
-    "domain": "security",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "服务端作为最终风控裁决点防止客户端 Hook 绕过",
-      "en": "Server-Side Verdict Authority"
-    },
-    "summary": {
-      "zh-CN": "客户端检测仅作辅助情报，关键授权必须校验服务端解密的 Play Integrity 令牌。",
-      "en": "Treat client signals as telemetry; enforce hard gates strictly via server-verified verdicts."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解服务端作为最终风控裁决点防止客户端 Hook 绕过的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Server-Side Verdict Authority"
-      }
-    ],
-    "termIds": [
-      "term.rfis.server-authority"
-    ],
-    "exampleIds": [
-      "ex.rfis.server-side-verdict-authority.demo"
-    ],
-    "exerciseIds": [
-      "ex.rfis.server-side-verdict-authority.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-root-frida-integrity-signals.no-sensitive-leak.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-stability-skippable.immutable-stable",
+    "title": "@Immutable 与 @Stable 契约语义",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "@Immutable",
+      "@Stable",
+      "重组跳过"
+    ],
+    "hook": "给数据类加上 `@Immutable` 承诺其所有公开属性创建后永不改变；加上 `@Stable` 承诺变化时会通知 Compose 快照系统。两者都能帮编译器安全跳过无变化的子树重组。",
+    "predict": {
+      "language": "python",
+      "code": "all_val = True\nno_mutable_list = True\nprint(all_val and no_mutable_list)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "只含 val 与不可变字段的类会被推断为稳定类型。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两项稳定条件均满足。"
+        }
+      ]
+    },
+    "pitfall": "给实际包含 `var` 可变字段或 `MutableList` 的类强行贴上 `@Immutable` 注解，会让 Compose 误跳过真正该刷新的 UI，引发隐蔽的界面不更新 Bug。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设某状态类含 `3` 个字段，其中 `1` 个是 `var`，它是否满足严格 `@Immutable`（`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "包含可变 var 字段违反 @Immutable 契约。"
+      ],
+      "solutionCode": "print(False)"
+    },
+    "review": {
+      "question": "在 Compose 中谎标 `@Immutable` 到可变对象上会导致什么后果？",
+      "answer": "Compose 会误以为数据未变而跳过重组，导致界面显示陈旧数据。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-stability-skippable.stability-config",
+    "title": "stability_config.conf 标记外部稳定类",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-compose-stability-skippable.immutable-stable"
+    ],
+    "terms": [
+      "stabilityConfigurationFile",
+      "外部模块",
+      "java.time"
+    ],
+    "hook": "第三方库或 JDK 的不可变类（如 `java.time.LocalDate`）你无法直接改源码加注解；只需在 `stability_config.conf` 写入其全限定名，即可告诉 Compose 编译器将其视为稳定类型。",
+    "predict": {
+      "language": "python",
+      "code": "cfg = ['java.time.LocalDate', 'java.time.Instant']\nprint('java.time.LocalDate' in cfg)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "配置文件允许按类或通配符声明外部不可变类型。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "该类已在列表内。"
+        }
+      ]
+    },
+    "pitfall": "在 `stability_config.conf` 里误把 `kotlin.collections.List` 整个标成稳定，如果业务某处真的传了强转的 `MutableList` 会破坏刷新一致性。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计稳定性配置 `['java.time.*', 'com.app.model.Card']` 包含几条规则（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "返回列表长度。"
+      ],
+      "solutionCode": "print(len(['java.time.*', 'com.app.model.Card']))"
+    },
+    "review": {
+      "question": "无法修改第三方库源码添加 @Immutable 注解时，Compose 提供了什么解决机制？",
+      "answer": "通过 Compose Compiler 的 `stabilityConfigurationFile` 配置文件声明外部稳定类。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-stability-skippable.lambda-defer-read",
+    "title": "将高频状态读取延迟到 Layout/Draw 阶段",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-compose-stability-skippable.stability-config"
+    ],
+    "terms": [
+      "graphicsLayer",
+      "offset lambda",
+      "阶段延迟"
+    ],
+    "hook": "滚动动画中直接写 `Modifier.offset(y = scrollState.dp)` 会每帧触发整棵子树**重组**；改用 lambda 版 `Modifier.offset { IntOffset(0, scrollState.px) }` 则只触发轻量布局/绘制阶段。",
+    "predict": {
+      "language": "python",
+      "code": "phases = ['composition', 'layout', 'draw']\nprint(phases.index('draw') > phases.index('composition'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "把状态读取推迟到 layout/draw 阶段可彻底避开昂贵的重组。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "draw 位于流水线最末端。"
+        }
+      ]
+    },
+    "pitfall": "只盯着 `skippable` 指标优化，却在最外层容器直接解包了高频动画 `Float`，导致 120Hz 下每秒重组 120 次。",
+    "drill": {
+      "language": "python",
+      "prompt": "Compose 三阶段为 `['composition', 'layout', 'draw']`，跳过 `composition` 后还剩几个阶段（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "只剩 layout 与 draw 2 个阶段。"
+      ],
+      "solutionCode": "print(3 - 1)"
+    },
+    "review": {
+      "question": "在 Compose 中使用 `Modifier.graphicsLayer { alpha = anim }` 相比直接传 `alpha` 参数有什么优势？",
+      "answer": "将状态读取延迟到 Draw 阶段，动画期间完全跳过 Composition 与 Layout。"
+    }
+  }
+]

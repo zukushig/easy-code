@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dp-trees-digit.tree-dp",
+    "title": "树形 DP：后序 DFS 自底向上合并",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "树形 DP",
+      "后序遍历",
+      "DFS"
+    ],
+    "hook": "树天然无环；计算 `dp[u]` 只需在 DFS 访问完所有子节点 `v` 返回时，把 `dp[v]` 汇总上来。",
+    "predict": {
+      "language": "python",
+      "code": "print(1 + 2 > 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "每个节点维护 [不选, 选] 两个状态即可线性求解。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "基础状态定义正确。"
+        }
+      ]
+    },
+    "pitfall": "无根树遍历时必须传 `parent` 参数并跳过 `if v == parent: continue`。",
+    "drill": {
+      "language": "python",
+      "prompt": "补全无根树 DFS 跳过父节点的判断，避免死循环。",
+      "starterCode": "for v in adj[u]:\n    dfs(v, u)",
+      "expectedOutput": "v == parent\n",
+      "validationMode": "contains",
+      "hints": [
+        "加上 `if v == parent: continue`。"
+      ],
+      "solutionCode": "for v in adj[u]:\n    if v == parent: continue\n    dfs(v, u)"
+    },
+    "review": {
+      "question": "为什么树形 DP 通常在 DFS 的后序位置做状态转移？",
+      "answer": "此时当前节点的所有子树状态均已计算完毕，可直接汇总。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dp-trees-digit.digit-dp",
+    "title": "数位 DP：tight 上界限制与记忆化",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.dp-trees-digit.tree-dp"
+    ],
+    "terms": [
+      "数位 DP",
+      "记忆化搜索",
+      "tight"
+    ],
+    "hook": "按高位到低位 DFS，用 `tight` 标记前面是否贴着上界；只有 `not tight` 状态才可安全跨次记忆化。",
+    "predict": {
+      "language": "python",
+      "code": "s = '2027'\nprint(int(s[0]))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "高位贴上界时当前位只能枚举 0..2。"
+        },
+        {
+          "label": "9",
+          "isCorrect": false,
+          "feedback": "只有 tight=False 才可枚举 0..9。"
+        }
+      ]
+    },
+    "pitfall": "若统计含「前导零」影响性质的题目，还要额外维护 `is_leading_zero` 状态。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `tight=True` 且当前上界数字为 `5` 时允许的最大枚举值（`5`）。",
+      "starterCode": "tight, bound = True, 5\nprint(9 if not tight else 0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "上界受限时返回 `bound`。"
+      ],
+      "solutionCode": "tight, bound = True, 5\nprint(bound if tight else 9)"
+    },
+    "review": {
+      "question": "数位 DP 求 `[L, R]` 区间答案时怎么利用前缀思想？",
+      "answer": "计算 `solve(R) - solve(L - 1)`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dp-trees-digit.cht",
+    "title": "斜率优化（CHT）直觉",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.dp-trees-digit.digit-dp"
+    ],
+    "terms": [
+      "斜率优化",
+      "凸壳",
+      "DP 优化"
+    ],
+    "hook": "将线性转移看成直线，用单调队列维护下凸壳，可把 $O(n^2)$ 降到 $O(n)$。",
+    "predict": {
+      "language": "text",
+      "code": "单调队列版斜率优化通常要求斜率/查询点满足什么条件？",
+      "options": [
+        {
+          "label": "单调有序",
+          "isCorrect": true,
+          "feedback": "有序才能线性弹出队列首尾；乱序则需李超线段树。"
+        },
+        {
+          "label": "必须全为负数",
+          "isCorrect": false,
+          "feedback": "关键在单调性而非正负。"
+        }
+      ]
+    },
+    "pitfall": "比较两段斜率时尽量用交叉相乘替代浮点除法，防除零与精度误差。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出斜率优化比较斜率时避免浮点误差的技巧名（`cross-multiply`）。",
+      "starterCode": "print('float-div')",
+      "expectedOutput": "cross-multiply\n",
+      "validationMode": "exact",
+      "hints": [
+        "改为 `'cross-multiply'`。"
+      ],
+      "solutionCode": "print('cross-multiply')"
+    },
+    "review": {
+      "question": "斜率优化把原本什么复杂度的 1D/1D 动态规划优化到了什么量级？",
+      "answer": "通常从 $O(n^2)$ 降到 $O(n)$ 或 $O(n \\log n)$。"
+    }
+  }
+]

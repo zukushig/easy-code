@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "networking.dns-cdn.ttl-cache",
+    "title": "DNS TTL 缓存与切流窗口",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "DNS",
+      "TTL",
+      "灰度切流"
+    ],
+    "hook": "DNS 记录里的 `TTL` 决定客户端与递归解析器缓存多久；平时设长一点省解析延迟，准备**迁移服务器 IP 前一天**提前把 TTL 调短到 `60s` 以便快速切流回滚。",
+    "predict": {
+      "language": "text",
+      "code": "计划今晚把域名切到新服务器 IP，最稳妥的 DNS TTL 操作是？",
+      "options": [
+        {
+          "label": "提前 24 小时把 TTL 调短（如 60s），切流稳定后再调回",
+          "isCorrect": true,
+          "feedback": "避免旧 IP 缓存迟迟不过期。"
+        },
+        {
+          "label": "切流那一刻才改 TTL 为 1 秒",
+          "isCorrect": false,
+          "feedback": "全网已有缓存仍会按旧 TTL 失效。"
+        }
+      ]
+    },
+    "pitfall": "部分运营商或客户端可能无视极短 TTL 强制缓存更久，后端旧节点不要切完流立刻关机。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出准备 DNS 切换前推荐提前调低的 `TTL` 值（包含 `60`）。",
+      "starterCode": "ttl=86400",
+      "expectedOutput": "60\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `86400` 改为 `60`。"
+      ],
+      "solutionCode": "ttl=60"
+    },
+    "review": {
+      "question": "为什么 DNS 迁移完成后不应该立刻销毁旧服务器？",
+      "answer": "仍有客户端缓存着旧 DNS 解析结果，需保留观察一段时间。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.dns-cdn.cdn-key",
+    "title": "CDN 缓存键与 Cache-Control 策略",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.dns-cdn.ttl-cache"
+    ],
+    "terms": [
+      "CDN",
+      "Cache-Control",
+      "immutable"
+    ],
+    "hook": "带内容哈希的静态文件（如 `app.a1b2c3.js`）直接标 `max-age=31536000, immutable` 放开长期缓存；动态 JSON 或 `index.html` 则用 `no-cache` 配合 `ETag` 校验。",
+    "predict": {
+      "language": "text",
+      "code": "带文件哈希指纹的静态 JS/CSS 资源最推荐的 Cache-Control 头是？",
+      "options": [
+        {
+          "label": "public, max-age=31536000, immutable",
+          "isCorrect": true,
+          "feedback": "更新时换新文件名，永不担心脏缓存。"
+        },
+        {
+          "label": "no-store",
+          "isCorrect": false,
+          "feedback": "每次刷新都回源重下浪费带宽。"
+        }
+      ]
+    },
+    "pitfall": "切记 `no-cache` 的真实含义不是「不缓存」，而是「**允许缓存，但每次复用前必须向源站重新校验**」；真正彻底不落盘的是 `no-store`。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出要求「彻底禁止缓存敏感响应落盘」的 HTTP 指令（`no-store`）。",
+      "starterCode": "Cache-Control: public",
+      "expectedOutput": "no-store\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `no-store`。"
+      ],
+      "solutionCode": "Cache-Control: no-store"
+    },
+    "review": {
+      "question": "HTTP `Cache-Control` 里 `no-cache` 和 `no-store` 的区别是什么？",
+      "answer": "`no-cache` 允许缓存但复用前需回源校验；`no-store` 严禁任何中间层或浏览器缓存。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.dns-cdn.anycast",
+    "title": "CDN Anycast 任播就近接入",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.dns-cdn.cdn-key"
+    ],
+    "terms": [
+      "CDN",
+      "Anycast",
+      "边缘节点"
+    ],
+    "hook": "CDN 在全球几十个节点宣告同一个 IP（BGP Anycast），用户请求会被路由表自动引流到拓扑最近的边缘 POP 点。",
+    "predict": {
+      "language": "text",
+      "code": "CDN 边缘节点直接命中静态资源时，回源压力是？",
+      "options": [
+        {
+          "label": "接近为零（只由边缘 POP 返回）",
+          "isCorrect": true,
+          "feedback": "极大缩短 RTT 并保护源站。"
+        },
+        {
+          "label": "每次都回源站拉取",
+          "isCorrect": false,
+          "feedback": "只有缓存未命中或过期才回源。"
+        }
+      ]
+    },
+    "pitfall": "突发热点大文件上线前做好 CDN 预热，避免首波流量同时未命中打穿源站（回源风暴）。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出全球多节点宣告同一 IP 就近路由的技术名词（`Anycast`）。",
+      "starterCode": "routing=unicast-only",
+      "expectedOutput": "Anycast\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `Anycast`。"
+      ],
+      "solutionCode": "routing=Anycast"
+    },
+    "review": {
+      "question": "什么是 CDN 场景里的「回源风暴」？",
+      "answer": "大量热门资源缓存同时失效或未预热，导致海量请求瞬间穿透边缘节点打垮源站。"
+    }
+  }
+]

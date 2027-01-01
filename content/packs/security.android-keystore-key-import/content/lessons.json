@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-key-import.wrapped-key",
+    "title": "WrappedKeyEntry 端到端信封导入",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "WrappedKeyEntry",
+      "信封加密",
+      "Keystore"
+    ],
+    "hook": "从服务端下发密钥到 Android 硬件 Keystore 时，若先明文解密再调用 `setEntry()` 会暴露在应用内存中。`WrappedKeyEntry` 允许直接传入用硬件公钥加密过的密文，由 TEE/StrongBox 内部直接解封。",
+    "predict": {
+      "language": "python",
+      "code": "plaintext_in_app_ram = False\nprint(not plaintext_in_app_ram)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "密钥全程不以明文出现在应用进程内存中。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "WrappedKeyEntry 在硬件安全边界内完成解封。"
+        }
+      ]
+    },
+    "pitfall": "把服务端生成的明文对称密钥直接经 Retrofit 解析成 String 再传入普通加密库，即使开启 HTTPS 也会在内存转储或 Hook 中泄露。",
+    "drill": {
+      "language": "python",
+      "prompt": "若密钥信封由 `RSA-OAEP` 包装钥与 `AES-GCM` 密文体组成，包含几个加密层（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "外层非对称包装 + 内层对称密文。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "WrappedKeyEntry 相比普通明文导入 Keystore 最大的安全收益是什么？",
+      "answer": "目标密钥材料在导入全程不以明文形式暴露在 Android 应用进程内存中。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-key-import.wrapping-purpose",
+    "title": "PURPOSE_WRAP_KEY 专用包装密钥",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-keystore-key-import.wrapped-key"
+    ],
+    "terms": [
+      "PURPOSE_WRAP_KEY",
+      "密钥用途分离",
+      "最小权限"
+    ],
+    "hook": "创建用来接收外部导入密钥的 RSA 密钥对时，必须声明 `PURPOSE_WRAP_KEY`，遵守密钥用途分离原则——该密钥不能被拿来做普通业务数据解密。",
+    "predict": {
+      "language": "python",
+      "code": "purposes = {'WRAP_KEY'}\nprint('ENCRYPT' in purposes)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "专钥专用防止密钥混用带来跨协议攻击面。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "该密钥仅授予 WRAP_KEY 用途。"
+        }
+      ]
+    },
+    "pitfall": "试图复用同一把用于 HTTPS 或本地存储的 RSA 密钥做 WrappedKeyEntry 导入，Keystore 会直接拒绝并抛异常。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `'WRAP_KEY'` 是否在 `{'WRAP_KEY', 'VERIFY'}` 允许集合内（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "成员检测。"
+      ],
+      "solutionCode": "print('WRAP_KEY' in {'WRAP_KEY', 'VERIFY'})"
+    },
+    "review": {
+      "question": "为什么安全工程强调密钥用途分离（如 PURPOSE_WRAP_KEY）？",
+      "answer": "限制单把密钥的攻击面与职责范围，避免加密、签名和密钥包装混用引发协议漏洞。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-key-import.api28-compat",
+    "title": "API 28 版本门槛与能力探测",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-keystore-key-import.wrapping-purpose"
+    ],
+    "terms": [
+      "API 28",
+      "ASN.1 DER",
+      "兼容判断"
+    ],
+    "hook": "`WrappedKeyEntry` 自 Android 9（API 28）起引入，且需要按规范构造 ASN.1 DER 格式的 KeyDescription 授权列表；低版本设备必须有明确的兼容策略。",
+    "predict": {
+      "language": "python",
+      "code": "sdk = 28\nprint(sdk >= 28)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "Android 9（API 28）及以上才支持 WrappedKeyEntry。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "sdk 恰好等于 28。"
+        }
+      ]
+    },
+    "pitfall": "构造 DER `KeyDescription` 时字段顺序或 tag 编号错一位，硬件解析器会只返回晦涩的 `KeyStoreException`。",
+    "drill": {
+      "language": "python",
+      "prompt": "若设备 API 为 `26`，是否支持 WrappedKeyEntry（`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "26 < 28。"
+      ],
+      "solutionCode": "print(26 >= 28)"
+    },
+    "review": {
+      "question": "WrappedKeyEntry 要求将待导入密钥及其授权参数封装成什么编码格式？",
+      "answer": "符合 Android Keystore 规范的 ASN.1 DER 编码格式。"
+    }
+  }
+]

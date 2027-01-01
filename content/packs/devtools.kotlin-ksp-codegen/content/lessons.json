@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.kotlin-ksp-codegen.ksp-vs-kapt-speed",
+    "title": "KSP 直读 Kotlin 语法树，跳过 kapt 的 Java Stub 损耗",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "KSP",
+      "kapt",
+      "Java Stub"
+    ],
+    "hook": "老式 `kapt` 为了复用 Java 注解处理器，必须先把所有 Kotlin 文件生成一份沉重的 **Java Stub**，拖慢编译近一倍。**KSP** 直接消费 Kotlin 编译器原生符号模型，没有 Stub 中间层，典型工程编译提速 **2 倍**。",
+    "predict": {
+      "language": "python",
+      "code": "kapt_s, ksp_s = 84, 40\nprint(kapt_s - ksp_s)",
+      "options": [
+        {
+          "label": "44",
+          "isCorrect": true,
+          "feedback": "迁移到 KSP 省去了 Java Stub 生成耗时，单次节省 44 秒。"
+        },
+        {
+          "label": "40",
+          "isCorrect": false,
+          "feedback": "40 秒是迁移后的 KSP 耗时，不是节省的时间。"
+        }
+      ]
+    },
+    "pitfall": "只要模块内还有哪怕 1 个依赖停留在 `kapt`，整个模块依然要付出生成 Java Stub 的固定开销，因此要尽量全量迁到 KSP。",
+    "drill": {
+      "language": "python",
+      "prompt": "某模块用 kapt 编译耗时 `90` 秒，切到 KSP 后耗时 `45` 秒，编译速度提升为原来的几倍（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "90 / 45 = 2。"
+      ],
+      "solutionCode": "print(90 // 45)"
+    },
+    "review": {
+      "question": "KSP 相比 kapt 为什么能带来显著的 Kotlin 编译提速？",
+      "answer": "KSP 直接读取 Kotlin 符号模型，彻底省去了生成和解析中间 Java Stub 文件的昂贵步骤。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.kotlin-ksp-codegen.incremental-isolating",
+    "title": "Isolating vs Aggregating 决定 KSP 增量重编范围",
+    "difficulty": "advanced",
+    "prereq": [
+      "devtools.kotlin-ksp-codegen.ksp-vs-kapt-speed"
+    ],
+    "terms": [
+      "Dependencies",
+      "aggregating",
+      "增量编译"
+    ],
+    "hook": "调用 `codeGenerator.createNewFile(Dependencies(aggregating, *sources), ...)` 时，**`aggregating = false`（隔离模式）**表示该生成文件只依赖传入的源文件；改一个文件只需重生成它自己。若误设为 `true`，改一行就会触发全模块重生成。",
+    "predict": {
+      "language": "python",
+      "code": "total_files = 100\nisolating_regen = 1\nprint(total_files - isolating_regen)",
+      "options": [
+        {
+          "label": "99",
+          "isCorrect": true,
+          "feedback": "隔离模式下改 1 个源文件可跳过其余 99 个无关文件的重新生成。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "被修改的那个源文件仍需重新生成。"
+        }
+      ]
+    },
+    "pitfall": "反过来，若生成的是全局注册表文件（汇总所有注解类）却误填 `aggregating = false`，新增类时注册表可能**漏掉新项**。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个有 `60` 个带注解类文件且每文件独立生成 1 个 Adapter（隔离模式），修改 `3` 个类后只需重新生成几个 Adapter（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "隔离模式下 1 对 1 增量重生成。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "KSP 处理器调用 `Dependencies(aggregating, ...)` 时，什么时候必须设为 `aggregating = true`？",
+      "answer": "当生成的代码需要汇总多个源文件（如生成全局路由表或依赖注入清单）时，否则增量编译会遗漏新文件。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.kotlin-ksp-codegen.multi-round-defer",
+    "title": "多轮处理（Multi-Round）延后未就绪符号",
+    "difficulty": "advanced",
+    "prereq": [
+      "devtools.kotlin-ksp-codegen.incremental-isolating"
+    ],
+    "terms": [
+      "Multi-Round",
+      "validate()",
+      "deferred"
+    ],
+    "hook": "如果类 A 的注解引用了另一个处理器**本轮还没来得及生成**的类型 B，直接读取 B 的字段会拿到 `ErrorType`。正确写法是在 `process()` 中用 `symbol.validate()` 检查，未就绪的符号直接 `return deferred` 等下一轮再处理。",
+    "predict": {
+      "language": "python",
+      "code": "symbols = [('A', True), ('B', False), ('C', True)]\ndeferred = [s for s, ok in symbols if not ok]\nprint(deferred)",
+      "options": [
+        {
+          "label": "['B']",
+          "isCorrect": true,
+          "feedback": "B 尚引用未就绪类型，延后到下一轮处理可避免 ErrorType 崩溃。"
+        },
+        {
+          "label": "['A', 'C']",
+          "isCorrect": false,
+          "feedback": "A 和 C 校验已通过，应在本轮直接生成。"
+        }
+      ]
+    },
+    "pitfall": "如果某个符号因为真实代码拼写错误而永远 `validate() == false`，别让处理器死循环，必须在 `onError()` 或最后一轮报错提示。",
+    "drill": {
+      "language": "python",
+      "prompt": "本轮扫描 `10` 个注解符号，其中 `7` 个校验通过已处理，有几个需要放进 `deferred` 返回给 KSP 下一轮（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 - 7 = 3。"
+      ],
+      "solutionCode": "print(10 - 7)"
+    },
+    "review": {
+      "question": "KSP 的 `process()` 方法为什么要返回未通过 `validate()` 的符号列表？",
+      "answer": "告诉 KSP 这些符号可能依赖其他处理器尚未生成的代码，将它们延后到下一轮处理。"
+    }
+  }
+]

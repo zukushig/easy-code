@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "concurrency.actors-csp.actor-mailbox",
+    "title": "Actor 私有状态与邮箱串行消费",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Actor",
+      "Mailbox",
+      "无共享"
+    ],
+    "hook": "Actor 不共享可变内存，每个 Actor 只通过异步 Mailbox 逐条消费消息修改自身私有状态，从架构上根除互斥锁与死锁。",
+    "predict": {
+      "language": "python",
+      "code": "mailbox = ['inc', 'inc', 'dec']\nstate = 0\nfor m in mailbox:\n    state += 1 if m == 'inc' else -1\nprint(state)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "串行消费三条消息后状态确定为 1。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "两个 inc 减一个 dec 得 1。"
+        }
+      ]
+    },
+    "pitfall": "在 Actor 消息处理里做同步阻塞 I/O 会卡死其 Mailbox 调度线程，导致上游消息无限堆积 OOM。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟 Actor 邮箱处理 `['+5', '-2', '+4']`（初始 `state=0`），打印最终状态（`7`）。",
+      "starterCode": "state = 0\nmsgs = [5, -2, 4]\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "逐条累加 `state += m`。"
+      ],
+      "solutionCode": "state = 0\nmsgs = [5, -2, 4]\nfor m in msgs:\n    state += m\nprint(state)"
+    },
+    "review": {
+      "question": "Actor 模型最核心的并发设计哲学是什么？",
+      "answer": "不要通过共享内存来通信，而要通过异步消息传递来隔离和保护私有可变状态。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "concurrency.actors-csp.csp-channel",
+    "title": "CSP Channel 缓冲与背压阻塞",
+    "difficulty": "intermediate",
+    "prereq": [
+      "concurrency.actors-csp.actor-mailbox"
+    ],
+    "terms": [
+      "CSP",
+      "Channel",
+      "背压"
+    ],
+    "hook": "Go 语言的 CSP 模型用有界 Channel 连接生产者和消费者：缓冲区满时发送方自动挂起等待，天然提供端到端背压保护内存。",
+    "predict": {
+      "language": "python",
+      "code": "cap, current = 3, 3\nprint('block' if current >= cap else 'send')",
+      "options": [
+        {
+          "label": "block",
+          "isCorrect": true,
+          "feedback": "有界 Channel 已满，发送端阻塞直到消费者取走元素。"
+        },
+        {
+          "label": "send",
+          "isCorrect": false,
+          "feedback": "容量上限为 3。"
+        }
+      ]
+    },
+    "pitfall": "创建无缓冲或小缓冲 Channel 却忘记启动对应接收协程，会在发送处永久死锁（`all goroutines are asleep`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `cap=5, current=2` 时发送是否立即成功（打印 `send`）。",
+      "starterCode": "cap, current = 5, 2\nprint('block')",
+      "expectedOutput": "send\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `current >= cap`。"
+      ],
+      "solutionCode": "cap, current = 5, 2\nprint('block' if current >= cap else 'send')"
+    },
+    "review": {
+      "question": "Actor 和 CSP 最显著的解耦差异在哪里？",
+      "answer": "Actor 直接向目标 Actor 地址发消息；CSP 通过匿名/独立的 Channel 通信，收发双方彼此无需知道对方身份。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "concurrency.actors-csp.supervision",
+    "title": "监管树（Let It Crash）快速自愈",
+    "difficulty": "intermediate",
+    "prereq": [
+      "concurrency.actors-csp.csp-channel"
+    ],
+    "terms": [
+      "Supervision",
+      "容错",
+      "Erlang"
+    ],
+    "hook": "与其在业务代码里层层写满脆弱的 `try/catch` 勉强带病运行，Erlang/Akka 推崇「让子 Actor 快速崩溃」，由父监管者按策略干净重启恢复。",
+    "predict": {
+      "language": "python",
+      "code": "restarts, max_r = 2, 3\nprint('restart' if restarts < max_r else 'escalate')",
+      "options": [
+        {
+          "label": "restart",
+          "isCorrect": true,
+          "feedback": "尚未超过最大重启次数上限，由监管者原地拉起。"
+        },
+        {
+          "label": "escalate",
+          "isCorrect": false,
+          "feedback": "2 < 3。"
+        }
+      ]
+    },
+    "pitfall": "无限次立即重启存在致命配置错误的子 Actor 会打满 CPU 形成重启风暴；必须限制时间窗口内的最大重启次数。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `restarts=3, max_r=3`，打印监管策略（`escalate`）。",
+      "starterCode": "restarts, max_r = 3, 3\nprint('restart')",
+      "expectedOutput": "escalate\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `restarts < max_r` 判断。"
+      ],
+      "solutionCode": "restarts, max_r = 3, 3\nprint('restart' if restarts < max_r else 'escalate')"
+    },
+    "review": {
+      "question": "为什么 Erlang 哲学强调「Let It Crash」？",
+      "answer": "让状态已损坏的局部进程干净退出并由监管树以初始健康状态重建，避免污染其他健康组件。"
+    }
+  }
+]

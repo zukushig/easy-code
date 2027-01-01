@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-strongbox-fallback.feature-probe",
+    "title": "hasSystemFeature 探测 StrongBox 支持",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "StrongBox",
+      "FEATURE_STRONGBOX_KEYSTORE",
+      "安全芯片"
+    ],
+    "hook": "并非所有 Android 设备都搭载独立安全芯片（StrongBox）。在设置 `setIsStrongBoxBacked(true)` 前，应先检查 `PackageManager.FEATURE_STRONGBOX_KEYSTORE`。",
+    "predict": {
+      "language": "python",
+      "code": "has_sb = False\napi = 33\nuse_sb = (api >= 28) and has_sb\nprint(use_sb)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "即使 API >= 28，硬件不支持 StrongBox 时也不能强行启用。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "StrongBox 需要 API 28+ 且硬件同时支持。"
+        }
+      ]
+    },
+    "pitfall": "未做异常捕获直接调用 `generateKey()` 启用 StrongBox，在不支持或厂商实现有缺陷的机型上会直接抛出 `StrongBoxUnavailableException` 崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "API 为 `29` 且 `has_sb=True` 时，是否启用 StrongBox（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "两个条件均满足。"
+      ],
+      "solutionCode": "print(29 >= 28 and True)"
+    },
+    "review": {
+      "question": "StrongBox 相比普通 TEE 有什么硬件差异？",
+      "answer": "StrongBox 运行在独立的防篡改安全芯片（SE）中，拥有专属 CPU、RAM 与安全存储。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-strongbox-fallback.graceful-fallback",
+    "title": "异常回退 TEE 与状态记录",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-keystore-strongbox-fallback.feature-probe"
+    ],
+    "terms": [
+      "StrongBoxUnavailableException",
+      "降级回退",
+      "TEE"
+    ],
+    "hook": "即使系统声称支持 StrongBox，少数机型在系统更新后仍可能抛 `StrongBoxUnavailableException`。捕获该异常后回退到默认 TEE Keystore 生成密钥并记录元数据，避免功能彻底不可用。",
+    "predict": {
+      "language": "python",
+      "code": "def pick(sb_ok, tee_ok):\n    return 'strongbox' if sb_ok else ('tee' if tee_ok else 'none')\nprint(pick(False, True))",
+      "options": [
+        {
+          "label": "tee",
+          "isCorrect": true,
+          "feedback": "StrongBox 失败时平滑回退到 TEE。"
+        },
+        {
+          "label": "strongbox",
+          "isCorrect": false,
+          "feedback": "sb_ok 为 False。"
+        }
+      ]
+    },
+    "pitfall": "回退到 TEE 后若没有把实际存储级别持久化，后续尝试重新打开或迁移密钥时可能误用错误别名或重复触发失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "依次尝试 `['strongbox', 'tee']`，若仅 `'tee'` 可用，返回最终选用的后端（`tee`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "tee\n",
+      "validationMode": "exact",
+      "hints": [
+        "顺序选取第一个可用的后端。"
+      ],
+      "solutionCode": "avail = {'tee'}\nprint(next(x for x in ['strongbox', 'tee'] if x in avail))"
+    },
+    "review": {
+      "question": "为什么即使 hasSystemFeature 返回 true 仍需捕获 StrongBoxUnavailableException？",
+      "answer": "因为部分机型存在硬件槽位已满、厂商驱动缺陷或临时故障，运行时仍可能失败。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-strongbox-fallback.no-plaintext-fallback",
+    "title": "严禁静默降级为明文持久化",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-keystore-strongbox-fallback.graceful-fallback"
+    ],
+    "terms": [
+      "Fail-Closed",
+      "明文禁令",
+      "密钥安全"
+    ],
+    "hook": "安全存储降级有底线：从 StrongBox 回退到 TEE 可接受；但如果整个 Keystore 不可用，绝不能为了「不报错」而把 API Key 或私钥以明文写进 SharedPreferences。",
+    "predict": {
+      "language": "python",
+      "code": "def allow_write(backend):\n    return backend in {'strongbox', 'tee'}\nprint(allow_write('plaintext'))",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "Fail-Closed 原则禁止在安全存储失败时回退到明文落盘。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "明文持久化属于严重安全漏洞。"
+        }
+      ]
+    },
+    "pitfall": "静默写明文会让用户在毫不知情的情况下暴露凭据，且后续备份或 adb/root 读取可直接提取完整密钥。",
+    "drill": {
+      "language": "python",
+      "prompt": "当安全存储后端列表为 `['strongbox', 'tee']` 且实际返回 `'failed'` 时，返回 `blocked`。",
+      "starterCode": "print('')",
+      "expectedOutput": "blocked\n",
+      "validationMode": "exact",
+      "hints": [
+        "不在安全后端集合内则返回 blocked。"
+      ],
+      "solutionCode": "b = 'failed'\nprint('ok' if b in {'strongbox', 'tee'} else 'blocked')"
+    },
+    "review": {
+      "question": "当 StrongBox 和 TEE 均不可用时，客户端应采取什么安全策略？",
+      "answer": "执行 Fail-Closed：拒绝持久化敏感凭据并明确提示用户，绝不静默写入明文。"
+    }
+  }
+]

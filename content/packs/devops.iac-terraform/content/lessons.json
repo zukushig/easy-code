@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devops.iac-terraform.declarative-diff",
+    "title": "声明式期望状态与 Plan 预览",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "IaC",
+      "声明式",
+      "Plan"
+    ],
+    "hook": "命令式脚本写「执行 create_vm」，跑两遍会建出两台；声明式 IaC 只写「期望 2 台」，引擎对比实际状态得出最小变更计划（Plan）。",
+    "predict": {
+      "language": "python",
+      "code": "desired, actual = 2, 1\nprint(desired - actual)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "仅需补充创建 1 台机器即可收敛到期望状态。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "已经存在 1 台，无需重建全部。"
+        }
+      ]
+    },
+    "pitfall": "线上遇到紧急故障直接上云控制台手改配置而不回写 IaC 代码，下次 CI `apply` 时会把你的紧急修复无情覆盖回旧配置。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算期望 `desired=5` 与当前 `actual=3` 的增量操作数（`2`）。",
+      "starterCode": "desired, actual = 5, 3\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `desired - actual`。"
+      ],
+      "solutionCode": "desired, actual = 5, 3\nprint(desired - actual)"
+    },
+    "review": {
+      "question": "声明式 IaC 相比手工维护 Shell 建机脚本最大优势是什么？",
+      "answer": "天然幂等、可先 `plan` 预览变更风险，并可像应用代码一样走 PR 评审与版本追溯。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devops.iac-terraform.dag-deps",
+    "title": "隐式依赖图（DAG）并行编排",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devops.iac-terraform.declarative-diff"
+    ],
+    "terms": [
+      "DAG",
+      "依赖图",
+      "并行"
+    ],
+    "hook": "先建 VPC 再建子网最后挂 VM；互不依赖的两个微服务队列则可以并发创建，IaC 通过引用关系自动推导出 DAG 拓扑序。",
+    "predict": {
+      "language": "python",
+      "code": "order = ['vpc', 'subnet', 'vm']\nprint(order.index('subnet') < order.index('vm'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "虚拟机必须等子网创建完成后才能挂载。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "子网排在 VM 之前。"
+        }
+      ]
+    },
+    "pitfall": "销毁（Destroy）必须严格按创建拓扑的**逆序**执行，否则删 VPC 时会因为子网和实例仍在占用而报错卡住。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出资源创建顺序 `['vpc', 'subnet', 'vm']` 对应的安全销毁顺序，用 `->` 拼接（`vm->subnet->vpc`）。",
+      "starterCode": "order = ['vpc', 'subnet', 'vm']\nprint('')",
+      "expectedOutput": "vm->subnet->vpc\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `'->'.join(reversed(order))`。"
+      ],
+      "solutionCode": "order = ['vpc', 'subnet', 'vm']\nprint('->'.join(reversed(order)))"
+    },
+    "review": {
+      "question": "IaC 销毁基础设施时为什么必须按依赖的逆序执行？",
+      "answer": "避免先删除被下层资源依赖的父资源（如 VPC 或安全组），造成云 API 报错或孤儿资源残留。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devops.iac-terraform.secret-vars",
+    "title": "敏感变量隔离不进源码与状态泄露防护",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devops.iac-terraform.dag-deps"
+    ],
+    "terms": [
+      "Secrets",
+      "IaC",
+      "最小权限"
+    ],
+    "hook": "绝不要把数据库密码明文写进 `.tf` 或 `tfvars` 提交到 Git；应通过 Vault/Secret Manager 或 CI 动态环境变量在运行时注入。",
+    "predict": {
+      "language": "python",
+      "code": "key = 'db_password'\nprint('sensitive' if 'password' in key else 'plain')",
+      "options": [
+        {
+          "label": "sensitive",
+          "isCorrect": true,
+          "feedback": "含密钥字段的变量应标记 sensitive 并从日志脱敏。"
+        },
+        {
+          "label": "plain",
+          "isCorrect": false,
+          "feedback": "密码字段严禁明文打印。"
+        }
+      ]
+    },
+    "pitfall": "就算标了 `sensitive = true` 隐藏控制台输出，明文密钥仍会被写入远端 `tfstate` 文件；必须同时给 state 存储桶开启 KMS 加密与严格 ACL。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查变量名列表 `['region', 'api_secret']` 中包含 `'secret'` 的敏感变量数（`1`）。",
+      "starterCode": "vars_list = ['region', 'api_secret']\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `'secret' in v` 的数量。"
+      ],
+      "solutionCode": "vars_list = ['region', 'api_secret']\nprint(sum(1 for v in vars_list if 'secret' in v))"
+    },
+    "review": {
+      "question": "在 Terraform 中给变量标记 `sensitive = true` 后，它在 `tfstate` 文件里是加密的吗？",
+      "answer": "不是，`sensitive = true` 只屏蔽 CLI 输出，状态文件本身仍是明文，必须加密保护远端 State Backend。"
+    }
+  }
+]

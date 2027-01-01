@@ -1,176 +1,71 @@
 [
   {
-    "id": "raid.capacity.fault",
-    "domain": "systems",
+    "id": "systems.storage-raid-nvme.nvme-64k-queues",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "NVMe 用最多 64K 并发队列彻底解放多核 SSD 吞吐"
+    },
+    "summary": {
+      "zh-CN": "老式 SATA/AHCI 是给慢速机械盘设计的：**全系统只有 1 条队列、深度仅 32**，多核 CPU 得抢锁排队。**NVMe** 直走 PCIe 通道，支持多达 **65,535 条提交/完成队列**（每条深度 64K），每个 CPU 核独占一条队列零锁狂飙！"
+    },
+    "objectives": [
+      {
+        "zh-CN": "NVMe 协议相比传统 SATA/AHCI 在多核服务器上的核心架构优势是什么？"
+      }
+    ],
+    "termIds": [
+      "term.NVMe",
+      "term.多队列",
+      "term.AHCI 瓶颈"
+    ],
+    "exampleIds": [
+      "ex.systems.storage-raid-nvme.nvme-64k-queues.drill"
+    ]
+  },
+  {
+    "id": "systems.storage-raid-nvme.raid-levels-capacity",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "RAID 0/1/5/6 可用容量与容错盘数计算",
-      "en": "RAID Capacity & Fault Tolerance"
+      "zh-CN": "RAID 0 / 1 / 5 / 6 / 10 的可用容量与容错盘数权衡"
     },
     "summary": {
-      "zh-CN": "4 盘 1TB：RAID 0 得 4TB 容错 0；RAID 10 得 2TB；RAID 5 得 3TB 容错 1；RAID 6 得 2TB 容错 2。",
-      "en": "On 4x1TB disks: RAID5 yields 3TB (1 fault); RAID6 yields 2TB (2 faults)."
+      "zh-CN": "4 块 `1 TB` 盘：`RAID 0`（4 TB，坏 1 全灭）；`RAID 10`（2 TB，高并发随机写王者，最多允许特定各坏 1 盘）；`RAID 5`（**3 TB**，允许坏 1 盘）；`RAID 6`（**2 TB**，允许**任意坏 2 盘**）。"
     },
     "objectives": [
       {
-        "zh-CN": "计算 6 块 2TB 磁盘在 RAID 5 与 RAID 6 下的可用容量",
-        "en": "Compute usable capacity of 6x2TB disks in RAID 5 and RAID 6"
+        "zh-CN": "为什么说“部署了 RAID 6 阵列也绝对不能替代数据备份”？"
       }
     ],
     "termIds": [
-      "term.raid-levels"
+      "term.RAID 10",
+      "term.RAID 5",
+      "term.奇偶校验"
     ],
     "exampleIds": [
-      "ex.raid.capacity.fault.demo"
-    ],
-    "exerciseIds": [
-      "ex.raid.capacity.fault.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.storage-raid-nvme.raid-levels-capacity.drill"
+    ]
   },
   {
-    "id": "raid.xor.parity",
-    "domain": "systems",
+    "id": "systems.storage-raid-nvme.raid5-write-hole",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "RAID-5 XOR 奇偶校验单盘损坏重建",
-      "en": "RAID-5 XOR Parity Reconstruction"
+      "zh-CN": "警惕 RAID 5 大盘重建风险与随机小写放大"
     },
     "summary": {
-      "zh-CN": "利用异或自反性 D1 ^ D2 ^ P = 0，任意一块盘损坏都可由其余盘异或还原。",
-      "en": "Using XOR property D1 ^ D2 ^ P = 0, any lost disk is recovered by XORing survivors."
+      "zh-CN": "向 RAID 5 修改 1 个小块，阵列必须“**读旧数据 + 读旧校验 + 算新校验 + 写新数据 + 写新校验**”（4 倍 IO 写惩罚）。更危险的是 16 TB 大盘阵列坏 1 盘后漫长重建期间，高负载读出第 2 盘坏道就整组全军覆没。"
     },
     "objectives": [
       {
-        "zh-CN": "在已知 D1 与校验块 P 时重建丢失的 D2 字节",
-        "en": "Reconstruct missing D2 byte from D1 and parity P"
+        "zh-CN": "高随机写入压力的核心数据库为什么通常偏好 RAID 10 而不是 RAID 5？"
       }
     ],
     "termIds": [
-      "term.raid-xor"
+      "term.写惩罚",
+      "term.重建风险",
+      "term.ZFS"
     ],
     "exampleIds": [
-      "ex.raid.xor.parity.demo"
-    ],
-    "exerciseIds": [
-      "ex.raid.xor.parity.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "nvme.sqcq.cores",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "NVMe 每核独立提交与完成队列",
-      "en": "NVMe Per-Core SQ/CQ Pairs"
-    },
-    "summary": {
-      "zh-CN": "NVMe 抛弃单锁 AHCI 队列，支持多达 64K 对 SQ/CQ 绑定到各 CPU 核心。",
-      "en": "NVMe eliminates single-queue lock contention with per-CPU SQ/CQ pairs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算 8 核处理器每核 1 对队列的总队列深度容量",
-        "en": "Compute total queue slots across 8 cores with depth 64"
-      }
-    ],
-    "termIds": [
-      "term.nvme-queues"
-    ],
-    "exampleIds": [
-      "ex.nvme.sqcq.cores.demo"
-    ],
-    "exerciseIds": [
-      "ex.nvme.sqcq.cores.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ssd.ftl.waf",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "SSD FTL 写放大系数 WAF 计算",
-      "en": "SSD FTL Write Amplification Factor"
-    },
-    "summary": {
-      "zh-CN": "闪存须先擦除整块再写入页，垃圾回收搬移有效页导致实际写入 Flash 字节大于主机写入。",
-      "en": "Garbage collection copies valid pages, making NAND writes > host writes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算主机写 100MB 而 NAND 实际写入 160MB 时的 WAF",
-        "en": "Compute WAF for 100MB host write causing 160MB NAND write"
-      }
-    ],
-    "termIds": [
-      "term.ssd-waf"
-    ],
-    "exampleIds": [
-      "ex.ssd.ftl.waf.demo"
-    ],
-    "exerciseIds": [
-      "ex.ssd.ftl.waf.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ssd.trim.reclaim",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "TRIM 通知 FTL 释放无效删除块",
-      "en": "TRIM Block Reclamation Notification"
-    },
-    "summary": {
-      "zh-CN": "操作系统删除文件后通过 TRIM 告知 SSD 主控将对应 LBA 标为无效，减少 GC 搬移。",
-      "en": "TRIM tells SSD controller deleted LBAs are invalid so GC skips copying them."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算收到 TRIM 集合后无需 GC 搬移的剩余有效页数",
-        "en": "Count remaining valid pages needing GC copy after TRIM"
-      }
-    ],
-    "termIds": [
-      "term.ssd-trim"
-    ],
-    "exampleIds": [
-      "ex.ssd.trim.reclaim.demo"
-    ],
-    "exerciseIds": [
-      "ex.ssd.trim.reclaim.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "raid.crc32.scrub",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "CRC32 定期巡检捕获静默位翻转",
-      "en": "CRC32 Scrubbing vs Silent Corruption"
-    },
-    "summary": {
-      "zh-CN": "后台定期读取扇区重算 CRC32 并与元数据比对，发现静默位翻转及时从镜像修复。",
-      "en": "Periodic background scrubbing recomputes CRC32 to catch silent bit rot."
-    },
-    "objectives": [
-      {
-        "zh-CN": "用 zlib.crc32 检测扇区字节篡改并定位损坏块",
-        "en": "Detect single-byte silent corruption using zlib.crc32"
-      }
-    ],
-    "termIds": [
-      "term.raid-crc32"
-    ],
-    "exampleIds": [
-      "ex.raid.crc32.scrub.demo"
-    ],
-    "exerciseIds": [
-      "ex.raid.crc32.scrub.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.storage-raid-nvme.raid5-write-hole.drill"
+    ]
   }
 ]

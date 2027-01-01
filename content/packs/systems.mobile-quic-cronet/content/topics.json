@@ -1,176 +1,71 @@
 [
   {
-    "id": "mnet.quic-cid-migration",
-    "domain": "networking",
+    "id": "systems.mobile-quic-cronet.hol-blocking-fix",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "QUIC Connection ID Wi-Fi 切 5G 无感迁移",
-      "en": "QUIC Connection ID Migration"
+      "zh-CN": "HTTP/3 基于 QUIC 彻底消除 TCP 丢包队头阻塞"
     },
     "summary": {
-      "zh-CN": "传统 TCP 依赖四元组绑定 IP，切网必断；QUIC 以独立 Connection ID 标识会话，IP 变化后零握手续传。",
-      "en": "QUIC binds sessions to a Connection ID rather than client IP, surviving Wi-Fi/5G handovers."
+      "zh-CN": "HTTP/2 虽然在一条 TCP 连接里多路复用了 10 条请求，但底层 TCP 要求**严格按字节序交付**：只要第 1 条请求的 1 个包丢了，剩下 9 条完好的请求全部得陪着罚站！**HTTP/3** 基于 UDP/QUIC，每条流独立重传，**丢 1 路绝不卡其他 9 路**。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟客户端 IP 变更后仍凭相同 CID 命中既有会话",
-        "en": "Verify session continuity across client IP change via CID"
+        "zh-CN": "HTTP/2 已经实现了多路复用，为什么 HTTP/3 还要换成基于 UDP 的 QUIC 协议？"
       }
     ],
     "termIds": [
-      "term.quic-cid"
+      "term.HTTP/3",
+      "term.队头阻塞",
+      "term.QUIC Stream"
     ],
     "exampleIds": [
-      "ex.mnet.quic-cid-migration.demo"
-    ],
-    "exerciseIds": [
-      "ex.mnet.quic-cid-migration.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.mobile-quic-cronet.hol-blocking-fix.drill"
+    ]
   },
   {
-    "id": "mnet.happy-eyeballs",
-    "domain": "networking",
+    "id": "systems.mobile-quic-cronet.cronet-happy-eyeballs",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Happy Eyeballs (RFC 8305) IPv6/IPv4 竞速",
-      "en": "Happy Eyeballs Dual-Stack Race"
+      "zh-CN": "Cronet 把 Chrome 网络栈搬上 Android，自带 0-RTT 与竞速建连"
     },
     "summary": {
-      "zh-CN": "优先尝试 IPv6，若 250ms 内未连通则并发发起 IPv4 连接，取最先握手成功者避免双栈黑洞。",
-      "en": "Try IPv6 first, start IPv4 after 250ms delay, and keep whichever connects first."
+      "zh-CN": "Android 上直接用老旧 `HttpURLConnection` 既没 HTTP/3 也没内置 Brotli 压缩。接入 **Cronet**（Chromium 核心网络库）可开箱获得 **QUIC 0-RTT、IPv4/IPv6 竞速建连（Happy Eyeballs）、连接迁移与 Brotli**。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 IPv6 超时而 IPv4 在 300ms 胜出的双栈选择逻辑",
-        "en": "Select fastest dual-stack connection with 250ms IPv4 fallback"
+        "zh-CN": "在 Android 应用中接入 Google Play Services 托管的 Cronet 相比静态打包完整 Cronet 有什么明显好处？"
       }
     ],
     "termIds": [
-      "term.happy-eyeballs"
+      "term.Cronet",
+      "term.Alt-Svc",
+      "term.Brotli"
     ],
     "exampleIds": [
-      "ex.mnet.happy-eyeballs.demo"
-    ],
-    "exerciseIds": [
-      "ex.mnet.happy-eyeballs.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.mobile-quic-cronet.cronet-happy-eyeballs.drill"
+    ]
   },
   {
-    "id": "mnet.jitter-backoff",
-    "domain": "networking",
+    "id": "systems.mobile-quic-cronet.weak-net-backoff-jitter",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Full Jitter 指数退避防惊群效应",
-      "en": "Full Jitter Exponential Backoff"
+      "zh-CN": "移动端弱网重试：指数退避 + 随机抖动防惊群"
     },
     "summary": {
-      "zh-CN": "服务器恢复瞬间大量客户端同时按固定 2/4/8s 重试会再次打垮服务；加入随机抖动打散重试波峰。",
-      "en": "Adding random jitter to exponential backoff spreads retry bursts after outages."
+      "zh-CN": "地铁出站瞬间 10 万台手机同时断网重连，如果都按固定 `1 秒` 后重试，后端刚喘口气就被瞬间打挂。必须使用 **指数退避（1s, 2s, 4s...）+ Full Jitter 随机抖动**把重试流量均匀打散。"
     },
     "objectives": [
       {
-        "zh-CN": "在给定确定性伪随机种子下计算 3 次 Full Jitter 退避上限与值",
-        "en": "Compute deterministic Full Jitter backoff delays"
+        "zh-CN": "在指数退避重试算法中引入随机抖动（Jitter）是为了防止什么现象？"
       }
     ],
     "termIds": [
-      "term.full-jitter"
+      "term.指数退避",
+      "term.Jitter 抖动",
+      "term.惊群效应"
     ],
     "exampleIds": [
-      "ex.mnet.jitter-backoff.demo"
-    ],
-    "exerciseIds": [
-      "ex.mnet.jitter-backoff.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mnet.cronet-brotli",
-    "domain": "networking",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Cronet 原生 Brotli 压缩节省知识包流量",
-      "en": "Cronet Brotli Transfer Savings"
-    },
-    "summary": {
-      "zh-CN": "移动端同步 JSON 知识包启用 `Accept-Encoding: br` 比 Gzip 再省约 15-20% 流量。",
-      "en": "Negotiating Brotli compression over Cronet cuts JSON pack transfer size by ~15-20%."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算 JSON 知识包从原始 1000KB 经 Brotli 压缩至 180KB 的节省率",
-        "en": "Compute bandwidth savings percentage from 1000KB to 180KB"
-      }
-    ],
-    "termIds": [
-      "term.brotli"
-    ],
-    "exampleIds": [
-      "ex.mnet.cronet-brotli.demo"
-    ],
-    "exerciseIds": [
-      "ex.mnet.cronet-brotli.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mnet.etag-304",
-    "domain": "networking",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "If-None-Match ETag 条件请求 304 零载荷",
-      "en": "ETag If-None-Match 304"
-    },
-    "summary": {
-      "zh-CN": "本地记录 `live-feed.json` 的 ETag，轮询更新时附带 `If-None-Match`，未变更时仅收 304 空包。",
-      "en": "Sending If-None-Match receives lightweight 304 Not Modified when feeds are unchanged."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟客户端携带 ETag 请求并判定返回 304 或 200",
-        "en": "Return 304 when client ETag matches server ETag"
-      }
-    ],
-    "termIds": [
-      "term.http-etag"
-    ],
-    "exampleIds": [
-      "ex.mnet.etag-304.demo"
-    ],
-    "exerciseIds": [
-      "ex.mnet.etag-304.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mnet.hol-blocking",
-    "domain": "networking",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "HTTP/3 独立流消除 TCP 队头阻塞",
-      "en": "HTTP/3 Stream Independence"
-    },
-    "summary": {
-      "zh-CN": "HTTP/2 在单条 TCP 上复用多流，丢一个包全部流卡住；HTTP/3 基于 QUIC 独立流，仅受丢包流暂停。",
-      "en": "QUIC isolates packet loss to the affected stream instead of stalling all multiplexed streams."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟流 1 丢包时统计 HTTP/2 与 HTTP/3 可继续交付的流数量",
-        "en": "Compare deliverable streams when stream 1 loses a packet"
-      }
-    ],
-    "termIds": [
-      "term.hol-blocking"
-    ],
-    "exampleIds": [
-      "ex.mnet.hol-blocking.demo"
-    ],
-    "exerciseIds": [
-      "ex.mnet.hol-blocking.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.mobile-quic-cronet.weak-net-backoff-jitter.drill"
+    ]
   }
 ]

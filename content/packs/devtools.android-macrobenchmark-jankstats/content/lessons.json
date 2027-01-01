@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-macrobenchmark-jankstats.startup-modes",
+    "title": "Cold / Warm / Hot 三种启动指标",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Macrobenchmark",
+      "Cold Start",
+      "TTID"
+    ],
+    "hook": "Macrobenchmark 测量真实用户视角的三种启动：冷启动（进程不存在，关注 `TTID` 首帧与 `TTFD` 完全可交互）、温启动（重建 Activity）与热启动（仅切回前台）。",
+    "predict": {
+      "language": "python",
+      "code": "times = {'cold': 950, 'warm': 420, 'hot': 160}\nprint(times['cold'] > times['hot'])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "冷启动需创建进程与初始化依赖，耗时最长。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "950 > 160。"
+        }
+      ]
+    },
+    "pitfall": "在 Debug 可调试包上跑启动基准测速，ART 禁用优化且挂载调试器，测出的数字完全失真。",
+    "drill": {
+      "language": "python",
+      "prompt": "冷启动 `900ms` 优化后降至 `630ms`，缩短了百分比整数多少（`30`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "30\n",
+      "validationMode": "exact",
+      "hints": [
+        "270 / 900 * 100 = 30。"
+      ],
+      "solutionCode": "print(int((900 - 630) / 900 * 100))"
+    },
+    "review": {
+      "question": "Macrobenchmark 衡量启动耗时为何必须运行在 `release`（非 debuggable）构建上？",
+      "answer": "Debuggable 包会禁用部分 ART 优化并带来额外调试开销，无法代表用户真实体验。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-macrobenchmark-jankstats.jankstats-state",
+    "title": "JankStats 线上绑定业务状态定位掉帧页面",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-macrobenchmark-jankstats.startup-modes"
+    ],
+    "terms": [
+      "JankStats",
+      "PerformanceMetricsState",
+      "线上监控"
+    ],
+    "hook": "Macrobenchmark 适合发版前实验室压测；`JankStats` 则嵌入正式 App 在线采集真实用户掉帧，并通过 `PerformanceMetricsState` 附带当前页面/滚动状态，精准归因。",
+    "predict": {
+      "language": "python",
+      "code": "frame = {'duration_ms': 28, 'is_jank': True, 'screen': 'Catalog'}\nprint(frame['is_jank'] and frame['screen'] == 'Catalog')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "带业务上下文的掉帧数据才能直接指明要优化哪个页面。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个条件均满足。"
+        }
+      ]
+    },
+    "pitfall": "在 JankStats 回调里同步写数据库或打大量网络日志，监测工具自身反而制造了更多掉帧！",
+    "drill": {
+      "language": "python",
+      "prompt": "1000 帧里有 `15` 帧超过预算，计算线上掉帧率百分比（`1.5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1.5\n",
+      "validationMode": "exact",
+      "hints": [
+        "15 / 1000 * 100 = 1.5。"
+      ],
+      "solutionCode": "print(15 / 1000 * 100)"
+    },
+    "review": {
+      "question": "JankStats 相比仅统计全局掉帧率多提供了哪一项关键诊断信息？",
+      "answer": "通过 `PerformanceMetricsState` 将每一帧的掉帧事件关联到具体的业务页面与交互状态。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-macrobenchmark-jankstats.percentile-p90",
+    "title": "关注 P90/P99 分位而非平均值",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-macrobenchmark-jankstats.jankstats-state"
+    ],
+    "terms": [
+      "P50/P90/P99",
+      "长尾延迟",
+      "回归门禁"
+    ],
+    "hook": "平均值容易被少数极快样本拉好看，掩盖低端机卡顿。性能看板与 CI 回归门禁应同时跟踪 `P50`、`P90` 与 `P99` 分位值。",
+    "predict": {
+      "language": "python",
+      "code": "samples = [10, 12, 11, 13, 120]\nprint(max(samples) > sum(samples) / len(samples))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "120ms 长尾尖峰被平均值 33.2ms 严重掩盖。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "120 > 33.2。"
+        }
+      ]
+    },
+    "pitfall": "只跑 1 次启动就下结论「优化了 20%」，受设备后台调度抖动影响极易误判；基准测试通常需要迭代 5–10 次取中位数。",
+    "drill": {
+      "language": "python",
+      "prompt": "排序样本 `[100, 120, 110, 130, 500]` 后取中位数 P50（`120`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "120\n",
+      "validationMode": "exact",
+      "hints": [
+        "排序后 [100, 110, 120, 130, 500] 取中间项。"
+      ],
+      "solutionCode": "s = sorted([100, 120, 110, 130, 500])\nprint(s[len(s)//2])"
+    },
+    "review": {
+      "question": "为什么性能基准测试通常报告 P50/P90/P99 分位值而不是单一平均值？",
+      "answer": "平均值容易被极快或极慢的异常值扭曲，分位值能更真实反映大多数用户与长尾卡顿体验。"
+    }
+  }
+]

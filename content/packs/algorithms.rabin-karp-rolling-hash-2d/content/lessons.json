@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.rabin-karp-rolling-hash-2d.rolling-hash",
+    "title": "O(1) 滑动窗口滚动哈希更新",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "滚动哈希",
+      "Rabin-Karp",
+      "O(1) 滑动"
+    ],
+    "hook": "暴力字符串匹配每次平移窗口都要重算 `m` 个字符。Rabin-Karp 把子串看作 `B` 进制大整数取模，滑窗时只需「减去最高位贡献、乘 `B`、加上新进入字符」，单步仅 `O(1)`。",
+    "predict": {
+      "language": "python",
+      "code": "B, mod = 10, 1000\nh = 123\nh_next = ((h - 1 * 100) * B + 4) % mod\nprint(h_next)",
+      "options": [
+        {
+          "label": "234",
+          "isCorrect": true,
+          "feedback": "窗口从 '123' 滑到 '234'，滚动计算得到 234。"
+        },
+        {
+          "label": "1234",
+          "isCorrect": false,
+          "feedback": "要先减去最高位 1*100 再乘 10 加 4。"
+        }
+      ]
+    },
+    "pitfall": "减法取模后在 C++/Java 里可能出现负数，必须写 `((h - drop) % mod + mod) % mod`。",
+    "drill": {
+      "language": "python",
+      "prompt": "十进制下原窗口哈希 `456`，去掉最高位 `400`、乘 `10` 再加上新数字 `7`，结果是多少（`567`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "567\n",
+      "validationMode": "exact",
+      "hints": [
+        "(456 - 400) * 10 + 7 = 567。"
+      ],
+      "solutionCode": "print((456 - 400) * 10 + 7)"
+    },
+    "review": {
+      "question": "Rabin-Karp 滑窗一步的哈希更新复杂度是多少？",
+      "answer": "`O(1)`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.rabin-karp-rolling-hash-2d.double-mod-guard",
+    "title": "双模哈希把碰撞概率压至可忽略",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.rabin-karp-rolling-hash-2d.rolling-hash"
+    ],
+    "terms": [
+      "双模哈希",
+      "生日悖论",
+      "Anti-Hash"
+    ],
+    "hook": "单模 `10^9+7` 在十万级子串比对下，依据生日悖论碰撞风险并不为零（且可能被针对性卡哈希）。工程与竞赛常用**双独立模数** `(h1 mod p1, h2 mod p2)` 配对，联合空间达 `~10^18`。",
+    "predict": {
+      "language": "python",
+      "code": "p1, p2 = 1000, 1001\nprint(p1 * p2)",
+      "options": [
+        {
+          "label": "1001000",
+          "isCorrect": true,
+          "feedback": "双模联合哈希空间近似为两模数乘积。"
+        },
+        {
+          "label": "2001",
+          "isCorrect": false,
+          "feedback": "联合空间是相乘而不是相加。"
+        }
+      ]
+    },
+    "pitfall": "不要用公共因子较大的两个合数当双模，应选两个互质的大质数（如 `10^9+7` 和 `10^9+9`）甚至随机底数 `B`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果两个独立哈希空间大小分别是 `100` 和 `200`，联合哈希空间有多少种状态（`20000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "20000\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 * 200 = 20000。"
+      ],
+      "solutionCode": "print(100 * 200)"
+    },
+    "review": {
+      "question": "为什么单模滚动哈希在面对大量子串集合去重时不够安全？",
+      "answer": "受生日悖论影响，子串数量达到 `sqrt(mod)` 量级时碰撞概率会急剧上升。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.rabin-karp-rolling-hash-2d.2d-matrix-hash",
+    "title": "行列双底数扩展到二维矩阵匹配",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.rabin-karp-rolling-hash-2d.double-mod-guard"
+    ],
+    "terms": [
+      "二维哈希",
+      "底数分离",
+      "图像/网格匹配"
+    ],
+    "hook": "在二维矩阵中查找子矩阵时，先对每行用底数 `B1` 计算宽度 `W` 的横向滚动哈希得到压缩矩阵，再在每列上用**不同的底数** `B2` 计算高度 `H` 的纵向滚动哈希。",
+    "predict": {
+      "language": "python",
+      "code": "rows, cols = 4, 5\nkh, kw = 2, 3\nprint((rows - kh + 1) * (cols - kw + 1))",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "(4-2+1) * (5-3+1) = 3 * 3 = 9 个候选位置。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "行方向有 3 种起点，列方向有 3 种起点，乘积为 9。"
+        }
+      ]
+    },
+    "pitfall": "横向与纵向如果使用同一个底数 `B`，矩阵转置和对称结构容易引发系统性碰撞。",
+    "drill": {
+      "language": "python",
+      "prompt": "在一个 `5x6` 的大矩阵里滑动一个 `2x3` 的模式子矩阵，总共有多少个候选位置（`16`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 * 4 = 16。"
+      ],
+      "solutionCode": "print((5 - 2 + 1) * (6 - 3 + 1))"
+    },
+    "review": {
+      "question": "二维滚动哈希中，行方向与列方向为什么要选用不同的底数 `B1` 与 `B2`？",
+      "answer": "避免行列贡献互相抵消或转置碰撞，提高哈希分布独立性。"
+    }
+  }
+]

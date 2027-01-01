@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-app-links-assetlinks.auto-verify",
+    "title": "autoVerify 与消除弹窗劫持",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "App Links",
+      "autoVerify",
+      "Deep Link"
+    ],
+    "hook": "普通 `https://` Deep Link 会让系统弹出「选择打开方式」选择器，恶意 App 可以抢注同路径劫持链接；加上 `android:autoVerify=\"true\"` 并完成域名双向验证后，链接会直接安全落到你的 App。",
+    "predict": {
+      "language": "xml",
+      "code": "<intent-filter android:autoVerify=\"true\">\n    <action android:name=\"android.intent.action.VIEW\" />\n    <category android:name=\"android.intent.category.DEFAULT\" />\n    <category android:name=\"android.intent.category.BROWSABLE\" />\n    <data android:scheme=\"https\" android:host=\"codetree.example\" />\n</intent-filter>",
+      "options": [
+        {
+          "label": "仅当 assetlinks.json 校验通过时才默认直达 App",
+          "isCorrect": true,
+          "feedback": "否则退回浏览器打开，防止被仿冒 App 抢占。"
+        },
+        {
+          "label": "不需要域名验证即可独占域名",
+          "isCorrect": false,
+          "feedback": "没有服务端证明就无法独占。"
+        },
+        {
+          "label": "只支持 http 明文协议",
+          "isCorrect": false,
+          "feedback": "App Links 要求 HTTPS 验证。"
+        }
+      ]
+    },
+    "pitfall": "`assetlinks.json` 必须返回 `HTTP 200` 且**不能有 301/302 重定向**，Content-Type 为 `application/json`，否则验证会静默失败。",
+    "drill": {
+      "language": "xml",
+      "prompt": "输出开启 Android App Links 域名自动验证的 Manifest 属性（包含 `autoVerify=\"true\"`）。",
+      "starterCode": "<intent-filter android:autoVerify=\"false\">",
+      "expectedOutput": "autoVerify=\"true\"\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `false` 改为 `true`。"
+      ],
+      "solutionCode": "<intent-filter android:autoVerify=\"true\">"
+    },
+    "review": {
+      "question": "配置 `assetlinks.json` 时哪两个 HTTP 细节最容易导致验证静默失败？",
+      "answer": "返回了 301/302 重定向而不是直接 200，或者 Content-Type 不是 `application/json`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-app-links-assetlinks.relation",
+    "title": "relation 字段与多域名关联",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-app-links-assetlinks.auto-verify"
+    ],
+    "terms": [
+      "handle_all_urls",
+      "assetlinks.json",
+      "SHA-256"
+    ],
+    "hook": "在 `assetlinks.json` 中，App Links 需要的声明关系是 `delegate_permission/common.handle_all_urls`；同一个域名下可以在数组里同时放 Debug 与 Release 签名指纹。",
+    "predict": {
+      "language": "text",
+      "code": "如果同一套 App Links 同时有国内域名和海外域名，该怎么做？",
+      "options": [
+        {
+          "label": "两个域名各自托管 /.well-known/assetlinks.json",
+          "isCorrect": true,
+          "feedback": "验证器会逐个校验 Manifest 中声明的 host。"
+        },
+        {
+          "label": "只需主域名托管一份即可",
+          "isCorrect": false,
+          "feedback": "跨域名不会自动继承信任。"
+        },
+        {
+          "label": "把域名写进 strings.xml 即可",
+          "isCorrect": false,
+          "feedback": "信任必须由服务端托管证明。"
+        }
+      ]
+    },
+    "pitfall": "如果 `intent-filter` 中列出的 3 个 host 里有 1 个在 Android 11 及以下验证失败，整组校验可能都回退为未验证；Android 12+ 改为按单个域名独立验证。",
+    "drill": {
+      "language": "json",
+      "prompt": "输出 App Links 在 `assetlinks.json` 中的标准 relation 字符串（包含 `handle_all_urls`）。",
+      "starterCode": "\"relation\": [\"delegate_permission/common.get_login_creds\"]",
+      "expectedOutput": "handle_all_urls\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `get_login_creds` 替换为 `handle_all_urls`。"
+      ],
+      "solutionCode": "\"relation\": [\"delegate_permission/common.handle_all_urls\"]"
+    },
+    "review": {
+      "question": "`assetlinks.json` 中 App Links 对应的标准 `relation` 是什么？",
+      "answer": "`delegate_permission/common.handle_all_urls`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-app-links-assetlinks.verify-adb",
+    "title": "使用 pm get-app-links 排查验证状态",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-app-links-assetlinks.relation"
+    ],
+    "terms": [
+      "pm get-app-links",
+      "verified",
+      "Intent 安全"
+    ],
+    "hook": "Android 12+ 提供了 `adb shell pm get-app-links <pkg>`，直接告诉你每个域名是 `verified` 还是失败错误码（如 `1024` 代表未能拉取或校验失败），无需瞎猜。",
+    "predict": {
+      "language": "text",
+      "code": "接到外部 Deep Link 的 Intent 参数后，正确的安全做法是？",
+      "options": [
+        {
+          "label": "当作不可信输入做 scheme/host/参数白名单校验",
+          "isCorrect": true,
+          "feedback": "防止开放重定向或越权打开内部页。"
+        },
+        {
+          "label": "直接把参数拼进 WebView.loadUrl()",
+          "isCorrect": false,
+          "feedback": "易引发 XSS 或跳转到钓鱼页。"
+        },
+        {
+          "label": "直接作为本地文件路径读取",
+          "isCorrect": false,
+          "feedback": "存在目录穿越风险。"
+        }
+      ]
+    },
+    "pitfall": "即使 App Links 验证通过，Activity 的参数仍可能被其他本地 App 通过显式 Intent 构造传入，业务路由层必须再做一次参数合法性校验。",
+    "drill": {
+      "language": "bash",
+      "prompt": "输出查看 App Links 域名验证状态的 adb 命令（包含 `get-app-links`）。",
+      "starterCode": "echo \"adb shell pm verify-app-links\"",
+      "expectedOutput": "get-app-links\n",
+      "validationMode": "contains",
+      "hints": [
+        "使用 `adb shell pm get-app-links com.inkweave.codetree`。"
+      ],
+      "solutionCode": "echo \"adb shell pm get-app-links com.inkweave.codetree\""
+    },
+    "review": {
+      "question": "为什么通过了 App Links 验证，路由层仍要把 Intent 参数当成不可信输入？",
+      "answer": "因为本地其他应用或恶意页面仍可能构造异常参数拉起已导出 Activity，需校验路径与参数白名单。"
+    }
+  }
+]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "dns.iterative.walk",
-    "domain": "networking",
+    "id": "networking.dns-cdn.ttl-cache",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "DNS 根-顶级域-权威迭代解析",
-      "en": "Iterative Root-TLD-Auth Walk"
+      "zh-CN": "DNS TTL 缓存与切流窗口"
     },
     "summary": {
-      "zh-CN": "递归解析器依次向根、TLD 与权威服务器查询直至获取最终 A 记录。",
-      "en": "Resolver queries root, TLD, then authoritative server for A record."
+      "zh-CN": "DNS 记录里的 `TTL` 决定客户端与递归解析器缓存多久；平时设长一点省解析延迟，准备**迁移服务器 IP 前一天**提前把 TTL 调短到 `60s` 以便快速切流回滚。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟三级域名授权委托查找",
-        "en": "Simulate three-step DNS delegation walk"
+        "zh-CN": "为什么 DNS 迁移完成后不应该立刻销毁旧服务器？"
       }
     ],
     "termIds": [
-      "term.dns-iterative"
+      "term.DNS",
+      "term.TTL",
+      "term.灰度切流"
     ],
     "exampleIds": [
-      "ex.dns.iterative.walk.demo"
-    ],
-    "exerciseIds": [
-      "ex.dns.iterative.walk.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.networking.dns-cdn.ttl-cache.drill"
+    ]
   },
   {
-    "id": "dns.ttl.cache",
-    "domain": "networking",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "DNS 本地缓存 TTL 过期判定",
-      "en": "DNS Cache TTL Expiration"
-    },
-    "summary": {
-      "zh-CN": "仅当当前时间小于写入时间加 TTL 时命中缓存，否则回源刷新。",
-      "en": "Serve cached record while now < inserted_at + ttl."
-    },
-    "objectives": [
-      {
-        "zh-CN": "判断两批时间点下 DNS 缓存是否有效",
-        "en": "Check DNS cache validity at two timestamps"
-      }
-    ],
-    "termIds": [
-      "term.dns-ttl"
-    ],
-    "exampleIds": [
-      "ex.dns.ttl.cache.demo"
-    ],
-    "exerciseIds": [
-      "ex.dns.ttl.cache.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "dns.cname.loop",
-    "domain": "networking",
+    "id": "networking.dns-cdn.cdn-key",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "CNAME 别名链展开与环路保护",
-      "en": "CNAME Chain & Loop Guard"
+      "zh-CN": "CDN 缓存键与 Cache-Control 策略"
     },
     "summary": {
-      "zh-CN": "限制最大跳数并记录已访问别名，防止配置循环导致解析死循环。",
-      "en": "Cap hop count and track visited names to block CNAME loops."
+      "zh-CN": "带内容哈希的静态文件（如 `app.a1b2c3.js`）直接标 `max-age=31536000, immutable` 放开长期缓存；动态 JSON 或 `index.html` 则用 `no-cache` 配合 `ETag` 校验。"
     },
     "objectives": [
       {
-        "zh-CN": "展开 CNAME 链并在检测到环路时中止",
-        "en": "Resolve CNAME chain and abort on cycle"
+        "zh-CN": "HTTP `Cache-Control` 里 `no-cache` 和 `no-store` 的区别是什么？"
       }
     ],
     "termIds": [
-      "term.dns-cname"
+      "term.CDN",
+      "term.Cache-Control",
+      "term.immutable"
     ],
     "exampleIds": [
-      "ex.dns.cname.loop.demo"
-    ],
-    "exerciseIds": [
-      "ex.dns.cname.loop.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.networking.dns-cdn.cdn-key.drill"
+    ]
   },
   {
-    "id": "cdn.anycast.pop",
-    "domain": "networking",
+    "id": "networking.dns-cdn.anycast",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Anycast 最近边缘 POP 选路",
-      "en": "Anycast Nearest Edge POP Selection"
+      "zh-CN": "CDN Anycast 任播就近接入"
     },
     "summary": {
-      "zh-CN": "同 IP 宣告至多个边缘节点，按 RTT 延迟路由到距离用户最近的 POP。",
-      "en": "Route shared Anycast IP to the lowest-RTT edge POP."
+      "zh-CN": "CDN 在全球几十个节点宣告同一个 IP（BGP Anycast），用户请求会被路由表自动引流到拓扑最近的边缘 POP 点。"
     },
     "objectives": [
       {
-        "zh-CN": "根据测量 RTT 选择最优边缘节点",
-        "en": "Pick lowest-RTT CDN POP from measurements"
+        "zh-CN": "什么是 CDN 场景里的「回源风暴」？"
       }
     ],
     "termIds": [
-      "term.cdn-anycast"
+      "term.CDN",
+      "term.Anycast",
+      "term.边缘节点"
     ],
     "exampleIds": [
-      "ex.cdn.anycast.pop.demo"
-    ],
-    "exerciseIds": [
-      "ex.cdn.anycast.pop.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "cdn.hash.ring",
-    "domain": "networking",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "边缘缓存一致性哈希回源映射",
-      "en": "Consistent Hashing for Edge Shards"
-    },
-    "summary": {
-      "zh-CN": "在有序哈希环上顺时针查找首个大于等于 key 哈希的节点，增减节点仅影响局部键。",
-      "en": "Walk clockwise on sorted hash ring to locate responsible edge cache."
-    },
-    "objectives": [
-      {
-        "zh-CN": "用 bisect 在哈希环上定位请求归属节点",
-        "en": "Locate target edge node on sorted hash ring via bisect"
-      }
-    ],
-    "termIds": [
-      "term.cdn-hash"
-    ],
-    "exampleIds": [
-      "ex.cdn.hash.ring.demo"
-    ],
-    "exerciseIds": [
-      "ex.cdn.hash.ring.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "cdn.cache.control",
-    "domain": "networking",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "Cache-Control 边缘命中与 ETag 协商",
-      "en": "Cache-Control & ETag Revalidation"
-    },
-    "summary": {
-      "zh-CN": "no-store 直接回源；过期资源携带 If-None-Match 命中 304 可省去正文传输。",
-      "en": "Bypass cache on no-store; use ETag 304 when stale."
-    },
-    "objectives": [
-      {
-        "zh-CN": "判定响应头对应的 CDN 缓存决策",
-        "en": "Determine CDN cache action from headers"
-      }
-    ],
-    "termIds": [
-      "term.cdn-cache-control"
-    ],
-    "exampleIds": [
-      "ex.cdn.cache.control.demo"
-    ],
-    "exerciseIds": [
-      "ex.cdn.cache.control.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.networking.dns-cdn.anycast.drill"
+    ]
   }
 ]

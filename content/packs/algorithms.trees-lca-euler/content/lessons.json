@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.trees-lca-euler.binary-lifting-lca",
+    "title": "倍增法在 O(log N) 内求解最近公共祖先（LCA）",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "LCA",
+      "倍增法",
+      "up[k][u]"
+    ],
+    "hook": "预处理每个节点往上跳 **`2^k`** 步到达的祖先 `up[k][u] = up[k-1][up[k-1][u]]`。查询 `LCA(u, v)` 时：先把更深的点往上跳到**同一深度**，如果不等再一起按 `k` 从大到小同步跳到“**刚好不相等**”的最后一步，它的父节点就是 LCA。",
+    "predict": {
+      "language": "python",
+      "code": "depth_u, depth_v = 13, 5\ndiff = depth_u - depth_v\nprint(diff.bit_count())",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "深度差 8 = 2^3，只需一次跳跃 8 步就能把 u 和 v 对齐到同一层。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "二进制 1000 中只有 1 个 1，仅需跳 1 次。"
+        }
+      ]
+    },
+    "pitfall": "对齐深度后**必须立刻判断 `if u == v: return u`**，否则后面“找不同祖先再取父节点”会多跳一层报错！",
+    "drill": {
+      "language": "python",
+      "prompt": "某节点需要向上跳跃 `11` 步对齐深度，将 `11` 拆解为 2 的幂次之和，总共需要跳几次（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "11 = 8 + 2 + 1（二进制 1011），共 3 次。"
+      ],
+      "solutionCode": "print((11).bit_count())"
+    },
+    "review": {
+      "question": "倍增法求 LCA 把两个节点跳到同一深度后，为什么要先特判 `if u == v: return u`？",
+      "answer": "因为此时 `v` 本身就是 `u` 的祖先，直接返回 `u` 就是 LCA；若继续取父节点会错上移一层。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.trees-lca-euler.euler-tour-subtree",
+    "title": "DFS 欧拉序把任意“子树”拍平成数组上的一段连续区间",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.trees-lca-euler.binary-lifting-lca"
+    ],
+    "terms": [
+      "DFS 序",
+      "子树拍平",
+      "区间转换"
+    ],
+    "hook": "做 DFS 遍历时记下进入节点 `u` 的时间戳 **`tin[u]`** 和离开时的 **`tout[u]`**。神奇的性质是：**节点 `u` 的整棵子树恰好对应 `[tin[u], tout[u]]` 这段连续数组区间**，树上子树求和立刻变成普通线段树区间求和！",
+    "predict": {
+      "language": "python",
+      "code": "tin_u, tout_u = 3, 7\ntin_x = 5\nprint(tin_u <= tin_x <= tout_u)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "tin[x]=5 落在 [3,7] 内，x 一定是 u 的后代节点。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "区间包含判定直接给出 O(1) 祖先/后代测试。"
+        }
+      ]
+    },
+    "pitfall": "若想判断 `u` 是否是 `v` 的祖先，只需检查 **`tin[u] <= tin[v] and tout[v] <= tout[u]`**（`O(1)` 判定）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某棵树的根 `tin[root] = 1, tout[root] = 9`，说明这棵树一共有多少个节点（`9`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "9\n",
+      "validationMode": "exact",
+      "hints": [
+        "按入栈计时的 DFS 序覆盖 1..9 共 9 个节点。"
+      ],
+      "solutionCode": "print(9 - 1 + 1)"
+    },
+    "review": {
+      "question": "DFS 入栈时间戳（Euler Tour / DFS 序）在解决树上子树查询问题时起什么关键作用？",
+      "answer": "把非线性树结构中的每一棵子树映射为数组上的连续区间 `[tin[u], tout[u]]`，从而直接复用前缀和、树状数组或线段树。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.trees-lca-euler.tree-distance-lca",
+    "title": "用 dist(u, v) = depth[u] + depth[v] - 2 * depth[LCA(u, v)] 算树上距离",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.trees-lca-euler.euler-tour-subtree"
+    ],
+    "terms": [
+      "树上距离",
+      "LCA 公式",
+      "带权树"
+    ],
+    "hook": "树上任意两点间**只有唯一一条简单路径**，它必然先从 `u` 爬到 `LCA(u, v)` 再下到 `v`。因此只需 `depth[u] + depth[v] - 2 * depth[LCA(u, v)]`，无需再跑 BFS/DFS！",
+    "predict": {
+      "language": "python",
+      "code": "du, dv, dlca = 6, 4, 2\nprint(du + dv - 2 * dlca)",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "6 + 4 - 2*2 = 6，减去根到 LCA 被重复计算的两段。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "根到 LCA 的路径在 du 和 dv 中各算了一次，必须减 2 倍。"
+        }
+      ]
+    },
+    "pitfall": "在带边权树中，只需把 `depth[u]` 替换为**根到 `u` 的边权前缀和 `dist_from_root[u]`**，公式原样成立。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `u` 深度为 `9`，`v` 深度为 `7`，两者最近公共祖先深度为 `3`，树上 `u` 到 `v` 的边数距离是多少（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "9 + 7 - 6 = 10。"
+      ],
+      "solutionCode": "print(9 + 7 - 2 * 3)"
+    },
+    "review": {
+      "question": "树上距离公式中为什么要减去 **`2 * depth[LCA]`** 而不是 `1 * depth[LCA]`？",
+      "answer": "因为根到 LCA 这段公共路径在 `depth[u]` 和 `depth[v]` 中各被累加了一次，必须减去两次。"
+    }
+  }
+]

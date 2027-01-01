@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-crash-ringbuffer.ring-buffer",
+    "title": "定长环形缓冲保留崩溃前最后 N 条面包屑",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Ring Buffer",
+      "Breadcrumbs",
+      "固定内存"
+    ],
+    "hook": "离线应用无需无限追加日志文件吃满用户存储。维护一个定长环形缓冲（如 `deque(maxlen=200)`）记录页面跳转与关键状态，崩溃瞬间一并 dump 落盘供复现。",
+    "predict": {
+      "language": "python",
+      "code": "from collections import deque\nrb = deque(maxlen=3)\nfor i in range(5): rb.append(i)\nprint(list(rb))",
+      "options": [
+        {
+          "label": "[2, 3, 4]",
+          "isCorrect": true,
+          "feedback": "超出容量 3 时自动淘汰最旧记录 0 与 1。"
+        },
+        {
+          "label": "[0, 1, 2]",
+          "isCorrect": false,
+          "feedback": "环形缓冲保留最新的 N 条面包屑。"
+        }
+      ]
+    },
+    "pitfall": "把日志无限 `append` 到单一文本文件且不轮转清理，长期使用后可能悄悄占满数 GB 手机空间。",
+    "drill": {
+      "language": "python",
+      "prompt": "容量 `100` 的环形缓冲连续写入 `135` 条日志，当前保留几条（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "最多保留容量上限 100 条。"
+      ],
+      "solutionCode": "print(min(100, 135))"
+    },
+    "review": {
+      "question": "离线崩溃诊断为何使用定长环形缓冲区存储面包屑日志？",
+      "answer": "将内存与磁盘占用严格封顶在常数上限内，同时永远保留崩溃前最关键的最新现场。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-crash-ringbuffer.pii-redaction",
+    "title": "落盘前正则脱敏拦截 Token 与密钥",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-offline-crash-ringbuffer.ring-buffer"
+    ],
+    "terms": [
+      "脱敏",
+      "Redaction",
+      "API Key"
+    ],
+    "hook": "所有本地日志与崩溃面包屑在写入前必须经过脱敏过滤器，将 `Bearer <token>`、`sk-...`、`password=...` 等敏感凭据统一替换为 `[REDACTED]`。",
+    "predict": {
+      "language": "python",
+      "code": "import re\nmsg = 'key=sk-123456'\nprint(re.sub(r'sk-\\w+', '[REDACTED]', msg))",
+      "options": [
+        {
+          "label": "key=[REDACTED]",
+          "isCorrect": true,
+          "feedback": "密钥明文在落盘前即被掩码替换。"
+        },
+        {
+          "label": "key=sk-123456",
+          "isCorrect": false,
+          "feedback": "正则已替换匹配段。"
+        }
+      ]
+    },
+    "pitfall": "只在上传云端前才做脱敏而明文存进本地日志，一旦用户导出诊断包分享到 Issue 区就会立刻泄露私钥。",
+    "drill": {
+      "language": "python",
+      "prompt": "替换 `'token=abc123'` 中的 `'abc123'` 为 `'***'`（`token=***`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "token=***\n",
+      "validationMode": "exact",
+      "hints": [
+        "replace 替换即可。"
+      ],
+      "solutionCode": "print('token=abc123'.replace('abc123', '***'))"
+    },
+    "review": {
+      "question": "离线崩溃日志脱敏过滤应该在「导出上传前」还是「写入缓冲区前」执行？",
+      "answer": "应在**写入缓冲区之前**执行，确保敏感明文从不进入内存日志或本地磁盘文件。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-crash-ringbuffer.crash-handler",
+    "title": "链式保留默认 UncaughtExceptionHandler",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-offline-crash-ringbuffer.pii-redaction"
+    ],
+    "terms": [
+      "UncaughtExceptionHandler",
+      "链式调用",
+      "现场保存"
+    ],
+    "hook": "注册自定义崩溃拦截器落盘环形日志时，必须先保存系统原有的 `defaultHandler`，写完文件后再把异常交还给它处理，避免吞掉异常导致进程僵死。",
+    "predict": {
+      "language": "python",
+      "code": "steps = ['save_default', 'dump_ring_buffer', 'delegate_default']\nprint(steps[-1])",
+      "options": [
+        {
+          "label": "delegate_default",
+          "isCorrect": true,
+          "feedback": "落盘完成后必须交还系统默认处理器正常收尾。"
+        },
+        {
+          "label": "save_default",
+          "isCorrect": false,
+          "feedback": "最后一步是委托给原默认处理器。"
+        }
+      ]
+    },
+    "pitfall": "在崩溃处理器里做耗时网络上传或忘记调用 `defaultHandler`，往往导致 ANR 或系统无法正确结束卡死进程。",
+    "drill": {
+      "language": "python",
+      "prompt": "崩溃拦截器完成落盘后是否应继续委托原 `defaultHandler`（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "必须链式交还默认处理器。"
+      ],
+      "solutionCode": "print(True)"
+    },
+    "review": {
+      "question": "自定义 Android `UncaughtExceptionHandler` 写完崩溃日志后必须做什么？",
+      "answer": "调用此前保存的旧默认 `UncaughtExceptionHandler`，让系统按正常流程终止进程并记录。"
+    }
+  }
+]

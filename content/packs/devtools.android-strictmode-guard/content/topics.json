@@ -1,176 +1,71 @@
 [
   {
-    "id": "stmd.thread-policy-disk",
-    "domain": "devtools",
-    "difficulty": "intermediate",
+    "id": "devtools.android-strictmode-guard.thread-policy",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "ThreadPolicy 捕获主线程磁盘读写",
-      "en": "ThreadPolicy Disk I/O Detection"
+      "zh-CN": "ThreadPolicy 抓出主线程磁盘读写与网络请求"
     },
     "summary": {
-      "zh-CN": "在 Debug 构建中启用 detectDiskReads 与 detectDiskWrites，第一时间暴露主线程数据库或文件读取。",
-      "en": "Enable detectDiskReads and detectDiskWrites in debug builds to catch main-thread I/O early."
+      "zh-CN": "在 Debug 包启动时开启 `StrictMode.setThreadPolicy(...)`（检测磁盘读、写、网络和自定义慢调用），只要代码在 UI 主线程偷偷做了 `SharedPreferences.commit()` 或数据库查询，立刻弹红闪或日志告警。"
     },
     "objectives": [
       {
-        "zh-CN": "理解ThreadPolicy 捕获主线程磁盘读写的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of ThreadPolicy Disk I/O Detection"
+        "zh-CN": "为什么不建议在正式 Release 包里开启 StrictMode 的 `penaltyDeath()`？"
       }
     ],
     "termIds": [
-      "term.stmd.thread-policy"
+      "term.StrictMode",
+      "term.ThreadPolicy",
+      "term.主线程"
     ],
     "exampleIds": [
-      "ex.stmd.thread-policy-disk.demo"
-    ],
-    "exerciseIds": [
-      "ex.stmd.thread-policy-disk.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.devtools.android-strictmode-guard.thread-policy.drill"
+    ]
   },
   {
-    "id": "stmd.vm-policy-leaks",
-    "domain": "devtools",
+    "id": "devtools.android-strictmode-guard.vm-policy",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "VmPolicy 监控 Cursor 与未关闭流",
-      "en": "VmPolicy Cursor & Stream Leak Guard"
+      "zh-CN": "VmPolicy 拦截未关闭 Cursor、流与 Activity 泄漏"
     },
     "summary": {
-      "zh-CN": "detectLeakedClosableObjects 与 detectLeakedSqlLiteObjects 能在 GC 回收前定位未释放的数据库游标。",
-      "en": "detectLeakedClosableObjects and SQLite leak checks catch unclosed cursors before GC."
+      "zh-CN": "`VmPolicy` 关注整个进程级的资源错误：忘记关闭 SQLite `Cursor`、文件流、`Closeable`，或者出现 Activity 实例泄漏与明文 `file://` URI 跨应用暴露。"
     },
     "objectives": [
       {
-        "zh-CN": "理解VmPolicy 监控 Cursor 与未关闭流的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of VmPolicy Cursor & Stream Leak Guard"
+        "zh-CN": "Android 中 `StrictMode.VmPolicy` 的 `detectLeakedClosableObjects()` 主要用来发现什么？"
       }
     ],
     "termIds": [
-      "term.stmd.vm-policy"
+      "term.VmPolicy",
+      "term.Cursor 泄漏",
+      "term.LeakedClosable"
     ],
     "exampleIds": [
-      "ex.stmd.vm-policy-leaks.demo"
-    ],
-    "exerciseIds": [
-      "ex.stmd.vm-policy-leaks.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.devtools.android-strictmode-guard.vm-policy.drill"
+    ]
   },
   {
-    "id": "stmd.permit-disk-wrapper",
-    "domain": "devtools",
+    "id": "devtools.android-strictmode-guard.scoped-allow",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "受控临时放行与线程切换重构",
-      "en": "Scoped AllowThreadDiskReads & Refactoring"
+      "zh-CN": "用 allowThreadDiskReads 缩小例外作用域"
     },
     "summary": {
-      "zh-CN": "对历史三方库初始化偶发的只读配置读取，可使用 try-finally 还原旧策略，再逐步迁移至 Dispatchers.IO。",
-      "en": "Restore old ThreadPolicy in finally only as a temporary bridge while migrating to Dispatchers.IO."
+      "zh-CN": "极少数初始化必须读极小本地配置时，先保存旧策略再调用 `allowThreadDiskReads()`，读取完成后在 `finally` 里**立刻恢复旧策略**，绝不能永久关闭全局检查。"
     },
     "objectives": [
       {
-        "zh-CN": "理解受控临时放行与线程切换重构的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Scoped AllowThreadDiskReads & Refactoring"
+        "zh-CN": "临时放宽 StrictMode 策略执行某段必要代码后，为什么必须把 `setThreadPolicy(oldPolicy)` 放进 `finally`？"
       }
     ],
     "termIds": [
-      "term.stmd.policy-restore"
+      "term.allowThreadDiskReads",
+      "term.作用域恢复",
+      "term.resetPolicy"
     ],
     "exampleIds": [
-      "ex.stmd.permit-disk-wrapper.demo"
-    ],
-    "exerciseIds": [
-      "ex.stmd.permit-disk-wrapper.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "stmd.penalty-log-vs-death",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "penaltyLog 与 penaltyDeath 分级响应",
-      "en": "penaltyLog vs penaltyDeath Penalties"
-    },
-    "summary": {
-      "zh-CN": "本地开发测试推荐使用 penaltyDeath 强制暴露问题，而灰度内测可切换 penaltyListener 上报堆栈。",
-      "en": "Use penaltyDeath in local debug runs and penaltyListener for internal telemetry."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解penaltyLog 与 penaltyDeath 分级响应的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of penaltyLog vs penaltyDeath Penalties"
-      }
-    ],
-    "termIds": [
-      "term.stmd.penalty-death"
-    ],
-    "exampleIds": [
-      "ex.stmd.penalty-log-vs-death.demo"
-    ],
-    "exerciseIds": [
-      "ex.stmd.penalty-log-vs-death.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "stmd.detect-network-main",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "主线程网络访问与 DNS 解析拦截",
-      "en": "Main-Thread Network & DNS Guard"
-    },
-    "summary": {
-      "zh-CN": "detectNetwork 结合 NetworkOnMainThreadException 可防止任何同步 HTTP 或 DNS 查询阻塞 UI 渲染。",
-      "en": "detectNetwork prevents synchronous HTTP or DNS lookups from stalling UI frames."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解主线程网络访问与 DNS 解析拦截的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Main-Thread Network & DNS Guard"
-      }
-    ],
-    "termIds": [
-      "term.stmd.network-guard"
-    ],
-    "exampleIds": [
-      "ex.stmd.detect-network-main.demo"
-    ],
-    "exerciseIds": [
-      "ex.stmd.detect-network-main.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "stmd.release-strip-strictmode",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Release 构建零开销剥离 StrictMode",
-      "en": "Zero-Cost Release Stripping"
-    },
-    "summary": {
-      "zh-CN": "通过 BuildConfig.DEBUG 条件守卫配合 R8 常量折叠，确保 Release APK 完全移除 StrictMode 初始化代码。",
-      "en": "Guard StrictMode setup with BuildConfig.DEBUG so R8 folds it out of release APKs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Release 构建零开销剥离 StrictMode的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Zero-Cost Release Stripping"
-      }
-    ],
-    "termIds": [
-      "term.stmd.debug-guard"
-    ],
-    "exampleIds": [
-      "ex.stmd.release-strip-strictmode.demo"
-    ],
-    "exerciseIds": [
-      "ex.stmd.release-strip-strictmode.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.devtools.android-strictmode-guard.scoped-allow.drill"
+    ]
   }
 ]

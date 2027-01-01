@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-looper-choreographer.vsync-pulse",
+    "title": "Choreographer 对齐 VSync 信号渲染",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Choreographer",
+      "VSync",
+      "Android"
+    ],
+    "hook": "屏幕按固定硬件 VSync 脉冲刷新（如 60Hz/120Hz）。Choreographer 在每个脉冲到来时按 **Input -> Animation -> Traversal** 三步有序驱动帧渲染。",
+    "predict": {
+      "language": "python",
+      "code": "order = ['Input', 'Animation', 'Traversal']\nprint('->'.join(order))",
+      "options": [
+        {
+          "label": "Input->Animation->Traversal",
+          "isCorrect": true,
+          "feedback": "每帧先处理触摸输入，再算动画，最后测量布局绘制。"
+        },
+        {
+          "label": "Traversal->Input->Animation",
+          "isCorrect": false,
+          "feedback": "输入必须先于布局绘制。"
+        }
+      ]
+    },
+    "pitfall": "在 `View.onDraw()` 里调用 `invalidate()` 会造成无限死循环重绘，瞬间烧烫手机并耗尽电量。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印一帧 VSync 回调中处理触摸事件的阶段名（`Input`）。",
+      "starterCode": "order = ['Input', 'Animation', 'Traversal']\nprint('')",
+      "expectedOutput": "Input\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `order[0]`。"
+      ],
+      "solutionCode": "order = ['Input', 'Animation', 'Traversal']\nprint(order[0])"
+    },
+    "review": {
+      "question": "Android 每帧 VSync 信号依次执行哪三个回调阶段？",
+      "answer": "Input（输入事件） -> Animation（动画插值） -> Traversal（测量、布局与绘制）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-looper-choreographer.sync-barrier",
+    "title": "同步屏障让 VSync 绘制插队优先",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-looper-choreographer.vsync-pulse"
+    ],
+    "terms": [
+      "Looper",
+      "同步屏障",
+      "异步消息"
+    ],
+    "hook": "主线程队列里积压着很多普通消息时，Choreographer 会往 `MessageQueue` 插一条**同步屏障（Sync Barrier）**，让带异步标记的绘制帧直接插队先跑，防止界面卡顿。",
+    "predict": {
+      "language": "python",
+      "code": "msgs = [('sync', 'log'), ('async', 'vsync_draw')]\nprint([m for t, m in msgs if t == 'async'][0])",
+      "options": [
+        {
+          "label": "vsync_draw",
+          "isCorrect": true,
+          "feedback": "屏障开启时跳过普通同步消息，优先执行异步绘制消息。"
+        },
+        {
+          "label": "log",
+          "isCorrect": false,
+          "feedback": "普通消息被屏障暂时延后。"
+        }
+      ]
+    },
+    "pitfall": "非系统 API 乱发异步消息或泄露同步屏障未移除，会让主线程普通消息永远得不到执行（假死）。",
+    "drill": {
+      "language": "python",
+      "prompt": "过滤 `[('sync', 'a'), ('async', 'b'), ('sync', 'c')]` 中可穿过同步屏障的消息名（`b`）。",
+      "starterCode": "msgs = [('sync', 'a'), ('async', 'b'), ('sync', 'c')]\nprint('')",
+      "expectedOutput": "b\n",
+      "validationMode": "exact",
+      "hints": [
+        "筛选 `t == 'async'`。"
+      ],
+      "solutionCode": "msgs = [('sync', 'a'), ('async', 'b'), ('sync', 'c')]\nprint([m for t, m in msgs if t == 'async'][0])"
+    },
+    "review": {
+      "question": "为什么 Android 主线程不会因为几条普通 `Handler.post` 就饿死屏幕刷新？",
+      "answer": "Choreographer 投递绘制任务时会插入同步屏障，并把 VSync 绘制设为异步消息优先插队执行。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-looper-choreographer.skipped-frames",
+    "title": "Skipped frames 日志定位卡顿根因",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-looper-choreographer.sync-barrier"
+    ],
+    "terms": [
+      "掉帧",
+      "Jank",
+      "ANR"
+    ],
+    "hook": "Logcat 看到 `Skipped 30 frames!` 说明主线程连续卡死了约 `500ms`（30 × 16.6ms），此时务必排查主线程磁盘读写、JSON 解析或大图解码。",
+    "predict": {
+      "language": "python",
+      "code": "skipped = 30\nprint(int(skipped * 16.6))",
+      "options": [
+        {
+          "label": "498",
+          "isCorrect": true,
+          "feedback": "约半秒主线程完全没有机会刷新画面。"
+        },
+        {
+          "label": "30",
+          "isCorrect": false,
+          "feedback": "30 是丢帧数而非毫秒数。"
+        }
+      ]
+    },
+    "pitfall": "仅靠日志数字看不出是谁阻塞的，需要配合 Perfetto/Trace 抓主线程火焰图精准定位耗时函数。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 60Hz 下丢掉 `12` 帧大约阻塞了主线程多少整数毫秒（`12 * 16 = 192`）。",
+      "starterCode": "skipped = 12\nprint(0)",
+      "expectedOutput": "192\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `skipped * 16`。"
+      ],
+      "solutionCode": "skipped = 12\nprint(skipped * 16)"
+    },
+    "review": {
+      "question": "遇到主线程严重掉帧（Skipped frames）最有效的定位工具是什么？",
+      "answer": "Android Studio Profiler / Perfetto 系统级追踪，查看主线程切片与 RenderThread 耗时。"
+    }
+  }
+]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "media3.audio-focus",
-    "domain": "systems",
+    "id": "systems.android-media3-exoplayer.audio-focus",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "AudioFocus 瞬时降音（Duck）与暂停协调",
-      "en": "AudioFocus Ducking & Pause"
+      "zh-CN": "尊重 AudioFocus 避免双音轨打架"
     },
     "summary": {
-      "zh-CN": "导航播报请求 `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` 时学习音频自动降至 20% 音量，播报结束恢复。",
-      "en": "Duck study audio volume to 20% on transient duck focus and pause on full focus loss."
+      "zh-CN": "用户正听着你的播客突然来了电话或导航播报，你的播放器必须申请并监听 `AudioFocus`——收到丢失焦点回调时立即暂停或降低音量（Ducking）。"
     },
     "objectives": [
       {
-        "zh-CN": "根据 AudioFocus 事件更新播放器目标音量与播放状态",
-        "en": "Update volume and state on AudioFocus change events"
+        "zh-CN": "收到 `AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK`（如导航提示音）时标准做法是什么？"
       }
     ],
     "termIds": [
-      "term.audio-focus"
+      "term.Media3",
+      "term.AudioFocus",
+      "term.Android"
     ],
     "exampleIds": [
-      "ex.media3.audio-focus.demo"
-    ],
-    "exerciseIds": [
-      "ex.media3.audio-focus.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-media3-exoplayer.audio-focus.drill"
+    ]
   },
   {
-    "id": "media3.abr-bitrate",
-    "domain": "systems",
+    "id": "systems.android-media3-exoplayer.player-release",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "ABR 自适应码率带宽估算（80% 安全系数）",
-      "en": "ABR Bandwidth Estimation"
+      "zh-CN": "页面销毁及时 release() 释放硬解码器"
     },
     "summary": {
-      "zh-CN": "ExoPlayer 依据近期分片吞吐量的 80% 安全系数挑选不卡顿的最高清晰度档位。",
-      "en": "ExoPlayer picks the highest bitrate under 80% of estimated throughput to prevent rebuffering."
+      "zh-CN": "手机硬件视频解码器（MediaCodec）实例全机只有寥寥几个！退出页面忘了调用 `player.release()` 会快速耗尽解码器导致后续视频全部黑屏报错。"
     },
     "objectives": [
       {
-        "zh-CN": "给定实测带宽 3000kbps 选择满足 80% 安全余量的最高码率档",
-        "en": "Select highest bitrate <= 80% of 3000kbps throughput"
+        "zh-CN": "为什么 Android 播放器在退出或后台不可见时必须及时调用 `release()`？"
       }
     ],
     "termIds": [
-      "term.abr"
+      "term.ExoPlayer",
+      "term.硬解码",
+      "term.内存泄漏"
     ],
     "exampleIds": [
-      "ex.media3.abr-bitrate.demo"
-    ],
-    "exerciseIds": [
-      "ex.media3.abr-bitrate.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-media3-exoplayer.player-release.drill"
+    ]
   },
   {
-    "id": "media3.buffer-watermark",
-    "domain": "systems",
+    "id": "systems.android-media3-exoplayer.cache-datasource",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "DefaultLoadControl 高低水位缓冲策略",
-      "en": "LoadControl Buffer Watermarks"
+      "zh-CN": "CacheDataSource 实现边播边缓"
     },
     "summary": {
-      "zh-CN": "缓冲区高于 `maxBufferMs` 停止预取省流量，低于 `minBufferMs` 重新拉取保持流畅播放。",
-      "en": "Stop prefetching above maxBufferMs and resume below minBufferMs to balance RAM and smoothness."
+      "zh-CN": "给 Media3 配上 `SimpleCache` + `CacheDataSource`，用户拖回重看刚才片段或二次打开同一课程视频时直接秒开零重复流量。"
     },
     "objectives": [
       {
-        "zh-CN": "根据当前缓冲毫秒数与高低水位决定是否继续网络加载",
-        "en": "Decide buffer loading state from min/max watermarks"
+        "zh-CN": "Android 视频边播边缓为什么要配合 LRU 淘汰器？"
       }
     ],
     "termIds": [
-      "term.load-control"
+      "term.ExoPlayer",
+      "term.缓存",
+      "term.流媒体"
     ],
     "exampleIds": [
-      "ex.media3.buffer-watermark.demo"
-    ],
-    "exerciseIds": [
-      "ex.media3.buffer-watermark.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "media3.keyframe-seek",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "视频拖动 Seek 对齐最近关键帧（IDR）",
-      "en": "SeekParameters Keyframe Alignment"
-    },
-    "summary": {
-      "zh-CN": "精确到非关键帧需要从前一个 IDR 关键帧解码全部中间帧；快速拖动预览可直接吸附到 `PREVIOUS_SYNC`。",
-      "en": "Snapping seeks to PREVIOUS_SYNC IDR keyframes makes scrubbing instantaneous."
-    },
-    "objectives": [
-      {
-        "zh-CN": "在有序关键帧时间戳列表中查找不超过目标时间 14s 的最近关键帧",
-        "en": "Find closest preceding IDR keyframe for target seek 14s"
-      }
-    ],
-    "termIds": [
-      "term.idr-seek"
-    ],
-    "exampleIds": [
-      "ex.media3.keyframe-seek.demo"
-    ],
-    "exerciseIds": [
-      "ex.media3.keyframe-seek.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "media3.media-session",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "MediaSessionService 锁屏与蓝牙线控统一控制",
-      "en": "MediaSessionService Remote Controls"
-    },
-    "summary": {
-      "zh-CN": "通过 `MediaSessionService` 暴露标准播放/暂停/倍速指令，自动联动系统锁屏媒体卡片、耳机按键与车机。",
-      "en": "MediaSessionService bridges lock-screen controls, Bluetooth headsets, and background playback."
-    },
-    "objectives": [
-      {
-        "zh-CN": "处理耳机线控 `TOGGLE_PLAY_PAUSE` 与 `SEEK_FORWARD` 指令状态转移",
-        "en": "Handle MediaSession play/pause toggle and forward seek"
-      }
-    ],
-    "termIds": [
-      "term.media-session"
-    ],
-    "exampleIds": [
-      "ex.media3.media-session.demo"
-    ],
-    "exerciseIds": [
-      "ex.media3.media-session.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "media3.drm-widevine",
-    "domain": "systems",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "Widevine L1 TEE 硬解 vs L3 软解安全级别",
-      "en": "Widevine L1 TEE vs L3 Security"
-    },
-    "summary": {
-      "zh-CN": "Widevine L1 在 TEE 安全环境中解密并直接输出至受保护显示通路，高画质内容仅对 L1 设备放行。",
-      "en": "Widevine L1 decrypts inside TEE hardware for HD playback; L3 software-only caps resolution."
-    },
-    "objectives": [
-      {
-        "zh-CN": "根据设备 Widevine 安全级别决定允许最高视频清晰度",
-        "en": "Determine max allowed resolution from Widevine L1 vs L3"
-      }
-    ],
-    "termIds": [
-      "term.widevine-l1"
-    ],
-    "exampleIds": [
-      "ex.media3.drm-widevine.demo"
-    ],
-    "exerciseIds": [
-      "ex.media3.drm-widevine.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-media3-exoplayer.cache-datasource.drill"
+    ]
   }
 ]

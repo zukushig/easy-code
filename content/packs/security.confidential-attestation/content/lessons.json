@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.confidential-attestation.tee-measurement",
+    "title": "可信执行环境度量值（Measurement）",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "TEE",
+      "Measurement",
+      "机密计算"
+    ],
+    "hook": "机密计算在硬件隔离的飞地（Enclave / Confidential VM）中加密运行代码与内存，连宿主机管理员也无法窥探。硬件在启动时对镜像代码做哈希度量（Measurement），证明「到底跑的是不是你签过的那份代码」。",
+    "predict": {
+      "language": "python",
+      "code": "code_tampered = True\nmeas_match = not code_tampered\nprint(meas_match)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "镜像被篡改哪怕 1 字节，硬件度量哈希也会完全不同。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "度量值对代码变更极其敏感。"
+        }
+      ]
+    },
+    "pitfall": "只相信云厂商口头承诺「机器很安全」而跳过客户端远程证明校验，无法防御恶意镜像替换。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条证明报告包含代码度量、运行时配置与随机数 `nonce` 共几个核心防伪要素（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "上述共 3 个核心要素。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "远程证明报告中的硬件度量值（Measurement）证明什么？",
+      "answer": "证明当前运行在可信执行环境里的代码和初始状态与预期官方镜像完全一致。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.confidential-attestation.nonce-freshness",
+    "title": "挑战 Nonce 防止证明报告重放攻击",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.confidential-attestation.tee-measurement"
+    ],
+    "terms": [
+      "Nonce",
+      "重放攻击",
+      "新鲜度"
+    ],
+    "hook": "如果证明报告里没有验证方现生成的随机 **Nonce**，攻击者可以录下一份过去合法环境的旧报告，在今日被篡改的机器上原样回放骗过检验。",
+    "predict": {
+      "language": "python",
+      "code": "req_nonce = 'n_99'\nreport_nonce = 'n_42'\nprint(req_nonce == report_nonce)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "Nonce 不匹配，判定为重放或过期报告。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "两次 Nonce 不一致，必须拒绝。"
+        }
+      ]
+    },
+    "pitfall": "使用自增整数或弱伪随机数做 Nonce 会增加碰撞与预测风险，应使用密码学安全随机源。",
+    "drill": {
+      "language": "python",
+      "prompt": "验证方要求至少 `16` 字节安全随机 Nonce，等于多少 bit（`128`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "128\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 * 8 = 128。"
+      ],
+      "solutionCode": "print(16 * 8)"
+    },
+    "review": {
+      "question": "远程证明协议中为什么要由验证方先发送一个随机 Nonce？",
+      "answer": "绑定本次会话的新鲜度，防止攻击者重放历史合法证明报告。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.confidential-attestation.key-release-policy",
+    "title": "验证通过后再释放解密密钥（Key Release）",
+    "difficulty": "advanced",
+    "prereq": [
+      "security.confidential-attestation.nonce-freshness"
+    ],
+    "terms": [
+      "Key Release",
+      "TLS 绑定",
+      "KMS"
+    ],
+    "hook": "远程证明的典型闭环是：验证方（客户端或 KMS）先验证硬件签名、度量值白名单与 Nonce，确认无误后，才将业务解密密钥加密封装发给证明报告里绑定的飞地临时公钥。",
+    "predict": {
+      "language": "python",
+      "code": "sig_ok, meas_ok, nonce_ok = True, True, False\nrelease = sig_ok and meas_ok and nonce_ok\nprint(release)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "必须全部三项校验同时通过才可释放密钥。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "nonce_ok 为 False，禁止发密钥。"
+        }
+      ]
+    },
+    "pitfall": "证明报告未绑定飞地通信公钥，攻击者可发起中间人攻击把解密密钥截走。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个安全策略要求硬件签名、度量哈希、Nonce、公钥绑定全部 `4` 项通过，目前通过了 `3` 项，还能释放密钥吗（用 `0` 表示否，`1` 表示是）（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "缺一项都必须拒绝释放。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "KMS 在向机密计算节点释放数据解密密钥前，为什么要验证报告里绑定的临时公钥？",
+      "answer": "确保密钥只加密发给真正通过硬件度量的飞地本身，防止中间人截获。"
+    }
+  }
+]

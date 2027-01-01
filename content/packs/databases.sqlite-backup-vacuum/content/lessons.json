@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-backup-vacuum.vacuum-into",
+    "title": "VACUUM INTO 一键生成紧凑一致性备份",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SQLite",
+      "VACUUM INTO",
+      "在线备份"
+    ],
+    "hook": "SQLite 3.27+ 支持 `VACUUM INTO 'backup.db'`：无需停库，直接输出一份不含碎片、包含 WAL 最新已提交数据的干净单文件备份。",
+    "predict": {
+      "language": "python",
+      "code": "print('VACUUM INTO')",
+      "options": [
+        {
+          "label": "VACUUM INTO",
+          "isCorrect": true,
+          "feedback": "一条 SQL 即可在线导出紧凑一致的快照文件。"
+        },
+        {
+          "label": "cp",
+          "isCorrect": false,
+          "feedback": "直接 cp 在写入期间易拷出损坏库。"
+        }
+      ]
+    },
+    "pitfall": "目标备份路径 `'backup.db'` 如果已经存在，`VACUUM INTO` 会直接报错拒绝覆盖，必须先写新文件名再原子 `rename`。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查目标路径 `'bak_new.db'` 不在已存在集合 `{'old.db'}` 中（打印 `True`）。",
+      "starterCode": "existing = {'old.db'}\ntarget = 'bak_new.db'\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "目标文件不能预先存在。"
+      ],
+      "solutionCode": "existing = {'old.db'}\ntarget = 'bak_new.db'\nprint(target not in existing)"
+    },
+    "review": {
+      "question": "为什么直接用 shell `cp app.db bak.db` 备份运行中的 SQLite 有风险？",
+      "answer": "可能刚好拷到写事务或 WAL checkpoint 的中间态，导致备份文件损坏或丢失最新提交。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-backup-vacuum.integrity-check",
+    "title": "PRAGMA integrity_check 验证库健康",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-backup-vacuum.vacuum-into"
+    ],
+    "terms": [
+      "integrity_check",
+      "SQLite",
+      "损坏检测"
+    ],
+    "hook": "恢复备份或检测到异常后，执行 `PRAGMA integrity_check`（或更快的 `quick_check`）验证 B+ 树索引与约束完整性。",
+    "predict": {
+      "language": "python",
+      "code": "res = 'ok'\nprint(res == 'ok')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "返回唯一行 `'ok'` 表示全库结构完好无损。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "只有损坏时才返回错误详情。"
+        }
+      ]
+    },
+    "pitfall": "备份脚本从不定期抽样恢复并跑 `integrity_check`，真等到故障那天才会发现一年来备的全是坏文件。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查自检返回 `'ok'` 是否通过（打印 `healthy`）。",
+      "starterCode": "res = 'ok'\nprint('corrupt')",
+      "expectedOutput": "healthy\n",
+      "validationMode": "exact",
+      "hints": [
+        "等于 `'ok'` 为健康。"
+      ],
+      "solutionCode": "res = 'ok'\nprint('healthy' if res == 'ok' else 'corrupt')"
+    },
+    "review": {
+      "question": "SQLite `PRAGMA quick_check` 相比 `integrity_check` 省掉了什么检查？",
+      "answer": "跳过耗时的唯一性约束与索引内容逐行比对，速度更快，适合启动期快速体检。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-backup-vacuum.checkpoint-wal",
+    "title": "wal_checkpoint(TRUNCATE) 归零伴生文件",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-backup-vacuum.integrity-check"
+    ],
+    "terms": [
+      "WAL",
+      "Checkpoint",
+      "SQLite"
+    ],
+    "hook": "长期高频读写会让 `-wal` 文件涨到几十 MB。在安静期执行 `PRAGMA wal_checkpoint(TRUNCATE)` 可把所有变更合并回主 `.db` 并将 `-wal` 截断归零。",
+    "predict": {
+      "language": "python",
+      "code": "wal_mb = 45\nwal_mb = 0\nprint(wal_mb)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "TRUNCATE 模式合并完成后把 WAL 文件截断回 0 字节。"
+        },
+        {
+          "label": "45",
+          "isCorrect": false,
+          "feedback": "截断后已清空。"
+        }
+      ]
+    },
+    "pitfall": "如果仍有活跃读事务占着旧快照，checkpoint 会无法推进并处于忙等待状态。",
+    "drill": {
+      "language": "python",
+      "prompt": "若主库 `10MB`、WAL 文件 `6MB`，完整合并截断后总磁盘占用接近多少 MB（`10`）？",
+      "starterCode": "db_mb, wal_mb = 10, 6\nprint(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "合并复用空间后约 `10MB`。"
+      ],
+      "solutionCode": "db_mb, wal_mb = 10, 6\nprint(db_mb)"
+    },
+    "review": {
+      "question": "SQLite `wal_checkpoint(TRUNCATE)` 适合在什么时候执行？",
+      "answer": "在无并发长读事务的维护窗口或应用退后台前，清理膨胀的 `-wal` 文件。"
+    }
+  }
+]

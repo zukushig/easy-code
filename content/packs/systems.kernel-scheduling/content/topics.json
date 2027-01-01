@@ -1,176 +1,71 @@
 [
   {
-    "id": "sched.cfs.vruntime",
-    "domain": "systems",
+    "id": "systems.kernel-scheduling.vruntime-cfs",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "CFS 虚拟运行时间 vruntime 选拔",
-      "en": "CFS Virtual Runtime Selection"
+      "zh-CN": "CFS 完全公平调度器与虚拟运行时间 vruntime"
     },
     "summary": {
-      "zh-CN": "每次优先调度红黑树中 vruntime 最小的进程；高权重进程 vruntime 增长更慢。",
-      "en": "Always pick task with smallest vruntime; higher weight grows vruntime slower."
+      "zh-CN": "Linux 经典的完全公平调度器（CFS）用红黑树按**虚拟运行时间 `vruntime`** 排序所有就绪线程：每次挑选最左侧（`vruntime` 最小、最「委屈」）的任务上 CPU 执行。"
     },
     "objectives": [
       {
-        "zh-CN": "根据实际运行时间与权重计算两个任务的 vruntime 并选出下一个任务",
-        "en": "Update vruntime by weight and pick next CFS task"
+        "zh-CN": "Linux CFS 调度器每次从红黑树中选择哪个就绪任务执行？"
       }
     ],
     "termIds": [
-      "term.sched-cfs"
+      "term.CFS",
+      "term.vruntime",
+      "term.红黑树"
     ],
     "exampleIds": [
-      "ex.sched.cfs.vruntime.demo"
-    ],
-    "exerciseIds": [
-      "ex.sched.cfs.vruntime.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.kernel-scheduling.vruntime-cfs.drill"
+    ]
   },
   {
-    "id": "sched.rr.quantum",
-    "domain": "systems",
+    "id": "systems.kernel-scheduling.nice-weight",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "时间片轮转 Round-Robin 队列周转",
-      "en": "Round-Robin Time Quantum"
+      "zh-CN": "nice 值与进程 CPU 时间片权重分配"
     },
     "summary": {
-      "zh-CN": "每个就绪任务运行至多一个时间片 quantum，未完成则重新放回就绪队列尾部。",
-      "en": "Run each ready task up to quantum ms and requeue remainder at tail."
+      "zh-CN": "Linux `nice` 值范围是 `-20`（最高优先级）到 `+19`（最低优先级）。注意数字**越小优先级越高**——后台离线压缩任务调高 `nice`（如 `nice -n 10`）可礼让前台服务。"
     },
     "objectives": [
       {
-        "zh-CN": "用 deque 模拟 3 个任务在 quantum=2 下的完成顺序",
-        "en": "Simulate RR completion order for 3 tasks with quantum=2"
+        "zh-CN": "在 Linux 中 `nice` 值为 `-10` 和 `+10` 的两个进程，哪个获得更高的 CPU 调度权重？"
       }
     ],
     "termIds": [
-      "term.sched-rr"
+      "term.nice",
+      "term.优先级",
+      "term.权重"
     ],
     "exampleIds": [
-      "ex.sched.rr.quantum.demo"
-    ],
-    "exerciseIds": [
-      "ex.sched.rr.quantum.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.kernel-scheduling.nice-weight.drill"
+    ]
   },
   {
-    "id": "sched.mlfq.demote",
-    "domain": "systems",
+    "id": "systems.kernel-scheduling.context-switch-cost",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "多级反馈队列 MLFQ 用尽时间片降级",
-      "en": "MLFQ Time-Slice Demotion"
+      "zh-CN": "上下文切换的隐性成本与线程池规模"
     },
     "summary": {
-      "zh-CN": "新任务从最高优先级队列 Q0 启动，用尽整片时间片则降级到更低优先级队列。",
-      "en": "Start new tasks in Q0; demote to lower queue if full quantum is consumed."
+      "zh-CN": "线程切换不只是保存寄存器，更贵的是**冷掉 CPU 缓存和刷新 TLB**。对于纯 CPU 密集型任务，把线程数开到 100（远超核数）只会疯狂切换拖慢总吞吐。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 CPU 密集型任务从 Q0 逐级降入 Q2",
-        "en": "Demote CPU-bound task from Q0 down to Q2 across quanta"
+        "zh-CN": "为什么纯 CPU 密集型线程池大小通常设置为接近 CPU 核心数？"
       }
     ],
     "termIds": [
-      "term.sched-mlfq"
+      "term.上下文切换",
+      "term.TLB 失效",
+      "term.CPU 密集型"
     ],
     "exampleIds": [
-      "ex.sched.mlfq.demote.demo"
-    ],
-    "exerciseIds": [
-      "ex.sched.mlfq.demote.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "sched.pip.inheritance",
-    "domain": "systems",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "优先级继承 PIP 解除优先级反转",
-      "en": "Priority Inheritance Protocol (PIP)"
-    },
-    "summary": {
-      "zh-CN": "高优先级任务阻塞在低优先级持锁任务上时，临时将持锁者提升至高优先级。",
-      "en": "Temporarily boost lock holder priority to blocked waiter's priority."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟优先级继承提升低优先级持锁者的有效优先级",
-        "en": "Boost lock holder effective priority when high-priority waiter blocks"
-      }
-    ],
-    "termIds": [
-      "term.sched-pip"
-    ],
-    "exampleIds": [
-      "ex.sched.pip.inheritance.demo"
-    ],
-    "exerciseIds": [
-      "ex.sched.pip.inheritance.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "sched.load.balance",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "多核运行队列负载不均迁移",
-      "en": "Multi-Core Runqueue Load Balancing"
-    },
-    "summary": {
-      "zh-CN": "空闲或轻载 CPU 从最繁忙运行队列窃取等待任务，消除核间算力闲置。",
-      "en": "Migrate queued tasks from busiest CPU runqueue to idlest CPU."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算 2 核之间迁移多少任务达到均衡",
-        "en": "Compute task count to migrate between 2 CPUs to balance load"
-      }
-    ],
-    "termIds": [
-      "term.sched-balance"
-    ],
-    "exampleIds": [
-      "ex.sched.load.balance.demo"
-    ],
-    "exerciseIds": [
-      "ex.sched.load.balance.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "sched.edf.realtime",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "EDF 最早截止期优先实时调度",
-      "en": "Earliest Deadline First (EDF)"
-    },
-    "summary": {
-      "zh-CN": "始终选择绝对截止时间最近的实时任务运行，单核可调度性利用率上限达 100%。",
-      "en": "Always run task with earliest absolute deadline; 100% schedulable bound."
-    },
-    "objectives": [
-      {
-        "zh-CN": "按绝对截止期排序并核验总 CPU 利用率 <= 1.0",
-        "en": "Sort tasks by deadline and verify total utilization <= 1.0"
-      }
-    ],
-    "termIds": [
-      "term.sched-edf"
-    ],
-    "exampleIds": [
-      "ex.sched.edf.realtime.demo"
-    ],
-    "exerciseIds": [
-      "ex.sched.edf.realtime.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.kernel-scheduling.context-switch-cost.drill"
+    ]
   }
 ]

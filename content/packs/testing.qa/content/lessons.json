@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "testing.qa.test-pyramid",
+    "title": "测试金字塔分配投入比例",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "测试金字塔",
+      "单元测试",
+      "ROI"
+    ],
+    "hook": "底座是大量快速稳定的单元测试，中间是适量集成/契约测试，塔尖是少量关键路径 E2E。倒置的「冰淇淋筒」会让 CI 又慢又脆。",
+    "predict": {
+      "language": "python",
+      "code": "unit, integ, e2e = 70, 20, 10\nprint(unit > integ > e2e)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "符合健康的测试金字塔比例（70/20/10）。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "数量自底向上逐层递减。"
+        }
+      ]
+    },
+    "pitfall": "盲目把所有逻辑都写进浏览器 E2E 测试会让一次 PR 构建耗时 40 分钟，开发者干脆跳过本地验证。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定总数 `100`，按 `70/20/10` 比例打印单元测试与集成测试合计占比（`90`）。",
+      "starterCode": "unit, integ = 70, 20\nprint(0)",
+      "expectedOutput": "90\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `unit + integ`。"
+      ],
+      "solutionCode": "unit, integ = 70, 20\nprint(unit + integ)"
+    },
+    "review": {
+      "question": "测试金字塔越往上走，维护成本和运行耗时会怎么变化？",
+      "answer": "越往上运行越慢、越不稳定、定位根因越难，因此数量应逐层收敛只覆盖关键主链路。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "testing.qa.aaa-pattern",
+    "title": "AAA（Arrange-Act-Assert）结构",
+    "difficulty": "intermediate",
+    "prereq": [
+      "testing.qa.test-pyramid"
+    ],
+    "terms": [
+      "AAA",
+      "可读性",
+      "单元测试"
+    ],
+    "hook": "把每个测试清晰分成三段：Arrange（准备数据）、Act（执行被测动作）、Assert（校验预期结果），让失败报告像文档一样秒懂。",
+    "predict": {
+      "language": "python",
+      "code": "steps = ['Arrange', 'Act', 'Assert']\nprint('->'.join(steps))",
+      "options": [
+        {
+          "label": "Arrange->Act->Assert",
+          "isCorrect": true,
+          "feedback": "标准三段式测试结构。"
+        },
+        {
+          "label": "Act->Arrange->Assert",
+          "isCorrect": false,
+          "feedback": "准备阶段应在执行之前。"
+        }
+      ]
+    },
+    "pitfall": "单个测试函数里塞满 10 个无关的 `Act` 和 `Assert` 会让第一个失败直接阻断后面检查，掩盖真实问题面。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印 `'Arrange,Act,Assert'` 拆分后的第二步名称（`Act`）。",
+      "starterCode": "s = 'Arrange,Act,Assert'\nprint('')",
+      "expectedOutput": "Act\n",
+      "validationMode": "exact",
+      "hints": [
+        "取 `s.split(',')[1]`。"
+      ],
+      "solutionCode": "s = 'Arrange,Act,Assert'\nprint(s.split(',')[1])"
+    },
+    "review": {
+      "question": "AAA 模式下「一个测试函数」最好测试多少个核心行为？",
+      "answer": "聚焦单一明确行为（1 个 Act），这样失败时可以立刻从测试名判断坏了什么。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "testing.qa.coverage-gate",
+    "title": "增量覆盖率门禁防质量滑坡",
+    "difficulty": "intermediate",
+    "prereq": [
+      "testing.qa.aaa-pattern"
+    ],
+    "terms": [
+      "覆盖率",
+      "CI 门禁",
+      "增量"
+    ],
+    "hook": "强行要求老项目立刻补到 80% 覆盖率不现实；更务实的做法是只对**本次 PR 新增改动行**设 `>= 80%` 门禁，止住历史技术债继续膨胀。",
+    "predict": {
+      "language": "python",
+      "code": "diff_cov, gate = 85, 80\nprint('pass' if diff_cov >= gate else 'block')",
+      "options": [
+        {
+          "label": "pass",
+          "isCorrect": true,
+          "feedback": "新增代码覆盖率 85% 达标，允许合并。"
+        },
+        {
+          "label": "block",
+          "isCorrect": false,
+          "feedback": "高于 80% 门禁。"
+        }
+      ]
+    },
+    "pitfall": "覆盖率高不等于没 Bug（缺少边界断言同样算覆盖）；门禁是底线而不是终极质量目标。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `diff_cov=72, gate=80` 时 CI 门禁动作（打印 `block`）。",
+      "starterCode": "diff_cov, gate = 72, 80\nprint('pass')",
+      "expectedOutput": "block\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `diff_cov >= gate`。"
+      ],
+      "solutionCode": "diff_cov, gate = 72, 80\nprint('pass' if diff_cov >= gate else 'block')"
+    },
+    "review": {
+      "question": "为什么对存量老代码优先推行「增量覆盖率」门禁？",
+      "answer": "低阻力即可立刻阻止新代码继续欠测试债，同时避免为了凑数字写出低质量的灌水测试。"
+    }
+  }
+]

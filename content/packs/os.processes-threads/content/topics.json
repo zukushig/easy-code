@@ -1,176 +1,71 @@
 [
   {
-    "id": "os.process.pcb",
-    "domain": "systems",
+    "id": "os.processes-threads.proc-vs-thread",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "进程与 PCB 状态机",
-      "en": "Process & PCB State Machine"
+      "zh-CN": "进程独立地址空间 vs 线程共享内存"
     },
     "summary": {
-      "zh-CN": "进程是资源分配的基本单位，PCB 记录 PID、寄存器现场与就绪/运行/阻塞状态。",
-      "en": "A process owns isolated resources; its PCB tracks PID, registers, and lifecycle state."
+      "zh-CN": "进程是操作系统分配**资源（独立虚拟内存）**的单位，崩溃互不影响；线程是 CPU **调度**的最小单位，同进程内共享堆内存，切换更快但需要锁保护。"
     },
     "objectives": [
       {
-        "zh-CN": "能用状态机模拟进程的就绪、运行与阻塞切换",
-        "en": "Simulate Ready/Running/Blocked transitions"
+        "zh-CN": "进程和线程在故障隔离上的本质差异是什么？"
       }
     ],
     "termIds": [
-      "term.os-pcb"
+      "term.进程",
+      "term.线程",
+      "term.地址空间"
     ],
     "exampleIds": [
-      "ex.os.process.pcb.demo"
-    ],
-    "exerciseIds": [
-      "ex.os.process.pcb.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.os.processes-threads.proc-vs-thread.drill"
+    ]
   },
   {
-    "id": "os.thread.model",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "线程与共享地址空间",
-      "en": "Threads & Shared Address Space"
-    },
-    "summary": {
-      "zh-CN": "同进程内的线程共享堆与全局变量，但各自拥有独立栈空间与程序计数器。",
-      "en": "Threads share heap memory within a process while keeping private stacks and PCs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "区分进程隔离与线程共享带来的并发同步需求",
-        "en": "Distinguish shared heap vs private stacks"
-      }
-    ],
-    "termIds": [
-      "term.os-thread"
-    ],
-    "exampleIds": [
-      "ex.os.thread.model.demo"
-    ],
-    "exerciseIds": [
-      "ex.os.thread.model.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "os.cpu.scheduling",
-    "domain": "systems",
+    "id": "os.processes-threads.context-switch",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "CPU 时间片轮转调度",
-      "en": "Round-Robin CPU Scheduling"
+      "zh-CN": "上下文切换开销与适度并发"
     },
     "summary": {
-      "zh-CN": "时间片轮转（RR）通过固定量子公平分配 CPU，避免长作业饿死短交互任务。",
-      "en": "Round-robin assigns fixed time quanta so interactive tasks stay responsive."
+      "zh-CN": "开 `2000` 个 CPU 密集型线程在 `8` 核机器上跑并不会快 2000 倍，反而会因为频繁保存寄存器与刷新 TLB 缓存，把大量时间浪费在无效切换上。"
     },
     "objectives": [
       {
-        "zh-CN": "能模拟时间片轮转队列并计算完成顺序",
-        "en": "Simulate RR queue execution order"
+        "zh-CN": "为什么 CPU 密集型任务把线程数开成核数的几十倍反而会变慢？"
       }
     ],
     "termIds": [
-      "term.os-rr"
+      "term.上下文切换",
+      "term.TLB",
+      "term.调度器"
     ],
     "exampleIds": [
-      "ex.os.cpu.scheduling.demo"
-    ],
-    "exerciseIds": [
-      "ex.os.cpu.scheduling.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.os.processes-threads.context-switch.drill"
+    ]
   },
   {
-    "id": "os.deadlock.coffman",
-    "domain": "systems",
+    "id": "os.processes-threads.page-fault",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "死锁与 Coffman 四条件",
-      "en": "Deadlock & Coffman Conditions"
+      "zh-CN": "缺页中断（Page Fault）与按需调页"
     },
     "summary": {
-      "zh-CN": "互斥、占有且等待、不可剥夺与循环等待同时成立才会死锁，按固定顺序加锁即可破坏循环等待。",
-      "en": "Deadlock requires all four Coffman conditions; total lock ordering breaks circular wait."
+      "zh-CN": "操作系统不会在 `malloc(1GB)` 时立刻分配 1GB 物理内存，而是等你第一次真正读写某 4KB 页时触发缺页中断才按需映射物理帧。"
     },
     "objectives": [
       {
-        "zh-CN": "能用资源排序法消除双锁循环等待",
-        "en": "Eliminate circular wait via lock ordering"
+        "zh-CN": "Minor Page Fault 和 Major Page Fault 有什么性能差别？"
       }
     ],
     "termIds": [
-      "term.os-deadlock"
+      "term.虚拟内存",
+      "term.Page Fault",
+      "term.SWAP"
     ],
     "exampleIds": [
-      "ex.os.deadlock.coffman.demo"
-    ],
-    "exerciseIds": [
-      "ex.os.deadlock.coffman.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "os.virtual.memory",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "虚拟内存与 LRU 页面置换",
-      "en": "Virtual Memory & LRU Paging"
-    },
-    "summary": {
-      "zh-CN": "虚拟地址经页表映射到物理页框；缺页时 LRU 淘汰最久未访问页面。",
-      "en": "Page tables map virtual pages to frames; LRU evicts the least recently used page on fault."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能用 OrderedDict 模拟 LRU 页框缺页次数",
-        "en": "Count page faults with OrderedDict LRU"
-      }
-    ],
-    "termIds": [
-      "term.os-paging"
-    ],
-    "exampleIds": [
-      "ex.os.virtual.memory.demo"
-    ],
-    "exerciseIds": [
-      "ex.os.virtual.memory.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "os.ipc.pipes-shm",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "进程间通信：管道与队列",
-      "en": "IPC: Pipes & Message Queues"
-    },
-    "summary": {
-      "zh-CN": "跨进程不能直接共享普通变量，需借助管道、Socket 或安全序列化消息队列交换数据。",
-      "en": "Separate processes communicate via pipes, sockets, or serialized message queues."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能用有界队列模拟生产者-消费者背压",
-        "en": "Model producer-consumer backpressure"
-      }
-    ],
-    "termIds": [
-      "term.os-ipc"
-    ],
-    "exampleIds": [
-      "ex.os.ipc.pipes-shm.demo"
-    ],
-    "exerciseIds": [
-      "ex.os.ipc.pipes-shm.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.os.processes-threads.page-fault.drill"
+    ]
   }
 ]

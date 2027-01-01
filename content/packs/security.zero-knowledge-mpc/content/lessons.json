@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.zero-knowledge-mpc.zkp-three-properties",
+    "title": "零知识证明三大铁律：完备性、可靠性与零知识性",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "完备性",
+      "可靠性",
+      "零知识性"
+    ],
+    "hook": "我想向你证明“我知道保险箱密码”，但**绝不告诉你密码本身**。一个合格的零知识证明（ZKP）必须同时满足：**完备性**（诚实者一定能通过）、**可靠性**（骗子极难蒙混过关）、**零知识性**（验证者除了“陈述为真”什么也学不到）。",
+    "predict": {
+      "language": "python",
+      "code": "cheat_prob = 0.5 ** 20\nprint(cheat_prob < 1e-6)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "单轮蒙对概率 1/2 时，重复 20 轮后欺骗成功率低于百万分之一。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "2^(-20) ≈ 9.5e-7 < 1e-6。"
+        }
+      ]
+    },
+    "pitfall": "零知识性指的是**不泄漏秘密本身**，但不保证隐藏“证明动作发生过”这一公开元数据（除非额外设计隐私层）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果单轮交互挑战骗子蒙对的概率是 `1/2`，要使骗子连续蒙对的概率降到 `1/1024`，至少需要独立挑战几轮（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "2^10 = 1024。"
+      ],
+      "solutionCode": "print(10)"
+    },
+    "review": {
+      "question": "零知识证明中“可靠性（Soundness）”保证的是什么？",
+      "answer": "保证不掌握真实秘密的作弊者，无法以不可忽略的概率伪造出能通过校验的证明。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.zero-knowledge-mpc.shamir-secret-sharing",
+    "title": "Shamir 门限秘密共享：(t, n) 多项式切分密钥",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.zero-knowledge-mpc.zkp-three-properties"
+    ],
+    "terms": [
+      "Shamir 共享",
+      "门限 (t, n)",
+      "拉格朗日插值"
+    ],
+    "hook": "把私钥存在一台机器上怕丢也怕偷。**Shamir (t, n) 门限方案**构造一个 `t - 1` 次随机多项式，把常数项设为秘密 `S`，在曲线上取 `n` 个点分给 `n` 个人：**凑齐任意 `t` 份即可唯一还原 `S`，只拿到 `t - 1` 份则信息论上完全猜不出**。",
+    "predict": {
+      "language": "python",
+      "code": "t = 3\ndegree = t - 1\nprint(degree)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "过 3 个点唯一确定一条 2 次抛物线（degree = t - 1 = 2）。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "3 个点确定的是 2 次多项式，不是 3 次。"
+        }
+      ]
+    },
+    "pitfall": "所有 Shamir 算术必须严格在**有限域 `GF(p)`** 内进行；若直接用实数浮点插值，不仅会损失精度还会泄露数值范围。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果采用 `(3, 5)` 门限秘密共享，最多允许几份分片同时丢失或损坏而仍能完整恢复原密钥（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 - 3 = 2。"
+      ],
+      "solutionCode": "print(5 - 3)"
+    },
+    "review": {
+      "question": "Shamir `(t, n)` 门限方案中，如果攻击者只偷到了 `t - 1` 份分片，他能得到关于秘密的多少信息？",
+      "answer": "零信息（信息论安全）：因为任意候选秘密值都对应一个合法的 `t - 1` 次多项式穿过这 `t - 1` 个点。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.zero-knowledge-mpc.additive-share-mpc",
+    "title": "加法秘密共享：不暴露各自工资算出团队平均薪资",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.zero-knowledge-mpc.shamir-secret-sharing"
+    ],
+    "terms": [
+      "MPC",
+      "加法共享",
+      "隐私求平均"
+    ],
+    "hook": "Alice、Bob、Carol 想算平均工资但谁都不想亮底牌。每人把自己的真实工资随机拆成 3 份**之和等于真值**的数字，各自只留 1 份、另 2 份发给另外两人；每人把收到的数相加再公开，总和依然精确等于三人真工资总和！",
+    "predict": {
+      "language": "python",
+      "code": "mod = 10000\na, b = 120, 180\ns1 = (a + 700) % mod\ns2 = (b - 700) % mod\nprint((s1 + s2) % mod == (a + b) % mod)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "随机掩码 +700 与 -700 在汇总时恰好抵消，得到真实总和 300。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "模加法满足交换律与结合律，掩码完全抵消。"
+        }
+      ]
+    },
+    "pitfall": "若参与者之间串通合谋（例如两人联合比对分片），仍可能反推第三人的私有输入；协议必须明确诚实多数假设。",
+    "drill": {
+      "language": "python",
+      "prompt": "在模 `100` 加法共享中，真实值 `x = 35` 被拆成两份 `s1 = 80` 和 `s2`，计算 `s2`（`0..99`）（`55`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "55\n",
+      "validationMode": "exact",
+      "hints": [
+        "(80 + 55) % 100 = 135 % 100 = 35。"
+      ],
+      "solutionCode": "print((35 - 80) % 100)"
+    },
+    "review": {
+      "question": "加法秘密共享中，掩码随机数为什么必须均匀取自有限域（模 `M`）而不能只加一个小整数？",
+      "answer": "只有均匀覆盖整个模域 `0..M-1`，单个分片才会呈完全均匀分布，彻底掩盖原始值的大小范围。"
+    }
+  }
+]

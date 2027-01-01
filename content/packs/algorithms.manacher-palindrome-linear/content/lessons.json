@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.manacher-palindrome-linear.sentinel-transform",
+    "title": "插入分隔符统一奇偶回文",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "分隔符",
+      "奇偶统一",
+      "哨兵"
+    ],
+    "hook": "Manacher 算法在原字符串每个字符两侧插入 `#`（如 `aba` 变为 `#a#b#a#`），这样无论是奇数还是偶数长度的回文串，都统一变成以某个位置为中心的奇数回文。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'abba'\nt = '#' + '#'.join(s) + '#'\nprint(len(t))",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "长度为 n 的字符串变换后长度恒为 2*n + 1。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "末尾还有一个分隔符 #。"
+        }
+      ]
+    },
+    "pitfall": "在变换串首尾加不同哨兵字符（如 `^` 和 `$`）可省去中心扩展时的越界判断。",
+    "drill": {
+      "language": "python",
+      "prompt": "原串长度为 `7`，插入分隔符 `#` 后的长度是多少（不含首尾不同哨兵）（`15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 * 7 + 1 = 15。"
+      ],
+      "solutionCode": "print(2 * 7 + 1)"
+    },
+    "review": {
+      "question": "Manacher 算法在字符间插入 `#` 的核心目的是什么？",
+      "answer": "把奇数长度与偶数长度的回文统一转化为奇数长度回文，只需单套中心扩展逻辑。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.manacher-palindrome-linear.mirror-reuse",
+    "title": "右边界 R 与镜像点半径复用",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.manacher-palindrome-linear.sentinel-transform"
+    ],
+    "terms": [
+      "对称中心",
+      "右边界",
+      "镜像复用"
+    ],
+    "hook": "维护当前向右延伸最远的回文中心 `C` 和右边界 `R`。当 `i < R` 时，利用对称点 `mirror = 2*C - i`，直接初始化半径 `p[i] = min(R - i, p[mirror])`，避免重复字符比对。",
+    "predict": {
+      "language": "python",
+      "code": "C, R, i = 4, 8, 6\nmirror = 2 * C - i\np_mirror = 3\nprint(mirror, min(R - i, p_mirror))",
+      "options": [
+        {
+          "label": "2 2",
+          "isCorrect": true,
+          "feedback": "镜像点为 2，但受右边界 R-i=2 截断，初始半径为 2。"
+        },
+        {
+          "label": "2 3",
+          "isCorrect": false,
+          "feedback": "超出 R 的部分尚未验证对称性，必须与 R-i 取 min。"
+        }
+      ]
+    },
+    "pitfall": "忘记用 `R - i` 截断 `p[mirror]` 会误信大回文边界之外未验证的字符，导致半径偏大。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `C=5, R=10, i=7, p[mirror]=4`，则 `p[i]` 的安全初始值是多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "min(10 - 7, 4) = 3。"
+      ],
+      "solutionCode": "print(min(10 - 7, 4))"
+    },
+    "review": {
+      "question": "为什么 Manacher 算法的总时间复杂度能做到严格的 `O(N)`？",
+      "answer": "因为每次成功字符匹配都会让最右边界 `R` 单调向右推进，总扩展次数不超过 `O(N)`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.manacher-palindrome-linear.original-length-map",
+    "title": "从扩展半径映射回原串长度与起点",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.manacher-palindrome-linear.mirror-reuse"
+    ],
+    "terms": [
+      "回文半径",
+      "原串映射",
+      "起始下标"
+    ],
+    "hook": "变换串中若某中心 `i` 的不含中心自身半径为 `p[i]`，那么它对应的原串最长回文子串长度恰好等于 `p[i]`，原串起始下标为 `(i - p[i]) // 2`。",
+    "predict": {
+      "language": "python",
+      "code": "t = '#a#b#b#a#'\n# 中心 i=4 ('#'), 半径 p[4]=4\ni, p = 4, 4\nprint((i - p) // 2, p)",
+      "options": [
+        {
+          "label": "0 4",
+          "isCorrect": true,
+          "feedback": "原串 'abba' 起始于 0，长度为 4。"
+        },
+        {
+          "label": "1 4",
+          "isCorrect": false,
+          "feedback": "(4 - 4) // 2 = 0。"
+        }
+      ]
+    },
+    "pitfall": "如果定义 `p[i]` 为包含中心字符的长度，原串长度就是 `p[i] - 1`，两种定义切勿混用。",
+    "drill": {
+      "language": "python",
+      "prompt": "无额外哨兵的 `#` 变换串中，中心 `i=6`、半径 `p[6]=3`，对应的原串起始下标是多少（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "(6 - 3) // 2 = 1。"
+      ],
+      "solutionCode": "print((6 - 3) // 2)"
+    },
+    "review": {
+      "question": "在不含首尾哨兵的 `#` 分隔串中，半径 `p[i]`（不含中心）与原串回文长度是什么关系？",
+      "answer": "两者严格相等。"
+    }
+  }
+]

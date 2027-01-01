@@ -1,176 +1,71 @@
 [
   {
-    "id": "qp.cost.selinger",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Selinger CBO 最小中间结果连接排序",
-      "en": "Cost-Based Join Ordering"
-    },
-    "summary": {
-      "zh-CN": "优先连接能将中间结果集压到最小的表对，避免庞大笛卡尔积拖垮后续算子。",
-      "en": "Join selective relations first to minimize intermediate tuple cardinality."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对比 (A⋈B)⋈C 与 (A⋈C)⋈B 两种连接顺序的中间行代价",
-        "en": "Compare intermediate row cost of two 3-way join orders"
-      }
-    ],
-    "termIds": [
-      "term.qp-cbo"
-    ],
-    "exampleIds": [
-      "ex.qp.cost.selinger.demo"
-    ],
-    "exerciseIds": [
-      "ex.qp.cost.selinger.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "qp.stats.histogram",
-    "domain": "databases",
+    "id": "databases.query-planner.join-algos",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "等深直方图范围谓词选择率估算",
-      "en": "Equi-Depth Histogram Selectivity"
+      "zh-CN": "三大连接算法：Nested Loop / Hash / Merge"
     },
     "summary": {
-      "zh-CN": "等深直方图每个桶含相同行数，即使数据严重倾斜也能准确估算范围查询行数。",
-      "en": "Equi-depth buckets hold equal row counts for accurate skewed range estimates."
+      "zh-CN": "无索引大表等值连接走 **Hash Join**；两边已按连接键有序走 **Merge Join**。"
     },
     "objectives": [
       {
-        "zh-CN": "根据 4 桶等深直方图估算命中 1.5 个桶时的返回行数",
-        "en": "Estimate rows from 4-bucket equi-depth histogram"
+        "zh-CN": "两表已按连接键排序时哪种 JOIN 几乎不用建哈希表？"
       }
     ],
     "termIds": [
-      "term.qp-histogram"
+      "term.Hash Join",
+      "term.Merge Join",
+      "term.Nested Loop"
     ],
     "exampleIds": [
-      "ex.qp.stats.histogram.demo"
-    ],
-    "exerciseIds": [
-      "ex.qp.stats.histogram.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.query-planner.join-algos.drill"
+    ]
   },
   {
-    "id": "qp.join.hash",
-    "domain": "databases",
+    "id": "databases.query-planner.explain-analyze",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Hash Join 构建探测与溢出分区",
-      "en": "Hash Join Build & Probe"
+      "zh-CN": "EXPLAIN ANALYZE 核对真实行数"
     },
     "summary": {
-      "zh-CN": "始终选用更小的表建哈希表（Build 端），再流式扫描大表探测匹配（Probe 端）。",
-      "en": "Build hash table on smaller relation and stream larger relation to probe."
+      "zh-CN": "估计行数与实测行数相差百倍时，先跑 `ANALYZE` 更新统计信息。"
     },
     "objectives": [
       {
-        "zh-CN": "用较小表构建内存哈希索引并完成等值连接匹配",
-        "en": "Execute in-memory build-and-probe Hash Join"
+        "zh-CN": "`Seq Scan` 一定比 `Index Scan` 慢吗？"
       }
     ],
     "termIds": [
-      "term.qp-hashjoin"
+      "term.EXPLAIN ANALYZE",
+      "term.基数估计",
+      "term.ANALYZE"
     ],
     "exampleIds": [
-      "ex.qp.join.hash.demo"
-    ],
-    "exerciseIds": [
-      "ex.qp.join.hash.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.query-planner.explain-analyze.drill"
+    ]
   },
   {
-    "id": "qp.join.sortmerge",
-    "domain": "databases",
+    "id": "databases.query-planner.sargable",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Sort-Merge Join 双指针归并连接",
-      "en": "Sort-Merge Join"
+      "zh-CN": "让 WHERE 条件保持 SARGable"
     },
     "summary": {
-      "zh-CN": "两表按连接键预先有序时，双指针只需一次线性扫描 O(M+N) 即可输出连接结果。",
-      "en": "When both inputs are sorted by join key, a two-pointer scan joins in O(M+N)."
+      "zh-CN": "不要把索引列包在函数里，改写成半开区间才能命中普通 B-Tree。"
     },
     "objectives": [
       {
-        "zh-CN": "用双指针对两个已排序键列表执行归并交集连接",
-        "en": "Join two sorted key arrays with two pointers"
+        "zh-CN": "为什么 `WHERE col + 1 = 10` 走不了 `col` 索引？"
       }
     ],
     "termIds": [
-      "term.qp-sortmerge"
+      "term.SARGable",
+      "term.函数索引",
+      "term.范围查询"
     ],
     "exampleIds": [
-      "ex.qp.join.sortmerge.demo"
-    ],
-    "exerciseIds": [
-      "ex.qp.join.sortmerge.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "qp.index.covering",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "覆盖索引 Index-Only Scan 免回表",
-      "en": "Covering Index (Index-Only Scan)"
-    },
-    "summary": {
-      "zh-CN": "当索引叶子节点已包含 SELECT 所需全部列时，直接返回结果免去随机回表 I/O。",
-      "en": "Serve queries directly from index leaves when all projected columns are included."
-    },
-    "objectives": [
-      {
-        "zh-CN": "判断查询所需列集合是否完全被联合索引覆盖",
-        "en": "Check if composite index columns cover query projection"
-      }
-    ],
-    "termIds": [
-      "term.qp-covering"
-    ],
-    "exampleIds": [
-      "ex.qp.index.covering.demo"
-    ],
-    "exerciseIds": [
-      "ex.qp.index.covering.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "qp.mv.incremental",
-    "domain": "databases",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "物化视图增量维护 Delta 刷新",
-      "en": "Incremental Materialized View"
-    },
-    "summary": {
-      "zh-CN": "基表新增少量行时仅计算增量 Delta 合并进聚合表，避免全表重算。",
-      "en": "Merge only new delta rows into materialized aggregates instead of full recompute."
-    },
-    "objectives": [
-      {
-        "zh-CN": "将增量日志中的计数与求和变化合并到既有物化视图",
-        "en": "Apply delta inserts to existing materialized SUM/COUNT view"
-      }
-    ],
-    "termIds": [
-      "term.qp-mv"
-    ],
-    "exampleIds": [
-      "ex.qp.mv.incremental.demo"
-    ],
-    "exerciseIds": [
-      "ex.qp.mv.incremental.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.query-planner.sargable.drill"
+    ]
   }
 ]

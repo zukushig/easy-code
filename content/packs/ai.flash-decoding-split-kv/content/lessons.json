@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.flash-decoding-split-kv.why-split",
+    "title": "为什么单请求长上下文解码吃不满 GPU",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Flash-Decoding",
+      "Split-KV",
+      "GPU 占用率"
+    ],
+    "hook": "Decode 阶段每步只输入 `1` 个 Query token，batch 小时并行度只剩 `batch * heads`，大量 SM 核心空转；Flash-Decoding 沿着**序列长度（KV）**切块并行算局部注意力，把 GPU 吃满。",
+    "predict": {
+      "language": "text",
+      "code": "Flash-Decoding 的核心新增并行维度是什么？",
+      "options": [
+        {
+          "label": "KV 序列长度维度（Split-KV）",
+          "isCorrect": true,
+          "feedback": "把超长历史 KV 切成多段同时交给多个 SM 计算。"
+        },
+        {
+          "label": "只增加批大小 batch",
+          "isCorrect": false,
+          "feedback": "低延迟单用户请求无法凭空造出大 batch。"
+        },
+        {
+          "label": "减少模型层数",
+          "isCorrect": false,
+          "feedback": "Flash-Decoding 是无损精确计算优化。"
+        }
+      ]
+    },
+    "pitfall": "当序列很短（如 128 tokens）时，过度切分 Split-KV 反而会引入额外的 Reduce 合并开销。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 Flash-Decoding 新增的并行切分维度关键词（`Split-KV`）。",
+      "starterCode": "strategy = \"Split-Batch\"\nprint(strategy)",
+      "expectedOutput": "Split-KV\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `\"Split-Batch\"` 改为 `\"Split-KV\"`。"
+      ],
+      "solutionCode": "strategy = \"Split-KV\"\nprint(strategy)"
+    },
+    "review": {
+      "question": "为什么长上下文、小 batch 的 Decode 阶段需要 Split-KV？",
+      "answer": "仅靠 batch 与 head 维度无法铺满 GPU 核心，切分 KV 序列维度可显著提升并行度与带宽利用率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.flash-decoding-split-kv.online-softmax",
+    "title": "Online Softmax 与 logsumexp 合并",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.flash-decoding-split-kv.why-split"
+    ],
+    "terms": [
+      "Online Softmax",
+      "logsumexp",
+      "数值稳定"
+    ],
+    "hook": "不同 KV 分块各自算出局部输出 `o_i` 和局部最大值/分母（等价于 `logsumexp`，记作 `lse_i`）；最终 Reduce 时只要用 `m = max(lse_i)` 重新缩放权重就能做到**与整段一次算完全等价**且不溢出。",
+    "predict": {
+      "language": "python",
+      "code": "import math\ndef merge_lse(l1, l2):\n    m = max(l1, l2)\n    return m + math.log(math.exp(l1 - m) + math.exp(l2 - m))\n\nprint(round(merge_lse(0.0, 0.0), 3))",
+      "options": [
+        {
+          "label": "0.693",
+          "isCorrect": true,
+          "feedback": "ln(e^0 + e^0) = ln(2) ≈ 0.693。"
+        },
+        {
+          "label": "0.0",
+          "isCorrect": false,
+          "feedback": "两段分母相加，不会等于 0。"
+        },
+        {
+          "label": "2.0",
+          "isCorrect": false,
+          "feedback": "还要取自然对数。"
+        }
+      ]
+    },
+    "pitfall": "合并分块时如果忘记减去全局 `m = max(l1, l2)` 直接算 `math.exp(l1)`，长 logits 下立刻上溢变成 `inf / NaN`。",
+    "drill": {
+      "language": "python",
+      "prompt": "补全数值稳定的 `merge_lse`，计算 `merge_lse(1000.0, 1000.0)` 并保留 1 位小数（预期 `1000.7`）。",
+      "starterCode": "import math\ndef merge_lse(l1, l2):\n    return math.log(math.exp(l1) + math.exp(l2))\n\nprint(round(merge_lse(1000.0, 1000.0), 1))",
+      "expectedOutput": "1000.7\n",
+      "validationMode": "exact",
+      "hints": [
+        "先取 `m = max(l1, l2)`，再用 `m + math.log(math.exp(l1 - m) + math.exp(l2 - m))`。"
+      ],
+      "solutionCode": "import math\ndef merge_lse(l1, l2):\n    m = max(l1, l2)\n    return m + math.log(math.exp(l1 - m) + math.exp(l2 - m))\n\nprint(round(merge_lse(1000.0, 1000.0), 1))"
+    },
+    "review": {
+      "question": "Flash-Decoding 的 Reduce 阶段为什么必须保存每个分块的 `logsumexp`（或 `(max, sum_exp)`）？",
+      "answer": "为了在不重读 KV 的前提下，把各分块局部注意力输出精确且数值稳定地重新加权合并。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.flash-decoding-split-kv.memory-bound",
+    "title": "为什么 Decode 是显存带宽受限（Memory-Bound）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.flash-decoding-split-kv.online-softmax"
+    ],
+    "terms": [
+      "Memory-Bound",
+      "Roofline",
+      "算术强度"
+    ],
+    "hook": "Decode 每生成 1 个 token，却要把整段历史 KV Cache 从显存搬进来做很少的乘加运算；瓶颈在于**显存搬运速度**而不是浮点算力。",
+    "predict": {
+      "language": "text",
+      "code": "单请求长上下文 Decode 阶段最典型的性能瓶颈是？",
+      "options": [
+        {
+          "label": "显存带宽（Memory-Bound）",
+          "isCorrect": true,
+          "feedback": "KV 搬运字节数远高于对应的浮点计算量。"
+        },
+        {
+          "label": "CPU 主频",
+          "isCorrect": false,
+          "feedback": "权重与 KV 都在 GPU/NPU 显存中计算。"
+        },
+        {
+          "label": "磁盘读写",
+          "isCorrect": false,
+          "feedback": "KV Cache 常驻显存。"
+        }
+      ]
+    },
+    "pitfall": "只靠提升 FP16 峰值算力并不能明显加速 Memory-Bound 的 Decode；真正有效的是减少搬运量（如 GQA、KV 量化）或提高带宽利用率（Split-KV）。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出单请求长上下文 Decode 阶段的瓶颈英文术语（`memory-bound`）。",
+      "starterCode": "bottleneck = \"compute-bound\"\nprint(bottleneck)",
+      "expectedOutput": "memory-bound\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `\"compute-bound\"` 改为 `\"memory-bound\"`。"
+      ],
+      "solutionCode": "bottleneck = \"memory-bound\"\nprint(bottleneck)"
+    },
+    "review": {
+      "question": "为什么给 KV Cache 做量化和 GQA 对 Decode 提速特别明显？",
+      "answer": "因为 Decode 是典型的显存带宽受限阶段，减少每步需要搬运的字节数能直接缩短延迟。"
+    }
+  }
+]

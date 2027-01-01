@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "kotlin.kmp.expect-actual",
+    "title": "expect / actual 跨平台声明机制",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "KMP",
+      "expect",
+      "actual"
+    ],
+    "hook": "`expect` 在 `commonMain` 声明「需要平台提供的能力契约」，`actual` 则在 Android/iOS 源码集中各自给出真实实现。",
+    "predict": {
+      "language": "kotlin",
+      "code": "// commonMain\nexpect fun platformName(): String\n// androidMain\nactual fun platformName() = \"Android\"\nprintln(platformName())",
+      "options": [
+        {
+          "label": "Android",
+          "isCorrect": true,
+          "feedback": "编译 Android 目标时链接 androidMain 中的 actual 实现。"
+        },
+        {
+          "label": "commonMain",
+          "isCorrect": false,
+          "feedback": "commonMain 只提供契约，不提供运行时名称。"
+        }
+      ]
+    },
+    "pitfall": "能用普通接口 + 依赖注入解耦的业务逻辑，优先用接口而非滥用 `expect/actual`，测试替身会更容易编写。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "模拟输出 `Android`。",
+      "starterCode": "println(\"unknown\")",
+      "expectedOutput": "Android\n",
+      "validationMode": "exact",
+      "hints": [
+        "把字符串改为 `Android`。"
+      ]
+    },
+    "review": {
+      "question": "`expect/actual` 的解析发生在编译期还是运行时？",
+      "answer": "编译期，编译器会为每个目标平台绑定对应的 `actual` 实现。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "kotlin.kmp.boundaries",
+    "title": "commonMain 只放纯 Kotlin 共享逻辑",
+    "difficulty": "beginner",
+    "prereq": [
+      "kotlin.kmp.expect-actual"
+    ],
+    "terms": [
+      "commonMain",
+      "JVM依赖",
+      "跨端边界"
+    ],
+    "hook": "`commonMain` 会同时被编译到 Android、iOS 甚至 Web/Desktop；一旦引入 `java.io.File` 或 `android.*`，其他平台就会立刻编译失败。",
+    "predict": {
+      "language": "kotlin",
+      "code": "// commonMain 中安全使用的集合操作\nprintln(listOf(1, 2, 3).sum())",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "kotlin.collections 属于跨端标准库，1+2+3=6。"
+        },
+        {
+          "label": "编译错误",
+          "isCorrect": false,
+          "feedback": "sum() 不依赖 JVM API。"
+        }
+      ]
+    },
+    "pitfall": "网络、时间、存储、序列化在 KMP 中应优先选跨端库（如 Ktor、`kotlinx-datetime`、`kotlinx-serialization`）。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "在纯 Kotlin 集合中输出 `[2, 4]` 的元素之和 `6`。",
+      "starterCode": "fun main() {\n    println(listOf(2, 4))\n}",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "加上 `.sum()`。"
+      ],
+      "solutionCode": "fun main() {\n    println(listOf(2, 4).sum())\n}"
+    },
+    "review": {
+      "question": "在 KMP 的 `commonMain` 源码集中可以直接导入 `java.util.Date` 吗？",
+      "answer": "不能，`java.*` 仅存在于 JVM/Android 目标，跨端应使用 `kotlinx-datetime` 等纯 Kotlin 库。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "kotlin.kmp.interop",
+    "title": "Kotlin/Native 与 Swift 互操作要点",
+    "difficulty": "advanced",
+    "prereq": [
+      "kotlin.kmp.boundaries"
+    ],
+    "terms": [
+      "Kotlin/Native",
+      "Objective-C",
+      "suspend"
+    ],
+    "hook": "KMP 导出给 iOS 时，Kotlin 的 `suspend fun` 会桥接成 Swift 的 `async throws` 或 completion handler，而泛型信息在 Obj-C 边界会部分擦除。",
+    "predict": {
+      "language": "kotlin",
+      "code": "// 对外暴露给 iOS 的接口建议扁平化、避免过深泛型嵌套\nfun greeting() = \"hello kmp\"\nprintln(greeting())",
+      "options": [
+        {
+          "label": "hello kmp",
+          "isCorrect": true,
+          "feedback": "简单返回 String 的方法在所有平台互操作体验最好。"
+        },
+        {
+          "label": "error",
+          "isCorrect": false,
+          "feedback": "字符串类型可无损桥接。"
+        }
+      ]
+    },
+    "pitfall": "不要在暴露给 Swift 的公共 API 上滥用内联类或复杂默认参数——Objective-C 桥接不支持 Kotlin 默认参数。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 `hello kmp`。",
+      "starterCode": "fun main() { println(\"hi\") }",
+      "expectedOutput": "hello kmp\n",
+      "validationMode": "exact",
+      "hints": [
+        "将字符串改为 `hello kmp`。"
+      ],
+      "solutionCode": "fun main() { println(\"hello kmp\") }"
+    },
+    "review": {
+      "question": "暴露给 iOS 的 Kotlin 公共函数为什么应少依赖默认参数？",
+      "answer": "因为经 Objective-C 头文件桥接时默认参数会被丢弃，Swift 调用方必须显式传全参数。"
+    }
+  }
+]

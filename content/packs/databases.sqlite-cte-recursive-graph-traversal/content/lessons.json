@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-cte-recursive-graph-traversal.recursive-cte-anatomy",
+    "title": "WITH RECURSIVE 由锚点查询与递归步骤组成",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "WITH RECURSIVE",
+      "UNION ALL",
+      "锚点成员"
+    ],
+    "hook": "SQLite 无需应用层反复查库，一条 `WITH RECURSIVE` 就能展开整棵知识树或先修图。结构固定两段：**锚点查询**（第 0 层起点）+ `UNION ALL` + **引用自身的递归查询**（每次推进一层）。",
+    "predict": {
+      "language": "python",
+      "code": "edges = {'A': ['B'], 'B': ['C', 'D']}\nseen = [('A', 0)]\nfor node, d in seen:\n    for nxt in edges.get(node, []):\n        seen.append((nxt, d + 1))\nprint(len(seen), seen[-1][1])",
+      "options": [
+        {
+          "label": "4 2",
+          "isCorrect": true,
+          "feedback": "从 A 出发展开 A(0), B(1), C(2), D(2)，共 4 行、最大深度 2。"
+        },
+        {
+          "label": "3 2",
+          "isCorrect": false,
+          "feedback": "别忘了包含锚点查询自身产生的根节点 A。"
+        }
+      ]
+    },
+    "pitfall": "若图里存在菱形依赖且用 `UNION ALL`（不去重），同一节点会被重复展开多次，深图下行数会指数爆炸；必要时换用 `UNION`。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条长度为 `5` 条边的有向链 `0->1->2->3->4->5`，递归 CTE 从节点 `0`（depth=0）开始遍历，总共输出多少行（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "节点 0 到 5 共 6 个节点。"
+      ],
+      "solutionCode": "print(5 + 1)"
+    },
+    "review": {
+      "question": "SQLite 递归 CTE 中使用 `UNION` 与 `UNION ALL` 在图遍历上有何核心区别？",
+      "answer": "`UNION` 会自动对已生成的行去重，防止菱形图重复展开；`UNION ALL` 保留所有路径且速度更快。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-cte-recursive-graph-traversal.cycle-detection-path",
+    "title": "维护路径字符串 + 深度上限双保险防死循环",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.sqlite-cte-recursive-graph-traversal.recursive-cte-anatomy"
+    ],
+    "terms": [
+      "环路检测",
+      "instr()",
+      "max_depth"
+    ],
+    "hook": "一旦先修图里不小心插进一条 `A -> B -> A` 环边，递归 CTE 就会无限循环直至超时。经典写法是在 CTE 里拼接路径 `path = path || '/' || next_id`，并用 **`instr(path, '/' || next_id || '/') = 0`** 搭配 `depth < 32` 双保险拦截。",
+    "predict": {
+      "language": "python",
+      "code": "path = '/a/b/'\nnxt = 'a'\nprint(f'/{nxt}/' in path)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "包裹分隔符 '/a/' 命中当前路径，立即阻断成环。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "a 已在路径 '/a/b/' 中，检测为环路。"
+        }
+      ]
+    },
+    "pitfall": "直接用 `path LIKE '%' || id || '%'` 会**误杀前缀子串**（如 `/10/` 会误命中 `1`）；必须给节点 ID 前后都加上分隔符！",
+    "drill": {
+      "language": "python",
+      "prompt": "检查路径 `'/10/20/'` 中是否存在节点 `'/1/'`（防止误杀），命中返回 `1` 否则返回 `0`（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "因为加了左右斜杠边界，'/1/' 不会误匹配 '/10/'。"
+      ],
+      "solutionCode": "print(1 if '/1/' in '/10/20/' else 0)"
+    },
+    "review": {
+      "question": "在递归 CTE 的路径环路检测中，为什么要给每个节点 ID 前后都加上分隔符（如 `/`）？",
+      "answer": "防止子串误判，例如防止节点 `1` 误命中已经走过的节点 `10` 或 `12`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-cte-recursive-graph-traversal.toposort-prereq-ready",
+    "title": "用入度聚合找出当前“可立即学习”的课程节点",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-cte-recursive-graph-traversal.cycle-detection-path"
+    ],
+    "terms": [
+      "先修图",
+      "NOT EXISTS",
+      "拓扑就绪"
+    ],
+    "hook": "判断哪些课程现在就能学，只需一条反向过滤：所有尚未完成的课程中，**不存在任何一个未完成的先修依赖**（`NOT EXISTS`）。把它和 `INDEX (pack_id, prereq_id)` 配合，端侧毫秒级刷出解锁推荐。",
+    "predict": {
+      "language": "python",
+      "code": "done = {'a', 'b'}\nprereqs = {'c': ['a', 'b'], 'd': ['b', 'c'], 'e': ['a']}\nready = sorted(k for k, ps in prereqs.items() if all(p in done for p in ps))\nprint(ready)",
+      "options": [
+        {
+          "label": "['c', 'e']",
+          "isCorrect": true,
+          "feedback": "c 和 e 的全部先修均已完成，d 仍需等待 c。"
+        },
+        {
+          "label": "['c', 'd', 'e']",
+          "isCorrect": false,
+          "feedback": "d 依赖的 c 尚未完成，不能提前解锁。"
+        }
+      ]
+    },
+    "pitfall": "若课程表先修边存在环路，环上所有节点永远满足不了 `all(done)`，因此 CI 校验阶段必须提前跑 DAG 无环检查。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `done = {'a'}`，依赖为 `b:['a'], c:['a','b'], d:[]`，当前可直接学习的课程数量是多少（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "b 和 d 的先修都满足了，共 2 门。"
+      ],
+      "solutionCode": "done = {'a'}\nprereqs = {'b':['a'], 'c':['a','b'], 'd':[]}\nprint(sum(1 for ps in prereqs.values() if all(p in done for p in ps)))"
+    },
+    "review": {
+      "question": "为什么必须在知识包构建期就验证先修图是有向无环图（DAG）？",
+      "answer": "如果存在循环依赖，环上的课程永远无法满足前置条件，学习者将永久卡死在未解锁状态。"
+    }
+  }
+]

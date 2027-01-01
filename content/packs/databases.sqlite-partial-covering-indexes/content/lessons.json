@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-covering-indexes.partial-index-where",
+    "title": "Partial Index 只索引高频活跃子集",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Partial Index",
+      "WHERE 子句",
+      "索引瘦身"
+    ],
+    "hook": "一张表 100 万条任务里，99% 已完成，平时只查 `WHERE status = 'pending'`。给全表建索引白白浪费空间和写入开销；改用 **`CREATE INDEX idx_pending ON tasks(due_at) WHERE status = 'pending'`**，索引体积骤降百倍。",
+    "predict": {
+      "language": "python",
+      "code": "total, pending = 100000, 1000\nprint(total // pending)",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "只索引 1% 活跃数据，索引条目数缩小为原来的 1/100。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "100000 / 1000 = 100。"
+        }
+      ]
+    },
+    "pitfall": "查询语句的 `WHERE` 条件必须能**逻辑蕴含**部分索引的过滤条件，否则 SQLite 查询规划器不会选用该索引。",
+    "drill": {
+      "language": "python",
+      "prompt": "一张 `50000` 行的日志表中仅 `250` 行满足 `is_dirty = 1`，针对 `is_dirty = 1` 建部分索引可省去多少行索引条目（`49750`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "49750\n",
+      "validationMode": "exact",
+      "hints": [
+        "50000 - 250 = 49750。"
+      ],
+      "solutionCode": "print(50000 - 250)"
+    },
+    "review": {
+      "question": "SQLite 部分索引（Partial Index）相比普通全量索引有哪些双重收益？",
+      "answer": "显著缩小磁盘索引体积，同时免去了非目标状态行插入或更新时的索引维护开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-covering-indexes.covering-index-no-lookup",
+    "title": "覆盖索引（Covering Index）彻底消除回表",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-partial-covering-indexes.partial-index-where"
+    ],
+    "terms": [
+      "Covering Index",
+      "回表",
+      "USING COVERING INDEX"
+    ],
+    "hook": "当 `SELECT` 所需的所有列都已包含在同一个 B-Tree 索引里时，SQLite 会直接从索引页读出结果而不必再按 `rowid` **回表**访问主表页。`EXPLAIN QUERY PLAN` 中会出现醒目的 **`USING COVERING INDEX`**。",
+    "predict": {
+      "language": "python",
+      "code": "pages_with_lookup = 500\npages_covering = 12\nprint(pages_with_lookup - pages_covering)",
+      "options": [
+        {
+          "label": "488",
+          "isCorrect": true,
+          "feedback": "消除回表后少了 488 次随机主表页读取。"
+        },
+        {
+          "label": "500",
+          "isCorrect": false,
+          "feedback": "仍需读取 12 个连续的索引页。"
+        }
+      ]
+    },
+    "pitfall": "不要为了“覆盖一切”把几 KB 的长文本正文列塞进索引，那样会让索引页扇出暴跌，得不偿失。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某索引包含 `(domain, id, title)`，查询 `SELECT id, title FROM packs WHERE domain = 'ai'` 需要回表几次（`0`）。",
+      "starterCode": "print(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "所有查询列均在索引内，回表次数为 0。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "如何通过 `EXPLAIN QUERY PLAN` 确认 SQLite 确实命中了覆盖索引？",
+      "answer": "查看输出详情中是否明确包含 `USING COVERING INDEX <index_name>`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-covering-indexes.leftmost-prefix-order",
+    "title": "复合索引遵循“等值列在前、范围列在后”原则",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-partial-covering-indexes.covering-index-no-lookup"
+    ],
+    "terms": [
+      "最左前缀",
+      "复合索引",
+      "范围查询"
+    ],
+    "hook": "建立 `(a, b)` 复合索引后，查询条件 `WHERE a = 1 AND b > 5` 能完整走索引；若索引建反成 `(b, a)`，范围条件 `b > 5` 之后列 `a` 的有序性就失效了，规划器只能多扫无效行。",
+    "predict": {
+      "language": "python",
+      "code": "print('eq_then_range' == 'eq_then_range')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "等值过滤列放最左、范围或排序列放右侧能最大化索引利用率。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "范围列放左侧会截断后续列的有序性利用。"
+        }
+      ]
+    },
+    "pitfall": "写入 SQLite 前若对索引列包了一层函数（如 `LOWER(email) = ?`），普通索引会直接失效，必须改建**表达式索引**。",
+    "drill": {
+      "language": "python",
+      "prompt": "若经常执行 `WHERE status = ? AND updated_at > ? ORDER BY updated_at`，复合索引两列的最优顺序中第 1 列应是 `'status'` 还是 `'updated_at'`（输出列序号 `1` 表示 `status`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "等值列 status 应该排在范围列 updated_at 前面。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "在复合索引 `(col1, col2)` 上执行 `WHERE col1 > 10 AND col2 = 'ok'` 时，`col2` 还能用来高效二分定位吗？",
+      "answer": "不能；因为 `col1` 是范围条件，其对应的 `col2` 在全局不再有序，只能作为过滤条件逐项扫描。"
+    }
+  }
+]

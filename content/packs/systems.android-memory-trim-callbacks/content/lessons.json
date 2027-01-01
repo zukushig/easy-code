@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-memory-trim-callbacks.ui-hidden",
+    "title": "TRIM_MEMORY_UI_HIDDEN 时机与释放",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "TRIM_MEMORY_UI_HIDDEN",
+      "UI缓存",
+      "后台驻留"
+    ],
+    "hook": "当用户切到其他应用、本应用所有 UI 均不可见时，系统会回调 `TRIM_MEMORY_UI_HIDDEN`。此时主动释放大型图片缓存和视图资源，可大幅降低被 LMKD 杀掉的概率。",
+    "predict": {
+      "language": "python",
+      "code": "levels = {'UI_HIDDEN': 20, 'BACKGROUND': 40, 'COMPLETE': 80}\nprint(levels['UI_HIDDEN'] < levels['BACKGROUND'])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "20 < 40，UI_HIDDEN 只是退到后台，尚未进入严重内存紧缺。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "TRIM_MEMORY_UI_HIDDEN 的常量值小于 BACKGROUND 级别。"
+        }
+      ]
+    },
+    "pitfall": "在 `onStop` 里误释放全局共享单例数据会导致快速切回时频繁重载；只有纯 UI 渲染资源才适合在 `TRIM_MEMORY_UI_HIDDEN` 中清理。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设退后台前缓存 100 MB，释放 60% 后剩余多少 MB（`40`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 * (1 - 0.6) = 40。"
+      ],
+      "solutionCode": "print(int(100 * 0.4))"
+    },
+    "review": {
+      "question": "TRIM_MEMORY_UI_HIDDEN 与 onStop() 的核心区别是什么？",
+      "answer": "onStop() 在应用内跳转到另一个 Activity 也会触发，而 UI_HIDDEN 仅在应用整体 UI 全部不可见时触发。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-memory-trim-callbacks.api34-deprecation",
+    "title": "Android 14+ 回调收敛与策略迁移",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-memory-trim-callbacks.ui-hidden"
+    ],
+    "terms": [
+      "API 34",
+      "TRIM_MEMORY_BACKGROUND",
+      "分级回调"
+    ],
+    "hook": "Android 14（API 34）起废弃了大部分细粒度 `RUNNING_*` 与 `COMPLETE` 级联回调，仅保留 `TRIM_MEMORY_UI_HIDDEN` 和 `TRIM_MEMORY_BACKGROUND` 作为应用主动减压的主信号。",
+    "predict": {
+      "language": "python",
+      "code": "kept = ['UI_HIDDEN', 'BACKGROUND']\nprint('COMPLETE' in kept)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "API 34 移除了大部分历史冗余等级。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "TRIM_MEMORY_COMPLETE 已被标记废弃。"
+        }
+      ]
+    },
+    "pitfall": "如果应用只在 `TRIM_MEMORY_COMPLETE` 分支里释放内存，在 Android 14+ 新设备上该分支可能永远不会被系统调用，导致缓存只涨不落。",
+    "drill": {
+      "language": "python",
+      "prompt": "若缓存分级策略为 UI_HIDDEN 保留 50%，BACKGROUND 保留 0%，200 MB 缓存收到 UI_HIDDEN 后剩多少 MB（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "保留 50% 即 100 MB。"
+      ],
+      "solutionCode": "print(200 // 2)"
+    },
+    "review": {
+      "question": "适配 Android 14+ 时应如何重构 onTrimMemory 分支逻辑？",
+      "answer": "不要依赖已废弃的 COMPLETE/MODERATE 级别，重点响应 UI_HIDDEN 与 BACKGROUND 两个稳定信号。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-memory-trim-callbacks.lru-cache-trim",
+    "title": "LruCache trimToSize 动态裁剪",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-memory-trim-callbacks.api34-deprecation"
+    ],
+    "terms": [
+      "LruCache",
+      "trimToSize",
+      "内存水位"
+    ],
+    "hook": "`LruCache.trimToSize(maxSize)` 会从最久未使用的条目开始逐个淘汰，直到总大小不超过 `maxSize`。配合 `onTrimMemory` 可按比例平滑降级而不是粗暴清空全部缓存。",
+    "predict": {
+      "language": "python",
+      "code": "cache = [('a', 10), ('b', 20), ('c', 15)]\ntotal = sum(v for _, v in cache)\nwhile total > 25:\n    _, v = cache.pop(0); total -= v\nprint(total)",
+      "options": [
+        {
+          "label": "15",
+          "isCorrect": true,
+          "feedback": "弹出 a(10) 后剩 35>25，再弹出 b(20) 后剩 15<=25。"
+        },
+        {
+          "label": "25",
+          "isCorrect": false,
+          "feedback": "剩余条目之和为 15，并非恰好 25。"
+        }
+      ]
+    },
+    "pitfall": "重写 `sizeOf()` 时若忘记考虑 Bitmap 的字节大小而默认返回 1，会把缓存上限误设为图片张数而非内存字节数，极易引发 OOM。",
+    "drill": {
+      "language": "python",
+      "prompt": "按 LRU 顺序 `[10, 20, 30]` 裁剪至 `<= 30`，最终剩余总大小是多少（`30`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "30\n",
+      "validationMode": "exact",
+      "hints": [
+        "依次从头部淘汰最旧项 10 和 20。"
+      ],
+      "solutionCode": "arr = [10, 20, 30]\nwhile sum(arr) > 30:\n    arr.pop(0)\nprint(sum(arr))"
+    },
+    "review": {
+      "question": "实现图片 LruCache 时为什么必须重写 sizeOf() 方法？",
+      "answer": "默认 sizeOf() 仅返回 1（按条数计数），无法按真实字节数控制内存占用。"
+    }
+  }
+]

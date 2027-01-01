@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.aho-corasick-multi-pattern.trie-base",
+    "title": "用 Trie 树合并多模式串公共前缀",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Aho-Corasick",
+      "Trie",
+      "多模式匹配"
+    ],
+    "hook": "敏感词过滤如果拿 1 万个词逐个跑 KMP，扫描成本是 $O(k \\cdot n)$；AC 自动机先把所有模式串塞进一棵 Trie，让文本只需**单趟扫描** $O(n + \\text{matches})$。",
+    "predict": {
+      "language": "python",
+      "code": "words = [\"he\", \"her\", \"hers\"]\n# Trie 根节点出发共享多少条前缀边？\nprint(len(\"he\"))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "h -> e 这两条边被三个模式串完全共享。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "第三个字符 r 只有 her 和 hers 共享。"
+        },
+        {
+          "label": "9",
+          "isCorrect": false,
+          "feedback": "总字符数是 9，不是共享前缀长度。"
+        }
+      ]
+    },
+    "pitfall": "Trie 节点必须显式记录「输出标记（output / is_end）」；不能只靠「是不是叶子节点」判断命中，否则像 `he` 这样的前缀词会被漏掉。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算集合 `[\"app\", \"apple\", \"apply\"]` 的最短公共前缀长度并打印。",
+      "starterCode": "words = [\"app\", \"apple\", \"apply\"]\nprefix = words[0]\nfor w in words[1:]:\n    while not w.startswith(prefix):\n        prefix = prefix[:-1]\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `print(0)` 改为 `print(len(prefix))`。"
+      ],
+      "solutionCode": "words = [\"app\", \"apple\", \"apply\"]\nprefix = words[0]\nfor w in words[1:]:\n    while not w.startswith(prefix):\n        prefix = prefix[:-1]\nprint(len(prefix))"
+    },
+    "review": {
+      "question": "在 Trie 中为什么不能只用「叶子节点」判断模式串结束？",
+      "answer": "因为某个模式串可能是另一个模式串的前缀（如 `he` 与 `hers`），结束标记可能在内部节点上。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.aho-corasick-multi-pattern.fail-pointer",
+    "title": "BFS 构建 Fail 失配指针",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.aho-corasick-multi-pattern.trie-base"
+    ],
+    "terms": [
+      "Fail 指针",
+      "BFS",
+      "Aho-Corasick"
+    ],
+    "hook": "AC 自动机的 `fail` 指针就像 KMP 的 `next` 数组，只不过对象是「整棵 Trie」：它指向当前节点字符串在 Trie 中存在的**最长真后缀**。",
+    "predict": {
+      "language": "text",
+      "code": "构建 AC 自动机的 Fail 指针必须使用哪种遍历顺序？",
+      "options": [
+        {
+          "label": "BFS（按深度逐层）",
+          "isCorrect": true,
+          "feedback": "计算子节点 fail 时，其父节点的 fail 指针必须已经算好。"
+        },
+        {
+          "label": "DFS（先序或后序）",
+          "isCorrect": false,
+          "feedback": "同层较浅的后缀节点可能尚未计算完 fail。"
+        },
+        {
+          "label": "随机顺序",
+          "isCorrect": false,
+          "feedback": "会导致 fail 链指向未初始化节点。"
+        }
+      ]
+    },
+    "pitfall": "根节点的所有直接子节点，`fail` 指针统一指向根节点；若误把根的 `fail` 指向自己且不设终止条件，失配循环会死循环。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出构建 AC 自动机 Fail 指针必需的遍历算法缩写（`BFS`）。",
+      "starterCode": "order = \"DFS\"\nprint(order)",
+      "expectedOutput": "BFS\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `\"DFS\"` 改为 `\"BFS\"`。"
+      ],
+      "solutionCode": "order = \"BFS\"\nprint(order)"
+    },
+    "review": {
+      "question": "AC 自动机中节点 `u` 的 `fail` 指针语义是什么？",
+      "answer": "指向当前已匹配字符串在 Trie 中出现过的最长真后缀对应的节点。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.aho-corasick-multi-pattern.output-chain",
+    "title": "失配链上的嵌套命中与拓扑汇总",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.aho-corasick-multi-pattern.fail-pointer"
+    ],
+    "terms": [
+      "输出链",
+      "字典后缀",
+      "敏感词过滤"
+    ],
+    "hook": "扫描文本 `hers` 到达 `s` 节点时，不仅命中 `hers`，顺着 `fail` 链向上走还可能同时命中 `she` 或 `he`；统计词频时只需在节点上记命中数，最后按 BFS 逆序（拓扑序）汇总即可，避免每次匹配沿链爬到根导致退化到 $O(n^2)$。",
+    "predict": {
+      "language": "text",
+      "code": "模式串为 [\"she\", \"he\", \"her\"]，文本为 \"sher\"，到达字符 e 时命中几个模式串？",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "同时命中 \"she\" 和它在 fail 链上的后缀 \"he\"。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "若不检查 fail 链输出标记会漏掉 \"he\"。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "到达 e 时 \"her\" 还没读到 r。"
+        }
+      ]
+    },
+    "pitfall": "敏感词过滤如果直接对文本做 `text.replace` 且不处理长度/重叠区间，长词与短词同时命中时可能破坏替换边界。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟检查 `text = \"ushers\"` 是否命中 `[\"he\", \"she\", \"hers\"]` 全部 3 个模式串，输出命中数。",
+      "starterCode": "text = \"ushers\"\npatterns = [\"he\", \"she\", \"hers\"]\nhits = [p for p in patterns if p == text]\nprint(len(hits))",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `p == text` 改为 `p in text`。"
+      ],
+      "solutionCode": "text = \"ushers\"\npatterns = [\"he\", \"she\", \"hers\"]\nhits = [p for p in patterns if p in text]\nprint(len(hits))"
+    },
+    "review": {
+      "question": "大规模统计词频时，如何避免 AC 自动机反复沿 `fail` 链爬回根节点导致超时？",
+      "answer": "在扫描阶段只给当前节点打计数，扫描结束后按 BFS 逆序（从深到浅）把计数累加给 `fail` 父节点。"
+    }
+  }
+]

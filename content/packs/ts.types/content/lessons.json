@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ts.types.narrowing",
+    "title": "可辨识联合类型与类型收窄",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "联合类型",
+      "类型收窄",
+      "判别属性"
+    ],
+    "hook": "给联合类型的每个成员加上字面量标签（如 `kind: 'ok' | 'err'`），TypeScript 就能在 `if`/`switch` 分支里自动收窄出精确字段。",
+    "predict": {
+      "language": "typescript",
+      "code": "type Res = { ok: true; data: number } | { ok: false; err: string };\nfunction show(r: Res) {\n  return r.ok ? r.data : r.err;\n}\nconsole.log(show({ ok: false, err: 'timeout' }));",
+      "options": [
+        {
+          "label": "timeout",
+          "isCorrect": true,
+          "feedback": "r.ok 为 false 时类型收窄为错误分支，返回 r.err。"
+        },
+        {
+          "label": "undefined",
+          "isCorrect": false,
+          "feedback": "对象中存在 err 字段。"
+        }
+      ]
+    },
+    "pitfall": "不要用 `as any` 绕过联合类型检查；先判断判别字段即可零成本获得编译期保护。",
+    "drill": {
+      "language": "typescript",
+      "prompt": "调用 `show({ ok: true, data: 42 })` 并打印结果 `42`。",
+      "starterCode": "type Res = { ok: true; data: number } | { ok: false; err: string };\nfunction show(r: Res) { return r.ok ? r.data : r.err; }\nconsole.log('');",
+      "expectedOutput": "42\n",
+      "validationMode": "exact",
+      "hints": [
+        "传入 `{ ok: true, data: 42 }` 给 `show(...)`。"
+      ]
+    },
+    "review": {
+      "question": "什么是可辨识联合类型的核心要素？",
+      "answer": "每个联合成员共享一个具有不同字面量类型的判别属性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ts.types.as-const",
+    "title": "as const 保留字面量与只读类型",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ts.types.narrowing"
+    ],
+    "terms": [
+      "as const",
+      "readonly",
+      "字面量类型"
+    ],
+    "hook": "普通 `const obj = { mode: 'dark' }` 依然会被推断成 `{ mode: string }`；加上 `as const` 才能锁定为 `{ readonly mode: 'dark' }`。",
+    "predict": {
+      "language": "typescript",
+      "code": "const roles = ['admin', 'user'] as const;\ntype Role = (typeof roles)[number];\nconst r: Role = 'admin';\nconsole.log(r);",
+      "options": [
+        {
+          "label": "admin",
+          "isCorrect": true,
+          "feedback": "Role 被精确推断为联合字面量 'admin' | 'user'。"
+        },
+        {
+          "label": "编译错误",
+          "isCorrect": false,
+          "feedback": "'admin' 属于联合类型成员，完全合法。"
+        }
+      ]
+    },
+    "pitfall": "`as const` 只是编译期只读约束，不会在运行时调用 `Object.freeze()`；需要运行时防篡改仍需手动冻结。",
+    "drill": {
+      "language": "typescript",
+      "prompt": "将 `r` 赋值为 `'user'` 并打印。",
+      "starterCode": "const roles = ['admin', 'user'] as const;\ntype Role = (typeof roles)[number];\nconst r: Role = 'admin';\nconsole.log(r);",
+      "expectedOutput": "user\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `'admin'` 改为 `'user'`。"
+      ],
+      "solutionCode": "const roles = ['admin', 'user'] as const;\ntype Role = (typeof roles)[number];\nconst r: Role = 'user';\nconsole.log(r);"
+    },
+    "review": {
+      "question": "`as const` 会在运行时冻结对象吗？",
+      "answer": "不会，它仅是 TypeScript 编译期只读与字面量收窄断言。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ts.types.unknown",
+    "title": "用 unknown 替代 any 守住边界",
+    "difficulty": "beginner",
+    "prereq": [
+      "ts.types.as-const"
+    ],
+    "terms": [
+      "unknown",
+      "any",
+      "类型守卫"
+    ],
+    "hook": "`any` 会直接关掉类型检查；`unknown` 则允许接收任意值，但强制你在调用属性或方法前先做类型判断。",
+    "predict": {
+      "language": "typescript",
+      "code": "function len(v: unknown): number {\n  return typeof v === 'string' ? v.length : 0;\n}\nconsole.log(len('ink'), len(123));",
+      "options": [
+        {
+          "label": "3 0",
+          "isCorrect": true,
+          "feedback": "'ink' 长度为 3，123 不是字符串返回 0。"
+        },
+        {
+          "label": "3 undefined",
+          "isCorrect": false,
+          "feedback": "非字符串分支显式返回数字 0。"
+        }
+      ]
+    },
+    "pitfall": "`JSON.parse(...)`、外部 API 响应与 `catch (err)` 在严格模式下都应视为 `unknown`，先收窄再使用。",
+    "drill": {
+      "language": "typescript",
+      "prompt": "调用 `len('codetree')` 并输出 `8`。",
+      "starterCode": "function len(v: unknown): number {\n  return typeof v === 'string' ? v.length : 0;\n}\nconsole.log(len(''));",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "把空串改为 `'codetree'`。"
+      ],
+      "solutionCode": "function len(v: unknown): number {\n  return typeof v === 'string' ? v.length : 0;\n}\nconsole.log(len('codetree'));"
+    },
+    "review": {
+      "question": "`unknown` 和 `any` 最核心的区别是什么？",
+      "answer": "`any` 放弃类型检查，`unknown` 要求使用前必须先进行类型收窄或守卫。"
+    }
+  }
+]

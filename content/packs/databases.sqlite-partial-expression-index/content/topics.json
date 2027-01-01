@@ -1,176 +1,71 @@
 [
   {
-    "id": "peix.partial-where-index",
-    "domain": "databases",
-    "difficulty": "intermediate",
+    "id": "databases.sqlite-partial-expression-index.lower-email",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "WHERE 子句部分索引裁剪体积",
-      "en": "Shrinking Index Size with Partial WHERE Clauses"
+      "zh-CN": "lower(col) 表达式索引实现大小写无关秒查"
     },
     "summary": {
-      "zh-CN": "仅对 status = 'pending' 或未归档行建索引，可将 B-Tree 索引体积缩减 90% 以上。",
-      "en": "Indexing only rows matching WHERE status = 'pending' can shrink index B-Trees by over 90%."
+      "zh-CN": "写 `WHERE lower(email) = 'alice@a.com'` 会让普通 `email` 索引失效。建一个 `CREATE INDEX idx_email_lower ON users(lower(email))` 即可毫秒级命中。"
     },
     "objectives": [
       {
-        "zh-CN": "理解WHERE 子句部分索引裁剪体积的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Shrinking Index Size with Partial WHERE Clauses"
+        "zh-CN": "为什么 `WHERE lower(username) = 'bob'` 默认无法使用 `username` 列上的普通索引？"
       }
     ],
     "termIds": [
-      "term.peix.partial-index"
+      "term.表达式索引",
+      "term.lower()",
+      "term.不区分大小写"
     ],
     "exampleIds": [
-      "ex.peix.partial-where-index.demo"
-    ],
-    "exerciseIds": [
-      "ex.peix.partial-where-index.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-partial-expression-index.lower-email.drill"
+    ]
   },
   {
-    "id": "peix.expression-json-index",
-    "domain": "databases",
-    "difficulty": "intermediate",
+    "id": "databases.sqlite-partial-expression-index.collate-nocase",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "json_extract 表达式索引加速半结构查询",
-      "en": "Indexing json_extract Expressions"
+      "zh-CN": "COLLATE NOCASE 简化 ASCII 忽略大小写"
     },
     "summary": {
-      "zh-CN": "对 json_extract(payload, '$.packId') 建立表达式索引，让 JSON 字段检索走 O(log N) 索引扫描。",
-      "en": "Create an expression index on json_extract(payload, '$.packId') for O(log N) JSON lookups."
+      "zh-CN": "对于纯 ASCII 标识列（如邮箱、packId），声明 `COLLATE NOCASE` 比写 `lower()` 更简洁，直接支持普通 `=` 比较走索引。"
     },
     "objectives": [
       {
-        "zh-CN": "理解json_extract 表达式索引加速半结构查询的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Indexing json_extract Expressions"
+        "zh-CN": "SQLite 内置 `COLLATE NOCASE` 排序规则的局限是什么？"
       }
     ],
     "termIds": [
-      "term.peix.expression-index"
+      "term.COLLATE NOCASE",
+      "term.ASCII",
+      "term.排序规则"
     ],
     "exampleIds": [
-      "ex.peix.expression-json-index.demo"
-    ],
-    "exerciseIds": [
-      "ex.peix.expression-json-index.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-partial-expression-index.collate-nocase.drill"
+    ]
   },
   {
-    "id": "peix.covering-index-scan",
-    "domain": "databases",
+    "id": "databases.sqlite-partial-expression-index.coalesce-partial",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "覆盖索引消除回表随机 IO",
-      "en": "Covering Index Scans Without Table Lookup"
+      "zh-CN": "表达式 + 部分索引精准治理空值热点"
     },
     "summary": {
-      "zh-CN": "将查询列全部包含在索引键中，使 SQLite 仅扫描索引 B-Tree 即返回结果。",
-      "en": "Include queried columns in the index so SQLite satisfies queries via USING COVERING INDEX."
+      "zh-CN": "如果表中 90% 的行 `error_code` 为 `NULL`，给它建 `WHERE error_code IS NOT NULL` 部分索引，避免 B+Tree 塞满无用的空值条目。"
     },
     "objectives": [
       {
-        "zh-CN": "理解覆盖索引消除回表随机 IO的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Covering Index Scans Without Table Lookup"
+        "zh-CN": "针对 90% 以上都是 NULL 的稀疏列建索引时，建议加上什么子句？"
       }
     ],
     "termIds": [
-      "term.peix.covering-index"
+      "term.IS NOT NULL",
+      "term.部分索引",
+      "term.索引质量"
     ],
     "exampleIds": [
-      "ex.peix.covering-index-scan.demo"
-    ],
-    "exerciseIds": [
-      "ex.peix.covering-index-scan.exercise"
-    ],
-    "estimatedMinutes": 25
-  },
-  {
-    "id": "peix.analyze-stat1",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "ANALYZE 与 sqlite_stat1 查询计划选择",
-      "en": "ANALYZE & sqlite_stat1 Cost Estimation"
-    },
-    "summary": {
-      "zh-CN": "执行 ANALYZE 生成基数分布统计，避免优化器在倾斜列上误选低效索引。",
-      "en": "Run ANALYZE to populate sqlite_stat1 so the planner avoids skewed low-selectivity indexes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解ANALYZE 与 sqlite_stat1 查询计划选择的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of ANALYZE & sqlite_stat1 Cost Estimation"
-      }
-    ],
-    "termIds": [
-      "term.peix.sqlite-stat1"
-    ],
-    "exampleIds": [
-      "ex.peix.analyze-stat1.demo"
-    ],
-    "exerciseIds": [
-      "ex.peix.analyze-stat1.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "peix.write-amplification-tradeoff",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "部分索引对写入放大与 WAL 的权衡",
-      "en": "Write Amplification vs. Partial Index Maintenance"
-    },
-    "summary": {
-      "zh-CN": "非匹配部分索引条件的新增或更新行无需修改索引页，显著降低 WAL 脏页写入量。",
-      "en": "Updates outside a partial index predicate skip index B-Tree writes, reducing WAL page churn."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解部分索引对写入放大与 WAL 的权衡的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Write Amplification vs. Partial Index Maintenance"
-      }
-    ],
-    "termIds": [
-      "term.peix.write-amplification"
-    ],
-    "exampleIds": [
-      "ex.peix.write-amplification-tradeoff.demo"
-    ],
-    "exerciseIds": [
-      "ex.peix.write-amplification-tradeoff.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "peix.eqp-index-verification",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "EXPLAIN QUERY PLAN 命中验证",
-      "en": "Verifying Index Hits via EXPLAIN QUERY PLAN"
-    },
-    "summary": {
-      "zh-CN": "在单元回归测试中解析 EXPLAIN QUERY PLAN 输出，确保核心查询不含 SCAN TABLE。",
-      "en": "Assert EXPLAIN QUERY PLAN output in tests to catch accidental full-table SCAN regressions."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解EXPLAIN QUERY PLAN 命中验证的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Verifying Index Hits via EXPLAIN QUERY PLAN"
-      }
-    ],
-    "termIds": [
-      "term.peix.explain-query-plan"
-    ],
-    "exampleIds": [
-      "ex.peix.eqp-index-verification.demo"
-    ],
-    "exerciseIds": [
-      "ex.peix.eqp-index-verification.exercise"
-    ],
-    "estimatedMinutes": 25
+      "ex.databases.sqlite-partial-expression-index.coalesce-partial.drill"
+    ]
   }
 ]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "io.epoll.et",
-    "domain": "systems",
+    "id": "systems.io-uring-epoll.epoll-et-lt",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "epoll 水平触发 LT 与边缘触发 ET",
-      "en": "epoll Level vs Edge Triggered"
+      "zh-CN": "epoll 就绪通知：水平触发（LT）vs 边缘触发（ET）"
     },
     "summary": {
-      "zh-CN": "LT 只要缓冲区仍有数据就持续通知；ET 仅在状态变化时通知一次，必须读到 EAGAIN。",
-      "en": "LT notifies while data remains; ET notifies once per state edge."
+      "zh-CN": "`epoll` 用红黑树管理 fd、用就绪链表返回活跃连接，避免 `select/poll` 每次线性扫描。**LT（默认）**只要缓冲区有数据就会重复通知；**ET**仅在状态变化时通知一次，必须配合非阻塞循环读到 `EAGAIN`。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 ET 模式下循环读取直到缓冲区清空",
-        "en": "Drain buffer completely in simulated Edge-Triggered loop"
+        "zh-CN": "使用 `epoll` 边缘触发（ET）模式时，读写操作必须遵循什么规则？"
       }
     ],
     "termIds": [
-      "term.io-epoll"
+      "term.epoll",
+      "term.ET/LT",
+      "term.非阻塞 I/O"
     ],
     "exampleIds": [
-      "ex.io.epoll.et.demo"
-    ],
-    "exerciseIds": [
-      "ex.io.epoll.et.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.io-uring-epoll.epoll-et-lt.drill"
+    ]
   },
   {
-    "id": "io.reactor.loop",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Reactor 单线程事件分派循环",
-      "en": "Reactor Event Dispatch Loop"
-    },
-    "summary": {
-      "zh-CN": "通过注册 fd 与回调映射，由单一事件循环等待就绪事件并分派处理器。",
-      "en": "Single event loop waits on multiplexer and invokes registered handlers."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟事件循环依次分派 read 与 write 事件",
-        "en": "Dispatch read and write events in a simulated Reactor loop"
-      }
-    ],
-    "termIds": [
-      "term.io-reactor"
-    ],
-    "exampleIds": [
-      "ex.io.reactor.loop.demo"
-    ],
-    "exerciseIds": [
-      "ex.io.reactor.loop.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "io.uring.rings",
-    "domain": "systems",
+    "id": "systems.io-uring-epoll.io-uring-rings",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "io_uring 提交队列 SQ 与完成队列 CQ",
-      "en": "io_uring SQ/CQ Ring Buffers"
+      "zh-CN": "io_uring 提交队列与完成队列减少系统调用"
     },
     "summary": {
-      "zh-CN": "用户态向无锁环形 SQ 投递请求，内核异步完成后写入 CQ，显著减少系统调用次数。",
-      "en": "Lock-free shared SQ/CQ ring buffers batch I/O without per-op syscalls."
+      "zh-CN": "传统 `epoll` 仍需要频繁发起 `read/write` 系统调用。Linux 5.1 引入的 `io_uring` 在用户态与内核态之间共享两块无锁环形队列：**提交队列（SQ）**与**完成队列（CQ）**，支持批量异步提交并收割结果。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟环形队列提交 3 个请求并从 CQ 回收结果",
-        "en": "Submit 3 SQEs and reap 3 CQEs in ring buffer simulation"
+        "zh-CN": "`io_uring` 相比传统同步 `read/write` + `epoll` 的核心性能突破是什么？"
       }
     ],
     "termIds": [
-      "term.io-uring"
+      "term.io_uring",
+      "term.SQ/CQ",
+      "term.异步 I/O"
     ],
     "exampleIds": [
-      "ex.io.uring.rings.demo"
-    ],
-    "exerciseIds": [
-      "ex.io.uring.rings.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.io-uring-epoll.io-uring-rings.drill"
+    ]
   },
   {
-    "id": "io.sendfile.zerocopy",
-    "domain": "systems",
+    "id": "systems.io-uring-epoll.zero-copy-sendfile",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "sendfile 零拷贝内核直传拷贝次数对比",
-      "en": "sendfile Zero-Copy Copy Count"
+      "zh-CN": "sendfile 与零拷贝绕开用户态内存搬运"
     },
     "summary": {
-      "zh-CN": "传统 read+write 需 4 次上下文切换与 4 次拷贝；sendfile 省去用户态往返拷贝。",
-      "en": "sendfile transfers page cache directly to NIC socket bypassing user space."
+      "zh-CN": "传统「`read()` 到用户缓冲再 `write()` 回 Socket」需要 4 次上下文切换和 4 次拷贝。`sendfile()` 直接在内核页缓存与网卡缓冲区之间通过 DMA 传递描述符，**零次 CPU 拷贝经用户态**。"
     },
     "objectives": [
       {
-        "zh-CN": "对比传统读写与 sendfile 的用户态内存拷贝次数",
-        "en": "Compare user-space CPU copy counts: read/write vs sendfile"
+        "zh-CN": "静态文件传输中 `sendfile` 所谓的「零拷贝」主要省去了什么？"
       }
     ],
     "termIds": [
-      "term.io-sendfile"
+      "term.零拷贝",
+      "term.sendfile",
+      "term.DMA"
     ],
     "exampleIds": [
-      "ex.io.sendfile.zerocopy.demo"
-    ],
-    "exerciseIds": [
-      "ex.io.sendfile.zerocopy.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "io.mmap.pagecache",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "mmap 共享页缓存文件映射",
-      "en": "mmap Shared Page Cache Mapping"
-    },
-    "summary": {
-      "zh-CN": "将文件页直接映射进进程虚拟地址空间，读写直接命中内核页缓存避免二次缓冲。",
-      "en": "Map file pages directly into virtual memory sharing kernel page cache."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算 10KB 文件按 4KB 页对齐所需的映射页数",
-        "en": "Compute 4KB page count required to mmap a 10KB file"
-      }
-    ],
-    "termIds": [
-      "term.io-mmap"
-    ],
-    "exampleIds": [
-      "ex.io.mmap.pagecache.demo"
-    ],
-    "exerciseIds": [
-      "ex.io.mmap.pagecache.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "io.reuseport.shard",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "SO_REUSEPORT 多核监听套接字分流",
-      "en": "SO_REUSEPORT Multi-Core Sharding"
-    },
-    "summary": {
-      "zh-CN": "多个工作进程绑定同一端口，由内核对连接五元组哈希分派，消除单锁惊群效应。",
-      "en": "Kernel hashes 5-tuple across per-core sockets bound to the same port."
-    },
-    "objectives": [
-      {
-        "zh-CN": "将 6 个连接五元组哈希分派到 3 个 worker 套接字",
-        "en": "Hash 6 connections across 3 SO_REUSEPORT worker sockets"
-      }
-    ],
-    "termIds": [
-      "term.io-reuseport"
-    ],
-    "exampleIds": [
-      "ex.io.reuseport.shard.demo"
-    ],
-    "exerciseIds": [
-      "ex.io.reuseport.shard.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.io-uring-epoll.zero-copy-sendfile.drill"
+    ]
   }
 ]

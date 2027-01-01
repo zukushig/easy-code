@@ -1,176 +1,71 @@
 [
   {
-    "id": "ai.speculative-verify",
-    "domain": "ai",
+    "id": "ai.speculative-decoding-moe.moe-router-topk",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "投机解码（Draft-Verify）无损加速",
-      "en": "Speculative Decoding Draft-Verify"
+      "zh-CN": "MoE 稀疏激活：总参数 56B，每次前向只算 13B 专家"
     },
     "summary": {
-      "zh-CN": "小草稿模型一次生成 K 个候选 Token，大模型单次前向并行校验并按拒绝采样保证分布等价。",
-      "en": "A small draft model proposes K tokens and the target LLM verifies them in one parallel pass."
+      "zh-CN": "稠密大模型（Dense）每吐一个词都要把全部参数乘一遍。**MoE（混合专家）**把 FFN 层拆成多个并行小专家（如 8 个或 64 个），门控路由器（Router）为每个 token 只挑 **Top-2 专家**干活——**大容量知识库 + 小模型计算量**！"
     },
     "objectives": [
       {
-        "zh-CN": "模拟草稿序列与目标模型校验匹配的最长接受前缀",
-        "en": "Compute accepted prefix length between draft and target tokens"
+        "zh-CN": "MoE 稀疏大模型在部署时，相比同总参数量的 Dense 模型有哪些“省”和“不省”？"
       }
     ],
     "termIds": [
-      "term.speculative-decoding"
+      "term.MoE",
+      "term.Router",
+      "term.Top-K 专家"
     ],
     "exampleIds": [
-      "ex.ai.speculative-verify.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.speculative-verify.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.speculative-decoding-moe.moe-router-topk.drill"
+    ]
   },
   {
-    "id": "ai.moe-topk-routing",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "MoE Top-K 稀疏门控路由",
-      "en": "MoE Top-K Sparse Routing"
-    },
-    "summary": {
-      "zh-CN": "每个 Token 仅激活门控得分最高的 Top-K 个专家 FFN，总参数巨大但单步 FLOPs 保持恒定。",
-      "en": "Each token activates only its top-K scoring expert FFNs, decoupling capacity from FLOPs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "选出 4 个专家中得分最高的 Top-2 并归一化权重",
-        "en": "Select top-2 experts and normalize routing weights"
-      }
-    ],
-    "termIds": [
-      "term.moe-routing"
-    ],
-    "exampleIds": [
-      "ex.ai.moe-topk-routing.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.moe-topk-routing.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ai.moe-load-balance",
-    "domain": "ai",
+    "id": "ai.speculative-decoding-moe.load-balance-aux-loss",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "专家负载均衡辅助损失",
-      "en": "MoE Auxiliary Load-Balancing Loss"
+      "zh-CN": "负载均衡辅助损失防止“路由塌缩”只用 1 个专家"
     },
     "summary": {
-      "zh-CN": "防止路由坍缩到少数热门专家，通过负载占比与门控概率点积的辅助损失惩罚倾斜。",
-      "en": "Auxiliary loss penalizes uneven token routing across experts to prevent expert collapse."
+      "zh-CN": "训练 MoE 时若不加约束，Router 很快会偷懒把 90% 的 token 全塞给某 1 个“学霸专家”，其他专家彻底饿死废弃。必须引入**负载均衡辅助损失（Load Balancing Loss）**（或 DeepSeek 的无辅助损失动态偏置）把流量打匀。"
     },
     "objectives": [
       {
-        "zh-CN": "计算 2 个专家在极度倾斜与均匀路由下的负载损失对比",
-        "en": "Compare auxiliary load loss for skewed vs balanced routing"
+        "zh-CN": "MoE 模型训练中如果不做负载均衡控制，容易出现什么退化现象？"
       }
     ],
     "termIds": [
-      "term.moe-aux-loss"
+      "term.路由塌缩",
+      "term.Aux Loss",
+      "term.Expert Capacity"
     ],
     "exampleIds": [
-      "ex.ai.moe-load-balance.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.moe-load-balance.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.speculative-decoding-moe.load-balance-aux-loss.drill"
+    ]
   },
   {
-    "id": "ai.medusa-multihead",
-    "domain": "ai",
+    "id": "ai.speculative-decoding-moe.spec-decode-moe-tension",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "Medusa 多头并行预测",
-      "en": "Medusa Multi-Head Decoding"
+      "zh-CN": "MoE 遇上投机解码：并行验证 k 词可能激活更多不同专家"
     },
     "summary": {
-      "zh-CN": "在原模型顶部附加多个轻量预测头同时预测 t+1, t+2...，无需额外独立草稿模型。",
-      "en": "Medusa attaches extra decoding heads directly on the LLM hidden state to predict future tokens."
+      "zh-CN": "Dense 模型验证 4 个草稿词仍只读 1 次权重；但 **MoE 验证 4 个草稿词时，这 4 个词可能各自点名不同的专家**，导致这一轮要加载的专家权重翻倍，从而拉低投机解码的净加速比！"
     },
     "objectives": [
       {
-        "zh-CN": "合并基座头与 2 个 Medusa 头的候选树路径数",
-        "en": "Compute candidate path count across 2 Medusa heads"
+        "zh-CN": "为什么投机解码在 MoE 模型上的加速收益往往略低于同激活参数量的 Dense 模型？"
       }
     ],
     "termIds": [
-      "term.medusa-heads"
+      "term.MoE 访存",
+      "term.专家去重",
+      "term.投机验证"
     ],
     "exampleIds": [
-      "ex.ai.medusa-multihead.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.medusa-multihead.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ai.kv-cache-int8",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "KV Cache INT8 对称量化",
-      "en": "KV Cache INT8 Quantization"
-    },
-    "summary": {
-      "zh-CN": "长上下文推理中 KV 显存占主导，按通道或 Token 缩放量化为 INT8 可立省约 50% 显存。",
-      "en": "Quantizing FP16 KV caches to INT8 halves memory footprint in long-context serving."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对一组 Key 向量执行对称 INT8 量化与反量化误差评估",
-        "en": "Symmetrically quantize a Key vector to INT8 and dequantize"
-      }
-    ],
-    "termIds": [
-      "term.kv-quant"
-    ],
-    "exampleIds": [
-      "ex.ai.kv-cache-int8.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.kv-cache-int8.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ai.flash-decoding-splitk",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "FlashDecoding Split-K 并行归约",
-      "en": "FlashDecoding Split-K"
-    },
-    "summary": {
-      "zh-CN": "单 Query 解码时将长序列 KV 沿序列维切分为多块并行算局部注意力，再经 Log-Sum-Exp 归约。",
-      "en": "FlashDecoding splits long KV sequences across thread blocks and reduces partial softmax stats."
-    },
-    "objectives": [
-      {
-        "zh-CN": "将 2 个 Split-K 分块的局部最大值与加权和归约合并",
-        "en": "Merge two Split-K partial attention outputs"
-      }
-    ],
-    "termIds": [
-      "term.flash-decoding"
-    ],
-    "exampleIds": [
-      "ex.ai.flash-decoding-splitk.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.flash-decoding-splitk.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.speculative-decoding-moe.spec-decode-moe-tension.drill"
+    ]
   }
 ]

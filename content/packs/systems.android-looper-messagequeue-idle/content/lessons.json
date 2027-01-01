@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-looper-messagequeue-idle.idle-handler",
+    "title": "IdleHandler：趁主线程空闲做轻量预热",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "IdleHandler",
+      "冷启动优化",
+      "Looper"
+    ],
+    "hook": "主线程队列暂时清空时 `Looper.myQueue().addIdleHandler(...)` 会回调，适合做轻量预热。",
+    "predict": {
+      "language": "text",
+      "code": "IdleHandler.queueIdle() 返回 false 表示什么？",
+      "options": [
+        {
+          "label": "只执行一次，执行完自动移除",
+          "isCorrect": true,
+          "feedback": "返回 true 则会在每次空闲时重复触发。"
+        },
+        {
+          "label": "发生错误触发重试",
+          "isCorrect": false,
+          "feedback": "返回值仅控制是否保留监听。"
+        }
+      ]
+    },
+    "pitfall": "空闲不等于能跑重活——主线程依然会在回调期间被占住。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "让 `queueIdle()` 只执行一次并自动注销（返回 `false`）。",
+      "starterCode": "fun queueIdle(): Boolean = true",
+      "expectedOutput": "false\n",
+      "validationMode": "contains",
+      "hints": [
+        "把返回值从 `true` 改为 `false`。"
+      ],
+      "solutionCode": "fun queueIdle(): Boolean = false"
+    },
+    "review": {
+      "question": "在 `IdleHandler.queueIdle()` 中适合放哪类任务？",
+      "answer": "耗时极短、不影响首帧、且必须在主线程执行的轻量预热任务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-looper-messagequeue-idle.leak-handler",
+    "title": "非静态 Handler 引发的 Activity 泄漏",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-looper-messagequeue-idle.idle-handler"
+    ],
+    "terms": [
+      "Handler",
+      "内存泄漏",
+      "WeakReference"
+    ],
+    "hook": "匿名内部类 `Handler` 隐式持有外部 `Activity` 引用，延迟消息未执行前页面无法被 GC。",
+    "predict": {
+      "language": "text",
+      "code": "修复延迟消息 Handler 内存泄漏的常规手段是？",
+      "options": [
+        {
+          "label": "在 onDestroy 调用 removeCallbacksAndMessages(null)",
+          "isCorrect": true,
+          "feedback": "同时优先使用静态内部类 + WeakReference。"
+        },
+        {
+          "label": "把延迟时间改长",
+          "isCorrect": false,
+          "feedback": "延迟越久泄漏时间越长。"
+        }
+      ]
+    },
+    "pitfall": "用协程 `lifecycleScope.launch` 替代手写 `Handler.postDelayed`，销毁时自动取消。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "补全 `onDestroy` 清理全部待执行回调的标准调用。",
+      "starterCode": "// 清理 handler",
+      "expectedOutput": "removeCallbacksAndMessages(null)\n",
+      "validationMode": "contains",
+      "hints": [
+        "调用 `handler.removeCallbacksAndMessages(null)`。"
+      ],
+      "solutionCode": "handler.removeCallbacksAndMessages(null)"
+    },
+    "review": {
+      "question": "为什么 `MessageQueue` 会间接锁住已关闭的 `Activity`？",
+      "answer": "引用链：`Looper -> MessageQueue -> Message -> target(Handler) -> 外部 Activity`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-looper-messagequeue-idle.thread-local",
+    "title": "ThreadLocal 如何保证每线程只有一个 Looper",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-looper-messagequeue-idle.leak-handler"
+    ],
+    "terms": [
+      "ThreadLocal",
+      "Looper.prepare",
+      "线程隔离"
+    ],
+    "hook": "`Looper.prepare()` 把新建 `Looper` 放进静态 `ThreadLocal`，确保同线程最多一个 `Looper`。",
+    "predict": {
+      "language": "text",
+      "code": "同一普通子线程里连续调用两次 Looper.prepare() 会发生什么？",
+      "options": [
+        {
+          "label": "抛出 RuntimeException",
+          "isCorrect": true,
+          "feedback": "每个线程只能绑定一个 Looper。"
+        },
+        {
+          "label": "合并成双队列",
+          "isCorrect": false,
+          "feedback": "不允许创建第二个。"
+        }
+      ]
+    },
+    "pitfall": "子线程用完自建 `Looper` 后记得调用 `quitSafely()` 退出循环。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出子线程安全停止 Looper 循环的方法名（`quitSafely`）。",
+      "starterCode": "looper.stopNow()",
+      "expectedOutput": "quitSafely\n",
+      "validationMode": "contains",
+      "hints": [
+        "调用 `looper.quitSafely()`。"
+      ],
+      "solutionCode": "looper.quitSafely()"
+    },
+    "review": {
+      "question": "`Handler` 发送消息时怎么知道投递给哪个线程？",
+      "answer": "每个 `Handler` 构造时绑定目标线程的 `Looper` 及其 `MessageQueue`。"
+    }
+  }
+]

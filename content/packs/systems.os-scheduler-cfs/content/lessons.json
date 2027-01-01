@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.os-scheduler-cfs.cfs-vruntime-rbtree",
+    "title": "CFS 用红黑树挑选 vruntime 最小的任务执行",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "CFS",
+      "vruntime",
+      "红黑树"
+    ],
+    "hook": "Linux 经典完全公平调度器（CFS）的核心指标叫**虚拟运行时间 `vruntime`**。高优先级（低 `nice` 值）任务权重大，`vruntime` 增长得**慢**；调度器每次从红黑树最左端挑 **`vruntime` 最小**的可运行任务上 CPU。",
+    "predict": {
+      "language": "python",
+      "code": "tasks = {'A': 120, 'B': 85, 'C': 140}\nprint(min(tasks, key=tasks.get))",
+      "options": [
+        {
+          "label": "B",
+          "isCorrect": true,
+          "feedback": "B 的 vruntime 最小（85），在公平调度下最先获得 CPU 时间片。"
+        },
+        {
+          "label": "C",
+          "isCorrect": false,
+          "feedback": "C 已运行得最多（140），应靠后等待。"
+        }
+      ]
+    },
+    "pitfall": "刚从长期 IO 睡眠醒来的交互式任务 `vruntime` 会很小，CFS 会用 `min_vruntime` 钳制下限，防止它醒来后饿死其他后台任务。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果任务实际运行了 `10 ms`，权重为标准权重 `1024` 的 `2` 倍（即 `2048`），它的 `vruntime` 只增加了几 ms（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "Δvruntime = Δt * (1024 / weight) = 10 * 0.5 = 5 ms。"
+      ],
+      "solutionCode": "print(10 * 1024 // 2048)"
+    },
+    "review": {
+      "question": "在 Linux CFS 调度器中，权重越高（nice 值越低）的任务，其 `vruntime` 增长速度更快还是更慢？",
+      "answer": "更慢；因此它在红黑树中会更频繁地处于最左端，从而按比例分到更多的真实 CPU 时间。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.os-scheduler-cfs.eevdf-virtual-deadline",
+    "title": "EEVDF 引入虚拟截止时间（Virtual Deadline）优化尾延迟",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.os-scheduler-cfs.cfs-vruntime-rbtree"
+    ],
+    "terms": [
+      "EEVDF",
+      "Virtual Deadline",
+      "Linux 6.6"
+    ],
+    "hook": "Linux 6.6 引入 **EEVDF** 逐步取代 CFS。它除了看“谁欠了 CPU 债（Lag >= 0）”，还给短时间片交互任务赋予**更早的虚拟截止时间 `vd = ve + slice / weight`**，优先选既符合资格又最赶时间的任务，显著压低延迟抖动。",
+    "predict": {
+      "language": "python",
+      "code": "ve = 100\nvd_short = ve + 2\nvd_long = ve + 10\nprint('short' if vd_short < vd_long else 'long')",
+      "options": [
+        {
+          "label": "short",
+          "isCorrect": true,
+          "feedback": "短时间片任务虚拟截止时间更早（102 < 110），优先得到响应。"
+        },
+        {
+          "label": "long",
+          "isCorrect": false,
+          "feedback": "EEVDF 优先选择虚拟截止时间最小的可运行任务。"
+        }
+      ]
+    },
+    "pitfall": "在延迟敏感的桌面或音视频线程上，如果把所有后台批处理都绑在同一核且不调整 nice/slice，仍可能遇到轻微调度延迟。",
+    "drill": {
+      "language": "python",
+      "prompt": "两个同时就绪且权重相等的任务，A 申请 `4 ms` 短切片，B 申请 `16 ms` 长切片，EEVDF 先调度哪个（输出 `1` 表示 A）（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "短切片任务 A 的虚拟截止时间更早。"
+      ],
+      "solutionCode": "print(1 if 4 < 16 else 0)"
+    },
+    "review": {
+      "question": "Linux 6.6 的 EEVDF 调度器相比传统 CFS 新增了什么核心调度优先级考量？",
+      "answer": "根据任务请求的时间片长度计算虚拟截止时间（Virtual Deadline），在保证公平的同时优先满足延迟敏感的短任务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.os-scheduler-cfs.context-switch-cost",
+    "title": "上下文切换的隐性杀手不是保存寄存器，而是冷缓存",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.os-scheduler-cfs.eevdf-virtual-deadline"
+    ],
+    "terms": [
+      "上下文切换",
+      "L1/L2 缓存",
+      "CPU 亲和性"
+    ],
+    "hook": "保存/恢复通用寄存器本身只要几百纳秒，真正的巨额代价在于**间接成本**：切换后新线程会把旧线程辛辛苦苦预热的 **L1/L2/TLB 缓存全冲刷掉**，导致随后几千条指令疯狂 Cache Miss。",
+    "predict": {
+      "language": "python",
+      "code": "direct_us, cache_miss_us = 1, 15\nprint(direct_us + cache_miss_us)",
+      "options": [
+        {
+          "label": "16",
+          "isCorrect": true,
+          "feedback": "缓存失效带来的间接开销常常是直接寄存器切换开销的十倍以上。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "忽略缓存与 TLB 污染会严重低估线程切换成本。"
+        }
+      ]
+    },
+    "pitfall": "别盲目开 `1000` 个 CPU 密集型线程跑在 `8` 核机器上；并发线程数贴近物理核心数（或用异步协程池）才能最大化吞吐。",
+    "drill": {
+      "language": "python",
+      "prompt": "一台 `8` 核服务器运行 CPU 密集型计算任务，为了最小化无效上下文切换开销，推荐的工作线程池大小约为多少（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "CPU 密集型任务线程数约等于物理核数。"
+      ],
+      "solutionCode": "print(8)"
+    },
+    "review": {
+      "question": "在多核服务器上，频繁的线程上下文切换真正昂贵的开销通常来自哪里？",
+      "answer": "间接开销：CPU 私有缓存（L1/L2 Cache）和 TLB 映射被新线程冲刷，引发大量后续内存访问未命中。"
+    }
+  }
+]

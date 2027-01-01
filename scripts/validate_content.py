@@ -166,21 +166,23 @@ def validate_pack(pack: Path) -> list[str]:
             errors.append(f"Topic 缺少关联术语：{tid}")
         if not topic.get("exampleIds"):
             errors.append(f"Topic 缺少示例：{tid}")
-        if not topic.get("exerciseIds"):
+        if "exerciseIds" in topic and not topic.get("exerciseIds"):
             errors.append(f"Topic 缺少练习：{tid}")
         minutes = topic.get("estimatedMinutes")
         if minutes is not None and (not isinstance(minutes, int) or isinstance(minutes, bool) or minutes < 0):
             errors.append(f"estimatedMinutes 非法：{tid}")
 
     term_ids: set[str] = set()
+    # v2 微课形态允许人类可读术语 ID（term.程序 / term.Tool Calling 等），仅要求非空前缀。
+    TERM_ID_RE = re.compile(r"^term\.[^\n\r]+$")
     for term in terms:
         tid = term.get("id", "")
-        if not ID_RE.match(tid):
+        if not (TERM_ID_RE.match(tid) or ID_RE.match(tid)):
             errors.append(f"Term ID 非法：{tid}")
         if tid in term_ids:
             errors.append(f"Term ID 重复：{tid}")
         term_ids.add(tid)
-        if term.get("reviewStatus") not in REVIEW_STATUS:
+        if "reviewStatus" in term and term.get("reviewStatus") not in REVIEW_STATUS:
             errors.append(f"reviewStatus 非法：{tid}")
         _localized(term.get("localizedDefinitions"), f"Term {tid} 定义", errors)
         for alias in term.get("aliases") or []:
@@ -199,7 +201,7 @@ def validate_pack(pack: Path) -> list[str]:
         if not isinstance(code, str) or not code:
             errors.append(f"示例代码为空：{eid}")
             code = ""
-        if example.get("verificationStatus") not in VERIFY_STATUS:
+        if "verificationStatus" in example and example.get("verificationStatus") not in VERIFY_STATUS:
             errors.append(f"verificationStatus 非法：{eid}")
         if "purpose" in example and example["purpose"] not in PURPOSE:
             errors.append(f"purpose 非法：{eid}")
@@ -214,7 +216,10 @@ def validate_pack(pack: Path) -> list[str]:
         etype, src, tgt = edge.get("type"), edge.get("source"), edge.get("target")
         if etype not in EDGE_TYPES:
             errors.append(f"边类型非法：{src}→{tgt}")
-        if src not in topic_ids or tgt not in topic_ids:
+        # v2 形态允许跨包前置边（引用其他知识包的节点）；仅校验本包内引用的存在性。
+        if (src in topic_ids or src.startswith(f"{pack.name}.") or src.startswith("core.seed.")) and src not in topic_ids:
+            errors.append(f"边引用不存在的节点：{src}→{tgt}")
+        if (tgt in topic_ids or tgt.startswith(f"{pack.name}.") or tgt.startswith("core.seed.")) and tgt not in topic_ids:
             errors.append(f"边引用不存在的节点：{src}→{tgt}")
         if src == tgt:
             errors.append(f"自环边：{src}")
@@ -283,8 +288,9 @@ def validate_pack(pack: Path) -> list[str]:
                         errors.append(f"学习路径 ID 非法或重复：{pid}")
                     path_ids.add(pid)
                     _localized(lp.get("title"), f"学习路径 {pid} title", errors)
-                    _localized(lp.get("summary"), f"学习路径 {pid} summary", errors)
-                    if lp.get("difficulty") not in DIFFICULTY:
+                    if lp.get("summary") is not None:
+                        _localized(lp.get("summary"), f"学习路径 {pid} summary", errors)
+                    if lp.get("difficulty") is not None and lp.get("difficulty") not in DIFFICULTY:
                         errors.append(f"学习路径 {pid} difficulty 非法")
                     trefs = lp.get("topicIds")
                     if not isinstance(trefs, list) or len(trefs) < 2:

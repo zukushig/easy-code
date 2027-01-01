@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.prefix-cache-radix-eviction.radix-sharing",
+    "title": "Radix Tree 复用共享 System Prompt 的 KV Cache",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "RadixAttention",
+      "前缀缓存",
+      "TTFT"
+    ],
+    "hook": "多轮对话或批处理 Agent 请求往往共享完全相同的 System Prompt 与历史工具定义。用 **Radix Tree** 索引已缓存的 token 前缀块，新请求只要命中公共前缀就能直接跳过 Prefill 阶段，大幅压低首字延迟（TTFT）。",
+    "predict": {
+      "language": "python",
+      "code": "prompt_len = 1200\ncached_prefix = 900\nrecompute = prompt_len - cached_prefix\nprint(recompute)",
+      "options": [
+        {
+          "label": "300",
+          "isCorrect": true,
+          "feedback": "只需对新增的 300 个后缀 token 做 Prefill 计算。"
+        },
+        {
+          "label": "1200",
+          "isCorrect": false,
+          "feedback": "命中前缀的 900 个 token 直接复用 KV Cache。"
+        }
+      ]
+    },
+    "pitfall": "若每次请求在 System Prompt 开头插入当前精确秒级时间戳，会彻底破坏前缀匹配导致缓存命中率归零。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果总提示词 `2000` token，公共前缀 `1500` token 命中 Radix 缓存，节省了百分之几的 Prefill token（`75`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "75\n",
+      "validationMode": "exact",
+      "hints": [
+        "1500 / 2000 * 100 = 75。"
+      ],
+      "solutionCode": "print(1500 * 100 // 2000)"
+    },
+    "review": {
+      "question": "为什么不建议把动态变化的秒级时间戳放在 System Prompt 的最开头？",
+      "answer": "一旦开头 token 改变，后续所有静态指令的前缀哈希都会失效，导致 Prefix Cache 命中率归零。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.prefix-cache-radix-eviction.ref-count-pin",
+    "title": "引用计数（RefCount）防止误驱逐在途请求块",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.prefix-cache-radix-eviction.radix-sharing"
+    ],
+    "terms": [
+      "引用计数",
+      "Pin",
+      "LRU 驱逐"
+    ],
+    "hook": "多个并发请求可能同时共享同一个根节点前缀。当显存吃紧触发淘汰时，只有 **`ref_count == 0`**（无在途请求引用）的**叶子节点**才允许被 LRU 驱逐，绝不能把正在计算中的公共祖先块删掉。",
+    "predict": {
+      "language": "python",
+      "code": "node = {'ref': 2, 'is_leaf': False}\ncan_evict = node['ref'] == 0 and node['is_leaf']\nprint(can_evict)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "有 2 个在途请求依赖此节点且它非叶子节点，禁止驱逐。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "必须 ref==0 且为叶子节点才能安全释放。"
+        }
+      ]
+    },
+    "pitfall": "请求异常断开或取消时忘记在 `finally` 块里递减 `ref_count`，会导致对应 KV 显存永久泄漏。",
+    "drill": {
+      "language": "python",
+      "prompt": "显存不足时，候选列表中有 `5` 个叶子节点，其中 `2` 个 `ref_count > 0`，当前可安全驱逐几个（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 - 2 = 3。"
+      ],
+      "solutionCode": "print(5 - 2)"
+    },
+    "review": {
+      "question": "Radix 前缀缓存树在显存不足触发 LRU 驱逐时，必须满足哪两个条件才能回收节点？",
+      "answer": "节点当前引用计数为 0（无活跃请求占用），且是叶子节点。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.prefix-cache-radix-eviction.lru-leaves",
+    "title": "前缀命中率与批量请求路由（Cache-Aware Routing）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.prefix-cache-radix-eviction.ref-count-pin"
+    ],
+    "terms": [
+      "缓存感知路由",
+      "负载均衡",
+      "多副本"
+    ],
+    "hook": "在多实例推理集群里，如果纯粹轮询（Round-Robin）分发同一会话的多轮请求，每台机器都要重算一遍历史前缀。改用按会话 ID 或前缀哈希做**粘性路由**，能让 Radix 缓存命中率翻倍。",
+    "predict": {
+      "language": "python",
+      "code": "replicas = 4\nhit_rr = 100 // replicas\nprint(hit_rr)",
+      "options": [
+        {
+          "label": "25",
+          "isCorrect": true,
+          "feedback": "4 副本盲目轮询时理论前缀命中率只有约 25%。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "无粘性路由时请求被打散到 4 台不同节点。"
+        }
+      ]
+    },
+    "pitfall": "过度绝对的粘性哈希在某个热门前缀突发流量时可能打爆单台副本，应结合负载上限做溢出转发。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `5` 副本推理集群改用缓存感知路由，命中率从 `20%` 提升到 `85%`，提升了多少个百分点（`65`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "65\n",
+      "validationMode": "exact",
+      "hints": [
+        "85 - 20 = 65。"
+      ],
+      "solutionCode": "print(85 - 20)"
+    },
+    "review": {
+      "question": "多实例 LLM 推理服务下，单纯轮询负载均衡为什么会拉低 Prefix Cache 命中率？",
+      "answer": "同一会话或相同 System Prompt 的连续请求会被分散到不同节点，各自重复计算 Prefill。"
+    }
+  }
+]

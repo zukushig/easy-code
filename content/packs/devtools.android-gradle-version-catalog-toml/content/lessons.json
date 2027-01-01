@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-version-catalog-toml.toml-four-sections",
+    "title": "libs.versions.toml 四大分区集中锁死依赖版本",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Version Catalog",
+      "libs.versions.toml",
+      "单点真源"
+    ],
+    "hook": "多模块项目把版本号散落在几十个 `build.gradle.kts` 里，升级 Compose 时总会漏改几个引发冲突。Gradle 官方推荐用 **`gradle/libs.versions.toml`** 的四个段（`[versions]`、`[libraries]`、`[bundles]`、`[plugins]`）集中托管。",
+    "predict": {
+      "language": "python",
+      "code": "sections = ['versions', 'libraries', 'bundles', 'plugins']\nprint(len(sections))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "标准 libs.versions.toml 由 versions、libraries、bundles、plugins 四段构成。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "除了版本与依赖库，还支持 bundles 和 plugins 分段。"
+        }
+      ]
+    },
+    "pitfall": "TOML 中带连字符或下划线的别名（如 `androidx-core-ktx`）在 Gradle Kotlin DSL 里会被自动转换为点号访问器（`libs.androidx.core.ktx`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "别名 `compose-ui-tooling` 转换成 Gradle 访问器后，被替换成点号 `.` 的分隔符个数是多少（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "'compose-ui-tooling' 含 2 个连字符。"
+      ],
+      "solutionCode": "print('compose-ui-tooling'.count('-'))"
+    },
+    "review": {
+      "question": "在多模块 Android 工程中引入 `libs.versions.toml` 的主要好处是什么？",
+      "answer": "为全工程所有模块的依赖与插件版本提供单一真源，避免跨模块版本漂移与重复硬编码。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-version-catalog-toml.bundles-grouping",
+    "title": "用 [bundles] 把强关联依赖打包成一行引用",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-gradle-version-catalog-toml.toml-four-sections"
+    ],
+    "terms": [
+      "bundles",
+      "依赖组",
+      "可维护性"
+    ],
+    "hook": "像 `retrofit` + `moshi` + `okhttp-logging` 这种几乎每个网络模块都要一起引的依赖，可以在 `[bundles]` 里合并成一个 `networking = [...]`，模块里只需一行 `implementation(libs.bundles.networking)`。",
+    "predict": {
+      "language": "python",
+      "code": "bundle_size = 3\nmodules = 6\nprint(bundle_size * modules - modules)",
+      "options": [
+        {
+          "label": "12",
+          "isCorrect": true,
+          "feedback": "6 个模块从各写 3 行变为各写 1 行，共减少 12 行重复依赖声明。"
+        },
+        {
+          "label": "18",
+          "isCorrect": false,
+          "feedback": "每个模块仍需保留 1 行 bundle 引用。"
+        }
+      ]
+    },
+    "pitfall": "不要把毫无关联的重依赖塞进同一个“大杂烩” bundle，否则某个只需要轻量工具的小模块也会被迫传递引入大体积库。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `testing` bundle 包含 `4` 个测试库，被 `5` 个模块复用，相比逐一写死节省了多少行 `testImplementation`（`15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 - 5 = 15。"
+      ],
+      "solutionCode": "print(4 * 5 - 5)"
+    },
+    "review": {
+      "question": "设计 Version Catalog 的 `[bundles]` 分组时应该避免什么常见反模式？",
+      "answer": "避免把无关或重型库打包成巨型 bundle，导致消费者模块被强行塞入不需要的传递依赖。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-version-catalog-toml.bom-alignment",
+    "title": "配合 BOM 平台包自动对齐全家桶版本",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-gradle-version-catalog-toml.bundles-grouping"
+    ],
+    "terms": [
+      "BOM",
+      "platform()",
+      "版本对齐"
+    ],
+    "hook": "对于 Compose、Firebase 等拥有十几个子制品的生态，在 `libs.versions.toml` 里只锁一个 **`compose-bom` 版本**，其余子库不写 `version.ref`，由 `implementation(platform(libs.androidx.compose.bom))` 统一对齐兼容版本。",
+    "predict": {
+      "language": "python",
+      "code": "sub_libs = 8\nbom_entries = 1\nprint(sub_libs - bom_entries)",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "只需要人工维护 1 个 BOM 版本号，少盯 7 个易冲突的子版本。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "BOM 本身仍需声明 1 个版本号。"
+        }
+      ]
+    },
+    "pitfall": "若同时在 TOML 中引了 BOM 又给个别子库硬编码了旧版本，Gradle 可能会强制选高版本或破坏官方测试过的兼容性矩阵。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 Compose BOM 版本为 `2025.02.00`，其下 `12` 个子依赖均省略版本号，需要手工维护的版本字段数是几个（`1`）。",
+      "starterCode": "print(12)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "只需维护 1 个 BOM 版本号。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "在 Version Catalog 中使用 Compose BOM 时，子库声明应该如何配合？",
+      "answer": "在模块中引入 `platform(libs.androidx.compose.bom)`，并省略对应子库的版本号字段。"
+    }
+  }
+]

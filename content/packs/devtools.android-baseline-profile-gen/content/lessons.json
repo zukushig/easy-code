@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profile-gen.user-journey",
+    "title": "录制覆盖真实首屏与列表滑动的 CUJ",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "CUJ",
+      "BaselineProfileRule",
+      "UiAutomator"
+    ],
+    "hook": "生成 Baseline Profile 时应模拟用户最常做的关键旅程（CUJ）：冷启动进首页 -> 切换到常用 Tab -> 快速滑动核心列表，只编译真正影响体感的路径。",
+    "predict": {
+      "language": "python",
+      "code": "cuj = ['cold_start', 'switch_tab', 'scroll_list']\nprint(len(cuj))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "三段典型核心交互旅程覆盖主要热路径。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "仅测冷启动会漏掉列表滑动卡顿。"
+        }
+      ]
+    },
+    "pitfall": "生成脚本里写了大量冷门设置页与退出登录路径，会把 Profile 塞胖却几乎不提升日常体感。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印 CUJ 列表 `['cold_start', 'scroll_list']` 的首步操作名（`cold_start`）。",
+      "starterCode": "cuj = ['cold_start', 'scroll_list']\nprint('')",
+      "expectedOutput": "cold_start\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `cuj[0]`。"
+      ],
+      "solutionCode": "cuj = ['cold_start', 'scroll_list']\nprint(cuj[0])"
+    },
+    "review": {
+      "question": "录制 Baseline Profile 时最重要的选型原则是什么？",
+      "answer": "聚焦最高频的关键用户旅程（CUJ：冷启动 + 首页渲染 + 主列表滑动），避免把冷门分支塞进预编译列表。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profile-gen.startup-profile",
+    "title": "Startup Profile 进一步优化 DEX 布局",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-baseline-profile-gen.user-journey"
+    ],
+    "terms": [
+      "Startup Profile",
+      "DEX Layout",
+      "冷启动"
+    ],
+    "hook": "Baseline Profile 决定「哪些方法提前 AOT 编译」；**Startup Profile** 则更进一步让 R8 把冷启动必经的类集中排进主 `classes.dex`，减少磁盘随机缺页。",
+    "predict": {
+      "language": "python",
+      "code": "dex_count_loaded = 1\nprint('compact' if dex_count_loaded == 1 else 'scattered')",
+      "options": [
+        {
+          "label": "compact",
+          "isCorrect": true,
+          "feedback": "启动类集中在单个 dex 文件中，减少 I/O 寻道。"
+        },
+        {
+          "label": "scattered",
+          "isCorrect": false,
+          "feedback": "多 dex 分散加载更慢。"
+        }
+      ]
+    },
+    "pitfall": "未开启 Multidex 或混淆优化时，把启动热路径类打散在 5 个 dex 里会显著拉长冷启动磁盘读取耗时。",
+    "drill": {
+      "language": "python",
+      "prompt": "比较启动加载 `1` 个 dex vs 分散 `4` 个 dex，打印减少的文件打开数（`3`）。",
+      "starterCode": "old_dex, new_dex = 4, 1\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `old_dex - new_dex`。"
+      ],
+      "solutionCode": "old_dex, new_dex = 4, 1\nprint(old_dex - new_dex)"
+    },
+    "review": {
+      "question": "Startup Profile 和普通 Baseline Profile 的核心分工差异是什么？",
+      "answer": "Baseline Profile 指导 ART 安装期 AOT 编译；Startup Profile 指导 R8 在构建期把启动关键类紧凑排布到主 DEX。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profile-gen.gdm-verify",
+    "title": "真机对比开启前后冷启动 TTID 收益",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-baseline-profile-gen.startup-profile"
+    ],
+    "terms": [
+      "TTID",
+      "Macrobenchmark",
+      "验证"
+    ],
+    "hook": "每次更新 Profile 后跑一次 `CompilationMode.None()` vs `CompilationMode.Partial()` 对照实验，用实测数据确认冷启动确实变快了。",
+    "predict": {
+      "language": "python",
+      "code": "none_ms, prof_ms = 520, 390\nprint(none_ms - prof_ms)",
+      "options": [
+        {
+          "label": "130",
+          "isCorrect": true,
+          "feedback": "预编译带来 130ms 实测冷启动收益。"
+        },
+        {
+          "label": "390",
+          "isCorrect": false,
+          "feedback": "390ms 是优化后耗时。"
+        }
+      ]
+    },
+    "pitfall": "只在模拟器上跑性能对照实验误差极大，最终必须以中低端真实物理机采样数据为准。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `none_ms=600, prof_ms=450` 时的提速百分比整数（`25`）。",
+      "starterCode": "old, new = 600, 450\nprint(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int((old - new) * 100 / old)`。"
+      ],
+      "solutionCode": "old, new = 600, 450\nprint(int((old - new) * 100 / old))"
+    },
+    "review": {
+      "question": "Macrobenchmark 中验证 Baseline Profile 收益应该对比哪两种 CompilationMode？",
+      "answer": "`CompilationMode.None()`（无预编译）对比 `CompilationMode.Partial()`（使用随包 Baseline Profile）。"
+    }
+  }
+]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "aksa.apkanalyzer-cli",
-    "domain": "devtools",
-    "difficulty": "intermediate",
+    "id": "devtools.android-apk-size-analyzer.zip-breakdown",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "apkanalyzer CLI 拆解 DEX、Native 与资源占比",
-      "en": "Inspecting DEX & Native Breakdown via apkanalyzer"
+      "zh-CN": "先按 lib / res / dex 拆解体积大头"
     },
     "summary": {
-      "zh-CN": "使用 apkanalyzer apk summary 与 dex packages 定位体积异常膨胀的第三方库或原生 .so。",
-      "en": "Use apkanalyzer apk summary and dex packages to spot bloated dependencies and native libs."
+      "zh-CN": "优化包体前先看 APK 组成大头：通常 `lib/`（原生 `.so`）和 `res/`（未压缩 PNG/字体）占 70% 以上，删几行 Kotlin 几乎不减体积。"
     },
     "objectives": [
       {
-        "zh-CN": "理解apkanalyzer CLI 拆解 DEX、Native 与资源占比的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Inspecting DEX & Native Breakdown via apkanalyzer"
+        "zh-CN": "分析 APK 安装包体积时通常最先排查哪两个目录？"
       }
     ],
     "termIds": [
-      "term.aksa.apkanalyzer"
+      "term.APK 瘦身",
+      "term.lib",
+      "term.dex"
     ],
     "exampleIds": [
-      "ex.aksa.apkanalyzer-cli.demo"
-    ],
-    "exerciseIds": [
-      "ex.aksa.apkanalyzer-cli.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-apk-size-analyzer.zip-breakdown.drill"
+    ]
   },
   {
-    "id": "aksa.r8-resource-shrinking",
-    "domain": "devtools",
+    "id": "devtools.android-apk-size-analyzer.webp-shrink",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "isMinifyEnabled + isShrinkResources 联动裁剪",
-      "en": "Coordinating R8 Code & Resource Shrinking"
+      "zh-CN": "PNG 转 WebP 显著压缩图片资源"
     },
     "summary": {
-      "zh-CN": "R8 先移除未达代码，随后资源裁剪器自动删除仅被死代码引用的布局与图片资源。",
-      "en": "R8 strips unreachable code first, then resource shrinking removes newly unreferenced drawables."
+      "zh-CN": "把 `res/drawable` 里大尺寸 PNG 转成 WebP（无损或高质有损）通常能立竿见影省下 30%-70% 图像体积；纯几何图标优先用矢量 `VectorDrawable`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解isMinifyEnabled + isShrinkResources 联动裁剪的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Coordinating R8 Code & Resource Shrinking"
+        "zh-CN": "开启 Gradle `isShrinkResources = true` 依赖哪一项先开启？"
       }
     ],
     "termIds": [
-      "term.aksa.shrink-resources"
+      "term.WebP",
+      "term.shrinkResources",
+      "term.资源"
     ],
     "exampleIds": [
-      "ex.aksa.r8-resource-shrinking.demo"
-    ],
-    "exerciseIds": [
-      "ex.aksa.r8-resource-shrinking.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.devtools.android-apk-size-analyzer.webp-shrink.drill"
+    ]
   },
   {
-    "id": "aksa.resconfigs-locale-strip",
-    "domain": "devtools",
+    "id": "devtools.android-apk-size-analyzer.abi-filter",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "resourceConfigurations 过滤冗余语言包",
-      "en": "Stripping Unused Locales via resourceConfigurations"
+      "zh-CN": "按需裁剪 ABI 减少冗余 .so"
     },
     "summary": {
-      "zh-CN": "仅保留 zh-rCN 与 en 两套语言资源，可消除依赖库附带的数十种无关翻译字符串表。",
-      "en": "Set resourceConfigurations += listOf('zh-rCN', 'en') to drop unused dependency translations."
+      "zh-CN": "真机几乎全是 `arm64-v8a` / `armeabi-v7a`，仅模拟器用 `x86_64`。为特定直发渠道包裁剪掉 `x86_64` 可直接砍掉三成 `.so` 体积。"
     },
     "objectives": [
       {
-        "zh-CN": "理解resourceConfigurations 过滤冗余语言包的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Stripping Unused Locales via resourceConfigurations"
+        "zh-CN": "面向 Google Play 上传 AAB 时还需要手动用 `abiFilters` 删掉 `x86_64` 吗？"
       }
     ],
     "termIds": [
-      "term.aksa.res-configs"
+      "term.ABI",
+      "term.arm64-v8a",
+      "term.体积"
     ],
     "exampleIds": [
-      "ex.aksa.resconfigs-locale-strip.demo"
-    ],
-    "exerciseIds": [
-      "ex.aksa.resconfigs-locale-strip.exercise"
-    ],
-    "estimatedMinutes": 25
-  },
-  {
-    "id": "aksa.aab-abi-splits",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "AAB 按 ABI/DPI 动态分发与 16KB 未压缩存储",
-      "en": "AAB Dynamic ABI Splits & Page Alignment"
-    },
-    "summary": {
-      "zh-CN": "发布 Google Play 时通过 App Bundle 自动按设备 ABI 拆分下载，端侧无需下载冗余 x86_64 .so。",
-      "en": "Play App Bundles deliver only the device's ABI native libraries instead of fat multi-ABI APKs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解AAB 按 ABI/DPI 动态分发与 16KB 未压缩存储的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of AAB Dynamic ABI Splits & Page Alignment"
-      }
-    ],
-    "termIds": [
-      "term.aksa.abi-split"
-    ],
-    "exampleIds": [
-      "ex.aksa.aab-abi-splits.demo"
-    ],
-    "exerciseIds": [
-      "ex.aksa.aab-abi-splits.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "aksa.webp-vector-drawable",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "VectorDrawable 与无损 WebP 替代多套 PNG",
-      "en": "VectorDrawable & WebP Over Multi-DPI PNGs"
-    },
-    "summary": {
-      "zh-CN": "图标统一使用 VectorDrawable，插画转换为 WebP，消除 mdpi/xhdpi/xxhdpi 多倍图冗余。",
-      "en": "Use VectorDrawable for icons and WebP for illustrations to eliminate multi-DPI PNG duplication."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解VectorDrawable 与无损 WebP 替代多套 PNG的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of VectorDrawable & WebP Over Multi-DPI PNGs"
-      }
-    ],
-    "termIds": [
-      "term.aksa.vector-drawable"
-    ],
-    "exampleIds": [
-      "ex.aksa.webp-vector-drawable.demo"
-    ],
-    "exerciseIds": [
-      "ex.aksa.webp-vector-drawable.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "aksa.bundletool-size-gate",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "bundletool get-size 估算 CI 下载体积门禁",
-      "en": "CI Download Size Gate with bundletool"
-    },
-    "summary": {
-      "zh-CN": "在 CI 阶段运行 bundletool build-apks 与 get-size total，拦截超预算体积回归。",
-      "en": "Run bundletool get-size total in CI to block PRs exceeding the Play download size budget."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解bundletool get-size 估算 CI 下载体积门禁的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of CI Download Size Gate with bundletool"
-      }
-    ],
-    "termIds": [
-      "term.aksa.bundletool"
-    ],
-    "exampleIds": [
-      "ex.aksa.bundletool-size-gate.demo"
-    ],
-    "exerciseIds": [
-      "ex.aksa.bundletool-size-gate.exercise"
-    ],
-    "estimatedMinutes": 25
+      "ex.devtools.android-apk-size-analyzer.abi-filter.drill"
+    ]
   }
 ]

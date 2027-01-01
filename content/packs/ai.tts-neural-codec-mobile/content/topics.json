@@ -1,176 +1,71 @@
 [
   {
-    "id": "tts.rvq-residual",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "RVQ 残差矢量量化（Residual Vector Quantization）",
-      "en": "Residual Vector Quantization (RVQ)"
-    },
-    "summary": {
-      "zh-CN": "第 1 层码本捕获粗粒度声学主干，后续每层专门量化上一层的残差误差，在极低码率下重建高保真语音。",
-      "en": "Successive codebooks quantize prior residuals to reconstruct high-fidelity audio at low bitrates."
-    },
-    "objectives": [
-      {
-        "zh-CN": "用两级标量码本执行残差量化并计算总重建误差",
-        "en": "Run 2-stage residual quantization and compute reconstruction"
-      }
-    ],
-    "termIds": [
-      "term.rvq"
-    ],
-    "exampleIds": [
-      "ex.tts.rvq-residual.demo"
-    ],
-    "exerciseIds": [
-      "ex.tts.rvq-residual.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tts.duration-expand",
-    "domain": "ai",
+    "id": "ai.tts-neural-codec-mobile.tts-two-stage-pipeline",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "非自回归 TTS 音素时长预测与帧展开",
-      "en": "Non-Autoregressive Duration Expansion"
+      "zh-CN": "端侧神经 TTS 双段架构：文本前端 -> 声学模型 -> 声码器"
     },
     "summary": {
-      "zh-CN": "FastSpeech 等端侧模型先预测每个音素持续帧数 `d_i`，再将音素隐向量按 `d_i` 复制展开并行生成频谱。",
-      "en": "FastSpeech expands each phoneme hidden vector by predicted frame duration in parallel."
+      "zh-CN": "手机离线朗读（如 Piper / VITS / Kokoro）通常分两步：**文本前端（G2P）**把“2026年”正规化并转成音素序列（Phoneme）；随后**声学模型 + 轻量声码器**直接把音素合成出 `22.05 kHz` 波形。"
     },
     "objectives": [
       {
-        "zh-CN": "按预测时长 `[2, 1, 3]` 展开音素序列",
-        "en": "Expand phoneme sequence by predicted durations [2, 1, 3]"
+        "zh-CN": "神经 TTS 流水线中文本前端的 Text Normalization（文本规整）解决什么问题？"
       }
     ],
     "termIds": [
-      "term.duration-regulator"
+      "term.TTS",
+      "term.G2P",
+      "term.Vocoder 声码器"
     ],
     "exampleIds": [
-      "ex.tts.duration-expand.demo"
-    ],
-    "exerciseIds": [
-      "ex.tts.duration-expand.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.tts-neural-codec-mobile.tts-two-stage-pipeline.drill"
+    ]
   },
   {
-    "id": "tts.chunk-crossfade",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "流式 TTS 分块线性交叉淡入（Crossfade）",
-      "en": "Streaming Chunk Overlap Crossfade"
-    },
-    "summary": {
-      "zh-CN": "首包流式合成音频分块拼接处若直接硬切会产生爆音；在重叠尾部做线性交叉淡入淡出即可消除咔嗒声。",
-      "en": "Linearly crossfading overlapping chunk tails eliminates audible boundary clicks."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对两段音频的 3 采样重叠区执行线性淡出淡入混合",
-        "en": "Crossfade 3-sample overlap between two audio chunks"
-      }
-    ],
-    "termIds": [
-      "term.audio-crossfade"
-    ],
-    "exampleIds": [
-      "ex.tts.chunk-crossfade.demo"
-    ],
-    "exerciseIds": [
-      "ex.tts.chunk-crossfade.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tts.bitrate-calc",
-    "domain": "ai",
+    "id": "ai.tts-neural-codec-mobile.rtf-realtime-factor",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "神经音频编码帧率与码率（kbps）计算",
-      "en": "Neural Codec Bitrate Sizing"
+      "zh-CN": "用 RTF 实时率（合成耗时 / 音频时长）衡量端侧流畅度"
     },
     "summary": {
-      "zh-CN": "每秒 75 帧、每帧 8 个 10-bit 码本索引的 EnCodec 流仅占 `75 * 8 * 10 = 6.0 kbps`，比传统 WAV 小百倍。",
-      "en": "75 fps x 8 codebooks x 10 bits yields 6.0 kbps compressed neural speech."
+      "zh-CN": "端侧 TTS 能不能边念边放不卡顿，看黄金指标 **`RTF = 推理耗时 / 生成音频时长`**。只要 **`RTF < 1.0`** 就比人类说话快；工程上追求 **`RTF < 0.2`** 留足多核与温控余量。"
     },
     "objectives": [
       {
-        "zh-CN": "计算 50fps、4 层 10-bit 码本的神经音频流码率（kbps）",
-        "en": "Compute bitrate in kbps for 50fps x 4 x 10-bit RVQ codec"
+        "zh-CN": "端侧语音合成的实时率 `RTF` 必须满足什么条件才能实现无卡顿的实时播放？"
       }
     ],
     "termIds": [
-      "term.codec-bitrate"
+      "term.RTF",
+      "term.实时合成",
+      "term.流式首包"
     ],
     "exampleIds": [
-      "ex.tts.bitrate-calc.demo"
-    ],
-    "exerciseIds": [
-      "ex.tts.bitrate-calc.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.tts-neural-codec-mobile.rtf-realtime-factor.drill"
+    ]
   },
   {
-    "id": "tts.upsample-stride",
-    "domain": "ai",
+    "id": "ai.tts-neural-codec-mobile.opus-cache-compression",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "HiFi-GAN 转置卷积上采样倍率累乘",
-      "en": "Vocoder Upsample Factor Product"
+      "zh-CN": "端侧 TTS 离线语音缓存用 Opus 替代 PCM 立省 10 倍磁盘"
     },
     "summary": {
-      "zh-CN": "梅尔频谱步长若为 256 采样点（如 24kHz 下 10.67ms），声码器级联 `[8, 8, 2, 2]` 上采样正好还原 256x 波形。",
-      "en": "Cascaded upsample strides [8, 8, 2, 2] multiply to 256x to match STFT hop length."
+      "zh-CN": "同一条课程朗读缓存下来下次秒播，但存裸 `PCM/WAV` 每分钟要好几 MB。转码成 **`24 kbps` Opus** 语音编码，人声清晰度几乎无损，体积却骤降到原来的 **1/15**。"
     },
     "objectives": [
       {
-        "zh-CN": "验证级联上采样步长 `[8, 8, 2, 2]` 乘积等于 STFT hop=256",
-        "en": "Verify cascaded vocoder upsample product equals hop_length 256"
+        "zh-CN": "离线 TTS 缓存系统构建缓存 Key 时，除了朗读文本本身还应该纳入哪些字段？"
       }
     ],
     "termIds": [
-      "term.vocoder-upsample"
+      "term.Opus",
+      "term.离线缓存",
+      "term.音频压缩"
     ],
     "exampleIds": [
-      "ex.tts.upsample-stride.demo"
-    ],
-    "exerciseIds": [
-      "ex.tts.upsample-stride.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tts.ttfa-latency",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "TTFA 首包出声延迟预算优化",
-      "en": "Time-To-First-Audio (TTFA) Budget"
-    },
-    "summary": {
-      "zh-CN": "端侧交互式朗读要求 TTFA < 200ms，通常在生成前 8 帧（约 85ms）即送入声码器首块起播。",
-      "en": "Streaming TTFA stays under 200ms by synthesizing the first 8-frame chunk immediately."
-    },
-    "objectives": [
-      {
-        "zh-CN": "汇总文本切分、声学首块与声码器耗时检查是否满足 200ms 预算",
-        "en": "Verify total TTFA latency fits within 200ms mobile budget"
-      }
-    ],
-    "termIds": [
-      "term.ttfa"
-    ],
-    "exampleIds": [
-      "ex.tts.ttfa-latency.demo"
-    ],
-    "exerciseIds": [
-      "ex.tts.ttfa-latency.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.tts-neural-codec-mobile.opus-cache-compression.drill"
+    ]
   }
 ]

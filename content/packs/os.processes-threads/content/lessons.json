@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "os.processes-threads.proc-vs-thread",
+    "title": "进程独立地址空间 vs 线程共享内存",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "进程",
+      "线程",
+      "地址空间"
+    ],
+    "hook": "进程是操作系统分配**资源（独立虚拟内存）**的单位，崩溃互不影响；线程是 CPU **调度**的最小单位，同进程内共享堆内存，切换更快但需要锁保护。",
+    "predict": {
+      "language": "python",
+      "code": "shares_heap = True\nprint('thread' if shares_heap else 'process')",
+      "options": [
+        {
+          "label": "thread",
+          "isCorrect": true,
+          "feedback": "同进程多线程共享堆内存，通信快但易引发竞态。"
+        },
+        {
+          "label": "process",
+          "isCorrect": false,
+          "feedback": "进程间内存默认完全隔离。"
+        }
+      ]
+    },
+    "pitfall": "多线程里任意一个线程踩坏指针触发 `SIGSEGV`，会导致**整个进程**以及里面所有其他线程一起崩掉。",
+    "drill": {
+      "language": "python",
+      "prompt": "对于 `'isolated_memory'` 隔离诉求，应输出 `'process'` 还是 `'thread'`（打印 `process`）。",
+      "starterCode": "isolated = True\nprint('thread')",
+      "expectedOutput": "process\n",
+      "validationMode": "exact",
+      "hints": [
+        "隔离内存选 `'process'`。"
+      ],
+      "solutionCode": "isolated = True\nprint('process' if isolated else 'thread')"
+    },
+    "review": {
+      "question": "进程和线程在故障隔离上的本质差异是什么？",
+      "answer": "单个进程崩溃通常不会直接破坏其他独立进程的内存；单个线程发生未捕获崩溃往往会拖垮所属整个进程。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "os.processes-threads.context-switch",
+    "title": "上下文切换开销与适度并发",
+    "difficulty": "intermediate",
+    "prereq": [
+      "os.processes-threads.proc-vs-thread"
+    ],
+    "terms": [
+      "上下文切换",
+      "TLB",
+      "调度器"
+    ],
+    "hook": "开 `2000` 个 CPU 密集型线程在 `8` 核机器上跑并不会快 2000 倍，反而会因为频繁保存寄存器与刷新 TLB 缓存，把大量时间浪费在无效切换上。",
+    "predict": {
+      "language": "python",
+      "code": "cores = 8\nprint(cores, cores + 1)",
+      "options": [
+        {
+          "label": "8 9",
+          "isCorrect": true,
+          "feedback": "CPU 密集型线程池大小通常设在核数或核数+1附近。"
+        },
+        {
+          "label": "9 8",
+          "isCorrect": false,
+          "feedback": "推荐接近 CPU 核数。"
+        }
+      ]
+    },
+    "pitfall": "在 I/O 密集型任务里误用「核数=线程池大小」会让 CPU 95% 时间都在干等网络回包，吞吐极其低下。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `4` 核 CPU，按 `cores + 1` 计算推荐的 CPU 密集型工作线程数（`5`）。",
+      "starterCode": "cores = 4\nprint(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `cores + 1`。"
+      ],
+      "solutionCode": "cores = 4\nprint(cores + 1)"
+    },
+    "review": {
+      "question": "为什么 CPU 密集型任务把线程数开成核数的几十倍反而会变慢？",
+      "answer": "额外增加的线程只会带来操作系统调度、寄存器保存恢复和 CPU 缓存/TLB 失效开销，无法增加物理算力。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "os.processes-threads.page-fault",
+    "title": "缺页中断（Page Fault）与按需调页",
+    "difficulty": "intermediate",
+    "prereq": [
+      "os.processes-threads.context-switch"
+    ],
+    "terms": [
+      "虚拟内存",
+      "Page Fault",
+      "SWAP"
+    ],
+    "hook": "操作系统不会在 `malloc(1GB)` 时立刻分配 1GB 物理内存，而是等你第一次真正读写某 4KB 页时触发缺页中断才按需映射物理帧。",
+    "predict": {
+      "language": "python",
+      "code": "page_kb = 4\nprint(1024 // page_kb)",
+      "options": [
+        {
+          "label": "256",
+          "isCorrect": true,
+          "feedback": "1MB 内存由 256 个标准 4KB 物理页构成。"
+        },
+        {
+          "label": "1024",
+          "isCorrect": false,
+          "feedback": "每页是 4KB 而非 1KB。"
+        }
+      ]
+    },
+    "pitfall": "物理内存耗尽疯狂触发主缺页中断把页换出换入磁盘 Swap（颠簸 Thrashing），会让系统响应直接卡死成幻灯片。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `4MB`（`4096KB`）内存包含多少个 `4KB` 标准页（`1024`）。",
+      "starterCode": "kb = 4096\nprint(0)",
+      "expectedOutput": "1024\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `kb // 4`。"
+      ],
+      "solutionCode": "kb = 4096\nprint(kb // 4)"
+    },
+    "review": {
+      "question": "Minor Page Fault 和 Major Page Fault 有什么性能差别？",
+      "answer": "Minor Fault 只需建立页表映射到已在内存的数据（微秒级）；Major Fault 需要从磁盘读取页（毫秒级，慢上千倍）。"
+    }
+  }
+]

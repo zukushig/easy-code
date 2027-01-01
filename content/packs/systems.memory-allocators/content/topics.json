@@ -1,176 +1,71 @@
 [
   {
-    "id": "mem.buddy.split",
-    "domain": "systems",
+    "id": "systems.memory-allocators.size-class-slab",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "分档 Size Class 与线程本地缓存（TCache）避免全局锁"
+    },
+    "summary": {
+      "zh-CN": "多线程频繁 `malloc`/`free` 若全抢一把全局锁，性能瞬间崩塌。现代分配器（jemalloc / mimalloc / tcmalloc）把小对象向上取整到固定 **Size Class**（如 16B、32B、64B），并给每个线程配无锁本地缓存 **TCache**，绝大多数分配只需几次指针弹出。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "jemalloc / tcmalloc 等现代分配器为什么为每个线程维护本地缓存（TCache）？"
+      }
+    ],
+    "termIds": [
+      "term.Size Class",
+      "term.tcmalloc/jemalloc",
+      "term.TCache"
+    ],
+    "exampleIds": [
+      "ex.systems.memory-allocators.size-class-slab.drill"
+    ]
+  },
+  {
+    "id": "systems.memory-allocators.mmap-threshold",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "大对象直走 mmap 独立归还操作系统，防止堆顶空洞"
+    },
+    "summary": {
+      "zh-CN": "如果把 10MB 大缓冲区直接用 `brk` 堆分配，释放时只要堆顶还卡着一个 16 字节的小对象，这 10MB 就**永远归还不了 OS**。因此 glibc 默认超过 **128 KB** 的请求改走独立 **`mmap`**，释放时立刻 `munmap` 归还物理页。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "为什么 `malloc` 通常对大块内存改用 `mmap` 而不是全部从 `brk` 堆顶切分？"
+      }
+    ],
+    "termIds": [
+      "term.mmap",
+      "term.brk",
+      "term.RSS 回落"
+    ],
+    "exampleIds": [
+      "ex.systems.memory-allocators.mmap-threshold.drill"
+    ]
+  },
+  {
+    "id": "systems.memory-allocators.demand-paging-rss",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Buddy System 伙伴块分裂",
-      "en": "Buddy Allocator Block Splitting"
+      "zh-CN": "虚拟内存按需分页（Demand Paging）：VIRT 大不等于 RSS 大"
     },
     "summary": {
-      "zh-CN": "按 2 的幂次向下对半分裂空闲块，直到刚好满足请求大小。",
-      "en": "Recursively split power-of-two blocks until smallest fitting order."
+      "zh-CN": "调用 `malloc(1 GB)` 并不会马上吃掉 1 GB 物理内存！OS 只是记了一笔虚拟地址承诺（**VIRT** 暴涨），直到你真正写入某一页（4 KB）触发**缺页中断**，才会真正划拨物理内存并计入 **RSS**。"
     },
     "objectives": [
       {
-        "zh-CN": "从 64KB 块中为 10KB 请求分裂出 16KB 块",
-        "en": "Split 64KB block to satisfy 10KB allocation"
+        "zh-CN": "在 Linux 下为什么进程刚刚 `malloc` 了几百 MB，但 `RSS` 物理内存几乎没有立刻上升？"
       }
     ],
     "termIds": [
-      "term.mem-buddy"
+      "term.VIRT vs RSS",
+      "term.缺页中断",
+      "term.按需分配"
     ],
     "exampleIds": [
-      "ex.mem.buddy.split.demo"
-    ],
-    "exerciseIds": [
-      "ex.mem.buddy.split.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mem.slab.cache",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Slab 固定尺寸对象缓存",
-      "en": "Slab Fixed-Size Object Cache"
-    },
-    "summary": {
-      "zh-CN": "预分配同尺寸对象槽位并用空闲链表复用，消除小对象外部碎片。",
-      "en": "Preallocate uniform object slots in a free list to avoid fragmentation."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟 Slab 分配与归还对象槽位",
-        "en": "Allocate and free slots in a Slab cache"
-      }
-    ],
-    "termIds": [
-      "term.mem-slab"
-    ],
-    "exampleIds": [
-      "ex.mem.slab.cache.demo"
-    ],
-    "exerciseIds": [
-      "ex.mem.slab.cache.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mem.arena.bump",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Arena 线性指针碰撞分配器",
-      "en": "Arena Bump-Pointer Allocator"
-    },
-    "summary": {
-      "zh-CN": "仅通过移动偏移指针完成 O(1) 分配，并在阶段结束时一次性整体重置。",
-      "en": "Allocate in O(1) by advancing an offset and reset all at once."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟对齐到 8 字节边界的 Bump 分配",
-        "en": "Bump-allocate aligned to 8-byte boundary"
-      }
-    ],
-    "termIds": [
-      "term.mem-arena"
-    ],
-    "exampleIds": [
-      "ex.mem.arena.bump.demo"
-    ],
-    "exerciseIds": [
-      "ex.mem.arena.bump.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mem.pagetable.walk",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "两级页表虚拟地址翻译",
-      "en": "Two-Level Page Table Walk"
-    },
-    "summary": {
-      "zh-CN": "将虚拟地址拆分为页目录索引、页表索引与页内偏移三段查表合成物理地址。",
-      "en": "Split virtual address into PD index, PT index, and page offset."
-    },
-    "objectives": [
-      {
-        "zh-CN": "按 4-4-4 位拆分 12 位虚拟地址并翻译物理地址",
-        "en": "Translate 12-bit virtual address using two-level tables"
-      }
-    ],
-    "termIds": [
-      "term.mem-pagetable"
-    ],
-    "exampleIds": [
-      "ex.mem.pagetable.walk.demo"
-    ],
-    "exerciseIds": [
-      "ex.mem.pagetable.walk.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mem.clock.replace",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Clock 二次机会页面置换",
-      "en": "Clock Page Replacement Algorithm"
-    },
-    "summary": {
-      "zh-CN": "指针环形扫描页框，若引用位为 1 则清零给第二次机会，为 0 则换出。",
-      "en": "Sweep circular buffer clearing reference bits until finding 0 to evict."
-    },
-    "objectives": [
-      {
-        "zh-CN": "在 3 页框上模拟 Clock 算法找出被换出页",
-        "en": "Simulate Clock eviction on 3 frames"
-      }
-    ],
-    "termIds": [
-      "term.mem-clock"
-    ],
-    "exampleIds": [
-      "ex.mem.clock.replace.demo"
-    ],
-    "exerciseIds": [
-      "ex.mem.clock.replace.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mem.struct.align",
-    "domain": "systems",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "结构体成员对齐与尾部填充计算",
-      "en": "Struct Alignment & Tail Padding"
-    },
-    "summary": {
-      "zh-CN": "每个字段偏移须是其对齐值的整数倍，结构体总大小须对齐到最大成员对齐值。",
-      "en": "Align each field offset and pad total struct size to max alignment."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算 (char, int, char) 结构体的总字节数",
-        "en": "Compute padded size of (1B, 4B, 1B) struct"
-      }
-    ],
-    "termIds": [
-      "term.mem-align"
-    ],
-    "exampleIds": [
-      "ex.mem.struct.align.demo"
-    ],
-    "exerciseIds": [
-      "ex.mem.struct.align.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.memory-allocators.demand-paging-rss.drill"
+    ]
   }
 ]

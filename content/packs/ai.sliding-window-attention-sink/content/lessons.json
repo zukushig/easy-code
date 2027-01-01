@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.sliding-window-attention-sink.sliding-window-kv",
+    "title": "滑动窗口注意力（SWA）把 KV Cache 显存锁死为 O(W)",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Sliding Window",
+      "KV Cache",
+      "Rolling Buffer"
+    ],
+    "hook": "标准全局注意力随着对话变长，KV Cache 线性暴涨直到端侧 OOM。**滑动窗口注意力（如 Mistral）**只让当前 token 关注最近 `W` 个 token，并用环形缓冲（Rolling Buffer）覆写最老缓存，显存恒定 **`O(W)`**。",
+    "predict": {
+      "language": "python",
+      "code": "ctx, W = 16384, 4096\nprint(ctx // W)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "16K 上下文仅保留 4K 窗口，KV Cache 显存节省为 1/4。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "16384 // 4096 = 4。"
+        }
+      ]
+    },
+    "pitfall": "虽然单层只看最近 `W` 个词，但堆叠 `L` 层后，顶层token 的理论有效感受野可达 **`L * W`**（信息逐层向右传递）。",
+    "drill": {
+      "language": "python",
+      "prompt": "若窗口大小 `W = 512`，模型共 `16` 层，顶层理论最大感受野是多少个 token（`8192`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8192\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 * 512 = 8192。"
+      ],
+      "solutionCode": "print(16 * 512)"
+    },
+    "review": {
+      "question": "在 `L` 层滑动窗口注意力（每层窗口 `W`）网络中，顶层 token 的理论信息感受野是多少？",
+      "answer": "`L * W`，因为每一层都会把上一层已经聚合的信息再向右传递一个窗口宽度。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.sliding-window-attention-sink.attention-sink-phenomenon",
+    "title": "为什么直接丢掉开头 4 个 Token 会让模型立刻崩溃？",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.sliding-window-attention-sink.sliding-window-kv"
+    ],
+    "terms": [
+      "Attention Sink",
+      "Softmax 归一化",
+      "StreamingLLM"
+    ],
+    "hook": "实验发现：用纯滑动窗口生成超过窗口长度后，只要**丢掉最开头的 1~4 个 token**，困惑度（PPL）就会瞬间炸裂成乱码。原因在于 **Softmax 权重之和必须等于 1**——模型习惯把“不想分配给当前语义的富余注意力”全倒进开头几个 token 这个**垃圾桶（Attention Sink）**。",
+    "predict": {
+      "language": "python",
+      "code": "sink_tokens, recent_window = 4, 1020\nprint(sink_tokens + recent_window)",
+      "options": [
+        {
+          "label": "1024",
+          "isCorrect": true,
+          "feedback": "StreamingLLM 常驻 4 个开头 sink token + 1020 个近期 token，总预算恰好 1024。"
+        },
+        {
+          "label": "1020",
+          "isCorrect": false,
+          "feedback": "别忘了加上永远保留不驱逐的 4 个开头 sink token。"
+        }
+      ]
+    },
+    "pitfall": "在多轮无限流式对话中，系统提示词（System Prompt）的开头天然扮演了 Attention Sink，切忌随意裁掉。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 KV Cache 预算为 `2048` 个 token，保留 `4` 个开头 Attention Sink 后，留给近期滑动窗口的槽位是多少（`2044`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2044\n",
+      "validationMode": "exact",
+      "hints": [
+        "2048 - 4 = 2044。"
+      ],
+      "solutionCode": "print(2048 - 4)"
+    },
+    "review": {
+      "question": "StreamingLLM 为什么必须永久保留序列最开头的少数几个 token（Attention Sink）？",
+      "answer": "因为 Softmax 要求注意力权重和恒为 1，模型依赖开头 token 作为“多余注意力泄洪池”，直接驱逐会破坏整个分布。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.sliding-window-attention-sink.rope-reposition-cache",
+    "title": "缓存位置重编码保证无限流式生成不越界",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.sliding-window-attention-sink.attention-sink-phenomenon"
+    ],
+    "terms": [
+      "位置重编码",
+      "RoPE",
+      "StreamingLLM"
+    ],
+    "hook": "即使留住了 Sink token，如果直接存原绝对位置，聊到第 100 万字时 RoPE 角度早就超出训练范围了。StreamingLLM 按**当前缓存内的逻辑槽位（0, 1, 2, ..., W-1）**重新计算相对位置，实现无需微调的稳定无限流式对话。",
+    "predict": {
+      "language": "python",
+      "code": "cache_len = 512\nprint(cache_len - 1)",
+      "options": [
+        {
+          "label": "511",
+          "isCorrect": true,
+          "feedback": "缓存内相对位置索引始终被封顶在 0..511，绝不会越界。"
+        },
+        {
+          "label": "512",
+          "isCorrect": false,
+          "feedback": "从 0 开始编号，最大下标是 511。"
+        }
+      ]
+    },
+    "pitfall": "StreamingLLM 只保证**近期流畅度与显存不爆**，被滑出窗口的中早期精确事实依然会被“遗忘”；需要长期记忆必须配合 RAG。",
+    "drill": {
+      "language": "python",
+      "prompt": "采用 4 个 sink + 1020 窗口的缓存已处理了 `50000` 个 token，当前最后一个 token 在缓存内的逻辑位置索引是多少（`1023`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1023\n",
+      "validationMode": "exact",
+      "hints": [
+        "总槽位 1024，从 0 开始编号最大为 1023。"
+      ],
+      "solutionCode": "print(4 + 1020 - 1)"
+    },
+    "review": {
+      "question": "StreamingLLM 的局限性是什么，遇到需要回忆一万字前细节的任务应该怎么配合？",
+      "answer": "滑出窗口的旧内容会被丢弃导致精确记忆丢失；长程记忆需要配合 RAG 检索或摘要压缩。"
+    }
+  }
+]

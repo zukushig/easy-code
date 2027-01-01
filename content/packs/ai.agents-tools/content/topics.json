@@ -1,176 +1,71 @@
 [
   {
-    "id": "agent.tool.schema",
-    "domain": "ai",
+    "id": "ai.agents-tools.allowlist",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "工具调用参数 Schema 强校验",
-      "en": "Tool-Call Schema Validation"
+      "zh-CN": "命令与工具白名单（Deny-by-Default）"
     },
     "summary": {
-      "zh-CN": "模型生成的工具参数必须经本地 Schema 校验（必需字段与类型），拒绝畸形参数进入执行器。",
-      "en": "Validate model-emitted tool arguments against strict schemas before execution."
+      "zh-CN": "给 Agent 开放执行能力时，永远不要用「黑名单拦 `rm -rf`」——变体写法数不胜数；应该坚持默认拒绝（Deny-by-Default），只放行显式登记的只读或受控白名单工具。"
     },
     "objectives": [
       {
-        "zh-CN": "能校验工具调用必需字段与参数类型",
-        "en": "Validate required tool call fields and types"
+        "zh-CN": "为什么 Agent 工具沙箱要用白名单而不是黑名单？"
       }
     ],
     "termIds": [
-      "term.agent-schema"
+      "term.Allowlist",
+      "term.最小权限",
+      "term.Agent 安全"
     ],
     "exampleIds": [
-      "ex.agent.tool.schema.demo"
-    ],
-    "exerciseIds": [
-      "ex.agent.tool.schema.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.agents-tools.allowlist.drill"
+    ]
   },
   {
-    "id": "agent.react.loop",
-    "domain": "ai",
+    "id": "ai.agents-tools.human-in-loop",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "有界 ReAct 思考-行动循环",
-      "en": "Bounded ReAct Execution Loop"
+      "zh-CN": "高风险动作的人工确认门禁"
     },
     "summary": {
-      "zh-CN": "Agent 执行循环必须设置 max_steps 上限与重复调用检测，防止陷入死循环空耗配额。",
-      "en": "Cap ReAct loops with max_steps and duplicate-call guards to prevent runaway cycles."
+      "zh-CN": "读取文件、搜索资料可以自动并行执行；发送外部消息、删除数据、公开分享或产生费用的动作，必须在执行前展示目标与参数，经用户确认后再落库。"
     },
     "objectives": [
       {
-        "zh-CN": "能实现带 max_steps 熔断的 ReAct 状态循环",
-        "en": "Implement max_steps bounded ReAct loop"
+        "zh-CN": "哪些 Agent 操作应该强制引入 Human-in-the-Loop 确认？"
       }
     ],
     "termIds": [
-      "term.agent-react"
+      "term.Human-in-the-Loop",
+      "term.确认卡片",
+      "term.副作用"
     ],
     "exampleIds": [
-      "ex.agent.react.loop.demo"
-    ],
-    "exerciseIds": [
-      "ex.agent.react.loop.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.agents-tools.human-in-loop.drill"
+    ]
   },
   {
-    "id": "agent.guardrail.allowlist",
-    "domain": "ai",
+    "id": "ai.agents-tools.retry-budget",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "白名单与路径防穿越护栏",
-      "en": "Allowlist & Path-Traversal Guard"
+      "zh-CN": "最大步数与重试预算防止死循环"
     },
     "summary": {
-      "zh-CN": "本地沙盒工具执行前必须通过命令/域名白名单与规范化路径前缀校验，严防 `..` 越权访问。",
-      "en": "Enforce command allowlists and canonical path prefix checks to block traversal."
+      "zh-CN": "工具偶发超时时可以有限重试；但如果不设最大循环步数和超时上限，Agent 很可能对着同一个报错无限调工具，迅速烧光 Token 和 API 配额。"
     },
     "objectives": [
       {
-        "zh-CN": "能用 PurePosixPath / resolve 拦截 .. 越权路径",
-        "en": "Block .. traversal with canonical path check"
+        "zh-CN": "非幂等写操作超时时，为什么不能直接自动重试？"
       }
     ],
     "termIds": [
-      "term.agent-guard"
+      "term.Retry Budget",
+      "term.幂等性",
+      "term.Timeout"
     ],
     "exampleIds": [
-      "ex.agent.guardrail.allowlist.demo"
-    ],
-    "exerciseIds": [
-      "ex.agent.guardrail.allowlist.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "agent.context.compaction",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "长对话上下文预算与摘要压缩",
-      "en": "Context Budget & Compaction"
-    },
-    "summary": {
-      "zh-CN": "当历史消息接近上下文窗口上限时，保留最近几轮原话并将早期过程压缩为结构化摘要。",
-      "en": "Keep recent turns verbatim and summarize older history when approaching token limits."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能按字符/词元预算保留最近窗口并压缩旧历史",
-        "en": "Compact older turns while keeping recent window"
-      }
-    ],
-    "termIds": [
-      "term.agent-ctx"
-    ],
-    "exampleIds": [
-      "ex.agent.context.compaction.demo"
-    ],
-    "exerciseIds": [
-      "ex.agent.context.compaction.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "agent.retry.structured",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "结构化 JSON 输出自愈重试",
-      "en": "Structured JSON Repair & Retry"
-    },
-    "summary": {
-      "zh-CN": "模型偶发输出包裹 ```json 围栏或多余说明时，先剥离围栏再解析；仍失败则附带报错反馈重试。",
-      "en": "Strip markdown code fences before json.loads and feed parse errors back on retry."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能剥离 Markdown 代码围栏并安全解析 JSON",
-        "en": "Strip code fences and parse JSON safely"
-      }
-    ],
-    "termIds": [
-      "term.agent-json"
-    ],
-    "exampleIds": [
-      "ex.agent.retry.structured.demo"
-    ],
-    "exerciseIds": [
-      "ex.agent.retry.structured.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "agent.eval.harness",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "确定性 Agent 评测集与通过率",
-      "en": "Deterministic Agent Eval Harness"
-    },
-    "summary": {
-      "zh-CN": "每次修改提示词或工具逻辑后，在固定用例集上运行断言评测，确保新改动不引入回归退化。",
-      "en": "Run fixed assertion suites after prompt or tool edits to catch regressions objectively."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能计算评测集通过率并判定是否达到发布门禁",
-        "en": "Compute eval pass rate against release gate"
-      }
-    ],
-    "termIds": [
-      "term.agent-eval"
-    ],
-    "exampleIds": [
-      "ex.agent.eval.harness.demo"
-    ],
-    "exerciseIds": [
-      "ex.agent.eval.harness.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.agents-tools.retry-budget.drill"
+    ]
   }
 ]

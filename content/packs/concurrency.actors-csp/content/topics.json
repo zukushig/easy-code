@@ -1,176 +1,71 @@
 [
   {
-    "id": "actor.mailbox.backpressure",
-    "domain": "concurrency",
+    "id": "concurrency.actors-csp.actor-mailbox",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "有界邮箱队列与背压拒收",
-      "en": "Bounded Mailbox & Backpressure"
+      "zh-CN": "Actor 私有状态与邮箱串行消费"
     },
     "summary": {
-      "zh-CN": "限制 Actor 邮箱容量，队列满时快速拒绝或阻塞发送，防止内存溢出。",
-      "en": "Cap mailbox capacity and reject overflow to prevent OOM."
+      "zh-CN": "Actor 不共享可变内存，每个 Actor 只通过异步 Mailbox 逐条消费消息修改自身私有状态，从架构上根除互斥锁与死锁。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟容量为 2 的邮箱队列满时拒绝新消息",
-        "en": "Reject incoming message when capacity-2 mailbox is full"
+        "zh-CN": "Actor 模型最核心的并发设计哲学是什么？"
       }
     ],
     "termIds": [
-      "term.actor-mailbox"
+      "term.Actor",
+      "term.Mailbox",
+      "term.无共享"
     ],
     "exampleIds": [
-      "ex.actor.mailbox.backpressure.demo"
-    ],
-    "exerciseIds": [
-      "ex.actor.mailbox.backpressure.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.concurrency.actors-csp.actor-mailbox.drill"
+    ]
   },
   {
-    "id": "actor.state.serial",
-    "domain": "concurrency",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Actor 单消息串行状态机",
-      "en": "Actor Serial State Machine"
-    },
-    "summary": {
-      "zh-CN": "每个 Actor 私有状态仅由自身循环串行消费消息修改，彻底消除锁竞争。",
-      "en": "Only the owning actor loop mutates its private state sequentially."
-    },
-    "objectives": [
-      {
-        "zh-CN": "按消息队列顺序更新计数器状态",
-        "en": "Process actor messages sequentially to update counter"
-      }
-    ],
-    "termIds": [
-      "term.actor-serial"
-    ],
-    "exampleIds": [
-      "ex.actor.state.serial.demo"
-    ],
-    "exerciseIds": [
-      "ex.actor.state.serial.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "csp.select.multiplex",
-    "domain": "concurrency",
+    "id": "concurrency.actors-csp.csp-channel",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "CSP Select 多通道非阻塞多路复用",
-      "en": "CSP Select Channel Multiplexing"
+      "zh-CN": "CSP Channel 缓冲与背压阻塞"
     },
     "summary": {
-      "zh-CN": "从多个就绪通道中挑选首个可读写分支执行，超时分支兜底。",
-      "en": "Pick the first ready channel among multiple candidates."
+      "zh-CN": "Go 语言的 CSP 模型用有界 Channel 连接生产者和消费者：缓冲区满时发送方自动挂起等待，天然提供端到端背压保护内存。"
     },
     "objectives": [
       {
-        "zh-CN": "按优先级检查多个通道缓冲并消费首个就绪消息",
-        "en": "Select first non-empty channel in priority order"
+        "zh-CN": "Actor 和 CSP 最显著的解耦差异在哪里？"
       }
     ],
     "termIds": [
-      "term.csp-select"
+      "term.CSP",
+      "term.Channel",
+      "term.背压"
     ],
     "exampleIds": [
-      "ex.csp.select.multiplex.demo"
-    ],
-    "exerciseIds": [
-      "ex.csp.select.multiplex.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.concurrency.actors-csp.csp-channel.drill"
+    ]
   },
   {
-    "id": "actor.supervisor.restart",
-    "domain": "concurrency",
+    "id": "concurrency.actors-csp.supervision",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "监督者 One-for-One 故障重启",
-      "en": "Supervisor One-for-One Restart"
+      "zh-CN": "监管树（Let It Crash）快速自愈"
     },
     "summary": {
-      "zh-CN": "子 Actor 抛出异常时由父监督者仅重启故障子体，并在阈值内统计重启次数。",
-      "en": "Restart only the failed child actor up to a max restart budget."
+      "zh-CN": "与其在业务代码里层层写满脆弱的 `try/catch` 勉强带病运行，Erlang/Akka 推崇「让子 Actor 快速崩溃」，由父监管者按策略干净重启恢复。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟子任务失败后在最大重启预算内恢复",
-        "en": "Restart failed worker within restart budget"
+        "zh-CN": "为什么 Erlang 哲学强调「Let It Crash」？"
       }
     ],
     "termIds": [
-      "term.actor-supervisor"
+      "term.Supervision",
+      "term.容错",
+      "term.Erlang"
     ],
     "exampleIds": [
-      "ex.actor.supervisor.restart.demo"
-    ],
-    "exerciseIds": [
-      "ex.actor.supervisor.restart.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "actor.deadletter.queue",
-    "domain": "concurrency",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "死信队列捕获未送达消息",
-      "en": "Dead Letter Queue Routing"
-    },
-    "summary": {
-      "zh-CN": "目标 Actor 已停止或不可达时，将消息路由到死信队列供审计重放。",
-      "en": "Route undeliverable messages to a dead-letter queue for inspection."
-    },
-    "objectives": [
-      {
-        "zh-CN": "将发往已停止 Actor 的消息转入死信队列",
-        "en": "Forward messages for stopped actor to dead-letter queue"
-      }
-    ],
-    "termIds": [
-      "term.actor-dlq"
-    ],
-    "exampleIds": [
-      "ex.actor.deadletter.queue.demo"
-    ],
-    "exerciseIds": [
-      "ex.actor.deadletter.queue.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "csp.work.stealing",
-    "domain": "concurrency",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "工作窃取双端队列调度",
-      "en": "Work-Stealing Deque Scheduling"
-    },
-    "summary": {
-      "zh-CN": "本地线程从队尾 LIFO 推入弹出以利用缓存局部性，空闲线程从他人队头 FIFO 窃取。",
-      "en": "Owner pops LIFO from tail; idle thief steals FIFO from head."
-    },
-    "objectives": [
-      {
-        "zh-CN": "用 deque 模拟本地弹出与空闲线程队头窃取",
-        "en": "Simulate local tail pop and thief head steal on deque"
-      }
-    ],
-    "termIds": [
-      "term.csp-stealing"
-    ],
-    "exampleIds": [
-      "ex.csp.work.stealing.demo"
-    ],
-    "exerciseIds": [
-      "ex.csp.work.stealing.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.concurrency.actors-csp.supervision.drill"
+    ]
   }
 ]

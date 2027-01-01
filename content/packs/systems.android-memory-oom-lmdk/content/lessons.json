@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-memory-oom-lmdk.memory-budget",
+    "title": "getMemoryClass 与大堆预算约束",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "getMemoryClass",
+      "Java Heap",
+      "OOM"
+    ],
+    "hook": "Android 对单个应用的 Java/Kotlin 堆设有硬上限（可通过 `ActivityManager.getMemoryClass()` 读取，如 256/512 MB）。图片缓存与内存列表通常应控制在堆上限的 `1/8` 以内。",
+    "predict": {
+      "language": "python",
+      "code": "heap_mb = 256\ncache_mb = heap_mb // 8\nprint(cache_mb)",
+      "options": [
+        {
+          "label": "32",
+          "isCorrect": true,
+          "feedback": "256 MB 堆上限下，图片缓存建议控制在 32 MB 左右。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "256 / 8 = 32。"
+        }
+      ]
+    },
+    "pitfall": "为了掩盖内存泄漏而随手在 Manifest 开启 `largeHeap=\"true\"`，只是把崩溃推迟几分钟，反而会让系统回收周期变长且更易被 LMKD 直接整进程杀掉。",
+    "drill": {
+      "language": "python",
+      "prompt": "若设备 `getMemoryClass() = 512` MB，按 `1/8` 原则计算图片缓存上限是多少 MB（`64`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "64\n",
+      "validationMode": "exact",
+      "hints": [
+        "512 / 8 = 64。"
+      ],
+      "solutionCode": "print(512 // 8)"
+    },
+    "review": {
+      "question": "为什么不建议用 `android:largeHeap=\"true\"` 来解决常规业务 OOM？",
+      "answer": "它不会修复内存泄漏，反而会拉长 GC 停顿并推高被 LMKD 整进程回收的概率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-memory-oom-lmdk.bitmap-downsample",
+    "title": "Bitmap inSampleSize 按目标尺寸降采样",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-memory-oom-lmdk.memory-budget"
+    ],
+    "terms": [
+      "Bitmap",
+      "inSampleSize",
+      "ARGB_8888"
+    ],
+    "hook": "一张 4000×3000 的照片用 `ARGB_8888` 解码会占 `48 MB` 内存，而缩略图控件只需 400×300。通过 `inSampleSize` 降采样可让内存骤降至原来的 `1/100`。",
+    "predict": {
+      "language": "python",
+      "code": "w, h = 4000, 3000\nmb = (w * h * 4) // (1024 * 1024)\nprint(mb)",
+      "options": [
+        {
+          "label": "45",
+          "isCorrect": true,
+          "feedback": "4000×3000×4 字节 = 48,000,000 字节 ≈ 45 MiB。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "ARGB_8888 每个像素占 4 字节。"
+        }
+      ]
+    },
+    "pitfall": "在 `RecyclerView/LazyColumn` 中直接用原图解码加载数百像素的头像列表，滑动几屏就能立刻触发 OOM。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `inSampleSize = 4`，宽高各缩为 1/4，Decoded Bitmap 内存变为原来的几分之一（`16`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "面积按边长平方缩小 4^2 = 16。"
+      ],
+      "solutionCode": "print(4 * 4)"
+    },
+    "review": {
+      "question": "一张 `ARGB_8888` 图片若将 `inSampleSize` 设为 2，内存占用会降到原来的多少？",
+      "answer": "四分之一（宽和各减半，像素总数变为 1/4）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-memory-oom-lmdk.dumpsys-meminfo",
+    "title": "adb shell dumpsys meminfo 诊断泄漏",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-memory-oom-lmdk.bitmap-downsample"
+    ],
+    "terms": [
+      "dumpsys meminfo",
+      "Native Heap",
+      "Graphics"
+    ],
+    "hook": "排查内存持续上涨时运行 `adb shell dumpsys meminfo <package>`，重点对比 `Java Heap`、`Native Heap`、`Graphics` 与 `TOTAL PSS` 四项是否随反复开关页面单调递增。",
+    "predict": {
+      "language": "python",
+      "code": "pss_before, pss_after = 120, 195\nprint(pss_after - pss_before)",
+      "options": [
+        {
+          "label": "75",
+          "isCorrect": true,
+          "feedback": "重复操作并 GC 后仍多出 75 MB，说明存在明显泄漏嫌疑。"
+        },
+        {
+          "label": "195",
+          "isCorrect": false,
+          "feedback": "增长量为 195 - 120 = 75 MB。"
+        }
+      ]
+    },
+    "pitfall": "只在 Debug 包里测完觉得没 OOM 就发版，忽略了 C++/NDK 或 WebView 的 Native 内存不体现在 Java Heap 里。",
+    "drill": {
+      "language": "python",
+      "prompt": "某进程 Java 占 `60` MB、Native 占 `110` MB、Graphics 占 `30` MB，三项合计多少 MB（`200`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "200\n",
+      "validationMode": "exact",
+      "hints": [
+        "60 + 110 + 30 = 200。"
+      ],
+      "solutionCode": "print(60 + 110 + 30)"
+    },
+    "review": {
+      "question": "在 Android 上排查非 JVM 对象（如 WebView、推理引擎张量）泄漏应重点观察 dumpsys meminfo 的哪几项？",
+      "answer": "重点观察 `Native Heap`、`Graphics` 以及 `TOTAL PSS`。"
+    }
+  }
+]

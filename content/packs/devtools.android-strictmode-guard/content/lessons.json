@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-strictmode-guard.thread-policy",
+    "title": "ThreadPolicy 抓出主线程磁盘读写与网络请求",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "StrictMode",
+      "ThreadPolicy",
+      "主线程"
+    ],
+    "hook": "在 Debug 包启动时开启 `StrictMode.setThreadPolicy(...)`（检测磁盘读、写、网络和自定义慢调用），只要代码在 UI 主线程偷偷做了 `SharedPreferences.commit()` 或数据库查询，立刻弹红闪或日志告警。",
+    "predict": {
+      "language": "python",
+      "code": "is_debug = True\nenable_strict = is_debug\nprint(enable_strict)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "StrictMode 应仅在 Debug/内部灰度包启用，避免线上崩溃或性能损耗。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "开发期越早暴露主线程 I/O 越容易修。"
+        }
+      ]
+    },
+    "pitfall": "把 `penaltyDeath()` 带进正式 Release 包，一个无伤大雅的系统 ROM 内部磁盘读取就会把正版用户直接闪退。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 `StrictMode.ThreadPolicy` 里同时开启磁盘读、磁盘写、网络检查共几项检测（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "detectDiskReads / detectDiskWrites / detectNetwork 共 3 项。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "为什么不建议在正式 Release 包里开启 StrictMode 的 `penaltyDeath()`？",
+      "answer": "第三方 SDK 或特定厂商 ROM 偶发内部违规会直接导致用户 App 崩溃，严重拉高崩溃率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-strictmode-guard.vm-policy",
+    "title": "VmPolicy 拦截未关闭 Cursor、流与 Activity 泄漏",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-strictmode-guard.thread-policy"
+    ],
+    "terms": [
+      "VmPolicy",
+      "Cursor 泄漏",
+      "LeakedClosable"
+    ],
+    "hook": "`VmPolicy` 关注整个进程级的资源错误：忘记关闭 SQLite `Cursor`、文件流、`Closeable`，或者出现 Activity 实例泄漏与明文 `file://` URI 跨应用暴露。",
+    "predict": {
+      "language": "python",
+      "code": "opened, closed = 10, 8\nleaked = opened - closed\nprint(leaked)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "有 2 个 Cursor/流打开后未关闭，会被 VmPolicy 抓出。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "10 - 8 = 2。"
+        }
+      ]
+    },
+    "pitfall": "只在正常返回路径写 `cursor.close()` 而没用 Kotlin `.use {}` 或 `try/finally`，一旦中间抛异常就会泄漏。",
+    "drill": {
+      "language": "python",
+      "prompt": "某页打开 `6` 个 `Closeable` 资源，改用 Kotlin `.use {}` 块后漏关风险数量降为几个（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        ".use {} 会在正常退出与异常时都自动关闭。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "Android 中 `StrictMode.VmPolicy` 的 `detectLeakedClosableObjects()` 主要用来发现什么？",
+      "answer": "打开后未显式调用 `close()` 的 Cursor、文件流、数据库连接等资源泄漏。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-strictmode-guard.scoped-allow",
+    "title": "用 allowThreadDiskReads 缩小例外作用域",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-strictmode-guard.vm-policy"
+    ],
+    "terms": [
+      "allowThreadDiskReads",
+      "作用域恢复",
+      "resetPolicy"
+    ],
+    "hook": "极少数初始化必须读极小本地配置时，先保存旧策略再调用 `allowThreadDiskReads()`，读取完成后在 `finally` 里**立刻恢复旧策略**，绝不能永久关闭全局检查。",
+    "predict": {
+      "language": "python",
+      "code": "restored_in_finally = True\nprint('safe' if restored_in_finally else 'blind')",
+      "options": [
+        {
+          "label": "safe",
+          "isCorrect": true,
+          "feedback": "在 finally 中恢复策略确保后续代码仍受 StrictMode 保护。"
+        },
+        {
+          "label": "blind",
+          "isCorrect": false,
+          "feedback": "这里已在 finally 中恢复。"
+        }
+      ]
+    },
+    "pitfall": "在 `Application.onCreate` 放宽策略后忘了恢复，导致整个主线程后续所有违规都被静音。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `1` 次临时白名单包裹了 `1` 个 1KB 文件读取并在 `finally` 恢复，后续 `100` 个业务方法是否仍受保护（`1` 表示是，`0` 表示否）（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "finally 恢复后保护立即重新生效。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "临时放宽 StrictMode 策略执行某段必要代码后，为什么必须把 `setThreadPolicy(oldPolicy)` 放进 `finally`？",
+      "answer": "保证即使代码块抛出异常，主线程监控策略也能恢复，不会让后续所有违规失明。"
+    }
+  }
+]

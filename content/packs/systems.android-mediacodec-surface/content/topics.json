@@ -1,176 +1,71 @@
 [
   {
-    "id": "mcodec.async-callback-pipeline",
-    "domain": "systems",
+    "id": "systems.android-mediacodec-surface.surface-zerocopy",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Surface 输入/输出绕开 CPU 字节拷贝"
+    },
+    "summary": {
+      "zh-CN": "把视频硬解码输出直接绑到 `Surface` 渲染到屏幕，像素全程留在 GPU/硬件缓冲区里，绝不回传 CPU 内存，省电又流畅。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "Android 播放高清视频时为什么推荐直接输出到 `Surface` 而不是 `ByteBuffer`？"
+      }
+    ],
+    "termIds": [
+      "term.MediaCodec",
+      "term.Surface",
+      "term.零拷贝"
+    ],
+    "exampleIds": [
+      "ex.systems.android-mediacodec-surface.surface-zerocopy.drill"
+    ]
+  },
+  {
+    "id": "systems.android-mediacodec-surface.async-callback",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "MediaCodec 异步回调状态机",
-      "en": "MediaCodec Async Callback State Machine"
+      "zh-CN": "异步 Callback 模式避免轮询阻塞"
     },
     "summary": {
-      "zh-CN": "使用 MediaCodec.Callback 在专属 HandlerThread 上响应 onInputBufferAvailable 与 onOutputBufferAvailable。",
-      "en": "Handle onInputBufferAvailable and onOutputBufferAvailable on a dedicated HandlerThread."
+      "zh-CN": "Android 5.0+ 支持 `setCallback()` 在专用 `HandlerThread` 里被动接收可用输入/输出缓冲事件，彻底淘汰低效的 `while` 同步轮询。"
     },
     "objectives": [
       {
-        "zh-CN": "理解MediaCodec 异步回调状态机的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of MediaCodec Async Callback State Machine"
+        "zh-CN": "使用 MediaCodec 异步 `setCallback` 时应该绑定哪个线程？"
       }
     ],
     "termIds": [
-      "term.mcodec.async-callback"
+      "term.MediaCodec",
+      "term.异步",
+      "term.HandlerThread"
     ],
     "exampleIds": [
-      "ex.mcodec.async-callback-pipeline.demo"
-    ],
-    "exerciseIds": [
-      "ex.mcodec.async-callback-pipeline.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-mediacodec-surface.async-callback.drill"
+    ]
   },
   {
-    "id": "mcodec.surface-zero-copy",
-    "domain": "systems",
+    "id": "systems.android-mediacodec-surface.drain-eos",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Surface 输入输出零拷贝纹理流转",
-      "en": "Surface Zero-Copy BufferQueue Flow"
+      "zh-CN": "正确传递 EOS 结束帧并 flush 排空"
     },
     "summary": {
-      "zh-CN": "将解码器输出直接绑定到 SurfaceTexture/SurfaceView，避免 CPU 拷贝 YUV 像素。",
-      "en": "Bind decoder output directly to SurfaceTexture or SurfaceView to avoid CPU YUV copies."
+      "zh-CN": "视频编码末尾必须发送 `BUFFER_FLAG_END_OF_STREAM` 信号并继续排出剩余缓冲帧，否则导出 MP4 会硬生生丢掉最后几帧画面。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Surface 输入输出零拷贝纹理流转的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Surface Zero-Copy BufferQueue Flow"
+        "zh-CN": "硬编码器停止录制前如果不先发 `EOS` 并等输出排空会怎样？"
       }
     ],
     "termIds": [
-      "term.mcodec.buffer-queue"
+      "term.EOS",
+      "term.MediaCodec",
+      "term.编码"
     ],
     "exampleIds": [
-      "ex.mcodec.surface-zero-copy.demo"
-    ],
-    "exerciseIds": [
-      "ex.mcodec.surface-zero-copy.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "mcodec.pts-av-sync",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "PresentationTimeUs 音画同步时钟",
-      "en": "PresentationTimeUs A/V Sync Clock"
-    },
-    "summary": {
-      "zh-CN": "以 AudioTrack 播放时间戳为主时钟，计算视频帧渲染偏移并决定提前释放或丢帧。",
-      "en": "Use AudioTrack playback position as master clock to schedule or drop video frames."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解PresentationTimeUs 音画同步时钟的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of PresentationTimeUs A/V Sync Clock"
-      }
-    ],
-    "termIds": [
-      "term.mcodec.pts-us"
-    ],
-    "exampleIds": [
-      "ex.mcodec.pts-av-sync.demo"
-    ],
-    "exerciseIds": [
-      "ex.mcodec.pts-av-sync.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "mcodec.codec-list-capability",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "MediaCodecList 硬件编码器与 Profile 探测",
-      "en": "MediaCodecList Hardware & Profile Probing"
-    },
-    "summary": {
-      "zh-CN": "遍历 MediaCodecList 筛选非软件回退的硬解组件并校验分辨率与帧率支持。",
-      "en": "Query MediaCodecList for hardware-accelerated codecs and verify resolution/FPS capabilities."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解MediaCodecList 硬件编码器与 Profile 探测的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of MediaCodecList Hardware & Profile Probing"
-      }
-    ],
-    "termIds": [
-      "term.mcodec.codec-info"
-    ],
-    "exampleIds": [
-      "ex.mcodec.codec-list-capability.demo"
-    ],
-    "exerciseIds": [
-      "ex.mcodec.codec-list-capability.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "mcodec.csd-sps-pps-config",
-    "domain": "systems",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "CSD-0/CSD-1 编解码特定配置注入",
-      "en": "CSD-0/CSD-1 Codec Specific Data"
-    },
-    "summary": {
-      "zh-CN": "在送入首帧 IDR 之前注入 SPS/PPS（csd-0/csd-1）缓冲区，防止花屏或初始化失败。",
-      "en": "Feed SPS/PPS (csd-0/csd-1) config buffers before the first IDR frame."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解CSD-0/CSD-1 编解码特定配置注入的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of CSD-0/CSD-1 Codec Specific Data"
-      }
-    ],
-    "termIds": [
-      "term.mcodec.csd-buffer"
-    ],
-    "exampleIds": [
-      "ex.mcodec.csd-sps-pps-config.demo"
-    ],
-    "exerciseIds": [
-      "ex.mcodec.csd-sps-pps-config.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "mcodec.drain-eos-release",
-    "domain": "systems",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "BUFFER_FLAG_END_OF_STREAM 排空与资源释放",
-      "en": "EOS Drain & Codec Resource Release"
-    },
-    "summary": {
-      "zh-CN": "向输入端发送 END_OF_STREAM 后持续排空剩余输出帧，最后按序 stop 与 release。",
-      "en": "Signal END_OF_STREAM, drain remaining output frames, then stop and release cleanly."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解BUFFER_FLAG_END_OF_STREAM 排空与资源释放的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of EOS Drain & Codec Resource Release"
-      }
-    ],
-    "termIds": [
-      "term.mcodec.eos-flag"
-    ],
-    "exampleIds": [
-      "ex.mcodec.drain-eos-release.demo"
-    ],
-    "exerciseIds": [
-      "ex.mcodec.drain-eos-release.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-mediacodec-surface.drain-eos.drill"
+    ]
   }
 ]

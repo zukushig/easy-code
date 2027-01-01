@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.indexes-gin-gist.gin-inverted",
+    "title": "GIN 倒排索引：JSONB 与数组包含查询",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "GIN",
+      "倒排索引",
+      "JSONB"
+    ],
+    "hook": "B-Tree 适合单值比较与范围查，但查 `tags @> ARRAY['flutter']` 或 `JSONB` 内键包含时无能为力；GIN（Generalized Inverted Index）把每个元素映射到行号列表，查询飞快。",
+    "predict": {
+      "language": "sql",
+      "code": "-- 查包含某个标签的所有文章\nSELECT id FROM posts WHERE tags @> ARRAY['rust'];",
+      "options": [
+        {
+          "label": "优先使用 GIN 索引",
+          "isCorrect": true,
+          "feedback": "倒排索引专门加速数组/JSONB/全文分词的多值包含查询。"
+        },
+        {
+          "label": "普通 B-Tree 等值索引",
+          "isCorrect": false,
+          "feedback": "B-Tree 无法拆分数组元素做倒排检索。"
+        },
+        {
+          "label": "必须新建中间哈希表",
+          "isCorrect": false,
+          "feedback": "GIN 已是 PostgreSQL 原生索引类型。"
+        }
+      ]
+    },
+    "pitfall": "GIN 索引查询极快，但更新单行时可能同时改动十几个倒排键，写入放大明显——写多读少的大表要注意开启 `fastupdate`。",
+    "drill": {
+      "language": "sql",
+      "prompt": "输出 PostgreSQL 中用于加速 `JSONB` 和数组 `@>` 查询的索引类型缩写（`GIN`）。",
+      "starterCode": "CREATE INDEX idx_posts_tags ON posts USING btree (tags);",
+      "expectedOutput": "USING gin\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `USING btree` 改为 `USING gin`。"
+      ],
+      "solutionCode": "CREATE INDEX idx_posts_tags ON posts USING gin (tags);"
+    },
+    "review": {
+      "question": "PostgreSQL 的 GIN 索引最适合加速哪三类查询？",
+      "answer": "`JSONB` 键值包含、数组元素包含以及全文检索（`tsvector`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.indexes-gin-gist.gist-range",
+    "title": "GiST 索引：地理空间与时间区间重叠",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.indexes-gin-gist.gin-inverted"
+    ],
+    "terms": [
+      "GiST",
+      "时间区间",
+      "PostGIS"
+    ],
+    "hook": "订会议室要防「时间段重叠」、地图要查「周围 3 公里餐厅」：GiST（Generalized Search Tree）是平衡树框架，支持区间重叠 `&&`、最近邻 `<->` 和空间几何检索。",
+    "predict": {
+      "language": "text",
+      "code": "防止同一间会议室被预约重叠时间段，最适合配合哪种索引？",
+      "options": [
+        {
+          "label": "GiST（配合 EXCLUDE USING gist）",
+          "isCorrect": true,
+          "feedback": "原生支持区间重叠操作符 `&&`。"
+        },
+        {
+          "label": "普通 Hash 索引",
+          "isCorrect": false,
+          "feedback": "Hash 只支持等值 `=` 比较。"
+        },
+        {
+          "label": "不建索引只靠前端禁用按钮",
+          "isCorrect": false,
+          "feedback": "并发请求仍会撞出重叠预订。"
+        }
+      ]
+    },
+    "pitfall": "B-Tree 也可以查单一时间点，但遇到 `[start, end)` 双端区间重叠条件时，范围交叉判断用 GiST 更自然高效。",
+    "drill": {
+      "language": "sql",
+      "prompt": "输出在 PostgreSQL 中用来防止时间区间重叠的约束索引语法关键字（`USING gist`）。",
+      "starterCode": "EXCLUDE USING hash (room_id WITH =, during WITH &&);",
+      "expectedOutput": "USING gist\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `USING hash` 改为 `USING gist`。"
+      ],
+      "solutionCode": "EXCLUDE USING gist (room_id WITH =, during WITH &&);"
+    },
+    "review": {
+      "question": "同样是高级索引，GIN 与 GiST 在典型场景上怎么选？",
+      "answer": "多值包含/全文/JSONB 优先选 GIN；空间几何、最近邻与区间重叠优先选 GiST。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.indexes-gin-gist.gin-fastupdate",
+    "title": "GIN 的 fastupdate 与 pending list 权衡",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.indexes-gin-gist.gist-range"
+    ],
+    "terms": [
+      "fastupdate",
+      "pending list",
+      "VACUUM"
+    ],
+    "hook": "GIN 开启 `fastupdate`（默认开启）后，新写入先顺手追加到小型的 `pending list`，等累积到阈值再批量合并进主倒排树，吞吐大幅提升，但读查询需多扫一小段 `pending list`。",
+    "predict": {
+      "language": "text",
+      "code": "如果某张带 GIN 索引的表读极多、写极少，且出现偶发读延迟毛刺，可考虑？",
+      "options": [
+        {
+          "label": "关闭 fastupdate（或定期 VACUUM 清理 pending list）",
+          "isCorrect": true,
+          "feedback": "消除读查询临时扫描与触发合并的毛刺。"
+        },
+        {
+          "label": "删除全部索引",
+          "isCorrect": false,
+          "feedback": "会让查询退化为全表扫描。"
+        },
+        {
+          "label": "把字段改成纯文本拼接",
+          "isCorrect": false,
+          "feedback": "失去结构化检索能力。"
+        }
+      ]
+    },
+    "pitfall": "高写入表中 `pending list` 合并一旦撞上普通读请求，就会让那次请求变慢，合理配置 `gin_pending_list_limit` 并保持 `autovacuum` 健康很关键。",
+    "drill": {
+      "language": "sql",
+      "prompt": "输出关闭 GIN 延迟合并特性的选项值（`fastupdate = off`）。",
+      "starterCode": "CREATE INDEX idx_doc_gin ON docs USING gin (body) WITH (fastupdate = on);",
+      "expectedOutput": "fastupdate = off\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `on` 改为 `off`。"
+      ],
+      "solutionCode": "CREATE INDEX idx_doc_gin ON docs USING gin (body) WITH (fastupdate = off);"
+    },
+    "review": {
+      "question": "PostgreSQL GIN 索引的 `pending list` 有什么利弊？",
+      "answer": "利在批量合并写入、提高写吞吐；弊在读查询需额外扫描它，且触发合并时可能带来偶发尾延迟毛刺。"
+    }
+  }
+]

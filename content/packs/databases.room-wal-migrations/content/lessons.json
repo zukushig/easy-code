@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.room-wal-migrations.wal-mode",
+    "title": "SQLite WAL 模式允许读写并发",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Room",
+      "SQLite",
+      "WAL"
+    ],
+    "hook": "Room 默认开启 WAL（Write-Ahead Logging）模式：写事务追加到 `.db-wal` 文件，不再锁住正在读取主库页面的 UI 列表查询。",
+    "predict": {
+      "language": "python",
+      "code": "mode = 'WAL'\nprint('concurrent' if mode == 'WAL' else 'locked')",
+      "options": [
+        {
+          "label": "concurrent",
+          "isCorrect": true,
+          "feedback": "读不阻塞写、写不阻塞读。"
+        },
+        {
+          "label": "locked",
+          "isCorrect": false,
+          "feedback": "旧式 rollback journal 读写会互相阻塞。"
+        }
+      ]
+    },
+    "pitfall": "直接只备份主 `.db` 文件而不先执行 `checkpoint`（或漏拷 `-wal`），会丢失最近刚刚写入的最新数据。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `mode = 'DELETE'` 旧日志模式下的并发性（打印 `locked`）。",
+      "starterCode": "mode = 'DELETE'\nprint('concurrent')",
+      "expectedOutput": "locked\n",
+      "validationMode": "exact",
+      "hints": [
+        "非 WAL 模式读写互斥。"
+      ],
+      "solutionCode": "mode = 'DELETE'\nprint('concurrent' if mode == 'WAL' else 'locked')"
+    },
+    "review": {
+      "question": "开启 WAL 模式后直接拷贝 `.db` 单文件备份有什么风险？",
+      "answer": "最近提交的数据可能还在 `-wal` 伴生文件里未合并进主库，直接只拷 `.db` 会丢最新事务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.room-wal-migrations.schema-migration",
+    "title": "显式编写 Migration 严禁线上破坏性重建",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.room-wal-migrations.wal-mode"
+    ],
+    "terms": [
+      "Migration",
+      "Room",
+      "数据安全"
+    ],
+    "hook": "改了实体表字段升了版本号后必须写 `Migration(1, 2)` 补列。绝不要在生产 Release 包里开启 `fallbackToDestructiveMigration()`，否则升级时用户本地数据会被一键清空！",
+    "predict": {
+      "language": "python",
+      "code": "ver_old, ver_new = 1, 2\nprint(ver_new - ver_old)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "需要提供从版本 1 升级到版本 2 的增量 SQL。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "版本已变更必须迁移。"
+        }
+      ]
+    },
+    "pitfall": "忘了把新字段设为 `NOT NULL DEFAULT ...` 默认值，老版本用户升级执行 `ALTER TABLE ADD COLUMN` 会直接崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定当前版本 `1`、目标版本 `4`，打印连续单步升级所需的 Migration 数量（`3`）。",
+      "starterCode": "v1, v2 = 1, 4\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "1->2, 2->3, 3->4 共 3 步。"
+      ],
+      "solutionCode": "v1, v2 = 1, 4\nprint(v2 - v1)"
+    },
+    "review": {
+      "question": "为什么生产包严禁滥用 `fallbackToDestructiveMigration()`？",
+      "answer": "一旦迁移路径缺失，Room 会直接删表重建，静默抹光用户积累的所有本地数据。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.room-wal-migrations.export-schema",
+    "title": "exportSchema = true 配合迁移自动化测试",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.room-wal-migrations.schema-migration"
+    ],
+    "terms": [
+      "exportSchema",
+      "MigrationTestHelper",
+      "CI"
+    ],
+    "hook": "开启 `exportSchema = true` 把每个版本的 JSON 表结构提交进 Git，配合 `MigrationTestHelper` 在 CI 里自动验证 1->2->3 升级零崩溃。",
+    "predict": {
+      "language": "python",
+      "code": "schemas = ['1.json', '2.json']\nprint(len(schemas))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "历史 schema JSON 快照是自动化迁移单测的基准。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "需保留各版本结构快照。"
+        }
+      ]
+    },
+    "pitfall": "随手把历史 `1.json` 删掉或覆盖，会导致再也无法在 CI 中回归验证老版本用户的跨级升级路径。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查版本列表 `['1.json', '2.json', '3.json']` 是否包含初始版本 `'1.json'`（打印 `True`）。",
+      "starterCode": "schemas = ['1.json', '2.json', '3.json']\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "检查 `'1.json' in schemas`。"
+      ],
+      "solutionCode": "schemas = ['1.json', '2.json', '3.json']\nprint('1.json' in schemas)"
+    },
+    "review": {
+      "question": "Room 里开启 `exportSchema = true` 的最大工程价值是什么？",
+      "answer": "持久化每个版本的数据库结构快照进代码仓，支撑 CI 自动化验证跨版本升级 Migration。"
+    }
+  }
+]

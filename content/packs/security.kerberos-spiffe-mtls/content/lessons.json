@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.kerberos-spiffe-mtls.spiffe-id",
+    "title": "SPIFFE ID 与短期 X.509 SVID 自动轮换",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "SPIFFE",
+      "SVID",
+      "零信任"
+    ],
+    "hook": "传统静态 API Key 泄露后风险极大。云原生零信任标准 **SPIFFE** 为每个工作负载发放统一 URI 身份（如 `spiffe://prod/ns/pay/sa/api`）和短有效期证书（SVID，常仅 1 小时），自动签发与轮换。",
+    "predict": {
+      "language": "python",
+      "code": "ttl_hours = 1\nrotations_per_day = 24 // ttl_hours\nprint(rotations_per_day)",
+      "options": [
+        {
+          "label": "24",
+          "isCorrect": true,
+          "feedback": "1 小时短效 SVID 证书一天自动轮换 24 次，大幅压缩泄露窗口。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "短期证书需要高频自动轮换。"
+        }
+      ]
+    },
+    "pitfall": "在零信任服务间认证里仍只凭内网 IP 段放行，一旦单台容器沦陷即可横向漫游。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 SVID 有效期为 `2` 小时，一天（24 小时）至少需要完成几次轮换周期（`12`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "24 // 2 = 12。"
+      ],
+      "solutionCode": "print(24 // 2)"
+    },
+    "review": {
+      "question": "SPIFFE 体系中给微服务发放短期 X.509 SVID 证书的主要目的是什么？",
+      "answer": "用可自动轮换的强加密工作负载身份替代长期静态密钥和不可靠的 IP 白名单。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.kerberos-spiffe-mtls.mtls-mutual",
+    "title": "双向 TLS（mTLS）同时校验服务端与客户端",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.kerberos-spiffe-mtls.spiffe-id"
+    ],
+    "terms": [
+      "mTLS",
+      "双向认证",
+      "最小权限"
+    ],
+    "hook": "普通 HTTPS 只有浏览器校验服务器证书；**mTLS** 要求服务端和客户端在握手时**互相**出示并验证证书（或 SPIFFE ID），再结合授权策略做到「只有 A 服务能调 B 的写接口」。",
+    "predict": {
+      "language": "python",
+      "code": "server_verified, client_verified = True, False\nprint(server_verified and client_verified)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "mTLS 任意一方验证失败即终止连接。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "客户端身份尚未通过验证。"
+        }
+      ]
+    },
+    "pitfall": "只开了 mTLS 验证证书合法（Authentication）却不做细粒度服务身份授权（Authorization），任何内部服务都能互相调用。",
+    "drill": {
+      "language": "python",
+      "prompt": "一次 mTLS 握手需要完成服务端与客户端共计几个方向的证书身份校验（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "双方互相验证共 2 个方向。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "mTLS 相比单向 HTTPS 多了哪一步安全校验？",
+      "answer": "增加了服务端对客户端证书与身份的校验。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.kerberos-spiffe-mtls.kerberos-tickets",
+    "title": "Kerberos KDC 票据（TGT / Service Ticket）模型",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.kerberos-spiffe-mtls.mtls-mutual"
+    ],
+    "terms": [
+      "Kerberos",
+      "KDC",
+      "TGT"
+    ],
+    "hook": "经典企业内网认证 **Kerberos** 不在每次请求时传递明文密码：客户端先向 KDC 认证换取临时票据授予票据（TGT），再用 TGT 换取访问特定目标服务的加密 Service Ticket。",
+    "predict": {
+      "language": "python",
+      "code": "password_sent_to_target = False\nprint(password_sent_to_target)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "目标服务只收到加密票据，从不接触用户密码。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "Kerberos 核心设计就是避免向业务服务传密码。"
+        }
+      ]
+    },
+    "pitfall": "Kerberos 高度依赖时钟同步（默认容差仅 5 分钟），节点时钟漂移过大时会出现「票据未生效/已过期」认证风暴。",
+    "drill": {
+      "language": "python",
+      "prompt": "Kerberos 默认允许的最大时钟偏移通常是 `5` 分钟，即多少秒（`300`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "300\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 * 60 = 300。"
+      ],
+      "solutionCode": "print(5 * 60)"
+    },
+    "review": {
+      "question": "为什么部署 Kerberos 环境必须严格配置 NTP 时钟同步？",
+      "answer": "因为票据和认证器依赖时间戳防重放，时钟偏移超过默认容差（通常 5 分钟）会导致认证失败。"
+    }
+  }
+]

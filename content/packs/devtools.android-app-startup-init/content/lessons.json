@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-app-startup-init.provider-merge",
+    "title": "App Startup 合并多个 ContentProvider",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "App Startup",
+      "冷启动",
+      "ContentProvider"
+    ],
+    "hook": "10 个第三方 SDK 各注册一个 `ContentProvider` 自动初始化，冷启动光反射拉起它们就会白白拖慢几十毫秒。Jetpack App Startup 把它们合并到**唯一 1 个** `InitializationProvider`。",
+    "predict": {
+      "language": "python",
+      "code": "old_providers, merged = 10, 1\nprint(old_providers - merged)",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "减少 9 个独立 ContentProvider 实例化开销。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "最终只保留 1 个统一入口。"
+        }
+      ]
+    },
+    "pitfall": "就算合并到了 App Startup，如果依然在主线程同步跑重 I/O 初始化，冷启动耗时还是下不去。",
+    "drill": {
+      "language": "python",
+      "prompt": "若有 `8` 个 SDK 合并进 `1` 个 `InitializationProvider`，打印减少的 Provider 数量（`7`）。",
+      "starterCode": "n = 8\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `n - 1`。"
+      ],
+      "solutionCode": "n = 8\nprint(n - 1)"
+    },
+    "review": {
+      "question": "为什么第三方 SDK 过多独立 `ContentProvider` 会拖慢 Android 冷启动？",
+      "answer": "它们都在 `Application.onCreate()` 之前被系统在主线程同步创建并初始化，逐个累加冷启动开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-app-startup-init.dag-init",
+    "title": "用 dependencies() 声明初始化顺序",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-app-startup-init.provider-merge"
+    ],
+    "terms": [
+      "Initializer",
+      "DAG",
+      "依赖管理"
+    ],
+    "hook": "日志组件依赖基础配置，崩溃上报依赖日志组件。在 `Initializer.dependencies()` 中声明依赖后，App Startup 自动按拓扑序初始化且保证只执行一次。",
+    "predict": {
+      "language": "python",
+      "code": "order = ['config', 'logger', 'crash']\nprint(order.index('logger') < order.index('crash'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "logger 保证在 crash 上报初始化之前就绪。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "拓扑序已保证先后。"
+        }
+      ]
+    },
+    "pitfall": "A 依赖 B、B 又依赖 A 会形成循环依赖，启动期直接抛出异常。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 `['config', 'logger', 'crash']` 中最先被初始化的根组件名（`config`）。",
+      "starterCode": "order = ['config', 'logger', 'crash']\nprint('')",
+      "expectedOutput": "config\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `order[0]`。"
+      ],
+      "solutionCode": "order = ['config', 'logger', 'crash']\nprint(order[0])"
+    },
+    "review": {
+      "question": "Jetpack App Startup 的 `dependencies()` 解决什么问题？",
+      "answer": "显式声明组件间的初始化先后依赖图（DAG），避免依赖隐式顺序或重复初始化。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-app-startup-init.lazy-defer",
+    "title": "非首屏 SDK 推迟到首帧后异步加载",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-app-startup-init.dag-init"
+    ],
+    "terms": [
+      "延迟初始化",
+      "TTID",
+      "IdleHandler"
+    ],
+    "hook": "推送、广告、分享 SDK 根本不影响首页渲染；把它们改为按需懒加载或 `reportFullyDrawn()` 后后台初始化，TTID 立刻大幅缩短。",
+    "predict": {
+      "language": "python",
+      "code": "total_ms = 500\nnon_critical = 180\nprint(total_ms - non_critical)",
+      "options": [
+        {
+          "label": "320",
+          "isCorrect": true,
+          "feedback": "移除非关键初始化后首屏耗时从 500ms 降到 320ms。"
+        },
+        {
+          "label": "500",
+          "isCorrect": false,
+          "feedback": "未剔除异步任务。"
+        }
+      ]
+    },
+    "pitfall": "把所有延迟初始化全丢进 `Dispatchers.IO` 一启动就并发开跑，仍会跟首屏渲染抢 CPU 时间片。",
+    "drill": {
+      "language": "python",
+      "prompt": "若首屏耗时 `450ms`，延迟移走 `150ms` 埋点 SDK 后打印新 TTID（`300`）。",
+      "starterCode": "total, defer = 450, 150\nprint(0)",
+      "expectedOutput": "300\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `total - defer`。"
+      ],
+      "solutionCode": "total, defer = 450, 150\nprint(total - defer)"
+    },
+    "review": {
+      "question": "区分哪些初始化应该放在冷启动同步路径 vs 延迟加载的标准是什么？",
+      "answer": "只保留首帧像素正确渲染必需的最小集合，其余统计/推送/分享一律延迟到首帧之后或首次使用时。"
+    }
+  }
+]

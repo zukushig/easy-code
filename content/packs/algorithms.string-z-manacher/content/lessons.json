@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.string-z-manacher.z-box-reuse",
+    "title": "Z-Function 维护最右 Z-Box 避免重复字符比对",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Z-Function",
+      "Z-Box",
+      "LCP"
+    ],
+    "hook": "`z[i]` 表示字符串 `s` 与其后缀 `s[i..]` 的最长公共前缀（LCP）。维护当前覆盖最右的匹配区间 `[l, r]`：当 `i <= r` 时，可以直接复用镜像位置 **`min(r - i + 1, z[i - l])`** 作为起点，避免从头暴力比对，总耗时 **`O(N)`**。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'aabcaabx'\nn = len(s)\nz = [0] * n\nl = r = 0\nfor i in range(1, n):\n    if i <= r:\n        z[i] = min(r - i + 1, z[i - l])\n    while i + z[i] < n and s[z[i]] == s[i + z[i]]:\n        z[i] += 1\n    if i + z[i] - 1 > r:\n        l, r = i, i + z[i] - 1\nprint(z[4])",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "从下标 4 开始的 'aabx' 与前缀 'aab' 匹配长度为 3。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "第 4 个字符 'c' != 'x'，匹配止于 3。"
+        }
+      ]
+    },
+    "pitfall": "在多串匹配里用 `pattern + '#' + text` 跑 Z 函数时，分隔符 `'#'` 必须确保**不会在模式串或文本串中出现**。",
+    "drill": {
+      "language": "python",
+      "prompt": "对字符串 `'ababa'` 计算 Z 函数，`z[2]` 等于多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "s[2:] = 'aba' 与前缀 'aba' 重合 3 个字符。"
+      ],
+      "solutionCode": "s = 'ababa'\nz = [0] * len(s)\nfor i in range(1, len(s)):\n    while i + z[i] < len(s) and s[z[i]] == s[i + z[i]]: z[i] += 1\nprint(z[2])"
+    },
+    "review": {
+      "question": "Z-Function 在 `i <= r` 时为什么要取 `min(r - i + 1, z[i - l])` 而不是直接赋值为 `z[i - l]`？",
+      "answer": "因为超过右边界 `r` 之外的字符尚未验证与前缀匹配，必须先截断在 `r - i + 1` 再尝试向右扩展。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.string-z-manacher.manacher-sentinel",
+    "title": "Manacher 插入分隔符 # 统一奇偶回文",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.string-z-manacher.z-box-reuse"
+    ],
+    "terms": [
+      "Manacher",
+      "奇偶统一",
+      "哨兵字符"
+    ],
+    "hook": "传统中心扩展要分别处理奇数回文（`aba`）和偶数回文（`abba`）。Manacher 在每个字符间隙插入 `'#'`（如 `abba -> #a#b#b#a#`），所有回文立刻都变成**奇数长度**，新半径减一就等于**原串回文长度**。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'abba'\nt = '#' + '#'.join(s) + '#'\nprint(len(t))",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "插入分隔符后长度固定为 2 * len(s) + 1 = 9。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "首尾两侧都要各放一个 '#'，总长 2n + 1。"
+        }
+      ]
+    },
+    "pitfall": "在带 `'#'` 的变换串上，回文中心 `i` 的最大匹配半径 `p[i]`（含中心自身）对应的原串真实回文长度是 **`p[i] - 1`**。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果原串长度为 `15`，插入 `'#'` 构造 Manacher 变换串后的总长度是多少（`31`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "31\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 * 15 + 1 = 31。"
+      ],
+      "solutionCode": "print(2 * 15 + 1)"
+    },
+    "review": {
+      "question": "Manacher 算法为什么要在字符之间（及首尾）插入分隔符 `#`？",
+      "answer": "把原串的奇数长度和偶数长度回文统统转换成奇数长度回文，只需一套对称扩展逻辑即可处理。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.string-z-manacher.manacher-mirror",
+    "title": "利用最右回文边界的镜像对称达成 O(N) 线性时间",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.string-z-manacher.manacher-sentinel"
+    ],
+    "terms": [
+      "回文镜像",
+      "对称中心",
+      "O(N) 线性"
+    ],
+    "hook": "和 Z-Box 如出一辙，Manacher 维护最右回文右端点 `R` 及其中心 `C`。对于 `i < R`，它的镜像点是 `mirror = 2*C - i`，直接初始化 `p[i] = min(R - i, p[mirror])`；每向右扩展一次，`R` 就单调右移一次，总耗时严格 **`O(N)`**。",
+    "predict": {
+      "language": "python",
+      "code": "C, i = 6, 8\nmirror = 2 * C - i\nprint(mirror)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "8 关于中心 6 的镜像点是 2*6 - 8 = 4。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "距离中心 6 为 2，左侧对称点是 6 - 2 = 4。"
+        }
+      ]
+    },
+    "pitfall": "若想算回文子串总数，只需把原串每个位置在变换串里的贡献 `p[i] // 2` 累加即可。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知当前回文中心 `C = 10`、右边界 `R = 16`，当前位置 `i = 13`，其镜像点 `mirror` 是多少（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 * 10 - 13 = 7。"
+      ],
+      "solutionCode": "print(2 * 10 - 13)"
+    },
+    "review": {
+      "question": "Manacher 算法的时间复杂度为什么能稳定做到 `O(N)` 而不是 `O(N^2)`？",
+      "answer": "因为每执行一次有效的字符匹配扩展，最右回文边界 `R` 都会严格向右移动，而 `R` 最多移动 `2N + 1` 次。"
+    }
+  }
+]

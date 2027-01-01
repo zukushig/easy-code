@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-lora-adapter-swap.adapter-registry",
+    "title": "多技能适配器清单与按需懒加载",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Adapter Registry",
+      "懒加载",
+      "技能路由"
+    ],
+    "hook": "手机端同时提供翻译、总结、代码纠错 3 个垂类 LoRA 时，仅在用户触发对应意图时按清单懒加载目标适配器（通常 10–50 MB），避免常驻内存叠加。",
+    "predict": {
+      "language": "python",
+      "code": "adapters_mb = {'trans': 18, 'sum': 22, 'code': 35}\nprint(max(adapters_mb.values()))",
+      "options": [
+        {
+          "label": "35",
+          "isCorrect": true,
+          "feedback": "懒加载模式下内存峰值仅取决于当前激活的单个最大适配器。"
+        },
+        {
+          "label": "75",
+          "isCorrect": false,
+          "feedback": "75 MB 是三个适配器同时常驻的总和。"
+        }
+      ]
+    },
+    "pitfall": "切换前忘记释放旧适配器张量缓冲，反复切换几次后 Native 内存会持续累积直至被 LMKD 杀进程。",
+    "drill": {
+      "language": "python",
+      "prompt": "三个适配器总计 `75` MB，单次仅激活 `22` MB，相比全量常驻节省多少 MB（`53`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "53\n",
+      "validationMode": "exact",
+      "hints": [
+        "75 - 22 = 53。"
+      ],
+      "solutionCode": "print(75 - 22)"
+    },
+    "review": {
+      "question": "在内存受限手机上管理多个 LoRA 技能时推荐哪种加载策略？",
+      "answer": "按需懒加载 + 单激活槽位复用（或 LRU 小容量缓存），用前校验、切走释放。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-lora-adapter-swap.merge-vs-dynamic",
+    "title": "离线融合（Merge）与运行时动态挂载权衡",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-lora-adapter-swap.adapter-registry"
+    ],
+    "terms": [
+      "Weight Merging",
+      "量化精度",
+      "动态分支"
+    ],
+    "hook": "将 `W' = W + s·BA` 离线合并后零推理额外延迟，但无法复用只读基座；运行时保留动态分支 `Wx + s·B(Ax)` 会多极少量矩阵乘开销，却能秒切多个技能。",
+    "predict": {
+      "language": "python",
+      "code": "extra_ops_pct = 2.5\nprint(extra_ops_pct < 5.0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "由于 rank 很小，动态 LoRA 分支的额外计算占比通常仅个位数百分比。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "2.5 < 5.0。"
+        }
+      ]
+    },
+    "pitfall": "把 FP16 LoRA 直接融合进已经 Q4 量化的权重再重新量化，会引入二次量化误差导致微调效果大幅衰减。",
+    "drill": {
+      "language": "python",
+      "prompt": "基座延迟 `40ms`，动态分支额外 `2ms`，总延迟是多少 ms（`42`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "42\n",
+      "validationMode": "exact",
+      "hints": [
+        "40 + 2 = 42。"
+      ],
+      "solutionCode": "print(40 + 2)"
+    },
+    "review": {
+      "question": "为什么不建议把 LoRA 直接合并进已 4-bit 量化的基座权重？",
+      "answer": "解量化-相加-再量化会带来显著的二次量化误差，容易冲掉小幅度低秩微调信号。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-lora-adapter-swap.signature-verify",
+    "title": "热下载适配器的 SHA-256 与完整性校验",
+    "difficulty": "beginner",
+    "prereq": [
+      "ai.mobile-lora-adapter-swap.merge-vs-dynamic"
+    ],
+    "terms": [
+      "SHA-256",
+      "安全下载",
+      "原子替换"
+    ],
+    "hook": "从远端动态下发 LoRA 文件到手机时，应先写入 `.tmp` 临时文件并校验 SHA-256 与字节大小，完全匹配后再原子重命名为正式文件。",
+    "predict": {
+      "language": "python",
+      "code": "size_ok, hash_ok = True, False\nprint(size_ok and hash_ok)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "哈希校验失败必须丢弃临时文件，不得覆盖正式适配器。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "两项校验必须全部通过。"
+        }
+      ]
+    },
+    "pitfall": "直接流式覆盖正在使用的 LoRA 文件，一旦下载中断就会留下半截损坏权重，导致后续每次推理崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "下载 `tmp_size=1024` 与清单 `exp_size=2048` 不一致时返回 `retry` 否则 `commit`（`retry`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "retry\n",
+      "validationMode": "exact",
+      "hints": [
+        "大小不一致应返回 retry。"
+      ],
+      "solutionCode": "print('commit' if 1024 == 2048 else 'retry')"
+    },
+    "review": {
+      "question": "端侧热更新 LoRA 权重文件为何采用「临时文件 + 校验 + 原子 rename」流程？",
+      "answer": "确保网络中断或数据损坏时不会破坏本地已有的可用模型文件。"
+    }
+  }
+]

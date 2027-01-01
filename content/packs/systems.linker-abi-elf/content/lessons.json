@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.linker-abi-elf.elf-segments-vs-sections",
+    "title": "ELF 两大视图：链接器看 Section，加载器看 Segment",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "ELF",
+      "Section",
+      "Segment"
+    ],
+    "hook": "Linux 可执行文件与 `.so` 都是 **ELF** 格式：编译链接期按逻辑切分成 `.text`、`.data`、`.bss` 等 **Section（节）**；运行加载进内存时按权限（R/W/X）打包成 **Segment（段）**，只需很少的 `mmap` 映射。",
+    "predict": {
+      "language": "python",
+      "code": "sections = ['.text', '.rodata', '.data', '.bss']\nprint(sections[-1])",
+      "options": [
+        {
+          "label": ".bss",
+          "isCorrect": true,
+          "feedback": ".bss 存放未初始化全局变量，在磁盘 ELF 文件中不占实际字节空间。"
+        },
+        {
+          "label": ".data",
+          "isCorrect": false,
+          "feedback": ".data 存放已初始化全局变量，必须占磁盘空间。"
+        }
+      ]
+    },
+    "pitfall": "把一个 `100 MB` 的未初始化全局数组放进 `.bss` 不会撑大二进制文件体积，但程序加载时 OS 会为其映射零页。",
+    "drill": {
+      "language": "python",
+      "prompt": "某程序中有一个 `static char buf[1024 * 1024];`（未赋初值），它在磁盘 ELF 文件 `.bss` 段中占用多少字节（`0`）。",
+      "starterCode": "print(1048576)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        ".bss 只记录大小不存实体零字节，占磁盘 0 字节。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "ELF 文件的 `.text` 段通常只设置什么内存权限以防止代码被篡改？",
+      "answer": "只读可执行（`R-X`），不可写（遵循 W^X 原则）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linker-abi-elf.got-plt-lazy-binding",
+    "title": "GOT 与 PLT 协同实现动态库函数的按需延迟绑定",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linker-abi-elf.elf-segments-vs-sections"
+    ],
+    "terms": [
+      "GOT",
+      "PLT",
+      "延迟绑定"
+    ],
+    "hook": "程序链接了 `libc.so` 里成千上万个函数，启动时全解析地址太慢。**PLT（过程链接表）**是一小段跳转跳板，**GOT（全局偏移表）**存真实函数地址；**首次调用** `printf` 时才跳进动态链接器 `_dl_runtime_resolve` 查表填进 GOT，之后直接一跳直达！",
+    "predict": {
+      "language": "python",
+      "code": "calls = 100\nresolve_count = 1\nprint(calls - resolve_count)",
+      "options": [
+        {
+          "label": "99",
+          "isCorrect": true,
+          "feedback": "延迟绑定仅在第 1 次调用时解析符号，后续 99 次直接查 GOT 跳转。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "解析结果会被缓存回 GOT 表项中。"
+        }
+      ]
+    },
+    "pitfall": "延迟绑定要求 GOT 处于可写内存中，给了攻击者篡改 GOT 劫持控制流的机会；安全强化编译常开启 **`Full RELRO`** 在启动时立即绑定并把 GOT 锁为**只读**。",
+    "drill": {
+      "language": "python",
+      "prompt": "某程序一共调用了 `libc.so` 中 `50` 个不同函数，每个调用 `10` 次；开启延迟绑定后动态符号解析总共发生几次（`50`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "每个不同函数仅首次解析 1 次，共 50 次。"
+      ],
+      "solutionCode": "print(50)"
+    },
+    "review": {
+      "question": "编译时开启 `Full RELRO`（`-Wl,-z,relro,-z,now`）的主要安全作用是什么？",
+      "answer": "在程序启动时完成所有动态符号解析，随后将 GOT 表内存设为只读，彻底防止 GOT 覆写攻击。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linker-abi-elf.pic-so-sharing",
+    "title": "位置无关代码（-fPIC）让多进程共享同一份 .so 物理页",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.linker-abi-elf.got-plt-lazy-binding"
+    ],
+    "terms": [
+      "-fPIC",
+      "共享库",
+      "相对寻址"
+    ],
+    "hook": "同一个 `libc.so` 可能被进程 A 映射到 `0x7f10...`，被进程 B 映射到 `0x7f88...`。编译时加上 **`-fPIC`**，所有函数与全局变量访问都改用 **RIP 相对寻址**，因此代码段 `.text` **一字节都不用改写**，上百个进程共享同一份物理内存！",
+    "predict": {
+      "language": "python",
+      "code": "procs, so_mb = 50, 4\nprint(so_mb)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "所有 50 个进程共享同一份只读 .text 物理页，仅占 4 MB。"
+        },
+        {
+          "label": "200",
+          "isCorrect": false,
+          "feedback": "非 PIC 代码才会因重定位写时复制导致各进程私有占用。"
+        }
+      ]
+    },
+    "pitfall": "若编译动态库 `.so` 时漏加 `-fPIC`，在 x86_64/ARM64 上链接器会直接报错拒绝生成。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `20` 个独立进程各自加载同一个 `6 MB` 的只读 `.text` 段（已开启 `-fPIC`），实际一共占用多少 `MB` 物理内存（`6`）。",
+      "starterCode": "print(120)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "完全只读共享，仅占 6 MB。"
+      ],
+      "solutionCode": "print(6)"
+    },
+    "review": {
+      "question": "动态共享库（`.so`）为什么必须编译为位置无关代码（`-fPIC`）？",
+      "answer": "允许动态库加载到不同进程的任意虚拟地址空间，而无需修改代码段指令，从而实现跨进程只读物理页共享和 ASLR 随机化。"
+    }
+  }
+]

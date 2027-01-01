@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-certificate-pinning.spki-pin",
+    "title": "钉扎公钥（SPKI）而非整张叶子证书",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "CertificatePinner",
+      "SPKI",
+      "SHA-256"
+    ],
+    "hook": "OkHttp `CertificatePinner` 钉扎的是证书的**公钥哈希（SPKI SHA-256）**而不是整张证书。这样只要续签时沿用同一对公私钥，客户端就不会因为证书到期重签而断网。",
+    "predict": {
+      "language": "python",
+      "code": "pin = 'sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='\nprint(pin.startswith('sha256/'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "OkHttp 使用 sha256/<base64> 前缀格式配置钉扎。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "前缀严格为 sha256/。"
+        }
+      ]
+    },
+    "pitfall": "只钉扎单张叶子证书哈希，某天 CDN 自动续签后旧版本 App 全量瞬间报 `SSLPeerUnverifiedException` 断网。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 3 个域名各配主/备 2 个 Pin 时共需管理几个 Pin 字符串（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 * 2 = 6。"
+      ],
+      "solutionCode": "print(3 * 2)"
+    },
+    "review": {
+      "question": "Certificate Pinning 为何推荐钉扎公钥（SPKI）或中间 CA，而不是整张叶子证书？",
+      "answer": "公钥在常规续签时可保持不变，大幅降低因自动续签引发的意外断网风险。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-certificate-pinning.backup-rotation",
+    "title": "双 Pin 轮换流程避免全量变砖",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-tls-certificate-pinning.spki-pin"
+    ],
+    "terms": [
+      "密钥轮换",
+      "Backup Pin",
+      "平滑切换"
+    ],
+    "hook": "安全轮换三步走：① 离线提前生成新备用密钥并把主+备双 Pin 随 App 发布；② 服务端切换新证书；③ 待旧版退场后再替换下一代备用 Pin。",
+    "predict": {
+      "language": "python",
+      "code": "pins_in_app = {'old_pin', 'new_pin'}\nserver_cert = 'new_pin'\nprint(server_cert in pins_in_app)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "提前预埋了 new_pin，服务端切证书时无缝过渡。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "new_pin 已在 pins_in_app 集合内。"
+        }
+      ]
+    },
+    "pitfall": "忘记提前发版预埋备用 Pin，等到旧证书紧急泄露吊销那天只能被迫发紧急修复包。",
+    "drill": {
+      "language": "python",
+      "prompt": "若客户端仅有 `{'old_pin'}` 而服务端已切为 `'new_pin'`，TLS 校验是否通过（`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "集合中不含 new_pin。"
+      ],
+      "solutionCode": "print('new_pin' in {'old_pin'})"
+    },
+    "review": {
+      "question": "TLS 证书钉扎轮换时「先发客户端还是先切服务端」？",
+      "answer": "必须**先发客户端**预埋新备用 Pin，等足够覆盖后再切换服务端证书。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-certificate-pinning.pin-failure-alert",
+    "title": "钉扎失败监控与防降级绕过",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-tls-certificate-pinning.backup-rotation"
+    ],
+    "terms": [
+      "SSLPeerUnverifiedException",
+      "Fail-Closed",
+      "监控"
+    ],
+    "hook": "线上遇到 `SSLPeerUnverifiedException` 绝不能自动静默关闭 Pinning 重试（那等于彻底废掉防护），而是拒绝连接并经独立监控上报异常域名与版本。",
+    "predict": {
+      "language": "python",
+      "code": "pin_failed = True\nauto_disable_pin = False\nprint(pin_failed and not auto_disable_pin)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "严格遵守 Fail-Closed，拒绝被劫持或失配的 TLS 握手。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "不可在失败时自动关闭钉扎。"
+        }
+      ]
+    },
+    "pitfall": "写一个全局「信任所有证书」的 `X509TrustManager` 调试代码并遗忘在生产分支里，直接导致全站 HTTPS 形同虚设。",
+    "drill": {
+      "language": "python",
+      "prompt": "安全扫描发现 1 处 `TrustAllCerts` 空校验器，发布门禁应返回 `block` 还是 `allow`（`block`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "block\n",
+      "validationMode": "exact",
+      "hints": [
+        "存在空证书校验必须阻断发布。"
+      ],
+      "solutionCode": "print('block' if 1 > 0 else 'allow')"
+    },
+    "review": {
+      "question": "当 CertificatePinner 抛出 `SSLPeerUnverifiedException` 时，为什么不能捕获后关掉 Pinning 重试？",
+      "answer": "这会让中间人攻击者只需伪造一张错误证书就能逼迫客户端自动降级绕过钉扎。"
+    }
+  }
+]

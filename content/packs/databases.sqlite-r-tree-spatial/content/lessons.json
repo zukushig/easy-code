@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-r-tree-spatial.rtree-virtual-table",
+    "title": "R*Tree 虚拟表与最小外接矩形",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "R*Tree",
+      "虚拟表",
+      "MBR"
+    ],
+    "hook": "传统 B-Tree 只能高效查询一维范围，难以同时筛经纬度。SQLite 的 `rtree` 虚拟表专门存储多维最小外接矩形（`(id, minX, maxX, minY, maxY)`），把二维空间范围查询从 `O(N)` 降到近似 `O(log N)`。",
+    "predict": {
+      "language": "python",
+      "code": "dims = 2\ncols = 1 + dims * 2\nprint(cols)",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "id 列加每一维的 min/max 两列，二维 R*Tree 至少 5 列。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "每一维需要存 min 和 max 两个边界。"
+        }
+      ]
+    },
+    "pitfall": "插入数据时如果 `minX > maxX` 或 `minY > maxY`，SQLite 会拒绝写入或抛约束错误。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果创建一个三维（经度、纬度、海拔）R*Tree 索引表，最少需要多少列（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 + 3 * 2 = 7。"
+      ],
+      "solutionCode": "print(1 + 3 * 2)"
+    },
+    "review": {
+      "question": "对于经纬度单点 POI 数据，存入二维 R*Tree 时如何填写 `minX/maxX`？",
+      "answer": "将 `minX` 与 `maxX` 都设为同一经度值（`minY` 与 `maxY` 同理）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-r-tree-spatial.bbox-prefilter",
+    "title": "边界框粗筛 + 球面距离精排两阶段查询",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-r-tree-spatial.rtree-virtual-table"
+    ],
+    "terms": [
+      "Bounding Box",
+      "Haversine",
+      "两阶段检索"
+    ],
+    "hook": "LBS 附近查找通常分两步：先用 R*Tree 矩形框（Bounding Box）瞬间筛出几百个候选点，再在应用层或 SQL 里用 Haversine 公式计算精确球面距离并排序。",
+    "predict": {
+      "language": "python",
+      "code": "candidates = 100000\nafter_bbox = 120\nprint(round(after_bbox / candidates * 100, 2))",
+      "options": [
+        {
+          "label": "0.12",
+          "isCorrect": true,
+          "feedback": "矩形框粗筛仅需对 0.12% 的候选点做精确三角函数距离计算。"
+        },
+        {
+          "label": "1.2",
+          "isCorrect": false,
+          "feedback": "120 / 100000 = 0.0012 = 0.12%。"
+        }
+      ]
+    },
+    "pitfall": "忘记把纬度对应的经度跨度按 `cos(lat)` 缩放，会导致高纬度地区矩形框变成狭长条带而漏掉目标。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设 `1` 度纬度约 `111` 公里，半径 `3` 公里粗筛矩形的一半纬度跨度（放大 1000 倍取整）约为多少（`27`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "27\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 / 111 * 1000 ≈ 27。"
+      ],
+      "solutionCode": "print(round(3 / 111 * 1000))"
+    },
+    "review": {
+      "question": "为什么 LBS 查找要「先 R*Tree 矩形框粗筛，再 Haversine 精算」？",
+      "answer": "避免对全表所有坐标执行昂贵的三角函数距离计算，兼顾速度与圆半径精度。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-r-tree-spatial.float32-precision",
+    "title": "默认 32 位浮点舍入与向内/向外取整",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.sqlite-r-tree-spatial.bbox-prefilter"
+    ],
+    "terms": [
+      "float32",
+      "舍入误差",
+      "aux 列"
+    ],
+    "hook": "标准 `rtree` 默认以 **32 位浮点数**存储坐标边界：SQLite 在写入时会自动把 `min` 向下舍入、把 `max` 向上舍入，以确保范围查询不会漏掉边界点，但若要精准展示坐标仍需回主表读取 64 位 `REAL`。",
+    "predict": {
+      "language": "python",
+      "code": "use_rtree_i32 = False\nbytes_per_coord = 4\nprint(bytes_per_coord * 4)",
+      "options": [
+        {
+          "label": "16",
+          "isCorrect": true,
+          "feedback": "二维 4 个 float32 边界共占 16 字节。"
+        },
+        {
+          "label": "32",
+          "isCorrect": false,
+          "feedback": "32 字节是 float64（double）的占用。"
+        }
+      ]
+    },
+    "pitfall": "直接把 R*Tree 查出来的 `minX` 当作精确坐标返回给前端，可能带来数米级的 32 位浮点量化误差。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果每个二维 R*Tree 记录的边界占 `16` 字节、`id` 占 `8` 字节，仅估算核心索引数据存储 `1000` 条需多少字节（`24000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "24000\n",
+      "validationMode": "exact",
+      "hints": [
+        "24 * 1000 = 24000。"
+      ],
+      "solutionCode": "print((16 + 8) * 1000)"
+    },
+    "review": {
+      "question": "SQLite R*Tree 存储 `min`/`max` 边界时为什么要对外扩张舍入？",
+      "answer": "保证浮点的 32 位量化永远不会缩小真实外接矩形，从而避免查询漏召回。"
+    }
+  }
+]

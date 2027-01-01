@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bitmask-sos-dp.sos-idea",
+    "title": "SOS DP：把子集求和从 O(3^n) 压到 O(n·2^n)",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "SOS DP",
+      "高维前缀和",
+      "子集和"
+    ],
+    "hook": "要把每个掩码 `mask` 的所有子集权重加起来，暴力枚举子集是 $O(3^n)$；SOS DP 把每个二进制位看作一维坐标，按位做高维前缀和，复杂度直降至 $O(n \\cdot 2^n)$。",
+    "predict": {
+      "language": "python",
+      "code": "# n=2，a = [1, 2, 3, 4] 对应 00, 01, 10, 11\nf = [1, 2, 3, 4]\nn = 2\nfor i in range(n):\n    for mask in range(1 << n):\n        if mask & (1 << i):\n            f[mask] += f[mask ^ (1 << i)]\nprint(f[3])",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "掩码 11 包含全部 4 个子集，总和 1+2+3+4=10。"
+        },
+        {
+          "label": "7",
+          "isCorrect": false,
+          "feedback": "漏算了子集 00 与 01 或 10。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "仅是自身权重。"
+        }
+      ]
+    },
+    "pitfall": "外层必须先遍历位 `i`，内层遍历 `mask`；顺序写反会重复累加某些子集导致答案翻倍。",
+    "drill": {
+      "language": "python",
+      "prompt": "运行二维 SOS DP，输出 `f[0b11]`（`a = [2, 3, 5, 7]`，预期 `17`）。",
+      "starterCode": "f = [2, 3, 5, 7]\nfor i in range(2):\n    for mask in range(4):\n        if mask & (1 << i):\n            f[mask] = f[mask]\nprint(f[3])",
+      "expectedOutput": "17\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `f[mask] = f[mask]` 改为 `f[mask] += f[mask ^ (1 << i)]`。"
+      ],
+      "solutionCode": "f = [2, 3, 5, 7]\nfor i in range(2):\n    for mask in range(4):\n        if mask & (1 << i):\n            f[mask] += f[mask ^ (1 << i)]\nprint(f[3])"
+    },
+    "review": {
+      "question": "SOS DP 为什么要求外层循环枚举位 `i`、内层循环枚举 `mask`？",
+      "answer": "按维度逐位完成前缀和汇总，确保每个子集对每个超集恰好贡献一次。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bitmask-sos-dp.mitm",
+    "title": "折半搜索（Meet-in-the-Middle）突破 n=40",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.bitmask-sos-dp.sos-idea"
+    ],
+    "terms": [
+      "Meet-in-the-Middle",
+      "折半搜索",
+      "复杂度"
+    ],
+    "hook": "$n = 40$ 时直接枚举 $2^{40} \\approx 10^{12}$ 必超时；把数组劈成两半各 20 个，分别枚举 $2^{20} \\approx 10^6$ 种和再排序/哈希合并，瞬间变成可解。",
+    "predict": {
+      "language": "python",
+      "code": "print(2**20 + 2**20 < 2**40)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "折半把指数级爆炸变成两次可控的 2^(n/2) 搜索。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "2^21 远小于 2^40。"
+        },
+        {
+          "label": "相等",
+          "isCorrect": false,
+          "feedback": "指数相加才是乘法，不是减半。"
+        }
+      ]
+    },
+    "pitfall": "折半合并时别忘了「左半边选空集」或「右半边选空集」的情况，两边各自枚举的子集和都必须包含 `0`。",
+    "drill": {
+      "language": "python",
+      "prompt": "用集合快速判断两半子集和是否能凑出目标 `target = 10`，输出 `True`。",
+      "starterCode": "left_sums = {0, 3, 6}\nright_sums = {0, 4, 9}\ntarget = 10\nprint(any(x in right_sums for x in left_sums))",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "查询 `(target - x) in right_sums`。"
+      ],
+      "solutionCode": "left_sums = {0, 3, 6}\nright_sums = {0, 4, 9}\ntarget = 10\nprint(any((target - x) in right_sums for x in left_sums))"
+    },
+    "review": {
+      "question": "折半搜索（Meet-in-the-Middle）适合解决什么规模的组合问题？",
+      "answer": "通常适合 $n \\approx 30 \\sim 40$、直接 $O(2^n)$ 超时但 $O(2^{n/2})$ 可在时限内完成的子集问题。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bitmask-sos-dp.superset",
+    "title": "超集求和只需反转判断条件",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.bitmask-sos-dp.mitm"
+    ],
+    "terms": [
+      "超集求和",
+      "SOS DP",
+      "位掩码"
+    ],
+    "hook": "如果想求每个 `mask` 的所有**超集**权重之和，只需把子集 SOS DP 里的 `if mask & (1 << i)` 换成 `if not (mask & (1 << i))`，从 `mask ^ (1 << i)` 累加即可。",
+    "predict": {
+      "language": "python",
+      "code": "f = [1, 2, 3, 4]\nfor i in range(2):\n    for mask in range(4):\n        if not (mask & (1 << i)):\n            f[mask] += f[mask ^ (1 << i)]\nprint(f[0])",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "空集 00 是所有掩码的子集，因此它的超集和等于全部元素总和 10。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "f[0] 累加了 01、10、11。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "4 只是 f[3]。"
+        }
+      ]
+    },
+    "pitfall": "原地更新 `f` 时之所以安全，是因为同一位 `i` 下 `mask` 和 `mask ^ (1 << i)` 分别位于第 `i` 位为 `0` 与 `1` 的两半，互不干扰。",
+    "drill": {
+      "language": "python",
+      "prompt": "修改条件使 `f[0b01]` 得到它所有超集（`01`、`11`）的权重和（预期 `6`）。",
+      "starterCode": "f = [1, 2, 3, 4]\nfor i in range(2):\n    for mask in range(4):\n        if mask & (1 << i):\n            f[mask] += f[mask ^ (1 << i)]\nprint(f[1])",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `if mask & (1 << i):` 改为 `if not (mask & (1 << i)):`。"
+      ],
+      "solutionCode": "f = [1, 2, 3, 4]\nfor i in range(2):\n    for mask in range(4):\n        if not (mask & (1 << i)):\n            f[mask] += f[mask ^ (1 << i)]\nprint(f[1])"
+    },
+    "review": {
+      "question": "从「子集 SOS DP」改成「超集 SOS DP」只需要改动哪一行？",
+      "answer": "把 `if mask & (1 << i):` 取反为 `if not (mask & (1 << i)):`。"
+    }
+  }
+]

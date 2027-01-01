@@ -1,192 +1,71 @@
 [
   {
-    "id": "databases.sqlite-rtree-spatial-index.bbox-overlap",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "二维包围盒相交判定",
-      "en": "2D Bounding Box Overlap"
-    },
-    "summary": {
-      "zh-CN": "两个轴对齐矩形在 x 与 y 轴同时投影相交即重叠。",
-      "en": "Two AABBs overlap iff both x and y projections intersect."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证二维包围盒相交判定",
-        "en": "Understand and verify 2D Bounding Box Overlap"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-rtree-spatial-index.bbox-overlap"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-rtree-spatial-index.bbox-overlap.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-rtree-spatial-index.bbox-overlap.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-rtree-spatial-index.bbox-area",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "包围盒面积与扩容代价",
-      "en": "BBox Area & Expansion"
-    },
-    "summary": {
-      "zh-CN": "插入点时优先选择面积增量最小的 R-Tree 子节点。",
-      "en": "Choose child node with minimal bounding box area enlargement."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证包围盒面积与扩容代价",
-        "en": "Understand and verify BBox Area & Expansion"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-rtree-spatial-index.bbox-area"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-rtree-spatial-index.bbox-area.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-rtree-spatial-index.bbox-overlap"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-rtree-spatial-index.bbox-area.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-rtree-spatial-index.mbr-union",
-    "domain": "databases",
+    "id": "databases.sqlite-rtree-spatial-index.rtree-mbr-overlap",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "最小外接矩形合并",
-      "en": "MBR Union"
+      "zh-CN": "R-Tree 用最小包围矩形（MBR）快速剪枝二维空间查询"
     },
     "summary": {
-      "zh-CN": "通过取各维度 min/max 合并多个子矩形。",
-      "en": "Merge rectangles using per-axis min and max bounds."
+      "zh-CN": "普通 B-Tree 只擅长一维排序，查“地图当前视野 `(minX, maxX, minY, maxY)` 里有哪些咖啡馆”往往退化成全表扫。SQLite 内置 **`rtree` 虚表**用分层嵌套矩形（MBR）组织空间对象，整块不相交的城区瞬间剪枝！"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证最小外接矩形合并",
-        "en": "Understand and verify MBR Union"
+        "zh-CN": "SQLite 创建标准二维 R-Tree 虚表时，除了主键 `id` 外固定需要哪 4 列？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-rtree-spatial-index.mbr-union"
+      "term.R-Tree",
+      "term.MBR",
+      "term.包围盒"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-rtree-spatial-index.mbr-union.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-rtree-spatial-index.bbox-area"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-rtree-spatial-index.mbr-union.exercise"
+      "ex.databases.sqlite-rtree-spatial-index.rtree-mbr-overlap.drill"
     ]
   },
   {
-    "id": "databases.sqlite-rtree-spatial-index.nearest-prune",
-    "domain": "databases",
+    "id": "databases.sqlite-rtree-spatial-index.rtree-aux-columns",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "距离下界剪枝",
-      "en": "Lower-Bound Pruning"
+      "zh-CN": "R-Tree + 主表分离存储（或辅助列）兼顾紧凑与富信息"
     },
     "summary": {
-      "zh-CN": "矩形到查询点的最小距离大于当前最佳值时跳过子树。",
-      "en": "Prune subtree when box-to-point distance exceeds best."
+      "zh-CN": "标准 R-Tree 只存 `id` 与矩形边界，名称、评分、标签仍放在普通业务表 `places` 中，查询时用 **`JOIN`** 按整数主键关联；SQLite 3.24+ 还支持在虚表尾部加 `+aux` 辅助列做轻过滤。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证距离下界剪枝",
-        "en": "Understand and verify Lower-Bound Pruning"
+        "zh-CN": "使用 SQLite R-Tree 做“附近 2 公里 POI 搜索”时，为什么查出包围盒命中项后还要算一次精确球面距离？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-rtree-spatial-index.nearest-prune"
+      "term.R-Tree 主键关联",
+      "term.辅助列",
+      "term.JOIN"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-rtree-spatial-index.nearest-prune.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-rtree-spatial-index.mbr-union"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-rtree-spatial-index.nearest-prune.exercise"
+      "ex.databases.sqlite-rtree-spatial-index.rtree-aux-columns.drill"
     ]
   },
   {
-    "id": "databases.sqlite-rtree-spatial-index.hilbert-bulk",
-    "domain": "databases",
+    "id": "databases.sqlite-rtree-spatial-index.rtree-trigger-sync",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "排序批量构建思路",
-      "en": "Sorted Bulk Loading"
+      "zh-CN": "用 Trigger 触发器自动保持主表与 R-Tree 虚表强同步"
     },
     "summary": {
-      "zh-CN": "按空间坐标排序后自底向上建树减少重叠。",
-      "en": "Sort boxes spatially before bottom-up packing to cut overlap."
+      "zh-CN": "R-Tree 是独立的虚表，给主表做 `INSERT`/`DELETE` 不会自动更新它！在建库脚本里写好 `AFTER INSERT`、`AFTER DELETE`、`AFTER UPDATE` 三个轻量触发器，永远不担心漏同步导致“幽灵地点”。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证排序批量构建思路",
-        "en": "Understand and verify Sorted Bulk Loading"
+        "zh-CN": "SQLite 中主表数据增删改时，如何从数据库层可靠地保证 R-Tree 虚表不脱同步？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-rtree-spatial-index.hilbert-bulk"
+      "term.TRIGGER",
+      "term.虚表同步",
+      "term.一致性"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-rtree-spatial-index.hilbert-bulk.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-rtree-spatial-index.nearest-prune"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-rtree-spatial-index.hilbert-bulk.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-rtree-spatial-index.sqlite-virtual",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "虚拟表 DDL 结构",
-      "en": "R-Tree Virtual Table DDL"
-    },
-    "summary": {
-      "zh-CN": "首列为整数 id，后续成对声明 min/max 坐标列。",
-      "en": "First column is integer id followed by min/max coordinate pairs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证虚拟表 DDL 结构",
-        "en": "Understand and verify R-Tree Virtual Table DDL"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-rtree-spatial-index.sqlite-virtual"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-rtree-spatial-index.sqlite-virtual.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-rtree-spatial-index.hilbert-bulk"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-rtree-spatial-index.sqlite-virtual.exercise"
+      "ex.databases.sqlite-rtree-spatial-index.rtree-trigger-sync.drill"
     ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-network-security-config-pin.xml-pin-set",
+    "title": "声明式 XML pin-set 与 expiration 到期保底",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "network_security_config",
+      "pin-set",
+      "expiration"
+    ],
+    "hook": "相比硬编码在 Kotlin 里的钉扎逻辑，写在 `res/xml/network_security_config.xml` 的 `<pin-set expiration=\"YYYY-MM-DD\">` 对全进程所有标准网络栈（OkHttp/WebView/HttpURLConnection）统一生效。",
+    "predict": {
+      "language": "python",
+      "code": "exp = '2028-01-01'\ntoday = '2027-01-01'\nprint(today < exp)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "在过期日之前钉扎生效；过期后系统自动退回常规 CA 校验防永久变砖。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "2027-01-01 早于 2028-01-01。"
+        }
+      ]
+    },
+    "pitfall": "忘记在 XML 里设置 `expiration` 截止日期，若老用户一直不升级 App 且服务端换了证书，该设备将永久无法联网。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `today='2027-06-01'`、`exp='2027-01-01'`，钉扎是否已自动失效退回 CA 校验（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "日期字符串 ISO 格式可直接比较。"
+      ],
+      "solutionCode": "print('2027-06-01' > '2027-01-01')"
+    },
+    "review": {
+      "question": "Android Network Security Config `<pin-set>` 中的 `expiration` 属性起到什么保护作用？",
+      "answer": "过期后自动解除硬性钉扎退回普通 CA 校验，防止极老版本客户端因证书轮换而永久断网。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-network-security-config-pin.include-subdomains",
+    "title": "includeSubdomains 精确覆盖子域范围",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-tls-network-security-config-pin.xml-pin-set"
+    ],
+    "terms": [
+      "includeSubdomains",
+      "domain-config",
+      "作用范围"
+    ],
+    "hook": "在 `<domain includeSubdomains=\"true\">example.com</domain>` 上配置的明文禁令或证书钉扎，会同时覆盖 `api.example.com` 与 `cdn.example.com`。",
+    "predict": {
+      "language": "python",
+      "code": "domain = 'api.example.com'\nprint(domain.endswith('example.com'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "子域名自动继承父域名的 domain-config 策略。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "api.example.com 属于 example.com 子域。"
+        }
+      ]
+    },
+    "pitfall": "如果某个静态资源子域 `cdn.example.com` 走的是第三方独立 CDN 且证书链不同，盲目设 `includeSubdomains=\"true\"` 会把图片全拦断。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `['api.x.com', 'evilx.com']` 中真正属于 `.x.com` 子域的数量（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "仅 api.x.com 以 '.x.com' 结尾。"
+      ],
+      "solutionCode": "print(sum(1 for d in ['api.x.com', 'evilx.com'] if d.endswith('.x.com')))"
+    },
+    "review": {
+      "question": "给主域名启用 `includeSubdomains=\"true\"` 做证书钉扎前需要先排查什么？",
+      "answer": "确认所有子域（尤其是第三方托管的 CDN/分析子域）均共享相同的证书链/SPKI。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-network-security-config-pin.manifest-wire",
+    "title": "在 AndroidManifest.xml 显式挂载配置",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-tls-network-security-config-pin.include-subdomains"
+    ],
+    "terms": [
+      "android:networkSecurityConfig",
+      "Manifest",
+      "遗漏校验"
+    ],
+    "hook": "写完 `res/xml/network_security_config.xml` 后，必须在 `<application>` 标签上添加 `android:networkSecurityConfig=\"@xml/network_security_config\"` 才会真正生效。",
+    "predict": {
+      "language": "python",
+      "code": "file_exists = True\nreferenced = False\nprint(file_exists and referenced)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "仅创建 XML 文件但未在 Manifest 引用时不会生效。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "必须在 application 标签显式绑定。"
+        }
+      ]
+    },
+    "pitfall": "安全审计时常遇到「仓库里有 XML 文件，但 Manifest 压根没引用」，导致明文禁令和钉扎全部失效。",
+    "drill": {
+      "language": "python",
+      "prompt": "只有 `file_exists=True` 且 `referenced=True` 才生效，输出二者与运算（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "两者皆 True。"
+      ],
+      "solutionCode": "print(True and True)"
+    },
+    "review": {
+      "question": "创建了 `res/xml/network_security_config.xml` 后为何必须修改 `AndroidManifest.xml`？",
+      "answer": "系统仅通过 `<application android:networkSecurityConfig=\"@xml/...\">` 引用加载该策略。"
+    }
+  }
+]

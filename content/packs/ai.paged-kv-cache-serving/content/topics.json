@@ -1,192 +1,71 @@
 [
   {
-    "id": "ai.paged-kv-cache-serving.logical-to-physical",
-    "domain": "ai-systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "逻辑块到物理块映射",
-      "en": "Logical-to-Physical Block Mapping"
-    },
-    "summary": {
-      "zh-CN": "将连续的 Token 逻辑块映射到非连续物理槽位。",
-      "en": "Map contiguous logical token blocks to non-contiguous slots."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证逻辑块到物理块映射",
-        "en": "Understand and verify Logical-to-Physical Block Mapping"
-      }
-    ],
-    "termIds": [
-      "term.ai.paged-kv-cache-serving.logical-to-physical"
-    ],
-    "exampleIds": [
-      "ex.ai.paged-kv-cache-serving.logical-to-physical.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.paged-kv-cache-serving.logical-to-physical.exercise"
-    ]
-  },
-  {
-    "id": "ai.paged-kv-cache-serving.block-table-alloc",
-    "domain": "ai-systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "块表动态分配",
-      "en": "Block Table Allocation"
-    },
-    "summary": {
-      "zh-CN": "按需为请求分配物理块，减少显存内部碎片。",
-      "en": "Allocate physical blocks on demand to curb fragmentation."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证块表动态分配",
-        "en": "Understand and verify Block Table Allocation"
-      }
-    ],
-    "termIds": [
-      "term.ai.paged-kv-cache-serving.block-table-alloc"
-    ],
-    "exampleIds": [
-      "ex.ai.paged-kv-cache-serving.block-table-alloc.demo"
-    ],
-    "prerequisites": [
-      "ai.paged-kv-cache-serving.logical-to-physical"
-    ],
-    "estimatedMinutes": 12,
-    "exerciseIds": [
-      "ex.ai.paged-kv-cache-serving.block-table-alloc.exercise"
-    ]
-  },
-  {
-    "id": "ai.paged-kv-cache-serving.copy-on-write",
-    "domain": "ai-systems",
+    "id": "ai.paged-kv-cache-serving.fragmentation",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "写时复制前缀共享",
-      "en": "Copy-on-Write Prefix Sharing"
+      "zh-CN": "连续预分配显存导致的内部与外部碎片"
     },
     "summary": {
-      "zh-CN": "多个请求共享系统提示词物理块并维护引用计数。",
-      "en": "Share system prompt blocks with reference counts."
+      "zh-CN": "早期推理引擎按「最大生成长度（如 2048）」给每个请求**连续预分配** KV Cache，但实际回答可能只有 200 token，显存浪费率高达 60%～80%。PagedAttention 借鉴操作系统虚拟内存，把 KV 切成固定小块（Block，如 16 token）按需分页分配。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证写时复制前缀共享",
-        "en": "Understand and verify Copy-on-Write Prefix Sharing"
+        "zh-CN": "PagedAttention 借鉴了操作系统中哪项经典机制来解决 KV Cache 显存碎片？"
       }
     ],
     "termIds": [
-      "term.ai.paged-kv-cache-serving.copy-on-write"
+      "term.PagedAttention",
+      "term.KV 碎片",
+      "term.vLLM"
     ],
     "exampleIds": [
-      "ex.ai.paged-kv-cache-serving.copy-on-write.demo"
-    ],
-    "prerequisites": [
-      "ai.paged-kv-cache-serving.block-table-alloc"
-    ],
-    "estimatedMinutes": 14,
-    "exerciseIds": [
-      "ex.ai.paged-kv-cache-serving.copy-on-write.exercise"
+      "ex.ai.paged-kv-cache-serving.fragmentation.drill"
     ]
   },
   {
-    "id": "ai.paged-kv-cache-serving.eviction-lru",
-    "domain": "ai-systems",
-    "difficulty": "intermediate",
+    "id": "ai.paged-kv-cache-serving.copy-on-write-share",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "空闲槽位 LRU 回收",
-      "en": "LRU Block Eviction"
+      "zh-CN": "物理 Block 引用计数支持并行采样零拷贝共享"
     },
     "summary": {
-      "zh-CN": "内存紧张时优先回收最久未访问的缓存块。",
-      "en": "Evict least-recently-used blocks under memory pressure."
+      "zh-CN": "同一提示词生成多条候选（`n=4` 或 Beam Search）时，Prompt 部分的物理 KV Block 只需存一份，所有候选通过各自页表共享引用（`ref_count=4`），只有各自新吐出分化 token 时才触发**写时复制（CoW）**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证空闲槽位 LRU 回收",
-        "en": "Understand and verify LRU Block Eviction"
+        "zh-CN": "PagedAttention 中多条分支共享 Prompt 物理 KV Block 时如何避免写入冲突？"
       }
     ],
     "termIds": [
-      "term.ai.paged-kv-cache-serving.eviction-lru"
+      "term.Copy-on-Write",
+      "term.Beam Search",
+      "term.物理块共享"
     ],
     "exampleIds": [
-      "ex.ai.paged-kv-cache-serving.eviction-lru.demo"
-    ],
-    "prerequisites": [
-      "ai.paged-kv-cache-serving.copy-on-write"
-    ],
-    "estimatedMinutes": 16,
-    "exerciseIds": [
-      "ex.ai.paged-kv-cache-serving.eviction-lru.exercise"
+      "ex.ai.paged-kv-cache-serving.copy-on-write-share.drill"
     ]
   },
   {
-    "id": "ai.paged-kv-cache-serving.fragmentation-rate",
-    "domain": "ai-systems",
-    "difficulty": "intermediate",
+    "id": "ai.paged-kv-cache-serving.preemption-swap",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "显存碎片率计算",
-      "en": "Memory Fragmentation Calculation"
+      "zh-CN": "显存打满时的抢占策略：Recompute vs Swap"
     },
     "summary": {
-      "zh-CN": "对比传统连续分配与分页分配的浪费比例。",
-      "en": "Compare wasted memory between contiguous and paged pools."
+      "zh-CN": "并发突增把 GPU KV Block Pool 彻底吃满时，调度器必须抢占低优先级/后到请求：要么释放块后续**重算（Recompute）**，要么换出到 CPU 内存（**Swap**），优先让在途请求顺利吐完释放显存。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证显存碎片率计算",
-        "en": "Understand and verify Memory Fragmentation Calculation"
+        "zh-CN": "当 GPU 上 PagedAttention KV 块池耗尽时，调度器通常采用哪两种抢占恢复方式？"
       }
     ],
     "termIds": [
-      "term.ai.paged-kv-cache-serving.fragmentation-rate"
+      "term.抢占",
+      "term.Recompute",
+      "term.Swapping"
     ],
     "exampleIds": [
-      "ex.ai.paged-kv-cache-serving.fragmentation-rate.demo"
-    ],
-    "prerequisites": [
-      "ai.paged-kv-cache-serving.eviction-lru"
-    ],
-    "estimatedMinutes": 18,
-    "exerciseIds": [
-      "ex.ai.paged-kv-cache-serving.fragmentation-rate.exercise"
-    ]
-  },
-  {
-    "id": "ai.paged-kv-cache-serving.preemption-budget",
-    "domain": "ai-systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "抢占式批处理预算",
-      "en": "Preemption Batch Budget"
-    },
-    "summary": {
-      "zh-CN": "当并发 KV 块超出上限时按优先级暂停低优请求。",
-      "en": "Preempt lower-priority sequences when block budget fills."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证抢占式批处理预算",
-        "en": "Understand and verify Preemption Batch Budget"
-      }
-    ],
-    "termIds": [
-      "term.ai.paged-kv-cache-serving.preemption-budget"
-    ],
-    "exampleIds": [
-      "ex.ai.paged-kv-cache-serving.preemption-budget.demo"
-    ],
-    "prerequisites": [
-      "ai.paged-kv-cache-serving.fragmentation-rate"
-    ],
-    "estimatedMinutes": 20,
-    "exerciseIds": [
-      "ex.ai.paged-kv-cache-serving.preemption-budget.exercise"
+      "ex.ai.paged-kv-cache-serving.preemption-swap.drill"
     ]
   }
 ]

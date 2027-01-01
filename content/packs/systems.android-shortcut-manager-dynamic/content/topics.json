@@ -1,176 +1,71 @@
 [
   {
-    "id": "shmd.static-vs-dynamic-shortcuts",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.android-shortcut-manager-dynamic.shortcut-limit",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "静态 shortcuts.xml 与动态 ShortcutManagerCompat 选型",
-      "en": "Static vs Dynamic App Shortcuts"
+      "zh-CN": "长按桌面图标快捷方式与数量上限"
     },
     "summary": {
-      "zh-CN": "固定核心入口放静态 XML，最近学习的知识包与高频主题用动态快捷方式实时更新。",
-      "en": "Keep core entry points static in XML and push recent topics dynamically via ShortcutManager."
+      "zh-CN": "Android 桌面启动器通常最多只展示 **4 个** 快捷方式（静态 + 动态合并计算）。用 `ShortcutManagerCompat.pushDynamicShortcut()` 推送高频功能（如「继续上一课」），让用户一键直达。"
     },
     "objectives": [
       {
-        "zh-CN": "理解静态 shortcuts.xml 与动态 ShortcutManagerCompat 选型的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Static vs Dynamic App Shortcuts"
+        "zh-CN": "动态快捷方式的 `shortLabel` 和 `longLabel` 各自用于什么场景？"
       }
     ],
     "termIds": [
-      "term.shmd.dynamic-shortcut"
+      "term.ShortcutManager",
+      "term.Dynamic Shortcut",
+      "term.数量上限"
     ],
     "exampleIds": [
-      "ex.shmd.static-vs-dynamic-shortcuts.demo"
-    ],
-    "exerciseIds": [
-      "ex.shmd.static-vs-dynamic-shortcuts.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-shortcut-manager-dynamic.shortcut-limit.drill"
+    ]
   },
   {
-    "id": "shmd.shortcut-max-count-cap",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.android-shortcut-manager-dynamic.deeplink-validate",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "getMaxShortcutCountPerActivity 跨启动器上限尊重",
-      "en": "Respecting Max Shortcut Count Cap"
+      "zh-CN": "Deep Link 目标参数校验与防崩溃"
     },
     "summary": {
-      "zh-CN": "不同桌面启动器通常最多展示 4 条快捷方式，发布前先截断并按近期热度排序。",
-      "en": "Cap total published shortcuts to getMaxShortcutCountPerActivity (typically 4)."
+      "zh-CN": "从外部或桌面快捷方式冷启动进详情页时，必须校验 `packId` 等参数非空且合法存在，并用 `TaskStackBuilder` 补齐父页面返回栈，避免用户点返回直接退出 App。"
     },
     "objectives": [
       {
-        "zh-CN": "理解getMaxShortcutCountPerActivity 跨启动器上限尊重的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Respecting Max Shortcut Count Cap"
+        "zh-CN": "用户通过桌面快捷方式直达深层详情页后点击返回键，为何建议先回到首页而非直接退出？"
       }
     ],
     "termIds": [
-      "term.shmd.max-shortcuts"
+      "term.Deep Link",
+      "term.TaskStackBuilder",
+      "term.参数校验"
     ],
     "exampleIds": [
-      "ex.shmd.shortcut-max-count-cap.demo"
-    ],
-    "exerciseIds": [
-      "ex.shmd.shortcut-max-count-cap.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-shortcut-manager-dynamic.deeplink-validate.drill"
+    ]
   },
   {
-    "id": "shmd.shortcut-intent-explicit-action",
-    "domain": "systems",
+    "id": "systems.android-shortcut-manager-dynamic.rate-limit-rank",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "快捷方式 Intent 必须显式指定 ACTION 与目标组件",
-      "en": "Explicit Action & Component in Shortcut Intent"
+      "zh-CN": "setRank 排序与更新频率配额"
     },
     "summary": {
-      "zh-CN": "为每个快捷方式 Intent 绑定显式 ACTION_VIEW 与内部 Deep Link URI 防止劫持。",
-      "en": "Bind explicit ACTION_VIEW and internal deep-link URIs on every shortcut Intent."
+      "zh-CN": "动态快捷方式按 `rank` 升序排列（`0` 最靠前）；系统会对后台高频调用 `setDynamicShortcuts()` 进行速率限制，应仅在学习进度或收藏实际变化时更新。"
     },
     "objectives": [
       {
-        "zh-CN": "理解快捷方式 Intent 必须显式指定 ACTION 与目标组件的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Explicit Action & Component in Shortcut Intent"
+        "zh-CN": "在后台频繁调用 ShortcutManager 更新动态快捷方式可能遇到什么系统限制？"
       }
     ],
     "termIds": [
-      "term.shmd.deep-link-intent"
+      "term.setRank",
+      "term.isRateLimitingActive",
+      "term.配额"
     ],
     "exampleIds": [
-      "ex.shmd.shortcut-intent-explicit-action.demo"
-    ],
-    "exerciseIds": [
-      "ex.shmd.shortcut-intent-explicit-action.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "shmd.pinned-shortcut-capability",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "isRequestPinShortcutSupported 探测固定到桌面能力",
-      "en": "Requesting Pinned Shortcuts Safely"
-    },
-    "summary": {
-      "zh-CN": "先检查启动器支持固定快捷方式，再弹窗引导用户将常用学习路线钉至主屏。",
-      "en": "Check isRequestPinShortcutSupported() before offering to pin a learning path."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解isRequestPinShortcutSupported 探测固定到桌面能力的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Requesting Pinned Shortcuts Safely"
-      }
-    ],
-    "termIds": [
-      "term.shmd.pinned-shortcut"
-    ],
-    "exampleIds": [
-      "ex.shmd.pinned-shortcut-capability.demo"
-    ],
-    "exerciseIds": [
-      "ex.shmd.pinned-shortcut-capability.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "shmd.shortcut-disable-stale-ids",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "knowledge pack 卸载时禁用或移除过期快捷方式",
-      "en": "Disabling Stale Shortcuts on Pack Removal"
-    },
-    "summary": {
-      "zh-CN": "知识包移除后调用 disableShortcuts() 并附带友好提示，防止主屏固定图标变成死链。",
-      "en": "Call disableShortcuts() with a clear message when a referenced knowledge pack is removed."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解knowledge pack 卸载时禁用或移除过期快捷方式的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Disabling Stale Shortcuts on Pack Removal"
-      }
-    ],
-    "termIds": [
-      "term.shmd.disable-shortcut"
-    ],
-    "exampleIds": [
-      "ex.shmd.shortcut-disable-stale-ids.demo"
-    ],
-    "exerciseIds": [
-      "ex.shmd.shortcut-disable-stale-ids.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "shmd.rank-reordering-report-used",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "reportShortcutUsed 辅助系统智能建议与排序学习",
-      "en": "Reporting Usage with reportShortcutUsed()"
-    },
-    "summary": {
-      "zh-CN": "用户通过任意入口打开主题时上报 shortcutId，提升系统预测栏命中率。",
-      "en": "Call reportShortcutUsed(id) whenever a topic opens to improve OS shortcut ranking."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解reportShortcutUsed 辅助系统智能建议与排序学习的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Reporting Usage with reportShortcutUsed()"
-      }
-    ],
-    "termIds": [
-      "term.shmd.report-used"
-    ],
-    "exampleIds": [
-      "ex.shmd.rank-reordering-report-used.demo"
-    ],
-    "exerciseIds": [
-      "ex.shmd.rank-reordering-report-used.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-shortcut-manager-dynamic.rate-limit-rank.drill"
+    ]
   }
 ]

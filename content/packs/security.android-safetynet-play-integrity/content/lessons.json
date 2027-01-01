@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-play-integrity.standard-vs-classic",
+    "title": "Standard（低延迟预热）vs Classic 请求模式",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Standard API",
+      "Classic API",
+      "延迟优化"
+    ],
+    "hook": "Play Integrity 提供两种模式：Classic 每次实时往返开销较高；Standard 支持提前调用 `prepareIntegrityToken()` 预热，后续业务触发时毫秒级签发绑定请求哈希的令牌。",
+    "predict": {
+      "language": "python",
+      "code": "classic_ms, std_warm_ms = 650, 80\nprint(classic_ms > std_warm_ms)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "预热后的 Standard 请求延迟显著低于每次冷启动的 Classic。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "650 > 80。"
+        }
+      ]
+    },
+    "pitfall": "在高频操作（如每次翻页）都调用 Classic Integrity API，不仅严重卡慢界面，还会迅速耗尽每日调用配额。",
+    "drill": {
+      "language": "python",
+      "prompt": "Classic 耗时 `600ms`，Standard 预热后耗时 `75ms`，快了多少倍（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "600 / 75 = 8。"
+      ],
+      "solutionCode": "print(600 // 75)"
+    },
+    "review": {
+      "question": "需要频繁做低延迟完整性校验时，Play Integrity 推荐使用哪类请求模式？",
+      "answer": "Standard API 请求模式（提前 prepareIntegrityToken 预热）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-play-integrity.request-hash",
+    "title": "Standard API 绑定 requestHash 防参数替换",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-safetynet-play-integrity.standard-vs-classic"
+    ],
+    "terms": [
+      "requestHash",
+      "SHA-256",
+      "防篡改"
+    ],
+    "hook": "调用 Standard API 时传入关键操作参数的 SHA-256（如 `action + amount + ts`），服务端校验令牌中的 `requestDetails.requestHash` 是否一致，杜绝中间人掉包参数。",
+    "predict": {
+      "language": "python",
+      "code": "import hashlib\nh = hashlib.sha256(b'buy:100').hexdigest()[:6]\nprint(len(h))",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "截取前 6 位仅作演示，生产应传完整 SHA-256 或 Base64。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "代码做了 [:6] 切片。"
+        }
+      ]
+    },
+    "pitfall": "传给 `requestHash` 的内容未包含唯一时间戳或订单号，攻击者仍能在有效期内重放同一笔操作。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算字符串 `b'ok'` 的 SHA-256 十六进制摘要完整长度（`64`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "64\n",
+      "validationMode": "exact",
+      "hints": [
+        "SHA-256 恒为 64 个十六进制字符。"
+      ],
+      "solutionCode": "import hashlib\nprint(len(hashlib.sha256(b'ok').hexdigest()))"
+    },
+    "review": {
+      "question": "为什么在 Standard Play Integrity 请求中要把订单金额/ID 等参数一起哈希进 `requestHash`？",
+      "answer": "防止攻击者把为低额合法操作签发的令牌掉包复用到高额恶意请求上。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-play-integrity.quota-retry",
+    "title": "网络抖动退避重试与配额监控",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-safetynet-play-integrity.request-hash"
+    ],
+    "terms": [
+      "Transient Error",
+      "指数退避",
+      "配额告警"
+    ],
+    "hook": "遇到临时网络错误（`NETWORK_ERROR` / `INTERNAL_ERROR`）可按指数退避重试 1–2 次；遇到配额耗尽则切到降级风控通道并立刻触发运维告警。",
+    "predict": {
+      "language": "python",
+      "code": "retryable = {'NETWORK_ERROR', 'TRANSIENT_ERROR'}\nprint('APP_NOT_INSTALLED' in retryable)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "确定性环境错误重试无意义，应直接进入降级分支。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "集合仅包含临时可重试错误。"
+        }
+      ]
+    },
+    "pitfall": "对所有错误码无差别死循环重试，不仅迅速烧光 API 配额，还让用户一直转圈卡死。",
+    "drill": {
+      "language": "python",
+      "prompt": "每日免费配额 `10000` 次，已使用 `8500` 次，剩余多少次（`1500`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1500\n",
+      "validationMode": "exact",
+      "hints": [
+        "10000 - 8500 = 1500。"
+      ],
+      "solutionCode": "print(10000 - 8500)"
+    },
+    "review": {
+      "question": "调用 Play Integrity API 失败时，应如何区分哪些错误适合重试？",
+      "answer": "仅对临时性网络/服务端抖动做有限退避重试；对确定性错误（如缺商店/参数错）立即降级处理。"
+    }
+  }
+]

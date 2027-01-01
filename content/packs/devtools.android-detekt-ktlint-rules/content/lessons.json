@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-detekt-ktlint-rules.role-split",
+    "title": "Ktlint 格式规范与 Detekt 语义异味分工",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "ktlint",
+      "detekt",
+      "静态分析"
+    ],
+    "hook": "`ktlint` 专注零配置代码风格（缩进、换行、import 排序）；`detekt` 专注深层代码异味（过长函数、空 catch、未使用变量、魔法数字）。两者互补，把争议交给 CI 自动裁决。",
+    "predict": {
+      "language": "python",
+      "code": "tools = {'format': 'ktlint', 'smell': 'detekt'}\nprint(tools['smell'])",
+      "options": [
+        {
+          "label": "detekt",
+          "isCorrect": true,
+          "feedback": "detekt 负责复杂度与语义层面的代码异味扫描。"
+        },
+        {
+          "label": "ktlint",
+          "isCorrect": false,
+          "feedback": "ktlint 主要负责代码排版格式化。"
+        }
+      ]
+    },
+    "pitfall": "在 `detekt` 里重复开启全量格式规则并与 `ktlint` 冲突，会导致两边互相打架永远报错。",
+    "drill": {
+      "language": "python",
+      "prompt": "给出 `{'empty_catch': 'detekt', 'indent': 'ktlint'}`，查出检测空 catch 块的工具（`detekt`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "detekt\n",
+      "validationMode": "exact",
+      "hints": [
+        "查表取出 empty_catch。"
+      ],
+      "solutionCode": "print({'empty_catch': 'detekt', 'indent': 'ktlint'}['empty_catch'])"
+    },
+    "review": {
+      "question": "团队同时接入 ktlint 与 detekt 时，各自的核心职责如何划分？",
+      "answer": "ktlint 管代码格式化与排版，detekt 管语义异味、复杂度和潜在 Bug 规则。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-detekt-ktlint-rules.baseline-adoption",
+    "title": "存量项目 Baseline 渐进式落地",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-detekt-ktlint-rules.role-split"
+    ],
+    "terms": [
+      "baseline.xml",
+      "存量豁免",
+      "增量门禁"
+    ],
+    "hook": "老项目首次引入静态检查往往报出数千条历史问题。使用 `detektBaseline` 将存量问题冻结进 `baseline.xml`，保证 PR 门禁仅拦截**新增**违规，实现零痛感上线。",
+    "predict": {
+      "language": "python",
+      "code": "total, baseline = 520, 520\nnew_issues = total - baseline\nprint(new_issues == 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "新增违规为 0 时 CI 门禁顺利放行。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "存量 520 条已被 baseline 豁免。"
+        }
+      ]
+    },
+    "pitfall": "允许开发人员在普通业务 PR 里随意重新生成 `baseline.xml` 把新 Bug 塞进豁免清单，会导致门禁彻底形同虚设。",
+    "drill": {
+      "language": "python",
+      "prompt": "基线冻结 `300` 条，当前扫描 `304` 条，新增违规有几条（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "304 - 300 = 4。"
+      ],
+      "solutionCode": "print(304 - 300)"
+    },
+    "review": {
+      "question": "detekt baseline.xml 在存量项目落地静态门禁时起到什么作用？",
+      "answer": "记录并豁免既有历史问题，使 CI 只对新提交代码引入的新增违规失败报错。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-detekt-ktlint-rules.ci-gate",
+    "title": "PR 快速门禁与 auto-format 建议",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-detekt-ktlint-rules.baseline-adoption"
+    ],
+    "terms": [
+      "CI Gate",
+      "autoCorrect",
+      "pre-commit"
+    ],
+    "hook": "在 CI 中以只读检查模式运行 `ktlintCheck detekt`（不自动改代码），在本地提供 `ktlintFormat` 一键修复命令，既加速 PR 审查又避免无意义的代码风格争吵。",
+    "predict": {
+      "language": "python",
+      "code": "ci_mode = 'check_only'\nprint(ci_mode == 'auto_commit')",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "CI 应执行只读检查报错，而不是静默改写分支代码。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "只读检查不会自动提交修改。"
+        }
+      ]
+    },
+    "pitfall": "忽略 Gradle 增量构建缓存配置，导致每次 PR 仅改一行文案也要全量扫描所有模块浪费 CI 分钟数。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 3 个任务耗时分别为 `ktlint=12s`、`detekt=28s`、`unitTest=40s`，串行总耗时多少秒（`80`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "12 + 28 + 40 = 80。"
+      ],
+      "solutionCode": "print(12 + 28 + 40)"
+    },
+    "review": {
+      "question": "为什么推荐本地执行 ktlintFormat 而 CI 执行只读的 ktlintCheck？",
+      "answer": "保持 CI 流水线可重复、不污染提交历史，同时降低开发者在本地修复格式的摩擦成本。"
+    }
+  }
+]

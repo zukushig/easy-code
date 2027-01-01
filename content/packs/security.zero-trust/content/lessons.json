@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.zero-trust.never-trust-always-verify",
+    "title": "抛弃“内网即安全”：每次请求都做身份与上下文校验",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "零信任",
+      "永不信任",
+      "内网边界"
+    ],
+    "hook": "传统 VPN 像城堡护城河，一旦黑客混进内网就能随意横向移动。**零信任（Zero Trust）**假设网络已被渗透：**无论流量来自外网还是内网，每一次访问都必须校验身份、设备健康度与最小权限**。",
+    "predict": {
+      "language": "python",
+      "code": "is_intranet = True\nhas_valid_token = False\nallow = has_valid_token\nprint(allow)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "即使来源 IP 在内网，缺少有效身份凭证一样直接拒绝。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "零信任禁止仅凭内网网段或 VPN 位置放行。"
+        }
+      ]
+    },
+    "pitfall": "别把零信任做成“只给大门加了个更复杂的 SSO 登录页”，真正核心是**细粒度授权与持续验证**。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条请求需同时满足 `valid_jwt`、`device_compliant`、`policy_allow` 三项检查；若前两项为 True、第三项为 False，是否放行（输出 `0` 表示拒绝）（`0`）。",
+      "starterCode": "print(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "三项必须全为 True 才放行。"
+      ],
+      "solutionCode": "print(1 if (True and True and False) else 0)"
+    },
+    "review": {
+      "question": "零信任架构最核心的设计假设与传统边界安全模型有什么根本不同？",
+      "answer": "零信任不默认信任任何内网位置，假设网络可能已失陷，要求按每次请求持续验证身份与设备姿态。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.zero-trust.least-privilege-blast-radius",
+    "title": "最小权限与微隔离把入侵爆炸半径压到最小",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.zero-trust.never-trust-always-verify"
+    ],
+    "terms": [
+      "最小权限",
+      "微隔离",
+      "爆炸半径"
+    ],
+    "hook": "一个只负责发送邮件通知的微服务，凭什么能读订单库和财务表？通过**微隔离**把每个服务的调用图收紧到只放行必需路径（白名单），即便某个边缘服务被攻陷，攻击者也**无法横向摸到核心资产**。",
+    "predict": {
+      "language": "python",
+      "code": "all_services = 20\nallowed_peers = 2\nprint(all_services - allowed_peers)",
+      "options": [
+        {
+          "label": "18",
+          "isCorrect": true,
+          "feedback": "最小权限白名单直接切断了其余 18 个无关服务的横向移动路径。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "2 是允许通信的对端数，18 是被隔离阻断的数量。"
+        }
+      ]
+    },
+    "pitfall": "给所有服务挂同一个通配符 `*` IAM 角色图省事，等于亲手拆掉了微隔离。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个含 `10` 个微服务的系统，若每对服务完全互通有 `45` 条无向边，收紧为最小必要树形调用后只剩 `9` 条边，削减了百分之几的攻击路径（`80`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "36 * 100 // 45 = 80。"
+      ],
+      "solutionCode": "print((45 - 9) * 100 // 45)"
+    },
+    "review": {
+      "question": "微服务架构中实施微隔离和最小权限策略的主要安全收益是什么？",
+      "answer": "阻断攻击者在单一节点失陷后的横向移动路径，将安全事件的爆炸半径限制在最小范围。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.zero-trust.short-lived-creds",
+    "title": "短期自动轮转凭证替代永久静态密钥",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.zero-trust.least-privilege-blast-radius"
+    ],
+    "terms": [
+      "短期凭证",
+      "mTLS 轮转",
+      "暴露窗口"
+    ],
+    "hook": "一张有效期 1 年的静态 API Key 一旦不小心推到 GitHub，黑客可以潜伏一整年。零信任体系用 **SPIFFE/mTLS 短期证书** 或 **STS 临时令牌**（有效期 15 分钟~1 小时）自动轮转，把泄露暴露窗口压到极短。",
+    "predict": {
+      "language": "python",
+      "code": "static_hours = 365 * 24\nshort_hours = 1\nprint(static_hours // short_hours)",
+      "options": [
+        {
+          "label": "8760",
+          "isCorrect": true,
+          "feedback": "1 小时短期凭证相比 1 年静态密钥，暴露窗口缩短了 8760 倍。"
+        },
+        {
+          "label": "365",
+          "isCorrect": false,
+          "feedback": "注意单位已换算为小时：365 * 24 = 8760。"
+        }
+      ]
+    },
+    "pitfall": "引入短期凭证时必须做好客户端自动续期与时钟同步（NTP），防止证书瞬间同时过期导致全站雪崩。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果临时凭证有效期为 `15` 分钟，通常在剩余寿命 `1/3`（即已过 `10` 分钟）时提前触发后台刷新，距过期还剩几分钟（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "15 - 10 = 5。"
+      ],
+      "solutionCode": "print(15 - 10)"
+    },
+    "review": {
+      "question": "将永久静态 API Key 替换为自动轮转的短期临时凭证（如 1 小时）有什么核心好处？",
+      "answer": "大幅压缩凭证意外泄漏后的可利用时间窗口，并免去人工周期性换钥的运维负担。"
+    }
+  }
+]

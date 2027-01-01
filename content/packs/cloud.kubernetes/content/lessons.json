@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "cloud.kubernetes.probes",
+    "title": "Liveness vs Readiness 探针别写混",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Kubernetes",
+      "Liveness",
+      "Readiness"
+    ],
+    "hook": "`Readiness` 决定「能不能把流量转发给我」，`Liveness` 决定「我要不要被杀掉重启」。把「依赖的 DB 挂了」写进 `Liveness`，会导致整组 Pod 集体连环重启雪崩！",
+    "predict": {
+      "language": "text",
+      "code": "下游数据库暂时抖动时，Pod 的 Readiness 失败和 Liveness 失败分别是？",
+      "options": [
+        {
+          "label": "Readiness 失败摘除流量；Liveness 保持通过避免无谓重启",
+          "isCorrect": true,
+          "feedback": "重启解决不了外部 DB 故障。"
+        },
+        {
+          "label": "两者都应该立刻 kill Pod",
+          "isCorrect": false,
+          "feedback": "会引发雪崩式重启。"
+        }
+      ]
+    },
+    "pitfall": "冷启动慢的 Java/大模型服务记得配 `startupProbe`，防止还没启完就被 `livenessProbe` 反复掐死。",
+    "drill": {
+      "language": "yaml",
+      "prompt": "输出负责「仅摘除流量、不杀进程重启」的探针名（`readinessProbe`）。",
+      "starterCode": "livenessProbe:\n  httpGet: { path: /ready, port: 8080 }",
+      "expectedOutput": "readinessProbe\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `readinessProbe`。"
+      ],
+      "solutionCode": "readinessProbe:\n  httpGet: { path: /ready, port: 8080 }"
+    },
+    "review": {
+      "question": "什么时候才应该让 `livenessProbe` 返回失败？",
+      "answer": "仅当进程自身陷入死锁等「只能靠重启恢复」的内部不可逆故障时。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.kubernetes.requests-limits",
+    "title": "CPU/内存 requests 与 limits 区别",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.kubernetes.probes"
+    ],
+    "terms": [
+      "requests",
+      "limits",
+      "OOMKilled"
+    ],
+    "hook": "`requests` 决定调度器把 Pod 放哪台机器；`limits` 封顶资源消耗——**超内存会被 `OOMKilled` 直接干掉**，超 CPU 则被限流（throttled）变慢。",
+    "predict": {
+      "language": "text",
+      "code": "Pod 使用内存超过了 spec.containers.resources.limits.memory 会发生什么？",
+      "options": [
+        {
+          "label": "被内核 OOMKilled 终止并可能重启",
+          "isCorrect": true,
+          "feedback": "内存无法像 CPU 时间片那样弹性限流。"
+        },
+        {
+          "label": "自动变慢但不会退出",
+          "isCorrect": false,
+          "feedback": "那是 CPU limit 的表现。"
+        }
+      ]
+    },
+    "pitfall": "核心在线服务建议让关键容器内存 `requests == limits`（Guaranteed QoS），防节点紧张时被优先驱逐。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出 Pod 超出内存上限被系统强杀的退出原因（`OOMKilled`）。",
+      "starterCode": "reason=NormalExit",
+      "expectedOutput": "OOMKilled\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `OOMKilled`。"
+      ],
+      "solutionCode": "reason=OOMKilled"
+    },
+    "review": {
+      "question": "在 Kubernetes 中，超出 CPU limit 和超出内存 limit 的行为分别是什么？",
+      "answer": "CPU 超限会被节流（throttled）；内存超限会被 `OOMKilled` 终止。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.kubernetes.graceful-shutdown",
+    "title": "SIGTERM 优雅停机与 preStop",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.kubernetes.requests-limits"
+    ],
+    "terms": [
+      "SIGTERM",
+      "Graceful Shutdown",
+      "preStop"
+    ],
+    "hook": "发布滚动更新时，K8s 摘流量与发 `SIGTERM` 是**并行**进行的；给容器加短 `preStop`（如 `sleep 5`）等转发规则生效，再停接收新连接、处理完在途请求，实现零 502。",
+    "predict": {
+      "language": "text",
+      "code": "滚动发布时为什么偶尔会出现少量 502 Connection Refused？",
+      "options": [
+        {
+          "label": "容器先收到 SIGTERM 关闭端口，而 Service/Ingress 还没来得及摘除该 Pod",
+          "isCorrect": true,
+          "feedback": "加短暂 preStop 等待路由同步。"
+        },
+        {
+          "label": "YAML 缩进错了",
+          "isCorrect": false,
+          "feedback": "语法错误根本无法发布。"
+        }
+      ]
+    },
+    "pitfall": "业务进程必须是 PID 1（或使用 `tini`），确保能真正收到 `SIGTERM` 而不是被 shell 脚本吞掉。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出 K8s 停止 Pod 时最先发送的优雅终止信号名（`SIGTERM`）。",
+      "starterCode": "signal=SIGKILL",
+      "expectedOutput": "SIGTERM\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `SIGTERM`。"
+      ],
+      "solutionCode": "signal=SIGTERM"
+    },
+    "review": {
+      "question": "为什么容器里 `CMD sh -c \"java ...\"` 有时优雅停机失效？",
+      "answer": "shell 默认不把 `SIGTERM` 转发给子进程，改用 exec 数组形式或 `exec java`。"
+    }
+  }
+]

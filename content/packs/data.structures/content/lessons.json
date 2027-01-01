@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "data.structures.hash-vs-array",
+    "title": "哈希表 O(1) 查找 vs 数组局部性",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "哈希表",
+      "数组",
+      "缓存局部性"
+    ],
+    "hook": "哈希表提供平均 `O(1)` 按键查找，但节点分散且有哈希计算开销；连续数组虽然线性查找慢，但在 CPU L1 缓存局部性与内存密度上极佳。",
+    "predict": {
+      "language": "python",
+      "code": "d = {'a': 1, 'b': 2}\nprint('b' in d)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "哈希表键查询平均 O(1)。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "`'b'` 存在字典中。"
+        }
+      ]
+    },
+    "pitfall": "拿可变对象（如 list）当字典 key 会直接报 `TypeError: unhashable type`；哈希键必须不可变。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计列表 `['x', 'y', 'x', 'z', 'x']` 中出现次数最多的元素频次（`3`）。",
+      "starterCode": "from collections import Counter\nitems = ['x', 'y', 'x', 'z', 'x']\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "用 `Counter(items).most_common(1)[0][1]`。"
+      ],
+      "solutionCode": "from collections import Counter\nitems = ['x', 'y', 'x', 'z', 'x']\nprint(Counter(items).most_common(1)[0][1])"
+    },
+    "review": {
+      "question": "为什么小数组遍历有时比哈希表查找还快？",
+      "answer": "连续内存预取命中 CPU 缓存行，且省去了哈希函数计算和指针间接跳转开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "data.structures.min-heap",
+    "title": "小顶堆维护 Top-K 流式极值",
+    "difficulty": "intermediate",
+    "prereq": [
+      "data.structures.hash-vs-array"
+    ],
+    "terms": [
+      "堆",
+      "heapq",
+      "Top-K"
+    ],
+    "hook": "求海量数据流中最大的 `K` 个元素时，无需全量 `O(N log N)` 排序；只需维护一个大小为 `K` 的小顶堆，时间复杂度降至 `O(N log K)`。",
+    "predict": {
+      "language": "python",
+      "code": "import heapq\nh = [3, 1, 5]\nheapq.heapify(h)\nprint(h[0])",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "Python heapq 默认是小顶堆，堆顶永远是最小值。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "最大值不在小顶堆堆顶。"
+        }
+      ]
+    },
+    "pitfall": "用 `heapq` 求最大 K 个数时误用大顶堆思路会踢错元素；正确做法是小顶堆装满 K 个后，每来新元素若大于堆顶就 `heapreplace`。",
+    "drill": {
+      "language": "python",
+      "prompt": "用 `heapq.nlargest` 找出 `[4, 9, 2, 7, 5]` 中最大的 2 个数之和（`16`）。",
+      "starterCode": "import heapq\nnums = [4, 9, 2, 7, 5]\nprint(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `sum(heapq.nlargest(2, nums))`。"
+      ],
+      "solutionCode": "import heapq\nnums = [4, 9, 2, 7, 5]\nprint(sum(heapq.nlargest(2, nums)))"
+    },
+    "review": {
+      "question": "流式求 Top-K 最大值为什么要用「小顶堆」而不是「大顶堆」？",
+      "answer": "因为小顶堆堆顶是当前前 K 名里的「守门员」（最小值），新数只要比它大就能 O(log K) 快速淘汰它。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "data.structures.deque-window",
+    "title": "双端队列 O(1) 实现滑动窗口",
+    "difficulty": "intermediate",
+    "prereq": [
+      "data.structures.min-heap"
+    ],
+    "terms": [
+      "deque",
+      "滑动窗口",
+      "队列"
+    ],
+    "hook": "Python `list.pop(0)` 是 `O(N)` 搬移操作，在循环里当队列用会悄悄退化成 `O(N^2)`。`collections.deque` 支持两端均 `O(1)` 弹出与压入。",
+    "predict": {
+      "language": "python",
+      "code": "from collections import deque\nq = deque([1, 2, 3])\nq.popleft(); q.append(4)\nprint(list(q))",
+      "options": [
+        {
+          "label": "[2, 3, 4]",
+          "isCorrect": true,
+          "feedback": "左侧 O(1) 弹出 1，右侧 O(1) 追加 4。"
+        },
+        {
+          "label": "[1, 2, 4]",
+          "isCorrect": false,
+          "feedback": "popleft 删除的是首元素 1。"
+        }
+      ]
+    },
+    "pitfall": "用普通列表做 BFS 队列 `q.pop(0)` 在图规模达十万级节点时会明显卡顿超时。",
+    "drill": {
+      "language": "python",
+      "prompt": "用 `deque` 模拟长度为 `2` 的窗口依次加入 `[10, 20, 30]`，打印最终窗口内元素之和（`50`）。",
+      "starterCode": "from collections import deque\nq = deque(maxlen=2)\nprint(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `deque(maxlen=2)` 依次 `append` 后求和。"
+      ],
+      "solutionCode": "from collections import deque\nq = deque(maxlen=2)\nfor x in [10, 20, 30]:\n    q.append(x)\nprint(sum(q))"
+    },
+    "review": {
+      "question": "为什么 BFS 搜索推荐使用 `collections.deque` 而不是 `list`？",
+      "answer": "因为 `deque.popleft()` 是 `O(1)`，而 `list.pop(0)` 需要平移所有剩余元素，耗时 `O(N)`。"
+    }
+  }
+]

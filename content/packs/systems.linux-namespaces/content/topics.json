@@ -1,176 +1,71 @@
 [
   {
-    "id": "ctnr.ns.pid",
-    "domain": "systems",
+    "id": "systems.linux-namespaces.pid-net-mnt-isolation",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "PID Namespace 进程视图隔离与 1 号进程",
-      "en": "PID Namespace & Container PID 1"
+      "zh-CN": "PID、Net、Mnt Namespace 造出“独立虚拟机错觉”"
     },
     "summary": {
-      "zh-CN": "容器内主进程映射为 PID 1，宿主机仍可见其真实全局 PID，形成嵌套树状映射。",
-      "en": "Container entrypoint sees PID 1 inside its namespace while host tracks global PID."
+      "zh-CN": "Linux 根本没有叫做“容器”的内核对象。所谓容器，只是给普通进程套上了一组 **Namespace**（视图隔离：看不见别人进程、网卡、挂载点）再配上 **cgroups**（资源配额限制）。"
     },
     "objectives": [
       {
-        "zh-CN": "建立宿主机 PID 与容器局部 PID 的双向映射查找",
-        "en": "Map host global PIDs to container-local PIDs starting at 1"
+        "zh-CN": "容器内与宿主机共享同一个什么核心组件，导致它不同于 KVM 完整虚拟机？"
       }
     ],
     "termIds": [
-      "term.ctnr-pidns"
+      "term.Namespace",
+      "term.PID 隔离",
+      "term.chroot vs mnt"
     ],
     "exampleIds": [
-      "ex.ctnr.ns.pid.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctnr.ns.pid.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.linux-namespaces.pid-net-mnt-isolation.drill"
+    ]
   },
   {
-    "id": "ctnr.fs.overlayfs",
-    "domain": "systems",
+    "id": "systems.linux-namespaces.overlayfs-layers",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "OverlayFS 只读镜像层与 Copy-up 写时复制",
-      "en": "OverlayFS Layers & Copy-Up"
+      "zh-CN": "OverlayFS 分层只读镜像与写时复制（CoW）"
     },
     "summary": {
-      "zh-CN": "多个只读 lowerdir 镜像层共享复用，容器修改文件时才触发 copy-up 写入可写 upperdir。",
-      "en": "Share read-only lowerdir layers across containers; copy-up to upperdir on write."
+      "zh-CN": "启动 10 个 Nginx 容器不用拷贝 10 份镜像。**OverlayFS** 把只读镜像叠成 **`lowerdir`**，给每个容器只挂一个可写薄层 **`upperdir`**；只有修改文件时才触发写时复制（Copy-up）。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟合并 lower 只读层、upper 可写层与 whiteout 删除标记",
-        "en": "Resolve merged OverlayFS view with lower, upper, and whiteout"
+        "zh-CN": "在 OverlayFS 中删除一个原本位于只读 `lowerdir` 里的文件，内核是如何记录这次删除的？"
       }
     ],
     "termIds": [
-      "term.ctnr-overlayfs"
+      "term.OverlayFS",
+      "term.lowerdir",
+      "term.upperdir"
     ],
     "exampleIds": [
-      "ex.ctnr.fs.overlayfs.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctnr.fs.overlayfs.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.linux-namespaces.overlayfs-layers.drill"
+    ]
   },
   {
-    "id": "ctnr.sec.seccomp",
-    "domain": "systems",
+    "id": "systems.linux-namespaces.cgroups-v2-throttle",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "seccomp-bpf 系统调用白名单过滤",
-      "en": "seccomp-bpf Syscall Filtering"
+      "zh-CN": "cgroups v2 统一层级与内存 OOM 边界"
     },
     "summary": {
-      "zh-CN": "Docker 默认挂载 seccomp 策略拦截 kexec_load、reboot 等 40+ 高危内核调用。",
-      "en": "Filter Linux syscalls via BPF policies blocking dangerous calls like kexec_load."
+      "zh-CN": "Namespace 管“看得见什么”，**cgroups v2** 管“能吃多少”。给容器设置 `memory.max` 和 `cpu.max` 后，一旦进程内存越界就会触发精准的容器内 OOM Kill，防止拖垮整台宿主机。"
     },
     "objectives": [
       {
-        "zh-CN": "对系统调用流执行 seccomp 默认拒绝策略仅放行白名单",
-        "en": "Enforce seccomp allowlist against incoming syscall stream"
+        "zh-CN": "Linux 容器体系中 Namespace 与 cgroups 的职责分工是什么？"
       }
     ],
     "termIds": [
-      "term.ctnr-seccomp"
+      "term.cgroups v2",
+      "term.memory.max",
+      "term.OOM Kill"
     ],
     "exampleIds": [
-      "ex.ctnr.sec.seccomp.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctnr.sec.seccomp.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ctnr.sec.capabilities",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Linux Capabilities 拆分 root 最小权限",
-      "en": "Linux Capabilities Least Privilege"
-    },
-    "summary": {
-      "zh-CN": "将传统全能 root 权限拆分为 CAP_NET_BIND_SERVICE 等细粒度能力，容器默认全降权。",
-      "en": "Split root power into granular capabilities; drop all and add only needed ones."
-    },
-    "objectives": [
-      {
-        "zh-CN": "从默认能力集剔除高危权限仅保留绑定低端口能力",
-        "en": "Drop all capabilities except CAP_NET_BIND_SERVICE"
-      }
-    ],
-    "termIds": [
-      "term.ctnr-cap"
-    ],
-    "exampleIds": [
-      "ex.ctnr.sec.capabilities.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctnr.sec.capabilities.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ctnr.net.veth",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "veth pair 虚拟网卡对与网桥连通",
-      "en": "veth Pair & Bridge Networking"
-    },
-    "summary": {
-      "zh-CN": "veth 成对出现如同一根虚拟网线，一端插在容器 NetNS，另一端接入宿主机网桥。",
-      "en": "A veth pair acts as a virtual patch cable linking container NetNS to host bridge."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟数据包经容器 eth0 -> veth 宿主机端 -> docker0 网桥转发",
-        "en": "Trace packet path from container eth0 across veth pair to bridge"
-      }
-    ],
-    "termIds": [
-      "term.ctnr-veth"
-    ],
-    "exampleIds": [
-      "ex.ctnr.net.veth.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctnr.net.veth.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ctnr.sec.userns",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "User Namespace Rootless UID 映射",
-      "en": "User Namespace UID Mapping"
-    },
-    "summary": {
-      "zh-CN": "容器内部 UID 0（root）映射到宿主机普通非特权 UID 100000，即使逃逸也无宿主机权限。",
-      "en": "Map container UID 0 to unprivileged host UID 100000 for rootless safety."
-    },
-    "objectives": [
-      {
-        "zh-CN": "按偏移量 100000 计算容器内 UID 0 与 UID 1000 的宿主机 UID",
-        "en": "Compute host UIDs for container UID 0 and 1000 with 100000 base"
-      }
-    ],
-    "termIds": [
-      "term.ctnr-userns"
-    ],
-    "exampleIds": [
-      "ex.ctnr.sec.userns.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctnr.sec.userns.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.linux-namespaces.cgroups-v2-throttle.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "compilers.llvm-ir-passes.ssa",
+    "title": "SSA 静态单赋值形式",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SSA",
+      "LLVM IR",
+      "Phi 节点"
+    ],
+    "hook": "LLVM IR 采用静态单赋值（SSA）：每个虚拟寄存器（如 `%1`, `%2`）只被赋值一次。这让数据流依赖变得显式直接，极大简化了后续常量传播、死代码消除等优化。",
+    "predict": {
+      "language": "python",
+      "code": "ops = ['%1 = add i32 2, 3', '%2 = mul i32 %1, 4']\nprint(len(ops), '%2' in ops[-1])",
+      "options": [
+        {
+          "label": "2 True",
+          "isCorrect": true,
+          "feedback": "两条指令分别定义唯一的虚拟寄存器 %1 与 %2。"
+        },
+        {
+          "label": "2 False",
+          "isCorrect": false,
+          "feedback": "最后一条指令明确定义了 %2。"
+        }
+      ]
+    },
+    "pitfall": "当多条分支汇合时，不能重复给同一个变量赋值，必须使用 `phi` 指令根据前驱基本块选择来源值。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 SSA 指令列表 `['%1 = 5', '%2 = %1 + 1', '%3 = %2 * 2']`，打印定义的寄存器数量（`3`）。",
+      "starterCode": "ops = ['%1 = 5', '%2 = %1 + 1', '%3 = %2 * 2']\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "每条 SSA 指令恰好定义 1 个寄存器，直接输出 `len(ops)`。"
+      ],
+      "solutionCode": "ops = ['%1 = 5', '%2 = %1 + 1', '%3 = %2 * 2']\nprint(len(ops))"
+    },
+    "review": {
+      "question": "SSA 形式中遇到 if/else 分支汇合时如何选择变量值？",
+      "answer": "在汇合基本块的开头插入 `phi` 指令，根据实际进入的前驱基本块选择对应的寄存器值。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compilers.llvm-ir-passes.const-fold",
+    "title": "常量折叠（Constant Folding）Pass",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compilers.llvm-ir-passes.ssa"
+    ],
+    "terms": [
+      "常量折叠",
+      "编译优化",
+      "Pass"
+    ],
+    "hook": "当二元运算的两个操作数在编译期都是已知常量时，优化 Pass 直接算出结果替换指令，把运行时算术开销降为零，并为后续死代码消除打开空间。",
+    "predict": {
+      "language": "python",
+      "code": "expr = ('add', 3, 7)\nfolded = expr[1] + expr[2] if all(isinstance(x, int) for x in expr[1:]) else expr\nprint(folded)",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "两个操作数均为整数常量，编译期直接折叠为 10。"
+        },
+        {
+          "label": "('add', 3, 7)",
+          "isCorrect": false,
+          "feedback": "未触发常量折叠条件。"
+        }
+      ]
+    },
+    "pitfall": "浮点数常量折叠需谨慎对待舍入模式与 NaN/Inf 语义（如 `-ffast-math`），否则可能改变原本严格符合 IEEE 754 的计算结果。",
+    "drill": {
+      "language": "python",
+      "prompt": "对表达式列表 `[('add', 2, 3), ('mul', 4, 5)]` 执行常量折叠，打印结果之和（`25`）。",
+      "starterCode": "exprs = [('add', 2, 3), ('mul', 4, 5)]\nprint(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "依次计算 `2+3` 与 `4*5` 后求和。"
+      ],
+      "solutionCode": "exprs = [('add', 2, 3), ('mul', 4, 5)]\nvals = [a + b if op == 'add' else a * b for op, a, b in exprs]\nprint(sum(vals))"
+    },
+    "review": {
+      "question": "常量折叠和常量传播有什么区别？",
+      "answer": "常量折叠直接求值全常量的表达式（如 `2+3 -> 5`）；常量传播则把已知常量值代入引用该变量的后续指令中。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compilers.llvm-ir-passes.dce",
+    "title": "死代码消除（Dead Code Elimination）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compilers.llvm-ir-passes.const-fold"
+    ],
+    "terms": [
+      "DCE",
+      "副作用",
+      "活性分析"
+    ],
+    "hook": "如果一条无副作用指令定义的虚拟寄存器从未被任何后续指令或返回值使用，死代码消除（DCE）Pass 会将其安全删除，减少最终机器码体积与寄存器压力。",
+    "predict": {
+      "language": "python",
+      "code": "defs = {'%1': False, '%2': True, '%3': False}\nkept = [k for k, used in defs.items() if used]\nprint(kept)",
+      "options": [
+        {
+          "label": "['%2']",
+          "isCorrect": true,
+          "feedback": "只有被标记为活跃使用的 %2 被保留，其余死代码移除。"
+        },
+        {
+          "label": "['%1', '%3']",
+          "isCorrect": false,
+          "feedback": "反转了保留条件。"
+        }
+      ]
+    },
+    "pitfall": "带有副作用的指令（如内存 `store`、函数调用 `call`、原子操作）即使返回值未被使用也不能被 DCE 随意删除。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `(寄存器, 是否被使用)` 列表 `[('%1', True), ('%2', False), ('%3', True)]`，打印保留的寄存器数（`2`）。",
+      "starterCode": "defs = [('%1', True), ('%2', False), ('%3', True)]\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `used` 为 `True` 的项数。"
+      ],
+      "solutionCode": "defs = [('%1', True), ('%2', False), ('%3', True)]\nprint(sum(1 for _, used in defs if used))"
+    },
+    "review": {
+      "question": "什么情况下返回值没被使用也不能做死代码消除？",
+      "answer": "当指令包含外部可见副作用时，例如写内存、I/O 操作、原子指令或可能抛异常的调用。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-vacuum-into-online-compact.compact-copy",
+    "title": "原地 VACUUM vs VACUUM INTO 导出新文件",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "VACUUM INTO",
+      "碎片整理",
+      "只读并发"
+    ],
+    "hook": "原地 `VACUUM` 不仅需要独占写锁，还会原地重写临时副本。`VACUUM INTO 'new.db'` 会把整理紧凑、无空洞的新快照直接写到另一个路径，期间不影响原库继续提供并发读取。",
+    "predict": {
+      "language": "python",
+      "code": "raw_mb, free_mb = 60, 18\nprint(raw_mb - free_mb)",
+      "options": [
+        {
+          "label": "42",
+          "isCorrect": true,
+          "feedback": "剔除 18MB 空闲碎片页后，导出新库体积约 42MB。"
+        },
+        {
+          "label": "60",
+          "isCorrect": false,
+          "feedback": "VACUUM INTO 会重新紧凑排版所有活跃数据页。"
+        }
+      ]
+    },
+    "pitfall": "目标路径 `'new.db'` 若已存在，`VACUUM INTO` 会立刻报错拒绝覆盖；调用前应确保目标文件不存在。",
+    "drill": {
+      "language": "python",
+      "prompt": "原库 `80` MB，其中 `25%` 是删除后留下的空洞页，整理压缩后约为多少 MB（`60`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "80 * 0.75 = 60。"
+      ],
+      "solutionCode": "print(80 * 75 // 100)"
+    },
+    "review": {
+      "question": "`VACUUM INTO 'path'` 要求目标文件满足什么前提？",
+      "answer": "目标文件必须尚不存在，否则 SQLite 会直接报错。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-vacuum-into-online-compact.page-size-change",
+    "title": "借 VACUUM 顺便优化 page_size 与清理旧数据",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-vacuum-into-online-compact.compact-copy"
+    ],
+    "terms": [
+      "page_size",
+      "4KB",
+      "安全性"
+    ],
+    "hook": "重建打包随包发布的只读知识库时，常用 `VACUUM INTO` 在发布流水线里一键去除编辑过程留下的历史碎片、校验 B-Tree 连续性并对齐最佳 `page_size`（Android 闪存推荐 4KB）。",
+    "predict": {
+      "language": "python",
+      "code": "page_bytes = 4096\nprint(page_bytes // 1024)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "现代文件系统与 Android 闪存默认对齐 4KB 页大小。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "4096 / 1024 = 4KB。"
+        }
+      ]
+    },
+    "pitfall": "启用 `secure_delete=ON` 时每次删除都会用零覆写，会略微拖慢高频删除性能但能防敏感文本残留。",
+    "drill": {
+      "language": "python",
+      "prompt": "若知识库共 `1024` 个 `4` KB 数据页，总大小恰好是多少 MB（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "1024 个 4KB 页 = 4096 KB = 4 MB。"
+      ],
+      "solutionCode": "print(1024 * 4 // 1024)"
+    },
+    "review": {
+      "question": "在随包发布离线 SQLite 知识库前执行一次 `VACUUM` 有什么好处？",
+      "answer": "清除编辑期产生的空闲碎片页并让 B-Tree 页顺序紧凑排列，既缩体积又提顺序读速度。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-vacuum-into-online-compact.disk-check-before",
+    "title": "压缩前检查目标分区剩余空间避免 ENOSPC",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-vacuum-into-online-compact.page-size-change"
+    ],
+    "terms": [
+      "磁盘空间",
+      "ENOSPC",
+      "安全门禁"
+    ],
+    "hook": "虽然 `VACUUM INTO` 产物通常比原库小，但稳妥起见仍需确保目标分区至少有 **`原库大小 * 1.2`** 的可用空间，避免写到 95% 突然磁盘满失败。",
+    "predict": {
+      "language": "python",
+      "code": "db_mb = 50\nrequired_mb = int(db_mb * 1.2)\nprint(required_mb)",
+      "options": [
+        {
+          "label": "60",
+          "isCorrect": true,
+          "feedback": "留出 20% 余量，需至少 60MB 可用空间再启动 VACUUM INTO。"
+        },
+        {
+          "label": "50",
+          "isCorrect": false,
+          "feedback": "应预留额外余量以防临时日志增长。"
+        }
+      ]
+    },
+    "pitfall": "在几乎写满（只剩 2MB）的手机上强行触发全量 `VACUUM` 必然失败并浪费电量。",
+    "drill": {
+      "language": "python",
+      "prompt": "某数据库 `100` MB，按 `1.2` 倍安全系数至少需要多少 MB 可用空间（`120`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "120\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 * 1.2 = 120。"
+      ],
+      "solutionCode": "print(int(100 * 1.2))"
+    },
+    "review": {
+      "question": "执行 `VACUUM INTO` 导出整理备份前为什么仍要检查磁盘可用空间？",
+      "answer": "导出期间原库与新库同时存在磁盘上，空间不足会中途触发 `SQLITE_FULL` 失败。"
+    }
+  }
+]

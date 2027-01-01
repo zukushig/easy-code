@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-http-etag-pinning.etag-304",
+    "title": "If-None-Match 与 HTTP 304 复用",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "ETag",
+      "304 Not Modified",
+      "省流"
+    ],
+    "hook": "拉取目录 JSON 带上 `If-None-Match`，命中 `304` 直接复用本地缓存。",
+    "predict": {
+      "language": "text",
+      "code": "命中 HTTP 304 时客户端应该？",
+      "options": [
+        {
+          "label": "复用本地缓存，跳过重写与解析",
+          "isCorrect": true,
+          "feedback": "响应体为空。"
+        },
+        {
+          "label": "用空响应体覆盖缓存",
+          "isCorrect": false,
+          "feedback": "会清空缓存。"
+        }
+      ]
+    },
+    "pitfall": "切换自定义镜像源时务必清空旧 `catalogEtag`。",
+    "drill": {
+      "language": "text",
+      "prompt": "把条件请求头改为标准的 `If-None-Match`。",
+      "starterCode": "X-Custom-Tag: \"v1\"",
+      "expectedOutput": "If-None-Match\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `If-None-Match`。"
+      ],
+      "solutionCode": "If-None-Match: \"v1\""
+    },
+    "review": {
+      "question": "本地缓存为空时应该携带 `If-None-Match` 吗？",
+      "answer": "不应该，应强制拉取完整 `200` 响应。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-http-etag-pinning.safe-https",
+    "title": "严格校验自定义 HTTPS URL",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-http-etag-pinning.etag-304"
+    ],
+    "terms": [
+      "SSRF",
+      "HTTPS 校验",
+      "镜像源"
+    ],
+    "hook": "允许用户填镜像源或 API URL 时，必须校验 `https` 且不含 `user:pass@`。",
+    "predict": {
+      "language": "python",
+      "code": "from urllib.parse import urlparse\ndef is_safe(url):\n    u = urlparse(url)\n    return u.scheme == 'https' and bool(u.hostname) and u.username is None\nprint(is_safe('http://evil.com'), is_safe('https://mirror.example.com'))",
+      "options": [
+        {
+          "label": "False True",
+          "isCorrect": true,
+          "feedback": "拒绝明文 HTTP，放行合法 HTTPS。"
+        },
+        {
+          "label": "True True",
+          "isCorrect": false,
+          "feedback": "明文 HTTP 不安全。"
+        }
+      ]
+    },
+    "pitfall": "从备份 JSON 恢复数据时绝不要自动导入覆盖 `aiBaseUrl`。",
+    "drill": {
+      "language": "python",
+      "prompt": "补全 URL 校验，拒绝明文 `http://`（预期 `False`）。",
+      "starterCode": "def is_safe(url):\n    return url.startswith('http')\nprint(is_safe('http://example.com'))",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "要求 `https://` 开头且不含 `@`。"
+      ],
+      "solutionCode": "def is_safe(url):\n    return url.startswith('https://') and '@' not in url\nprint(is_safe('http://example.com'))"
+    },
+    "review": {
+      "question": "为什么恢复备份 JSON 时必须过滤 `aiBaseUrl`？",
+      "answer": "防恶意备份劫持请求并窃取用户 API Key。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-http-etag-pinning.sha256-verify",
+    "title": "下载包校验 SHA-256 与路径安全",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-http-etag-pinning.safe-https"
+    ],
+    "terms": [
+      "SHA-256",
+      "路径穿越",
+      "manifest"
+    ],
+    "hook": "对照 `manifest.json` 校验 `sizeBytes` 与 `sha256`，并拒绝 `..` 路径穿越。",
+    "predict": {
+      "language": "text",
+      "code": "拼装远端路径 content/packs/<packId>/ 前必须检查什么？",
+      "options": [
+        {
+          "label": "仅允许安全字符集，拒绝 .. 与斜杠",
+          "isCorrect": true,
+          "feedback": "防目录穿越。"
+        },
+        {
+          "label": "原样拼接",
+          "isCorrect": false,
+          "feedback": "有安全风险。"
+        }
+      ]
+    },
+    "pitfall": "可选文件（如 `content/lessons.json`）登记在 manifest 中时也必须校验 SHA-256。",
+    "drill": {
+      "language": "python",
+      "prompt": "校验相对路径不含 `..`（预期输出 `False`）。",
+      "starterCode": "def safe_rel(p): return len(p) > 0\nprint(safe_rel('../secret.json'))",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "检查 `'..' not in p and not p.startswith('/')`。"
+      ],
+      "solutionCode": "def safe_rel(p): return bool(p) and '..' not in p and not p.startswith('/')\nprint(safe_rel('../secret.json'))"
+    },
+    "review": {
+      "question": "为什么同时校验 `sizeBytes` 和 `sha256`？",
+      "answer": "先快速拦截截断/异常响应，再用 SHA-256 保证字节级完整。"
+    }
+  }
+]

@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-camera2-camerax.close-proxy",
+    "title": "分析回调必须调用 imageProxy.close()",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "CameraX",
+      "ImageAnalysis",
+      "ImageProxy"
+    ],
+    "hook": "`ImageAnalysis` 的相机缓冲池容量非常有限；如果分析回调忘了调用 `imageProxy.close()`，几帧之后缓冲池耗尽，预览或分析回调会立刻彻底卡死。",
+    "predict": {
+      "language": "kotlin",
+      "code": "analyzer = { imageProxy ->\n    detectBarcode(imageProxy)\n    // 忘记调用 imageProxy.close()\n}",
+      "options": [
+        {
+          "label": "几帧后不再收到新帧，流水线卡死",
+          "isCorrect": true,
+          "feedback": "必须放进 try/finally 确保异常路径也会释放。"
+        },
+        {
+          "label": "系统自动每帧 GC 回收",
+          "isCorrect": false,
+          "feedback": "底层硬件缓冲区靠引用计数显式归还。"
+        },
+        {
+          "label": "只是内存涨一点点",
+          "isCorrect": false,
+          "feedback": "会直接阻塞相机生产者队列。"
+        }
+      ]
+    },
+    "pitfall": "如果把 `imageProxy` 扔给异步协程处理，必须在协程**真正读取完像素后**再 `close()`，不要提前在回调末尾关闭。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "补全 `finally` 块中的释放调用，避免 `ImageProxy` 泄漏。",
+      "starterCode": "try {\n    process(imageProxy)\n} finally {\n    // 归还缓冲区\n}",
+      "expectedOutput": "imageProxy.close()\n",
+      "validationMode": "contains",
+      "hints": [
+        "在 `finally` 中调用 `imageProxy.close()`。"
+      ],
+      "solutionCode": "try {\n    process(imageProxy)\n} finally {\n    imageProxy.close()\n}"
+    },
+    "review": {
+      "question": "为什么 `ImageAnalysis.Analyzer` 里必须把 `imageProxy.close()` 放进 `finally`？",
+      "answer": "确保即使识别代码抛出异常，底层相机缓冲区也会立即归还，不卡死整个分析流。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-camera2-camerax.backpressure",
+    "title": "STRATEGY_KEEP_ONLY_LATEST 背压丢旧帧",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-camera2-camerax.close-proxy"
+    ],
+    "terms": [
+      "背压",
+      "KEEP_ONLY_LATEST",
+      "实时视觉"
+    ],
+    "hook": "扫码、姿态识别等实时视觉任务只关心「此刻画面」；设置 `STRATEGY_KEEP_ONLY_LATEST` 后，当分析线程忙时只保留最新一帧，自动丢弃积压旧帧，延迟不会越滚越大。",
+    "predict": {
+      "language": "text",
+      "code": "实时二维码扫描场景，首选哪一种 ImageAnalysis 背压策略？",
+      "options": [
+        {
+          "label": "STRATEGY_KEEP_ONLY_LATEST",
+          "isCorrect": true,
+          "feedback": "宁可跳过中间帧，也要保证结果始终贴近当前镜头。"
+        },
+        {
+          "label": "STRATEGY_BLOCK_PRODUCER",
+          "isCorrect": false,
+          "feedback": "慢分析会拖慢帧队列并造成明显延迟堆积。"
+        },
+        {
+          "label": "无限队列缓存全部帧",
+          "isCorrect": false,
+          "feedback": "会快速触发 OOM。"
+        }
+      ]
+    },
+    "pitfall": "`ImageAnalysis` 的分析器默认应跑在独立的后台单线程 `Executor` 上，绝不能丢到主线程阻塞 UI 渲染。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出实时扫码推荐的背压策略常量名（`STRATEGY_KEEP_ONLY_LATEST`）。",
+      "starterCode": "val strategy = \"STRATEGY_BLOCK_PRODUCER\"",
+      "expectedOutput": "STRATEGY_KEEP_ONLY_LATEST\n",
+      "validationMode": "contains",
+      "hints": [
+        "把常量改为 `STRATEGY_KEEP_ONLY_LATEST`。"
+      ],
+      "solutionCode": "val strategy = \"STRATEGY_KEEP_ONLY_LATEST\""
+    },
+    "review": {
+      "question": "`STRATEGY_KEEP_ONLY_LATEST` 解决什么问题？",
+      "answer": "当消费者处理速度慢于相机出帧速度时，丢弃积压旧帧、只分析最新画面，防止延迟堆积。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-camera2-camerax.row-stride",
+    "title": "处理 YUV_420_888 的 rowStride 对齐填充",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-camera2-camerax.backpressure"
+    ],
+    "terms": [
+      "YUV_420_888",
+      "rowStride",
+      "内存对齐"
+    ],
+    "hook": "很多厂商硬件输出的 YUV 行字节数 `rowStride` 会大于图像实际宽度 `width`（末尾多了对齐 padding）；直接按 `width * height` 连续拷贝，画面就会斜着错位变成条纹花屏。",
+    "predict": {
+      "language": "python",
+      "code": "width, row_stride = 1080, 1088\nprint(row_stride - width)",
+      "options": [
+        {
+          "label": "8",
+          "isCorrect": true,
+          "feedback": "每行末尾有 8 字节硬件对齐填充，必须跳过而不能当成像素。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "厂商 DMA 缓冲常按 16/32/64 字节对齐。"
+        },
+        {
+          "label": "1080",
+          "isCorrect": false,
+          "feedback": "width 与 rowStride 不一定相等。"
+        }
+      ]
+    },
+    "pitfall": "不同 Android 机型的 U/V 平面 `pixelStride` 可能是 `1`（平面）也可能是 `2`（半交错），一定要动态读取而不是写死。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算单行需要跳过的 padding 字节数（`width=640, row_stride=672`，预期 `32`）。",
+      "starterCode": "width, row_stride = 640, 672\nprint(width)",
+      "expectedOutput": "32\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `row_stride - width`。"
+      ],
+      "solutionCode": "width, row_stride = 640, 672\nprint(row_stride - width)"
+    },
+    "review": {
+      "question": "解析 Android `YUV_420_888` 时忽略 `rowStride` 会出现什么现象？",
+      "answer": "行对齐填充字节被误读为像素，导致输出画面倾斜错位或出现花屏条纹。"
+    }
+  }
+]

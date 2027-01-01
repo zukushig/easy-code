@@ -1,176 +1,71 @@
 [
   {
-    "id": "grmj.cfg-dfa-token-masking",
-    "domain": "ai",
-    "difficulty": "advanced",
+    "id": "ai.mobile-grammar-constrained-json-decoding.logit-masking",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "上下文无关文法与状态机在词表上生成合法 Token 掩码",
-      "en": "CFG/DFA Token Bitmask Generation"
+      "zh-CN": "Token Logits 掩码与非法字符屏蔽"
     },
     "summary": {
-      "zh-CN": "在每步采样前由语法状态机计算允许的下一个 token 集合，非法 token 置 -inf。",
-      "en": "Compute a valid next-token bitmask from the grammar state before sampling each token."
+      "zh-CN": "在采样前，根据当前 JSON 文法状态机计算合法的下一个 token 集合，将其余非法 token 的 logit 设为 `-inf`，从而在数学上确保输出 100% 符合语法。"
     },
     "objectives": [
       {
-        "zh-CN": "理解上下文无关文法与状态机在词表上生成合法 Token 掩码的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of CFG/DFA Token Bitmask Generation"
+        "zh-CN": "将非法 token 的 logit 设为 `-inf` 后 Softmax 输出概率是多少？"
       }
     ],
     "termIds": [
-      "term.grmj.token-mask"
+      "term.Logit Masking",
+      "term.负无穷",
+      "term.文法状态机"
     ],
     "exampleIds": [
-      "ex.grmj.cfg-dfa-token-masking.demo"
-    ],
-    "exerciseIds": [
-      "ex.grmj.cfg-dfa-token-masking.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-grammar-constrained-json-decoding.logit-masking.drill"
+    ]
   },
   {
-    "id": "grmj.json-schema-to-gbnf",
-    "domain": "ai",
-    "difficulty": "advanced",
+    "id": "ai.mobile-grammar-constrained-json-decoding.schema-to-gbnf",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "JSON Schema 自动编译为 GBNF 产生式规则",
-      "en": "Compiling JSON Schema to GBNF"
+      "zh-CN": "JSON Schema 编译为 GBNF/FSM"
     },
     "summary": {
-      "zh-CN": "将字段类型、枚举与必填键编译为确定的 GBNF 产生式，保证输出 100% 可解析。",
-      "en": "Compile JSON Schema types, enums, and required keys into GBNF rules for valid output."
+      "zh-CN": "将 `type`、`required`、`enum` 和数组长度等 JSON Schema 字段编译为上下文无关文法（如 llama.cpp 的 GBNF），即可约束端侧小模型严格按字段顺序吐出结构化结果。"
     },
     "objectives": [
       {
-        "zh-CN": "理解JSON Schema 自动编译为 GBNF 产生式规则的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Compiling JSON Schema to GBNF"
+        "zh-CN": "文法受限解码能保证模型输出的哪些属性、不能保证哪些？"
       }
     ],
     "termIds": [
-      "term.grmj.gbnf"
+      "term.JSON Schema",
+      "term.GBNF",
+      "term.枚举约束"
     ],
     "exampleIds": [
-      "ex.grmj.json-schema-to-gbnf.demo"
-    ],
-    "exerciseIds": [
-      "ex.grmj.json-schema-to-gbnf.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-grammar-constrained-json-decoding.schema-to-gbnf.drill"
+    ]
   },
   {
-    "id": "grmj.fsm-index-precomputation",
-    "domain": "ai",
-    "difficulty": "advanced",
+    "id": "ai.mobile-grammar-constrained-json-decoding.max-tokens-guard",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "离线预编译词表状态转移表消除推理期正则开销",
-      "en": "Offline FSM Transition Table Precomputation"
+      "zh-CN": "截断防护与长度熔断策略"
     },
     "summary": {
-      "zh-CN": "提前为词表上万个 token 建好状态转移索引，解码期每步查表仅耗时微秒级。",
-      "en": "Precompute valid token lists per FSM state offline so decoding overhead stays in microseconds."
+      "zh-CN": "即使有文法约束，如果 `max_tokens` 设置过小，模型仍会在闭合 `}` 之前停机，产生半截 JSON。工程上应对字符串字段设长度上限并预留闭合预算。"
     },
     "objectives": [
       {
-        "zh-CN": "理解离线预编译词表状态转移表消除推理期正则开销的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Offline FSM Transition Table Precomputation"
+        "zh-CN": "文法约束下为什么仍可能解析出不完整的 JSON？"
       }
     ],
     "termIds": [
-      "term.grmj.fsm-index"
+      "term.截断",
+      "term.JSON修复",
+      "term.max_tokens"
     ],
     "exampleIds": [
-      "ex.grmj.fsm-index-precomputation.demo"
-    ],
-    "exerciseIds": [
-      "ex.grmj.fsm-index-precomputation.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "grmj.token-coalescing-fast-forward",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "确定性常量前缀（如 \"title\": \"）强制跳跃合并",
-      "en": "Deterministic Prefix Fast-Forward Coalescing"
-    },
-    "summary": {
-      "zh-CN": "当文法在当前状态只允许唯一固定字符串时，直接跳过前向推理批量填入 token。",
-      "en": "When only one deterministic literal key is valid, fast-forward without model forward passes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解确定性常量前缀（如 \"title\": \"）强制跳跃合并的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Deterministic Prefix Fast-Forward Coalescing"
-      }
-    ],
-    "termIds": [
-      "term.grmj.fast-forward"
-    ],
-    "exampleIds": [
-      "ex.grmj.token-coalescing-fast-forward.demo"
-    ],
-    "exerciseIds": [
-      "ex.grmj.token-coalescing-fast-forward.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "grmj.unicode-escape-utf8-bounds",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "多字节 UTF-8 与 JSON 字符串转义边界保护",
-      "en": "UTF-8 Multi-Byte & Escape Sequence Safety"
-    },
-    "summary": {
-      "zh-CN": "确保拆分成多个 BPE token 的中文字符在文法状态机中按字节边界正确推进。",
-      "en": "Track partial UTF-8 byte sequences across multi-token CJK characters in the grammar FSM."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解多字节 UTF-8 与 JSON 字符串转义边界保护的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of UTF-8 Multi-Byte & Escape Sequence Safety"
-      }
-    ],
-    "termIds": [
-      "term.grmj.utf8-fsm"
-    ],
-    "exampleIds": [
-      "ex.grmj.unicode-escape-utf8-bounds.demo"
-    ],
-    "exerciseIds": [
-      "ex.grmj.unicode-escape-utf8-bounds.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "grmj.structured-kotlin-fallback",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "端侧结构化输出超时或截断后的部分 JSON 修复",
-      "en": "Partial JSON Repair on Max-Token Truncation"
-    },
-    "summary": {
-      "zh-CN": "当达到 max_tokens 截断时补全闭合括号并回退安全默认字段，避免解析崩溃。",
-      "en": "Close open braces safely or fall back to defaults if generation hits max_tokens."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解端侧结构化输出超时或截断后的部分 JSON 修复的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Partial JSON Repair on Max-Token Truncation"
-      }
-    ],
-    "termIds": [
-      "term.grmj.partial-repair"
-    ],
-    "exampleIds": [
-      "ex.grmj.structured-kotlin-fallback.demo"
-    ],
-    "exerciseIds": [
-      "ex.grmj.structured-kotlin-fallback.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-grammar-constrained-json-decoding.max-tokens-guard.drill"
+    ]
   }
 ]

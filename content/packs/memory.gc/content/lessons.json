@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "memory.gc.ref-cycle",
+    "title": "引用计数无法自动回收循环引用",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "GC",
+      "引用计数",
+      "循环引用"
+    ],
+    "hook": "对象 `A` 持有 `B`，`B` 又持有 `A`。外部变量全部删掉后，它们的引用计数依然各为 `1`，单靠引用计数永远不会释放（需要周期性标记-清除 GC 兜底）。",
+    "predict": {
+      "language": "python",
+      "code": "refs_a, refs_b = 1, 1\nprint(refs_a == 0 and refs_b == 0)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "互相引用导致计数停在 1，无法归零释放。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "仍存在环引用。"
+        }
+      ]
+    },
+    "pitfall": "长生命周期缓存/监听器容器忘了用 `weakref`（弱引用）存回调，会把已经不用的业务对象牢牢锁在内存里。",
+    "drill": {
+      "language": "python",
+      "prompt": "用 `weakref` 打破环引用后，模拟 `ext_refs=0` 时可回收状态（打印 `True`）。",
+      "starterCode": "ext_refs = 0\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "外部强引用归零即被回收。"
+      ],
+      "solutionCode": "ext_refs = 0\nprint(ext_refs == 0)"
+    },
+    "review": {
+      "question": "Python 既然已经有引用计数了，为什么还要内置分代标记-清除垃圾回收器？",
+      "answer": "专门用来检测并清理互相引用的孤立对象环（循环引用）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "memory.gc.generational-gc",
+    "title": "分代 GC 基于「弱代假说」加速",
+    "difficulty": "intermediate",
+    "prereq": [
+      "memory.gc.ref-cycle"
+    ],
+    "terms": [
+      "分代 GC",
+      "STW",
+      "新生代"
+    ],
+    "hook": "绝大多数对象（临时字符串、局部 dict）都是「朝生夕死」。分代 GC 把高频回收集中在极小的年轻代（Gen 0），很少扫描老年代，显著减少 STW 停顿。",
+    "predict": {
+      "language": "python",
+      "code": "survived_pct = 5\nprint(100 - survived_pct)",
+      "options": [
+        {
+          "label": "95",
+          "isCorrect": true,
+          "feedback": "约 95% 的新生对象在第一次 Minor GC 就直接死亡回收。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "只有极少数晋升至老年代。"
+        }
+      ]
+    },
+    "pitfall": "在高频热循环里无休止拼接临时大字符串或创建短命大数组，会疯狂触发 Minor GC 拉高尾延迟。",
+    "drill": {
+      "language": "python",
+      "prompt": "若一次 Minor GC 扫 `1000` 个对象回收掉 `920` 个，打印晋升/存活对象数（`80`）。",
+      "starterCode": "total, freed = 1000, 920\nprint(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `total - freed`。"
+      ],
+      "solutionCode": "total, freed = 1000, 920\nprint(total - freed)"
+    },
+    "review": {
+      "question": "分代垃圾回收依赖的「弱代假说」（Weak Generational Hypothesis）是什么？",
+      "answer": "大多数对象在创建后极短时间内就会变得不可达（死去），存活越久的对象越可能继续长期存活。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "memory.gc.stack-vs-heap",
+    "title": "栈帧 O(1) 自动释放 vs 堆动态分配",
+    "difficulty": "intermediate",
+    "prereq": [
+      "memory.gc.generational-gc"
+    ],
+    "terms": [
+      "栈内存",
+      "堆内存",
+      "逃逸分析"
+    ],
+    "hook": "函数局部变量若未「逃逸」出作用域，直接压在高速栈上，函数返回时移动栈顶指针即 `O(1)` 释放，无需 GC 介入。",
+    "predict": {
+      "language": "python",
+      "code": "# 未逃逸局部变量分配在栈上\nescaped = False\nprint('stack' if not escaped else 'heap')",
+      "options": [
+        {
+          "label": "stack",
+          "isCorrect": true,
+          "feedback": "编译器逃逸分析确认无外部引用后优先放栈上。"
+        },
+        {
+          "label": "heap",
+          "isCorrect": false,
+          "feedback": "只有逃逸到函数外部的对象才必须上堆。"
+        }
+      ]
+    },
+    "pitfall": "把大数组（数 MB）直接放栈上会瞬间引发 `StackOverflowError`（栈空间通常仅 1-8MB）。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断逃逸状态 `escaped = True` 时的推荐分配区域（打印 `heap`）。",
+      "starterCode": "escaped = True\nprint('stack')",
+      "expectedOutput": "heap\n",
+      "validationMode": "exact",
+      "hints": [
+        "逃逸对象分配到 `'heap'`。"
+      ],
+      "solutionCode": "escaped = True\nprint('stack' if not escaped else 'heap')"
+    },
+    "review": {
+      "question": "Go/JVM 中的「逃逸分析」（Escape Analysis）优化了什么？",
+      "answer": "把生命周期仅限函数内部的对象直接分配在栈上，减少堆内存分配压力和后续 GC 扫描开销。"
+    }
+  }
+]

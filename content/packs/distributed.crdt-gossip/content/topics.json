@@ -1,176 +1,71 @@
 [
   {
-    "id": "crdt.gcounter.semilattice",
-    "domain": "distributed",
+    "id": "distributed.crdt-gossip.g-counter",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "G-Counter 递增计数器半格合并",
-      "en": "G-Counter Semilattice Merge"
+      "zh-CN": "G-Counter 只增计数器可交换合并"
     },
     "summary": {
-      "zh-CN": "每个副本只递增自身槽位，合并状态时逐槽位取最大值，天然满足交换/结合/幂等。",
-      "en": "Each replica increments its own slot; merge takes element-wise max."
+      "zh-CN": "CRDT 让多节点在断网情况下也能各自写入，重连后无需中心协调即可合并出一致状态。G-Counter 按节点存计数，合并时对每个节点取 `max`。"
     },
     "objectives": [
       {
-        "zh-CN": "合并两个 3 副本 G-Counter 向量并计算全局总和",
-        "en": "Merge two 3-replica G-Counter vectors and sum total"
+        "zh-CN": "CRDT merge 函数必须满足哪三条数学性质？"
       }
     ],
     "termIds": [
-      "term.crdt-gcounter"
+      "term.CRDT",
+      "term.G-Counter",
+      "term.最终一致"
     ],
     "exampleIds": [
-      "ex.crdt.gcounter.semilattice.demo"
-    ],
-    "exerciseIds": [
-      "ex.crdt.gcounter.semilattice.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.distributed.crdt-gossip.g-counter.drill"
+    ]
   },
   {
-    "id": "crdt.pncounter.pair",
-    "domain": "distributed",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "PN-Counter 双向增减计数器",
-      "en": "PN-Counter (Positive-Negative)"
-    },
-    "summary": {
-      "zh-CN": "用一对独立的 G-Counter 分别记录累加 P 与扣减 N，查询值为 sum(P) - sum(N)。",
-      "en": "Pair two G-Counters (P and N); value equals sum(P) - sum(N)."
-    },
-    "objectives": [
-      {
-        "zh-CN": "合并 P/N 向量后计算支持递减的分布式计数器净值",
-        "en": "Compute net value of merged PN-Counter"
-      }
-    ],
-    "termIds": [
-      "term.crdt-pncounter"
-    ],
-    "exampleIds": [
-      "ex.crdt.pncounter.pair.demo"
-    ],
-    "exerciseIds": [
-      "ex.crdt.pncounter.pair.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "crdt.lww.elementset",
-    "domain": "distributed",
+    "id": "distributed.crdt-gossip.lww-register",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "LWW-Element-Set 时间戳偏序裁决",
-      "en": "LWW-Element-Set"
+      "zh-CN": "LWW-Register 最后写入胜出"
     },
     "summary": {
-      "zh-CN": "元素同时维护添加集与删除集最大时间戳，仅当 add_ts > remove_ts 时元素存活。",
-      "en": "Element is present iff its latest add timestamp exceeds its remove timestamp."
+      "zh-CN": "最后写入胜出寄存器（LWW-Register）给每次写操作附带时间戳，合并时保留时间戳更大者；时间戳相同时用节点 ID 打破平局。"
     },
     "objectives": [
       {
-        "zh-CN": "根据 add/remove 时间戳判断元素集合最终成员",
-        "en": "Determine surviving members in an LWW-Element-Set"
+        "zh-CN": "LWW-Register 在物理时钟不同步时会出什么问题？"
       }
     ],
     "termIds": [
-      "term.crdt-lwwset"
+      "term.LWW",
+      "term.时间戳",
+      "term.并发写"
     ],
     "exampleIds": [
-      "ex.crdt.lww.elementset.demo"
-    ],
-    "exerciseIds": [
-      "ex.crdt.lww.elementset.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.distributed.crdt-gossip.lww-register.drill"
+    ]
   },
   {
-    "id": "crdt.orset.tags",
-    "domain": "distributed",
+    "id": "distributed.crdt-gossip.gossip-spread",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "OR-Set 唯一标签观察移除集合",
-      "en": "Observed-Remove Set (OR-Set)"
+      "zh-CN": "Gossip 疫病传播指数收敛"
     },
     "summary": {
-      "zh-CN": "每次 add 生成全局唯一 tag，remove 仅移除当前已观察到的 tag，完美解决并发 add-wins。",
-      "en": "Each add assigns a unique tag; remove clears only observed tags (add-wins)."
+      "zh-CN": "每个节点每轮随机选 `k` 个邻居广播状态，消息像流行病一样以指数速度铺开，仅需 `O(log N)` 轮即可覆盖整个集群且无单点故障。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟并发添加新 tag 与删除旧 tag 后元素依然保留",
-        "en": "Verify concurrent add survives removal of earlier observed tag"
+        "zh-CN": "Gossip 协议适合用来同步什么类型的数据？"
       }
     ],
     "termIds": [
-      "term.crdt-orset"
+      "term.Gossip",
+      "term.去中心化",
+      "term.收敛"
     ],
     "exampleIds": [
-      "ex.crdt.orset.tags.demo"
-    ],
-    "exerciseIds": [
-      "ex.crdt.orset.tags.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gossip.epidemic.fanout",
-    "domain": "distributed",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Epidemic Gossip 传染病传播收敛",
-      "en": "Epidemic Gossip Convergence"
-    },
-    "summary": {
-      "zh-CN": "每轮每个已感染节点随机选 k 个邻居推送状态，O(log N) 轮内覆盖整个集群。",
-      "en": "Each infected node pushes to k random peers per round, converging in O(log N)."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算扇出因子 k=3 时 4 轮指数扩散覆盖的理论节点上限",
-        "en": "Compute theoretical reach of fanout k=3 over 4 gossip rounds"
-      }
-    ],
-    "termIds": [
-      "term.gossip-fanout"
-    ],
-    "exampleIds": [
-      "ex.gossip.epidemic.fanout.demo"
-    ],
-    "exerciseIds": [
-      "ex.gossip.epidemic.fanout.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gossip.merkle.antientropy",
-    "domain": "distributed",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "Merkle Tree 反熵增量同步",
-      "en": "Merkle Tree Anti-Entropy"
-    },
-    "summary": {
-      "zh-CN": "两副本先比对根哈希，仅沿着哈希不一致的子树下钻同步，大幅节省全量比对带宽。",
-      "en": "Compare Merkle root hashes and descend only mismatched subtrees to sync."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对比左右子树哈希快速定位唯一发生分歧的叶子分片",
-        "en": "Locate divergent leaf shard by comparing Merkle branch hashes"
-      }
-    ],
-    "termIds": [
-      "term.gossip-merkle"
-    ],
-    "exampleIds": [
-      "ex.gossip.merkle.antientropy.demo"
-    ],
-    "exerciseIds": [
-      "ex.gossip.merkle.antientropy.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.distributed.crdt-gossip.gossip-spread.drill"
+    ]
   }
 ]

@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.default-deny.demo",
+    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.syscall-attack-surface.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "默认拒绝策略示例",
-      "en": "Default-Deny Policy Demo"
+      "zh-CN": "用 seccomp-bpf 砍掉进程不需要的内核系统调用 · 微练"
     },
     "explanation": {
-      "zh-CN": "仅放行最小必要系统调用集合，其余返回 EPERM。",
-      "en": "Allow only minimal syscalls and return EPERM for others."
+      "zh-CN": "如果内核共有 `400` 个系统调用，白名单只放行 `50` 个，攻击面缩减了百分之多少（整数）（`87`）。"
     },
-    "code": "allow = {'read', 'write', 'exit_group'}\nprint('read' in allow, 'execve' in allow)",
-    "expectedOutput": "True False\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "87\n"
   },
   {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.default-deny.exercise",
+    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.allowlist-actions.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "默认拒绝策略练习",
-      "en": "Default-Deny Policy Exercise"
+      "zh-CN": "SECCOMP_RET 动作：ALLOW、ERRNO、KILL 与 LOG · 微练"
     },
     "explanation": {
-      "zh-CN": "运行并核对默认拒绝策略输出。",
-      "en": "Run and verify output for Default-Deny Policy."
+      "zh-CN": "如果多个规则同时生效，内核按返回值数值**最小（最严格）**者生效。给定 `ALLOW=0x7fff0000`、`ERRNO=0x00050001`、`KILL=0x80000000`，注意 `KILL_PROCESS` 是 `0x80000000`，实际上最小无符号值比较中 `KILL_THREAD=0x00000000`。这里输出 `0x00050001` 是否小于 `0x7fff0000`（输出 `1` 表示是）。"
     },
-    "code": "print(len({'read', 'write', 'exit_group'}))",
-    "expectedOutput": "3\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "1\n"
   },
   {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.arch-check.demo",
+    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.no-pointer-deref.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "架构号前置校验示例",
-      "en": "Architecture Pre-Check Demo"
+      "zh-CN": "seccomp-bpf 不能解引用用户态指针（防 TOCTOU） · 微练"
     },
     "explanation": {
-      "zh-CN": "先验证 AUDIT_ARCH，避免异构 ABI 系统调用号混淆。",
-      "en": "Check AUDIT_ARCH first to prevent ABI syscall number confusion."
+      "zh-CN": "在 x86_64 上 `struct seccomp_data` 包含 `nr`(4B)、`arch`(4B)、`instruction_pointer`(8B) 和 `args[6]`(6*8B)，总字节数是多少（`64`）。"
     },
-    "code": "def arch_ok(a): return a == 'AUDIT_ARCH_X86_64'\nprint(arch_ok('AUDIT_ARCH_X86_64'), arch_ok('OTHER'))",
-    "expectedOutput": "True False\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.arch-check.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "架构号前置校验练习",
-      "en": "Architecture Pre-Check Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对架构号前置校验输出。",
-      "en": "Run and verify output for Architecture Pre-Check."
-    },
-    "code": "print('X86_64' in 'AUDIT_ARCH_X86_64')",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.arg-inspect.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "参数位掩码过滤示例",
-      "en": "Argument Bitmask Filter Demo"
-    },
-    "explanation": {
-      "zh-CN": "对 openat/mmap 等调用检查 flags 参数禁用危险权限。",
-      "en": "Inspect syscall flags to block dangerous permission bits."
-    },
-    "code": "PROT_EXEC = 0x4\nflags = 0x3\nprint((flags & PROT_EXEC) == 0)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.arg-inspect.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "参数位掩码过滤练习",
-      "en": "Argument Bitmask Filter Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对参数位掩码过滤输出。",
-      "en": "Run and verify output for Argument Bitmask Filter."
-    },
-    "code": "print(((0x7) & 0x4) != 0)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.errno-action.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "KILL 与 ERRNO 动作示例",
-      "en": "KILL vs ERRNO Action Demo"
-    },
-    "explanation": {
-      "zh-CN": "调试期可用 ERRNO 观察缺失调用，生产沙箱收紧为 KILL。",
-      "en": "Use ERRNO to trace missing calls and tighten to KILL in prod."
-    },
-    "code": "def act(strict): return 'KILL_PROCESS' if strict else 'ERRNO_EPERM'\nprint(act(True), act(False))",
-    "expectedOutput": "KILL_PROCESS ERRNO_EPERM\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.errno-action.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "KILL 与 ERRNO 动作练习",
-      "en": "KILL vs ERRNO Action Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对KILL 与 ERRNO 动作输出。",
-      "en": "Run and verify output for KILL vs ERRNO Action."
-    },
-    "code": "print('EPERM' in 'ERRNO_EPERM')",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.no-new-privs.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "no_new_privs 前置位示例",
-      "en": "no_new_privs Prerequisite Demo"
-    },
-    "explanation": {
-      "zh-CN": "非特权进程加载 seccomp 过滤器前须启用 PR_SET_NO_NEW_PRIVS。",
-      "en": "Unprivileged processes must set PR_SET_NO_NEW_PRIVS first."
-    },
-    "code": "def can_load(nnp, root): return nnp or root\nprint(can_load(True, False), can_load(False, False))",
-    "expectedOutput": "True False\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.no-new-privs.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "no_new_privs 前置位练习",
-      "en": "no_new_privs Prerequisite Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对no_new_privs 前置位输出。",
-      "en": "Run and verify output for no_new_privs Prerequisite."
-    },
-    "code": "print(can_load(False, True) if False else (False or True))",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.audit-log.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "审计计数与收敛示例",
-      "en": "Audit Count & Tightening Demo"
-    },
-    "explanation": {
-      "zh-CN": "统计被拦截调用频次，按证据逐步收紧白名单。",
-      "en": "Count blocked calls to tighten allowlist iteratively."
-    },
-    "code": "counts = {'read': 42, 'socket': 1}\nprint(sorted(counts.items(), key=lambda x: -x[1])[0][0])",
-    "expectedOutput": "read\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-seccomp-bpf-syscall-filter.audit-log.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "审计计数与收敛练习",
-      "en": "Audit Count & Tightening Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对审计计数与收敛输出。",
-      "en": "Run and verify output for Audit Count & Tightening."
-    },
-    "code": "print(sum([42, 1]))",
-    "expectedOutput": "43\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "64\n"
   }
 ]

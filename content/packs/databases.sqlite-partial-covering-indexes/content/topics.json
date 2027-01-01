@@ -1,176 +1,71 @@
 [
   {
-    "id": "pcix.partial-index-where-filter",
-    "domain": "databases",
+    "id": "databases.sqlite-partial-covering-indexes.partial-index-where",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "CREATE INDEX ... WHERE 部分索引裁剪体积",
-      "en": "Partial Index Size Reduction"
+      "zh-CN": "Partial Index 只索引高频活跃子集"
     },
     "summary": {
-      "zh-CN": "仅对未同步或活跃状态行建立索引，显著减少 B-Tree 页数与写入放大。",
-      "en": "Index only active or dirty rows with WHERE clauses to shrink B-Tree size."
+      "zh-CN": "一张表 100 万条任务里，99% 已完成，平时只查 `WHERE status = 'pending'`。给全表建索引白白浪费空间和写入开销；改用 **`CREATE INDEX idx_pending ON tasks(due_at) WHERE status = 'pending'`**，索引体积骤降百倍。"
     },
     "objectives": [
       {
-        "zh-CN": "理解CREATE INDEX ... WHERE 部分索引裁剪体积的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Partial Index Size Reduction"
+        "zh-CN": "SQLite 部分索引（Partial Index）相比普通全量索引有哪些双重收益？"
       }
     ],
     "termIds": [
-      "term.pcix.partial-index"
+      "term.Partial Index",
+      "term.WHERE 子句",
+      "term.索引瘦身"
     ],
     "exampleIds": [
-      "ex.pcix.partial-index-where-filter.demo"
-    ],
-    "exerciseIds": [
-      "ex.pcix.partial-index-where-filter.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-partial-covering-indexes.partial-index-where.drill"
+    ]
   },
   {
-    "id": "pcix.covering-index-no-table-lookup",
-    "domain": "databases",
+    "id": "databases.sqlite-partial-covering-indexes.covering-index-no-lookup",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "覆盖索引消除回表随机 I/O",
-      "en": "Covering Index Eliminating Table Lookup"
+      "zh-CN": "覆盖索引（Covering Index）彻底消除回表"
     },
     "summary": {
-      "zh-CN": "当 SELECT 与 WHERE 所需列全部包含在索引键中时，SQLite 直接从索引返回。",
-      "en": "Include projected columns in the index so SQLite skips main table B-Tree lookups."
+      "zh-CN": "当 `SELECT` 所需的所有列都已包含在同一个 B-Tree 索引里时，SQLite 会直接从索引页读出结果而不必再按 `rowid` **回表**访问主表页。`EXPLAIN QUERY PLAN` 中会出现醒目的 **`USING COVERING INDEX`**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解覆盖索引消除回表随机 I/O的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Covering Index Eliminating Table Lookup"
+        "zh-CN": "如何通过 `EXPLAIN QUERY PLAN` 确认 SQLite 确实命中了覆盖索引？"
       }
     ],
     "termIds": [
-      "term.pcix.covering-index"
+      "term.Covering Index",
+      "term.回表",
+      "term.USING COVERING INDEX"
     ],
     "exampleIds": [
-      "ex.pcix.covering-index-no-table-lookup.demo"
-    ],
-    "exerciseIds": [
-      "ex.pcix.covering-index-no-table-lookup.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-partial-covering-indexes.covering-index-no-lookup.drill"
+    ]
   },
   {
-    "id": "pcix.explain-query-plan-reading",
-    "domain": "databases",
+    "id": "databases.sqlite-partial-covering-indexes.leftmost-prefix-order",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "EXPLAIN QUERY PLAN 解读 SEARCH 与 SCAN",
-      "en": "Reading EXPLAIN QUERY PLAN Output"
+      "zh-CN": "复合索引遵循“等值列在前、范围列在后”原则"
     },
     "summary": {
-      "zh-CN": "识别 USING COVERING INDEX 与全表 SCAN TABLE，及时发现缺失索引。",
-      "en": "Inspect EXPLAIN QUERY PLAN for USING COVERING INDEX vs full SCAN TABLE."
+      "zh-CN": "建立 `(a, b)` 复合索引后，查询条件 `WHERE a = 1 AND b > 5` 能完整走索引；若索引建反成 `(b, a)`，范围条件 `b > 5` 之后列 `a` 的有序性就失效了，规划器只能多扫无效行。"
     },
     "objectives": [
       {
-        "zh-CN": "理解EXPLAIN QUERY PLAN 解读 SEARCH 与 SCAN的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Reading EXPLAIN QUERY PLAN Output"
+        "zh-CN": "在复合索引 `(col1, col2)` 上执行 `WHERE col1 > 10 AND col2 = 'ok'` 时，`col2` 还能用来高效二分定位吗？"
       }
     ],
     "termIds": [
-      "term.pcix.eqp"
+      "term.最左前缀",
+      "term.复合索引",
+      "term.范围查询"
     ],
     "exampleIds": [
-      "ex.pcix.explain-query-plan-reading.demo"
-    ],
-    "exerciseIds": [
-      "ex.pcix.explain-query-plan-reading.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pcix.sqlite-stat1-analyze",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "ANALYZE 与 sqlite_stat1 选择性统计",
-      "en": "ANALYZE & sqlite_stat1 Selectivity"
-    },
-    "summary": {
-      "zh-CN": "在批量导入后执行 ANALYZE（或 PRAGMA optimize）帮助优化器选对低基数索引。",
-      "en": "Run ANALYZE or PRAGMA optimize after bulk inserts to update selectivity stats."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解ANALYZE 与 sqlite_stat1 选择性统计的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of ANALYZE & sqlite_stat1 Selectivity"
-      }
-    ],
-    "termIds": [
-      "term.pcix.stat1"
-    ],
-    "exampleIds": [
-      "ex.pcix.sqlite-stat1-analyze.demo"
-    ],
-    "exerciseIds": [
-      "ex.pcix.sqlite-stat1-analyze.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pcix.composite-index-leftmost-prefix",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "联合索引最左前缀与等值/范围列顺序",
-      "en": "Composite Index Equality-Before-Range"
-    },
-    "summary": {
-      "zh-CN": "等值过滤列排在范围过滤列之前，才能最大化利用 B-Tree 有序区间。",
-      "en": "Place equality columns before range columns in composite indexes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解联合索引最左前缀与等值/范围列顺序的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Composite Index Equality-Before-Range"
-      }
-    ],
-    "termIds": [
-      "term.pcix.leftmost-prefix"
-    ],
-    "exampleIds": [
-      "ex.pcix.composite-index-leftmost-prefix.demo"
-    ],
-    "exerciseIds": [
-      "ex.pcix.composite-index-leftmost-prefix.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pcix.pragma-optimize-on-close",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "PRAGMA optimize 在连接关闭前的零成本调优",
-      "en": "PRAGMA optimize Before Connection Close"
-    },
-    "summary": {
-      "zh-CN": "在关闭数据库前执行 PRAGMA optimize 仅对变化显著的表按需更新统计信息。",
-      "en": "Run PRAGMA optimize on close to refresh statistics only when tables changed."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解PRAGMA optimize 在连接关闭前的零成本调优的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of PRAGMA optimize Before Connection Close"
-      }
-    ],
-    "termIds": [
-      "term.pcix.pragma-optimize"
-    ],
-    "exampleIds": [
-      "ex.pcix.pragma-optimize-on-close.demo"
-    ],
-    "exerciseIds": [
-      "ex.pcix.pragma-optimize-on-close.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-partial-covering-indexes.leftmost-prefix-order.drill"
+    ]
   }
 ]

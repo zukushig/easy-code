@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "distributed.blockchain-merkle.merkle-root",
+    "title": "Merkle 树与轻量校验",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Merkle 树",
+      "完整性",
+      "SPV"
+    ],
+    "hook": "Merkle 树把交易两两哈希逐层收敛为一个根哈希（Merkle Root）。轻节点只需拿到 `O(log N)` 个兄弟哈希证明即可验证某笔交易确实在区块内。",
+    "predict": {
+      "language": "python",
+      "code": "import hashlib\nh = lambda s: hashlib.sha256(s.encode()).hexdigest()[:6]\nprint(len(h('tx1')))",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "截取前 6 位十六进制字符用于示例展示。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "代码里显式切片了 `[:6]`。"
+        }
+      ]
+    },
+    "pitfall": "构造 Merkle 证明时哈希拼接顺序至关重要：`hash(left + right) != hash(right + left)`，漏掉左右方向标志会导致验证失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "一棵包含 `1024` 笔交易的完全二叉树 Merkle 树，验证单笔交易需要多少个兄弟哈希（`10`）？",
+      "starterCode": "import math\ntx_count = 1024\nprint(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(math.log2(tx_count))`。"
+      ],
+      "solutionCode": "import math\ntx_count = 1024\nprint(int(math.log2(tx_count)))"
+    },
+    "review": {
+      "question": "Merkle 树对轻钱包（SPV）有什么价值？",
+      "answer": "无需下载整块所有交易，只需 `O(log N)` 的 Merkle Proof 即可密码学验证某笔交易被区块收录。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.blockchain-merkle.utxo-model",
+    "title": "UTXO 未花费交易输出模型",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.blockchain-merkle.merkle-root"
+    ],
+    "terms": [
+      "UTXO",
+      "双花防护",
+      "比特币"
+    ],
+    "hook": "UTXO 模型没有「账户余额」字段：你的余额是所有属于你且尚未花费的交易输出之和，每笔新交易消耗旧输出并生成新输出（含找零）。",
+    "predict": {
+      "language": "python",
+      "code": "utxos = [5, 3, 2]\nspend = 6\nprint(sum(utxos) - spend)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "总可用 10 支付 6 后，找零新 UTXO 金额为 4。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "6 是支付金额而非找零。"
+        }
+      ]
+    },
+    "pitfall": "忘记给交易加上「找零输出」时，未分配的差额会被默认当成矿工手续费全部拿走。",
+    "drill": {
+      "language": "python",
+      "prompt": "持有 `utxos = [4, 7]`，支付 `8` 且矿工费 `1`，打印找零金额（`2`）。",
+      "starterCode": "utxos = [4, 7]\npay, fee = 8, 1\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `sum(utxos) - pay - fee`。"
+      ],
+      "solutionCode": "utxos = [4, 7]\npay, fee = 8, 1\nprint(sum(utxos) - pay - fee)"
+    },
+    "review": {
+      "question": "UTXO 模型相比账户余额模型在并发校验上有什么优势？",
+      "answer": "不同 UTXO 彼此独立，天然支持并行验证交易且避免全局账户 nonce 顺序依赖。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.blockchain-merkle.pos-stake",
+    "title": "权益证明（PoS）与罚没机制",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.blockchain-merkle.utxo-model"
+    ],
+    "terms": [
+      "PoS",
+      "Slashing",
+      "最终性"
+    ],
+    "hook": "PoS 不再拼算力挖矿，而是按验证者质押代币权重随机选出出块者；若验证者试图双签作恶，协议将直接罚没（Slashing）其质押金。",
+    "predict": {
+      "language": "python",
+      "code": "stakes = {'v1': 70, 'v2': 30}\nprint(stakes['v1'] / sum(stakes.values()))",
+      "options": [
+        {
+          "label": "0.7",
+          "isCorrect": true,
+          "feedback": "v1 质押占总质押 70%，理论出块概率也为 70%。"
+        },
+        {
+          "label": "0.3",
+          "isCorrect": false,
+          "feedback": "30% 是 v2 的占比。"
+        }
+      ]
+    },
+    "pitfall": "质押金不足 `1/3` 诚实容错假设或出现「无利害攻击」（Nothing at Stake）时，需要依靠 Slashing 和最终性检查点阻止分叉。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算总质押 `stakes = [20, 30, 50]` 中最大验证者的权重百分比整数（`50`）。",
+      "starterCode": "stakes = [20, 30, 50]\nprint(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(max(stakes) * 100 / sum(stakes))`。"
+      ],
+      "solutionCode": "stakes = [20, 30, 50]\nprint(int(max(stakes) * 100 / sum(stakes)))"
+    },
+    "review": {
+      "question": "PoS 中的 Slashing（罚没）机制解决什么问题？",
+      "answer": "给双签或试图攻击分叉的验证者施加直接经济惩罚，使其作恶成本远高于收益。"
+    }
+  }
+]

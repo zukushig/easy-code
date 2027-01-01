@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bitmask-dp.bit-ops",
+    "title": "位掩码表示集合与状态转移",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Bitmask",
+      "位运算",
+      "状态压缩"
+    ],
+    "hook": "当元素个数 $n \\le 20$ 时，用一个整数的二进制位表示子集，判断包含、添加、删除元素都只需 $O(1)$ 位运算，比 `frozenset` 省内存也快得多。",
+    "predict": {
+      "language": "python",
+      "code": "mask = 0b0101  # 包含 0 和 2\nmask |= (1 << 1)\nprint(bin(mask), (mask >> 2) & 1)",
+      "options": [
+        {
+          "label": "0b111 1",
+          "isCorrect": true,
+          "feedback": "置第 1 位后变成 111b，第 2 位仍为 1。"
+        },
+        {
+          "label": "0b101 1",
+          "isCorrect": false,
+          "feedback": "|= (1 << 1) 会把第 1 位置为 1。"
+        },
+        {
+          "label": "0b111 0",
+          "isCorrect": false,
+          "feedback": "第 2 位本来就是 1。"
+        }
+      ]
+    },
+    "pitfall": "位运算优先级低于比较运算符：`if mask & (1 << i) != 0:` 要加括号写成 `if (mask & (1 << i)) != 0:`（或直接用布尔上下文），避免语义错乱。",
+    "drill": {
+      "language": "python",
+      "prompt": "从集合 `mask = 0b1110` 中移除元素 `1`，打印最终整数值（预期 `12`）。",
+      "starterCode": "mask = 0b1110\nmask = mask\nprint(mask)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `mask &= ~(1 << 1)` 清除第 1 位（`0b1100 == 12`）。"
+      ],
+      "solutionCode": "mask = 0b1110\nmask &= ~(1 << 1)\nprint(mask)"
+    },
+    "review": {
+      "question": "为什么状压 DP 通常要求 $n \\le 20$？",
+      "answer": "状态数达到 $2^n$，$n=20$ 时约一百万，再大就会超出时间与内存预算。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bitmask-dp.enum-subsets",
+    "title": "子集枚举模板与 O(3^n) 复杂度",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.bitmask-dp.bit-ops"
+    ],
+    "terms": [
+      "子集枚举",
+      "Bitmask DP",
+      "时间复杂度"
+    ],
+    "hook": "枚举 `mask` 的所有非空子集不必遍历 `1..mask`；用 `sub = (sub - 1) & mask` 只跳到真正的子集，外层枚举所有 `mask` 时总迭代次数严格为 $3^n$ 而非 $4^n$。",
+    "predict": {
+      "language": "python",
+      "code": "mask = 0b1010\nsub = mask\nres = []\nwhile sub:\n    res.append(bin(sub))\n    sub = (sub - 1) & mask\nprint(len(res))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "1010b 有 2 个 1，非空子集数为 2^2 - 1 = 3。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "while sub 会在 sub == 0 时退出，不包含空集。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "`(sub - 1) & mask` 不会逐一减 1 遍历无关位。"
+        }
+      ]
+    },
+    "pitfall": "若 DP 需要包含空集 `sub == 0`，务必在循环结束后单独处理 `0`，否则漏掉初始转移。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计 `mask = 0b1101` 的非空子集个数并打印。",
+      "starterCode": "mask = 0b1101\nsub = mask\ncnt = 0\nwhile sub:\n    cnt += 1\n    sub = sub - 1\nprint(cnt)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `sub = sub - 1` 改为 `sub = (sub - 1) & mask`。"
+      ],
+      "solutionCode": "mask = 0b1101\nsub = mask\ncnt = 0\nwhile sub:\n    cnt += 1\n    sub = (sub - 1) & mask\nprint(cnt)"
+    },
+    "review": {
+      "question": "外层枚举 `0..2^n-1`、内层用 `sub = (sub - 1) & mask` 枚举子集，总时间复杂度是多少？",
+      "answer": "$O(3^n)$，因为每个二进制位有「不在 mask / 在 mask 不在 sub / 都在」3 种状态。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bitmask-dp.tsp-state",
+    "title": "旅行商 TSP 状态设计与边界",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.bitmask-dp.enum-subsets"
+    ],
+    "terms": [
+      "TSP",
+      "状压 DP",
+      "转移方程"
+    ],
+    "hook": "状压 DP 的核心是「只记录影响未来的最小信息」：在旅行商问题（TSP）里，未来只关心「访问过哪些城市 `mask`」和「当前停在哪个城市 `i`」，无需记住完整路径顺序。",
+    "predict": {
+      "language": "python",
+      "code": "# n=3，从 0 出发访问所有城市，初始状态是？\nn = 3\nINF = 10**9\ndp = [[INF] * n for _ in range(1 << n)]\ndp[1 << 0][0] = 0\nprint(dp[1][0], dp[0][0])",
+      "options": [
+        {
+          "label": "0 1000000000",
+          "isCorrect": true,
+          "feedback": "起点 0 已在 mask 中，所以是 dp[1][0] = 0。"
+        },
+        {
+          "label": "0 0",
+          "isCorrect": false,
+          "feedback": "mask=0 表示未访问起点 0，属于无效初始态。"
+        },
+        {
+          "label": "1000000000 0",
+          "isCorrect": false,
+          "feedback": "`1 << 0 == 1`。"
+        }
+      ]
+    },
+    "pitfall": "求「回到起点」的闭环 TSP 时，算完所有 `dp[(1<<n)-1][i]` 后别忘了再加回 `dist[i][0]`；只取 `min(dp[full])` 得到的是开放哈密顿路径。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 3 个城市全部访问完后的满状态掩码值 `full`。",
+      "starterCode": "n = 3\nfull = 1 << n\nprint(full)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "满状态掩码是 `(1 << n) - 1`，即 `0b111 == 7`。"
+      ],
+      "solutionCode": "n = 3\nfull = (1 << n) - 1\nprint(full)"
+    },
+    "review": {
+      "question": "为什么 TSP 状压 DP 转移只需要 `(mask, last)` 两个维度？",
+      "answer": "因为后续能否访问某城市及边权只取决于已访问集合 `mask` 与当前所在城市 `last`。"
+    }
+  }
+]

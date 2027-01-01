@@ -1,176 +1,71 @@
 [
   {
-    "id": "dbrep.leader.follower",
-    "domain": "databases",
+    "id": "databases.sharding-rep.read-replica",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "主从异步复制与复制延迟监控",
-      "en": "Leader-Follower Replication & Lag"
+      "zh-CN": "主从读写分离释放主库压力"
     },
     "summary": {
-      "zh-CN": "主库接收写入后异步同步给只读从库，当从库 LSN 落后阈值过大时应临时摘除或回退主库读。",
-      "en": "Followers replicate leader writes asynchronously; route away if replication lag exceeds budget."
+      "zh-CN": "互联网业务往往读多写少（9:1）。所有写入打给 Primary 主库，查询流量分摊到多个 Read Replica 从库。"
     },
     "objectives": [
       {
-        "zh-CN": "能计算从库 LSN 滞后量并判定是否可用作只读副本",
-        "en": "Check follower LSN lag against threshold"
+        "zh-CN": "主从读写分离最经典的「刚写读不到」问题怎么解决？"
       }
     ],
     "termIds": [
-      "term.dbrep-lag"
+      "term.主从复制",
+      "term.读写分离",
+      "term.复制延迟"
     ],
     "exampleIds": [
-      "ex.dbrep.leader.follower.demo"
-    ],
-    "exerciseIds": [
-      "ex.dbrep.leader.follower.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sharding-rep.read-replica.drill"
+    ]
   },
   {
-    "id": "dbrep.read.your-writes",
-    "domain": "databases",
+    "id": "databases.sharding-rep.shard-key",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "读己所写（Read-Your-Writes）一致性路由",
-      "en": "Read-Your-Own-Writes Routing"
+      "zh-CN": "分片键（Shard Key）决定数据均衡"
     },
     "summary": {
-      "zh-CN": "用户刚改完昵称立即刷新页面若落到滞后从库会看到旧值；记录会话最近写时间戳并在窗口内强制读主库。",
-      "en": "Pin a user's reads to the leader briefly after their own write so they never see stale data."
+      "zh-CN": "把亿级订单表按 `user_id` 哈希拆到 8 个分片可成倍提升写吞吐；但如果按 `created_date`（当天）分片，所有新写入都会扎堆打爆同一台机器。"
     },
     "objectives": [
       {
-        "zh-CN": "能实现基于最近写入时间窗的主从读路由决策",
-        "en": "Route recent writers to leader within window"
+        "zh-CN": "数据库分片为什么尽量避免用「单调递增时间/日期」做写分片键？"
       }
     ],
     "termIds": [
-      "term.dbrep-ryw"
+      "term.Sharding",
+      "term.热点分片",
+      "term.分布"
     ],
     "exampleIds": [
-      "ex.dbrep.read.your-writes.demo"
-    ],
-    "exerciseIds": [
-      "ex.dbrep.read.your-writes.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sharding-rep.shard-key.drill"
+    ]
   },
   {
-    "id": "dbrep.shard.range-hash",
-    "domain": "databases",
+    "id": "databases.sharding-rep.split-brain",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "范围分片 vs 哈希分片热键权衡",
-      "en": "Range vs Hash Sharding"
+      "zh-CN": "主从切换谨防双主脑裂"
     },
     "summary": {
-      "zh-CN": "范围分片利于区间扫描但按自增时间易产生写热点；哈希分片打散写入热点但不支持高效跨分片范围查。",
-      "en": "Range sharding speeds range scans but risks hot spots; hash sharding spreads writes evenly."
+      "zh-CN": "旧主库仅仅是网络抖动失联，哨兵/集群立即提拔了新主库；网络恢复后两个节点都以为自己是主库同时接受写入，数据瞬间分叉损坏。"
     },
     "objectives": [
       {
-        "zh-CN": "能实现稳定的分片键哈希路由并对比分布均匀性",
-        "en": "Route shard keys deterministically by hash"
+        "zh-CN": "防止数据库主从自动故障转移出现「双主脑裂」的核心原则是什么？"
       }
     ],
     "termIds": [
-      "term.dbrep-shard"
+      "term.脑裂",
+      "term.Failover",
+      "term.复制"
     ],
     "exampleIds": [
-      "ex.dbrep.shard.range-hash.demo"
-    ],
-    "exerciseIds": [
-      "ex.dbrep.shard.range-hash.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "dbrep.reshard.vnode",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "虚拟节点（vNodes）平滑扩容再平衡",
-      "en": "Virtual Nodes for Smooth Resharding"
-    },
-    "summary": {
-      "zh-CN": "预先划分 1024 个逻辑虚拟分片再映射到物理机器；扩容新机器只需接管部分虚拟分片，无需全量重算哈希。",
-      "en": "Map keys to fixed virtual partitions first; scaling simply reassigns whole vNodes to new hosts."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能实现两阶段 key -> vnode -> host 映射与迁移",
-        "en": "Reassign vNodes across physical hosts"
-      }
-    ],
-    "termIds": [
-      "term.dbrep-vnode"
-    ],
-    "exampleIds": [
-      "ex.dbrep.reshard.vnode.demo"
-    ],
-    "exerciseIds": [
-      "ex.dbrep.reshard.vnode.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "dbrep.splitbrain.fencing",
-    "domain": "databases",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "Fencing Token 防止双主脑裂覆盖",
-      "en": "Fencing Tokens Against Split-Brain"
-    },
-    "summary": {
-      "zh-CN": "旧主因长 GC 暂停误以为自己仍持锁而发来延迟写入；存储层拒绝一切令牌号小于已见最大值的写入。",
-      "en": "Storage rejects writes carrying a fencing token older than the highest token already seen."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能实现存储端单调递增 Fencing Token 校验",
-        "en": "Reject stale fencing tokens at storage layer"
-      }
-    ],
-    "termIds": [
-      "term.dbrep-fence"
-    ],
-    "exampleIds": [
-      "ex.dbrep.splitbrain.fencing.demo"
-    ],
-    "exerciseIds": [
-      "ex.dbrep.splitbrain.fencing.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "dbrep.cdc.binlog",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "CDC 变更数据捕获（Binlog 流式同步）",
-      "en": "Change Data Capture (CDC)"
-    },
-    "summary": {
-      "zh-CN": "CDC 直接订阅数据库事务日志（INSERT/UPDATE/DELETE），异步同步到搜索索引或数据仓库，零业务入侵。",
-      "en": "CDC tails database transaction logs to sync search indices and warehouses without app coupling."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能消费 Binlog 变更事件维护同步下游副本",
-        "en": "Apply CDC binlog events to downstream store"
-      }
-    ],
-    "termIds": [
-      "term.dbrep-cdc"
-    ],
-    "exampleIds": [
-      "ex.dbrep.cdc.binlog.demo"
-    ],
-    "exerciseIds": [
-      "ex.dbrep.cdc.binlog.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sharding-rep.split-brain.drill"
+    ]
   }
 ]

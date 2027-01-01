@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-diffusion-npu.lcm-steps",
+    "title": "LCM 一致性蒸馏将 50 步压到 4 步",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Diffusion",
+      "LCM",
+      "端侧 AI"
+    ],
+    "hook": "传统 Stable Diffusion 在手机上跑 50 步去噪要好几分钟；LCM（Latent Consistency Models）蒸馏后只需 **4 步**，配合 NPU 数秒即可出图。",
+    "predict": {
+      "language": "python",
+      "code": "old_steps, lcm_steps = 50, 4\nprint(old_steps / lcm_steps)",
+      "options": [
+        {
+          "label": "12.5",
+          "isCorrect": true,
+          "feedback": "采样迭代步数直接缩减为原来的 1/12.5。"
+        },
+        {
+          "label": "4.0",
+          "isCorrect": false,
+          "feedback": "4 是蒸馏后的步数。"
+        }
+      ]
+    },
+    "pitfall": "对 LCM 模型照搬普通 SD 的高 CFG（`7.5~12`）会导致画面严重过饱和发焦；LCM 通常只需 `CFG = 1.0~2.0`。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算从 `28` 步降到 `4` 步时的整数倍加速比（`7`）。",
+      "starterCode": "old_s, new_s = 28, 4\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `old_s // new_s`。"
+      ],
+      "solutionCode": "old_s, new_s = 28, 4\nprint(old_s // new_s)"
+    },
+    "review": {
+      "question": "LCM 蒸馏模型推理时推荐的 CFG Guidance Scale 与传统 SD 有何不同？",
+      "answer": "通常大幅降低（约 `1.0 ~ 2.0`），若继续用 7.5+ 会出现严重过曝和色彩失真。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-diffusion-npu.latent-space",
+    "title": "在 8 倍压缩潜空间去噪大幅省算力",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-diffusion-npu.lcm-steps"
+    ],
+    "terms": [
+      "VAE",
+      "Latent",
+      "扩散模型"
+    ],
+    "hook": "扩散模型并不直接在 `512×512` 像素空间算噪声，而是用 VAE 压到 **`64×64`** 潜空间去噪，计算量骤降约 `64` 倍。",
+    "predict": {
+      "language": "python",
+      "code": "img, lat = 512, 64\nprint((img // lat) ** 2)",
+      "options": [
+        {
+          "label": "64",
+          "isCorrect": true,
+          "feedback": "宽高各缩 8 倍，面积压缩 64 倍。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "8 只是单边缩放比例。"
+        }
+      ]
+    },
+    "pitfall": "手机端内存吃紧时忘记在 UNet 跑完后及时卸载文本编码器，容易同时驻留所有子模型引发 LMK 杀进程。",
+    "drill": {
+      "language": "python",
+      "prompt": "若图像为 `1024×1024`、下采样系数 `8`，打印潜空间单边尺寸（`128`）。",
+      "starterCode": "img, factor = 1024, 8\nprint(0)",
+      "expectedOutput": "128\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `img // factor`。"
+      ],
+      "solutionCode": "img, factor = 1024, 8\nprint(img // factor)"
+    },
+    "review": {
+      "question": "Stable Diffusion 的去噪过程发生在像素空间还是潜空间（Latent Space）？",
+      "answer": "发生在 VAE 编码压缩后的潜空间（宽高各缩 8 倍），最后才由 VAE Decoder 一次性解码回像素图。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-diffusion-npu.npu-fp16",
+    "title": "固定静态 Shape 释放手机 NPU 算力",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-diffusion-npu.latent-space"
+    ],
+    "terms": [
+      "NPU",
+      "静态形状",
+      "端侧推理"
+    ],
+    "hook": "手机 NPU 编译器极度偏爱**编译期固定的张量形状**（如锁定 `512×512`）。动态分辨率输入会迫使算子频繁回退到 CPU 变慢十倍。",
+    "predict": {
+      "language": "python",
+      "code": "static_shape = True\nprint('npu' if static_shape else 'cpu_fallback')",
+      "options": [
+        {
+          "label": "npu",
+          "isCorrect": true,
+          "feedback": "固定静态形状完整跑在 NPU 上。"
+        },
+        {
+          "label": "cpu_fallback",
+          "isCorrect": false,
+          "feedback": "动态形状才容易回退 CPU。"
+        }
+      ]
+    },
+    "pitfall": "在手机端反复连续跑十张图不监测机身温度（Thermal Status），芯片降频后速度会越来越慢。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `static_shape = False` 时可能触发的降级路径（打印 `cpu_fallback`）。",
+      "starterCode": "static_shape = False\nprint('npu')",
+      "expectedOutput": "cpu_fallback\n",
+      "validationMode": "exact",
+      "hints": [
+        "动态形状易回退 CPU。"
+      ],
+      "solutionCode": "static_shape = False\nprint('npu' if static_shape else 'cpu_fallback')"
+    },
+    "review": {
+      "question": "把扩散模型部署到手机 NPU 时为什么通常锁定 `512×512` 等固定分辨率？",
+      "answer": "NPU 图编译器依赖静态形状提前规划片上 SRAM 与算子融合，动态尺寸会导致大量算子回退到慢速 CPU。"
+    }
+  }
+]

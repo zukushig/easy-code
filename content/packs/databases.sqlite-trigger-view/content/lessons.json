@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-trigger-view.recursive-cte",
+    "title": "递归 CTE 一条 SQL 遍历树形与先修图",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "WITH RECURSIVE",
+      "锚点查询",
+      "UNION ALL"
+    ],
+    "hook": "无需在代码里发 N 次循环 SQL，SQLite 的 `WITH RECURSIVE` 用「**锚点基例 + UNION ALL + 递归步**」即可在库内一次拉出整个分类树或知识先修依赖链。",
+    "predict": {
+      "language": "python",
+      "code": "depth_levels = ['root', 'child', 'grandchild']\nprint(len(depth_levels))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "递归展开了 3 层节点。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "包含锚点层与两层递归层。"
+        }
+      ]
+    },
+    "pitfall": "图中如果存在环且递归查询没有带 `depth < MAX` 护栏或 `UNION` 去重，递归 CTE 会陷入死循环。",
+    "drill": {
+      "language": "python",
+      "prompt": "在带环风险图上加护栏 `WHERE depth < 10`，从 `depth=0` 起点出发最多展开到第几层（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "depth=9 满足 <10 后再 +1 产出的最大深度是 10。"
+      ],
+      "solutionCode": "print(10)"
+    },
+    "review": {
+      "question": "在 SQLite 递归 CTE 遍历可能含环的图时，最简单可靠的防死循环办法是什么？",
+      "answer": "维护递归深度列并加 `depth < MAX_DEPTH` 上界，或改用 `UNION` 配合路径字符串检测。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-trigger-view.without-rowid",
+    "title": "WITHOUT ROWID 聚簇主键表省去双重 B-Tree",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.sqlite-trigger-view.recursive-cte"
+    ],
+    "terms": [
+      "WITHOUT ROWID",
+      "聚簇索引",
+      "键值表"
+    ],
+    "hook": "普通 SQLite 表的字符串主键需要维护两棵树（主表按隐藏 `rowid`、主键索引再按 `key`）。建表加上 **`WITHOUT ROWID`** 后整张表直接按主键组织成单棵 B-Tree，小键值表体积可减半且查询少一次跳转。",
+    "predict": {
+      "language": "python",
+      "code": "trees_normal, trees_without = 2, 1\nprint(trees_normal - trees_without)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "WITHOUT ROWID 少维护一棵二级主键索引 B-Tree。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "普通表多了一棵按隐藏 rowid 组织的树。"
+        }
+      ]
+    },
+    "pitfall": "单行包含大 BLOB 或长文本（超过几百字节）时**不要**用 `WITHOUT ROWID`，大行会塞爆 B-Tree 内部页导致扇出骤降。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某紧凑键值表 `10000` 行，普通表占 `2.0` MB，改 `WITHOUT ROWID` 去掉一半索引冗余后约占多少 KB（`1024`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1024\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 MB = 1024 KB。"
+      ],
+      "solutionCode": "print(1024)"
+    },
+    "review": {
+      "question": "什么样的表最适合启用 SQLite `WITHOUT ROWID` 优化？",
+      "answer": "行体积小、有非自增整数主键（如复合主键或短字符串 key）的键值查询表。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-trigger-view.instead-of-view",
+    "title": "视图 VIEW 配合 INSTEAD OF 触发器简化复杂写",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-trigger-view.without-rowid"
+    ],
+    "terms": [
+      "VIEW",
+      "INSTEAD OF",
+      "只读抽象"
+    ],
+    "hook": "SQLite 视图默认是只读的，但可以挂载 `INSTEAD OF INSERT/UPDATE` 触发器把对视图的修改安全路由拆解到底层多张规范化表里。",
+    "predict": {
+      "language": "python",
+      "code": "view_writable_default = False\nprint('needs_trigger' if not view_writable_default else 'direct')",
+      "options": [
+        {
+          "label": "needs_trigger",
+          "isCorrect": true,
+          "feedback": "SQLite 视图必须挂 INSTEAD OF 触发器才能支持写入。"
+        },
+        {
+          "label": "direct",
+          "isCorrect": false,
+          "feedback": "普通视图默认只读。"
+        }
+      ]
+    },
+    "pitfall": "不要在高频大表上嵌套四五层视图做复杂聚合，容易遮蔽索引使用情况导致慢查询。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个可读写的抽象视图至少要挂载 `INSTEAD OF` 覆盖增、删、改共几个触发器（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "INSERT、UPDATE、DELETE 各 1 个。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "SQLite 中想让一个 `VIEW` 支持 `INSERT` 或 `UPDATE`，需要使用哪类触发器？",
+      "answer": "`INSTEAD OF` 触发器。"
+    }
+  }
+]

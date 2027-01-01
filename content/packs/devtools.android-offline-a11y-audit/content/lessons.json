@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-a11y-audit.touch-target",
+    "title": "最小触控热区 48dp×48dp 硬门槛",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "48dp",
+      "触控热区",
+      "无障碍"
+    ],
+    "hook": "Android 无障碍规范要求所有可点击控件的最小触控面积不低于 **48dp × 48dp**。即使视觉图标只有 `24dp`，也要通过 `padding` 或 `minimumInteractiveComponentSize()` 撑开热区。",
+    "predict": {
+      "language": "python",
+      "code": "touch_dp = 36\nprint(touch_dp >= 48)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "36dp 小于 48dp 最小触控标准，容易误点或被无障碍检查拦截。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "最小标准为 48dp。"
+        }
+      ]
+    },
+    "pitfall": "紧凑列表行里把小叉号关闭图标直接挂 `clickable`，手机单手点击几乎永远点不中。",
+    "drill": {
+      "language": "python",
+      "prompt": "图标 `24dp`，四周均等补齐 `padding` 使其触控热区恰好达 `48dp`，单边 padding 是多少 dp（`12`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "(48 - 24) / 2 = 12。"
+      ],
+      "solutionCode": "print((48 - 24) // 2)"
+    },
+    "review": {
+      "question": "视觉图标只有 20–24dp 时如何在不把图标画大的前提下满足 48dp 无障碍触控标准？",
+      "answer": "为可点击外层容器添加足够 padding 或 `Modifier.minimumInteractiveComponentSize()`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-a11y-audit.contrast-ratio",
+    "title": "WCAG AA 正文对比度 >= 4.5:1 校验",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-offline-a11y-audit.touch-target"
+    ],
+    "terms": [
+      "对比度",
+      "WCAG AA",
+      "4.5:1"
+    ],
+    "hook": "暗色或水墨主题很容易把次要文字调得太淡。WCAG AA 规范要求常规正文文字与背景对比度 **>= 4.5:1**（大字 >= 3.0:1），可在 CI 用脚本静态审计调色板。",
+    "predict": {
+      "language": "python",
+      "code": "ratio = 3.2\nprint(ratio >= 4.5)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "3.2:1 未达正文 WCAG AA 4.5:1 最低可读性标准。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "正文要求 >= 4.5:1。"
+        }
+      ]
+    },
+    "pitfall": "只测了浅色模式对比度却忽略暗黑模式下灰字配深灰底，户外阳光下一片糊。",
+    "drill": {
+      "language": "python",
+      "prompt": "正文对比度最低要求 `4.5`，实测 `6.0`，高出底线多少（`1.5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1.5\n",
+      "validationMode": "exact",
+      "hints": [
+        "6.0 - 4.5 = 1.5。"
+      ],
+      "solutionCode": "print(round(6.0 - 4.5, 1))"
+    },
+    "review": {
+      "question": "WCAG AA 标准对普通正文文字与背景的最低亮度对比度要求是多少？",
+      "answer": "`4.5:1`（大号粗体文字为 `3.0:1`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-a11y-audit.content-desc",
+    "title": "contentDescription 语义化与纯装饰置 null",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-offline-a11y-audit.contrast-ratio"
+    ],
+    "terms": [
+      "contentDescription",
+      "TalkBack",
+      "无障碍语义"
+    ],
+    "hook": "有交互意义的图标按钮（搜索/返回/收藏）必须提供简明 `contentDescription` 供 TalkBack 朗读；而纯装饰插画应显式设为 `null` 免得读屏器念出无意义噪点。",
+    "predict": {
+      "language": "python",
+      "code": "is_decorative = True\ndesc = None if is_decorative else '返回'\nprint(desc is None)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "纯装饰图片设为 null 让读屏器自动跳过。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "装饰图不应干扰盲人用户听读核心信息。"
+        }
+      ]
+    },
+    "pitfall": "给返回按钮的 `contentDescription` 写死成英文文件名 `'ic_arrow_back_24'`，读屏器会念出一串尴尬的代码名。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计列表中必须配非空描述的可交互图标数：`['search_btn', 'bg_wave_deco', 'fav_btn']`（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "search_btn 与 fav_btn。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "纯装饰性的背景分隔插图在 Compose/Android 中应将 `contentDescription` 设为何值？",
+      "answer": "`null`，让 TalkBack 直接跳过它。"
+    }
+  }
+]

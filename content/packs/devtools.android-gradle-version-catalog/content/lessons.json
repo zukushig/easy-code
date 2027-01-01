@@ -1,0 +1,142 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-version-catalog.toml-sections",
+    "title": "TOML 四大区块结构与别名规范",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "[versions]",
+      "[libraries]",
+      "[bundles]",
+      "[plugins]"
+    ],
+    "hook": "`libs.versions.toml` 由 `[versions]`、`[libraries]`、`[bundles]` 和 `[plugins]` 四个标准区块组成，把分散在数十个模块里的版本字符串集中到一个文件维护。",
+    "predict": {
+      "language": "python",
+      "code": "sections = ['versions', 'libraries', 'bundles', 'plugins']\nprint(len(sections))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "标准 Gradle Version Catalog 包含 4 个核心区块。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "不要忘记可选但常用的 [bundles] 依赖组区块。"
+        }
+      ]
+    },
+    "pitfall": "在别名中混用下划线与短横线，Gradle 会把 `-`、`_` 与 `.` 都映射到访问器的 `.` 层次，容易引发重名冲突。",
+    "drill": {
+      "language": "python",
+      "prompt": "把别名 `'androidx-core-ktx'` 中的短横线替换为点，得到 Kotlin DSL 访问器名称（`androidx.core.ktx`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "androidx.core.ktx\n",
+      "validationMode": "exact",
+      "hints": [
+        "replace('-', '.')。"
+      ],
+      "solutionCode": "print('androidx-core-ktx'.replace('-', '.'))"
+    },
+    "review": {
+      "question": "Gradle Version Catalog 中 `[bundles]` 区块的作用是什么？",
+      "answer": "将一组经常同时引用的依赖打包为一个逻辑别名，模块中一行即可全部引入。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-version-catalog.bom-alignment",
+    "title": "搭配 BOM（Bill of Materials）统一全家桶版本",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-gradle-version-catalog.toml-sections"
+    ],
+    "terms": [
+      "BOM",
+      "platform()",
+      "版本对齐"
+    ],
+    "hook": "引入 `compose-bom` 或 `firebase-bom` 时，用 `implementation(platform(libs.compose.bom))` 声明后，子库坐标无需再写版本号，自动对齐到经官方兼容性测试的同一套组合。",
+    "predict": {
+      "language": "python",
+      "code": "sub_libs = ['ui', 'material3', 'foundation']\nprint(len(sub_libs))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "3 个子库的版本全部交由单一 BOM 统一托管。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "BOM 只是对齐工具，仍需声明实际使用的子库坐标。"
+        }
+      ]
+    },
+    "pitfall": "在声明了 BOM 后又给个别子库手动写死了不同版本号，会破坏版本协同并引发难以排查的 `NoSuchMethodError`。",
+    "drill": {
+      "language": "python",
+      "prompt": "只需升级 BOM 版本从 `'2024.10.00'` 到 `'2024.12.00'`，涉及 `6` 个子库时实际需手动改几处版本号（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "只需改 BOM 那 1 处。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "使用 `platform(libs.compose.bom)` 对齐依赖后，子库在 TOML 里还需要填 version 吗？",
+      "answer": "不需要（省略 version 字段），让 BOM 统一决定兼容版本。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-version-catalog.renovate-auto",
+    "title": "自动化依赖升级与冲突排查",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-gradle-version-catalog.bom-alignment"
+    ],
+    "terms": [
+      "Renovate",
+      "dependencyInsight",
+      "版本冲突"
+    ],
+    "hook": "集中到 `libs.versions.toml` 后可直接接入 Renovate/Dependabot 自动提 PR 升级依赖；遇到传递依赖冲突时用 `./gradlew :app:dependencyInsight --dependency <name>` 溯源。",
+    "predict": {
+      "language": "python",
+      "code": "ver_a, ver_b = '1.8.0', '1.12.0'\nprint(ver_b.split('.')[1] > ver_a.split('.')[1])",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "按字符串比较 '12' < '8' 是坑！版本比较必须转成整数元组比较。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "字符串字典序下 '1' 小于 '8'，注意转为整数再比。"
+        }
+      ]
+    },
+    "pitfall": "升级依赖版本时跳过跑单元测试和 R8 release 构建，某些传递依赖删除了反射类可能只在混淆包里才暴露崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "按整数比较版本 `'1.12.0'` 与 `'1.8.0'` 的次版本号，返回更大的整数（`12`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "转为 int 后比较 12 与 8。"
+      ],
+      "solutionCode": "print(max(int('1.12.0'.split('.')[1]), int('1.8.0'.split('.')[1])))"
+    },
+    "review": {
+      "question": "Gradle 中排查某个传递依赖为何被解析成了特定高/低版本的命令是什么？",
+      "answer": "`./gradlew :app:dependencyInsight --dependency <依赖名>`。"
+    }
+  }
+]

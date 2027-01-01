@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-periodic-sync-constraints.min-interval",
+    "title": "15 分钟最小周期限制与弹性窗口",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "PeriodicWorkRequest",
+      "MIN_PERIODIC_INTERVAL_MILLIS",
+      "Flex Interval"
+    ],
+    "hook": "Android WorkManager 强制要求 `PeriodicWorkRequest` 的最小重复间隔为 **15 分钟**，避免后台频繁唤醒耗电。传入更小值会被系统静默钳制到 15 分钟。",
+    "predict": {
+      "language": "python",
+      "code": "requested = 5\nactual = max(15, requested)\nprint(actual)",
+      "options": [
+        {
+          "label": "15",
+          "isCorrect": true,
+          "feedback": "小于 15 分钟的周期请求会被 WorkManager 自动钳制到 15 分钟。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "系统不允许低于 15 分钟的周期后台任务。"
+        }
+      ]
+    },
+    "pitfall": "误以为设置 15 分钟周期就会像闹钟一样精确到秒触发；实际上系统会根据 Doze、省电桶和约束条件在窗口内弹性合并调度。",
+    "drill": {
+      "language": "python",
+      "prompt": "若请求周期为 `10` 分钟，WorkManager 实际生效的周期是多少分钟（`15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "最小周期为 15 分钟。"
+      ],
+      "solutionCode": "print(max(15, 10))"
+    },
+    "review": {
+      "question": "为什么 WorkManager 不保证 PeriodicWorkRequest 准点秒级执行？",
+      "answer": "它面向可延迟后台任务，会配合 Doze 与系统批处理窗口合并唤醒以节省电量。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-periodic-sync-constraints.constraints",
+    "title": "网络、电量与充电约束组合",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-periodic-sync-constraints.min-interval"
+    ],
+    "terms": [
+      "Constraints",
+      "NetworkType.UNMETERED",
+      "BatteryNotLow"
+    ],
+    "hook": "同步大体积知识包时，应通过 `Constraints` 声明 `UNMETERED`（Wi-Fi/非计费网络）和 `setRequiresBatteryNotLow(true)`，避免悄悄消耗用户蜂窝流量或加剧低电量关机。",
+    "predict": {
+      "language": "python",
+      "code": "wifi, battery_ok = False, True\ncan_run = wifi and battery_ok\nprint(can_run)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "所有声明的约束条件都满足时任务才会启动。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "wifi 为 False，不满足 UNMETERED 约束。"
+        }
+      ]
+    },
+    "pitfall": "给强实时关键同步加上过于苛刻的 `requiresCharging + requiresDeviceIdle`，可能导致用户白天整天都不会触发同步。",
+    "drill": {
+      "language": "python",
+      "prompt": "满足 `wifi=True` 且 `battery_ok=True` 时，判断任务能否执行（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "两者皆为 True。"
+      ],
+      "solutionCode": "print(True and True)"
+    },
+    "review": {
+      "question": "大文件知识包预下载任务通常推荐搭配哪些 WorkManager 约束？",
+      "answer": "NetworkType.UNMETERED（非计费网络）与 setRequiresBatteryNotLow(true)（非低电量）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-periodic-sync-constraints.unique-policy",
+    "title": "enqueueUniquePeriodicWork 防重复注册",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-periodic-sync-constraints.constraints"
+    ],
+    "terms": [
+      "ExistingPeriodicWorkPolicy",
+      "KEEP",
+      "UPDATE"
+    ],
+    "hook": "每次 App 启动都调用普通 `enqueue()` 会不断堆叠重复的周期任务。必须使用 `enqueueUniquePeriodicWork(name, policy, req)`，默认选 `KEEP` 保留已有任务或 `UPDATE` 平滑更新配置。",
+    "predict": {
+      "language": "python",
+      "code": "policy = 'KEEP'\nexisting = True\nreplace = (policy == 'UPDATE') or (not existing)\nprint(replace)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "已有同名任务且策略为 KEEP 时不替换原有调度。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "KEEP 策略会跳过重新注册。"
+        }
+      ]
+    },
+    "pitfall": "在版本升级修改了周期约束后仍一直用 `KEEP`，会导致老用户永远沿用旧版任务参数而不生效。",
+    "drill": {
+      "language": "python",
+      "prompt": "若连续 5 次冷启动都调用 `KEEP` 策略的唯一任务注册，队列里实际有几个任务（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "唯一名称保证最多 1 个。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "版本迭代修改了周期任务的约束条件后应优先使用哪种策略？",
+      "answer": "使用 ExistingPeriodicWorkPolicy.UPDATE（或在旧版本使用 REPLACE）使新参数生效。"
+    }
+  }
+]

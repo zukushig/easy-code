@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "architecture.multitenant-saas.isolation-tiers",
+    "title": "Silo / Bridge / Pool 三层隔离模型",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "多租户",
+      "Silo",
+      "Pool"
+    ],
+    "hook": "SaaS 数据隔离分为三档：Silo（每租户独立数据库，隔离最强成本最高）、Bridge（共享实例独立 Schema）、Pool（共享表靠 `tenant_id` 区分，成本最低）。",
+    "predict": {
+      "language": "python",
+      "code": "tiers = {'enterprise': 'silo', 'pro': 'bridge', 'free': 'pool'}\nprint(tiers['free'])",
+      "options": [
+        {
+          "label": "pool",
+          "isCorrect": true,
+          "feedback": "免费版客户量大、客单价低，通常共享表通过 tenant_id 隔离。"
+        },
+        {
+          "label": "silo",
+          "isCorrect": false,
+          "feedback": "给大量免费用户各开独立库成本无法承受。"
+        }
+      ]
+    },
+    "pitfall": "Pool 模式下漏写一次 `WHERE tenant_id = ?` 就会酿成严重跨租户数据泄露；必须依靠数据库 RLS 或 ORM 全局拦截器强制注入。",
+    "drill": {
+      "language": "python",
+      "prompt": "根据租户等级 `'enterprise'` 在映射 `{'enterprise': 'silo', 'free': 'pool'}` 中输出对应隔离模式（`silo`）。",
+      "starterCode": "tiers = {'enterprise': 'silo', 'free': 'pool'}\nplan = 'enterprise'\nprint('')",
+      "expectedOutput": "silo\n",
+      "validationMode": "exact",
+      "hints": [
+        "直接打印 `tiers[plan]`。"
+      ],
+      "solutionCode": "tiers = {'enterprise': 'silo', 'free': 'pool'}\nplan = 'enterprise'\nprint(tiers[plan])"
+    },
+    "review": {
+      "question": "Pool 模式最核心的安全保障机制是什么？",
+      "answer": "数据库行级安全策略（RLS）配合应用层统一上下文注入，确保任何 SQL 都无法绕过 `tenant_id` 过滤。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.multitenant-saas.rls-policy",
+    "title": "行级安全策略（RLS）防越权",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.multitenant-saas.isolation-tiers"
+    ],
+    "terms": [
+      "RLS",
+      "tenant_id",
+      "越权防护"
+    ],
+    "hook": "即使业务 SQL 忘了拼租户条件，PostgreSQL RLS 也会在引擎层自动把 `tenant_id = current_setting('app.tenant_id')` 注入每次查询。",
+    "predict": {
+      "language": "python",
+      "code": "rows = [('t1', 'docA'), ('t2', 'docB'), ('t1', 'docC')]\nvisible = [d for t, d in rows if t == 't1']\nprint(visible)",
+      "options": [
+        {
+          "label": "['docA', 'docC']",
+          "isCorrect": true,
+          "feedback": "仅返回匹配当前租户上下文 t1 的记录。"
+        },
+        {
+          "label": "['docA', 'docB', 'docC']",
+          "isCorrect": false,
+          "feedback": "未应用 RLS 过滤条件。"
+        }
+      ]
+    },
+    "pitfall": "连接池复用时若未在归还/借出连接时重置会话变量，上一位租户的 `app.tenant_id` 可能残留导致串租户。",
+    "drill": {
+      "language": "python",
+      "prompt": "过滤 `rows = [('a', 1), ('b', 2), ('a', 3)]` 中租户 `'a'` 的记录数量（`2`）。",
+      "starterCode": "rows = [('a', 1), ('b', 2), ('a', 3)]\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `t == 'a'` 的行数。"
+      ],
+      "solutionCode": "rows = [('a', 1), ('b', 2), ('a', 3)]\nprint(sum(1 for t, _ in rows if t == 'a'))"
+    },
+    "review": {
+      "question": "使用连接池配合 RLS 时必须注意什么？",
+      "answer": "必须在事务内用 `SET LOCAL` 设置租户 ID，防止连接归还连接池后上下文污染下一个请求。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.multitenant-saas.noisy-neighbor",
+    "title": "租户配额治理防吵闹邻居",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.multitenant-saas.rls-policy"
+    ],
+    "terms": [
+      "Noisy Neighbor",
+      "Quota",
+      "限流"
+    ],
+    "hook": "在共享基础设施里，一个大租户的突发批处理可能吃光全部 CPU 与连接池，拖垮其他正常租户（吵闹邻居效应）。必须按 `tenant_id` 做独立限流与配额。",
+    "predict": {
+      "language": "python",
+      "code": "quota = {'t1': 100, 't2': 20}\nreqs = {'t1': 80, 't2': 35}\nprint([k for k, v in reqs.items() if v > quota[k]])",
+      "options": [
+        {
+          "label": "['t2']",
+          "isCorrect": true,
+          "feedback": "只有 t2 的请求量 35 超过自身配额 20，应仅对 t2 限流。"
+        },
+        {
+          "label": "['t1']",
+          "isCorrect": false,
+          "feedback": "t1 配额为 100，未超额。"
+        }
+      ]
+    },
+    "pitfall": "只做全局总 QPS 限流无法阻止吵闹邻居：一旦被某租户打满，其他正常租户会被连带拒绝服务。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `quota={'t1': 50, 't2': 50}`、`used={'t1': 60, 't2': 30}` 中被放行请求总数（`min(quota, used)` 求和，打印 `80`）。",
+      "starterCode": "quota = {'t1': 50, 't2': 50}\nused = {'t1': 60, 't2': 30}\nprint(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "对每个租户取 `min(quota[k], used[k])` 后求和。"
+      ],
+      "solutionCode": "quota = {'t1': 50, 't2': 50}\nused = {'t1': 60, 't2': 30}\nprint(sum(min(quota[k], used[k]) for k in quota))"
+    },
+    "review": {
+      "question": "如何防止单一租户在 Pool 架构下拖垮全局？",
+      "answer": "引入租户维度限流、任务队列分桶调度、独立连接池配额与公平排队（Weighted Fair Queuing）。"
+    }
+  }
+]

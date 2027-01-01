@@ -1,192 +1,71 @@
 [
   {
-    "id": "systems.linux-user-namespace-uid-map.uid-map-tuple",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "uid_map 三元组语义",
-      "en": "uid_map Triple Format"
-    },
-    "summary": {
-      "zh-CN": "每行由容器内起始 UID、宿主机起始 UID 与连续长度组成。",
-      "en": "Each uid_map line defines inside_id, host_id, and range length."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证uid_map 三元组语义",
-        "en": "Understand and verify uid_map Triple Format"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-user-namespace-uid-map.uid-map-tuple"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-user-namespace-uid-map.uid-map-tuple.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-user-namespace-uid-map.uid-map-tuple.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-user-namespace-uid-map.rootless-exec",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "无特权虚拟 root 映射",
-      "en": "Rootless Mapped Root"
-    },
-    "summary": {
-      "zh-CN": "将普通宿主机用户映射为命名空间内 UID 0 实现零特权运行。",
-      "en": "Map unprivileged host UID to namespace UID 0 for safe isolation."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证无特权虚拟 root 映射",
-        "en": "Understand and verify Rootless Mapped Root"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-user-namespace-uid-map.rootless-exec"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-user-namespace-uid-map.rootless-exec.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-user-namespace-uid-map.uid-map-tuple"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-user-namespace-uid-map.rootless-exec.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-user-namespace-uid-map.setgroups-deny",
-    "domain": "systems",
+    "id": "systems.linux-user-namespace-uid-map.rootless-container-map",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "禁用 setgroups 前置",
-      "en": "Deny setgroups First"
+      "zh-CN": "User Namespace 把容器内 root 映射为宿主机普通用户"
     },
     "summary": {
-      "zh-CN": "非特权进程写入 gid_map 前须先向 setgroups 写入 deny。",
-      "en": "Unprivileged callers must write deny to setgroups before gid_map."
+      "zh-CN": "容器里进程自以为是 `UID 0 (root)`，但在宿主机视角它其实只是 `UID 100000` 的普通用户！这就是 **Rootless 容器**（如 Podman、无特权 Docker）的核心：**哪怕容器被逃逸，攻击者在宿主机也没有 root 权限**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证禁用 setgroups 前置",
-        "en": "Understand and verify Deny setgroups First"
+        "zh-CN": "Rootless 容器中容器进程虽然拥有 `UID 0`，为什么逃逸后仍无法直接修改宿主机 `/etc/shadow`？"
       }
     ],
     "termIds": [
-      "term.systems.linux-user-namespace-uid-map.setgroups-deny"
+      "term.User Namespace",
+      "term.uid_map",
+      "term.Rootless 容器"
     ],
     "exampleIds": [
-      "ex.systems.linux-user-namespace-uid-map.setgroups-deny.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-user-namespace-uid-map.rootless-exec"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-user-namespace-uid-map.setgroups-deny.exercise"
+      "ex.systems.linux-user-namespace-uid-map.rootless-container-map.drill"
     ]
   },
   {
-    "id": "systems.linux-user-namespace-uid-map.range-overlap",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.linux-user-namespace-uid-map.deny-setgroups",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "映射区间无重叠校验",
-      "en": "Non-Overlapping Range"
+      "zh-CN": "非特权写 gid_map 前必须先写入 setgroups=deny"
     },
     "summary": {
-      "zh-CN": "多段映射区间不得发生重叠以免产生权限混淆。",
-      "en": "Verify multiple UID map ranges do not overlap."
+      "zh-CN": "Linux 历史上曾出现漏洞：普通用户通过新建 User Namespace 调用 `setgroups(0, NULL)` 丢掉自己身上的“禁止访问组”从而意外提权。因此内核强制：**非特权进程写 `gid_map` 前，必须先向 `/proc/self/setgroups` 写入 `deny`**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证映射区间无重叠校验",
-        "en": "Understand and verify Non-Overlapping Range"
+        "zh-CN": "非特权进程在配置新 User Namespace 的 `gid_map` 前，为什么必须先向 `setgroups` 写入 `deny`？"
       }
     ],
     "termIds": [
-      "term.systems.linux-user-namespace-uid-map.range-overlap"
+      "term.gid_map",
+      "term.setgroups",
+      "term.特权绕过防御"
     ],
     "exampleIds": [
-      "ex.systems.linux-user-namespace-uid-map.range-overlap.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-user-namespace-uid-map.setgroups-deny"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-user-namespace-uid-map.range-overlap.exercise"
+      "ex.systems.linux-user-namespace-uid-map.deny-setgroups.drill"
     ]
   },
   {
-    "id": "systems.linux-user-namespace-uid-map.cap-scoped",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.linux-user-namespace-uid-map.idmap-mounts",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "能力集仅限命名空间内",
-      "en": "Namespace-Scoped Caps"
+      "zh-CN": "ID-Mapped Mounts 消除跨容器挂载卷 chown 慢拷贝"
     },
     "summary": {
-      "zh-CN": "命名空间内的 CAP_SYS_ADMIN 仅对该空间及子空间生效。",
-      "en": "Capabilities inside userns apply only to resources it owns."
+      "zh-CN": "以前宿主机把一个 50GB 目录挂给 Rootless 容器，如果 UID 差了 `100000`，必须递归 `chown` 几分钟甚至复制一整份。Linux 5.12+ 的 **ID-Mapped Mount** 在 VFS 挂载层动态偏移 UID/GID，实现**零拷贝毫秒级挂载**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证能力集仅限命名空间内",
-        "en": "Understand and verify Namespace-Scoped Caps"
+        "zh-CN": "Linux ID-Mapped Mount 解决了 Rootless 容器数据卷共享的什么痛点？"
       }
     ],
     "termIds": [
-      "term.systems.linux-user-namespace-uid-map.cap-scoped"
+      "term.idmap mount",
+      "term.VFS",
+      "term.chown 消除"
     ],
     "exampleIds": [
-      "ex.systems.linux-user-namespace-uid-map.cap-scoped.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-user-namespace-uid-map.range-overlap"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-user-namespace-uid-map.cap-scoped.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-user-namespace-uid-map.audit-subuid",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "subuid 配额检查",
-      "en": "subuid Quota Check"
-    },
-    "summary": {
-      "zh-CN": "确认分配给沙箱的从属 UID 数量满足最小隔离需求。",
-      "en": "Ensure subordinate UID range count covers required sandbox slots."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证subuid 配额检查",
-        "en": "Understand and verify subuid Quota Check"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-user-namespace-uid-map.audit-subuid"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-user-namespace-uid-map.audit-subuid.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-user-namespace-uid-map.cap-scoped"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-user-namespace-uid-map.audit-subuid.exercise"
+      "ex.systems.linux-user-namespace-uid-map.idmap-mounts.drill"
     ]
   }
 ]

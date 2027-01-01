@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-sensors-location.sensor-batching",
+    "title": "maxReportLatencyUs 硬件传感器批处理",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Sensor FIFO",
+      "maxReportLatencyUs",
+      "功耗"
+    ],
+    "hook": "注册传感器监听时传入非零 `maxReportLatencyUs`，允许硬件协处理器（Sensor Hub）把事件攒进 FIFO 批量唤醒主 CPU 上报，显著降低后台计步等场景功耗。",
+    "predict": {
+      "language": "python",
+      "code": "rate_hz = 50\nbatch_s = 10\nprint(rate_hz * batch_s)",
+      "options": [
+        {
+          "label": "500",
+          "isCorrect": true,
+          "feedback": "每 10 秒批量唤醒 1 次即可一次交付 500 条采样事件。"
+        },
+        {
+          "label": "50",
+          "isCorrect": false,
+          "feedback": "50 * 10 = 500。"
+        }
+      ]
+    },
+    "pitfall": "在 `Activity.onPause()` 中忘记调用 `sensorManager.unregisterListener()`，传感器会一直耗电并持有 Activity 引用造成内存泄漏。",
+    "drill": {
+      "language": "python",
+      "prompt": "若采样率 `20Hz`、批量上报间隔 `5s`，每批包含多少个采样点（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 * 5 = 100。"
+      ],
+      "solutionCode": "print(20 * 5)"
+    },
+    "review": {
+      "question": "传感器注册参数 `maxReportLatencyUs` 设为大于 0 的核心收益是什么？",
+      "answer": "允许硬件 FIFO 缓存事件后批量唤醒主 CPU，大幅减少唤醒次数与功耗。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-sensors-location.fused-location",
+    "title": "FusedLocationProvider 与粗略定位权限",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-sensors-location.sensor-batching"
+    ],
+    "terms": [
+      "ACCESS_COARSE_LOCATION",
+      "FusedLocation",
+      "最小权限"
+    ],
+    "hook": "只需要城市或商圈级定位时，仅申请 `ACCESS_COARSE_LOCATION` 即可满足需求；Android 12+ 用户也可主动把精确定位降级为粗略定位，应用必须优雅兼容。",
+    "predict": {
+      "language": "python",
+      "code": "coarse, fine = True, False\ncan_show_city = coarse or fine\nprint(can_show_city)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "展示城市天气或附近大致区域只需粗略定位即可。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "coarse 为 True。"
+        }
+      ]
+    },
+    "pitfall": "假设用户授权了定位就一定具备 GPS 精确定位，在用户只选「大致位置」时会一直卡在等待高精度回调超时。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 Android 12+ 中若同时声明了 FINE 与 COARSE，用户选「大致位置」时仅有几个权限为 granted（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "只有 COARSE 被授予。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "Android 12+ 申请精确定位权限时为什么必须同时声明粗略定位权限？",
+      "answer": "因为系统弹窗允许用户自主选择仅授予「大致位置」（COARSE）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-sensors-location.geofence-radius",
+    "title": "Geofence 围栏半径与防抖滞回",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-sensors-location.fused-location"
+    ],
+    "terms": [
+      "Geofence",
+      "Loitering Delay",
+      "防抖"
+    ],
+    "hook": "GPS 与 Wi-Fi 定位存在数十米漂移，若把地理围栏半径设得过小（如 10 米），用户坐在原地也会反复触发进出事件。官方建议半径至少 **100 米以上** 并搭配停留延迟（loitering delay）。",
+    "predict": {
+      "language": "python",
+      "code": "radius_m = 150\nprint(radius_m >= 100)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "150 米半径能较好吸收室内外定位漂移。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "150 >= 100 成立。"
+        }
+      ]
+    },
+    "pitfall": "单个应用注册的 Geofence 数量存在系统上限（通常最多 100 个），超过会注册失败；应只注册距离用户最近的活跃围栏。",
+    "drill": {
+      "language": "python",
+      "prompt": "若定位漂移误差为 `40m`，设为推荐最小安全半径 `100m` 时比误差大多少米（`60`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 - 40 = 60。"
+      ],
+      "solutionCode": "print(100 - 40)"
+    },
+    "review": {
+      "question": "为什么地理围栏不建议把触发半径设置得小于 100 米？",
+      "answer": "受 Wi-Fi/基站/GPS 漂移误差影响，过小半径会导致频繁误报进出事件并增加耗电。"
+    }
+  }
+]

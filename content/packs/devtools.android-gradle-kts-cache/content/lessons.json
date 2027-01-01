@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-kts-cache.config-cache",
+    "title": "Configuration Cache 跳过配置阶段",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Configuration Cache",
+      "配置阶段",
+      "二次构建"
+    ],
+    "hook": "开启 `org.gradle.configuration-cache=true` 后，Gradle 会把计算好的任务图序列化落盘；后续构建脚本未改动时直接跳过耗时的配置阶段，秒级启动执行。",
+    "predict": {
+      "language": "python",
+      "code": "config_s, exec_s = 12, 5\nprint(config_s + exec_s - exec_s)",
+      "options": [
+        {
+          "label": "12",
+          "isCorrect": true,
+          "feedback": "命中配置缓存后直接省去 12 秒配置阶段耗时。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "5 秒是实际执行耗时，12 秒是被省去的配置耗时。"
+        }
+      ]
+    },
+    "pitfall": "在 Task 的 `doLast` 执行期闭包里直接捕获 `project` 对象会违反配置缓存序列化要求并导致构建失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "若配置阶段原耗时 `18s`、执行 `7s`，命中配置缓存后总耗时是多少秒（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "跳过配置阶段后仅剩执行阶段。"
+      ],
+      "solutionCode": "print(7)"
+    },
+    "review": {
+      "question": "Gradle Task 在开启 Configuration Cache 后为何禁止在执行期引用 `project` 实例？",
+      "answer": "因为 Task 图会被序列化复用，执行阶段不存在活跃的 Project 配置模型对象。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-kts-cache.providers-lazy",
+    "title": "Provider API 与延迟属性配置",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-gradle-kts-cache.config-cache"
+    ],
+    "terms": [
+      "Provider",
+      "tasks.register",
+      "延迟求值"
+    ],
+    "hook": "用 `tasks.register()` 替代已废弃的 `tasks.create()`，并用 `providers.environmentVariable()` 读取环境变量，让 Gradle 精准追踪真正的配置输入。",
+    "predict": {
+      "language": "python",
+      "code": "eager_tasks, needed_tasks = 80, 10\nprint(eager_tasks - needed_tasks)",
+      "options": [
+        {
+          "label": "70",
+          "isCorrect": true,
+          "feedback": "tasks.register 避免了为本次未执行的 70 个任务提前实例化配置。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "80 - 10 = 70。"
+        }
+      ]
+    },
+    "pitfall": "在配置脚本里用 `System.getenv()` 或 `ProcessBuilder` 同步执行 `git rev-parse`，每次改动都会破坏配置缓存或报不兼容错误。",
+    "drill": {
+      "language": "python",
+      "prompt": "50 个注册任务本次仅执行 8 个，采用延迟注册省掉实例化多少个任务（`42`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "42\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 - 8 = 42。"
+      ],
+      "solutionCode": "print(50 - 8)"
+    },
+    "review": {
+      "question": "Gradle Kotlin DSL 中为何推荐 `tasks.register` 而非 `tasks.create`？",
+      "answer": "register 采用延迟配置，仅在任务确实参与本次构建图时才实例化与执行配置闭包。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-kts-cache.r8-full-mode",
+    "title": "R8 Full Mode 深度裁剪与资源压缩",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-gradle-kts-cache.providers-lazy"
+    ],
+    "terms": [
+      "R8 Full Mode",
+      "isShrinkResources",
+      "包体优化"
+    ],
+    "hook": "AGP 8+ 默认启用 `R8 Full Mode`，配合 `isShrinkResources = true` 可同步移除代码裁剪后变孤立的无用图片与布局资源，显著缩小最终 APK 体积。",
+    "predict": {
+      "language": "python",
+      "code": "minify = True\nshrink_res = True\nprint(minify and shrink_res)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "资源压缩依赖 R8 代码裁剪先完成引用分析。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两项均开启即可协同缩小包体。"
+        }
+      ]
+    },
+    "pitfall": "只设 `isShrinkResources = true` 却关闭 `isMinifyEnabled = false`，AGP 会直接报构建错误拒绝执行。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 APK 原为 `60` MB，R8 代码裁剪减 `8` MB、资源压缩减 `3` MB，最终多少 MB（`49`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "49\n",
+      "validationMode": "exact",
+      "hints": [
+        "60 - 8 - 3 = 49。"
+      ],
+      "solutionCode": "print(60 - 8 - 3)"
+    },
+    "review": {
+      "question": "为什么开启 `isShrinkResources = true` 时必须同时开启 `isMinifyEnabled = true`？",
+      "answer": "资源压缩依赖 R8 代码裁剪阶段移除无用代码引用后，才能判断哪些资源已变为不可达。"
+    }
+  }
+]

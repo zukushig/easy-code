@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "cloud.serverless-edge.cold-start",
+    "title": "冷启动与热实例复用",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Serverless",
+      "冷启动",
+      "FaaS"
+    ],
+    "hook": "Serverless 在空闲时缩容至零。新请求到来若没有热实例，需拉起微容器并加载运行时（冷启动）；把数据库连接池放全局作用域可被热调用复用。",
+    "predict": {
+      "language": "python",
+      "code": "hit = [False, True, True]\nlat = [800 if not h else 20 for h in hit]\nprint(lat)",
+      "options": [
+        {
+          "label": "[800, 20, 20]",
+          "isCorrect": true,
+          "feedback": "只有第一次冷启动耗时 800ms，后续热复用仅 20ms。"
+        },
+        {
+          "label": "[800, 800, 800]",
+          "isCorrect": false,
+          "feedback": "同一热实例不会每次都冷启动。"
+        }
+      ]
+    },
+    "pitfall": "每次函数调用都在 handler 内新建数据库连接，会在高并发突发时瞬间打爆传统数据库 `max_connections`。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计调用延迟 `[500, 15, 18, 450, 20]` 中冷启动次数（阈值 `> 100`，打印 `2`）。",
+      "starterCode": "lats = [500, 15, 18, 450, 20]\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `x > 100` 的数量。"
+      ],
+      "solutionCode": "lats = [500, 15, 18, 450, 20]\nprint(sum(1 for x in lats if x > 100))"
+    },
+    "review": {
+      "question": "为什么初始化逻辑应该写在 handler 函数外部？",
+      "answer": "外部模块作用域在冷启动时只执行一次，后续热请求复用同一实例时可直接复用客户端与缓存。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.serverless-edge.edge-isolate",
+    "title": "边缘 V8 Isolate 轻量隔离",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.serverless-edge.cold-start"
+    ],
+    "terms": [
+      "Edge Functions",
+      "V8 Isolate",
+      "低延迟"
+    ],
+    "hook": "边缘计算（如 Cloudflare Workers）使用 V8 Isolate 而非完整容器，启动仅数毫秒且内存开销极小，把轻量逻辑推到离用户最近的 POP 节点执行。",
+    "predict": {
+      "language": "python",
+      "code": "print(15 + 5, 120 + 5)",
+      "options": [
+        {
+          "label": "20 125",
+          "isCorrect": true,
+          "feedback": "就近边缘节点 RTT 仅 15ms，远低于跨洋回源 120ms。"
+        },
+        {
+          "label": "125 20",
+          "isCorrect": false,
+          "feedback": "顺序相反。"
+        }
+      ]
+    },
+    "pitfall": "边缘节点受严格 CPU 时间与内存配额限制，且不支持随意调用原生 C++ 插件；重计算与复杂数据库事务仍应放在区域中心。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果用户到边缘 RTT 为 `12ms`、到中心机房为 `110ms`，打印边缘节省的往返延迟（`98`）。",
+      "starterCode": "edge_rtt, origin_rtt = 12, 110\nprint(0)",
+      "expectedOutput": "98\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `origin_rtt - edge_rtt`。"
+      ],
+      "solutionCode": "edge_rtt, origin_rtt = 12, 110\nprint(origin_rtt - edge_rtt)"
+    },
+    "review": {
+      "question": "哪些场景最适合放到 Edge Function 执行？",
+      "answer": "鉴权 Token 校验、A/B 分流、响应头改写、地理路由与轻量静态/KV 缓存拼接。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.serverless-edge.concurrency-billing",
+    "title": "按毫秒计费与并发模型",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.serverless-edge.edge-isolate"
+    ],
+    "terms": [
+      "FinOps",
+      "按量计费",
+      "并发"
+    ],
+    "hook": "FaaS 按「分配内存 × 实际执行时长」计费。如果函数大量时间花在阻塞等待外部慢 API 上，实际上是在为闲置 I/O 等待买单。",
+    "predict": {
+      "language": "python",
+      "code": "gb, sec, price = 0.5, 2.0, 10\nprint(int(gb * sec * price))",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "0.5GB * 2s * 10 = 10 个计费单位。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "忘记乘以 0.5GB 内存系数。"
+        }
+      ]
+    },
+    "pitfall": "把超高 QPS 且 CPU 持续跑满的稳定常驻服务迁到 Serverless 往往比预留容器更贵；Serverless 更适合波峰波谷明显的异步与突发任务。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `mem_gb=1.0, calls=100, avg_sec=0.2` 的总 GB-秒消耗（打印整数 `20`）。",
+      "starterCode": "mem_gb, calls, avg_sec = 1.0, 100, 0.2\nprint(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(mem_gb * calls * avg_sec)`。"
+      ],
+      "solutionCode": "mem_gb, calls, avg_sec = 1.0, 100, 0.2\nprint(int(mem_gb * calls * avg_sec))"
+    },
+    "review": {
+      "question": "为什么长耗时 I/O 等待在传统按调用计费的 FaaS 上不划算？",
+      "answer": "因为阻塞期间计费时钟仍在走，同时占住实例并发槽位；可改用异步编排或流式/事件驱动解耦。"
+    }
+  }
+]

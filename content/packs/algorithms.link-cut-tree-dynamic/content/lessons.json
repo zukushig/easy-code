@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.link-cut-tree-dynamic.preferred-path",
+    "title": "实链剖分与虚实边动态切换",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "Link-Cut Tree",
+      "实链剖分",
+      "Splay"
+    ],
+    "hook": "重链剖分仅支持静态树；Link-Cut Tree（LCT）允许任意节点动态切换唯一的一条「实边」连向子节点，每条实链用一棵按深度有序的 Splay 树维护，支持动态加边 `link` 与删边 `cut`。",
+    "predict": {
+      "language": "python",
+      "code": "edges = {'solid': 1, 'dashed': 3}\nprint(edges['solid'] <= 1)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "每个节点向下最多只能连出 1 条实边。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "实链是一条从浅到深的简单路径。"
+        }
+      ]
+    },
+    "pitfall": "Splay 辅助树的父子关系不是原树的父子关系：原树实链的「父节点」由 Splay 中序遍历的前驱决定。",
+    "drill": {
+      "language": "python",
+      "prompt": "某节点有 `5` 个子节点，其中 `1` 条实边，其余虚边有几条（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 - 1 = 4。"
+      ],
+      "solutionCode": "print(5 - 1)"
+    },
+    "review": {
+      "question": "Link-Cut Tree 中「认父不认子」描述的是哪类边？",
+      "answer": "虚边：子节点所在的 Splay 根节点的父指针指向原树父节点，但原树父节点不把它设为自己的 Splay 左右儿子。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.link-cut-tree-dynamic.access-op",
+    "title": "access(x) 打通到原树根的实链",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.link-cut-tree-dynamic.preferred-path"
+    ],
+    "terms": [
+      "access(x)",
+      "makeRoot",
+      "均摊 O(log N)"
+    ],
+    "hook": "`access(x)` 是 LCT 最核心的原语：不断把 `x` 旋转到当前 Splay 根、断开旧右儿子（切掉更深部分）、挂上刚才走来的子树，最终让 `root -> x` 成为一整条实链。",
+    "predict": {
+      "language": "python",
+      "code": "ops = ['splay(x)', 'attach_right(last)', 'push_up(x)']\nprint(ops[0])",
+      "options": [
+        {
+          "label": "splay(x)",
+          "isCorrect": true,
+          "feedback": "每次先 splay 到所在辅助树根，才能安全替换右儿子虚实关系。"
+        },
+        {
+          "label": "push_up(x)",
+          "isCorrect": false,
+          "feedback": "push_up 放在修改右儿子之后。"
+        }
+      ]
+    },
+    "pitfall": "忘记在 `access` 替换右儿子后调用 `push_up(x)` 更新子树聚合值，会导致后续路径和/最大值查询全错。",
+    "drill": {
+      "language": "python",
+      "prompt": "调用 `access(x)` 后，`x` 在所属 Splay 树中一定是深度最大的节点，因此它的右儿子必为 `None`，输出 `True`。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "access 将 x 下方的实边转为虚边。"
+      ],
+      "solutionCode": "print(True)"
+    },
+    "review": {
+      "question": "执行 `access(x)` 后，原树根节点到 `x` 的路径变成了什么结构？",
+      "answer": "一整条由实边连接、位于同一棵 Splay 辅助树中的实链。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.link-cut-tree-dynamic.link-cut",
+    "title": "makeRoot 配合 link/cut 动态连断",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.link-cut-tree-dynamic.access-op"
+    ],
+    "terms": [
+      "link",
+      "cut",
+      "rev 懒标记"
+    ],
+    "hook": "调用 `makeRoot(x)`（`access(x)` + `splay(x)` + 翻转懒标记）把 `x` 变成原树新根后，`link(x, y)` 仅需连一条虚边，`cut(x, y)` 则只需断开左右儿子关系。",
+    "predict": {
+      "language": "python",
+      "code": "path = [1, 2, 3]\npath.reverse()\nprint(path[0])",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "翻转实链 Splay 树即可把原最深节点 3 变为原树新根。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "反转后 3 排在最前。"
+        }
+      ]
+    },
+    "pitfall": "在 `cut(x, y)` 前不检查 `x` 与 `y` 是否真的直接相连（`findRoot(y) == x && ch[y][0] == 0`），误切会直接撕裂整棵树。",
+    "drill": {
+      "language": "python",
+      "prompt": "将实链 `[10, 20, 30, 40]` 执行 `makeRoot(40)` 反转后，新链头元素是什么（`40`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "列表反转取首元素。"
+      ],
+      "solutionCode": "print([10, 20, 30, 40][::-1][0])"
+    },
+    "review": {
+      "question": "LCT 的 `makeRoot(x)` 操作为何只需在 Splay 根打一个区间翻转懒标记？",
+      "answer": "把 `root -> x` 的实链在 Splay 中按深度中序反转，即可在均摊 O(log N) 内让 x 成为深度最小的新根。"
+    }
+  }
+]

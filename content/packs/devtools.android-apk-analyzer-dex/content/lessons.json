@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-apk-analyzer-dex.dex-limit",
+    "title": "65536 方法数上限与 MultiDex",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "DEX",
+      "64K 上限",
+      "MultiDex"
+    ],
+    "hook": "单个 `.dex` 文件的引用表索引只有 16 位（`0..65535`）；引用的方法/字段超过 `64K` 时就必须拆分成 `classes.dex`、`classes2.dex`。",
+    "predict": {
+      "language": "python",
+      "code": "print(2 ** 16)",
+      "options": [
+        {
+          "label": "65536",
+          "isCorrect": true,
+          "feedback": "16 位无符号索引决定了单 DEX 最多引用 65536 个方法。"
+        },
+        {
+          "label": "32768",
+          "isCorrect": false,
+          "feedback": "那是 2^15。"
+        }
+      ]
+    },
+    "pitfall": "比起盲目开 MultiDex，先用 R8 混淆裁剪掉未使用的依赖方法，既瘦身又加快冷启动。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算单 DEX 文件方法引用表理论上限（`65536`）。",
+      "starterCode": "print(2 ** 15)",
+      "expectedOutput": "65536\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 位索引上限是 `2 ** 16`。"
+      ],
+      "solutionCode": "print(2 ** 16)"
+    },
+    "review": {
+      "question": "为什么 Flutter/Android Release 构建建议开启 R8 压缩裁剪？",
+      "answer": "移除未引用类与方法，降低 DEX 体积、减少内存加载并提升混淆门槛。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-apk-analyzer-dex.r8-shrink",
+    "title": "R8 裁剪 + 混淆 + shrinkResources",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-apk-analyzer-dex.dex-limit"
+    ],
+    "terms": [
+      "R8",
+      "shrinkResources",
+      "ProGuard"
+    ],
+    "hook": "`minifyEnabled = true` 裁剪并混淆代码；配合 `shrinkResources = true` 会把不再被任何代码引用的图片与 XML 资源一并剔除。",
+    "predict": {
+      "language": "text",
+      "code": "在 Gradle Release 配置里，哪一项专门负责移除未被引用的图片/布局资源？",
+      "options": [
+        {
+          "label": "shrinkResources true",
+          "isCorrect": true,
+          "feedback": "需配合 minifyEnabled true 使用。"
+        },
+        {
+          "label": "debuggable true",
+          "isCorrect": false,
+          "feedback": "发布包严禁开启 debuggable。"
+        }
+      ]
+    },
+    "pitfall": "若某张图标是通过 `getIdentifier(\"icon_\" + name, ...)` 动态拼字符串读取的，记得写 `keep.xml` 防止被误删！",
+    "drill": {
+      "language": "text",
+      "prompt": "补全 Release 中开启资源裁剪的配置项（`shrinkResources true`）。",
+      "starterCode": "minifyEnabled true\nshrinkResources false",
+      "expectedOutput": "shrinkResources true\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `shrinkResources true`。"
+      ],
+      "solutionCode": "minifyEnabled true\nshrinkResources true"
+    },
+    "review": {
+      "question": "开启 R8 `minifyEnabled` 后，线上崩溃堆栈变乱码该怎么办？",
+      "answer": "保存并上传对应版本的 `mapping.txt` 符号表文件用于反混淆还原堆栈。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-apk-analyzer-dex.compare-apk",
+    "title": "版本间对比防体积悄悄膨胀",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-apk-analyzer-dex.r8-shrink"
+    ],
+    "terms": [
+      "APK Analyzer",
+      "体积回归",
+      "CI"
+    ],
+    "hook": "在 CI 里把本次 `app-release.apk` 体积与基线记录对比，一旦无故涨超过 `2MB` 立刻提醒检查是不是误塞进了大图或重依赖。",
+    "predict": {
+      "language": "text",
+      "code": "排查 Release APK 突然暴涨 15MB 时，第一步最该看什么？",
+      "options": [
+        {
+          "label": "对比新旧 APK 各目录（lib/、assets/、res/、classes*.dex）体积差值",
+          "isCorrect": true,
+          "feedback": "瞬间定位是原生库、资源还是代码膨胀。"
+        },
+        {
+          "label": "盲目改版本号重打",
+          "isCorrect": false,
+          "feedback": "无助于定位根因。"
+        }
+      ]
+    },
+    "pitfall": "Flutter 产物还支持 `flutter build apk --analyze-size` 直接导出可视化组件体积树。",
+    "drill": {
+      "language": "bash",
+      "prompt": "输出 Flutter 分析 Release 安装包体积构成的官方构建参数（`--analyze-size`）。",
+      "starterCode": "flutter build apk --release",
+      "expectedOutput": "--analyze-size\n",
+      "validationMode": "contains",
+      "hints": [
+        "加上 `--analyze-size`。"
+      ],
+      "solutionCode": "flutter build apk --release --analyze-size"
+    },
+    "review": {
+      "question": "每次发版后保留的 `mapping.txt`（及 Flutter 符号文件）有什么用？",
+      "answer": "用于将线上混淆后的崩溃堆栈还原成真实类名、方法名与行号。"
+    }
+  }
+]

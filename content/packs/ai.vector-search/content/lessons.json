@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.vector-search.cosine-vs-l2",
+    "title": "余弦相似度只看方向，归一化后等价于内积（IP）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "余弦相似度",
+      "L2 归一化",
+      "内积"
+    ],
+    "hook": "如果提前把所有 Embedding 向量都做 **L2 单位长度归一化**（`||v|| = 1`），那么**余弦相似度就完全等于简单的点积（Dot Product）**，查询时省掉两次开方与除法，向量 SIMD 指令跑得飞快。",
+    "predict": {
+      "language": "python",
+      "code": "a, b = [1.0, 0.0], [0.6, 0.8]\ndot = sum(x * y for x, y in zip(a, b))\nprint(dot)",
+      "options": [
+        {
+          "label": "0.6",
+          "isCorrect": true,
+          "feedback": "两个单位向量的点积直接等于它们夹角的余弦值 0.6。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "1*0.6 + 0*0.8 = 0.6。"
+        }
+      ]
+    },
+    "pitfall": "若建库时按余弦/归一化入库，查询向量却忘记归一化就拿去做内积，Top-K 排序结果会彻底乱套。",
+    "drill": {
+      "language": "python",
+      "prompt": "两个向量 `[3, 4]` 和 `[6, 8]` 同方向，它们的余弦相似度是多少（输出整数 `1`）（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "完全同向的两个向量夹角为 0，余弦值等于 1。"
+      ],
+      "solutionCode": "import math\na, b = [3, 4], [6, 8]\nd = sum(x*y for x, y in zip(a, b))\nna, nb = math.hypot(*a), math.hypot(*b)\nprint(round(d / (na * nb)))"
+    },
+    "review": {
+      "question": "向量数据库在入库和查询时都提前做 L2 归一化有什么工程收益？",
+      "answer": "把余弦相似度计算简化为纯粹的向量内积（Dot Product），免去每次查询重复求模长和除法。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.vector-search.hnsw-skip-list-graph",
+    "title": "HNSW 分层小世界图：高层跨步粗跳，底层精搜邻居",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.vector-search.cosine-vs-l2"
+    ],
+    "terms": [
+      "HNSW",
+      "多层图",
+      "efSearch"
+    ],
+    "hook": "暴力扫描百万条 1536 维向量要几十毫秒。**HNSW** 把“跳表”思想搬到高维近邻图：高层节点稀疏连接长边快速飞到目标附近，逐层下降到最密集的第 0 层做局部贪心精搜，查询耗时 **`O(log N)`**。",
+    "predict": {
+      "language": "python",
+      "code": "params = ['M', 'efConstruction', 'efSearch']\nprint(params[-1])",
+      "options": [
+        {
+          "label": "efSearch",
+          "isCorrect": true,
+          "feedback": "efSearch 控制查询期候选队列宽度，可直接动态调节召回率与延迟。"
+        },
+        {
+          "label": "efConstruction",
+          "isCorrect": false,
+          "feedback": "efConstruction 只在构建索引阶段生效。"
+        }
+      ]
+    },
+    "pitfall": "HNSW 是内存贪婪型索引：100 万条 1536 维 FP32 向量光原始数据就占 **6 GB**（还不算图边），生产常配合 **PQ / SQ8 量化**压缩。",
+    "drill": {
+      "language": "python",
+      "prompt": "存放 `100000` 条 `1024` 维 `float32`（`4` 字节）原始向量，需要约多少 `MB` 内存（`100000 * 1024 * 4 // 1048576`）（`390`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "390\n",
+      "validationMode": "exact",
+      "hints": [
+        "409,600,000 // 1,048,576 = 390 MB。"
+      ],
+      "solutionCode": "print((100000 * 1024 * 4) // (1024 * 1024))"
+    },
+    "review": {
+      "question": "在 HNSW 索引已经构建完成后，线上如果想在不重建索引的情况下提高 Top-K 召回率，可以调大哪个参数？",
+      "answer": "`efSearch`（查询期动态候选列表大小），代价是查询耗时略微增加。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.vector-search.pre-vs-post-filter",
+    "title": "带标签过滤向量检索：后置过滤易空手而归",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.vector-search.hnsw-skip-list-graph"
+    ],
+    "terms": [
+      "后置过滤",
+      "前置过滤",
+      "过滤召回率"
+    ],
+    "hook": "先用 HNSW 捞出全库最像的 Top-10，再 `WHERE user_id = 42`（**后置过滤**），如果这 10 条都不是他的，直接返回 **0 条结果**！现代向量库改为在图遍历过程中动态跳过不满足条件节点（**Filtered HNSW / ACORN**）。",
+    "predict": {
+      "language": "python",
+      "code": "top_k = 10\nmatching = 1\nprint(top_k - matching)",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "后置过滤会浪费掉 9 个无关候选，甚至在高选择率场景下返回空结果。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "1 是幸存下来的有效结果数。"
+        }
+      ]
+    },
+    "pitfall": "若过滤条件极其苛刻（如全库 0.01% 行满足），盲目走 HNSW 反而可能满图乱跳，此时**直接退回精准暴力扫子集**更快更准。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果过滤条件只命中全库 `50` 条文档，与全局 HNSW 图遍历相比，直接对这 `50` 条做精确距离计算的候选数是多少（`50`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "只有 50 条候选，暴力精确计算又快又 100% 召回。"
+      ],
+      "solutionCode": "print(50)"
+    },
+    "review": {
+      "question": "带业务权限过滤（如 `tenant_id = X`）的向量搜索为什么不推荐简单的“先 Top-K 再过滤”？",
+      "answer": "如果全库最相似的 K 条大多属于其他租户，过滤后返回数量会远少于 K 甚至为空。"
+    }
+  }
+]

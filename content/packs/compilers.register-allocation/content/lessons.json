@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "compilers.register-allocation.liveness",
+    "title": "变量活性分析（Liveness）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "活性分析",
+      "寄存器分配",
+      "生命周期"
+    ],
+    "hook": "如果变量 `x` 的值在某条指令之后再也不会被读取，它就「死掉了」，其占用的物理寄存器可以立刻腾给后续其他变量复用。",
+    "predict": {
+      "language": "python",
+      "code": "live = {'a': (0, 2), 'b': (3, 5)}\nprint(live['a'][1] < live['b'][0])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "`a` 在第 2 行结束，`b` 在第 3 行开始，区间不重叠可共用寄存器。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两段区间明显没有交集。"
+        }
+      ]
+    },
+    "pitfall": "忽略循环回边（Back-edge）会让活性分析误以为变量在循环末尾已经死亡，导致下次迭代读到被覆盖的垃圾值。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断区间 `a=(1, 4)` 与 `b=(3, 6)` 是否重叠冲突（打印 `True`）。",
+      "starterCode": "a, b = (1, 4), (3, 6)\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "若两区间均不完全在对方左侧，则存在重叠。"
+      ],
+      "solutionCode": "a, b = (1, 4), (3, 6)\nprint(not (a[1] < b[0] or b[1] < a[0]))"
+    },
+    "review": {
+      "question": "活性分析在寄存器分配中的核心作用是什么？",
+      "answer": "确定哪些变量在同一时刻同时活跃，从而构建冲突关系并安全复用稀缺的物理寄存器。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compilers.register-allocation.graph-coloring",
+    "title": "图着色分配物理寄存器",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compilers.register-allocation.liveness"
+    ],
+    "terms": [
+      "图着色",
+      "干涉图",
+      "溢出"
+    ],
+    "hook": "把每个虚拟寄存器看成图节点，同时活跃的两者连一条无向边。给图做 `K`-着色（`K` 为物理寄存器数），相邻节点颜色不同；无解时把代价最小的变量溢出（Spill）到栈内存。",
+    "predict": {
+      "language": "python",
+      "code": "degree = {'x': 3, 'y': 1}\nprint('spill_risk' if degree['x'] >= 2 else 'ok')",
+      "options": [
+        {
+          "label": "spill_risk",
+          "isCorrect": true,
+          "feedback": "节点度数 3 >= 可用寄存器数 2，存在无法直接着色风险。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "度数超过寄存器数量时需要警惕溢出。"
+        }
+      ]
+    },
+    "pitfall": "在高频热循环内部随意溢出变量会插满 `load/store` 栈访存指令，性能可能暴跌数倍；启发式优先溢出循环外变量。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定可用寄存器数 `K=2`，节点度数列表 `[1, 3, 2, 1]`，统计需要重点检查溢出风险（`d >= K`）的节点数（`2`）。",
+      "starterCode": "k, degs = 2, [1, 3, 2, 1]\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `d >= k` 的数量。"
+      ],
+      "solutionCode": "k, degs = 2, [1, 3, 2, 1]\nprint(sum(1 for d in degs if d >= k))"
+    },
+    "review": {
+      "question": "当干涉图无法用 K 种颜色完成着色时编译器怎么做？",
+      "answer": "选择一个溢出代价最小的变量放入栈内存（Spill），插入读写指令缩短生命周期后重新着色。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compilers.register-allocation.linear-scan",
+    "title": "线性扫描分配加速 JIT 编译",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compilers.register-allocation.graph-coloring"
+    ],
+    "terms": [
+      "Linear Scan",
+      "JIT",
+      "延迟"
+    ],
+    "hook": "图着色效果好但耗时，不适合追求秒开的 JIT 编译器（如 V8/JVM C1）。线性扫描按生命周期起点排序，一次遍历维护活跃集合即可在 `O(N log N)` 内完成分配。",
+    "predict": {
+      "language": "python",
+      "code": "intervals = [(0, 3), (2, 5), (4, 6)]\nprint(sorted(intervals)[0])",
+      "options": [
+        {
+          "label": "(0, 3)",
+          "isCorrect": true,
+          "feedback": "按起点排序后最早开始的是 (0, 3)。"
+        },
+        {
+          "label": "(2, 5)",
+          "isCorrect": false,
+          "feedback": "起点 2 晚于 0。"
+        }
+      ]
+    },
+    "pitfall": "在释放过期区间时忘记按结束时间清理 `active` 列表，会误以为所有旧变量仍在占寄存器，触发大量无谓溢出。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知排序后区间 `[(0, 2), (1, 4), (3, 5)]`，统计第 `3` 时刻活跃的区间数（`s <= 3 <= e`，打印 `2`）。",
+      "starterCode": "intervals = [(0, 2), (1, 4), (3, 5)]\nt = 3\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计满足 `s <= t <= e` 的区间个数。"
+      ],
+      "solutionCode": "intervals = [(0, 2), (1, 4), (3, 5)]\nt = 3\nprint(sum(1 for s, e in intervals if s <= t <= e))"
+    },
+    "review": {
+      "question": "为什么 JIT 编译器往往偏爱线性扫描而非完整图着色？",
+      "answer": "线性扫描编译速度快得多，虽生成代码质量略逊图着色，但更适合对启动延迟敏感的实时编译场景。"
+    }
+  }
+]

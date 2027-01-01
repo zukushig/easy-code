@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-query-planner-hints.indexed-by",
+    "title": "INDEXED BY 强制索引与 NOT INDEXED",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "INDEXED BY",
+      "NOT INDEXED",
+      "回归风险"
+    ],
+    "hook": "当优化器偶发选错索引时，`SELECT ... FROM t INDEXED BY idx_name` 可强制走指定索引；而 `NOT INDEXED` 会禁用所有二级索引。注意 `INDEXED BY` 属于硬断言，索引被删掉会直接报错。",
+    "predict": {
+      "language": "python",
+      "code": "index_exists = False\nstatus = 'ok' if index_exists else 'error'\nprint(status)",
+      "options": [
+        {
+          "label": "error",
+          "isCorrect": true,
+          "feedback": "INDEXED BY 指向不存在的索引时会直接报错而不是静默退回全表扫。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "SQLite 不会忽略失效的 INDEXED BY。"
+        }
+      ]
+    },
+    "pitfall": "把它当成优化器的「建议」是不对的——它是强制合同，一旦重构删了索引，线上 SQL 立刻崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个表上有 `3` 个二级索引，写 `NOT INDEXED` 后查询还能使用几个二级索引（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "NOT INDEXED 禁用全部二级索引。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "在 SQLite 中使用 `INDEXED BY` 最大的维护风险是什么？",
+      "answer": "如果指定索引被删除或重命名，该 SQL 语句会直接报错失败。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-query-planner-hints.likely-probability",
+    "title": "LIKELY / UNLIKELY 提示谓词选择率",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.sqlite-query-planner-hints.indexed-by"
+    ],
+    "terms": [
+      "LIKELY",
+      "UNLIKELY",
+      "选择率"
+    ],
+    "hook": "SQLite 默认假设 `WHERE col = ?` 过滤后的选择率约 10%。当你明确知道某条件 `93.75%` 成立时用 `LIKELY(x)`，或大概率不成立（如 `status='error'`）时用 `UNLIKELY(x)`，可温和引导索引选择。",
+    "predict": {
+      "language": "python",
+      "code": "total = 1600\n# UNLIKELY 约对应 1/16 (6.25%)\nprint(total // 16)",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "UNLIKELY 告诉优化器该条件大约只有 1/16（6.25%）为真。"
+        },
+        {
+          "label": "160",
+          "isCorrect": false,
+          "feedback": "160 是 10% 默认估算。"
+        }
+      ]
+    },
+    "pitfall": "在多列组合查询里随意套 `LIKELY`，当数据分布随时间翻转时会适得其反。",
+    "drill": {
+      "language": "python",
+      "prompt": "SQLite 文档中 `LIKELY(x)` 对应的默认真值概率约为 `15/16`；当总行数 `1600` 时估算命中多少行（`1500`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1500\n",
+      "validationMode": "exact",
+      "hints": [
+        "1600 * 15 // 16 = 1500。"
+      ],
+      "solutionCode": "print(1600 * 15 // 16)"
+    },
+    "review": {
+      "question": "`UNLIKELY(x)` 函数在 SQLite 中会改变表达式的返回值吗？",
+      "answer": "不会，它原样返回 `x`，仅向查询规划器传递低选择率提示。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-query-planner-hints.cross-join-order",
+    "title": "CROSS JOIN 锁定多表连接顺序",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.sqlite-query-planner-hints.likely-probability"
+    ],
+    "terms": [
+      "CROSS JOIN",
+      "连接顺序",
+      "EXPLAIN QUERY PLAN"
+    ],
+    "hook": "在 SQLite 中，`CROSS JOIN` 的特殊语义是**禁止优化器重排两表顺序**，强制左表作驱动表、右表作被驱动表。配合 `EXPLAIN QUERY PLAN` 验证后，可精准修复多表连接退化。",
+    "predict": {
+      "language": "python",
+      "code": "left_rows, right_lookups = 20, 2\nprint(left_rows * right_lookups)",
+      "options": [
+        {
+          "label": "40",
+          "isCorrect": true,
+          "feedback": "小表 20 行驱动右表索引查询，共 40 次探测。"
+        },
+        {
+          "label": "22",
+          "isCorrect": false,
+          "feedback": "嵌套循环连接是相乘关系。"
+        }
+      ]
+    },
+    "pitfall": "误把大表放在 `CROSS JOIN` 左侧，会导致全量扫描大表再去反复探查小表。",
+    "drill": {
+      "language": "python",
+      "prompt": "若左表有 `50` 行、右表无索引有 `100` 行，锁定顺序后嵌套循环最多对比多少次（`5000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5000\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 * 100 = 5000。"
+      ],
+      "solutionCode": "print(50 * 100)"
+    },
+    "review": {
+      "question": "SQLite 中 `A CROSS JOIN B` 除了等同内连接外，还有什么特殊规划语义？",
+      "answer": "强制 `A` 作为外层驱动表、`B` 作为内层表，禁止优化器交换两者顺序。"
+    }
+  }
+]

@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-auto-backup-rules.extraction-rules",
+    "title": "dataExtractionRules 取代旧版 fullBackupContent",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "dataExtractionRules",
+      "Auto Backup",
+      "Android 12"
+    ],
+    "hook": "Android 12（API 31）起，应用备份与设备迁移规则拆分到 `android:dataExtractionRules`（分别配置 `<cloud-backup>` 与 `<device-transfer>`），并逐步替代旧的 `fullBackupContent`。",
+    "predict": {
+      "language": "text",
+      "code": "在 Android 12+ 上，哪项配置同时区分云备份与换机直传策略？",
+      "options": [
+        {
+          "label": "dataExtractionRules",
+          "isCorrect": true,
+          "feedback": "可对 cloud-backup 与 device-transfer 分别设置 include/exclude。"
+        },
+        {
+          "label": "allowBackup=\"true\"",
+          "isCorrect": false,
+          "feedback": "只是总开关，不能精细区分云备份与迁移。"
+        },
+        {
+          "label": "debuggable=\"false\"",
+          "isCorrect": false,
+          "feedback": "与数据备份无关。"
+        }
+      ]
+    },
+    "pitfall": "只排除 `sharedpref` 而不排除敏感密钥文件或本地 token 缓存，可能导致用户换机后带着失效会话甚至明文凭据恢复启动。",
+    "drill": {
+      "language": "xml",
+      "prompt": "输出 Android 12+ 用于配置云备份与换机规则的 Manifest 属性名（`dataExtractionRules`）。",
+      "starterCode": "android:fullBackupContent=\"@xml/backup_rules\"",
+      "expectedOutput": "dataExtractionRules\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `fullBackupContent` 替换为 `dataExtractionRules`。"
+      ],
+      "solutionCode": "android:dataExtractionRules=\"@xml/data_extraction_rules\""
+    },
+    "review": {
+      "question": "`dataExtractionRules` 相比旧版 `fullBackupContent` 的主要增强是什么？",
+      "answer": "能将云端自动备份（`cloud-backup`）和设备间直传（`device-transfer`）策略分开定义。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-auto-backup-rules.exclude-secrets",
+    "title": "排除密钥、API Token 与临时缓存",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-auto-backup-rules.extraction-rules"
+    ],
+    "terms": [
+      "Keystore",
+      "exclude",
+      "安全备份"
+    ],
+    "hook": "由 Android Keystore 保护的密文（如 `EncryptedSharedPreferences` / `flutter_secure_storage`）在备份到新设备后由于硬件主密钥不同无法解密，必须显式排除，避免恢复后直接崩溃。",
+    "predict": {
+      "language": "text",
+      "code": "把依赖硬件 Keystore 的加密 prefs 文件恢复到新手机后会发生什么？",
+      "options": [
+        {
+          "label": "旧密文无法在新设备 Keystore 解密",
+          "isCorrect": true,
+          "feedback": "可能抛出 AEADBadTagException 或 KeyStoreException。"
+        },
+        {
+          "label": "自动用新密钥重加密",
+          "isCorrect": false,
+          "feedback": "系统不会明文搬运硬件绑定密钥。"
+        },
+        {
+          "label": "自动转为明文 prefs",
+          "isCorrect": false,
+          "feedback": "不会发生这种降级。"
+        }
+      ]
+    },
+    "pitfall": "备份规则的 `path` 是相对于域（`domain`）的路径，写错域名（如把 `sharedpref` 写成 `file`）会导致排除规则完全不生效。",
+    "drill": {
+      "language": "xml",
+      "prompt": "输出在 `data_extraction_rules.xml` 中排除敏感 prefs 文件使用的 XML 标签名（`exclude`）。",
+      "starterCode": "<include domain=\"sharedpref\" path=\"FlutterSecureStorage.xml\"/>",
+      "expectedOutput": "<exclude\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `<include` 改为 `<exclude`。"
+      ],
+      "solutionCode": "<exclude domain=\"sharedpref\" path=\"FlutterSecureStorage.xml\"/>"
+    },
+    "review": {
+      "question": "为什么 `flutter_secure_storage` / `EncryptedSharedPreferences` 必须从自动备份中排除？",
+      "answer": "它们依赖当前设备硬件 Keystore 密钥，跨设备恢复后密文无法解密，易触发异常或崩溃。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-auto-backup-rules.test-bmgr",
+    "title": "使用 bmgr 在本地验证备份与恢复",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-auto-backup-rules.exclude-secrets"
+    ],
+    "terms": [
+      "bmgr",
+      "backupnow",
+      "恢复回归"
+    ],
+    "hook": "备份规则写完不能靠肉眼猜：用 `adb shell bmgr backupnow <pkg>` 触发真实备份，再用 `pm clear` 与 `bmgr restore` 实测恢复后的应用是否能冷启且未携带敏感旧 token。",
+    "predict": {
+      "language": "text",
+      "code": "测试备份规则时，哪条 adb 命令用于立即触发指定包名的云备份？",
+      "options": [
+        {
+          "label": "adb shell bmgr backupnow <pkg>",
+          "isCorrect": true,
+          "feedback": "无需等待夜间充电空闲条件即可触发验证。"
+        },
+        {
+          "label": "adb install -r app.apk",
+          "isCorrect": false,
+          "feedback": "覆盖安装不会触发云备份恢复流程。"
+        },
+        {
+          "label": "adb logcat -b main",
+          "isCorrect": false,
+          "feedback": "只能看日志。"
+        }
+      ]
+    },
+    "pitfall": "若 Android 12+ 设备提示备份未启用，需先确认 `adb shell bmgr enabled` 并开启了系统备份服务。",
+    "drill": {
+      "language": "bash",
+      "prompt": "输出触发单包立即备份的命令（包含 `bmgr backupnow`）。",
+      "starterCode": "echo \"adb shell pm clear com.inkweave.codetree\"",
+      "expectedOutput": "bmgr backupnow\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `adb shell bmgr backupnow com.inkweave.codetree`。"
+      ],
+      "solutionCode": "echo \"adb shell bmgr backupnow com.inkweave.codetree\""
+    },
+    "review": {
+      "question": "发版前怎么验证 `data_extraction_rules.xml` 没有把关键数据库漏备份、也没有把 Keystore prefs 误备份？",
+      "answer": "使用 `adb shell bmgr backupnow <pkg>` 配合清数据恢复流程实测冷启动行为。"
+    }
+  }
+]

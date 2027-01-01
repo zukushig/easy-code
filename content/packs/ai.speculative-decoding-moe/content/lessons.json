@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.speculative-decoding-moe.moe-router-topk",
+    "title": "MoE 稀疏激活：总参数 56B，每次前向只算 13B 专家",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "MoE",
+      "Router",
+      "Top-K 专家"
+    ],
+    "hook": "稠密大模型（Dense）每吐一个词都要把全部参数乘一遍。**MoE（混合专家）**把 FFN 层拆成多个并行小专家（如 8 个或 64 个），门控路由器（Router）为每个 token 只挑 **Top-2 专家**干活——**大容量知识库 + 小模型计算量**！",
+    "predict": {
+      "language": "python",
+      "code": "experts, active = 8, 2\nprint(active / experts)",
+      "options": [
+        {
+          "label": "0.25",
+          "isCorrect": true,
+          "feedback": "每次前向仅激活 2/8 = 25% 的专家 FFN 参数。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "Router 只把 token 路由给 Top-K 个专家而非全部。"
+        }
+      ]
+    },
+    "pitfall": "虽然算力大幅节省，但 **MoE 的显存依然要装下全部总参数**！在端侧手机内存里，总参数大小才是第一硬约束。",
+    "drill": {
+      "language": "python",
+      "prompt": "某 MoE 模型共有 `64` 个细粒度专家，每个 token 路由激活 `4` 个，激活专家比例是百分之几（整数）（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "400 // 64 = 6%。"
+      ],
+      "solutionCode": "print(4 * 100 // 64)"
+    },
+    "review": {
+      "question": "MoE 稀疏大模型在部署时，相比同总参数量的 Dense 模型有哪些“省”和“不省”？",
+      "answer": "大幅节省单 token 浮点计算量（FLOPs），但通常不省显存容量（仍需常驻全部专家权重）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.speculative-decoding-moe.load-balance-aux-loss",
+    "title": "负载均衡辅助损失防止“路由塌缩”只用 1 个专家",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.speculative-decoding-moe.moe-router-topk"
+    ],
+    "terms": [
+      "路由塌缩",
+      "Aux Loss",
+      "Expert Capacity"
+    ],
+    "hook": "训练 MoE 时若不加约束，Router 很快会偷懒把 90% 的 token 全塞给某 1 个“学霸专家”，其他专家彻底饿死废弃。必须引入**负载均衡辅助损失（Load Balancing Loss）**（或 DeepSeek 的无辅助损失动态偏置）把流量打匀。",
+    "predict": {
+      "language": "python",
+      "code": "tokens, experts = 800, 8\nprint(tokens // experts)",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "理想均衡状态下 8 个专家各分到 100 个 token。"
+        },
+        {
+          "label": "800",
+          "isCorrect": false,
+          "feedback": "全部堆到 1 个专家上就是典型的路由塌缩。"
+        }
+      ]
+    },
+    "pitfall": "过强的辅助损失会强迫无关语义 token 硬塞给错误专家导致性能下降，需要仔细权衡系数或采用动态偏置调节。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `1000` 个 token 本该均匀分给 `10` 个专家（每专家 `100` 个），实际某个热点专家收到了 `450` 个，超载了多少个 token（`350`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "350\n",
+      "validationMode": "exact",
+      "hints": [
+        "450 - 100 = 350。"
+      ],
+      "solutionCode": "print(450 - 100)"
+    },
+    "review": {
+      "question": "MoE 模型训练中如果不做负载均衡控制，容易出现什么退化现象？",
+      "answer": "路由塌缩（Routing Collapse）：绝大多数 token 被集中路由到极少数专家，其余专家得不到梯度更新，模型退化为小容量网络。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.speculative-decoding-moe.spec-decode-moe-tension",
+    "title": "MoE 遇上投机解码：并行验证 k 词可能激活更多不同专家",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.speculative-decoding-moe.load-balance-aux-loss"
+    ],
+    "terms": [
+      "MoE 访存",
+      "专家去重",
+      "投机验证"
+    ],
+    "hook": "Dense 模型验证 4 个草稿词仍只读 1 次权重；但 **MoE 验证 4 个草稿词时，这 4 个词可能各自点名不同的专家**，导致这一轮要加载的专家权重翻倍，从而拉低投机解码的净加速比！",
+    "predict": {
+      "language": "python",
+      "code": "total_experts = 16\nunique_loaded_1 = 2\nunique_loaded_4 = 7\nprint(unique_loaded_4 > unique_loaded_1)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "多个待验证 token 路由到不同专家，会增加单轮需要搬运的权重总量。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "仅当所有草稿词恰好选中同一批专家时才不会增加权重加载。"
+        }
+      ]
+    },
+    "pitfall": "在端侧内存带宽受限设备上运行 MoE + 投机解码时，务必**实测不同草稿步长 `k` 的真实 tokens/s**，不可照搬 Dense 模型的经验值。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果单次专家权重搬运耗时 `5 ms`，4 个待验证词一共触发了 `6` 个**去重后**的不同专家，总专家加载耗时约多少 ms（`30`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "30\n",
+      "validationMode": "exact",
+      "hints": [
+        "6 * 5 = 30 ms。"
+      ],
+      "solutionCode": "print(6 * 5)"
+    },
+    "review": {
+      "question": "为什么投机解码在 MoE 模型上的加速收益往往略低于同激活参数量的 Dense 模型？",
+      "answer": "并行的多个草稿 token 可能会激活不同的专家集合，增加了单轮验证需要读取的权重带宽开销。"
+    }
+  }
+]

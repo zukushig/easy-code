@@ -1,176 +1,71 @@
 [
   {
-    "id": "fs.inode.hardlink",
-    "domain": "systems",
+    "id": "storage.filesystems.inode-hardlink",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "inode 索引节点与硬链接计数",
-      "en": "Inodes & Hard Link Refcounts"
+      "zh-CN": "inode 引用计数与硬链接"
     },
     "summary": {
-      "zh-CN": "目录项只存文件名到 inode 的映射；硬链接共享同一 inode 并增加 nlink，删除文件名只减计数。",
-      "en": "Directory entries map names to inodes; hard links share an inode and increment nlink."
+      "zh-CN": "Unix 文件名只是目录里指向 `inode` 的指针。创建硬链接只是给同一个 `inode` 增加引用计数，删掉其中一个文件名并不会销毁数据，直到计数归零且无进程打开。"
     },
     "objectives": [
       {
-        "zh-CN": "能用临时目录 os.link 验证硬链接共享同一 st_ino",
-        "en": "Verify hard links share st_ino in TempDir"
+        "zh-CN": "硬链接与软链接（符号链接）最核心的区别是什么？"
       }
     ],
     "termIds": [
-      "term.fs-inode"
+      "term.inode",
+      "term.硬链接",
+      "term.软链接"
     ],
     "exampleIds": [
-      "ex.fs.inode.hardlink.demo"
-    ],
-    "exerciseIds": [
-      "ex.fs.inode.hardlink.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.storage.filesystems.inode-hardlink.drill"
+    ]
   },
   {
-    "id": "fs.mmap.paging",
-    "domain": "systems",
+    "id": "storage.filesystems.atomic-rename",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "mmap 内存映射随机切片读取",
-      "en": "Memory-Mapped (mmap) File Access"
+      "zh-CN": "写临时文件 + fsync + rename 原子替换"
     },
     "summary": {
-      "zh-CN": "mmap 将文件直接映射到进程虚拟地址空间，按需由内核缺页调入，适合只读大索引随机访问。",
-      "en": "mmap maps file pages into virtual memory for zero-copy random reads on large indices."
+      "zh-CN": "直接覆写配置文件时若中途断电会留下半截损坏 JSON。安全套路是：写临时文件 -> `fsync()` 刷盘 -> `rename()` 原子替换目标路径。"
     },
     "objectives": [
       {
-        "zh-CN": "能用 mmap 模块按偏移读取临时文件片段",
-        "en": "Slice file bytes via Python mmap"
+        "zh-CN": "为什么原子更新配置必须先写 `.tmp` 再 `rename` 而不是直接覆盖？"
       }
     ],
     "termIds": [
-      "term.fs-mmap"
+      "term.fsync",
+      "term.原子写",
+      "term.崩溃一致"
     ],
     "exampleIds": [
-      "ex.fs.mmap.paging.demo"
-    ],
-    "exerciseIds": [
-      "ex.fs.mmap.paging.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.storage.filesystems.atomic-rename.drill"
+    ]
   },
   {
-    "id": "fs.flock.advisory",
-    "domain": "systems",
+    "id": "storage.filesystems.page-cache",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "文件锁（flock）协调多进程并发写",
-      "en": "Advisory File Locks (flock)"
+      "zh-CN": "Page Cache 缓冲写与 fsync 刷盘"
     },
     "summary": {
-      "zh-CN": "多进程写同一本地状态文件时可用 fcntl.flock 互斥锁，但需注意它是协作锁，所有写者都应遵守。",
-      "en": "Advisory locks via fcntl.flock serialize multi-process writers when all participants cooperate."
+      "zh-CN": "普通的 `write()` 返回成功只是把数据写进了内核内存（Page Cache），断电瞬间就会丢失；只有 `fsync()` 才确保数据落到物理 SSD。"
     },
     "objectives": [
       {
-        "zh-CN": "能用 fcntl.flock 对临时锁文件加锁与解锁",
-        "en": "Acquire and release fcntl.flock"
+        "zh-CN": "`write()` 系统调用返回成功意味着数据已经安全写入磁盘了吗？"
       }
     ],
     "termIds": [
-      "term.fs-flock"
+      "term.Page Cache",
+      "term.Dirty Page",
+      "term.持久化"
     ],
     "exampleIds": [
-      "ex.fs.flock.advisory.demo"
-    ],
-    "exerciseIds": [
-      "ex.fs.flock.advisory.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "fs.fsync.durability",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "write() 缓存与 os.fsync() 真正落盘",
-      "en": "Page Cache vs os.fsync Durability"
-    },
-    "summary": {
-      "zh-CN": "write() 仅把数据写入内核页缓存；断电前必须调用 flush() + os.fsync(fd) 才真正刷入物理存储。",
-      "en": "write() buffers in OS page cache; flush() + os.fsync() forces data onto durable storage."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能按顺序执行 flush 与 os.fsync 确保持久化",
-        "en": "Flush and fsync temporary file safely"
-      }
-    ],
-    "termIds": [
-      "term.fs-fsync"
-    ],
-    "exampleIds": [
-      "ex.fs.fsync.durability.demo"
-    ],
-    "exerciseIds": [
-      "ex.fs.fsync.durability.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "fs.sparse.hole",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "稀疏文件与块偏移映射",
-      "en": "Sparse Files & Block Offsets"
-    },
-    "summary": {
-      "zh-CN": "文件内的全零大空洞无需真实占用物理块，文件系统只需在元数据中记录偏移量即可节省磁盘。",
-      "en": "Sparse files skip allocating physical blocks for zero-filled holes via offset metadata."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能计算大偏移稀疏文件的逻辑大小与实际块数",
-        "en": "Compare logical size vs allocated chunks"
-      }
-    ],
-    "termIds": [
-      "term.fs-sparse"
-    ],
-    "exampleIds": [
-      "ex.fs.sparse.hole.demo"
-    ],
-    "exerciseIds": [
-      "ex.fs.sparse.hole.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "fs.checksum.tree",
-    "domain": "systems",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "Merkle 哈希树块级完整性校验",
-      "en": "Merkle Tree Block Verification"
-    },
-    "summary": {
-      "zh-CN": "将大文件切块后逐层两两哈希归并为根哈希，任意数据块损坏只需校验 O(log N) 兄弟节点即可定位。",
-      "en": "Merkle trees hash file chunks pairwise to a root digest, pinpointing corruption in O(log N)."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能实现两层 4 块数据的 Merkle 根哈希计算",
-        "en": "Compute 4-chunk Merkle root hash"
-      }
-    ],
-    "termIds": [
-      "term.fs-merkle"
-    ],
-    "exampleIds": [
-      "ex.fs.checksum.tree.demo"
-    ],
-    "exerciseIds": [
-      "ex.fs.checksum.tree.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.storage.filesystems.page-cache.drill"
+    ]
   }
 ]

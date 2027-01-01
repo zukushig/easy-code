@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.ggml-llama-cpp-kernels.gguf-mmap",
+    "title": "GGUF 文件格式与 mmap 秒级加载",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "GGUF",
+      "mmap",
+      "llama.cpp"
+    ],
+    "hook": "传统加载 4GB 模型要先把整个文件 `read()` 进堆内存再拷贝；`llama.cpp` 采用自描述的 **GGUF** 单文件格式并配合操作系统 `mmap` 内存映射，启动时只需映射页表，按需换入权重页。",
+    "predict": {
+      "language": "text",
+      "code": "GGUF 格式搭配 mmap 加载端侧大模型的主要好处是？",
+      "options": [
+        {
+          "label": "避免额外的全文件内存拷贝，冷启动快且可由系统按需回收页缓存",
+          "isCorrect": true,
+          "feedback": "尤其适合内存紧张的手机端。"
+        },
+        {
+          "label": "把 4GB 模型变成 40KB",
+          "isCorrect": false,
+          "feedback": "体积压缩依赖量化，不是 mmap。"
+        },
+        {
+          "label": "不需要任何磁盘空间",
+          "isCorrect": false,
+          "feedback": "模型文件仍保存在本地存储。"
+        }
+      ]
+    },
+    "pitfall": "mmap 虽省了额外堆拷贝，但如果手机物理可用内存（RAM）小于量化模型权重大小，推理时会触发疯狂缺页抖动（Swap Thrashing），速度暴跌。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 `llama.cpp` 用于存储元数据与量化权重的标准单文件格式缩写（`GGUF`）。",
+      "starterCode": "fmt = \"CSV\"\nprint(fmt)",
+      "expectedOutput": "GGUF\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `\"CSV\"` 改为 `\"GGUF\"`。"
+      ],
+      "solutionCode": "fmt = \"GGUF\"\nprint(fmt)"
+    },
+    "review": {
+      "question": "为什么 `llama.cpp` 从早年的裸权重演进到了 GGUF 格式？",
+      "answer": "GGUF 把词表、超参、张量形状与量化类型打包进自描述单文件，配合对齐填充直接支持 `mmap` 零拷贝映射。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.ggml-llama-cpp-kernels.neon-dotprod",
+    "title": "ARM NEON / DotProd 端侧向量点积",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.ggml-llama-cpp-kernels.gguf-mmap"
+    ],
+    "terms": [
+      "ARM NEON",
+      "DotProd",
+      "SIMD"
+    ],
+    "hook": "手机 CPU 跑量化矩阵乘法时，逐个标量乘加慢得像蜗牛；GGML 针对 ARMv8.2+ 调用 `NEON` / `SDOT`（DotProd）指令，一条 CPU 指令同时完成多组 `int8 × int8` 点积并累加到 `int32`。",
+    "predict": {
+      "language": "text",
+      "code": "在手机 ARM CPU 上编译 llama.cpp 时启用 DotProd 指令集，主要加速什么操作？",
+      "options": [
+        {
+          "label": "量化矩阵/向量点积运算（int8 乘加累加）",
+          "isCorrect": true,
+          "feedback": "Decode 阶段的线性层计算提速显著。"
+        },
+        {
+          "label": "JSON 文件解析",
+          "isCorrect": false,
+          "feedback": "解析不是推理算子瓶颈。"
+        },
+        {
+          "label": "网络 HTTPS 握手",
+          "isCorrect": false,
+          "feedback": "与端侧推理无关。"
+        }
+      ]
+    },
+    "pitfall": "发布通用 Android APK 时，切勿无条件编译高版本指令集（如强制要求 `i8mm`），否则老款手机加载 `.so` 时会直接 `SIGILL`（非法指令）闪退，应做运行时 CPU 特性检测。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出在不支持新指令集的老手机上强行执行高版本 ARM 指令会触发的信号名（`SIGILL`）。",
+      "starterCode": "sig = \"SIGINT\"\nprint(sig)",
+      "expectedOutput": "SIGILL\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `\"SIGINT\"` 改为 `\"SIGILL\"`（Illegal Instruction）。"
+      ],
+      "solutionCode": "sig = \"SIGILL\"\nprint(sig)"
+    },
+    "review": {
+      "question": "在 Android 上分发带 SIMD 加速的推理内核时，如何兼顾高性能与老机型兼容？",
+      "answer": "根据运行时 CPU 特性检测分派对应算子实现，避免老设备执行不支持的指令触发 `SIGILL`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.ggml-llama-cpp-kernels.memory-alignment",
+    "title": "张量数据对齐与无拷贝视图",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.ggml-llama-cpp-kernels.neon-dotprod"
+    ],
+    "terms": [
+      "字节对齐",
+      "张量视图",
+      "零拷贝"
+    ],
+    "hook": "SIMD 加载指令最喜欢地址按 `32` 或 `64` 字节对齐；GGUF 文件里的每个张量载荷都会补零对齐到 `alignment` 边界，确保 `mmap` 映射出来的指针能直接喂给向量算子。",
+    "predict": {
+      "language": "python",
+      "code": "def align_up(offset, align=32):\n    return ((offset + align - 1) // align) * align\n\nprint(align_up(33, 32), align_up(64, 32))",
+      "options": [
+        {
+          "label": "64 64",
+          "isCorrect": true,
+          "feedback": "33 向上对齐到 64；已经是 32 倍数的 64 保持不变。"
+        },
+        {
+          "label": "32 64",
+          "isCorrect": false,
+          "feedback": "向上对齐不能小于原偏移量 33。"
+        },
+        {
+          "label": "64 96",
+          "isCorrect": false,
+          "feedback": "64 已经对齐，无需再加 32。"
+        }
+      ]
+    },
+    "pitfall": "如果把偏移计算错写成 `((offset + align) // align) * align`，原本刚好对齐的 `64` 会被多撑出 32 字节空洞。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 `offset = 50, align = 32` 向上对齐后的字节位置（预期 `64`）。",
+      "starterCode": "offset, align = 50, 32\nprint((offset // align) * align)",
+      "expectedOutput": "64\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用向上对齐公式 `((offset + align - 1) // align) * align`。"
+      ],
+      "solutionCode": "offset, align = 50, 32\nprint(((offset + align - 1) // align) * align)"
+    },
+    "review": {
+      "question": "GGUF 为什么在张量数据区之间插入 padding 对齐字节？",
+      "answer": "让 `mmap` 后的张量首地址天然满足 SIMD 向量指令与缓存行的对齐要求，实现零拷贝读取。"
+    }
+  }
+]

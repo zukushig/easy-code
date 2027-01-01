@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.vector-hybrid-rag.why-hybrid-bm25-vector",
+    "title": "BM25 抓精确专有名词，向量抓同义语义",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "混合检索",
+      "BM25",
+      "语义召回"
+    ],
+    "hook": "纯向量搜索遇到错误码 `ERR_404_QUOTA`、人名或函数签名经常飘掉；纯关键词 BM25 遇到“手机发烫怎么降频”匹配不上“温控 Thermal 限频”。**双路召回取长补短**才是生产级 RAG 标配。",
+    "predict": {
+      "language": "python",
+      "code": "bm25_hits = {'d1', 'd2'}\nvec_hits = {'d2', 'd3'}\nprint(len(bm25_hits | vec_hits))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "两路召回取并集覆盖 d1, d2, d3，显著提升整体候选召回率。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "1 是两路交集，混合检索应当取并集再融合排序。"
+        }
+      ]
+    },
+    "pitfall": "BM25 分数是无界正实数（如 `14.7`），而余弦相似度在 `[-1, 1]` 之间——**绝对不能把两路原始分直接相加**！",
+    "drill": {
+      "language": "python",
+      "prompt": "BM25 召回了 `20` 条文档，向量检索召回了 `20` 条文档，其中重叠 `7` 条，融合候选池共有多少条去重文档（`33`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "33\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 + 20 - 7 = 33。"
+      ],
+      "solutionCode": "print(20 + 20 - 7)"
+    },
+    "review": {
+      "question": "在混合检索中，为什么不推荐直接把 BM25 原始得分与向量余弦相似度相加？",
+      "answer": "两者的数值分布和量纲完全不同（BM25 无上界且长尾，余弦在 `[-1, 1]`），直接相加会被一方主导。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.vector-hybrid-rag.rrf-reciprocal-rank",
+    "title": "RRF 倒数排名融合：只看名次不看量纲，稳如磐石",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.vector-hybrid-rag.why-hybrid-bm25-vector"
+    ],
+    "terms": [
+      "RRF",
+      "k=60",
+      "无量纲融合"
+    ],
+    "hook": "**RRF（Reciprocal Rank Fusion）**彻底扔掉不可比的原始分数，只用名次计算： **`score(d) = Σ 1 / (k + rank_i(d))`**（经典平滑常数 `k = 60`）。同时在两路都排靠前的文档得分叠加，自动冲上榜首。",
+    "predict": {
+      "language": "python",
+      "code": "k = 60\n# 文档 d 在 BM25 排第 1，在向量排第 1\ns = 1 / (k + 1) + 1 / (k + 1)\nprint(round(s, 4))",
+      "options": [
+        {
+          "label": "0.0328",
+          "isCorrect": true,
+          "feedback": "1/61 + 1/61 ≈ 0.0328。"
+        },
+        {
+          "label": "0.0164",
+          "isCorrect": false,
+          "feedback": "那是只在单路排第 1 的得分；两路都命中会叠加。"
+        }
+      ]
+    },
+    "pitfall": "若希望专有名词权重略高于语义，可给 RRF 公式加权（如 `0.6/(k+r_bm25) + 0.4/(k+r_vec)`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "取 `k = 60`，文档 A 在 BM25 排第 `2`、向量未召回；文档 B 在 BM25 排第 `10`、向量排第 `10`。输出更高分者的 RRF 得分（保留 4 位小数）（`0.0286`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0.0286\n",
+      "validationMode": "exact",
+      "hints": [
+        "sb = 2/70 ≈ 0.0286 > sa ≈ 0.0161，双路稳定命中击败单路偏科。"
+      ],
+      "solutionCode": "sa = 1 / 62\nsb = 1 / 70 + 1 / 70\nprint(round(max(sa, sb), 4))"
+    },
+    "review": {
+      "question": "RRF（倒数排名融合）中常数 `k`（通常取 60）起到什么平滑作用？",
+      "answer": "降低第 1 名与第 2 名之间的分差陡峭度，避免单一检索路线的偶然异常榜首垄断最终排序。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.vector-hybrid-rag.reranker-cross-encoder",
+    "title": "漏斗精排：双塔召回 Top-50 -> Cross-Encoder 重排 Top-5",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.vector-hybrid-rag.rrf-reciprocal-rank"
+    ],
+    "terms": [
+      "Reranker",
+      "Cross-Encoder",
+      "漏斗架构"
+    ],
+    "hook": "Embedding 双塔各自独立编码，看不到 query 与文档的逐词交叉注意力。用 RRF 粗捞出 Top-50 后，再交由 **Cross-Encoder Reranker** 拼接 `(query, doc)` 逐词深度交互打分，选出最终最准的 **Top-5** 喂给 LLM。",
+    "predict": {
+      "language": "python",
+      "code": "corpus, rrf_top, final_top = 100000, 50, 5\nprint(corpus // rrf_top)",
+      "options": [
+        {
+          "label": "2000",
+          "isCorrect": true,
+          "feedback": "先用极快的混合召回砍掉 99.95% 文档，重型精排只需打分 50 次。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "Cross-Encoder 的输入是 RRF 输出的 50 条候选，而非直接扫 10 万条。"
+        }
+      ]
+    },
+    "pitfall": "别把 20 条全塞进 LLM 上下文（既贵又容易引发“Lost in the Middle”中段遗忘）；精排砍到 3~5 条高信噪比片段效果更好。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果单次 Cross-Encoder 推理耗时 `4 ms`，对 RRF 输出的 `25` 条候选文档逐一精排需要多少毫秒（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "25 * 4 = 100 ms。"
+      ],
+      "solutionCode": "print(25 * 4)"
+    },
+    "review": {
+      "question": "为什么 RAG 系统中不直接用 Cross-Encoder 对全库十万篇文档打分？",
+      "answer": "Cross-Encoder 需要把 query 与每篇文档拼接起来联合前向计算，无法离线预计算文档向量，全库扫描延迟高到不可接受。"
+    }
+  }
+]

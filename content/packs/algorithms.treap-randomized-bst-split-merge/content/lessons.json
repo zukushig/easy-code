@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.treap-randomized-bst-split-merge.heap-bst-dual-property",
+    "title": "Treap：BST 键序 + 随机优先级堆序",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Treap",
+      "FHQ Treap",
+      "随机优先级"
+    ],
+    "hook": "红黑树旋转写到手软？**Treap（Tree + Heap）**给每个节点发一个随机优先级 `prio`：按键值满足**二叉搜索树（BST）**，按优先级满足**堆（Heap）**。随机优先级让期望树高稳稳落在 $O(\\log n)$，完全不用维护复杂颜色规则！",
+    "predict": {
+      "language": "python",
+      "code": "root = (10, 90)\nleft = (5, 40)\nright = (15, 70)\nbst_ok = left[0] < root[0] < right[0]\nheap_ok = root[1] >= max(left[1], right[1])\nprint(bst_ok and heap_ok)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "键值 5 < 10 < 15 满足 BST，优先级 90 >= 40,70 满足大根堆。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个性质同时成立。"
+        }
+      ]
+    },
+    "pitfall": "在需要防 Hack 或确定性单测的场景下，记得使用**固定种子随机数生成器（如 `random.Random(42)`）**，不要用全局可预测序列（如递增计数器）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果根节点 `(key=8, prio=50)` 的左孩子是 `(key=3, prio=60)`，判断它是否满足大根堆性质（打印 `True`/`False`）。",
+      "starterCode": "root_prio, left_prio = 50, 60\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 < 60，违反了大根堆性质。"
+      ],
+      "solutionCode": "root_prio, left_prio = 50, 60\nprint(root_prio >= left_prio)"
+    },
+    "review": {
+      "question": "无旋 Treap（FHQ Treap）是如何无需旋转就维持期望 `O(log n)` 高度的？",
+      "answer": "为每个节点赋予独立的随机优先级并满足堆性质，在随机插入顺序意义下整棵树等价于随机 BST。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.treap-randomized-bst-split-merge.split-and-merge",
+    "title": "只用 Split 与 Merge 实现增删查改",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.treap-randomized-bst-split-merge.heap-bst-dual-property"
+    ],
+    "terms": [
+      "split",
+      "merge",
+      "无旋平衡树"
+    ],
+    "hook": "FHQ Treap 之所以被称为竞赛界白月光，是因为**全场只有两个 10 行函数**：`split(root, k)` 按值或排名劈成两棵树，`merge(L, R)` 把左树所有键 <= 右树的两棵树缝成一棵。插入、删除、排名、前驱后继全是它俩的积木组合！",
+    "predict": {
+      "language": "python",
+      "code": "arr = [1, 3, 5, 7, 9]\n# 按值 <= 5 split 成 (L, R)\nL = [x for x in arr if x <= 5]\nR = [x for x in arr if x > 5]\nprint(len(L), len(R))",
+      "options": [
+        {
+          "label": "3 2",
+          "isCorrect": true,
+          "feedback": "L=[1,3,5] 共 3 个元素，R=[7,9] 共 2 个元素。"
+        },
+        {
+          "label": "2 3",
+          "isCorrect": false,
+          "feedback": "条件包含 <= 5，所以 5 归入左树 L。"
+        }
+      ]
+    },
+    "pitfall": "调用 **`merge(L, R)`** 有一个绝对铁律：**`L` 中所有节点的逻辑位置（或键值）必须严格小于等于 `R`**，否则中序遍历顺序会被永久打乱！",
+    "drill": {
+      "language": "python",
+      "prompt": "有序序列 `[2, 4, 6, 8, 10, 12]` 按前 `k=2` 个元素做按排名 `split`，再把新元素 `99` 插在中间执行 `merge(merge(L, 99), R)`，打印新序列下标 `2` 的元素。",
+      "starterCode": "arr = [2, 4, 6, 8, 10, 12]\nprint(0)",
+      "expectedOutput": "99\n",
+      "validationMode": "exact",
+      "hints": [
+        "前两个元素是 [2, 4]，所以 99 落在下标 2。"
+      ],
+      "solutionCode": "arr = [2, 4, 6, 8, 10, 12]\nL, R = arr[:2], arr[2:]\nmerged = L + [99] + R\nprint(merged[2])"
+    },
+    "review": {
+      "question": "FHQ Treap 调用 `merge(L, R)` 前必须满足什么前提条件？",
+      "answer": "左树 `L` 的所有元素在键值（或序列下标）上必须全部位于右树 `R` 的左侧。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.treap-randomized-bst-split-merge.range-reverse-lazy",
+    "title": "按排名 Split + 懒翻转标记实现区间翻转",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.treap-randomized-bst-split-merge.split-and-merge"
+    ],
+    "terms": [
+      "区间翻转",
+      "文艺平衡树",
+      "lazy rev"
+    ],
+    "hook": "想要在线**翻转数组的任意子区间 `[l, r]`**？只需要 `split` 劈出 `[1..l-1]`、`[l..r]`、`[r+1..n]` 三段，给中间那棵树的根打上一个 `rev ^= 1` 懒标记（交换左右孩子），再 `merge` 回去！",
+    "predict": {
+      "language": "python",
+      "code": "a = [1, 2, 3, 4, 5]\nl, r = 1, 3\na[l:r+1] = a[l:r+1][::-1]\nprint(a)",
+      "options": [
+        {
+          "label": "[1, 4, 3, 2, 5]",
+          "isCorrect": true,
+          "feedback": "下标 1..3 的 [2,3,4] 翻转成 [4,3,2]。"
+        },
+        {
+          "label": "[1, 3, 2, 4, 5]",
+          "isCorrect": false,
+          "feedback": "Python 切片 r+1 为右开端点，包含下标 3。"
+        }
+      ]
+    },
+    "pitfall": "在带懒标记的 FHQ Treap 中，**`split` 和 `merge` 访问任何非空节点子节点前都必须先 `push_down(u)`**，否则翻转后的左右子树会错位！",
+    "drill": {
+      "language": "python",
+      "prompt": "对序列 `[10, 20, 30, 40, 50]` 翻转闭区间下标 `[1, 4]`（即 `[20, 30, 40, 50]`），打印翻转后的最后一个元素。",
+      "starterCode": "a = [10, 20, 30, 40, 50]\nprint(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "翻转后成为 [10, 50, 40, 30, 20]。"
+      ],
+      "solutionCode": "a = [10, 20, 30, 40, 50]\na[1:5] = a[1:5][::-1]\nprint(a[-1])"
+    },
+    "review": {
+      "question": "文艺平衡树（按排名 FHQ Treap）支持区间翻转时，懒标记 `rev` 在 `push_down` 中执行什么操作？",
+      "answer": "交换当前节点的左右孩子指针，将左右孩子的 `rev` 标记各自异或 `1`，最后把自身 `rev` 清零。"
+    }
+  }
+]

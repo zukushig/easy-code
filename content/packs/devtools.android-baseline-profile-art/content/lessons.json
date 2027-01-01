@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profile-art.jit-vs-aot",
+    "title": "解释执行 -> JIT -> AOT 三档运行演进",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "ART",
+      "JIT",
+      "AOT"
+    ],
+    "hook": "没有 Baseline Profile 时，App 刚装完只能边解释边跑（最慢）再等空闲充电后台编译；有了 Profile，安装那一刻就直接预编译核心热点到原生机器码（AOT）。",
+    "predict": {
+      "language": "python",
+      "code": "modes = ['interpret', 'jit', 'aot']\nprint(modes[-1])",
+      "options": [
+        {
+          "label": "aot",
+          "isCorrect": true,
+          "feedback": "提前编译为机器码，首次冷启动即享最高速度。"
+        },
+        {
+          "label": "interpret",
+          "isCorrect": false,
+          "feedback": "解释执行开销最高。"
+        }
+      ]
+    },
+    "pitfall": "认为 Baseline Profile 只需手动生成一次永远不用再更新——大版本重构类名后旧规则会逐渐失配失效。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出三种执行模式 `['interpret', 'jit', 'aot']` 中首次启动性能最差的一档（`interpret`）。",
+      "starterCode": "modes = ['interpret', 'jit', 'aot']\nprint('')",
+      "expectedOutput": "interpret\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `modes[0]`。"
+      ],
+      "solutionCode": "modes = ['interpret', 'jit', 'aot']\nprint(modes[0])"
+    },
+    "review": {
+      "question": "Baseline Profile 相比等系统云端 Profile 下发有什么时间优势？",
+      "answer": "它直接打包在 APK/AAB 内随安装即时生效，就连新版本发出的第一批用户第一次打开就能加速。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profile-art.rule-syntax",
+    "title": "读懂 H / S / P 热点规则标记",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-baseline-profile-art.jit-vs-aot"
+    ],
+    "terms": [
+      "ART Profile",
+      "HSPL",
+      "语法"
+    ],
+    "hook": "可读的 `baseline-prof.txt` 中每行前缀代表：`H`（Hot 热点方法）、`S`（Startup 启动必经）、`P`（Post-startup 启动后高频）。",
+    "predict": {
+      "language": "python",
+      "code": "line = 'HSPcom/app/Main;->onCreate()V'\nprint('S' in line[:3])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "该方法同时被标记为热点、启动必经与启动后常用。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "前缀包含 S。"
+        }
+      ]
+    },
+    "pitfall": "手改混淆后的 `baseline-prof.txt` 极易写错签名；应由 `BaselineProfileRule` 自动化测试生成并在 R8 后自动重映射。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计规则列表 `['HSPLa', 'PLb', 'SPLc']` 中标记为启动路径（前缀含 `'S'`）的条数（`2`）。",
+      "starterCode": "lines = ['HSPLa', 'PLb', 'SPLc']\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "检查前 3 个字符是否含 `'S'`。"
+      ],
+      "solutionCode": "lines = ['HSPLa', 'PLb', 'SPLc']\nprint(sum(1 for l in lines if 'S' in l[:3]))"
+    },
+    "review": {
+      "question": "`baseline-prof.txt` 方法规则前缀中的 `H`、`S`、`P` 分别代表什么？",
+      "answer": "`H` = Hot（高频热点）、`S` = Startup（冷启动阶段执行）、`P` = Post-startup（启动后运行）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profile-art.r8-remap",
+    "title": "R8 混淆后必须同步重映射 Profile 符号",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-baseline-profile-art.rule-syntax"
+    ],
+    "terms": [
+      "R8",
+      "重映射",
+      "BaselineProfile"
+    ],
+    "hook": "开启 R8 混淆后类名 `MainActivity` 会变成 `a.b`，AGP 会自动把文本 Profile 的符号同步重映射成混淆名，确保线上包真正命中。",
+    "predict": {
+      "language": "python",
+      "code": "mapping = {'Main': 'a'}\nprint(mapping['Main'])",
+      "options": [
+        {
+          "label": "a",
+          "isCorrect": true,
+          "feedback": "重映射后 Profile 指向混淆后的真实方法名 `a`。"
+        },
+        {
+          "label": "Main",
+          "isCorrect": false,
+          "feedback": "Release 包里原类名已被 R8 混淆。"
+        }
+      ]
+    },
+    "pitfall": "用自定义脚本跳过 AGP 直接把未混淆的旧 `baseline.prof` 硬拷进已混淆 APK，会导致 100% 匹配失败白费功夫。",
+    "drill": {
+      "language": "python",
+      "prompt": "用混淆映射 `{'Home': 'x', 'Pay': 'y'}` 翻译目标 `'Pay'`（打印 `y`）。",
+      "starterCode": "mapping = {'Home': 'x', 'Pay': 'y'}\nprint('')",
+      "expectedOutput": "y\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `mapping['Pay']`。"
+      ],
+      "solutionCode": "mapping = {'Home': 'x', 'Pay': 'y'}\nprint(mapping['Pay'])"
+    },
+    "review": {
+      "question": "为什么 Release 包开启 R8 后必须使用混淆重映射后的 Profile？",
+      "answer": "因为 DEX 字节码里的类名和方法名已变成短混淆名，未重映射的原始签名无法在安装时匹配到任何方法。"
+    }
+  }
+]

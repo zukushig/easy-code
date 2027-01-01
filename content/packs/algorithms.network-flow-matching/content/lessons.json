@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.network-flow-matching.residual-graph-aug",
+    "title": "残量网络与反向边赋予网络流“反悔”能力",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "残量网络",
+      "增广路",
+      "反向边"
+    ],
+    "hook": "贪心找增广路可能会选错路径，但网络流通过给每条边 `(u, v)` 配一条初始容量为 `0` 的**反向边 `(v, u)`**，沿增广路推送流量 `f` 时同步 `cap(u,v) -= f`、`cap(v,u) += f`，让后续路径可以“撤回”先前的分配。",
+    "predict": {
+      "language": "python",
+      "code": "fwd, rev = 10, 0\nf = 6\nfwd -= f\nrev += f\nprint(fwd, rev)",
+      "options": [
+        {
+          "label": "4 6",
+          "isCorrect": true,
+          "feedback": "正向剩余容量减 6 变为 4，反向可退回容量增 6 变为 6。"
+        },
+        {
+          "label": "4 0",
+          "isCorrect": false,
+          "feedback": "反向边必须同步增加 f，否则后续增广路无法反悔退流。"
+        }
+      ]
+    },
+    "pitfall": "若忘记建反向边或成对维护边下标，算法就退化为普通贪心 DFS，求出的流可能远小于真正最大流。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条初始容量为 `15` 的正向边先增广了 `9` 流量，随后被反向边退回 `4` 流量，当前正向剩余容量是多少（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "15 - 9 + 4 = 10。"
+      ],
+      "solutionCode": "fwd = 15\nfwd -= 9\nfwd += 4\nprint(fwd)"
+    },
+    "review": {
+      "question": "在最大流算法的残量网络中，反向边的物理意义是什么？",
+      "answer": "代表已经推送的流量可以被后续增广路撤回并重新分配到其他路径。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.network-flow-matching.max-flow-min-cut",
+    "title": "最大流最小割定理：瓶颈容量决定吞吐上限",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.network-flow-matching.residual-graph-aug"
+    ],
+    "terms": [
+      "最大流最小割",
+      "Dinic",
+      "层次图"
+    ],
+    "hook": "将源点 `S` 与汇点 `T` 切分为两个集合 `(A, B)`，从 `A` 跨向 `B` 的总容量称为**割容量**。最大流最小割定理指出：**任意网络的最大流严格等于最小割容量**。Dinic 通过 BFS 分层图 + 多路增广将复杂度压到 `O(V^2 E)`。",
+    "predict": {
+      "language": "python",
+      "code": "s_to_a, s_to_b = 5, 4\na_to_t, b_to_t = 3, 6\nmax_flow = min(s_to_a, a_to_t) + min(s_to_b, b_to_t)\nprint(max_flow)",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "两条独立通路的瓶颈分别为 min(5,3)=3 和 min(4,6)=4，总最大流 7。"
+        },
+        {
+          "label": "9",
+          "isCorrect": false,
+          "feedback": "虽然源点出边总和是 9，但 a->t 容量仅 3，构成瓶颈。"
+        }
+      ]
+    },
+    "pitfall": "在 Dinic 算法中，必须配合**当前弧优化**（记录每个节点遍历到哪条邻边），否则在稠密图上可能退化重复扫描废边。",
+    "drill": {
+      "language": "python",
+      "prompt": "若最小割包含三条从 `S` 侧指向 `T` 侧的边，容量分别为 `7, 11, 5`，该网络的最大流是多少（`23`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "23\n",
+      "validationMode": "exact",
+      "hints": [
+        "由最大流最小割定理，最大流等于最小割边容量之和。"
+      ],
+      "solutionCode": "print(7 + 11 + 5)"
+    },
+    "review": {
+      "question": "计算最小割容量时，从 `T` 侧指回 `S` 侧的边是否计入割容量？",
+      "answer": "不计入；割容量只累加从源点侧集合 `A` 指向汇点侧集合 `B` 的正向边容量。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.network-flow-matching.bipartite-hungarian",
+    "title": "二分图最大匹配与匈牙利算法增广",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.network-flow-matching.max-flow-min-cut"
+    ],
+    "terms": [
+      "二分图匹配",
+      "匈牙利算法",
+      "Kőnig 定理"
+    ],
+    "hook": "任务分配、广告位匹配等二分图问题可以建超级源汇、容量全为 `1` 转成最大流（用 Dinic 仅 `O(E sqrt(V))`）；也可以直接用**匈牙利算法**逐个为左侧点寻找交替增广路。",
+    "predict": {
+      "language": "python",
+      "code": "edges = {0: [0, 1], 1: [0], 2: [1, 2]}\nmatch = {}\ndef dfs(u, vis):\n    for v in edges[u]:\n        if v in vis: continue\n        vis.add(v)\n        if v not in match or dfs(match[v], vis):\n            match[v] = u\n            return True\n    return False\nprint(sum(dfs(u, set()) for u in edges))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "u=0->v=1, u=1->v=0, u=2->v=2，实现完美匹配 3。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "u=1 可以通过增广路让 u=0 改配到 v=1，不会卡在 2。"
+        }
+      ]
+    },
+    "pitfall": "每次为新的左侧节点调用 `dfs` 寻找增广路前，必须**清空 `vis` 访问标记**，否则后续节点无法触发回溯腾挪。",
+    "drill": {
+      "language": "python",
+      "prompt": "若左侧有 `4` 个顶点、右侧有 `4` 个顶点，邻接关系为 `0->[0], 1->[0], 2->[1], 3->[1,2]`，最大匹配数是多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "0 和 1 争用右侧 0，最多匹配一个；2 和 3 可分别占 1 和 2。"
+      ],
+      "solutionCode": "edges = {0:[0], 1:[0], 2:[1], 3:[1,2]}\nmatch = {}\ndef dfs(u, vis):\n    for v in edges[u]:\n        if v in vis: continue\n        vis.add(v)\n        if v not in match or dfs(match[v], vis):\n            match[v] = u\n            return True\n    return False\nprint(sum(dfs(u, set()) for u in edges))"
+    },
+    "review": {
+      "question": "二分图最大匹配与最小点覆盖之间满足什么经典定理？",
+      "answer": "Kőnig 定理：在任意二分图中，最大匹配数等于最小点覆盖数。"
+    }
+  }
+]

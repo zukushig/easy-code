@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.timeseries-olap.row-vs-columnar",
+    "title": "列式存储让分析查询只读需要的列，IO 暴降十倍",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "列式存储",
+      "OLAP",
+      "IO 削减"
+    ],
+    "hook": "一张表有 50 个字段，报表 SQL 只执行 `SELECT AVG(latency) FROM logs`。行存（OLTP）被迫把整行 50 列全读出来再扔掉 49 列；**列存（ClickHouse / DuckDB / Parquet）**只连续扫描 `latency` 那 1 列，IO 立省 **98%**！",
+    "predict": {
+      "language": "python",
+      "code": "total_cols, used_cols = 50, 1\nprint((total_cols - used_cols) * 100 // total_cols)",
+      "options": [
+        {
+          "label": "98",
+          "isCorrect": true,
+          "feedback": "只扫描所需的 1 列直接砍掉 98% 的无关磁盘 IO。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "2% 是实际被扫描的列占比。"
+        }
+      ]
+    },
+    "pitfall": "列存极不适合高频**单行点查与单行更新**（改 1 行得动 50 个列文件）；业务交易库仍应使用行存 OLTP。",
+    "drill": {
+      "language": "python",
+      "prompt": "一张宽表共 `40` 列（等宽），某聚合查询只用到 `4` 列，列式存储相比行式存储理论减少了多少百分比的读取量（`90`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "90\n",
+      "validationMode": "exact",
+      "hints": [
+        "36 * 100 // 40 = 90%。"
+      ],
+      "solutionCode": "print((40 - 4) * 100 // 40)"
+    },
+    "review": {
+      "question": "列式数据库在执行 `SUM`、`AVG`、`COUNT` 等分析聚合查询时为什么远快于行式数据库？",
+      "answer": "只读取查询涉及的少量列显著减少磁盘 IO，且同列数据类型一致易于高压缩比编码和 CPU SIMD 向量化批处理。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.timeseries-olap.dictionary-rle-encoding",
+    "title": "字典编码 + RLE 游程编码把低基数列压成几分之一",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.timeseries-olap.row-vs-columnar"
+    ],
+    "terms": [
+      "字典编码",
+      "RLE",
+      "Parquet"
+    ],
+    "hook": "监控日志里有一列 `region` 存了一亿次 `'ap-northeast-1'`。列存先用**字典编码**映射成小整数 `0`（省掉重复字符串），再按分区排序后用 **RLE（游程编码）**把连续一万个 `0` 记成 **`(值=0, 次数=10000)`**！",
+    "predict": {
+      "language": "python",
+      "code": "raw_bytes = 1000 * 14\nrle_bytes = 8\nprint(raw_bytes > rle_bytes)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "1000 个相同的 14 字节地区字符串经 RLE 后只占一对整数。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "列存排序后的同值连续段压缩比极其惊人。"
+        }
+      ]
+    },
+    "pitfall": "若把未排序的随机高基数列强行做 RLE，不仅压不小，反而会因为每次都存 `(val, count=1)` 变得比原数据还大。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果连续出现 `500` 个 `'US'` 和 `300` 个 `'JP'`，经过 RLE 游程编码后共记录几组 `(value, run_length)` 二元组（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "('US', 500) 和 ('JP', 300) 共 2 组。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "列式存储中对低基数列（如国家、状态码）提前排序后再写入有什么双重好处？",
+      "answer": "把相同取值聚集成长连续段大幅提升 RLE 压缩比，同时配合 min/max 统计信息跳过无关数据块（ZoneMap 剪枝）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.timeseries-olap.zonemap-skip-granules",
+    "title": "ZoneMap / Min-Max 统计跳过 99% 无关数据块",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.timeseries-olap.dictionary-rle-encoding"
+    ],
+    "terms": [
+      "ZoneMap",
+      "Data Skipping",
+      "Parquet RowGroup"
+    ],
+    "hook": "ClickHouse 与 Parquet 在每个数据块（Granule / RowGroup）页脚记录该列的 **`min` 和 `max`**。查询 `WHERE ts >= '2027-01-01'` 时，如果某块的 `max < '2027-01-01'`，**连解压都不解压直接整块跳过**！",
+    "predict": {
+      "language": "python",
+      "code": "blocks = [(1, 100), (101, 200), (201, 300)]\nq_min = 250\nskipped = sum(1 for lo, hi in blocks if hi < q_min)\nprint(skipped)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "前两块最大值均小于 250，直接跳过只读取第 3 块。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "两块都不相交，可全部跳过。"
+        }
+      ]
+    },
+    "pitfall": "ZoneMap 剪枝效率强依赖**物理存储有序性**；如果数据完全乱序写入，每块的 `[min, max]` 都覆盖全局范围，跳过率就会跌到 0%。",
+    "drill": {
+      "language": "python",
+      "prompt": "一张按天分区的时序表共 `100` 个数据块，某次查询只扫最后 `2` 个块，ZoneMap 帮我们跳过了百分之几的数据块（`98`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "98\n",
+      "validationMode": "exact",
+      "hints": [
+        "98% 被直接跳过。"
+      ],
+      "solutionCode": "print((100 - 2) * 100 // 100)"
+    },
+    "review": {
+      "question": "列式存储的 Min-Max ZoneMap 数据跳过机制在什么情况下会彻底失效？",
+      "answer": "当数据在目标过滤列上完全随机乱序分布，导致每个数据块的 `[min, max]` 区间都大幅重叠并覆盖查询条件时。"
+    }
+  }
+]

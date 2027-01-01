@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.build-bazel-cache.hermetic-build",
+    "title": "密封构建（Hermetic）确保任意机器输出一致",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Hermetic",
+      "Bazel",
+      "沙箱构建"
+    ],
+    "hook": "传统构建脚本常偷偷读取宿主机环境变量或全局工具链，导致「我电脑上能编过」。Bazel 把每个构建动作放进隔离沙箱并显式声明所有输入依赖，达成**相同输入必得相同字节输出**的密封性。",
+    "predict": {
+      "language": "python",
+      "code": "inputs_hash_match = True\nprint('cache_hit' if inputs_hash_match else 'rebuild')",
+      "options": [
+        {
+          "label": "cache_hit",
+          "isCorrect": true,
+          "feedback": "只要显式输入哈希一致，就可以安全复用已有编译产物。"
+        },
+        {
+          "label": "rebuild",
+          "isCorrect": false,
+          "feedback": "密封构建允许精准命中缓存而跳过重编。"
+        }
+      ]
+    },
+    "pitfall": "把当前时间戳或绝对路径写进编译产物里，会直接摧毁构建可重现性与缓存命中率。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个包含 `10` 个模块的项目，仅修改了 `1` 个叶子模块且输入哈希隔离良好，需要重新编译几个模块（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "未受影响的 9 个模块直接复用缓存。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "为什么构建产物中嵌入绝对路径或编译时间戳会降低远程缓存有效性？",
+      "answer": "导致不同机器或不同时刻产出的内容哈希不一致，破坏可重现性与缓存复用。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.build-bazel-cache.content-addressable-cache",
+    "title": "内容寻址远程缓存（CAS）跨团队共享编译结果",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.build-bazel-cache.hermetic-build"
+    ],
+    "terms": [
+      "CAS",
+      "Remote Cache",
+      "增量构建"
+    ],
+    "hook": "Bazel 远程缓存用输入动作哈希作为 key 存放在共享缓存集群（CAS）。当 CI 已经编好基础库后，同事本地切分支只需直接拉取现成 `.o`/`.jar` 产物，免去重复全量编译。",
+    "predict": {
+      "language": "python",
+      "code": "total_targets = 500\ncached = 460\nprint(round(cached / total_targets * 100))",
+      "options": [
+        {
+          "label": "92",
+          "isCorrect": true,
+          "feedback": "远程缓存命中率高达 92%，仅需本地重编 40 个变更目标。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "8% 是未命中的重编比例。"
+        }
+      ]
+    },
+    "pitfall": "在极小文件或低带宽家庭网络下强制拉取大体积远程缓存，下载耗时可能反而超过本地 CPU 编译。",
+    "drill": {
+      "language": "python",
+      "prompt": "总共 `200` 个编译目标，本地命中 `170` 个缓存，还需执行多少次真实编译（`30`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "30\n",
+      "validationMode": "exact",
+      "hints": [
+        "200 - 170 = 30。"
+      ],
+      "solutionCode": "print(200 - 170)"
+    },
+    "review": {
+      "question": "Bazel 远程缓存是如何决定某次编译目标能否直接跳过并下载产物的？",
+      "answer": "计算该动作全部声明输入、工具链与参数的内容哈希，若缓存中已存在对应 key 即直接命中。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.build-bazel-cache.build-graph-deps",
+    "title": "拆分细粒度 BUILD 目标提升并发度",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.build-bazel-cache.content-addressable-cache"
+    ],
+    "terms": [
+      "DAG 依赖图",
+      "粒度",
+      "并发构建"
+    ],
+    "hook": "把 500 个源文件塞进一个巨型目标里，改一行代码就会导致 500 个文件重编。合理拆分成细粒度、无环（DAG）的 `BUILD` 目标，既缩小重编半径，又让多核和远程执行充分并行。",
+    "predict": {
+      "language": "python",
+      "code": "big_target_files = 400\nsplit_target_files = 20\nprint(big_target_files // split_target_files)",
+      "options": [
+        {
+          "label": "20",
+          "isCorrect": true,
+          "feedback": "拆分后单个改动触发的重编文件数缩小为原来的 1/20。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "400 // 20 = 20，而非 10。"
+        }
+      ]
+    },
+    "pitfall": "目标之间绝不能出现循环依赖，且过度拆碎到每 1 个文件一个目标也会放大构建图调度开销。",
+    "drill": {
+      "language": "python",
+      "prompt": "原单一巨型模块含 `300` 个文件，拆分为 `15` 个均衡子模块后，平均每个子模块含几个文件（`20`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "300 // 15 = 20。"
+      ],
+      "solutionCode": "print(300 // 15)"
+    },
+    "review": {
+      "question": "在大型仓库中把巨型构建目标拆分成细粒度子目标有哪两个核心好处？",
+      "answer": "缩小代码修改后的重编影响半径，并提高多核/远程构建的并行度。"
+    }
+  }
+]

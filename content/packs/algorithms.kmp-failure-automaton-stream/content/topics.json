@@ -1,176 +1,71 @@
 [
   {
-    "id": "kmpf.prefix-function-pi-def",
-    "domain": "algorithms",
+    "id": "algorithms.kmp-failure-automaton-stream.pi-border",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "前缀函数 pi[i]：真前缀等于真后缀的最大长度",
-      "en": "Prefix Function pi[i] Definition"
+      "zh-CN": "前缀函数 π[i] 的 Border 递推"
     },
     "summary": {
-      "zh-CN": "pi[i] 刻画子串 S[0..i] 的最长相同真前后缀长度，是失配回退的核心表。",
-      "en": "pi[i] stores the length of the longest proper prefix of S[0..i] that is also a suffix."
+      "zh-CN": "计算前缀函数 `π[i]` 时，每一步只需沿已算好的 `j = π[j-1]` 回退寻找能接上 `s[i]` 的最长 Border；因为 `j` 最多增加 `N` 次，均摊总耗时严格为 `O(N)`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解前缀函数 pi[i]：真前缀等于真后缀的最大长度的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Prefix Function pi[i] Definition"
+        "zh-CN": "构造 KMP 前缀函数时为什么嵌套的 while 循环总耗时仍是 O(N)？"
       }
     ],
     "termIds": [
-      "term.kmpf.prefix-func"
+      "term.前缀函数",
+      "term.Border",
+      "term.线性构建"
     ],
     "exampleIds": [
-      "ex.kmpf.prefix-function-pi-def.demo"
-    ],
-    "exerciseIds": [
-      "ex.kmpf.prefix-function-pi-def.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.kmp-failure-automaton-stream.pi-border.drill"
+    ]
   },
   {
-    "id": "kmpf.fallback-jump-no-backtrack",
-    "domain": "algorithms",
+    "id": "algorithms.kmp-failure-automaton-stream.stream-match",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "文本指针 i 绝不回退的严格流式匹配特性",
-      "en": "Zero-Backtrack Streaming Scan"
+      "zh-CN": "流式单遍匹配无需缓冲完整文本"
     },
     "summary": {
-      "zh-CN": "失配时仅将模式指针 j 跳回 pi[j - 1]，文本指针 i 单调前进，天然适配文件流/网络流。",
-      "en": "Only pattern pointer j falls back to pi[j-1]; text cursor i never moves backward."
+      "zh-CN": "将 KMP 封装为仅保存当前状态 `j` 的自动机后，每从网络或磁盘流式读入 1 个字符就推进一次状态；匹配大文件时无需把 GB 级文本全量加载进内存。"
     },
     "objectives": [
       {
-        "zh-CN": "理解文本指针 i 绝不回退的严格流式匹配特性的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Zero-Backtrack Streaming Scan"
+        "zh-CN": "流式 KMP 命中模式串后继续扫描下一字符时，状态 `j` 应该如何重置才能不漏重叠匹配？"
       }
     ],
     "termIds": [
-      "term.kmpf.no-backtrack"
+      "term.流式自动机",
+      "term.O(1) 内存",
+      "term.在线匹配"
     ],
     "exampleIds": [
-      "ex.kmpf.fallback-jump-no-backtrack.demo"
-    ],
-    "exerciseIds": [
-      "ex.kmpf.fallback-jump-no-backtrack.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.kmp-failure-automaton-stream.stream-match.drill"
+    ]
   },
   {
-    "id": "kmpf.overlapping-match-reset",
-    "domain": "algorithms",
+    "id": "algorithms.kmp-failure-automaton-stream.smallest-period",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "完整匹配后 j = pi[j - 1] 捕获重叠出现位置",
-      "en": "Capturing Overlapping Matches via pi[m-1]"
+      "zh-CN": "用 N - π[N-1] 计算最小周期"
     },
     "summary": {
-      "zh-CN": "命中完整模式串后若将 j 归零会漏掉重叠匹配；置为 pi[m - 1] 才能完整找齐。",
-      "en": "Reset j = pi[m-1] instead of 0 after a full match so overlapping hits are found."
+      "zh-CN": "字符串长度为 `N` 时，令 `p = N - π[N-1]`。如果 `N % p == 0` 且 `π[N-1] > 0`，则该串恰好由长度 `p` 的最小循环节重复组成。"
     },
     "objectives": [
       {
-        "zh-CN": "理解完整匹配后 j = pi[j - 1] 捕获重叠出现位置的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Capturing Overlapping Matches via pi[m-1]"
+        "zh-CN": "判定字符串能否由某个真前缀重复整数次构成的条件是什么？"
       }
     ],
     "termIds": [
-      "term.kmpf.overlap-reset"
+      "term.最小周期",
+      "term.循环节",
+      "term.整除判定"
     ],
     "exampleIds": [
-      "ex.kmpf.overlapping-match-reset.demo"
-    ],
-    "exerciseIds": [
-      "ex.kmpf.overlapping-match-reset.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "kmpf.minimal-period-from-pi",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "利用 n - pi[n - 1] 判定字符串最小循环节",
-      "en": "Shortest Period via n - pi[n - 1]"
-    },
-    "summary": {
-      "zh-CN": "若 n % (n - pi[n - 1]) == 0，则最小循环周期长度恰好等于 n - pi[n - 1]。",
-      "en": "When n % (n - pi[n-1]) == 0, the shortest repeating period length is n - pi[n-1]."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解利用 n - pi[n - 1] 判定字符串最小循环节的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Shortest Period via n - pi[n - 1]"
-      }
-    ],
-    "termIds": [
-      "term.kmpf.min-period"
-    ],
-    "exampleIds": [
-      "ex.kmpf.minimal-period-from-pi.demo"
-    ],
-    "exerciseIds": [
-      "ex.kmpf.minimal-period-from-pi.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "kmpf.kmp-automaton-dfa-table",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "构建 aut[state][ch] 状态转移矩阵实现 O(1) 单步推进",
-      "en": "Deterministic KMP Automaton Table"
-    },
-    "summary": {
-      "zh-CN": "预计算每个状态面对每个字符的下一状态，将运行期 while 回退彻底展开为查表。",
-      "en": "Precompute aut[state][ch] transitions so each streaming character updates in strict O(1)."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解构建 aut[state][ch] 状态转移矩阵实现 O(1) 单步推进的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Deterministic KMP Automaton Table"
-      }
-    ],
-    "termIds": [
-      "term.kmpf.kmp-dfa"
-    ],
-    "exampleIds": [
-      "ex.kmpf.kmp-automaton-dfa-table.demo"
-    ],
-    "exerciseIds": [
-      "ex.kmpf.kmp-automaton-dfa-table.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "kmpf.border-chain-all-suffixes",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "沿着 pi 链逐跳枚举字符串的所有公共真前后缀",
-      "en": "Enumerating All Borders Along the pi Chain"
-    },
-    "summary": {
-      "zh-CN": "从 k = pi[n - 1] 开始迭代 k = pi[k - 1] 直至 0，即可按长度降序输出全部 Border。",
-      "en": "Follow k = pi[k-1] down to 0 to list every proper border of S in descending length."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解沿着 pi 链逐跳枚举字符串的所有公共真前后缀的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Enumerating All Borders Along the pi Chain"
-      }
-    ],
-    "termIds": [
-      "term.kmpf.border-chain"
-    ],
-    "exampleIds": [
-      "ex.kmpf.border-chain-all-suffixes.demo"
-    ],
-    "exerciseIds": [
-      "ex.kmpf.border-chain-all-suffixes.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.kmp-failure-automaton-stream.smallest-period.drill"
+    ]
   }
 ]

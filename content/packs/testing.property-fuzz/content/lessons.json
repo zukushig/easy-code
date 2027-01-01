@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "testing.property-fuzz.edge-cases",
+    "title": "自动覆盖极端边界值",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "边界值",
+      "空串",
+      "溢出"
+    ],
+    "hook": "人类手写样例常忘记空串 `\"\"`、单元素、负数、极大整数与重复元素；属性测试框架生成器会优先轰炸这些高危边界。",
+    "predict": {
+      "language": "python",
+      "code": "xs = []\nprint(len(xs) == 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "空列表是函数最常忘处理的边界条件。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "`len([])` 为 0。"
+        }
+      ]
+    },
+    "pitfall": "只测快乐路径（Happy Path）会在生产遇到空值或零除时直接抛出未捕获异常。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断安全求平均值函数遇到空列表 `[]` 时返回 `0`（打印 `0`）。",
+      "starterCode": "xs = []\nprint(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "先判空 `if xs else 0` 避免 ZeroDivisionError。"
+      ],
+      "solutionCode": "xs = []\nprint(sum(xs) / len(xs) if xs else 0)"
+    },
+    "review": {
+      "question": "为什么单元测试最应该先补空输入和单元素用例？",
+      "answer": "绝大多数越界下标、空指针和除零崩溃都发生在这些退化边界上。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "testing.property-fuzz.idempotence-prop",
+    "title": "幂等性（Idempotence）属性断言",
+    "difficulty": "intermediate",
+    "prereq": [
+      "testing.property-fuzz.edge-cases"
+    ],
+    "terms": [
+      "幂等",
+      "规范化",
+      "Property"
+    ],
+    "hook": "许多清洗、格式化、去重和排序函数天然满足 `f(f(x)) == f(x)`：执行两次与执行一次效果完全相同。",
+    "predict": {
+      "language": "python",
+      "code": "f = lambda s: s.strip().lower()\nprint(f(f('  Hi ')) == f('  Hi '))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "字符串规范化函数天然满足幂等性。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两次处理结果完全一样。"
+        }
+      ]
+    },
+    "pitfall": "包含自增时间戳或累加器的函数并不幂等，误套幂等属性会导致测试误报。",
+    "drill": {
+      "language": "python",
+      "prompt": "验证 `dedup = lambda xs: sorted(set(xs))` 对 `[3, 1, 2, 1]` 满足 `dedup(dedup(xs)) == dedup(xs)`（打印 `True`）。",
+      "starterCode": "dedup = lambda xs: sorted(set(xs))\nxs = [3, 1, 2, 1]\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "直接比较 `dedup(dedup(xs)) == dedup(xs)`。"
+      ],
+      "solutionCode": "dedup = lambda xs: sorted(set(xs))\nxs = [3, 1, 2, 1]\nprint(dedup(dedup(xs)) == dedup(xs))"
+    },
+    "review": {
+      "question": "用数学式子如何表达函数 `f` 的幂等性？",
+      "answer": "`f(f(x)) == f(x)`，重复应用不会产生额外状态改变。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "testing.property-fuzz.corpus-regress",
+    "title": "崩溃语料入库防回归",
+    "difficulty": "intermediate",
+    "prereq": [
+      "testing.property-fuzz.idempotence-prop"
+    ],
+    "terms": [
+      "回归测试",
+      "语料库",
+      "CI"
+    ],
+    "hook": "每当 Fuzzer 或属性测试挖出一次崩溃，立刻把对应的最小输入保存成固定单元测试提交进仓库，确保未来任何重构都不会重蹈覆辙。",
+    "predict": {
+      "language": "python",
+      "code": "corpus = ['seed1', 'crash_min']\nprint('crash_min' in corpus)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "历史崩溃样例已固化为永久回归测试用例。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "已存在于 corpus 列表中。"
+        }
+      ]
+    },
+    "pitfall": "修复 Bug 后不补对应回归样例，半年后他人改动同一解析器时极易把老 Bug 原封不动重新带回来。",
+    "drill": {
+      "language": "python",
+      "prompt": "把新发现崩溃输入 `'\\x00'` 加入已有列表 `['a', 'b']` 并打印新语料数量（`3`）。",
+      "starterCode": "corpus = ['a', 'b']\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "追加后输出 `len(corpus)`。"
+      ],
+      "solutionCode": "corpus = ['a', 'b']\ncorpus.append('\\x00')\nprint(len(corpus))"
+    },
+    "review": {
+      "question": "为什么要把历史模糊测试崩溃样例放进普通 CI 单元测试？",
+      "answer": "普通 CI 只需几毫秒即可确定性重放历史缺陷，防止老问题在后续提交中悄悄回归。"
+    }
+  }
+]

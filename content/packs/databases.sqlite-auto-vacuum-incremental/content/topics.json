@@ -1,192 +1,71 @@
 [
   {
-    "id": "databases.sqlite-auto-vacuum-incremental.mode-codes",
-    "domain": "databases",
+    "id": "databases.sqlite-auto-vacuum-incremental.freelist-pages",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "三种模式编码",
-      "en": "auto_vacuum Mode Codes"
+      "zh-CN": "DELETE 后 SQLite 默认不缩小文件体积"
     },
     "summary": {
-      "zh-CN": "0 表示 NONE，1 表示 FULL，2 表示 INCREMENTAL。",
-      "en": "0 is NONE, 1 is FULL, and 2 enables INCREMENTAL vacuum."
+      "zh-CN": "SQLite 删掉 90% 的数据后磁盘文件并不会自动变小，空闲页只是挂进 `freelist` 等待未来复用。若需归还磁盘空间，需开启 `auto_vacuum = INCREMENTAL`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证三种模式编码",
-        "en": "Understand and verify auto_vacuum Mode Codes"
+        "zh-CN": "在 SQLite 中 `DELETE` 完大量数据后为什么 `.db` 文件大小没变化？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-auto-vacuum-incremental.mode-codes"
+      "term.SQLite",
+      "term.freelist",
+      "term.auto_vacuum"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.mode-codes.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.mode-codes.exercise"
+      "ex.databases.sqlite-auto-vacuum-incremental.freelist-pages.drill"
     ]
   },
   {
-    "id": "databases.sqlite-auto-vacuum-incremental.pragma-ddl",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "建表前 PRAGMA 设定",
-      "en": "Pre-Create PRAGMA Setup"
-    },
-    "summary": {
-      "zh-CN": "需在建表写入前设置 auto_vacuum = INCREMENTAL 才生效。",
-      "en": "Set auto_vacuum = INCREMENTAL before creating tables."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证建表前 PRAGMA 设定",
-        "en": "Understand and verify Pre-Create PRAGMA Setup"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-auto-vacuum-incremental.pragma-ddl"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.pragma-ddl.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-auto-vacuum-incremental.mode-codes"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.pragma-ddl.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-auto-vacuum-incremental.pointer-map",
-    "domain": "databases",
+    "id": "databases.sqlite-auto-vacuum-incremental.incremental-step",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Pointer Map 页开销",
-      "en": "Pointer Map Overhead"
+      "zh-CN": "incremental_vacuum(N) 分批平滑瘦身"
     },
     "summary": {
-      "zh-CN": "额外维护少量指针映射页用于快速定位反向引用。",
-      "en": "Small pointer-map pages track reverse references for page moves."
+      "zh-CN": "使用 `PRAGMA incremental_vacuum(50)` 每次只在后台空闲窗口回收 50 页，避免全量 `VACUUM` 长时间锁库卡死 App 主流程。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证Pointer Map 页开销",
-        "en": "Understand and verify Pointer Map Overhead"
+        "zh-CN": "给已经存有数据的老 SQLite 库开启 `auto_vacuum = INCREMENTAL` 后还需做什么才真正生效？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-auto-vacuum-incremental.pointer-map"
+      "term.INCREMENTAL",
+      "term.SQLite",
+      "term.碎片"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.pointer-map.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-auto-vacuum-incremental.pragma-ddl"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.pointer-map.exercise"
+      "ex.databases.sqlite-auto-vacuum-incremental.incremental-step.drill"
     ]
   },
   {
-    "id": "databases.sqlite-auto-vacuum-incremental.step-reclaim",
-    "domain": "databases",
+    "id": "databases.sqlite-auto-vacuum-incremental.disk-bloat-alert",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "可控分步回收",
-      "en": "Bounded Step Reclaim"
+      "zh-CN": "监控空闲页占比决定回收时机"
     },
     "summary": {
-      "zh-CN": "每轮仅释放固定页数保持界面与检索线程响应流畅。",
-      "en": "Reclaim a bounded number of pages per tick to keep UI smooth."
+      "zh-CN": "不需要每次删 1 条记录就回收空间。只当 `freelist_count / page_count` 超过阈值（如 `30%`）且手机充电空闲时才执行回收。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证可控分步回收",
-        "en": "Understand and verify Bounded Step Reclaim"
+        "zh-CN": "移动端 App 什么时候触发 SQLite 回收最不打扰用户？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-auto-vacuum-incremental.step-reclaim"
+      "term.SQLite",
+      "term.空间监控",
+      "term.移动端"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.step-reclaim.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-auto-vacuum-incremental.pointer-map"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.step-reclaim.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-auto-vacuum-incremental.wal-interact",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "WAL 检查点协同",
-      "en": "WAL Checkpoint Synergy"
-    },
-    "summary": {
-      "zh-CN": "先执行 TRUNCATE/PASSIVE 检查点再进行页回收效果更佳。",
-      "en": "Checkpoint WAL pages before reclaiming database freelist pages."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证WAL 检查点协同",
-        "en": "Understand and verify WAL Checkpoint Synergy"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-auto-vacuum-incremental.wal-interact"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.wal-interact.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-auto-vacuum-incremental.step-reclaim"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.wal-interact.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-auto-vacuum-incremental.verify-freelist",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "回收结果核对",
-      "en": "Verify Freelist Shrink"
-    },
-    "summary": {
-      "zh-CN": "对比执行前后 freelist_count 确认空闲页确实下降。",
-      "en": "Assert freelist_count decreased after incremental reclaim."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证回收结果核对",
-        "en": "Understand and verify Verify Freelist Shrink"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-auto-vacuum-incremental.verify-freelist"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.verify-freelist.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-auto-vacuum-incremental.wal-interact"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-auto-vacuum-incremental.verify-freelist.exercise"
+      "ex.databases.sqlite-auto-vacuum-incremental.disk-bloat-alert.drill"
     ]
   }
 ]

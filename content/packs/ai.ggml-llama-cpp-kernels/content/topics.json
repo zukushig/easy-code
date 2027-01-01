@@ -1,176 +1,71 @@
 [
   {
-    "id": "ggml.matvec-bandwidth",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "自回归单 Token MatVec 访存带宽瓶颈",
-      "en": "Memory-Bandwidth-Bound MatVec"
-    },
-    "summary": {
-      "zh-CN": "手机端逐个生成 Token 时 Batch=1，算术强度极低，生成速度直接受限于 LPDDR5 内存读取量化权重的带宽。",
-      "en": "Batch=1 autoregressive decoding is memory-bound by LPDDR5 weight streaming speed."
-    },
-    "objectives": [
-      {
-        "zh-CN": "按 4GB 量化模型与 50GB/s 手机内存带宽估算理论峰值 tok/s",
-        "en": "Estimate peak tok/s for 4GB quantized model at 50GB/s RAM"
-      }
-    ],
-    "termIds": [
-      "term.matvec-bound"
-    ],
-    "exampleIds": [
-      "ex.ggml.matvec-bandwidth.demo"
-    ],
-    "exerciseIds": [
-      "ex.ggml.matvec-bandwidth.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ggml.rope-rotation",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "RoPE 旋转位置编码二维复数旋转",
-      "en": "RoPE Rotary Position Embedding"
-    },
-    "summary": {
-      "zh-CN": "对 Query/Key 向量每对相邻维度 `(x, y)` 按位置 `m * theta` 旋转，使内积天然仅依赖相对位置 `m - n`。",
-      "en": "Rotating (x, y) pairs by m*theta encodes relative positions directly in dot products."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对二维向量 `(1, 0)` 施加 `pi/2` 旋转验证输出 `(0, 1)`",
-        "en": "Rotate 2D pair (1, 0) by pi/2 via RoPE"
-      }
-    ],
-    "termIds": [
-      "term.rope"
-    ],
-    "exampleIds": [
-      "ex.ggml.rope-rotation.demo"
-    ],
-    "exerciseIds": [
-      "ex.ggml.rope-rotation.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ggml.top-p-nucleus",
-    "domain": "ai",
+    "id": "ai.ggml-llama-cpp-kernels.gguf-mmap",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Top-P (Nucleus) 核采样累计概率截断",
-      "en": "Top-P Nucleus Sampling"
+      "zh-CN": "GGUF 文件格式与 mmap 秒级加载"
     },
     "summary": {
-      "zh-CN": "将词表概率降序排列并累加，一旦累计概率达到阈值 `p`（如 0.9）立即截断长尾低概率噪声 Token。",
-      "en": "Sort probabilities descending and keep the smallest prefix whose cumulative sum >= p."
+      "zh-CN": "传统加载 4GB 模型要先把整个文件 `read()` 进堆内存再拷贝；`llama.cpp` 采用自描述的 **GGUF** 单文件格式并配合操作系统 `mmap` 内存映射，启动时只需映射页表，按需换入权重页。"
     },
     "objectives": [
       {
-        "zh-CN": "对 4 个候选 Token 概率执行 `p=0.85` 核采样截断",
-        "en": "Filter candidate tokens using Top-P = 0.85 nucleus threshold"
+        "zh-CN": "为什么 `llama.cpp` 从早年的裸权重演进到了 GGUF 格式？"
       }
     ],
     "termIds": [
-      "term.top-p"
+      "term.GGUF",
+      "term.mmap",
+      "term.llama.cpp"
     ],
     "exampleIds": [
-      "ex.ggml.top-p-nucleus.demo"
-    ],
-    "exerciseIds": [
-      "ex.ggml.top-p-nucleus.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.ggml-llama-cpp-kernels.gguf-mmap.drill"
+    ]
   },
   {
-    "id": "ggml.repeat-penalty",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Repetition Penalty 抑制端侧小模型复读",
-      "en": "Repetition Penalty Logit Scaling"
-    },
-    "summary": {
-      "zh-CN": "端侧 1.5B/3B 小模型易陷入循环复读，对最近窗口内已出现过的 Token 的正 logit 除以惩罚系数 `1.1`。",
-      "en": "Divide positive logits of recently generated tokens by penalty > 1.0 to stop looping."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对已出现 Token 的正 logit 施加 1.25 惩罚缩放",
-        "en": "Scale seen token logit by repetition penalty 1.25"
-      }
-    ],
-    "termIds": [
-      "term.rep-penalty"
-    ],
-    "exampleIds": [
-      "ex.ggml.repeat-penalty.demo"
-    ],
-    "exerciseIds": [
-      "ex.ggml.repeat-penalty.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ggml.ring-kv",
-    "domain": "ai",
+    "id": "ai.ggml-llama-cpp-kernels.neon-dotprod",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Ring Buffer KV 槽位循环覆写",
-      "en": "Ring Buffer KV Slot Reuse"
+      "zh-CN": "ARM NEON / DotProd 端侧向量点积"
     },
     "summary": {
-      "zh-CN": "固定上下文槽位数组写满后按模环形覆写最旧非锚点槽位，实现零内存重新分配的长会话推理。",
-      "en": "Overwrite oldest non-sink KV slots modulo capacity for zero-reallocation streaming."
+      "zh-CN": "手机 CPU 跑量化矩阵乘法时，逐个标量乘加慢得像蜗牛；GGML 针对 ARMv8.2+ 调用 `NEON` / `SDOT`（DotProd）指令，一条 CPU 指令同时完成多组 `int8 × int8` 点积并累加到 `int32`。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟容量为 4（首槽位为 Sink）写入 6 个 Token 后的槽位分布",
-        "en": "Simulate ring KV cache with slot 0 pinned as sink"
+        "zh-CN": "在 Android 上分发带 SIMD 加速的推理内核时，如何兼顾高性能与老机型兼容？"
       }
     ],
     "termIds": [
-      "term.ring-kv"
+      "term.ARM NEON",
+      "term.DotProd",
+      "term.SIMD"
     ],
     "exampleIds": [
-      "ex.ggml.ring-kv.demo"
-    ],
-    "exerciseIds": [
-      "ex.ggml.ring-kv.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.ggml-llama-cpp-kernels.neon-dotprod.drill"
+    ]
   },
   {
-    "id": "ggml.grammar-json",
-    "domain": "ai",
-    "difficulty": "advanced",
+    "id": "ai.ggml-llama-cpp-kernels.memory-alignment",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "GBNF 语法约束采样保证合法 JSON 输出",
-      "en": "Grammar-Constrained JSON Decoding"
+      "zh-CN": "张量数据对齐与无拷贝视图"
     },
     "summary": {
-      "zh-CN": "每步解码前用状态机屏蔽违反 JSON 语法规则的词表 Token，确保端侧小模型 100% 输出可解析 JSON。",
-      "en": "Mask out grammar-invalid tokens before sampling so mobile LLMs always emit valid JSON."
+      "zh-CN": "SIMD 加载指令最喜欢地址按 `32` 或 `64` 字节对齐；GGUF 文件里的每个张量载荷都会补零对齐到 `alignment` 边界，确保 `mmap` 映射出来的指针能直接喂给向量算子。"
     },
     "objectives": [
       {
-        "zh-CN": "根据当前 JSON 状态仅保留合法后继字符 Token",
-        "en": "Filter vocabulary tokens by allowed JSON grammar state"
+        "zh-CN": "GGUF 为什么在张量数据区之间插入 padding 对齐字节？"
       }
     ],
     "termIds": [
-      "term.grammar-sampling"
+      "term.字节对齐",
+      "term.张量视图",
+      "term.零拷贝"
     ],
     "exampleIds": [
-      "ex.ggml.grammar-json.demo"
-    ],
-    "exerciseIds": [
-      "ex.ggml.grammar-json.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.ggml-llama-cpp-kernels.memory-alignment.drill"
+    ]
   }
 ]

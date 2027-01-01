@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-workmanager-paging.workmanager-guaranteed",
+    "title": "WorkManager 保障可延迟后台任务跨重启必达",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "WorkManager",
+      "Constraints",
+      "持久化队列"
+    ],
+    "hook": "离线日志上传、知识包定期同步绝不能裸开线程跑（App 一被杀就没了）。**WorkManager** 把任务与约束（`CONNECTED`、`CHARGING`）持久化进内置 SQLite，即使**手机重启**也会在条件满足时可靠续跑。",
+    "predict": {
+      "language": "python",
+      "code": "min_periodic_min = 15\nprint(min_periodic_min)",
+      "options": [
+        {
+          "label": "15",
+          "isCorrect": true,
+          "feedback": "Android WorkManager 周期性任务的最小系统间隔强制为 15 分钟。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "低于 15 分钟的设置会被系统静默拉升到 15 分钟。"
+        }
+      ]
+    },
+    "pitfall": "用 `enqueueUniqueWork` / `enqueueUniquePeriodicWork` 配合 `ExistingWorkPolicy.KEEP` 防止重复入队同一同步任务。",
+    "drill": {
+      "language": "python",
+      "prompt": "若设置周期任务间隔为 `5` 分钟，Android `PeriodicWorkRequest` 实际强制执行的最小周期是多少分钟（`15`）。",
+      "starterCode": "print(5)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "系统强制下限为 15 分钟。"
+      ],
+      "solutionCode": "print(max(5, 15))"
+    },
+    "review": {
+      "question": "WorkManager 相比普通协程 `Dispatchers.IO` 执行重要数据同步任务有什么核心保障？",
+      "answer": "任务状态持久化在本地数据库中，即使应用被杀或设备重启，也会在网络/电量约束恢复后可靠调度执行。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-workmanager-paging.paging3-prefetch",
+    "title": "Paging 3 用 pageSize + prefetchDistance 实现丝滑无限滚",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-workmanager-paging.workmanager-guaranteed"
+    ],
+    "terms": [
+      "Paging 3",
+      "PagingSource",
+      "prefetchDistance"
+    ],
+    "hook": "一次性把 5000 条词典或课程全 `SELECT` 进内存会瞬间卡死 UI 甚至 OOM。**Paging 3** 按 `pageSize` 惰性切片加载，当用户滑到距底部还剩 **`prefetchDistance`** 项时就提前在后台拉下一页，实现无感滚动。",
+    "predict": {
+      "language": "python",
+      "code": "page_size, prefetch = 30, 10\nprint(page_size - prefetch)",
+      "options": [
+        {
+          "label": "20",
+          "isCorrect": true,
+          "feedback": "当滑到当前页第 20 项（距末尾 10 项）时就已静默触发下一页预取。"
+        },
+        {
+          "label": "30",
+          "isCorrect": false,
+          "feedback": "不会等完全滑到最后一项才开始加载。"
+        }
+      ]
+    },
+    "pitfall": "务必给 `PagingConfig` 合理设置 `maxSize`（释放远离视口的旧页），并配合 **`cachedIn(viewModelScope)`** 防止旋转屏幕丢失已加载页。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `pageSize = 20` 且 `initialLoadSize = 3 * pageSize`（Paging 3 默认值），首屏首次加载多少条记录（`60`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "默认首屏加载 3 倍 pageSize = 60 条。"
+      ],
+      "solutionCode": "print(20 * 3)"
+    },
+    "review": {
+      "question": "在 ViewModel 中暴露 Paging 3 的 `Flow<PagingData<T>>` 时，为什么要调用 `.cachedIn(viewModelScope)`？",
+      "answer": "在配置变更（如屏幕旋转）时复用内存里的已加载分页状态，避免 UI 重建后重新请求网络或数据库。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-workmanager-paging.remote-mediator-offline-first",
+    "title": "RemoteMediator 实现“本地数据库单一真源”离线优先",
+    "difficulty": "advanced",
+    "prereq": [
+      "devtools.android-workmanager-paging.paging3-prefetch"
+    ],
+    "terms": [
+      "RemoteMediator",
+      "Room",
+      "Offline-First"
+    ],
+    "hook": "Paging 3 结合 **`RemoteMediator`** 后，UI **永远只读本地 Room 数据库**（零闪烁、断网可看）；滑到末尾本地没数据时，`RemoteMediator` 异步去网络拉新页写进 Room，数据库自动推送流刷新列表。",
+    "predict": {
+      "language": "python",
+      "code": "ui_source = 'Room_DB'\nprint(ui_source)",
+      "options": [
+        {
+          "label": "Room_DB",
+          "isCorrect": true,
+          "feedback": "离线优先架构下本地数据库是 UI 的单一真源（SSOT）。"
+        },
+        {
+          "label": "Network_API",
+          "isCorrect": false,
+          "feedback": "网络响应只负责写入本地库，不直接绕过数据库驱动 UI。"
+        }
+      ]
+    },
+    "pitfall": "刷新（`LoadType.REFRESH`）时务必在同一个 **`withTransaction {}`** 事务里“清旧页 + 写新页 + 存 remote_key”，防止中间态白屏闪动。",
+    "drill": {
+      "language": "python",
+      "prompt": "`RemoteMediator` 回调中的 `LoadType` 枚举共有 `REFRESH`、`PREPEND`、`APPEND` 共几种（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "REFRESH、PREPEND、APPEND 共 3 种。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "使用 Paging 3 的 `RemoteMediator` 时，为什么要在 `REFRESH` 阶段使用数据库事务包裹“删旧数据”和“插新数据”？",
+      "answer": "保证原子替换，避免 UI 在删完旧数据、尚未插入新数据的短暂窗口期闪现空列表。"
+    }
+  }
+]

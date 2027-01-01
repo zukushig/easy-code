@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "fe.state.immutable",
+    "title": "为什么状态更新需要返回新引用",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "不可变数据",
+      "引用相等",
+      "重渲染"
+    ],
+    "hook": "声明式 UI 框架通常用浅比较（`Object.is`）判断是否需要重渲染；原地修改数组/对象不会改变引用地址，界面可能不会更新。",
+    "predict": {
+      "language": "javascript",
+      "code": "const a = [1, 2];\nconst b = [...a, 3];\nconsole.log(a === b);",
+      "options": [
+        {
+          "label": "false",
+          "isCorrect": true,
+          "feedback": "展开运算符创建了全新数组引用，a 与 b 地址不同。"
+        },
+        {
+          "label": "true",
+          "isCorrect": false,
+          "feedback": "b 不是指向 a 的同一引用。"
+        }
+      ]
+    },
+    "pitfall": "直接 `items.push(x)` 再 `setItems(items)` 会因为引用未变而跳过重渲染。",
+    "drill": {
+      "language": "javascript",
+      "prompt": "使用展开语法创建新数组并打印长度 `3`。",
+      "starterCode": "const a = [1, 2];\nconst b = [...a, 3];\nconsole.log(b.length);",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "直接运行即可输出 `3`。"
+      ]
+    },
+    "review": {
+      "question": "为什么声明式框架里不建议直接 `state.push(item)`？",
+      "answer": "原地修改不会改变引用地址，依赖浅比较的框架会认为状态未变化而跳过渲染。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "fe.state.derived",
+    "title": "能算出来的状态就不要重复存储",
+    "difficulty": "beginner",
+    "prereq": [
+      "fe.state.immutable"
+    ],
+    "terms": [
+      "派生状态",
+      "单一可信源",
+      "同步Bug"
+    ],
+    "hook": "如果既有 `items` 列表又单独存一份 `itemCount` 状态，每次增删都得记得同步两处；把 `itemCount = items.length` 写成派生值就能彻底消除不一致。",
+    "predict": {
+      "language": "javascript",
+      "code": "const items = ['a', 'b', 'c'];\nconst count = items.length;\nconsole.log(count);",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "派生值永远与源数组保持一致。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "数组共有 3 个元素。"
+        }
+      ]
+    },
+    "pitfall": "只有当派生计算本身很昂贵时才需要加记忆化缓存（如 `useMemo`），不要为了「看起来规范」给简单属性加缓存。",
+    "drill": {
+      "language": "javascript",
+      "prompt": "从 `items` 派生过滤出长度大于 1 的元素个数并打印 `2`。",
+      "starterCode": "const items = ['a', 'bb', 'ccc'];\nconsole.log(items.length);",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `items.filter(s => s.length > 1).length`。"
+      ],
+      "solutionCode": "const items = ['a', 'bb', 'ccc'];\nconsole.log(items.filter(s => s.length > 1).length);"
+    },
+    "review": {
+      "question": "什么是「单一可信数据源（Single Source of Truth）」？",
+      "answer": "每份独立业务状态只存储一次，其余可推导的值都从该源头实时计算。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "fe.state.keys",
+    "title": "列表渲染为什么不能用数组下标作 key",
+    "difficulty": "beginner",
+    "prereq": [
+      "fe.state.derived"
+    ],
+    "terms": [
+      "key",
+      "Diff算法",
+      "状态错位"
+    ],
+    "hook": "在列表头部插入或删除一项时，所有后续元素的数组下标都会错位；用下标作 `key` 会让框架把旧输入框状态挂到新数据头上。",
+    "predict": {
+      "language": "javascript",
+      "code": "const list = [{ id: 'k1', text: 'A' }, { id: 'k2', text: 'B' }];\nconsole.log(list.map(x => x.id).join(','));",
+      "options": [
+        {
+          "label": "k1,k2",
+          "isCorrect": true,
+          "feedback": "稳定唯一的业务 ID 才是安全的列表 key。"
+        },
+        {
+          "label": "0,1",
+          "isCorrect": false,
+          "feedback": "这里输出的是 id 而不是数组下标。"
+        }
+      ]
+    },
+    "pitfall": "也不要在渲染函数里临时用 `Math.random()` 生成 key——那会让每次重渲染都销毁并重建所有 DOM/节点，性能暴跌且焦点丢失。",
+    "drill": {
+      "language": "javascript",
+      "prompt": "将 `k1,k2` 改为输出 `k2`。",
+      "starterCode": "const list = [{ id: 'k1' }, { id: 'k2' }];\nconsole.log(list[0].id);",
+      "expectedOutput": "k2\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `list[0]` 改为 `list[1]`。"
+      ],
+      "solutionCode": "const list = [{ id: 'k1' }, { id: 'k2' }];\nconsole.log(list[1].id);"
+    },
+    "review": {
+      "question": "列表渲染中把 `Math.random()` 当作 `key` 会发生什么？",
+      "answer": "每次重渲染 `key` 都变化，导致框架强制销毁并重建所有列表节点，丢状态且掉帧。"
+    }
+  }
+]

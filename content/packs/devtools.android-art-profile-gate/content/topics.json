@@ -1,192 +1,71 @@
 [
   {
-    "id": "devtools.android-art-profile-gate.rules-syntax",
-    "domain": "android-devtools",
+    "id": "devtools.android-art-profile-gate.prof-format",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "HRF 规则语法",
-      "en": "HRF Rule Syntax"
+      "zh-CN": "校验打包产物内是否包含 baseline.prof"
     },
     "summary": {
-      "zh-CN": "使用 H/S/P 标志位声明热点类与方法。",
-      "en": "Declare hot classes and methods with H/S/P flags."
+      "zh-CN": "配置了 Baseline Profile 却偶尔因 AGP 升级或构建脚本变动被悄悄丢掉。CI 发布前检查 APK/AAB 内是否存在 `assets/dexopt/baseline.prof`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证HRF 规则语法",
-        "en": "Understand and verify HRF Rule Syntax"
+        "zh-CN": "Release APK/AAB 中二进制 ART 预编译配置文件通常位于什么路径？"
       }
     ],
     "termIds": [
-      "term.devtools.android-art-profile-gate.rules-syntax"
+      "term.BaselineProfile",
+      "term.CI 门禁",
+      "term.APK"
     ],
     "exampleIds": [
-      "ex.devtools.android-art-profile-gate.rules-syntax.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-art-profile-gate.rules-syntax.exercise"
+      "ex.devtools.android-art-profile-gate.prof-format.drill"
     ]
   },
   {
-    "id": "devtools.android-art-profile-gate.startup-coverage",
-    "domain": "android-devtools",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "启动路径覆盖率",
-      "en": "Startup Path Coverage"
-    },
-    "summary": {
-      "zh-CN": "统计冷启动关键方法被规则命中的比例。",
-      "en": "Measure how many cold-start methods match rules."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证启动路径覆盖率",
-        "en": "Understand and verify Startup Path Coverage"
-      }
-    ],
-    "termIds": [
-      "term.devtools.android-art-profile-gate.startup-coverage"
-    ],
-    "exampleIds": [
-      "ex.devtools.android-art-profile-gate.startup-coverage.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-art-profile-gate.rules-syntax"
-    ],
-    "estimatedMinutes": 12,
-    "exerciseIds": [
-      "ex.devtools.android-art-profile-gate.startup-coverage.exercise"
-    ]
-  },
-  {
-    "id": "devtools.android-art-profile-gate.binary-prof-size",
-    "domain": "android-devtools",
+    "id": "devtools.android-art-profile-gate.prof-size",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "二进制 Profile 体积预算",
-      "en": "Binary Profile Size Budget"
+      "zh-CN": "监控 Profile 体积防止规则过度膨胀"
     },
     "summary": {
-      "zh-CN": "限制打包进 assets/dexopt/baseline.prof 的体积上限。",
-      "en": "Cap the size of packaged baseline.prof binaries."
+      "zh-CN": "把整个 App 100% 的类全塞进 Baseline Profile 会大幅拖慢安装速度且反而稀释热点缓存局部性，应只覆盖核心启动与滑动路径。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证二进制 Profile 体积预算",
-        "en": "Understand and verify Binary Profile Size Budget"
+        "zh-CN": "为什么 Baseline Profile 不是「包含的类越多越好」？"
       }
     ],
     "termIds": [
-      "term.devtools.android-art-profile-gate.binary-prof-size"
+      "term.ART",
+      "term.包体积",
+      "term.CI"
     ],
     "exampleIds": [
-      "ex.devtools.android-art-profile-gate.binary-prof-size.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-art-profile-gate.startup-coverage"
-    ],
-    "estimatedMinutes": 14,
-    "exerciseIds": [
-      "ex.devtools.android-art-profile-gate.binary-prof-size.exercise"
+      "ex.devtools.android-art-profile-gate.prof-size.drill"
     ]
   },
   {
-    "id": "devtools.android-art-profile-gate.dex-method-ref",
-    "domain": "android-devtools",
+    "id": "devtools.android-art-profile-gate.ci-perf-diff",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "DEX 方法签名匹配",
-      "en": "DEX Method Signature Matching"
+      "zh-CN": "冷启动回归超过 5% 自动阻断合并"
     },
     "summary": {
-      "zh-CN": "校验规则中的类描述符与 JVM 签名格式。",
-      "en": "Validate class descriptors and JVM signatures."
+      "zh-CN": "在 CI 里把本次 PR 的启动 P50 与主干基线对比，退化超过阈值（如 `+5%`）立即亮红灯，把卡顿拦在合并前。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证DEX 方法签名匹配",
-        "en": "Understand and verify DEX Method Signature Matching"
+        "zh-CN": "设置 CI 性能回归门禁时为什么要用多轮 P50 而不是单次最小值/最大值？"
       }
     ],
     "termIds": [
-      "term.devtools.android-art-profile-gate.dex-method-ref"
+      "term.CI",
+      "term.性能门禁",
+      "term.Macrobenchmark"
     ],
     "exampleIds": [
-      "ex.devtools.android-art-profile-gate.dex-method-ref.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-art-profile-gate.binary-prof-size"
-    ],
-    "estimatedMinutes": 16,
-    "exerciseIds": [
-      "ex.devtools.android-art-profile-gate.dex-method-ref.exercise"
-    ]
-  },
-  {
-    "id": "devtools.android-art-profile-gate.macrobenchmark-diff",
-    "domain": "android-devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "冷启动基准对比",
-      "en": "Cold-Start Benchmark Diff"
-    },
-    "summary": {
-      "zh-CN": "比较启用 Profile 前后的中位数启动耗时。",
-      "en": "Compare median cold-start latency before and after."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证冷启动基准对比",
-        "en": "Understand and verify Cold-Start Benchmark Diff"
-      }
-    ],
-    "termIds": [
-      "term.devtools.android-art-profile-gate.macrobenchmark-diff"
-    ],
-    "exampleIds": [
-      "ex.devtools.android-art-profile-gate.macrobenchmark-diff.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-art-profile-gate.dex-method-ref"
-    ],
-    "estimatedMinutes": 18,
-    "exerciseIds": [
-      "ex.devtools.android-art-profile-gate.macrobenchmark-diff.exercise"
-    ]
-  },
-  {
-    "id": "devtools.android-art-profile-gate.ci-gate-policy",
-    "domain": "android-devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "CI 门禁阻断策略",
-      "en": "CI Gate Blocking Policy"
-    },
-    "summary": {
-      "zh-CN": "当规则缺失核心入口或体积超标时阻断发布。",
-      "en": "Block release when core entry rules are missing or oversized."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证CI 门禁阻断策略",
-        "en": "Understand and verify CI Gate Blocking Policy"
-      }
-    ],
-    "termIds": [
-      "term.devtools.android-art-profile-gate.ci-gate-policy"
-    ],
-    "exampleIds": [
-      "ex.devtools.android-art-profile-gate.ci-gate-policy.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-art-profile-gate.macrobenchmark-diff"
-    ],
-    "estimatedMinutes": 20,
-    "exerciseIds": [
-      "ex.devtools.android-art-profile-gate.ci-gate-policy.exercise"
+      "ex.devtools.android-art-profile-gate.ci-perf-diff.drill"
     ]
   }
 ]

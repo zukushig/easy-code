@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-to-play-integrity-migration.verdict-mapping",
+    "title": "旧 ctsProfileMatch 到新 Verdict 映射",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "ctsProfileMatch",
+      "MEETS_DEVICE_INTEGRITY",
+      "字段映射"
+    ],
+    "hook": "迁移时可将旧版 `ctsProfileMatch == true` 映射到 `MEETS_DEVICE_INTEGRITY`，将 `basicIntegrity == true` 映射到 `MEETS_BASIC_INTEGRITY`，并逐步引入更严的 `MEETS_STRONG_INTEGRITY`。",
+    "predict": {
+      "language": "python",
+      "code": "mapping = {'ctsProfileMatch': 'MEETS_DEVICE_INTEGRITY'}\nprint(mapping['ctsProfileMatch'])",
+      "options": [
+        {
+          "label": "MEETS_DEVICE_INTEGRITY",
+          "isCorrect": true,
+          "feedback": "这是 SafetyNet ctsProfileMatch 的标准继任裁决字段。"
+        },
+        {
+          "label": "MEETS_BASIC_INTEGRITY",
+          "isCorrect": false,
+          "feedback": "basicIntegrity 对应 MEETS_BASIC_INTEGRITY。"
+        }
+      ]
+    },
+    "pitfall": "直接把所有业务门槛一步跳升到 `MEETS_STRONG_INTEGRITY`，会导致一大批老旧但合法的硬件认证机型无法正常使用。",
+    "drill": {
+      "language": "python",
+      "prompt": "从列表中找出代表「硬件级最高强度」的裁决项：`['BASIC', 'DEVICE', 'STRONG']`（`STRONG`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "STRONG\n",
+      "validationMode": "exact",
+      "hints": [
+        "MEETS_STRONG_INTEGRITY。"
+      ],
+      "solutionCode": "print('STRONG')"
+    },
+    "review": {
+      "question": "SafetyNet 的 `ctsProfileMatch` 在 Play Integrity API 中对应哪项裁决？",
+      "answer": "`MEETS_DEVICE_INTEGRITY`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-to-play-integrity-migration.dual-track-rollout",
+    "title": "客户端灰度与服务端双轨兼容窗口",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-safetynet-to-play-integrity-migration.verdict-mapping"
+    ],
+    "terms": [
+      "双轨兼容",
+      "灰度发布",
+      "平滑迁移"
+    ],
+    "hook": "迁移期服务端应先上线接受新 Play Integrity 令牌的接口，并记录对比日志，待老版本客户端占比降至安全水位后再逐步下线旧逻辑。",
+    "predict": {
+      "language": "python",
+      "code": "new_ver_pct = 96\nprint(new_ver_pct >= 95)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "新版本覆盖率达 96% 后方可安全推进旧接口下线。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "96 >= 95 成立。"
+        }
+      ]
+    },
+    "pitfall": "服务端先直接删除旧字段检查再发新 App，会导致在途老版本用户瞬间大面积登录失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "总日活 `10000` 中已有 `8800` 升级新版本，覆盖率百分比整数是多少（`88`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "88\n",
+      "validationMode": "exact",
+      "hints": [
+        "8800 / 10000 * 100 = 88。"
+      ],
+      "solutionCode": "print(int(8800 / 10000 * 100))"
+    },
+    "review": {
+      "question": "将完整性校验从旧 API 迁移到新 API 时正确的上线顺序是什么？",
+      "answer": "先上线服务端兼容双轨，再灰度升级客户端发版，最后观察覆盖率达标后再下线旧通道。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-to-play-integrity-migration.cloud-project",
+    "title": "显式绑定 Cloud Project Number 与配额",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-safetynet-to-play-integrity-migration.dual-track-rollout"
+    ],
+    "terms": [
+      "cloudProjectNumber",
+      "Play Console",
+      "配额"
+    ],
+    "hook": "Play Integrity 请求需要关联正确的 Google Cloud Project Number（并在 Play Console 中完成绑定），便于管理每日调用限额与监控异常报错。",
+    "predict": {
+      "language": "python",
+      "code": "linked = True\nprint('ok' if linked else 'error')",
+      "options": [
+        {
+          "label": "ok",
+          "isCorrect": true,
+          "feedback": "未在 Play Console 关联云项目会直接返回错误码。"
+        },
+        {
+          "label": "error",
+          "isCorrect": false,
+          "feedback": "linked 为 True。"
+        }
+      ]
+    },
+    "pitfall": "混淆了 `Project ID` 字符串与纯数字 `Project Number`（Long 类型），导致 SDK 调用时报参数无效。",
+    "drill": {
+      "language": "python",
+      "prompt": "验证 `'123456789012'` 是否为纯数字（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "isdigit() 检查。"
+      ],
+      "solutionCode": "print('123456789012'.isdigit())"
+    },
+    "review": {
+      "question": "Play Integrity SDK 的 `setCloudProjectNumber()` 需要传入什么类型的值？",
+      "answer": "Google Cloud 项目的纯数字编号（Long），而非字符串 Project ID。"
+    }
+  }
+]

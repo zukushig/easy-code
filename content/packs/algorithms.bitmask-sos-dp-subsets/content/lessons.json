@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bitmask-sos-dp-subsets.subset-enum",
+    "title": "暴力枚举子集 vs SOS DP 高维前缀和",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SOS DP",
+      "位掩码",
+      "前缀和"
+    ],
+    "hook": "对每个 mask 暴力遍历全部子集复杂度高达 `O(3^N)`；SOS DP 把每位二进制看成一维坐标做高维前缀和，降到 `O(N · 2^N)`。",
+    "predict": {
+      "language": "python",
+      "code": "n = 10\nprint(n * (2 ** n) < 3 ** n)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "10×1024=10240，远小于 3^10=59049。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "N·2^N 增长远慢于 3^N。"
+        }
+      ]
+    },
+    "pitfall": "外层循环必须按**比特位 `i` 在外、mask 在内**，写反会导致某些跨位子集被重复累加。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `n = 3` 维度下总状态数 `2^3`（`8`）。",
+      "starterCode": "n = 3\nprint(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `1 << n`。"
+      ],
+      "solutionCode": "n = 3\nprint(1 << n)"
+    },
+    "review": {
+      "question": "SOS DP 相比暴力子集枚举把复杂度从 `O(3^N)` 降到了多少？",
+      "answer": "`O(N · 2^N)`，在 N=20 时可直接提速上百倍。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bitmask-sos-dp-subsets.sos-transition",
+    "title": "SOS DP 逐位转移方程",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.bitmask-sos-dp-subsets.subset-enum"
+    ],
+    "terms": [
+      "状态转移",
+      "SOS DP",
+      "二进制"
+    ],
+    "hook": "如果 `mask` 的第 `i` 位为 `1`，就把 `dp[mask ^ (1 << i)]` 累加进 `dp[mask]`，顺序扫完 `N` 个比特位即得全部子集和。",
+    "predict": {
+      "language": "python",
+      "code": "dp = [1, 2, 3, 4]\nfor i in range(2):\n    for m in range(4):\n        if m & (1 << i):\n            dp[m] += dp[m ^ (1 << i)]\nprint(dp[3])",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "mask=3(11) 覆盖了全部 4 个子集：1+2+3+4=10。"
+        },
+        {
+          "label": "7",
+          "isCorrect": false,
+          "feedback": "漏掉了空集 0。"
+        }
+      ]
+    },
+    "pitfall": "如果误在同一个 mask 里同时做正序减法反演忘了方向，会得到错乱的子集容斥结果。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `dp = [1, 1, 1, 1]`，执行 2 位 SOS DP 后打印 `dp[3]`（`4`）。",
+      "starterCode": "dp = [1, 1, 1, 1]\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "按位 `i` 外层、`mask` 内层累加。"
+      ],
+      "solutionCode": "dp = [1, 1, 1, 1]\nfor i in range(2):\n    for m in range(4):\n        if m & (1 << i):\n            dp[m] += dp[m ^ (1 << i)]\nprint(dp[3])"
+    },
+    "review": {
+      "question": "SOS DP 的循环嵌套顺序有什么铁律？",
+      "answer": "比特位索引 `i` 必须在最外层，mask 必须在内层，确保每位只合并一次不重不漏。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bitmask-sos-dp-subsets.mobius-inv",
+    "title": "子集莫比乌斯反演还原原数组",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.bitmask-sos-dp-subsets.sos-transition"
+    ],
+    "terms": [
+      "莫比乌斯反演",
+      "容斥",
+      "子集"
+    ],
+    "hook": "把 SOS DP 的 `+=` 改成 `-=` 即可从子集和数组无损反演出原始点值数组。",
+    "predict": {
+      "language": "python",
+      "code": "dp = [1, 3, 4, 10]\nfor i in range(2):\n    for m in range(4):\n        if m & (1 << i):\n            dp[m] -= dp[m ^ (1 << i)]\nprint(dp[3])",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "逆变换后精确还原出原始值 dp[3] = 4。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "10 是正向子集和。"
+        }
+      ]
+    },
+    "pitfall": "做减法逆变换时若从 `mask` 正序跑且覆盖了原值，务必理解当前位子问题已正确减去（实则应倒序 `range(3, -1, -1)` 防重复减！上例因 `m ^ (1<<i) < m` 需逆序才通用）。",
+    "drill": {
+      "language": "python",
+      "prompt": "用逆序 `for m in range(3, -1, -1)` 反演 `dp = [1, 2, 2, 4]`，打印还原后的 `dp[3]`（`1`）。",
+      "starterCode": "dp = [1, 2, 2, 4]\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "倒序减掉 `dp[m ^ (1 << i)]`。"
+      ],
+      "solutionCode": "dp = [1, 2, 2, 4]\nfor i in range(2):\n    for m in range(3, -1, -1):\n        if m & (1 << i):\n            dp[m] -= dp[m ^ (1 << i)]\nprint(dp[3])"
+    },
+    "review": {
+      "question": "如何验证你的 SOS DP 反演写对了？",
+      "answer": "先正向做一遍 SOS DP 再反向做一遍，结果应与原输入数组逐元素完全相等。"
+    }
+  }
+]

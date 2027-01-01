@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.memory-virtual-tlb.page-table-offset",
+    "title": "虚拟地址拆分：页号（VPN）查表 + 页内偏移直接拼接",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "VPN",
+      "Page Offset",
+      "4KB 页"
+    ],
+    "hook": "操作系统按 **4 KB（`2^12` 字节）**切分内存页。任意虚拟地址的低 **12 位**就是页内偏移（原封不动拼进物理地址），高位则是虚拟页号（VPN），由 MMU 查页表翻译成物理页框号（PFN）。",
+    "predict": {
+      "language": "python",
+      "code": "va = 0x12345\npage_size = 4096\nprint(hex(va // page_size), hex(va % page_size))",
+      "options": [
+        {
+          "label": "0x12 0x345",
+          "isCorrect": true,
+          "feedback": "高 20 位 0x12 是虚拟页号，低 12 位 0x345 是页内偏移。"
+        },
+        {
+          "label": "0x123 0x45",
+          "isCorrect": false,
+          "feedback": "4 KB = 0x1000，低 3 位十六进制（12 bit）才是页内偏移。"
+        }
+      ]
+    },
+    "pitfall": "若单级页表覆盖 48 位地址空间，仅一个空进程就要 GB 级页表；**多级页表**（如 x86_64 4 级页表）按需分配中间页表页，彻底省下空洞内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某系统页大小改为 **16 KB**（如现代 Android 16KB Page 支持），页内偏移占用多少个比特（`14`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "14\n",
+      "validationMode": "exact",
+      "hints": [
+        "16384 = 2^14，低 14 位为偏移。"
+      ],
+      "solutionCode": "print((16 * 1024).bit_length() - 1)"
+    },
+    "review": {
+      "question": "为什么现代 64 位操作系统采用多级页表而不是平铺的巨大单级页表？",
+      "answer": "绝大多数进程的虚拟地址空间极度稀疏，多级页表只需为实际映射的地址范围分配子页表页，极大节省内存。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.memory-virtual-tlb.tlb-hit-amat",
+    "title": "TLB 快表缓存地址翻译，Miss 时多走 4 次内存访问",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.memory-virtual-tlb.page-table-offset"
+    ],
+    "terms": [
+      "TLB",
+      "页表遍历",
+      "Huge Pages"
+    ],
+    "hook": "4 级页表意味着一次普通内存读取若没命中缓存，MMU 得先去内存连查 **4 次页表 + 1 次真正数据 = 5 次访存**！CPU 用极快的硬件相联缓存 **TLB** 记下热点的 `VPN -> PFN` 映射，命中率高达 99%+。",
+    "predict": {
+      "language": "python",
+      "code": "hit_rate = 0.98\ntlb_ns, walk_ns = 1, 100\nemat = hit_rate * tlb_ns + (1 - hit_rate) * (tlb_ns + walk_ns)\nprint(round(emat, 2))",
+      "options": [
+        {
+          "label": "3.0",
+          "isCorrect": true,
+          "feedback": "虽然 TLB Miss 惩罚高达 100 ns，98% 命中率仍把均摊翻译耗时压到 3 ns。"
+        },
+        {
+          "label": "50.5",
+          "isCorrect": false,
+          "feedback": "必须按命中率 98% 与未命中率 2% 加权平均。"
+        }
+      ]
+    },
+    "pitfall": "在数据库或 JVM 堆上跳跃随机访问几十 GB 内存时，4 KB 小页会把 TLB 迅速打穿；启用 **2 MB 大页（HugePages）**可把覆盖范围扩大 **512 倍**。",
+    "drill": {
+      "language": "python",
+      "prompt": "一张 `1 GB` 的连续缓冲区，用 `4 KB` 小页需要 `262144` 个 TLB 项，改用 `2 MB` 大页只需要多少个 TLB 项（`512`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "512\n",
+      "validationMode": "exact",
+      "hints": [
+        "1024 MB / 2 MB = 512。"
+      ],
+      "solutionCode": "print(1024 // 2)"
+    },
+    "review": {
+      "question": "数据库、AI 推理等大内存随机访问服务开启 HugePages（大页）的核心性能收益是什么？",
+      "answer": "显著减少所需页表项数量，大幅提高 TLB 快表覆盖范围与命中率，避免频繁页表遍历开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.memory-virtual-tlb.copy-on-write-fork",
+    "title": "写时复制（Copy-on-Write）让 fork() 瞬间完成",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.memory-virtual-tlb.tlb-hit-amat"
+    ],
+    "terms": [
+      "Copy-on-Write",
+      "fork()",
+      "只读页"
+    ],
+    "hook": "一个占了 8 GB 内存的 Redis 执行 `fork()` 做快照，OS **不会真的复制 8 GB 内存**！它只把父子进程页表项都标记为**只读**并共享物理页；只有当某一方真正**写入**某一页时，触发保护异常才只复制那一页（4 KB）。",
+    "predict": {
+      "language": "python",
+      "code": "total_pages, written_pages = 20000, 15\nprint(written_pages)",
+      "options": [
+        {
+          "label": "15",
+          "isCorrect": true,
+          "feedback": "CoW 下仅被修改的那 15 页真正发生物理拷贝。"
+        },
+        {
+          "label": "20000",
+          "isCorrect": false,
+          "feedback": "未修改的只读共享页完全零拷贝。"
+        }
+      ]
+    },
+    "pitfall": "若 `fork()` 后父进程正遭遇超高写 QPS，大量页同时变脏会引发 CoW 内存翻倍甚至 OOM。",
+    "drill": {
+      "language": "python",
+      "prompt": "父进程拥有 `1000` 个物理页，`fork()` 后子进程立刻 `execve`（只改写了 `2` 个栈页），CoW 总共只额外复制了几个物理页（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "只复制了被写入的 2 个页。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "Linux 在 `fork()` 创建子进程时，如何借助页表权限位实现写时复制（CoW）？",
+      "answer": "将父子进程共享的所有可写页表项暂时标记为只读；任意一方尝试写入时触发缺页异常，内核此时才分配新物理页并拷贝内容。"
+    }
+  }
+]

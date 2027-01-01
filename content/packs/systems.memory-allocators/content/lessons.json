@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.memory-allocators.size-class-slab",
+    "title": "分档 Size Class 与线程本地缓存（TCache）避免全局锁",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Size Class",
+      "tcmalloc/jemalloc",
+      "TCache"
+    ],
+    "hook": "多线程频繁 `malloc`/`free` 若全抢一把全局锁，性能瞬间崩塌。现代分配器（jemalloc / mimalloc / tcmalloc）把小对象向上取整到固定 **Size Class**（如 16B、32B、64B），并给每个线程配无锁本地缓存 **TCache**，绝大多数分配只需几次指针弹出。",
+    "predict": {
+      "language": "python",
+      "code": "req = 20\nclasses = [16, 32, 64, 128]\nchosen = next(c for c in classes if c >= req)\nprint(chosen, chosen - req)",
+      "options": [
+        {
+          "label": "32 12",
+          "isCorrect": true,
+          "feedback": "20 字节向上对齐到 32 字节档位，产生 12 字节内部碎片。"
+        },
+        {
+          "label": "16 4",
+          "isCorrect": false,
+          "feedback": "16 字节装不下 20 字节请求。"
+        }
+      ]
+    },
+    "pitfall": "Size Class 是典型的空间换时间权衡：向上取整会带来少量**内部碎片**，但彻底消除了小块任意尺寸切割产生的**外部碎片**。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某分配器档位为 `[16, 32, 64, 128, 256]`，申请 `150` 字节对象会分配哪个档位，内部碎片多少字节（输出内部碎片字节数 `106`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "106\n",
+      "validationMode": "exact",
+      "hints": [
+        "256 - 150 = 106。"
+      ],
+      "solutionCode": "print(256 - 150)"
+    },
+    "review": {
+      "question": "jemalloc / tcmalloc 等现代分配器为什么为每个线程维护本地缓存（TCache）？",
+      "answer": "让高频小对象分配与释放无需争用全局互斥锁，大幅提升多核并发吞吐。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.memory-allocators.mmap-threshold",
+    "title": "大对象直走 mmap 独立归还操作系统，防止堆顶空洞",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.memory-allocators.size-class-slab"
+    ],
+    "terms": [
+      "mmap",
+      "brk",
+      "RSS 回落"
+    ],
+    "hook": "如果把 10MB 大缓冲区直接用 `brk` 堆分配，释放时只要堆顶还卡着一个 16 字节的小对象，这 10MB 就**永远归还不了 OS**。因此 glibc 默认超过 **128 KB** 的请求改走独立 **`mmap`**，释放时立刻 `munmap` 归还物理页。",
+    "predict": {
+      "language": "python",
+      "code": "req_kb = 256\nthresh_kb = 128\nprint('mmap' if req_kb >= thresh_kb else 'brk')",
+      "options": [
+        {
+          "label": "mmap",
+          "isCorrect": true,
+          "feedback": "超过 128 KB 阈值走独立匿名 mmap，free 后立即返还内核。"
+        },
+        {
+          "label": "brk",
+          "isCorrect": false,
+          "feedback": "256 KB 已超过 glibc 默认 mmap 阈值。"
+        }
+      ]
+    },
+    "pitfall": "若业务频繁反复申请与释放恰好高于阈值的对象，每次 `mmap`/`munmap` 会引发频繁缺页中断（page fault）和 TLB 刷新，反而变慢。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果进程先后用 `brk` 分配了 `10 MB`（后释放）和堆顶 `1 KB`（未释放），由于堆顶被钉住，最多有多少 `KB` 仍被阻塞在堆中无法回缩（`10240`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10240\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 * 1024 = 10240 KB。"
+      ],
+      "solutionCode": "print(10 * 1024)"
+    },
+    "review": {
+      "question": "为什么 `malloc` 通常对大块内存改用 `mmap` 而不是全部从 `brk` 堆顶切分？",
+      "answer": "大块内存释放时可以立刻通过 `munmap` 独立归还操作系统，不会被堆顶存活的小对象挡住导致 RSS 居高不下。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.memory-allocators.demand-paging-rss",
+    "title": "虚拟内存按需分页（Demand Paging）：VIRT 大不等于 RSS 大",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.memory-allocators.mmap-threshold"
+    ],
+    "terms": [
+      "VIRT vs RSS",
+      "缺页中断",
+      "按需分配"
+    ],
+    "hook": "调用 `malloc(1 GB)` 并不会马上吃掉 1 GB 物理内存！OS 只是记了一笔虚拟地址承诺（**VIRT** 暴涨），直到你真正写入某一页（4 KB）触发**缺页中断**，才会真正划拨物理内存并计入 **RSS**。",
+    "predict": {
+      "language": "python",
+      "code": "alloc_mb = 512\ntouched_mb = 12\nprint(touched_mb)",
+      "options": [
+        {
+          "label": "12",
+          "isCorrect": true,
+          "feedback": "只有实际触碰写入的 12 MB 会真正分配物理页并计入 RSS。"
+        },
+        {
+          "label": "512",
+          "isCorrect": false,
+          "feedback": "未触碰的虚拟页不会立刻占用物理内存。"
+        }
+      ]
+    },
+    "pitfall": "别被监控里的 `VIRT` 数字吓到；排查真实内存泄漏与 OOM 风险，应当紧盯 **RSS / PSS** 曲线。",
+    "drill": {
+      "language": "python",
+      "prompt": "分配 `100 MB` 虚拟内存后只往第 `1` 字节写入数据（操作系统页大小 `4 KB`），实际新占用多少 KB 物理页（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "按页分配最小单位是 1 页 = 4 KB。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "在 Linux 下为什么进程刚刚 `malloc` 了几百 MB，但 `RSS` 物理内存几乎没有立刻上升？",
+      "answer": "因为操作系统采用按需分页（Demand Paging），仅在进程首次读写相应虚拟页触发缺页中断时才真正分配物理内存页。"
+    }
+  }
+]

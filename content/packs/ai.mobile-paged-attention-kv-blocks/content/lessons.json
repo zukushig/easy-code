@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-paged-attention-kv-blocks.fragmentation",
+    "title": "连续预分配 KV 的内部与外部碎片",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "PagedAttention",
+      "内存碎片",
+      "KV Block"
+    ],
+    "hook": "传统推理按 `max_seq_len` 一次性预分配连续 KV 显存，短对话会浪费 60%+ 空间；PagedAttention 借鉴操作系统虚拟内存分页，把 KV 切分成定长块（如每块 16 token）按需分配。",
+    "predict": {
+      "language": "python",
+      "code": "reserved, used = 2048, 256\nwasted_pct = int((reserved - used) / reserved * 100)\nprint(wasted_pct)",
+      "options": [
+        {
+          "label": "87",
+          "isCorrect": true,
+          "feedback": "预留 2048 但只用 256 token，内部碎片浪费高达 87%。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "12% 是有效利用率而非浪费率。"
+        }
+      ]
+    },
+    "pitfall": "在内存仅 6–8 GB 的手机上按 `max_seq_len=8192` 预留连续缓冲，哪怕用户只问一句「你好」也可能直接 OOM。",
+    "drill": {
+      "language": "python",
+      "prompt": "按块大小 `16` token 分配，实际 `50` token 需要几个物理块（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "ceil(50 / 16) = 4。"
+      ],
+      "solutionCode": "print((50 + 16 - 1) // 16)"
+    },
+    "review": {
+      "question": "PagedAttention 借鉴了操作系统里的哪项经典机制来消除 KV 显存碎片？",
+      "answer": "虚拟内存分页（Virtual Memory Paging）与页表映射机制。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-paged-attention-kv-blocks.block-table",
+    "title": "逻辑块到物理块的映射表查找",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-paged-attention-kv-blocks.fragmentation"
+    ],
+    "terms": [
+      "Block Table",
+      "逻辑块",
+      "物理块"
+    ],
+    "hook": "给定逻辑位置 `pos` 和块大小 `B`，逻辑块号为 `pos // B`、块内偏移为 `pos % B`，再查 `block_table[logical_idx]` 即可定位不连续的物理块地址。",
+    "predict": {
+      "language": "python",
+      "code": "block_table = [7, 2, 9]\nB = 16\npos = 20\nprint(block_table[pos // B], pos % B)",
+      "options": [
+        {
+          "label": "2 4",
+          "isCorrect": true,
+          "feedback": "20 // 16 = 1 -> 物理块 2，偏移 20 % 16 = 4。"
+        },
+        {
+          "label": "7 4",
+          "isCorrect": false,
+          "feedback": "20 已进入第 1 号逻辑块（下标 1）。"
+        }
+      ]
+    },
+    "pitfall": "序列释放或取消生成时忘记把物理块归还给 Free Block Pool，会造成隐蔽的显存泄漏直到彻底无块可分。",
+    "drill": {
+      "language": "python",
+      "prompt": "块表 `[5, 8, 3]`，块大小 `16`，逻辑位置 `35` 映射到哪个物理块（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "35 // 16 = 2，取 block_table[2]。"
+      ],
+      "solutionCode": "print([5, 8, 3][35 // 16])"
+    },
+    "review": {
+      "question": "逻辑 token 位置 `pos` 如何映射到 PagedAttention 的物理块与块内偏移？",
+      "answer": "物理块 = `block_table[pos // block_size]`，块内偏移 = `pos % block_size`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-paged-attention-kv-blocks.prefix-sharing",
+    "title": "引用计数实现系统 Prompt 前缀共享",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-paged-attention-kv-blocks.block-table"
+    ],
+    "terms": [
+      "Copy-on-Write",
+      "Prefix Sharing",
+      "refcount"
+    ],
+    "hook": "多轮分支对话或批量 Beam Search 共享相同的系统提示词时，只需让多个序列的 Block Table 指向同一批物理块并维护 `refcount`，实现零拷贝前缀复用。",
+    "predict": {
+      "language": "python",
+      "code": "ref = 3\nref -= 1\nprint('keep' if ref > 0 else 'free')",
+      "options": [
+        {
+          "label": "keep",
+          "isCorrect": true,
+          "feedback": "仍有 2 个序列引用该物理块，不能提前释放。"
+        },
+        {
+          "label": "free",
+          "isCorrect": false,
+          "feedback": "只有 refcount 降为 0 时才能归还空闲池。"
+        }
+      ]
+    },
+    "pitfall": "往共享物理块（`refcount > 1`）末尾追加新 token 前未做写时复制（Copy-on-Write），会直接篡改其他分支对话的 KV 数据。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `refcount` 从 `1` 减至 `0` 时，应返回动作 `free` 还是 `keep`（`free`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "free\n",
+      "validationMode": "exact",
+      "hints": [
+        "引用计数归零即可回收。"
+      ],
+      "solutionCode": "print('keep' if 0 > 0 else 'free')"
+    },
+    "review": {
+      "question": "多分支对话共享同一个系统 Prompt 物理块时，释放一块的前提条件是什么？",
+      "answer": "该物理块的引用计数（refcount）降为 0。"
+    }
+  }
+]

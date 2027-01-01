@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-font-subset.glyph-budget",
+    "title": "CJK 字体子集化大幅压缩安装包体积",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "字体子集化",
+      "pyftsubset",
+      "APK 体积"
+    ],
+    "hook": "一套完整的中文字体动辄 15～25MB。对于标题或固定 UI 文案，通过 `pyftsubset` 仅保留实际使用的字符集（或常用 3500 字），常能把字体体积压到几百 KB，显著改善下载转化率。",
+    "predict": {
+      "language": "python",
+      "code": "full_kb = 18000\nsubset_kb = 450\nprint(round((1 - subset_kb / full_kb) * 100, 1))",
+      "options": [
+        {
+          "label": "97.5",
+          "isCorrect": true,
+          "feedback": "子集化后体积减少了 97.5%。"
+        },
+        {
+          "label": "2.5",
+          "isCorrect": false,
+          "feedback": "2.5% 是保留下来的比例，减少的是 97.5%。"
+        }
+      ]
+    },
+    "pitfall": "对用户输入或动态知识包内容使用过窄的字集裁剪，会出现生僻字回退不一致甚至「豆腐块」（□）。",
+    "drill": {
+      "language": "python",
+      "prompt": "原字体 `12000` KB，子集化后缩为 `300` KB，缩减比例是多少倍（`40`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "12000 // 300 = 40。"
+      ],
+      "solutionCode": "print(12000 // 300)"
+    },
+    "review": {
+      "question": "在什么场景下应该谨慎裁剪 CJK 字体字符集？",
+      "answer": "当文本来自用户自由输入或动态下发知识包时，过窄子集容易导致生僻字缺字或混排割裂。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-font-subset.woff2-vs-ttf",
+    "title": "选择压缩格式与首帧渲染延迟预算",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-offline-font-subset.glyph-budget"
+    ],
+    "terms": [
+      "TTF",
+      "OTF",
+      "冷启动预算"
+    ],
+    "hook": "Android 原生 `Typeface` 直接支持 TTF/OTF，体积过大时冷启动解析字体表会拖慢首帧。合理控制主包内嵌字体大小（如单文件 `< 1MB`），非首屏字体采用异步按需加载。",
+    "predict": {
+      "language": "python",
+      "code": "budget_kb = 1024\nfonts = [320, 410, 280]\nprint(sum(fonts) <= budget_kb)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "三份子集字体合计 1010 KB，刚好守住 1024 KB 预算。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "320 + 410 + 280 = 1010 <= 1024。"
+        }
+      ]
+    },
+    "pitfall": "主线程同步加载多个未子集化的字体文件，容易在低端机触发启动白屏或丢帧。",
+    "drill": {
+      "language": "python",
+      "prompt": "若单包字体预算上限为 `800` KB，当前已用 `520` KB，还剩多少 KB 可用（`280`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "280\n",
+      "validationMode": "exact",
+      "hints": [
+        "800 - 520 = 280。"
+      ],
+      "solutionCode": "print(800 - 520)"
+    },
+    "review": {
+      "question": "为什么不建议把多个大体积字体在 `Application.onCreate` 主线程同步加载？",
+      "answer": "会拉长冷启动首帧渲染时间并增加内存峰值，应子集化或异步加载。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-font-subset.ci-font-gate",
+    "title": "CI 自动检测新增文案缺字与体积门禁",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-offline-font-subset.woff2-vs-ttf"
+    ],
+    "terms": [
+      "CI 门禁",
+      "缺字检测",
+      "回归预防"
+    ],
+    "hook": "把子集化脚本接入 CI：每次新增文案或发版时自动扫描字符并集、校验字形覆盖率与输出文件大小上限，一旦超出预算直接阻断合并。",
+    "predict": {
+      "language": "python",
+      "code": "required = {'玄', '猫', '格', '致'}\ncovered = {'玄', '猫', '格'}\nprint(sorted(required - covered))",
+      "options": [
+        {
+          "label": "['致']",
+          "isCorrect": true,
+          "feedback": "差集检查准确抓出缺失字符 '致'。"
+        },
+        {
+          "label": "[]",
+          "isCorrect": false,
+          "feedback": "'致' 不在已覆盖集合中。"
+        }
+      ]
+    },
+    "pitfall": "只在第一次发版时手动跑一次子集化脚本，后续迭代新加的 UI 汉字就会默默缺字。",
+    "drill": {
+      "language": "python",
+      "prompt": "CI 门禁扫描发现某版本包含 `120` 个唯一汉字，当前子集覆盖了 `116` 个，缺字多少个（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "120 - 116 = 4。"
+      ],
+      "solutionCode": "print(120 - 116)"
+    },
+    "review": {
+      "question": "将字体子集化纳入 CI 门禁主要检查哪两项指标？",
+      "answer": "目标文本字形覆盖率（零缺字）和输出字体文件体积上限。"
+    }
+  }
+]

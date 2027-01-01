@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-ksp-annotation-processing.isolating-aggregating",
+    "title": "Isolating 与 Aggregating 增量输出模式",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "KSP",
+      "ISOLATING",
+      "AGGREGATING"
+    ],
+    "hook": "KSP 增量编译依赖输出依赖声明：每个输出文件仅来自单个源文件时标为 `ISOLATING`（改 1 文件只重编 1 个）；合并多源文件生成注册表时标为 `AGGREGATING`。",
+    "predict": {
+      "language": "python",
+      "code": "changed = 1\nprint(changed if True else 100)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "ISOLATING 模式下改动 1 个文件只需重新处理这 1 个文件。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "ISOLATING 支持最细粒度的单文件增量重编。"
+        }
+      ]
+    },
+    "pitfall": "把原本是聚合全部注解类的输出错误标成 `ISOLATING`，增量编译时会静默漏掉其他未改文件里的注册项。",
+    "drill": {
+      "language": "python",
+      "prompt": "100 个源文件中改了 2 个，ISOLATING 处理器只需重跑几个源文件的生成（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "仅重跑修改的 2 个。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "KSP 增量编译中 `ISOLATING` 与 `AGGREGATING` 的适用区别是什么？",
+      "answer": "单输入→单输出用 ISOLATING（改动波及最小）；多输入合并→单输出用 AGGREGATING。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-ksp-annotation-processing.deferred-resolution",
+    "title": "多轮处理与 validate() 延迟解析",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-ksp-annotation-processing.isolating-aggregating"
+    ],
+    "terms": [
+      "process()",
+      "Deferred Symbols",
+      "validate()"
+    ],
+    "hook": "当某个注解引用了另一个处理器本轮尚未生成的类型时，不要立刻报错！通过 `symbol.validate()` 把无效符号返回给 KSP，待下一轮符号就绪后自动重试。",
+    "predict": {
+      "language": "python",
+      "code": "symbols = ['ValidA', 'PendingB']\nready = [s for s in symbols if s.startswith('Valid')]\nprint(len(ready))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "先处理已就绪的 ValidA，PendingB 留待下一轮继续解析。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "PendingB 应延迟到下一轮。"
+        }
+      ]
+    },
+    "pitfall": "在 `process()` 第一轮遇到 `<ERROR TYPE>` 就直接抛异常终止编译，会导致依赖其他生成代码（如 Room/Hilt）的模块彻底编不过。",
+    "drill": {
+      "language": "python",
+      "prompt": "3 个符号中 `1` 个需延迟到下一轮，本轮成功处理几个（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 - 1 = 2。"
+      ],
+      "solutionCode": "print(3 - 1)"
+    },
+    "review": {
+      "question": "KSP `SymbolProcessor.process()` 返回非空列表代表什么含义？",
+      "answer": "代表这些符号本轮引用尚不完整（依赖待生成类型），请求 KSP 在下一轮重新传入处理。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-ksp-annotation-processing.kotlin-poet",
+    "title": "KotlinPoet 安全生成源码避免字符串拼接",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-ksp-annotation-processing.deferred-resolution"
+    ],
+    "terms": [
+      "KotlinPoet",
+      "TypeSpec",
+      "代码生成"
+    ],
+    "hook": "编写 KSP 处理器时使用 `KotlinPoet` 构建 AST（`FileSpec`/`TypeSpec`/`FunSpec`），自动处理 import 去重、缩进和转义，远离易出错的文本模板拼接。",
+    "predict": {
+      "language": "python",
+      "code": "imports = {'kotlin.String', 'kotlin.String'}\nprint(len(imports))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "KotlinPoet 自动管理并去重所有 import 语句。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "集合自动去重。"
+        }
+      ]
+    },
+    "pitfall": "手拼字符串忘记转义泛型通配符或包名关键字（如 `in`/`is`/`val`），遇到特殊包名直接生成语法错误的 `.kt` 文件。",
+    "drill": {
+      "language": "python",
+      "prompt": "若生成 `3` 个属性且自动合并重复 import `[A, B, A]`，最终 import 行数是几（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "去重后为 {A, B}。"
+      ],
+      "solutionCode": "print(len({'A', 'B', 'A'}))"
+    },
+    "review": {
+      "question": "使用 KotlinPoet 相比手写字符串模板生成 Kotlin 代码的主要优势是什么？",
+      "answer": "自动处理 import 冲突去重、类型转义与格式化，显著降低生成无效语法的风险。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-16kb-ndk.page-size",
+    "title": "Android 15+ 为什么转向 16KB 内存页",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "16KB Page",
+      "Android 15",
+      "ELF"
+    ],
+    "hook": "Android 15 起部分新设备采用 `16KB` 内存页替代传统 `4KB` 页；若打包的 `.so` 动态库仍只按 `4KB` 对齐，新机上会直接拒绝加载。",
+    "predict": {
+      "language": "text",
+      "code": "升级支持 16KB 页设备时，主要需要重新检查并对齐什么产物？",
+      "options": [
+        {
+          "label": "原生 .so 动态库与 ZIP 未压缩对齐边界",
+          "isCorrect": true,
+          "feedback": "纯 Kotlin/Dart 字节码受影响较小，重点是 NDK .so。"
+        },
+        {
+          "label": "PNG 图标颜色空间",
+          "isCorrect": false,
+          "feedback": "与内存页大小无关。"
+        }
+      ]
+    },
+    "pitfall": "千万不要在 C/C++ 代码里把 `4096` 写死成页大小常量，应运行时调用 `getpagesize()` / `sysconf(_SC_PAGESIZE)`。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出动态获取系统内存页大小的标准 C 函数名（`sysconf`）。",
+      "starterCode": "const size_t page = 4096;",
+      "expectedOutput": "sysconf\n",
+      "validationMode": "contains",
+      "hints": [
+        "改用 `sysconf(_SC_PAGESIZE)`。"
+      ],
+      "solutionCode": "const long page = sysconf(_SC_PAGESIZE);"
+    },
+    "review": {
+      "question": "为什么不要在 NDK 代码里硬编码 `#define PAGE_SIZE 4096`？",
+      "answer": "16KB 页设备上会导致 `mmap`/对齐计算出错甚至崩溃。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-16kb-ndk.jni-local-ref",
+    "title": "JNI 局部引用表溢出与释放",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-16kb-ndk.page-size"
+    ],
+    "terms": [
+      "JNI",
+      "DeleteLocalRef",
+      "本地引用"
+    ],
+    "hook": "在 C++ JNI 循环里每次 `NewStringUTF` 或 `FindClass` 都会占一个局部引用槽；忘了在循环内调用 `DeleteLocalRef`，超过 512 项就会崩溃。",
+    "predict": {
+      "language": "text",
+      "code": "在 JNI 的 for 循环中频繁创建 Java 字符串而不释放会引发什么？",
+      "options": [
+        {
+          "label": "JNI local reference table overflow 崩溃",
+          "isCorrect": true,
+          "feedback": "循环内用完立刻 DeleteLocalRef。"
+        },
+        {
+          "label": "自动变快",
+          "isCorrect": false,
+          "feedback": "局部引用只在函数返回后才批量回收。"
+        }
+      ]
+    },
+    "pitfall": "`FindClass` 在子线程 Attach 上下文里可能只看到系统 ClassLoader，尽量在 `JNI_OnLoad` 缓存常用类为 `GlobalRef`。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出在 JNI 循环内释放单个局部引用防止溢出的函数名（`DeleteLocalRef`）。",
+      "starterCode": "// loop body",
+      "expectedOutput": "DeleteLocalRef\n",
+      "validationMode": "contains",
+      "hints": [
+        "调用 `env->DeleteLocalRef(obj);`。"
+      ],
+      "solutionCode": "env->DeleteLocalRef(obj);"
+    },
+    "review": {
+      "question": "JNI 局部引用表默认上限大概是多少？",
+      "answer": "Android ART 上通常为 `512` 个左右（仅保证至少 16）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-16kb-ndk.abi-split",
+    "title": "ABI 分包避免打包无用架构 .so",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-16kb-ndk.jni-local-ref"
+    ],
+    "terms": [
+      "arm64-v8a",
+      "ABI",
+      "APK 体积"
+    ],
+    "hook": "手机真机绝大部分已是 `arm64-v8a`；把 `x86` / `x86_64` / `armeabi-v7a` 全塞进同一个万能 APK 会让安装包白白膨胀十几到几十 MB。",
+    "predict": {
+      "language": "text",
+      "code": "现代 Android 手机分发优先保留的 64 位原生架构是？",
+      "options": [
+        {
+          "label": "arm64-v8a",
+          "isCorrect": true,
+          "feedback": "同时符合 Play 64 位要求。"
+        },
+        {
+          "label": "x86",
+          "isCorrect": false,
+          "feedback": "x86 主要用于部分旧模拟器。"
+        }
+      ]
+    },
+    "pitfall": "本地开发调试时可在 `build.gradle` 仅保留当前设备 ABI，编译安装速度翻倍。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出 Google Play 要求必须包含的 64 位移动处理器 ABI 名称（`arm64-v8a`）。",
+      "starterCode": "abiFilters 'x86'",
+      "expectedOutput": "arm64-v8a\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `'arm64-v8a'`。"
+      ],
+      "solutionCode": "abiFilters 'arm64-v8a'"
+    },
+    "review": {
+      "question": "为什么使用 AAB 发布通常比单一胖 APK 体积小？",
+      "answer": "应用商店会按用户设备 ABI、屏幕密度和语言按需下发对应分片。"
+    }
+  }
+]

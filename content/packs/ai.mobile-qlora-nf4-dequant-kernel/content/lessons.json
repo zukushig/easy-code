@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-qlora-nf4-dequant-kernel.nf4-lut",
+    "title": "NF4 16 项查找表替代均匀步长",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "NF4",
+      "QLoRA",
+      "LUT"
+    ],
+    "hook": "LLM 权重通常近似正态分布，均匀 4-bit 量化会浪费大量编码在稀疏尾部。NF4 按标准正态分位点构造 16 项查找表（LUT），使每个量化桶落入等概率的权重，显著提升 4-bit 精度。",
+    "predict": {
+      "language": "python",
+      "code": "lut_size = 2 ** 4\nprint(lut_size)",
+      "options": [
+        {
+          "label": "16",
+          "isCorrect": true,
+          "feedback": "4 位无符号索引恰好对应 16 个非均匀浮点分位值。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "2^4 = 16。"
+        }
+      ]
+    },
+    "pitfall": "在端侧把 NF4 权重存成每个字节仅放 1 个值，会白白浪费一半内存；必须每字节打包 2 个 4-bit 索引（高低 nibble）。",
+    "drill": {
+      "language": "python",
+      "prompt": "从打包字节 `0x3A` 中提取高 4 位索引（`3`）与低 4 位索引（`10`），输出高 4 位值（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "右移 4 位得到高 nibble。"
+      ],
+      "solutionCode": "print(0x3A >> 4)"
+    },
+    "review": {
+      "question": "NF4 相比均匀 INT4 量化的核心优势是什么？",
+      "answer": "利用正态分布分位点让每个量化级别覆盖等概率权重，信息论意义上更贴合 LLM 权重分布。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-qlora-nf4-dequant-kernel.double-quant",
+    "title": "双重量化（Double Quantization）压缩 scale",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-qlora-nf4-dequant-kernel.nf4-lut"
+    ],
+    "terms": [
+      "Double Quant",
+      "absmax",
+      "元数据压缩"
+    ],
+    "hook": "当块大小 `B=64` 时，每块一个 FP32 scale 会带来 `0.5 bit/param` 额外开销。双重量化把这些 scale 再以每 `256` 个为一组量化为 FP8，进一步省下约 `0.37 bit/param`。",
+    "predict": {
+      "language": "python",
+      "code": "overhead_bits_before = 32 / 64\nprint(overhead_bits_before)",
+      "options": [
+        {
+          "label": "0.5",
+          "isCorrect": true,
+          "feedback": "32 bit scale 均摊到 64 个参数上等于 0.5 bit/param。"
+        },
+        {
+          "label": "0.25",
+          "isCorrect": false,
+          "feedback": "32 / 64 = 0.5。"
+        }
+      ]
+    },
+    "pitfall": "忽略 `scale` 的压缩开销会导致端侧估算 7B/8B 模型的实际内存预算偏差数百 MB。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `B=64` 每块 1 个 FP16（16 bit）scale，均摊每权重多少 bit（`0.25`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0.25\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 / 64 = 0.25。"
+      ],
+      "solutionCode": "print(16 / 64)"
+    },
+    "review": {
+      "question": "QLoRA 中双重量化（Double Quantization）量化的是什么对象？",
+      "answer": "量化的是第一层分组量化产生的缩放因子（scale / absmax）常数表。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-qlora-nf4-dequant-kernel.fused-lut-gemv",
+    "title": "端侧寄存器内 LUT 解包融合 GEMV",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-qlora-nf4-dequant-kernel.double-quant"
+    ],
+    "terms": [
+      "GEMV",
+      "LUT 解包",
+      "Memory-bound"
+    ],
+    "hook": "端侧单 batch 解码是典型的 Memory-bound GEMV（矩阵乘向量）。在 SIMD 寄存器中直接查 16 项 LUT、乘 scale 并累加，免去先把 NF4 解压成 FP16 大矩阵写回内存。",
+    "predict": {
+      "language": "python",
+      "code": "lut = [-1.0, -0.5, 0.0, 0.5]\nidx, scale = 3, 2.0\nprint(lut[idx] * scale)",
+      "options": [
+        {
+          "label": "1.0",
+          "isCorrect": true,
+          "feedback": "查表得 0.5，乘以组缩放因子 2.0 得 1.0。"
+        },
+        {
+          "label": "0.5",
+          "isCorrect": false,
+          "feedback": "别忘记乘上该组的 scale。"
+        }
+      ]
+    },
+    "pitfall": "如果将 LUT 查表放在慢速全局内存中产生随机访存，会抵消 4-bit 压缩带来的带宽收益；应把 16 项常量直接驻留在寄存器或片上常量内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "LUT `[-1.0, -0.2, 0.2, 1.0]`，索引 `1`，缩放 `scale=5.0`，还原结果是多少（`-1.0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "-1.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "-0.2 * 5.0 = -1.0。"
+      ],
+      "solutionCode": "lut = [-1.0, -0.2, 0.2, 1.0]\nprint(round(lut[1] * 5.0, 1))"
+    },
+    "review": {
+      "question": "在端侧 NEON/GPU Kernel 中执行 NF4 反量化时为何应把 16 项 LUT 放在寄存器内？",
+      "answer": "16 项表体积很小，放进寄存器或常量缓存可实现零全局内存延迟的极速查表。"
+    }
+  }
+]

@@ -1,0 +1,145 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "python.internals.default-args",
+    "title": "函数默认参数求值时机",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "默认参数",
+      "函数对象",
+      "可变对象"
+    ],
+    "hook": "Python 函数的默认参数只会在 `def` 定义执行时求值一次，并存进函数的 `__defaults__` 元组，而不是每次调用时新建。",
+    "predict": {
+      "language": "python",
+      "code": "def add(x, buf=[]):\n    buf.append(x)\n    return buf\nprint(add(1), add(2))",
+      "options": [
+        {
+          "label": "[1, 2] [1, 2]",
+          "isCorrect": true,
+          "feedback": "两次调用共享同一个默认列表对象，且 print 在两次调用返回后才读取同一引用。"
+        },
+        {
+          "label": "[1] [2]",
+          "isCorrect": false,
+          "feedback": "默认列表不会在每次调用时重新创建。"
+        },
+        {
+          "label": "[1] [1, 2]",
+          "isCorrect": false,
+          "feedback": "在 print(add(1), add(2)) 中，两个参数都是同一列表引用，输出时都已是 [1, 2]。"
+        }
+      ]
+    },
+    "pitfall": "只要默认参数是 `[]` 或 `{}` 等可变对象，跨调用就会累积状态；惯用写法是设默认值为 `None`，在函数体内创建新列表。",
+    "drill": {
+      "language": "python",
+      "prompt": "将 `buf` 改成安全的默认参数写法，使 `add(1)` 与 `add(2)` 互不干扰，输出 `[1] [2]`。",
+      "starterCode": "def add(x, buf=[]):\n    buf.append(x)\n    return buf\nprint(add(1), add(2))",
+      "expectedOutput": "[1] [2]\n",
+      "validationMode": "exact",
+      "hints": [
+        "把参数改为 `buf=None`，并在函数体开头加 `if buf is None: buf = []`。"
+      ]
+    },
+    "review": {
+      "question": "Python 函数默认参数是在什么时候求值的？",
+      "answer": "在函数定义（`def` 执行）时求值一次。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "python.internals.is-eq",
+    "title": "is 比较对象身份，== 比较值相等",
+    "difficulty": "intermediate",
+    "prereq": [
+      "python.internals.default-args"
+    ],
+    "terms": [
+      "is",
+      "==",
+      "对象身份"
+    ],
+    "hook": "`==` 调用 `__eq__` 比较两个对象的内容是否相等；`is` 直接比较两者的内存地址（`id()`）是不是同一个对象。",
+    "predict": {
+      "language": "python",
+      "code": "a = [1, 2]\nb = [1, 2]\nprint(a == b, a is b)",
+      "options": [
+        {
+          "label": "True False",
+          "isCorrect": true,
+          "feedback": "两个列表内容相等，但分别是独立创建的两个对象。"
+        },
+        {
+          "label": "True True",
+          "isCorrect": false,
+          "feedback": "列表不会被缓存复用为同一对象。"
+        }
+      ]
+    },
+    "pitfall": "小整数（`-5` 到 `256`）和短字符串可能触发 CPython 缓存驻留，误用 `is` 偶发通过测试，但在边界值会突然失败；`is` 只应用于 `None` 等单例判断。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断变量 `x` 是否为 `None` 并打印 `True`。",
+      "starterCode": "x = None\nprint(x == 0)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "改为 `print(x is None)`。"
+      ],
+      "solutionCode": "x = None\nprint(x is None)"
+    },
+    "review": {
+      "question": "Python 中什么时候应该使用 `is` 而不是 `==`？",
+      "answer": "比较单例对象（最典型的是 `x is None` / `x is not None`）时。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "python.internals.descriptor",
+    "title": "@property 背后的描述符协议",
+    "difficulty": "advanced",
+    "prereq": [
+      "python.internals.is-eq"
+    ],
+    "terms": [
+      "描述符",
+      "@property",
+      "__get__"
+    ],
+    "hook": "只要一个对象实现了 `__get__`/`__set__`，把它挂在类属性上就能拦截属性读写——`@property` 和实例方法绑定 `self` 都基于它。",
+    "predict": {
+      "language": "python",
+      "code": "class Box:\n    def __init__(self, v): self._v = v\n    @property\n    def value(self): return self._v * 2\nprint(Box(3).value)",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "访问 b.value 触发 getter 返回 3 * 2 = 6。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "property getter 将内部值乘了 2。"
+        }
+      ]
+    },
+    "pitfall": "如果只在 `@property` 里定义了 getter 而没定义 setter，外部赋值 `b.value = 10` 会直接抛出 `AttributeError`。",
+    "drill": {
+      "language": "python",
+      "prompt": "补全 `value` 属性，使 `Box(5).value` 输出 `10`。",
+      "starterCode": "class Box:\n    def __init__(self, v): self._v = v\n    @property\n    def value(self): return self._v\nprint(Box(5).value)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "将 `return self._v` 改为 `return self._v * 2`。"
+      ],
+      "solutionCode": "class Box:\n    def __init__(self, v): self._v = v\n    @property\n    def value(self): return self._v * 2\nprint(Box(5).value)"
+    },
+    "review": {
+      "question": "Python 中 `@property` 是基于哪项底层协议实现的？",
+      "answer": "描述符协议（Descriptor Protocol：`__get__` / `__set__` / `__delete__`）。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "networking.loadbalance.round-robin",
+    "title": "轮询（Round Robin）均匀分发",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "负载均衡",
+      "Round Robin",
+      "分发"
+    ],
+    "hook": "最基础的负载均衡策略按顺序把第 `i` 个请求分发给 `backends[i % len(backends)]`，适用于所有后端机器配置一致的无状态服务。",
+    "predict": {
+      "language": "python",
+      "code": "backends = ['s1', 's2', 's3']\nprint([backends[i % 3] for i in range(4)])",
+      "options": [
+        {
+          "label": "['s1', 's2', 's3', 's1']",
+          "isCorrect": true,
+          "feedback": "依次循环分配，第 4 个回到 s1。"
+        },
+        {
+          "label": "['s1', 's1', 's1', 's1']",
+          "isCorrect": false,
+          "feedback": "取模索引随 i 递增。"
+        }
+      ]
+    },
+    "pitfall": "当后端存在慢查询或长连接时，朴素轮询仍会不断把新请求派给已经卡死的高负载节点，此时应改用最少连接数策略。",
+    "drill": {
+      "language": "python",
+      "prompt": "对 3 台节点 `['a', 'b', 'c']`，打印第 `7` 个请求（从 0 开始计数）命中的节点名（`b`）。",
+      "starterCode": "backends = ['a', 'b', 'c']\ni = 7\nprint('')",
+      "expectedOutput": "b\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `backends[i % len(backends)]`。"
+      ],
+      "solutionCode": "backends = ['a', 'b', 'c']\ni = 7\nprint(backends[i % len(backends)])"
+    },
+    "review": {
+      "question": "朴素轮询在长耗时请求场景下的短板是什么？",
+      "answer": "它不感知节点实时负载，容易继续往已经积压大量慢请求的节点派单。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.loadbalance.least-conn",
+    "title": "最少活跃连接（Least Connections）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.loadbalance.round-robin"
+    ],
+    "terms": [
+      "Least Conn",
+      "长连接",
+      "自适应"
+    ],
+    "hook": "把新请求优先路由给当前并发连接数最少的健康后端，自动避开正在处理重计算或慢 I/O 的忙碌节点。",
+    "predict": {
+      "language": "python",
+      "code": "conns = {'a': 12, 'b': 3, 'c': 8}\nprint(min(conns, key=conns.get))",
+      "options": [
+        {
+          "label": "b",
+          "isCorrect": true,
+          "feedback": "节点 b 当前仅 3 条活跃连接，负载最轻。"
+        },
+        {
+          "label": "a",
+          "isCorrect": false,
+          "feedback": "节点 a 连接数最多。"
+        }
+      ]
+    },
+    "pitfall": "刚上线还没任何连接的节点在最少连接策略下会瞬间吸走几乎全部新流量（需配合慢启动预热）。",
+    "drill": {
+      "language": "python",
+      "prompt": "在活跃连接 `{'n1': 9, 'n2': 5, 'n3': 7}` 中打印最少连接节点的名字（`n2`）。",
+      "starterCode": "conns = {'n1': 9, 'n2': 5, 'n3': 7}\nprint('')",
+      "expectedOutput": "n2\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `min(conns, key=conns.get)`。"
+      ],
+      "solutionCode": "conns = {'n1': 9, 'n2': 5, 'n3': 7}\nprint(min(conns, key=conns.get))"
+    },
+    "review": {
+      "question": "Least Connections 相比 Round Robin 更适合哪类服务？",
+      "answer": "请求耗时方差极大（既有 5ms 轻接口又有 2s 重查询）或维护长连接的服务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.loadbalance.consistent-hash",
+    "title": "一致性哈希减少扩缩容重映射",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.loadbalance.least-conn"
+    ],
+    "terms": [
+      "一致性哈希",
+      "缓存命中",
+      "虚拟节点"
+    ],
+    "hook": "普通 `hash % N` 在增删 1 台缓存节点时几乎 100% key 都会失效重算。一致性哈希把节点与 key 都映射到圆环上，变更节点只影响顺时针相邻的一小段。",
+    "predict": {
+      "language": "python",
+      "code": "print(1 / 5)",
+      "options": [
+        {
+          "label": "0.2",
+          "isCorrect": true,
+          "feedback": "理想情况下 5 节点新增 1 台只影响约 1/5（20%）的 key。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "不会全部失效。"
+        }
+      ]
+    },
+    "pitfall": "物理节点数量少时直接上哈希环容易数据严重倾斜，必须给每台物理机挂载几十上百个虚拟节点（VNodes）打散分布。",
+    "drill": {
+      "language": "python",
+      "prompt": "集群从 `4` 台扩展到 `5` 台时，打印理论只需迁移的数据百分比整数（`20`）。",
+      "starterCode": "new_n = 5\nprint(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "理想迁移比例约 `1 / new_n`。"
+      ],
+      "solutionCode": "new_n = 5\nprint(int(100 / new_n))"
+    },
+    "review": {
+      "question": "为什么一致性哈希需要引入虚拟节点（Virtual Nodes）？",
+      "answer": "防止物理节点数较少时哈希落点不均匀，导致某台机器承接过多流量出现热点倾斜。"
+    }
+  }
+]

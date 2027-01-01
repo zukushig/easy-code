@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-app-standby-buckets.buckets",
+    "title": "五档待机桶与配额分层",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Standby Buckets",
+      "Doze",
+      "后台配额"
+    ],
+    "hook": "Android 9 起系统按用户使用频率把 App 动态放入 `Active`、`Working Set`、`Frequent`、`Rare`（及 Android 12+ 的 `Restricted`）桶中，桶越靠后，JobScheduler/AlarmManager 与网络配额越紧。",
+    "predict": {
+      "language": "text",
+      "code": "用户连续两周没打开过的工具 App，最可能被系统放入哪个桶？",
+      "options": [
+        {
+          "label": "Rare",
+          "isCorrect": true,
+          "feedback": "长期未互动会逐级降档，减少后台唤醒与耗电。"
+        },
+        {
+          "label": "Active",
+          "isCorrect": false,
+          "feedback": "只有当前前台或刚被用户互动的 App 处于 Active。"
+        },
+        {
+          "label": "Working Set",
+          "isCorrect": false,
+          "feedback": "Working Set 面向几乎每天使用的 App。"
+        }
+      ]
+    },
+    "pitfall": "开发机一直插着 USB 充电调试时，系统往往不会真正执行待机桶限流，必须用 `adb shell am set-standby-bucket` 手动切桶测试。",
+    "drill": {
+      "language": "bash",
+      "prompt": "输出调试时手动切换 App 到 Rare 桶的命令关键词（包含 `set-standby-bucket` 和 `rare`）。",
+      "starterCode": "echo \"am check-bucket com.example.app\"",
+      "expectedOutput": "set-standby-bucket.*rare\n",
+      "validationMode": "regex",
+      "hints": [
+        "使用 `set-standby-bucket com.example.app rare`。"
+      ],
+      "solutionCode": "echo \"adb shell am set-standby-bucket com.example.app rare\""
+    },
+    "review": {
+      "question": "为什么插着电源线做本地回归时不容易发现待机桶导致的后台延迟？",
+      "answer": "充电状态通常豁免大多数待机限流，需主动切桶并模拟拔电状态测试。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-app-standby-buckets.workmanager",
+    "title": "WorkManager 弹性调度与配额友好",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-app-standby-buckets.buckets"
+    ],
+    "terms": [
+      "WorkManager",
+      "JobScheduler",
+      "退避策略"
+    ],
+    "hook": "把非实时同步任务交给 `WorkManager` 并声明充电/Wi-Fi 等约束，既能让系统批量合并唤醒省电，也能在桶配额恢复时自动补跑。",
+    "predict": {
+      "language": "text",
+      "code": "哪个场景适合使用 WorkManager 而非前台服务？",
+      "options": [
+        {
+          "label": "每天夜间备份笔记与上传统计日志",
+          "isCorrect": true,
+          "feedback": "可延迟、可重试，符合待机桶批处理模型。"
+        },
+        {
+          "label": "正在进行的导航语音播报",
+          "isCorrect": false,
+          "feedback": "用户强感知且实时，应使用前台服务。"
+        },
+        {
+          "label": "播放本地音乐",
+          "isCorrect": false,
+          "feedback": "需持续响应媒体控制，应使用 MediaSession 前台服务。"
+        }
+      ]
+    },
+    "pitfall": "在 `Rare` 或 `Restricted` 桶里频繁重试失败的短周期任务，会迅速耗尽配额并触发更长的系统退避窗口。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出适合可延迟后台同步任务的标准 Jetpack 组件名称（`WorkManager`）。",
+      "starterCode": "fun schedulerName(): String = \"Thread\"",
+      "expectedOutput": "WorkManager\n",
+      "validationMode": "contains",
+      "hints": [
+        "把返回值改为 `\"WorkManager\"`。"
+      ],
+      "solutionCode": "fun schedulerName(): String = \"WorkManager\""
+    },
+    "review": {
+      "question": "App 被降到 `Rare` 桶后，周期性同步任务设计上最该注意什么？",
+      "answer": "拉长非关键同步间隔、合并请求并声明合理网络/充电约束，避免无效重试耗尽配额。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-app-standby-buckets.restricted-diag",
+    "title": "Restricted 桶触发与排查命令",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-app-standby-buckets.workmanager"
+    ],
+    "terms": [
+      "Restricted",
+      "dumpsys usagestats",
+      "耗电诊断"
+    ],
+    "hook": "Android 12+ 的 `Restricted` 桶是最严格档位：除用户手动设置限制外，后台过度耗电、异常唤醒也会触发系统降档。",
+    "predict": {
+      "language": "text",
+      "code": "哪条命令适合查看应用当前被系统分到哪个待机桶？",
+      "options": [
+        {
+          "label": "am get-standby-bucket <pkg>",
+          "isCorrect": true,
+          "feedback": "直接返回对应桶枚举值（如 10=ACTIVE, 40=RARE）。"
+        },
+        {
+          "label": "pm clear <pkg>",
+          "isCorrect": false,
+          "feedback": "这会清空应用全部数据。"
+        },
+        {
+          "label": "logcat -c",
+          "isCorrect": false,
+          "feedback": "这只是清空日志缓冲区。"
+        }
+      ]
+    },
+    "pitfall": "不要动辄引导用户把 App 加入「电池优化白名单」来绕过待机桶：既伤害续航，也可能在应用商店审核中受限。",
+    "drill": {
+      "language": "bash",
+      "prompt": "输出查询应用当前待机桶的命令（包含 `get-standby-bucket`）。",
+      "starterCode": "echo \"adb shell pm list packages\"",
+      "expectedOutput": "get-standby-bucket\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为调用 `adb shell am get-standby-bucket com.inkweave.codetree`。"
+      ],
+      "solutionCode": "echo \"adb shell am get-standby-bucket com.inkweave.codetree\""
+    },
+    "review": {
+      "question": "线上排查「后台同步突然变慢」时，先用什么命令确认是不是待机桶限流？",
+      "answer": "`adb shell am get-standby-bucket <package>`（或查看 `dumpsys usagestats`）。"
+    }
+  }
+]

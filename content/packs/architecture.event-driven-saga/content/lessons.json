@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "architecture.event-driven-saga.compensation",
+    "title": "Saga 正向步骤与逆向补偿",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Saga",
+      "补偿事务",
+      "最终一致性"
+    ],
+    "hook": "跨微服务无法依赖单库 ACID，Saga 把长事务拆成一系列本地事务 `T1..Tn`。若 `Tk` 失败，则按逆序执行补偿事务 `C(k-1)..C1` 回滚业务影响。",
+    "predict": {
+      "language": "python",
+      "code": "done = ['reserve_stock', 'charge_card']\ncomp = [f'undo_{x}' for x in reversed(done)]\nprint(','.join(comp))",
+      "options": [
+        {
+          "label": "undo_charge_card,undo_reserve_stock",
+          "isCorrect": true,
+          "feedback": "必须严格按完成的逆序执行补偿。"
+        },
+        {
+          "label": "undo_reserve_stock,undo_charge_card",
+          "isCorrect": false,
+          "feedback": "顺序错误可能导致依赖前置状态失败。"
+        }
+      ]
+    },
+    "pitfall": "补偿操作不能假设一定只执行一次，也不能假设业务数据未被后续操作修改；所有补偿接口必须设计成幂等（Idempotent）。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知已执行步骤 `done = ['book_flight', 'book_hotel']`，打印逆序补偿列表用逗号拼接（`undo_book_hotel,undo_book_flight`）。",
+      "starterCode": "done = ['book_flight', 'book_hotel']\nprint('')",
+      "expectedOutput": "undo_book_hotel,undo_book_flight\n",
+      "validationMode": "exact",
+      "hints": [
+        "先 `reversed(done)` 再用 `','.join(...)` 拼接。"
+      ],
+      "solutionCode": "done = ['book_flight', 'book_hotel']\nprint(','.join(f'undo_{x}' for x in reversed(done)))"
+    },
+    "review": {
+      "question": "Saga 的隔离性与传统 ACID 事务有何不同？",
+      "answer": "Saga 不锁住全局资源，缺乏严格的隔离性（中间状态对外可见），通常通过语义锁或「待确认」状态规避脏读风险。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.event-driven-saga.outbox",
+    "title": "事务性发件箱（Outbox）防双写丢失",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.event-driven-saga.compensation"
+    ],
+    "terms": [
+      "Outbox",
+      "双写一致",
+      "CDC"
+    ],
+    "hook": "先写业务数据库再发 MQ，一旦发 MQ 前进程崩溃就会丢消息。Outbox 模式把业务表更新与事件写入同一张本地 `outbox` 表，在同一本地事务里原子提交，再由中继器异步投递。",
+    "predict": {
+      "language": "python",
+      "code": "outbox = [{'id': 1, 'sent': False}, {'id': 2, 'sent': True}]\npending = [m['id'] for m in outbox if not m['sent']]\nprint(pending)",
+      "options": [
+        {
+          "label": "[1]",
+          "isCorrect": true,
+          "feedback": "仅过滤尚未投递成功的消息继续重发。"
+        },
+        {
+          "label": "[1, 2]",
+          "isCorrect": false,
+          "feedback": "未排除已发送状态。"
+        }
+      ]
+    },
+    "pitfall": "Outbox 保证的是至少一次投递（At-least-once），若中继器投递成功但更新 `sent=True` 前宕机，下游会收到重复消息，必须做幂等去重。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计 `outbox = [{'sent': False}, {'sent': True}, {'sent': False}]` 中待投递事件数（打印 `2`）。",
+      "starterCode": "outbox = [{'sent': False}, {'sent': True}, {'sent': False}]\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "用 `sum(1 for m in outbox if not m['sent'])`。"
+      ],
+      "solutionCode": "outbox = [{'sent': False}, {'sent': True}, {'sent': False}]\nprint(sum(1 for m in outbox if not m['sent']))"
+    },
+    "review": {
+      "question": "为什么 Outbox 不能直接实现 Exactly-once 投递？",
+      "answer": "因为「推送到 MQ」与「标记本地已发」跨了两个独立系统，只能保证至少一次投递，靠下游幂等消费达成等效恰好一次。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.event-driven-saga.idempotency",
+    "title": "消费端幂等去重表",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.event-driven-saga.outbox"
+    ],
+    "terms": [
+      "幂等性",
+      "去重表",
+      "event_id"
+    ],
+    "hook": "每个事件携带全局唯一的 `event_id`。消费端在处理业务与向去重表插入 `event_id`（主键唯一约束）放在同一个本地事务里，重复消息会直接命中冲突并安全跳过。",
+    "predict": {
+      "language": "python",
+      "code": "seen = {'e1', 'e2'}\nnew_events = ['e2', 'e3', 'e1', 'e4']\nhandled = [e for e in new_events if e not in seen]\nprint(handled)",
+      "options": [
+        {
+          "label": "['e3', 'e4']",
+          "isCorrect": true,
+          "feedback": "跳过已处理的 e1 与 e2，仅执行首次到达的事件。"
+        },
+        {
+          "label": "['e2', 'e3', 'e1', 'e4']",
+          "isCorrect": false,
+          "feedback": "未做去重检查。"
+        }
+      ]
+    },
+    "pitfall": "只在内存 `set` 里做去重会在服务重启后丢失状态；生产环境必须依赖带唯一索引的持久化表或带过期策略的 Redis 原子键。",
+    "drill": {
+      "language": "python",
+      "prompt": "对事件列表 `['a', 'b', 'a', 'c', 'b']` 保序去重后用逗号拼接打印（`a,b,c`）。",
+      "starterCode": "events = ['a', 'b', 'a', 'c', 'b']\nprint('')",
+      "expectedOutput": "a,b,c\n",
+      "validationMode": "exact",
+      "hints": [
+        "维护 `seen` 集合并按顺序追加未见过的元素。"
+      ],
+      "solutionCode": "events = ['a', 'b', 'a', 'c', 'b']\nseen = set()\nout = []\nfor e in events:\n    if e not in seen:\n        seen.add(e)\n        out.append(e)\nprint(','.join(out))"
+    },
+    "review": {
+      "question": "去重表写入为什么要和业务更新放在同一个事务中？",
+      "answer": "避免业务成功但去重记录未写入导致重试时重复执行，或去重记录写入但业务回滚导致消息永久丢失。"
+    }
+  }
+]

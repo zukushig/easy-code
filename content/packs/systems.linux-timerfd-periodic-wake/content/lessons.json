@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-timerfd-periodic-wake.timerfd-as-fd",
+    "title": "timerfd 把定时器抽象为可读文件描述符",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "timerfd",
+      "epoll",
+      "单调时钟"
+    ],
+    "hook": "传统 POSIX 信号定时器（`SIGALRM`）很难在多线程事件循环里安全处理。Linux **`timerfd_create()`** 直接返回一个普通 **fd**，到期时自动变为可读，无缝塞进 `epoll_wait()` 与网络 socket 统一调度。",
+    "predict": {
+      "language": "python",
+      "code": "clock = 'CLOCK_MONOTONIC'\nprint('safe' if clock == 'CLOCK_MONOTONIC' else 'jump-risk')",
+      "options": [
+        {
+          "label": "safe",
+          "isCorrect": true,
+          "feedback": "CLOCK_MONOTONIC 单调递增，不受 NTP 校时或手动改时间影响。"
+        },
+        {
+          "label": "jump-risk",
+          "isCorrect": false,
+          "feedback": "CLOCK_REALTIME 才会随系统墙上时间回拨而跳变。"
+        }
+      ]
+    },
+    "pitfall": "在业务超时与心跳调度中，几乎总是优先用 `CLOCK_MONOTONIC`；只有日历闹钟才用 `CLOCK_REALTIME`。",
+    "drill": {
+      "language": "python",
+      "prompt": "每隔 `250 ms` 触发一次心跳定时器，`1` 秒内会触发几次（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "1000 // 250 = 4。"
+      ],
+      "solutionCode": "print(1000 // 250)"
+    },
+    "review": {
+      "question": "Linux 事件循环中为什么通常优先选用 `CLOCK_MONOTONIC` 而不是 `CLOCK_REALTIME` 创建 `timerfd`？",
+      "answer": "单调时钟不受 NTP 网络校时或管理员修改系统时间影响，避免定时器突然提前触发或长时间挂死。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-timerfd-periodic-wake.uint64-expiration-count",
+    "title": "read() timerfd 返回 8 字节 uint64 累计超时次数",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.linux-timerfd-periodic-wake.timerfd-as-fd"
+    ],
+    "terms": [
+      "uint64_t",
+      "超时合并",
+      "read 排空"
+    ],
+    "hook": "当进程繁忙错过好几次定时器滴答时，`timerfd` 不会丢失通知，而是把累计触发次数存进一个 **8 字节 `uint64_t`**。在 `epoll` 回调里调用 `read(tfd, &exp, 8)` 即可一次读出“到底迟到了几次”并重新武装。",
+    "predict": {
+      "language": "python",
+      "code": "interval_ms, stall_ms = 50, 220\nexpirations = stall_ms // interval_ms\nprint(expirations)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "卡顿 220 ms 期间共错过了 4 次 50 ms 定时器超时。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "timerfd 会把错过的周期数累加在 uint64 返回值里，而非只报 1。"
+        }
+      ]
+    },
+    "pitfall": "如果收到 `epoll` 可读事件后**忘记调用 `read()` 排空**，在水平触发（LT）模式下 `epoll_wait()` 会立刻无限自旋吃满 100% CPU！",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `timerfd` 周期为 `100 ms`，事件循环被阻塞 `750 ms` 后恢复，单次 `read()` 读出的累计超时次数 `exp` 是多少（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "750 // 100 = 7。"
+      ],
+      "solutionCode": "print(750 // 100)"
+    },
+    "review": {
+      "question": "在 `epoll` 水平触发（LT）模式下，如果不对已到期的 `timerfd` 执行 `read()` 会发生什么？",
+      "answer": "描述符会持续保持可读状态，导致 `epoll_wait()` 不断立即返回，线程空转打满 CPU。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-timerfd-periodic-wake.timerfd-disarm-zero",
+    "title": "用 it_value=0 取消定时并避免无效唤醒（省电）",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.linux-timerfd-periodic-wake.uint64-expiration-count"
+    ],
+    "terms": [
+      "itimerspec",
+      "disarm",
+      "空闲唤醒"
+    ],
+    "hook": "调用 `timerfd_settime()` 并把 `it_value` 的秒和纳秒都置为 `0` 即可**停用定时器**。在移动设备或低功耗后台服务里，没有待处理任务时停掉周期 timerfd 是消除 CPU 唤醒耗电的基本功。",
+    "predict": {
+      "language": "python",
+      "code": "it_value = (0, 0)\narmed = any(it_value)\nprint(armed)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "it_value 全零代表定时器已安全解除武装（disarm）。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "(0, 0) 会停用 timerfd 而非立即触发。"
+        }
+      ]
+    },
+    "pitfall": "如果只把 `it_interval` 置零而 `it_value` 非零，它只是变成了**单次（one-shot）定时器**，并非取消。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个空闲服务若将原本每秒唤醒 `10` 次的周期 `timerfd` 停用，`1` 分钟内减少多少次无谓的 CPU 唤醒（`600`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "600\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 * 60 = 600。"
+      ],
+      "solutionCode": "print(10 * 60)"
+    },
+    "review": {
+      "question": "调用 `timerfd_settime()` 时，只将 `it_interval` 设为 0 与将 `it_value` 设为 0 分别有什么效果？",
+      "answer": "`it_interval = 0` 使定时器变为触发一次后停止（one-shot）；`it_value = 0` 会立刻彻底取消当前定时器。"
+    }
+  }
+]

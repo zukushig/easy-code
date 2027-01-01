@@ -1,176 +1,71 @@
 [
   {
-    "id": "wmpc.min-periodic-interval-15m",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.android-workmanager-periodic-constraints.periodic-min-interval",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "PeriodicWorkRequest 最小 15 分钟周期与 Flex 弹性窗口",
-      "en": "15-Minute Minimum Period & Flex Window"
+      "zh-CN": "周期任务的 15 分钟最小间隔与 Flex 窗口"
     },
     "summary": {
-      "zh-CN": "WorkManager 强制最小周期 15 分钟，配合 FlexInterval 允许系统在窗口末尾批处理唤醒。",
-      "en": "PeriodicWorkRequest enforces a 15-minute minimum and batches execution in the flex window."
+      "zh-CN": "想在 Android 后台每 5 分钟同步一次？WorkManager 会静默把周期**强制拉长到最小 15 分钟（`MIN_PERIODIC_INTERVAL_MILLIS`）**，这是为了配合 Doze 模式保护电量。"
     },
     "objectives": [
       {
-        "zh-CN": "理解PeriodicWorkRequest 最小 15 分钟周期与 Flex 弹性窗口的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of 15-Minute Minimum Period & Flex Window"
+        "zh-CN": "为什么 Android WorkManager 不允许将 `PeriodicWorkRequest` 的重复间隔设为小于 15 分钟？"
       }
     ],
     "termIds": [
-      "term.wmpc.flex-interval"
+      "term.WorkManager",
+      "term.PeriodicWorkRequest",
+      "term.Flex 窗口"
     ],
     "exampleIds": [
-      "ex.wmpc.min-periodic-interval-15m.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmpc.min-periodic-interval-15m.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-workmanager-periodic-constraints.periodic-min-interval.drill"
+    ]
   },
   {
-    "id": "wmpc.constraints-unmetered-battery",
-    "domain": "systems",
+    "id": "systems.android-workmanager-periodic-constraints.constraints-charging-network",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "NetworkType.UNMETERED 与 requiresBatteryNotLow 约束组合",
-      "en": "Unmetered Network & Battery Constraints"
+      "zh-CN": "组合约束：充电、非计量网络与存储充足"
     },
     "summary": {
-      "zh-CN": "离线知识包后台增量同步绑定非计费 Wi-Fi 与非低电量约束，避免偷跑流量与掉电。",
-      "en": "Gate background knowledge pack syncs on UNMETERED network and BatteryNotLow."
+      "zh-CN": "端侧知识包增量更新或向量库重建不急于一时。给任务挂上 **`UNMETERED`（Wi-Fi）+ `setRequiresCharging(true)` + `setRequiresStorageNotLow(true)`**，等手机插上电连 Wi-Fi 时悄然完成。"
     },
     "objectives": [
       {
-        "zh-CN": "理解NetworkType.UNMETERED 与 requiresBatteryNotLow 约束组合的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Unmetered Network & Battery Constraints"
+        "zh-CN": "当 WorkManager 正在运行一个大任务时，用户突然断开 Wi-Fi 导致 `UNMETERED` 约束不再满足，会发生什么？"
       }
     ],
     "termIds": [
-      "term.wmpc.work-constraints"
+      "term.Constraints",
+      "term.UNMETERED",
+      "term.低电量约束"
     ],
     "exampleIds": [
-      "ex.wmpc.constraints-unmetered-battery.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmpc.constraints-unmetered-battery.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-workmanager-periodic-constraints.constraints-charging-network.drill"
+    ]
   },
   {
-    "id": "wmpc.existing-periodic-work-policy",
-    "domain": "systems",
+    "id": "systems.android-workmanager-periodic-constraints.exponential-backoff",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "KEEP 与 UPDATE 唯一周期任务去重策略对比",
-      "en": "ExistingPeriodicWorkPolicy KEEP vs UPDATE"
+      "zh-CN": "指数退避（EXPONENTIAL Backoff）与重试上限"
     },
     "summary": {
-      "zh-CN": "常规调度使用 KEEP 保留既有计时进度；配置或周期变更时使用 UPDATE 平滑替换。",
-      "en": "Use KEEP to preserve existing schedules or UPDATE when interval/constraints change."
+      "zh-CN": "服务器暂时 503，别紧接着疯狂重试打爆后台。Worker 返回 `Result.retry()` 并配置 **`BackoffPolicy.EXPONENTIAL`**（如初始 30s），等待间隔会按 $30, 60, 120, 240\\dots$ 指数拉长。"
     },
     "objectives": [
       {
-        "zh-CN": "理解KEEP 与 UPDATE 唯一周期任务去重策略对比的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of ExistingPeriodicWorkPolicy KEEP vs UPDATE"
+        "zh-CN": "在 Worker 中为什么应该结合 `runAttemptCount` 判断是否从 `Result.retry()` 转为 `Result.failure()`？"
       }
     ],
     "termIds": [
-      "term.wmpc.keep-vs-update"
+      "term.指数退避",
+      "term.Result.retry()",
+      "term.最大退避时间"
     ],
     "exampleIds": [
-      "ex.wmpc.existing-periodic-work-policy.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmpc.existing-periodic-work-policy.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wmpc.exponential-backoff-retry",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Result.retry() 与指数退避延迟上限计算",
-      "en": "Result.retry() Exponential Backoff"
-    },
-    "summary": {
-      "zh-CN": "网络瞬断返回 Result.retry() 后按 backoffDelay * 2^(attempt-1) 指数退避。",
-      "en": "Return Result.retry() on transient errors to back off exponentially up to the cap."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Result.retry() 与指数退避延迟上限计算的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Result.retry() Exponential Backoff"
-      }
-    ],
-    "termIds": [
-      "term.wmpc.exponential-backoff"
-    ],
-    "exampleIds": [
-      "ex.wmpc.exponential-backoff-retry.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmpc.exponential-backoff-retry.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wmpc.work-info-state-observation",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "WorkInfo.State 状态机与 runAttemptCount 熔断",
-      "en": "WorkInfo State & runAttemptCount Guard"
-    },
-    "summary": {
-      "zh-CN": "当 runAttemptCount 超过阈值时放弃重试并返回 Result.failure() 记录诊断日志。",
-      "en": "Observe runAttemptCount and return Result.failure() once max attempts are exceeded."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解WorkInfo.State 状态机与 runAttemptCount 熔断的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of WorkInfo State & runAttemptCount Guard"
-      }
-    ],
-    "termIds": [
-      "term.wmpc.run-attempt"
-    ],
-    "exampleIds": [
-      "ex.wmpc.work-info-state-observation.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmpc.work-info-state-observation.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wmpc.workmanager-testing-driver",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "TestDriver.setPeriodDelayMet 与约束满足单元测试",
-      "en": "WorkManager TestDriver Verification"
-    },
-    "summary": {
-      "zh-CN": "在 Robolectric/仪器化测试中通过 WorkManagerTestInitHelper 与 TestDriver 立即触发周期任务。",
-      "en": "Use TestDriver.setAllConstraintsMet and setPeriodDelayMet in tests without waiting 15m."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解TestDriver.setPeriodDelayMet 与约束满足单元测试的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of WorkManager TestDriver Verification"
-      }
-    ],
-    "termIds": [
-      "term.wmpc.test-driver"
-    ],
-    "exampleIds": [
-      "ex.wmpc.workmanager-testing-driver.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmpc.workmanager-testing-driver.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-workmanager-periodic-constraints.exponential-backoff.drill"
+    ]
   }
 ]

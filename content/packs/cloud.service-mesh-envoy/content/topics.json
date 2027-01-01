@@ -1,176 +1,71 @@
 [
   {
-    "id": "mesh.xds.config",
-    "domain": "cloud",
+    "id": "cloud.service-mesh-envoy.envoy-lds-cds",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Envoy xDS 四类动态发现协议 LDS/RDS/CDS/EDS",
-      "en": "Envoy xDS (LDS/RDS/CDS/EDS)"
+      "zh-CN": "Envoy Listener / Route / Cluster 链路"
     },
     "summary": {
-      "zh-CN": "控制面通过 gRPC 流式推送监听(LDS)->路由(RDS)->集群(CDS)->端点(EDS)热更新零重启。",
-      "en": "Control plane streams Listener/Route/Cluster/Endpoint configs with zero reload."
+      "zh-CN": "Envoy 把请求转发拆成四层配置：`Listener`(监听端口) -> `Route`(匹配路径) -> `Cluster`(逻辑服务组) -> `Endpoint`(真实 Pod IP)。"
     },
     "objectives": [
       {
-        "zh-CN": "串联 LDS -> RDS -> CDS -> EDS 解析请求命中的后端 Pod IP",
-        "en": "Resolve request path through LDS->RDS->CDS->EDS chain"
+        "zh-CN": "LDS、RDS、CDS、EDS 分别对应 Envoy 的哪四类资源？"
       }
     ],
     "termIds": [
-      "term.mesh-xds"
+      "term.Envoy",
+      "term.LDS",
+      "term.CDS"
     ],
     "exampleIds": [
-      "ex.mesh.xds.config.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.xds.config.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.cloud.service-mesh-envoy.envoy-lds-cds.drill"
+    ]
   },
   {
-    "id": "mesh.cb.pending",
-    "domain": "cloud",
+    "id": "cloud.service-mesh-envoy.xds-push",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Envoy 无状态熔断器 MaxPendingRequests",
-      "en": "Envoy Circuit Breaker Thresholds"
+      "zh-CN": "xDS 最终一致性与增量推送"
     },
     "summary": {
-      "zh-CN": "限制发往上游集群的最大并发连接与挂起队列长度，超限立即本地快速失败 503。",
-      "en": "Cap concurrent connections and pending queue depth, failing fast with 503."
+      "zh-CN": "控制面通过长连接 gRPC 流（xDS API）向成百上千个 Envoy 推送最新路由与节点表。增量 xDS（Delta xDS）只下发变更资源，极大降低控制面 CPU 和带宽。"
     },
     "objectives": [
       {
-        "zh-CN": "检查当前在途请求数与挂起数是否触发 max_pending_requests 溢出",
-        "en": "Trip fast-fail when pending requests reach Envoy threshold"
+        "zh-CN": "控制面宕机瞬间 Envoy 数据面会立即断流吗？"
       }
     ],
     "termIds": [
-      "term.mesh-cb"
+      "term.xDS",
+      "term.Delta xDS",
+      "term.gRPC"
     ],
     "exampleIds": [
-      "ex.mesh.cb.pending.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.cb.pending.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.cloud.service-mesh-envoy.xds-push.drill"
+    ]
   },
   {
-    "id": "mesh.outlier.eject",
-    "domain": "cloud",
+    "id": "cloud.service-mesh-envoy.outlier-detection",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "自适应离群点摘除 Outlier Detection",
-      "en": "Outlier Detection & Ejection"
+      "zh-CN": "Outlier Detection 异常节点被动摘除"
     },
     "summary": {
-      "zh-CN": "边车被动统计上游端点连续 5xx 错误，超限即临时摘除并设最大摘除比例防全摘空。",
-      "en": "Passively eject endpoints hitting consecutive 5xx while capping max_ejection_percent."
+      "zh-CN": "主动健康检查按固定周期发探针，反应慢。Envoy 的 Outlier Detection 直接在真实请求里统计连续 5xx 次数，一旦超标立即临时摘除故障实例。"
     },
     "objectives": [
       {
-        "zh-CN": "在 10 个实例与 30% 最大摘除上限约束下计算最多允许摘除节点数",
-        "en": "Enforce 30% max_ejection_percent cap across 10 endpoints"
+        "zh-CN": "为什么必须配置 `max_ejection_percent`？"
       }
     ],
     "termIds": [
-      "term.mesh-outlier"
+      "term.Outlier Detection",
+      "term.被动健康检查",
+      "term.Envoy"
     ],
     "exampleIds": [
-      "ex.mesh.outlier.eject.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.outlier.eject.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mesh.retry.budget",
-    "domain": "cloud",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "重试预算 Retry Budget 防重试风暴放大",
-      "en": "Retry Budget Storm Prevention"
-    },
-    "summary": {
-      "zh-CN": "限制整个集群的重试流量不得超过正常请求量的 20%，避免多层微服务重试引发雪崩。",
-      "en": "Cap cluster-wide retries at <= 20% of active requests to avoid retry storms."
-    },
-    "objectives": [
-      {
-        "zh-CN": "根据当前在途 100 请求与 20% 重试预算计算允许并发重试上限",
-        "en": "Compute max allowed concurrent retries for 100 active requests at 20%"
-      }
-    ],
-    "termIds": [
-      "term.mesh-retry-budget"
-    ],
-    "exampleIds": [
-      "ex.mesh.retry.budget.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.retry.budget.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mesh.traffic.header",
-    "domain": "cloud",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "基于 HTTP Header 的精细金丝雀路由",
-      "en": "Header-Based Canary Traffic Splitting"
-    },
-    "summary": {
-      "zh-CN": "仅对携带 x-canary: beta 的内部测试请求路由至 v2 子集，普通用户零感知。",
-      "en": "Route requests matching x-canary: beta header to v2 subset cleanly."
-    },
-    "objectives": [
-      {
-        "zh-CN": "根据请求头匹配规则将流量分发到 v2 或默认 v1 子集",
-        "en": "Route request to v2 subset when x-canary header equals beta"
-      }
-    ],
-    "termIds": [
-      "term.mesh-canary-header"
-    ],
-    "exampleIds": [
-      "ex.mesh.traffic.header.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.traffic.header.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mesh.sidecar.iptables",
-    "domain": "cloud",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "边车 iptables/eBPF 透明流量劫持",
-      "en": "Sidecar Transparent Traffic Interception"
-    },
-    "summary": {
-      "zh-CN": "Pod 启动时 initContainer 配置规则将业务出入站 TCP 重定向至边车 15001/15006 端口。",
-      "en": "Redirect pod inbound/outbound TCP transparently to sidecar ports 15006/15001."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟 Pod 流量按入站/出站方向分别映射至边车劫持监听端口",
-        "en": "Map pod inbound and outbound traffic to sidecar intercept ports"
-      }
-    ],
-    "termIds": [
-      "term.mesh-sidecar"
-    ],
-    "exampleIds": [
-      "ex.mesh.sidecar.iptables.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.sidecar.iptables.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.cloud.service-mesh-envoy.outlier-detection.drill"
+    ]
   }
 ]

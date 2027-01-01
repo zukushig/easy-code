@@ -1,176 +1,71 @@
 [
   {
-    "id": "pyint.descriptor.protocol",
-    "domain": "python",
+    "id": "python.internals.default-args",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "描述符协议（__get__ / __set__）",
-      "en": "Descriptor Protocol (__get__/__set__)"
+      "zh-CN": "函数默认参数求值时机"
     },
     "summary": {
-      "zh-CN": "property、staticmethod 与 ORM 字段校验的底层都依赖描述符，拦截属性读写实现复用校验。",
-      "en": "Descriptors power @property and ORM fields by intercepting attribute access via __get__/__set__."
+      "zh-CN": "Python 函数的默认参数只会在 `def` 定义执行时求值一次，并存进函数的 `__defaults__` 元组，而不是每次调用时新建。"
     },
     "objectives": [
       {
-        "zh-CN": "能编写限制正整数的数据描述符",
-        "en": "Implement positive-int data descriptor"
+        "zh-CN": "Python 函数默认参数是在什么时候求值的？"
       }
     ],
     "termIds": [
-      "term.pyint-desc"
+      "term.默认参数",
+      "term.函数对象",
+      "term.可变对象"
     ],
     "exampleIds": [
-      "ex.pyint.descriptor.protocol.demo"
-    ],
-    "exerciseIds": [
-      "ex.pyint.descriptor.protocol.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.python.internals.default-args.drill"
+    ]
   },
   {
-    "id": "pyint.context.manager",
-    "domain": "python",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "@contextmanager 与 try/finally 清理",
-      "en": "@contextmanager & Safe Cleanup"
-    },
-    "summary": {
-      "zh-CN": "用 @contextmanager 装饰含 yield 的生成器即可极简编写上下文管理器，异常时 finally 仍保证释放资源。",
-      "en": "@contextmanager turns a yield function into a with-statement ensuring finally cleanup."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能用 @contextmanager 编写异常安全资源守卫",
-        "en": "Write exception-safe @contextmanager guard"
-      }
-    ],
-    "termIds": [
-      "term.pyint-ctx"
-    ],
-    "exampleIds": [
-      "ex.pyint.context.manager.demo"
-    ],
-    "exerciseIds": [
-      "ex.pyint.context.manager.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pyint.mro.c3",
-    "domain": "python",
+    "id": "python.internals.is-eq",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "多重继承 C3 线性化与 super()",
-      "en": "C3 Linearization MRO & super()"
+      "zh-CN": "is 比较对象身份，== 比较值相等"
     },
     "summary": {
-      "zh-CN": "Python 通过 C3 MRO 算法为菱形继承确定唯一方法解析顺序，super() 按 MRO 下一位协作调用而非硬编码父类。",
-      "en": "C3 MRO orders diamond inheritance deterministically; super() delegates to the next class in MRO."
+      "zh-CN": "`==` 调用 `__eq__` 比较两个对象的内容是否相等；`is` 直接比较两者的内存地址（`id()`）是不是同一个对象。"
     },
     "objectives": [
       {
-        "zh-CN": "能查看菱形继承类的 __mro__ 解析顺序",
-        "en": "Inspect diamond class __mro__ order"
+        "zh-CN": "Python 中什么时候应该使用 `is` 而不是 `==`？"
       }
     ],
     "termIds": [
-      "term.pyint-mro"
+      "term.is",
+      "term.==",
+      "term.对象身份"
     ],
     "exampleIds": [
-      "ex.pyint.mro.c3.demo"
-    ],
-    "exerciseIds": [
-      "ex.pyint.mro.c3.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.python.internals.is-eq.drill"
+    ]
   },
   {
-    "id": "pyint.generator.send",
-    "domain": "python",
-    "difficulty": "intermediate",
+    "id": "python.internals.descriptor",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "生成器双向通信（yield 与 send）",
-      "en": "Generator Coroutines via .send()"
+      "zh-CN": "@property 背后的描述符协议"
     },
     "summary": {
-      "zh-CN": "生成器不仅能向外 yield 产出值，还能通过 gen.send(val) 从外部向暂停处注入新数据实现状态机。",
-      "en": "Generators accept external values back into the paused yield expression via .send()."
+      "zh-CN": "只要一个对象实现了 `__get__`/`__set__`，把它挂在类属性上就能拦截属性读写——`@property` 和实例方法绑定 `self` 都基于它。"
     },
     "objectives": [
       {
-        "zh-CN": "能编写接收 .send() 累加值的流式协程生成器",
-        "en": "Implement running-sum coroutine with .send()"
+        "zh-CN": "Python 中 `@property` 是基于哪项底层协议实现的？"
       }
     ],
     "termIds": [
-      "term.pyint-send"
+      "term.描述符",
+      "term.@property",
+      "term.__get__"
     ],
     "exampleIds": [
-      "ex.pyint.generator.send.demo"
-    ],
-    "exerciseIds": [
-      "ex.pyint.generator.send.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pyint.dataclass.frozen",
-    "domain": "python",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "frozen=True 与 slots=True 不可变值对象",
-      "en": "Frozen & Slotted Dataclasses"
-    },
-    "summary": {
-      "zh-CN": "@dataclass(frozen=True, slots=True) 一行生成不可变、可哈希（可作字典键/集合元素）且低内存的值对象。",
-      "en": "@dataclass(frozen=True, slots=True) creates immutable, hashable, low-memory value types."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能定义可放入 set 的不可变 dataclass 值对象",
-        "en": "Define hashable frozen dataclass in a set"
-      }
-    ],
-    "termIds": [
-      "term.pyint-dc"
-    ],
-    "exampleIds": [
-      "ex.pyint.dataclass.frozen.demo"
-    ],
-    "exerciseIds": [
-      "ex.pyint.dataclass.frozen.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pyint.gc.weakvalue",
-    "domain": "python",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "WeakValueDictionary 自动清理缓存",
-      "en": "WeakValueDictionary Auto-Evicting Cache"
-    },
-    "summary": {
-      "zh-CN": "普通字典缓存会强引用对象导致永不释放；WeakValueDictionary 在外部强引用消失后自动移除条目。",
-      "en": "WeakValueDictionary caches live objects without retaining them once callers drop references."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能验证 WeakValueDictionary 在 del 后自动缩小",
-        "en": "Verify WeakValueDictionary auto-eviction"
-      }
-    ],
-    "termIds": [
-      "term.pyint-wvd"
-    ],
-    "exampleIds": [
-      "ex.pyint.gc.weakvalue.demo"
-    ],
-    "exerciseIds": [
-      "ex.pyint.gc.weakvalue.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.python.internals.descriptor.drill"
+    ]
   }
 ]

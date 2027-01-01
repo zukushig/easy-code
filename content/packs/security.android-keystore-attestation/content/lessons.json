@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-attestation.challenge-binding",
+    "title": "Attestation Challenge 防重放绑定",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Attestation Challenge",
+      "防重放",
+      "Keystore"
+    ],
+    "hook": "生成硬件证明密钥时必须传入服务端下发的一次性随机 `challenge`（nonce）。证明扩展会把该值签进硬件证书，防止攻击者录制旧设备的合法证书进行重放。",
+    "predict": {
+      "language": "python",
+      "code": "server_nonce = '9f2a'\ncert_nonce = '9f2a'\nprint(server_nonce == cert_nonce)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "证书中的 challenge 与服务端本次签发一致，可防止重放。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个字符串完全相等。"
+        }
+      ]
+    },
+    "pitfall": "如果 challenge 由客户端本地生成而不是服务端随机下发，攻击者完全可以自己生成并伪造整个调用时机。",
+    "drill": {
+      "language": "python",
+      "prompt": "若服务端要求 challenge 至少 `16` 字节，16 字节对应多少位十六进制字符串（`32`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "32\n",
+      "validationMode": "exact",
+      "hints": [
+        "每字节对应 2 个十六进制字符。"
+      ],
+      "solutionCode": "print(16 * 2)"
+    },
+    "review": {
+      "question": "为什么 Attestation Challenge 必须由服务端一次性随机下发？",
+      "answer": "确保硬件证书是针对当前会话实时生成的，杜绝旧证书重放攻击。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-attestation.cert-chain",
+    "title": "证书链自底向上校验与根证书锚定",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-keystore-attestation.challenge-binding"
+    ],
+    "terms": [
+      "X.509 证书链",
+      "Google Hardware Root",
+      "验签"
+    ],
+    "hook": "客户端上报的 `getCertificateChain()` 必须由服务端逐级验证签名直到可信的 Google 硬件证明根证书，并检查吊销列表（CRL/status JSON）。",
+    "predict": {
+      "language": "python",
+      "code": "chain = ['leaf', 'intermediate', 'root']\nprint(chain[-1] == 'root')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "验证必须锚定到服务端硬编码的可信根证书。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "chain 最后一个元素即为 root。"
+        }
+      ]
+    },
+    "pitfall": "只验证叶子证书与中间证书之间签名匹配、却不比对根证书是否属于官方可信根，攻击者可自签一整条假证书链轻松绕过。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条含叶子、2 个中间证书和 1 个根证书的链总长度为多少（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 + 2 + 1 = 4。"
+      ],
+      "solutionCode": "print(1 + 2 + 1)"
+    },
+    "review": {
+      "question": "服务端验证 Keystore 证明证书链时为何必须检查吊销列表？",
+      "answer": "防止已被泄露私钥的老旧或受损机型继续通过硬件证明校验。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-attestation.security-level",
+    "title": "解析 attestationSecurityLevel 与 bootState",
+    "difficulty": "advanced",
+    "prereq": [
+      "security.android-keystore-attestation.cert-chain"
+    ],
+    "terms": [
+      "TEE",
+      "StrongBox",
+      "Verified Boot"
+    ],
+    "hook": "解析证书 ASN.1 扩展 `KeyDescription` 可读取设备安全级别（Software / TEE / StrongBox）与 `verifiedBootState`（Verified / Unverified），据此决定高风险业务是否放行。",
+    "predict": {
+      "language": "python",
+      "code": "allowed_levels = {'TEE', 'StrongBox'}\nprint('Software' in allowed_levels)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "软件级密钥无法抵御 Root 内存提取，高安全场景通常拒绝。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "allowed_levels 仅包含硬件级 TEE 和 StrongBox。"
+        }
+      ]
+    },
+    "pitfall": "在客户端本地完成硬件证明校验没有安全意义——被 Root/Hook 的环境可以直接篡改返回值；校验必须在服务端执行。",
+    "drill": {
+      "language": "python",
+      "prompt": "若仅允许 `TEE` 或 `StrongBox` 且设备 bootState 为 `Verified`，检查 `('TEE', 'Verified')` 是否通过（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "同时判断两个条件。"
+      ],
+      "solutionCode": "lvl, boot = 'TEE', 'Verified'\nprint(lvl in {'TEE', 'StrongBox'} and boot == 'Verified')"
+    },
+    "review": {
+      "question": "为什么 Keystore 硬件证明必须在服务端而非客户端校验？",
+      "answer": "客户端代码可能被逆向或 Hook 篡改返回结果，只有服务端校验具备可信根。"
+    }
+  }
+]

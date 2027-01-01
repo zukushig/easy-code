@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-prompt.can-authenticate",
+    "title": "弹窗前先用 canAuthenticate() 检查可用性",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "BiometricManager",
+      "canAuthenticate",
+      "状态检查"
+    ],
+    "hook": "不是每台设备都录入了指纹或配备强生物识别硬件；在展示开关或弹窗前先调用 `BiometricManager.canAuthenticate(authenticators)` 区分「无硬件」「未录入」「可用」三种状态。",
+    "predict": {
+      "language": "text",
+      "code": "canAuthenticate() 返回 BIOMETRIC_ERROR_NONE_ENROLLED 说明什么？",
+      "options": [
+        {
+          "label": "硬件支持生物识别，但用户尚未录入任何指纹/人脸",
+          "isCorrect": true,
+          "feedback": "可引导跳系统设置页录入或回退密码。"
+        },
+        {
+          "label": "设备没有生物识别传感器",
+          "isCorrect": false,
+          "feedback": "那对应 BIOMETRIC_ERROR_NO_HARDWARE。"
+        },
+        {
+          "label": "已经认证成功",
+          "isCorrect": false,
+          "feedback": "认证可用状态常量是 BIOMETRIC_SUCCESS。"
+        }
+      ]
+    },
+    "pitfall": "若把「未录入指纹」和「无硬件」都提示成「不支持」，用户不知道只要去系统设置录一枚指纹就能开启快捷登录。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出判断生物识别是否就绪的标准常量名（`BIOMETRIC_SUCCESS`）。",
+      "starterCode": "val ready = status == BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE",
+      "expectedOutput": "BIOMETRIC_SUCCESS\n",
+      "validationMode": "contains",
+      "hints": [
+        "把判断常量改为 `BiometricManager.BIOMETRIC_SUCCESS`。"
+      ],
+      "solutionCode": "val ready = status == BiometricManager.BIOMETRIC_SUCCESS"
+    },
+    "review": {
+      "question": "调用 `canAuthenticate()` 返回 `BIOMETRIC_ERROR_NONE_ENROLLED` 时应给出什么体验？",
+      "answer": "说明硬件可用但未录入特征，应引导用户前往系统设置录入或提供锁屏/账号密码回退。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-prompt.error-codes",
+    "title": "区分用户取消与多次失败锁定",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-biometric-prompt.can-authenticate"
+    ],
+    "terms": [
+      "onAuthenticationError",
+      "LOCKOUT",
+      "退避锁定"
+    ],
+    "hook": "生物识别失败回调里，用户点「取消」（`ERROR_USER_CANCELED`）只是正常返回；但 `ERROR_LOCKOUT` 表示连续输错多次被系统暂时锁定，必须提示改用主密码或稍后重试。",
+    "predict": {
+      "language": "text",
+      "code": "用户在 BiometricPrompt 上点了「取消」按钮，App 应该弹出什么？",
+      "options": [
+        {
+          "label": "静默停留在未解锁态，不弹刺眼的红字错误",
+          "isCorrect": true,
+          "feedback": "取消是正常用户意图。"
+        },
+        {
+          "label": "提示「账号已被永久封禁」",
+          "isCorrect": false,
+          "feedback": "严重误导用户。"
+        },
+        {
+          "label": "自动无限重新弹出指纹框",
+          "isCorrect": false,
+          "feedback": "会形成骚扰死循环。"
+        }
+      ]
+    },
+    "pitfall": "区分好 `onAuthenticationFailed()`（单次指纹没认出来，框还在，允许继续按）和 `onAuthenticationError()`（终止态，对话框已关闭）。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出识别「连续失败触发系统临时锁定」的错误码常量名（`ERROR_LOCKOUT`）。",
+      "starterCode": "val isLocked = code == BiometricPrompt.ERROR_USER_CANCELED",
+      "expectedOutput": "ERROR_LOCKOUT\n",
+      "validationMode": "contains",
+      "hints": [
+        "把常量改为 `BiometricPrompt.ERROR_LOCKOUT`。"
+      ],
+      "solutionCode": "val isLocked = code == BiometricPrompt.ERROR_LOCKOUT"
+    },
+    "review": {
+      "question": "`onAuthenticationFailed()` 和 `onAuthenticationError()` 的生命周期区别是什么？",
+      "answer": "`Failed` 是单次尝试未匹配（弹窗仍开启）；`Error` 是不可恢复终止事件（弹窗关闭）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-prompt.confirmation",
+    "title": "高敏操作开启显式确认 setConfirmationRequired",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-biometric-prompt.error-codes"
+    ],
+    "terms": [
+      "setConfirmationRequired",
+      "人脸识别",
+      "误操作防护"
+    ],
+    "hook": "用前置人脸解锁手机很爽，但如果拿来做大额支付确认，用户可能只是瞥了一眼屏幕就被瞬间扣款；显式设置 `setConfirmationRequired(true)`，强制用户在识别后**再点一次确认按钮**。",
+    "predict": {
+      "language": "text",
+      "code": "在转账或永久删除数据场景，推荐如何设置 setConfirmationRequired？",
+      "options": [
+        {
+          "label": "setConfirmationRequired(true)",
+          "isCorrect": true,
+          "feedback": "防止无感刷脸导致误确认高风险交易。"
+        },
+        {
+          "label": "setConfirmationRequired(false)",
+          "isCorrect": false,
+          "feedback": "仅适合低风险、追求极速进入的解锁场景。"
+        },
+        {
+          "label": "不需要认证直接执行",
+          "isCorrect": false,
+          "feedback": "违反安全最小原则。"
+        }
+      ]
+    },
+    "pitfall": "`setConfirmationRequired(false)` 只在低风险的「进入 App 快捷解锁」场景使用；涉及资金、权限变更与不可逆删除务必保持 `true`。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "把高风险操作的 `PromptInfo` 确认标志改为 `true`。",
+      "starterCode": "PromptInfo.Builder().setConfirmationRequired(false)",
+      "expectedOutput": "setConfirmationRequired(true)\n",
+      "validationMode": "contains",
+      "hints": [
+        "把参数从 `false` 改为 `true`。"
+      ],
+      "solutionCode": "PromptInfo.Builder().setConfirmationRequired(true)"
+    },
+    "review": {
+      "question": "为什么人脸识别支付场景建议显式开启 `setConfirmationRequired(true)`？",
+      "answer": "避免用户无意中看向屏幕即被自动通过交易，多一步主动点击确认更安全。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "android.modular-di.api-impl-split",
+    "title": "api 与 impl 模块拆解加速编译",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "模块化",
+      "Gradle",
+      "编译加速"
+    ],
+    "hook": "大型 Android 项目把每个特性拆成 `feature-api`（只放接口/路由）与 `feature-impl`（放具体实现）。其他模块只依赖 `api`，改实现代码无需重编上游依赖方。",
+    "predict": {
+      "language": "python",
+      "code": "changed = 'feature-impl'\nprint('incremental' if changed.endswith('impl') else 'full_rebuild')",
+      "options": [
+        {
+          "label": "incremental",
+          "isCorrect": true,
+          "feedback": "只改 impl 内部实现不会破坏上游依赖者的 ABI。"
+        },
+        {
+          "label": "full_rebuild",
+          "isCorrect": false,
+          "feedback": "只有改动 api 模块接口才会触发上游重编。"
+        }
+      ]
+    },
+    "pitfall": "两个 `feature-impl` 模块直接互相依赖会形成循环依赖并彻底毁掉并行构建缓存。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查改动列表 `['pay-impl', 'user-impl']` 是否都仅触发局部增量编译（打印 `True`）。",
+      "starterCode": "changed = ['pay-impl', 'user-impl']\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `all(m.endswith('-impl') for m in changed)`。"
+      ],
+      "solutionCode": "changed = ['pay-impl', 'user-impl']\nprint(all(m.endswith('-impl') for m in changed))"
+    },
+    "review": {
+      "question": "把特性拆成 `api` 和 `impl` 对 Gradle 构建速度有什么好处？",
+      "answer": "缩小编译期 ABI 变更影响面，改动 `impl` 内部逻辑时无需触发依赖该特性的其他模块重新编译。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.modular-di.di-scopes",
+    "title": "Hilt / DI 作用域生命周期对齐",
+    "difficulty": "intermediate",
+    "prereq": [
+      "android.modular-di.api-impl-split"
+    ],
+    "terms": [
+      "Hilt",
+      "Singleton",
+      "ViewModelScoped"
+    ],
+    "hook": "依赖注入容器的核心是把对象生命周期与宿主对齐：网络客户端放 `Singleton`，单页 Repository 放 `ViewModelScoped`，视图辅助放 `ActivityScoped`。",
+    "predict": {
+      "language": "python",
+      "code": "scopes = {'retrofit': 'Singleton', 'vm_repo': 'ViewModelScoped'}\nprint(scopes['retrofit'])",
+      "options": [
+        {
+          "label": "Singleton",
+          "isCorrect": true,
+          "feedback": "全局共享一个 Retrofit/OkHttp 连接池，避免浪费线程与 Socket。"
+        },
+        {
+          "label": "ViewModelScoped",
+          "isCorrect": false,
+          "feedback": "随页面销毁重建会丢失连接池复用。"
+        }
+      ]
+    },
+    "pitfall": "把 `Activity` 引用塞进 `Singleton` 对象会造成最经典的内存泄漏，整个页面旋转或关闭后无法被 GC 回收。",
+    "drill": {
+      "language": "python",
+      "prompt": "从映射 `{'db': 'Singleton', 'state': 'ViewModelScoped'}` 中打印 `'state'` 的作用域（`ViewModelScoped`）。",
+      "starterCode": "scopes = {'db': 'Singleton', 'state': 'ViewModelScoped'}\nprint('')",
+      "expectedOutput": "ViewModelScoped\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `scopes['state']`。"
+      ],
+      "solutionCode": "scopes = {'db': 'Singleton', 'state': 'ViewModelScoped'}\nprint(scopes['state'])"
+    },
+    "review": {
+      "question": "为什么绝不能把 Activity Context 注入到 Singleton 单例中？",
+      "answer": "Singleton 存活于整个进程周期，持有短命 Activity 引用会导致该页面及其 View 树永远无法被 GC 回收。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.modular-di.constructor-inject",
+    "title": "构造函数注入提升可测试性",
+    "difficulty": "intermediate",
+    "prereq": [
+      "android.modular-di.di-scopes"
+    ],
+    "terms": [
+      "构造函数注入",
+      "可测性",
+      "解耦"
+    ],
+    "hook": "类直接在内部 `val api = RealApi()` 会锁死依赖无法单测。改为通过构造函数传入接口 `class Repo(private val api: Api)`，测试时只需传入轻量 Fake 即可。",
+    "predict": {
+      "language": "python",
+      "code": "class Repo:\n    def __init__(self, api): self.api = api\nprint(Repo(lambda: 42).api())",
+      "options": [
+        {
+          "label": "42",
+          "isCorrect": true,
+          "feedback": "构造函数注入让单元测试可以零框架直接传入 lambda/Fake。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "注入的函数返回 42。"
+        }
+      ]
+    },
+    "pitfall": "滥用 Service Locator 全局静态取对象会隐藏类的真实依赖，单元测试并发运行容易互相污染全局状态。",
+    "drill": {
+      "language": "python",
+      "prompt": "用构造函数注入传入 `fake_api = lambda: 'ok'`，打印调用结果（`ok`）。",
+      "starterCode": "class Svc:\n    def __init__(self, api): self.api = api\nprint('')",
+      "expectedOutput": "ok\n",
+      "validationMode": "exact",
+      "hints": [
+        "实例化 `Svc(lambda: 'ok')` 并调用 `.api()`。"
+      ],
+      "solutionCode": "class Svc:\n    def __init__(self, api): self.api = api\nprint(Svc(lambda: 'ok').api())"
+    },
+    "review": {
+      "question": "构造函数注入相比字段注入有什么优势？",
+      "answer": "依赖显式可见、支持不可变 `val` 字段，并且单测时无需启动 DI 容器即可直接 `new` 对象。"
+    }
+  }
+]

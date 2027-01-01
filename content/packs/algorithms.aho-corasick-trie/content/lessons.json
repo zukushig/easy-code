@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.aho-corasick-trie.multi-pattern",
+    "title": "一次扫描匹配成千上万个敏感词",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "AC 自动机",
+      "Trie",
+      "敏感词"
+    ],
+    "hook": "用 `for kw in keywords: if kw in text` 匹配 1 万个词需要扫描文本 1 万遍。AC 自动机把所有模式词建成 Trie，只需扫一遍文本即可找出全部命中。",
+    "predict": {
+      "language": "python",
+      "code": "text = 'hello codetree'\nkws = ['hello', 'tree', 'rust']\nprint([k for k in kws if k in text])",
+      "options": [
+        {
+          "label": "['hello', 'tree']",
+          "isCorrect": true,
+          "feedback": "单次扫描即可同时检出全部命中词。"
+        },
+        {
+          "label": "['hello']",
+          "isCorrect": false,
+          "feedback": "tree 也出现在 codetree 中。"
+        }
+      ]
+    },
+    "pitfall": "构建词库 Trie 后忘了在运行期按层 BFS 建 `fail` 指针，就退化成普通多起点的慢扫描。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计文本 `'ai_code_tree_ai'` 中词表 `['ai', 'code', 'go']` 命中的不同模式词个数（`2`）。",
+      "starterCode": "text = 'ai_code_tree_ai'\nkws = ['ai', 'code', 'go']\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `k in text` 的个数。"
+      ],
+      "solutionCode": "text = 'ai_code_tree_ai'\nkws = ['ai', 'code', 'go']\nprint(sum(1 for k in kws if k in text))"
+    },
+    "review": {
+      "question": "AC 自动机相比逐词调用 `str.find` 的核心优势是什么？",
+      "answer": "时间复杂度只与文本长度和命中数相关 `O(N + Z)`，几乎不受词典关键词数量影响。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.aho-corasick-trie.fail-link",
+    "title": "Fail 失配指针复用最长真后缀",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.aho-corasick-trie.multi-pattern"
+    ],
+    "terms": [
+      "Fail 指针",
+      "BFS",
+      "KMP"
+    ],
+    "hook": "就像 KMP 一样，AC 自动机的 `fail` 指针在字符失配时跳到当前已匹配路径的**最长真后缀节点**，绝不回头重扫文本指针。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'abcd'\nprint(s[1:])",
+      "options": [
+        {
+          "label": "bcd",
+          "isCorrect": true,
+          "feedback": "长度最长的真后缀去掉首字符。"
+        },
+        {
+          "label": "abcd",
+          "isCorrect": false,
+          "feedback": "真后缀不能等于字符串本身。"
+        }
+      ]
+    },
+    "pitfall": "用 DFS 而非 BFS 构建 `fail` 指针会导致父节点指针先于同层更浅节点计算，跳错状态。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印字符串 `'she'` 的最长真后缀（`he`）。",
+      "starterCode": "s = 'she'\nprint('')",
+      "expectedOutput": "he\n",
+      "validationMode": "exact",
+      "hints": [
+        "切片 `s[1:]`。"
+      ],
+      "solutionCode": "s = 'she'\nprint(s[1:])"
+    },
+    "review": {
+      "question": "构建 AC 自动机 `fail` 指针必须使用什么遍历顺序？",
+      "answer": "BFS（广度优先遍历），确保处理深度 `d` 节点时所有深度 `< d` 的 `fail` 指针都已就绪。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.aho-corasick-trie.suffix-output",
+    "title": "合并后缀输出避免漏掉子串词",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.aho-corasick-trie.fail-link"
+    ],
+    "terms": [
+      "输出链",
+      "子串匹配",
+      "AC 自动机"
+    ],
+    "hook": "文本 `'ushers'` 同时命中 `'she'` 和它包含的短词 `'he'`。合并 `fail` 链上的结束标记（Output Link），才能不漏报任何被包含的短模式词。",
+    "predict": {
+      "language": "python",
+      "code": "matched = 'she'\nshort = 'he'\nprint(matched.endswith(short))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "`he` 是 `she` 的后缀，需沿输出链一并上报。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "确实是后缀。"
+        }
+      ]
+    },
+    "pitfall": "只在当前节点判断 `is_end` 而忘了沿 `fail` 输出链收集，会漏掉所有被长词覆盖的短敏感词。",
+    "drill": {
+      "language": "python",
+      "prompt": "从词表 `['she', 'he', 'hers', 'cat']` 中找出 `'she'` 末尾能同时触发的词数量（`2`）。",
+      "starterCode": "word = 'she'\nkws = ['she', 'he', 'hers', 'cat']\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `word.endswith(k)`。"
+      ],
+      "solutionCode": "word = 'she'\nkws = ['she', 'he', 'hers', 'cat']\nprint(sum(1 for k in kws if word.endswith(k)))"
+    },
+    "review": {
+      "question": "匹配到 `'she'` 时为什么必须检查 `fail` 指针指向的 `'he'`？",
+      "answer": "因为 `'he'` 也是词典中的合法模式词，只检查当前节点 `is_end` 会漏报嵌套短词。"
+    }
+  }
+]

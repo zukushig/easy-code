@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.lca-euler-eulerian.euler-degree",
+    "title": "欧拉通路与欧拉回路的度数判据",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "欧拉回路",
+      "奇度顶点",
+      "Hierholzer"
+    ],
+    "hook": "连通无向图存在欧拉回路（每条边恰好走一次且回到起点）当且仅当**所有顶点度数为偶数**；存在非闭合欧拉通路当且仅当恰有 **2 个奇度顶点**。",
+    "predict": {
+      "language": "python",
+      "code": "degrees = [2, 4, 2, 2]\nodd = sum(1 for d in degrees if d % 2 == 1)\nprint(odd == 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "奇度顶点数为 0，存在欧拉回路。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "全部顶点度数均为偶数。"
+        }
+      ]
+    },
+    "pitfall": "只检验了度数全为偶数却忘记检查图的边是否都在同一个连通分量里，非连通图同样没有欧拉回路。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计度数序列 `[3, 2, 2, 3, 4]` 中的奇度顶点数（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 和 3 是奇数。"
+      ],
+      "solutionCode": "print(sum(1 for d in [3, 2, 2, 3, 4] if d % 2 == 1))"
+    },
+    "review": {
+      "question": "有向图存在欧拉回路需要满足什么度数条件（在边弱连通前提下）？",
+      "answer": "每个顶点的入度必须严格等于出度（inDegree == outDegree）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.lca-euler-eulerian.tarjan-bridges",
+    "title": "Tarjan 判定无向图割边（桥）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.lca-euler-eulerian.euler-degree"
+    ],
+    "terms": [
+      "割边",
+      "Bridge",
+      "low[v] > dfn[u]"
+    ],
+    "hook": "在无向图 DFS 树中，树边 `(u, v)` 是割边（删掉后图不连通）当且仅当 `low[v] > dfn[u]`——即 `v` 的子树没有任何返祖边能绕回 `u` 或其祖先。",
+    "predict": {
+      "language": "python",
+      "code": "dfn_u, low_v = 2, 3\nprint(low_v > dfn_u)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "3 > 2，说明删除边 (u, v) 后 v 子树与上层彻底断开。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "无返祖边绕过 (u, v)。"
+        }
+      ]
+    },
+    "pitfall": "存在重边（两条并行边连接 `u` 和 `v`）时若只按 `v == parent` 忽略父节点，会把重边误判为割边；应按**边编号**排除来路边。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `dfn[u]=4, low[v]=4` 时树边 `(u, v)` 是否为割边（`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "割边判定是严格大于 >。"
+      ],
+      "solutionCode": "print(4 > 4)"
+    },
+    "review": {
+      "question": "为什么无向图求割边遇到重边时不能只用 `if v == parent: continue`？",
+      "answer": "第二条并行边可以作为替代路径绕回父节点，排除时应按边 ID 而不是父节点 ID。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.lca-euler-eulerian.two-sat",
+    "title": "2-SAT 布尔约束转蕴含图与 SCC",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.lca-euler-eulerian.tarjan-bridges"
+    ],
+    "terms": [
+      "2-SAT",
+      "蕴含图",
+      "强连通分量"
+    ],
+    "hook": "每个二元析取子句 `(A ∨ B)` 等价于两条蕴含边 `¬A → B` 与 `¬B → A`。对蕴含图跑 Tarjan 缩点：只要没有任何变量满足 `scc[x] == scc[¬x]` 即存在合法解。",
+    "predict": {
+      "language": "python",
+      "code": "scc_x, scc_not_x = 1, 2\nprint(scc_x != scc_not_x)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "x 与 ¬x 不在同一个强连通分量中，无逻辑矛盾。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "只有两者位于同一 SCC 时才无解。"
+        }
+      ]
+    },
+    "pitfall": "构图时漏掉逆否命题 `¬B → A` 只加了一条边，会导致无法完整传递矛盾约束。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `scc_id = {'x': 3, 'not_x': 3}` 是否有解（`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "同一 SCC 会同时推出 x 与 ¬x，矛盾无解。"
+      ],
+      "solutionCode": "print(3 != 3)"
+    },
+    "review": {
+      "question": "2-SAT 问题何时判定为无解？",
+      "answer": "当蕴含图中存在任意布尔变量 `x`，其正文字 `x` 与负文字 `¬x` 位于同一个强连通分量内。"
+    }
+  }
+]

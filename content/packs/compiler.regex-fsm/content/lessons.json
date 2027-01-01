@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "compiler.regex-fsm.dfa-linear",
+    "title": "DFA 确定有穷自动机 O(N) 匹配",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "DFA",
+      "有限状态机",
+      "正则"
+    ],
+    "hook": "DFA 每个状态对每个输入字符有且仅有唯一后继状态。它只需从头到尾扫一遍输入串（`O(N)`），绝不会发生指数级回溯卡死。",
+    "predict": {
+      "language": "python",
+      "code": "# 简单状态机：识别连续 'ab'\ntrans = {(0, 'a'): 1, (1, 'b'): 2}\ns = 0\nfor ch in 'ab': s = trans.get((s, ch), 0)\nprint(s == 2)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "状态从 0 -> 1 -> 2，成功抵达接受态。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "字符依次命中转移表。"
+        }
+      ]
+    },
+    "pitfall": "带捕获组和反向引用（Backreference）的正则语法超出正则语言范围，无法只用纯粹 DFA 实现。",
+    "drill": {
+      "language": "python",
+      "prompt": "在状态机 `trans = {(0, 'x'): 1, (1, 'y'): 2}` 上输入 `'xy'`，打印最终状态编号（`2`）。",
+      "starterCode": "trans = {(0, 'x'): 1, (1, 'y'): 2}\ns = 0\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "依次查找 `trans.get((s, ch), 0)`。"
+      ],
+      "solutionCode": "trans = {(0, 'x'): 1, (1, 'y'): 2}\ns = 0\nfor ch in 'xy':\n    s = trans.get((s, ch), 0)\nprint(s)"
+    },
+    "review": {
+      "question": "DFA 正则引擎（如 RE2/Rust regex）最大的安全优势是什么？",
+      "answer": "保证严格线性时间 `O(N)` 匹配，从根本上免疫 ReDoS 灾难性回溯攻击。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compiler.regex-fsm.redos",
+    "title": "警惕 NFA 灾难性回溯（ReDoS）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compiler.regex-fsm.dfa-linear"
+    ],
+    "terms": [
+      "ReDoS",
+      "NFA",
+      "回溯"
+    ],
+    "hook": "传统回溯型正则引擎遇到嵌套量词 `(a+)+$` 匹配 `'aaaaaaaa!'` 时，会尝试 `2^N` 种划分路径，一个 30 字节的恶意输入就能把 CPU 打满 100%。",
+    "predict": {
+      "language": "python",
+      "code": "n = 20\nprint(2 ** n)",
+      "options": [
+        {
+          "label": "1048576",
+          "isCorrect": true,
+          "feedback": "仅 20 个字符就能引发百万次回溯尝试。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "嵌套量词会呈指数级爆炸。"
+        }
+      ]
+    },
+    "pitfall": "在公网登录/搜索接口上把用户输入直接喂给带嵌套量词的复杂正则，极易被单个请求引发拒绝服务（DoS）。",
+    "drill": {
+      "language": "python",
+      "prompt": "若回溯次数按 `2 ** n` 增长，打印 `n = 10` 时的最坏回溯次数（`1024`）。",
+      "starterCode": "n = 10\nprint(0)",
+      "expectedOutput": "1024\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `2 ** n`。"
+      ],
+      "solutionCode": "n = 10\nprint(2 ** n)"
+    },
+    "review": {
+      "question": "如何有效避免正则 ReDoS 漏洞？",
+      "answer": "避免嵌套量词（如 `(a+)+`），限制输入长度，或优先选用线性时间引擎（如 RE2）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compiler.regex-fsm.compiled-regex",
+    "title": "预编译高频正则消除重复解析",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compiler.regex-fsm.redos"
+    ],
+    "terms": [
+      "re.compile",
+      "性能",
+      "复用"
+    ],
+    "hook": "在循环里调用 `re.match(pattern, text)` 每次都要先查缓存或重新解析语法树；提到循环外用 `re.compile()` 预编译更清晰高效。",
+    "predict": {
+      "language": "python",
+      "code": "import re\npat = re.compile(r'\\d+')\nprint(pat.findall('a1b23'))",
+      "options": [
+        {
+          "label": "['1', '23']",
+          "isCorrect": true,
+          "feedback": "预编译后的对象直接反复匹配文本。"
+        },
+        {
+          "label": "['1', '2', '3']",
+          "isCorrect": false,
+          "feedback": "`\\d+` 会把相邻数字合并成 23。"
+        }
+      ]
+    },
+    "pitfall": "忘记使用原始字符串前缀 `r'...'` 写正则，会导致 `\\n`、`\\t`、`\\b` 被 Python 字符串转义吃掉引发隐蔽 Bug。",
+    "drill": {
+      "language": "python",
+      "prompt": "预编译 `r'[a-z]+'` 并提取 `'123abc45def'` 中所有小写单词数（`2`）。",
+      "starterCode": "import re\ns = '123abc45def'\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `pat.findall(s)` 后求 `len(...)`。"
+      ],
+      "solutionCode": "import re\npat = re.compile(r'[a-z]+')\ns = '123abc45def'\nprint(len(pat.findall(s)))"
+    },
+    "review": {
+      "question": "写 Python 正则模式时为什么一定要加 `r'...'` 原始字符串前缀？",
+      "answer": "防止反斜杠转义（如 `\\d`、`\\b`、`\\s`）被 Python 解释器提前当普通字符串转义符吃掉。"
+    }
+  }
+]

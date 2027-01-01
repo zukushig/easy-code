@@ -1,0 +1,145 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "python.stdlib.counter",
+    "title": "Counter 频次统计与 most_common",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Counter",
+      "collections",
+      "哈希映射"
+    ],
+    "hook": "`collections.Counter` 是自带默认计数 `0` 的特殊字典，用来统计词频、日志状态码或订单分类，无需手动写 `if k not in d`。",
+    "predict": {
+      "language": "python",
+      "code": "from collections import Counter\nc = Counter(['a', 'b', 'a', 'c', 'a'])\nprint(c.most_common(1))",
+      "options": [
+        {
+          "label": "[('a', 3)]",
+          "isCorrect": true,
+          "feedback": "most_common(n) 返回 (元素, 次数) 元组列表。"
+        },
+        {
+          "label": "{'a': 3}",
+          "isCorrect": false,
+          "feedback": "它返回的是列表而不是字典。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "不会只返回次数，还会保留对应元素。"
+        }
+      ]
+    },
+    "pitfall": "访问不存在的键时 `Counter` 返回 `0` 不会抛 `KeyError`，但也不会自动把该键插入字典；用 `c['x'] += 1` 才会写入。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计 `['py', 'go', 'py']` 中 `'py'` 的出现次数并打印。",
+      "starterCode": "from collections import Counter\nc = Counter(['py', 'go', 'py'])\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 print(0) 改为 print(c['py'])。"
+      ]
+    },
+    "review": {
+      "question": "`Counter` 访问不存在的键会报 `KeyError` 吗？",
+      "answer": "不会，它返回 0，且不自动写入该键。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "python.stdlib.pathlib",
+    "title": "pathlib 用 / 拼接跨平台路径",
+    "difficulty": "beginner",
+    "prereq": [
+      "python.stdlib.counter"
+    ],
+    "terms": [
+      "pathlib",
+      "Path",
+      "跨平台路径"
+    ],
+    "hook": "与其手写字符串 `dir + '/' + name` 担心 Windows/Linux 斜杠不一致，不如用 `Path(dir) / name` 让标准库自动处理分隔符。",
+    "predict": {
+      "language": "python",
+      "code": "from pathlib import Path\np = Path('src') / 'app.py'\nprint(p.suffix, p.stem)",
+      "options": [
+        {
+          "label": ".py app",
+          "isCorrect": true,
+          "feedback": "suffix 带前导点号返回扩展名，stem 返回去掉扩展名的文件名。"
+        },
+        {
+          "label": "py app.py",
+          "isCorrect": false,
+          "feedback": "suffix 包含点号，stem 不包含扩展名。"
+        }
+      ]
+    },
+    "pitfall": "`p.suffix` 只返回**最后一层**扩展名；遇到 `.tar.gz` 需要用 `p.suffixes` 获取完整后缀列表。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用 `Path('notes/readme.md')` 打印文件名主干 `readme`。",
+      "starterCode": "from pathlib import Path\np = Path('notes/readme.md')\nprint(p.name)",
+      "expectedOutput": "readme\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `p.name` 改成 `p.stem`。"
+      ],
+      "solutionCode": "from pathlib import Path\np = Path('notes/readme.md')\nprint(p.stem)"
+    },
+    "review": {
+      "question": "`Path('a/b.tar.gz').suffix` 返回什么？",
+      "answer": "返回 `'.gz'`（最后一层扩展名）；全部后缀用 `.suffixes`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "python.stdlib.json",
+    "title": "json.dumps 保留中文与格式化",
+    "difficulty": "beginner",
+    "prereq": [
+      "python.stdlib.pathlib"
+    ],
+    "terms": [
+      "json",
+      "ensure_ascii",
+      "序列化"
+    ],
+    "hook": "Python 的 `json.dumps` 默认会把中文转成 `\\uXXXX` 转义串，加上 `ensure_ascii=False` 才能直接输出可读的中文 JSON。",
+    "predict": {
+      "language": "python",
+      "code": "import json\ns = json.dumps({'k': '墨'}, ensure_ascii=False)\nprint('墨' in s)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "ensure_ascii=False 会直接输出 UTF-8 中文字符。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "只有默认 ensure_ascii=True 时才会变成 \\u58a8。"
+        }
+      ]
+    },
+    "pitfall": "写文件时除了 `ensure_ascii=False`，还要显式传 `encoding='utf-8'`，否则部分 Windows 环境会报 `UnicodeEncodeError`。",
+    "drill": {
+      "language": "python",
+      "prompt": "序列化 `{'name': '玄猫'}` 并保证输出里直接包含中文 `玄猫`。",
+      "starterCode": "import json\nprint(json.dumps({'name': '玄猫'}))",
+      "expectedOutput": "玄猫\n",
+      "validationMode": "contains",
+      "hints": [
+        "在 `json.dumps(...)` 中加上 `ensure_ascii=False`。"
+      ],
+      "solutionCode": "import json\nprint(json.dumps({'name': '玄猫'}, ensure_ascii=False))"
+    },
+    "review": {
+      "question": "写中文 JSON 文件时，`json.dump` 之外还要注意什么参数？",
+      "answer": "在 `open(..., encoding='utf-8')` 中显式指定 UTF-8 编码。"
+    }
+  }
+]

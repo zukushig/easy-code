@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ts.gym.infer",
+    "title": "用 infer 提取函数返回值类型",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "条件类型",
+      "infer",
+      "泛型"
+    ],
+    "hook": "`infer R` 就像类型世界里的占位变量，告诉编译器「把匹配到的那一块类型抓出来命名为 R」。",
+    "predict": {
+      "language": "typescript",
+      "code": "type MyReturn<T> = T extends (...args: any[]) => infer R ? R : never;\ntype X = MyReturn<() => string>;\nconst x: X = 'hi';\nconsole.log(x);",
+      "options": [
+        {
+          "label": "hi",
+          "isCorrect": true,
+          "feedback": "X 被推断为 string，赋值 'hi' 合法并打印。"
+        },
+        {
+          "label": "never",
+          "isCorrect": false,
+          "feedback": "传入的是函数类型，命中了 true 分支。"
+        }
+      ]
+    },
+    "pitfall": "`infer` 只能出现在条件类型 `extends` 的条件子句中，不能单独写在类型别名顶层。",
+    "drill": {
+      "language": "typescript",
+      "prompt": "定义变量 `const n: MyReturn<() => number> = 7;` 并打印 `7`。",
+      "starterCode": "type MyReturn<T> = T extends (...args: any[]) => infer R ? R : never;\nconsole.log(0);",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `const n: MyReturn<() => number> = 7; console.log(n);`。"
+      ]
+    },
+    "review": {
+      "question": "`infer` 关键字只能出现在什么位置？",
+      "answer": "条件类型的 `extends` 子句中。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ts.gym.mapped",
+    "title": "映射类型：手写 Partial<T>",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ts.gym.infer"
+    ],
+    "terms": [
+      "映射类型",
+      "keyof",
+      "Partial"
+    ],
+    "hook": "`[K in keyof T]?: T[K]` 像类型层面的 `for` 循环，遍历对象所有键并批量加上可选修饰符 `?` 或 `readonly`。",
+    "predict": {
+      "language": "typescript",
+      "code": "type MyPartial<T> = { [K in keyof T]?: T[K] };\ntype User = { name: string; age: number };\nconst u: MyPartial<User> = { name: 'Inky' };\nconsole.log(u.name);",
+      "options": [
+        {
+          "label": "Inky",
+          "isCorrect": true,
+          "feedback": "age 已变为可选属性，只传 name 合法。"
+        },
+        {
+          "label": "编译错误",
+          "isCorrect": false,
+          "feedback": "MyPartial<User> 使所有字段均为可选。"
+        }
+      ]
+    },
+    "pitfall": "映射类型只做**浅层**变换；嵌套对象内部字段要变成可选需要递归实现 `DeepPartial<T>`。",
+    "drill": {
+      "language": "typescript",
+      "prompt": "将 `u.name` 改为 `'CodeTree'` 并输出。",
+      "starterCode": "type MyPartial<T> = { [K in keyof T]?: T[K] };\nconst u: MyPartial<{ name: string }> = { name: 'Inky' };\nconsole.log(u.name);",
+      "expectedOutput": "CodeTree\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `'Inky'` 改为 `'CodeTree'`。"
+      ],
+      "solutionCode": "type MyPartial<T> = { [K in keyof T]?: T[K] };\nconst u: MyPartial<{ name: string }> = { name: 'CodeTree' };\nconsole.log(u.name);"
+    },
+    "review": {
+      "question": "内置工具类型 `Partial<T>` 是深层递归还是浅层转换？",
+      "answer": "浅层转换，只把 `T` 顶层属性变为可选。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ts.gym.distributive",
+    "title": "条件类型的分布式分发机制",
+    "difficulty": "advanced",
+    "prereq": [
+      "ts.gym.mapped"
+    ],
+    "terms": [
+      "分布式条件类型",
+      "never",
+      "Exclude"
+    ],
+    "hook": "当裸泛型参数 `T` 是联合类型时，`T extends U ? X : Y` 会把联合拆开逐个计算再合并——这就是 `Exclude` 与 `NonNullable` 的原理。",
+    "predict": {
+      "language": "typescript",
+      "code": "type MyExclude<T, U> = T extends U ? never : T;\ntype R = MyExclude<'a' | 'b' | 'c', 'b'>;\nconst r: R = 'c';\nconsole.log(r);",
+      "options": [
+        {
+          "label": "c",
+          "isCorrect": true,
+          "feedback": "'b' 被映射为 never 自动消去，剩下 'a' | 'c'。"
+        },
+        {
+          "label": "never",
+          "isCorrect": false,
+          "feedback": "只有当 T 全部命中 U 时结果才是 never。"
+        }
+      ]
+    },
+    "pitfall": "若想**关闭**联合分发，只需用方括号包裹两侧：`[T] extends [U] ? X : Y`。",
+    "drill": {
+      "language": "typescript",
+      "prompt": "把 `r` 赋值为 `'a'` 并打印。",
+      "starterCode": "type MyExclude<T, U> = T extends U ? never : T;\ntype R = MyExclude<'a' | 'b', 'b'>;\nconst r: R = 'a';\nconsole.log(r);",
+      "expectedOutput": "a\n",
+      "validationMode": "exact",
+      "hints": [
+        "直接运行输出 `a`。"
+      ],
+      "solutionCode": "type MyExclude<T, U> = T extends U ? never : T;\ntype R = MyExclude<'a' | 'b', 'b'>;\nconst r: R = 'a';\nconsole.log(r);"
+    },
+    "review": {
+      "question": "如何在 TypeScript 中禁用条件类型的分布式分发行为？",
+      "answer": "用元组方括号包裹泛型参数：`[T] extends [U] ? X : Y`。"
+    }
+  }
+]

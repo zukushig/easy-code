@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.gpu-cuda-parallel.warp-simt",
+    "title": "Warp 32 线程 SIMT 执行与分支发散",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Warp",
+      "SIMT",
+      "分支发散"
+    ],
+    "hook": "NVIDIA GPU 以 **Warp（32 个线程）**为最小调度单元，采用单指令多线程（SIMT）同步执行。如果同一个 Warp 里一半线程走 `if`、另一半走 `else`，硬件不得不串行执行两个分支（分支发散），吞吐直接减半。",
+    "predict": {
+      "language": "python",
+      "code": "threads = 128\nwarp_size = 32\nprint(threads // warp_size)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "128 个线程恰好划分为 4 个 Warp 调度。"
+        },
+        {
+          "label": "32",
+          "isCorrect": false,
+          "feedback": "32 是单个 Warp 的线程数。"
+        }
+      ]
+    },
+    "pitfall": "Block 大小若不是 32 的整数倍（如设为 40），最后一个 Warp 里会有 24 个空转线程浪费算力。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个包含 `256` 个线程的 CUDA Thread Block 包含多少个完整的 Warp（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "256 // 32 = 8。"
+      ],
+      "solutionCode": "print(256 // 32)"
+    },
+    "review": {
+      "question": "什么是 CUDA 中的 Warp 分支发散（Warp Divergence）？",
+      "answer": "同一 Warp 内的线程走向不同的条件分支，迫使硬件串行执行各分支并屏蔽非活跃线程，降低吞吐。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.gpu-cuda-parallel.memory-hierarchy",
+    "title": "共享内存 Tiling 避免全局显存瓶颈",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.gpu-cuda-parallel.warp-simt"
+    ],
+    "terms": [
+      "Shared Memory",
+      "HBM",
+      "Tiling"
+    ],
+    "hook": "GPU 全局显存（HBM/GDDR）延迟高达数百周期，而片上 **Shared Memory** 带宽高得多且延迟极低。矩阵乘等算子常把小块数据（Tile）搬进 Shared Memory 重复复用，大幅减少全局显存访存。",
+    "predict": {
+      "language": "python",
+      "code": "tile = 16\n# 分块后每个元素从全局显存读取次数降至原来的 1/tile\nprint(tile)",
+      "options": [
+        {
+          "label": "16",
+          "isCorrect": true,
+          "feedback": "16x16 分块可把全局显存流量近似降低为原来的 1/16。"
+        },
+        {
+          "label": "256",
+          "isCorrect": false,
+          "feedback": "256 是块内元素总数，复用倍数是边长 16。"
+        }
+      ]
+    },
+    "pitfall": "加载完 Shared Memory 后忘记调用 `__syncthreads()` 同步，会导致部分线程读到尚未写入的脏数据。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `32x32` 分块在 Shared Memory 中每个 `float` 占 `4` 字节，单块占用多少字节（`4096`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4096\n",
+      "validationMode": "exact",
+      "hints": [
+        "1024 * 4 = 4096。"
+      ],
+      "solutionCode": "print(32 * 32 * 4)"
+    },
+    "review": {
+      "question": "在 CUDA 核函数里把数据协同搬运进 Shared Memory 后，为什么必须调用 `__syncthreads()`？",
+      "answer": "保证同一 Block 内所有线程完成写入后再开始读取，防止数据竞争。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.gpu-cuda-parallel.coalesced-access",
+    "title": "合并访存（Coalesced Access）打满显存带宽",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.gpu-cuda-parallel.memory-hierarchy"
+    ],
+    "terms": [
+      "合并访存",
+      "缓存行",
+      "步长"
+    ],
+    "hook": "当一个 Warp 里相邻线程访问**连续对齐**的全局显存地址时，硬件会把 32 次请求合并成极少几次内存事务；如果按大步长跨行随机跳读，显存带宽利用率可能骤降 10 倍以上。",
+    "predict": {
+      "language": "python",
+      "code": "warp = 32\nelem_bytes = 4\ntotal_bytes = warp * elem_bytes\nprint(total_bytes)",
+      "options": [
+        {
+          "label": "128",
+          "isCorrect": true,
+          "feedback": "连续 32 个 float 恰好合并为 128 字节缓存行事务。"
+        },
+        {
+          "label": "32",
+          "isCorrect": false,
+          "feedback": "每个 float 占 4 字节。"
+        }
+      ]
+    },
+    "pitfall": "多线程同时读写同一片 Shared Memory Bank 的不同地址会触发 Bank Conflict，把并行访存串行化。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果每个线程读 `4` 字节且一个缓存行事务是 `128` 字节，一个连续 Warp 至少需要几次事务（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "128 // 128 = 1。"
+      ],
+      "solutionCode": "print((32 * 4) // 128)"
+    },
+    "review": {
+      "question": "什么是 GPU 全局内存的合并访存（Coalesced Access）？",
+      "answer": "同一 Warp 内相邻线程访问连续对齐的内存地址，使硬件将多次访问合并为少数大块内存事务。"
+    }
+  }
+]

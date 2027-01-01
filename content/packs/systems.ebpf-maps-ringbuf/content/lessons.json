@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.ebpf-maps-ringbuf.bpf-maps",
+    "title": "eBPF Maps 实现内核态与用户态共享状态",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "BPF Map",
+      "Array",
+      "Per-CPU"
+    ],
+    "hook": "eBPF 程序每次触发结束后栈空间即销毁，要跨事件聚合计数或与用户态通信，必须依赖 **BPF Map**（如 `HASH`、`ARRAY`、`PERCPU_ARRAY`）。高并发计数推荐 `PERCPU` 版本以消除跨核锁争用。",
+    "predict": {
+      "language": "python",
+      "code": "cores = 8\nper_cpu_counts = [12] * cores\nprint(sum(per_cpu_counts))",
+      "options": [
+        {
+          "label": "96",
+          "isCorrect": true,
+          "feedback": "用户态读取 PERCPU Map 时把各核计数求和得到 96。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "单核值 12 需要跨 8 核汇总。"
+        }
+      ]
+    },
+    "pitfall": "在多核高 QPS 路径上用普通 `HASH` Map 做自增计数而不加原子或 Per-CPU，既可能丢计数又拖垮吞吐。",
+    "drill": {
+      "language": "python",
+      "prompt": "4 核机器使用 `PERCPU_ARRAY`，当前各核记录的丢包数为 `[3, 5, 2, 6]`，总丢包数是多少（`16`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 + 5 + 2 + 6 = 16。"
+      ],
+      "solutionCode": "print(sum([3, 5, 2, 6]))"
+    },
+    "review": {
+      "question": "为什么高并发统计场景下 `PERCPU_ARRAY` 优于普通 `ARRAY`？",
+      "answer": "每个 CPU 核独占副本，避免多核缓存行争用和原子指令开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.ebpf-maps-ringbuf.ringbuf-vs-perfbuf",
+    "title": "BPF RingBuf 跨核共享与有序投递",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.ebpf-maps-ringbuf.bpf-maps"
+    ],
+    "terms": [
+      "BPF_MAP_TYPE_RINGBUF",
+      "保序",
+      "零拷贝"
+    ],
+    "hook": "相较老式 per-CPU `perfbuf`，Linux 5.8 引入的 `BPF_MAP_TYPE_RINGBUF` 所有 CPU 共享一块环形缓冲区：既减少内存碎片与丢事件，又能保证跨核事件按提交顺序被用户态读取。",
+    "predict": {
+      "language": "python",
+      "code": "buf_size = 4096 * 64\nprint(buf_size // 1024)",
+      "options": [
+        {
+          "label": "256",
+          "isCorrect": true,
+          "feedback": "共享 RingBuf 大小必须为页大小（4KB）的 2 的幂倍数，这里是 256KB。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "还要乘以 4KB 页大小。"
+        }
+      ]
+    },
+    "pitfall": "`bpf_ringbuf_reserve` 返回指针后必须检查非空，且每条路径都要调用 `submit` 或 `discard`，否则验证器直接拒载。",
+    "drill": {
+      "language": "python",
+      "prompt": "单条事件 `64` 字节，一个 `4096` 字节的 RingBuf 最多能同时容纳多少条未消费事件（按无头开销估算）（`64`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "64\n",
+      "validationMode": "exact",
+      "hints": [
+        "4096 // 64 = 64。"
+      ],
+      "solutionCode": "print(4096 // 64)"
+    },
+    "review": {
+      "question": "相比 `perfbuf`，`BPF_MAP_TYPE_RINGBUF` 最大的两个优势是什么？",
+      "answer": "跨 CPU 共享内存减少浪费，且能严格保持事件提交顺序。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.ebpf-maps-ringbuf.verifier-bounds",
+    "title": "内核验证器的有界循环与指针边界检查",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.ebpf-maps-ringbuf.ringbuf-vs-perfbuf"
+    ],
+    "terms": [
+      "eBPF Verifier",
+      "边界检查",
+      "有界循环"
+    ],
+    "hook": "eBPF 程序加载前必须通过内核 **Verifier** 静态证明：无无限循环、无越界内存访问、无空指针解引用、所有栈空间（上限 512B）在读取前均已初始化。",
+    "predict": {
+      "language": "python",
+      "code": "stack_limit = 512\nused = 128\nprint(used <= stack_limit)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "eBPF 单帧栈上限为 512 字节，128 字节安全。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "512 字节大于 128 字节。"
+        }
+      ]
+    },
+    "pitfall": "在 Packet 访问（如 `data + offset`）后没有立刻写 `if (ptr + len > data_end) return;`，验证器会报 `invalid access to packet`。",
+    "drill": {
+      "language": "python",
+      "prompt": "eBPF 栈上限为 `512` 字节，若局部结构已占 `420` 字节，还剩多少字节可用（`92`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "92\n",
+      "validationMode": "exact",
+      "hints": [
+        "512 - 420 = 92。"
+      ],
+      "solutionCode": "print(512 - 420)"
+    },
+    "review": {
+      "question": "eBPF 程序在加载进内核前为什么必须通过 Verifier 检查？",
+      "answer": "确保程序一定会终止、不会越界读写内核内存或解引用空指针，防止内核崩溃。"
+    }
+  }
+]

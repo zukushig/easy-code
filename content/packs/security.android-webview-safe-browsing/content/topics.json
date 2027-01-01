@@ -1,176 +1,71 @@
 [
   {
-    "id": "wvsec.disable-file-access",
-    "domain": "security",
-    "difficulty": "intermediate",
+    "id": "security.android-webview-safe-browsing.safe-browsing-init",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "显式关闭 allowFileAccess 与 UniversalAccess",
-      "en": "Disabling File & Universal Access"
+      "zh-CN": "开启 WebView Safe Browsing 实时拦截钓鱼与恶意 URL"
     },
     "summary": {
-      "zh-CN": "将 allowFileAccess、allowFileAccessFromFileURLs 与 allowUniversalAccessFromFileURLs 全部设为 false，封堵本地文件窃取。",
-      "en": "Set allowFileAccess and file-URL cross-origin flags to false to block local file exfiltration."
+      "zh-CN": "Android O+ 默认启用 **Google Safe Browsing** 保护 WebView，在页面真正加载前异步核验钓鱼/木马黑名单，并在命中时触发 `onSafeBrowsingHit()`，允许应用直接 `backToSafety(true)` 返回安全页面。"
     },
     "objectives": [
       {
-        "zh-CN": "理解显式关闭 allowFileAccess 与 UniversalAccess的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Disabling File & Universal Access"
+        "zh-CN": "当 `WebViewClient.onSafeBrowsingHit()` 被触发时，安全的默认处置方式是什么？"
       }
     ],
     "termIds": [
-      "term.wvsec.file-access-off"
+      "term.Safe Browsing",
+      "term.恶意链接",
+      "term.onSafeBrowsingHit"
     ],
     "exampleIds": [
-      "ex.wvsec.disable-file-access.demo"
-    ],
-    "exerciseIds": [
-      "ex.wvsec.disable-file-access.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.security.android-webview-safe-browsing.safe-browsing-init.drill"
+    ]
   },
   {
-    "id": "wvsec.mixed-content-never",
-    "domain": "security",
+    "id": "security.android-webview-safe-browsing.mixed-content-never",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "MIXED_CONTENT_NEVER_ALLOW 禁止降级加载",
-      "en": "Enforcing MIXED_CONTENT_NEVER_ALLOW"
+      "zh-CN": "禁用 Mixed Content 混合内容与 cleartext 明文流量"
     },
     "summary": {
-      "zh-CN": "强制禁止 HTTPS 页面内嵌 HTTP 脚本或图片资源，消除混合内容带来的中间人注入风险。",
-      "en": "Use MIXED_CONTENT_NEVER_ALLOW to block insecure HTTP subresources inside HTTPS pages."
+      "zh-CN": "即使主页面走了 HTTPS，一旦里面嵌入了一段 HTTP 的 JS 脚本或 iframe（混合内容），中间人依然能劫持整个页面！在 WebView 中务必设置 **`MIXED_CONTENT_NEVER_ALLOW`**，配合 `network_security_config` 全局禁用明文 HTTP。"
     },
     "objectives": [
       {
-        "zh-CN": "理解MIXED_CONTENT_NEVER_ALLOW 禁止降级加载的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Enforcing MIXED_CONTENT_NEVER_ALLOW"
+        "zh-CN": "在 `WebViewClient.onReceivedSslError()` 中直接调用 `handler.proceed()` 有什么严重后果？"
       }
     ],
     "termIds": [
-      "term.wvsec.mixed-content"
+      "term.MIXED_CONTENT_NEVER_ALLOW",
+      "term.明文流量",
+      "term.降级劫持"
     ],
     "exampleIds": [
-      "ex.wvsec.mixed-content-never.demo"
-    ],
-    "exerciseIds": [
-      "ex.wvsec.mixed-content-never.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.security.android-webview-safe-browsing.mixed-content-never.drill"
+    ]
   },
   {
-    "id": "wvsec.origin-allowlist-bridge",
-    "domain": "security",
+    "id": "security.android-webview-safe-browsing.multi-window-geo-perm",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "WebMessageListener + Origin 白名单替代旧桥接",
-      "en": "Origin-Scoped WebMessageListener"
+      "zh-CN": "最小化 WebView 权限请求与 Cookie/缓存清理"
     },
     "summary": {
-      "zh-CN": "优先使用 Jetpack WebViewCompat.addWebMessageListener 并限定精确 HTTPS Origin 白名单，替代全局 addJavascriptInterface。",
-      "en": "Prefer addWebMessageListener with exact HTTPS origin allowlists over global JS interfaces."
+      "zh-CN": "内嵌网页突然弹出请求摄像头、麦克风或定位权限？宿主 App 必须在 `WebChromeClient.onPermissionRequest()` 里**校验请求 Origin** 并二次向用户确认，不可无脑 `request.grant()`；同时默认关闭第三方 Cookie。"
     },
     "objectives": [
       {
-        "zh-CN": "理解WebMessageListener + Origin 白名单替代旧桥接的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Origin-Scoped WebMessageListener"
+        "zh-CN": "用户退出 App 账号登录时，除了清空本地 Token，为什么还要清理 WebView 的 Cookie 和 WebStorage？"
       }
     ],
     "termIds": [
-      "term.wvsec.origin-allowlist"
+      "term.onPermissionRequest",
+      "term.Third-Party Cookie",
+      "term.最小权限"
     ],
     "exampleIds": [
-      "ex.wvsec.origin-allowlist-bridge.demo"
-    ],
-    "exerciseIds": [
-      "ex.wvsec.origin-allowlist-bridge.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "wvsec.safe-browsing-enabled",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "启用 Safe Browsing 拦截已知钓鱼与恶意 URL",
-      "en": "Enabling WebView Safe Browsing"
-    },
-    "summary": {
-      "zh-CN": "在 Manifest 声明 android.webkit.WebView.EnableSafeBrowsing=true 并处理 onSafeBrowsingHit 阻断恶意链接。",
-      "en": "Enable WebView Safe Browsing in Manifest and handle onSafeBrowsingHit to block phishing URLs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解启用 Safe Browsing 拦截已知钓鱼与恶意 URL的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Enabling WebView Safe Browsing"
-      }
-    ],
-    "termIds": [
-      "term.wvsec.safe-browsing"
-    ],
-    "exampleIds": [
-      "ex.wvsec.safe-browsing-enabled.demo"
-    ],
-    "exerciseIds": [
-      "ex.wvsec.safe-browsing-enabled.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "wvsec.should-override-url",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "shouldOverrideUrlLoading 校验跳转协议与域名",
-      "en": "Validating Redirects in shouldOverrideUrlLoading"
-    },
-    "summary": {
-      "zh-CN": "拦截 intent://、javascript:// 或非白名单外链，改用系统 Custom Tabs 在独立浏览器沙箱中打开。",
-      "en": "Intercept non-HTTPS schemes in shouldOverrideUrlLoading and route external links to Custom Tabs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解shouldOverrideUrlLoading 校验跳转协议与域名的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Validating Redirects in shouldOverrideUrlLoading"
-      }
-    ],
-    "termIds": [
-      "term.wvsec.url-override"
-    ],
-    "exampleIds": [
-      "ex.wvsec.should-override-url.demo"
-    ],
-    "exerciseIds": [
-      "ex.wvsec.should-override-url.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "wvsec.prefer-custom-tabs",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "外部技术新闻阅读优先选用 Custom Tabs 隔离进程",
-      "en": "Isolating External Reads in Custom Tabs"
-    },
-    "summary": {
-      "zh-CN": "科技热点外链不共用应用内 WebView Cookie 池，直接交由 Custom Tabs 独立浏览器进程渲染更安全。",
-      "en": "Open external tech news links in Custom Tabs to isolate cookies and renderer processes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解外部技术新闻阅读优先选用 Custom Tabs 隔离进程的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Isolating External Reads in Custom Tabs"
-      }
-    ],
-    "termIds": [
-      "term.wvsec.custom-tabs-iso"
-    ],
-    "exampleIds": [
-      "ex.wvsec.prefer-custom-tabs.demo"
-    ],
-    "exerciseIds": [
-      "ex.wvsec.prefer-custom-tabs.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.security.android-webview-safe-browsing.multi-window-geo-perm.drill"
+    ]
   }
 ]

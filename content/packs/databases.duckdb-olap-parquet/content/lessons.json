@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.duckdb-olap-parquet.column-pruning",
+    "title": "列裁剪：只读查询真正用到的列",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Parquet",
+      "DuckDB",
+      "列裁剪"
+    ],
+    "hook": "一张 100 列的日志表，分析查询往往只看 `user_id` 和 `latency_ms`；行存必须把 100 列整行读出，而 Parquet 列存直接跳过其余 98 列，I/O 骤降一个数量级。",
+    "predict": {
+      "language": "sql",
+      "code": "-- 100 列宽表中，哪条查询更能发挥 Parquet 列存优势？\nSELECT AVG(latency_ms) FROM logs;",
+      "options": [
+        {
+          "label": "只扫描 latency_ms 单列数据块",
+          "isCorrect": true,
+          "feedback": "其余 99 列完全不碰磁盘。"
+        },
+        {
+          "label": "和 SELECT * 磁盘读取量相同",
+          "isCorrect": false,
+          "feedback": "SELECT * 会强迫读取全部 100 列。"
+        },
+        {
+          "label": "必须先把文件导入行存 MySQL 才能查",
+          "isCorrect": false,
+          "feedback": "DuckDB 可直接查询本地 Parquet。"
+        }
+      ]
+    },
+    "pitfall": "分析场景最忌顺手写 `SELECT * FROM 'events.parquet' LIMIT 10000`——哪怕只要几列，`*` 也会把所有列的解压与内存开销全拉满。",
+    "drill": {
+      "language": "sql",
+      "prompt": "把查询改写为只读取 `latency_ms` 列的聚合语句（不要使用 `*`）。",
+      "starterCode": "SELECT * FROM 'events.parquet';",
+      "expectedOutput": "latency_ms\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `SELECT AVG(latency_ms) FROM 'events.parquet';`。"
+      ],
+      "solutionCode": "SELECT AVG(latency_ms) FROM 'events.parquet';"
+    },
+    "review": {
+      "question": "为什么 Parquet 等列存格式在分析型宽表查询中明显快于行存？",
+      "answer": "可以做列裁剪只读所需列，且同列数据类型一致、压缩率更高。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.duckdb-olap-parquet.predicate-pushdown",
+    "title": "Row Group 统计信息与谓词下推",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.duckdb-olap-parquet.column-pruning"
+    ],
+    "terms": [
+      "谓词下推",
+      "Row Group",
+      "min/max 统计"
+    ],
+    "hook": "Parquet 文件按 Row Group 分块，并在元数据里记下每列的 `min` / `max`；查询带 `WHERE event_date >= '2026-12-01'` 时，DuckDB 可以直接整块跳过 `max < '2026-12-01'` 的历史数据块。",
+    "predict": {
+      "language": "python",
+      "code": "groups = [(\"g1\", \"2026-01\", \"2026-06\"), (\"g2\", \"2026-07\", \"2026-12\")]\nkept = [name for name, mn, mx in groups if mx >= \"2026-11\"]\nprint(kept)",
+      "options": [
+        {
+          "label": "['g2']",
+          "isCorrect": true,
+          "feedback": "g1 的最大值是 2026-06，直接被统计信息剪枝跳过。"
+        },
+        {
+          "label": "['g1', 'g2']",
+          "isCorrect": false,
+          "feedback": "无需解压 g1 就能确认它不可能命中 2026-11。"
+        },
+        {
+          "label": "[]",
+          "isCorrect": false,
+          "feedback": "g2 的范围包含 2026-11。"
+        }
+      ]
+    },
+    "pitfall": "如果写入前数据完全乱序，每个 Row Group 的 `[min, max]` 都会几乎覆盖全集，谓词下推就会失效。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出判断哪些 Row Group 需要扫描的条件，使 `kept` 只保留 `['g2']`。",
+      "starterCode": "groups = [(\"g1\", 1, 50), (\"g2\", 51, 100)]\nkept = [name for name, mn, mx in groups if mn <= 80]\nprint(\",\".join(kept))",
+      "expectedOutput": "g2\n",
+      "validationMode": "exact",
+      "hints": [
+        "把条件改为 `mx >= 80`。"
+      ],
+      "solutionCode": "groups = [(\"g1\", 1, 50), (\"g2\", 51, 100)]\nkept = [name for name, mn, mx in groups if mx >= 80]\nprint(\",\".join(kept))"
+    },
+    "review": {
+      "question": "Parquet 的 Row Group `min/max` 统计信息在什么情况下裁剪效果最好？",
+      "answer": "当数据按高频过滤列大致有序（或聚集）存储时，各块的值域重叠最小、跳过率最高。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.duckdb-olap-parquet.vectorized-exec",
+    "title": "向量化批处理执行（Vectorized Execution）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.duckdb-olap-parquet.predicate-pushdown"
+    ],
+    "terms": [
+      "向量化执行",
+      "SIMD",
+      "CPU 缓存"
+    ],
+    "hook": "传统数据库一次只往上递 1 行，虚函数调用和分支预测开销巨大；DuckDB 一次处理一小批列向量（默认约 `2048` 行），正好塞进 CPU L1/L2 缓存并充分利用 SIMD 并行指令。",
+    "predict": {
+      "language": "text",
+      "code": "向量化执行引擎一次算子调用处理的数据形态通常是？",
+      "options": [
+        {
+          "label": "固定大小的一批同列向量（如 2048 行）",
+          "isCorrect": true,
+          "feedback": "减少解释开销并提升 CPU 缓存命中率。"
+        },
+        {
+          "label": "每次只处理 1 行（Volcano 单行模型）",
+          "isCorrect": false,
+          "feedback": "单行迭代虚调用开销偏高。"
+        },
+        {
+          "label": "强制一次性把 100GB 整表装入内存",
+          "isCorrect": false,
+          "feedback": "会直接 OOM。"
+        }
+      ]
+    },
+    "pitfall": "DuckDB 虽快，但定位是嵌入式单机 OLAP 分析引擎；高并发短事务多用户写入场景仍应交给 PostgreSQL 等 OLTP 数据库。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出向量化执行依赖 CPU 单指令多数据能力的缩写（`SIMD`）。",
+      "starterCode": "accel = \"GPIO\"\nprint(accel)",
+      "expectedOutput": "SIMD\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `\"GPIO\"` 改为 `\"SIMD\"`。"
+      ],
+      "solutionCode": "accel = \"SIMD\"\nprint(accel)"
+    },
+    "review": {
+      "question": "为什么 DuckDB 默认按批向量（约 2048 行）而不是逐行推进查询执行？",
+      "answer": "摊薄算子调度开销、提高 CPU 缓存局部性并利于编译器触发 SIMD 指令。"
+    }
+  }
+]

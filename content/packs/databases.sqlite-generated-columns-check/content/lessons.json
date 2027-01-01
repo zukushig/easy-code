@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-generated-columns-check.virtual-vs-stored",
+    "title": "VIRTUAL 与 STORED 生成列对比",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Generated Column",
+      "VIRTUAL",
+      "STORED"
+    ],
+    "hook": "SQLite 支持自动派生的生成列：`VIRTUAL` 不占磁盘空间、查询时现算；`STORED` 在写入时计算落盘、占用空间但读取更快且可用于某些场景优化。",
+    "predict": {
+      "language": "python",
+      "code": "cols = {'VIRTUAL': 'compute_on_read', 'STORED': 'compute_on_write'}\nprint(cols['VIRTUAL'])",
+      "options": [
+        {
+          "label": "compute_on_read",
+          "isCorrect": true,
+          "feedback": "VIRTUAL 列仅在读取时求值，不增加表行存储体积。"
+        },
+        {
+          "label": "compute_on_write",
+          "isCorrect": false,
+          "feedback": "STORED 列才会在写入时计算并落盘。"
+        }
+      ]
+    },
+    "pitfall": "生成列表达式必须是确定性的（deterministic），不能引用 `random()` 或 `datetime('now')` 这类非确定函数。",
+    "drill": {
+      "language": "python",
+      "prompt": "若生成列为 `total = price * qty`，当 `price=15, qty=4` 时自动派生值为多少（`60`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "15 * 4 = 60。"
+      ],
+      "solutionCode": "print(15 * 4)"
+    },
+    "review": {
+      "question": "SQLite 中 `VIRTUAL` 生成列与 `STORED` 生成列的核心取舍是什么？",
+      "answer": "VIRTUAL 省磁盘空间但读时重算；STORED 省读时 CPU 但多占存储与写开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-generated-columns-check.check-constraints",
+    "title": "CHECK 约束在存储层守住值域不变量",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-generated-columns-check.virtual-vs-stored"
+    ],
+    "terms": [
+      "CHECK",
+      "值域校验",
+      "数据完整性"
+    ],
+    "hook": "与其在十个业务入口重复写 `if (progress < 0 || progress > 100)`，不如在建表时直接加上 `CHECK (progress BETWEEN 0 AND 100)`，由数据库原子守住最后一道防线。",
+    "predict": {
+      "language": "python",
+      "code": "progress = 120\nprint(0 <= progress <= 100)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "120 违反 CHECK 约束，SQLite 会拒绝该写入并报错。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "合法值域为 0 到 100。"
+        }
+      ]
+    },
+    "pitfall": "`CHECK` 约束对 `NULL` 表达式计算结果为 UNKNOWN，默认**放行 NULL**！若字段不允许为空必须同时声明 `NOT NULL`。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断状态值 `'archived'` 是否满足 `IN ('draft', 'active', 'done')`（`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "不在枚举集合内。"
+      ],
+      "solutionCode": "print('archived' in {'draft', 'active', 'done'})"
+    },
+    "review": {
+      "question": "为什么定义了 `CHECK (score >= 0)` 的列仍可能成功插入 `NULL`？",
+      "answer": "SQL 中 NULL 参与比较得到 UNKNOWN 而非 FALSE，CHECK 仅拒绝结果为 FALSE 的行，需配合 NOT NULL。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-generated-columns-check.json-generated-index",
+    "title": "JSON 提取生成列 + 索引简化查询",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-generated-columns-check.check-constraints"
+    ],
+    "terms": [
+      "生成列索引",
+      "JSON",
+      "查询简化"
+    ],
+    "hook": "把常用的 `meta ->> '$.domain'` 声明为生成列并直接在该列上建索引，既让 SQL 查询更清晰可读，又能避免业务方写错表达式导致索引失效。",
+    "predict": {
+      "language": "python",
+      "code": "row = {'meta': {'domain': 'ai'}}\nprint(row['meta']['domain'])",
+      "options": [
+        {
+          "label": "ai",
+          "isCorrect": true,
+          "feedback": "生成列自动投影 JSON 内部字段为顶层可索引列。"
+        },
+        {
+          "label": "meta",
+          "isCorrect": false,
+          "feedback": "取值是 'ai'。"
+        }
+      ]
+    },
+    "pitfall": "SQLite 无法直接用 `ALTER TABLE ADD COLUMN` 新增 `STORED` 生成列（仅允许 `VIRTUAL`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "若对 `domain` 生成列建索引，1000 行中 `domain='systems'` 有 50 行，走索引过滤掉几行（`950`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "950\n",
+      "validationMode": "exact",
+      "hints": [
+        "1000 - 50 = 950。"
+      ],
+      "solutionCode": "print(1000 - 50)"
+    },
+    "review": {
+      "question": "在 SQLite 中向已有表执行 ALTER TABLE ADD COLUMN 添加生成列时有什么限制？",
+      "answer": "只能新增 VIRTUAL 生成列，不支持直接添加 STORED 生成列。"
+    }
+  }
+]

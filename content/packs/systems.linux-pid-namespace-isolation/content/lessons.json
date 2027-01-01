@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-pid-namespace-isolation.container-pid1",
+    "title": "容器内 PID 1 的信号语义与僵尸回收职责",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "PID Namespace",
+      "PID 1",
+      "僵尸进程"
+    ],
+    "hook": "进入新的 PID Namespace 后，首个进程成为容器内的 **PID 1**：Linux 内核默认忽略发给 PID 1 的未注册处理函数的 `SIGTERM` / `SIGINT`，而且它必须负责 `wait()` 回收所有孤儿僵尸进程。",
+    "predict": {
+      "language": "python",
+      "code": "host_pid = 14820\ncontainer_pid = 1\nprint(host_pid != container_pid)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "同一个进程在宿主机视角是 14820，在容器内视角是 PID 1。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "PID Namespace 提供独立虚拟 PID 编号视图。"
+        }
+      ]
+    },
+    "pitfall": "把不懂收割僵尸子进程也不监听 `SIGTERM` 的脚本直接作容器 PID 1，会导致 `docker stop` 每次都卡死等 10 秒再发 `SIGKILL`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `docker stop` 宽限期 `10` 秒内 PID 1 一直忽略 `SIGTERM`，`5` 次优雅发版滚动停机至少白等多少秒（`50`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 * 5 = 50。"
+      ],
+      "solutionCode": "print(10 * 5)"
+    },
+    "review": {
+      "question": "为什么容器内直接跑普通业务程序作为 PID 1 时，常在 `docker stop` 卡满 10 秒才被强杀？",
+      "answer": "Linux 内核默认屏蔽了 PID 1 未显式捕获的 `SIGTERM` 信号，直到超时发送 `SIGKILL`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-pid-namespace-isolation.tini-init",
+    "title": "使用 tini / --init 转发信号并收割僵尸",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.linux-pid-namespace-isolation.container-pid1"
+    ],
+    "terms": [
+      "tini",
+      "--init",
+      "waitpid"
+    ],
+    "hook": "最省心的解法是在容器里用极轻量的 `tini`（或 `docker run --init`）充当 PID 1：它把收到的退出信号原样转发给子业务进程，并自动回收所有孤儿僵尸。",
+    "predict": {
+      "language": "python",
+      "code": "zombies_after_tini = 0\nprint(zombies_after_tini)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "tini 持续循环 waitpid，及时回收所有过继来的孤儿子进程。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "僵尸进程会被 tini 迅速清理为 0。"
+        }
+      ]
+    },
+    "pitfall": "在 Dockerfile 的 `CMD` 用 Shell 形式 `CMD python app.py` 而非 JSON 数组 `CMD [\"python\", \"app.py\"]`，会让 `/bin/sh` 霸占 PID 1 吞掉信号。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个僵尸进程占一个进程表项，容器启动 `tini` 并清理掉 `12` 个遗留孤儿后，残留僵尸数是几个（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "全部被 tini 回收。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "Dockerfile 中 `CMD` 为什么推荐使用 exec 数组形式 `[\"app\"]` 而非 Shell 字符串形式？",
+      "answer": "避免额外包裹一层 `/bin/sh -c` 作为 PID 1 而吞掉发给业务进程的 `SIGTERM` 信号。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-pid-namespace-isolation.remount-proc",
+    "title": "必须重新挂载 /proc 才能让 ps/top 反映隔离视图",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.linux-pid-namespace-isolation.tini-init"
+    ],
+    "terms": [
+      "/proc",
+      "Mount+PID",
+      "视图一致"
+    ],
+    "hook": "PID Namespace 只是隔离了进程号空间，如果忘了同时建 Mount Namespace 并**重新挂载 `/proc`**，容器里跑 `ps` 依然会读到宿主机 `/proc` 里的全部进程列表。",
+    "predict": {
+      "language": "python",
+      "code": "remounted_proc = True\nprint('container_only' if remounted_proc else 'host_leaked')",
+      "options": [
+        {
+          "label": "container_only",
+          "isCorrect": true,
+          "feedback": "重挂 /proc 后，ps/top 只显示当前 PID Namespace 内的进程。"
+        },
+        {
+          "label": "host_leaked",
+          "isCorrect": false,
+          "feedback": "未重挂 /proc 才会看到宿主机进程。"
+        }
+      ]
+    },
+    "pitfall": "单开 PID Namespace 不重挂 `/proc`，会让监控或脚本误读到宿主机 PID。",
+    "drill": {
+      "language": "python",
+      "prompt": "完全隔离的容器进程列表通常需协同 `PID Namespace` + `Mount Namespace` + 重挂 `/proc` 共几个要素（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "上述共 3 个要素。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "新建 PID Namespace 后，为什么容器里执行 `ps` 有时仍能看到宿主机上的进程？",
+      "answer": "因为 `ps` 读取的是 `/proc` 目录；如果没有在新 Mount Namespace 中重新挂载 `/proc`，读取的仍是宿主机视图。"
+    }
+  }
+]

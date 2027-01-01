@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.secrets-kms.envelope-encryption",
+    "title": "信封加密：DEK 加密大文件，KMS KEK 保护 DEK",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "信封加密",
+      "DEK",
+      "KEK"
+    ],
+    "hook": "KMS 往往限制单次加解密数据大小（如 4KB）且网络延迟高。**信封加密**在本地生成随机数据密钥（**DEK**）高速加密 GB 级数据，只把几十字节的 DEK 发给 KMS 主密钥（**KEK**）加密后随密文一并存储。",
+    "predict": {
+      "language": "python",
+      "code": "data_mb = 500\ndek_bytes = 32\nprint(dek_bytes)",
+      "options": [
+        {
+          "label": "32",
+          "isCorrect": true,
+          "feedback": "无论数据 5MB 还是 500MB，只需把 32 字节的 DEK 交给 KMS 加密。"
+        },
+        {
+          "label": "500",
+          "isCorrect": false,
+          "feedback": "不要直接把大文件发往 KMS 网络接口。"
+        }
+      ]
+    },
+    "pitfall": "在本地明文保存未加密的 DEK 或把同一个 DEK 复用到所有租户，一旦泄露就全盘失守。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 KMS 单次 API 仅支持最大 `4` KB 输入，而 AES-256 的 DEK 为 `32` 字节，远小于限制；4KB 减去 32B 还余多少字节（`4064`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4064\n",
+      "validationMode": "exact",
+      "hints": [
+        "4096 - 32 = 4064。"
+      ],
+      "solutionCode": "print(4096 - 32)"
+    },
+    "review": {
+      "question": "信封加密中 `DEK` 与 `KEK` 的分工分别是什么？",
+      "answer": "`DEK`（数据加密密钥）在本地直接加密业务数据；`KEK`（密钥加密密钥，托管于 KMS）只用来加密保护 `DEK`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.secrets-kms.key-rotation",
+    "title": "KEK 轮换只需重加密少量 DEK 而非全量数据",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.secrets-kms.envelope-encryption"
+    ],
+    "terms": [
+      "密钥轮换",
+      "Re-wrap",
+      "零停机"
+    ],
+    "hook": "定期轮换 KMS 主密钥（KEK）时，无需解密重加密 TB 级业务文件；只需调用 KMS `ReEncrypt` 把保存的密文 DEK 用新 KEK 重新包裹一层，秒级完成轮换。",
+    "predict": {
+      "language": "python",
+      "code": "files = 1000\nfile_gb = 1\n# 重包 DEK 不碰业务数据本体\nrewrapped_bytes = files * 32\nprint(rewrapped_bytes // 1024)",
+      "options": [
+        {
+          "label": "31",
+          "isCorrect": true,
+          "feedback": "轮换 1TB 数据对应的 1000 个 DEK 仅需处理约 31KB。"
+        },
+        {
+          "label": "1000",
+          "isCorrect": false,
+          "feedback": "不需要重新读写 1000GB 业务数据。"
+        }
+      ]
+    },
+    "pitfall": "在业务代码里忘记给密文记录 `key_version` 或 `kek_id`，轮换后不知该用哪版密钥解封。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `100` 个对象各自拥有独立 DEK（`32` 字节），轮换主密钥仅需重包裹多少字节的 DEK（`3200`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3200\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 * 32 = 3200。"
+      ],
+      "solutionCode": "print(100 * 32)"
+    },
+    "review": {
+      "question": "采用信封加密后，轮换 KMS 主密钥（KEK）为什么无需重写 TB 级密文数据？",
+      "answer": "只需要用新 KEK 重新加密包裹体积很小的 DEK 即可，数据本体密文无需变动。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.secrets-kms.no-git-secrets",
+    "title": "杜绝密钥入库：环境变量注入与 Secret 扫描",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.secrets-kms.key-rotation"
+    ],
+    "terms": [
+      "Secret Scanning",
+      "密钥泄露",
+      "Git 历史"
+    ],
+    "hook": "即使后续发了一个 commit 删除硬编码密码，它**依然永久躺在 Git 历史记录里**！密钥一旦不小心推上仓库，正确应急动作是**立刻在服务端吊销并轮换新密钥**，同时在 CI 接入 Secret Scanning 门禁。",
+    "predict": {
+      "language": "python",
+      "code": "deleted_in_head = True\nstill_in_history = True\nprint(still_in_history)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "普通 git commit 删除无法抹除历史提交记录，必须立刻吊销旧密钥。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "克隆仓库的人仍可从旧 commit 中翻出泄露的密钥。"
+        }
+      ]
+    },
+    "pitfall": "发现 API Key 误推到 GitHub 后只补一个「remove key」提交而不去控制台作废旧 key，几分钟内就会被自动化爬虫盗刷。",
+    "drill": {
+      "language": "python",
+      "prompt": "发现密钥误提交到仓库时，应急优先动作是吊销轮换（`1`）而不是只删代码重提交（`0`），请输出正确数字（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "必须立刻吊销并轮换旧密钥。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "不小心把 API Key 提交并推送到 Git 仓库后，最首要的应急动作是什么？",
+      "answer": "立刻去密钥签发平台吊销并轮换该密钥（仅在最新提交中删掉文本无法消除历史泄露）。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.monotonic-stack.next-greater",
+    "title": "单调递减栈求下一个更大元素",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "单调栈",
+      "Next Greater",
+      "均摊 O(N)"
+    ],
+    "hook": "求数组中每个元素右侧第一个比它大的元素时，维护一个栈底到栈顶**单调递减**的下标栈。新元素一旦大于栈顶，栈顶的答案就被立刻确定并出栈。",
+    "predict": {
+      "language": "python",
+      "code": "nums = [2, 1, 5]\nst, ans = [], [-1] * len(nums)\nfor i, x in enumerate(nums):\n    while st and x > nums[st[-1]]:\n        ans[st.pop()] = x\n    st.append(i)\nprint(ans)",
+      "options": [
+        {
+          "label": "[5, 5, -1]",
+          "isCorrect": true,
+          "feedback": "遇到 5 时，1 和 2 依次出栈并记录 5。"
+        },
+        {
+          "label": "[1, 5, -1]",
+          "isCorrect": false,
+          "feedback": "1 比 2 小，不会弹出 2。"
+        }
+      ]
+    },
+    "pitfall": "栈里通常存**下标**而不是值，否则既算不出距离也回填不了 `ans[idx]`。",
+    "drill": {
+      "language": "python",
+      "prompt": "数组 `[3, 2, 4]` 中，第一个元素 `3` 右侧第一个比它大的元素距离它是几步（下标差）（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 在下标 2，3 在下标 0，差为 2。"
+      ],
+      "solutionCode": "print(2 - 0)"
+    },
+    "review": {
+      "question": "为什么单调栈嵌套了 `while` 循环，总复杂度仍然是 `O(N)`？",
+      "answer": "因为每个元素最多入栈一次、出栈一次，均摊操作次数不超过 `2N`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.monotonic-stack.largest-rectangle",
+    "title": "柱状图最大矩形与左右边界",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.monotonic-stack.next-greater"
+    ],
+    "terms": [
+      "单调递增栈",
+      "矩形面积",
+      "哨兵"
+    ],
+    "hook": "柱状图最大矩形使用**单调递增栈**。当一根更矮的柱子到来时，栈顶高度 `h` 的右边界是当前下标 `i`，左边界是出栈后的新栈顶 `st[-1]`，宽度为 `i - st[-1] - 1`。",
+    "predict": {
+      "language": "python",
+      "code": "i, left_idx, h = 4, 1, 5\nwidth = i - left_idx - 1\nprint(width * h)",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "开区间 (1, 4) 内有下标 2、3，宽度 2，面积 2 * 5 = 10。"
+        },
+        {
+          "label": "15",
+          "isCorrect": false,
+          "feedback": "左边界和右边界都比 h 矮，宽度要减 1。"
+        }
+      ]
+    },
+    "pitfall": "数组遍历结束时忘记在末尾追加高度 `0` 的哨兵，会导致仍留在栈里的柱子永远不会被结算。",
+    "drill": {
+      "language": "python",
+      "prompt": "某出栈柱子高 `6`，左边界下标 `0`，右边界下标 `5`，它的最大矩形面积是多少（`24`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "24\n",
+      "validationMode": "exact",
+      "hints": [
+        "(5 - 0 - 1) * 6 = 24。"
+      ],
+      "solutionCode": "print((5 - 0 - 1) * 6)"
+    },
+    "review": {
+      "question": "求解柱状图最大矩形时，给数组末尾补一个高度 `0` 有什么作用？",
+      "answer": "充当哨兵，强制清空栈中所有剩余柱子并完成面积结算。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.monotonic-stack.sliding-window-deque",
+    "title": "单调队列求滑动窗口最大值",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.monotonic-stack.next-greater"
+    ],
+    "terms": [
+      "双端队列",
+      "滑动窗口",
+      "队头过期"
+    ],
+    "hook": "求长度 `k` 的滑动窗口最大值时，维护一个单调递减双端队列 `dq`：队尾弹出所有比新元素小的旧值，队头若已滑出窗口范围 `[i-k+1, i]` 就立即出队。",
+    "predict": {
+      "language": "python",
+      "code": "i, k, head = 4, 3, 1\nexpired = head < i - k + 1\nprint(expired)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "当前窗口为 [2, 4]，下标 1 已过期。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "i - k + 1 = 2，1 小于 2 已经出窗。"
+        }
+      ]
+    },
+    "pitfall": "把比较方向写成 `<=` 还是 `<` 影响相等元素谁留在队里；通常 `<=` 弹出旧下标能让窗口存活期更久。",
+    "drill": {
+      "language": "python",
+      "prompt": "窗口大小 `k=4`，当前右端点下标 `i=7`，队头保留的最小合法下标是多少（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "7 - 4 + 1 = 4。"
+      ],
+      "solutionCode": "print(7 - 4 + 1)"
+    },
+    "review": {
+      "question": "滑动窗口最大值用单调队列时，哪一端负责淘汰过期元素，哪一端负责弹出较小元素？",
+      "answer": "队头淘汰过期下标，队尾弹出比当前元素小的值。"
+    }
+  }
+]

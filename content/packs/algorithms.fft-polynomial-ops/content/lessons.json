@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.fft-polynomial-ops.poly-mul",
+    "title": "多项式卷积乘法与 FFT 提速",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "FFT",
+      "卷积",
+      "多项式"
+    ],
+    "hook": "两个 `N` 次多项式朴素相乘需要 `O(N^2)` 次交叉项累加；利用 FFT 转到点值表示后只需 `O(N)` 逐点相乘，总计 `O(N log N)`。",
+    "predict": {
+      "language": "python",
+      "code": "# (1 + 2x) * (3 + 4x) = 3 + 10x + 8x^2\nprint(1*3, 1*4 + 2*3, 2*4)",
+      "options": [
+        {
+          "label": "3 10 8",
+          "isCorrect": true,
+          "feedback": "系数依次为 3, 10, 8。"
+        },
+        {
+          "label": "3 8 8",
+          "isCorrect": false,
+          "feedback": "交叉项为 1*4 + 2*3 = 10。"
+        }
+      ]
+    },
+    "pitfall": "FFT 点值长度未补足到 `>= deg(A) + deg(B) + 1` 的 2 的幂时，高位项会循环回绕污染低位（循环卷积）。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `(2 + x) * (1 + 3x)` 的一次项系数（`7`）。",
+      "starterCode": "a = [2, 1]\nb = [1, 3]\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "`2*3 + 1*1 = 7`。"
+      ],
+      "solutionCode": "a = [2, 1]\nb = [1, 3]\nprint(a[0] * b[1] + a[1] * b[0])"
+    },
+    "review": {
+      "question": "用 FFT 做两个 N 次多项式乘法时，最少要把长度补零到多少？",
+      "answer": "至少为大于等于 `2*N + 1` 的最小 2 的整数次幂，防止高位发生循环卷积混叠。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.fft-polynomial-ops.fwht-xor",
+    "title": "FWHT 加速异或/与/或位运算卷积",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.fft-polynomial-ops.poly-mul"
+    ],
+    "terms": [
+      "FWHT",
+      "位运算卷积",
+      "XOR"
+    ],
+    "hook": "普通 FFT 解决加法下标卷积 `i + j = k`；快速沃尔什变换（FWHT）则专门解决按位 `XOR`、`AND`、`OR` 的集合卷积，同样 `O(N log N)`。",
+    "predict": {
+      "language": "python",
+      "code": "print(1 ^ 2, 1 & 2, 1 | 2)",
+      "options": [
+        {
+          "label": "3 0 3",
+          "isCorrect": true,
+          "feedback": "XOR 得 3，AND 得 0，OR 得 3。"
+        },
+        {
+          "label": "0 0 3",
+          "isCorrect": false,
+          "feedback": "1^2 等于 3。"
+        }
+      ]
+    },
+    "pitfall": "XOR 正逆变换系数多除一个 `2` 或忘了最后取模逆元，会导致所有计数结果成倍放大。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `(3 ^ 5) + (3 & 5)` 的值（`7`）。",
+      "starterCode": "a, b = 3, 5\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "`6 + 1 = 7`。"
+      ],
+      "solutionCode": "a, b = 3, 5\nprint((a ^ b) + (a & b))"
+    },
+    "review": {
+      "question": "FFT 和 FWHT 分别处理什么类型的下标卷积？",
+      "answer": "FFT 处理普通加法卷积 `i + j = k`；FWHT 处理位运算（XOR/AND/OR）卷积。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.fft-polynomial-ops.gf-coin",
+    "title": "生成函数系数直接映射组合计数",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.fft-polynomial-ops.fwht-xor"
+    ],
+    "terms": [
+      "生成函数",
+      "组合数学",
+      "幂级数"
+    ],
+    "hook": "用 `x^w` 表示选一个重量为 `w` 的物品，多项式展开后 `x^S` 前的系数正好等于凑出总重 `S` 的合法方案总数。",
+    "predict": {
+      "language": "python",
+      "code": "# (1 + x) * (1 + x) = 1 + 2x + x^2\nprint(2)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "凑出总和 1 的方案恰好有 2 种。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "x 项系数为 2。"
+        }
+      ]
+    },
+    "pitfall": "在无理或无限幂级数问题里未按目标上限 `S` 截断高次项，会做大量无用乘法。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `(1 + x)^3` 展开后 `x^2` 项的系数（`3`）。",
+      "starterCode": "import math\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "二项式系数 `C(3, 2) = 3`。"
+      ],
+      "solutionCode": "import math\nprint(math.comb(3, 2))"
+    },
+    "review": {
+      "question": "普通生成函数里 `x^k` 的系数代表什么组合意义？",
+      "answer": "恰好凑出规模/总和为 `k` 的合法组合方案总数。"
+    }
+  }
+]

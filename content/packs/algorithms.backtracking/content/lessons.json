@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.backtracking.choose-explore-unchoose",
+    "title": "回溯三步曲：选择 -> 递归 -> 撤销",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "回溯",
+      "DFS",
+      "状态撤销"
+    ],
+    "hook": "所有组合、排列、子集问题都套用同一个模板：把候选加入 `path` -> 递归下一层 -> `path.pop()` 撤销选择，让同一份列表安全复用。",
+    "predict": {
+      "language": "python",
+      "code": "path = [1]\npath.append(2)\npath.pop()\nprint(path)",
+      "options": [
+        {
+          "label": "[1]",
+          "isCorrect": true,
+          "feedback": "递归返回后撤销了 2，恢复进入前现场。"
+        },
+        {
+          "label": "[1, 2]",
+          "isCorrect": false,
+          "feedback": "忘记 pop 会污染兄弟分支。"
+        }
+      ]
+    },
+    "pitfall": "把 `res.append(path)` 直接写进结果集而不是 `res.append(path[:])` 浅拷贝，最后所有答案都会变成同一个空列表 `[]`！",
+    "drill": {
+      "language": "python",
+      "prompt": "生成 `[1, 2]` 的所有非空子集总数（`2^2 - 1`，打印 `3`）。",
+      "starterCode": "nums = [1, 2]\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "公式为 `2^n - 1`。"
+      ],
+      "solutionCode": "nums = [1, 2]\nprint((1 << len(nums)) - 1)"
+    },
+    "review": {
+      "question": "Python 回溯收集答案时为什么必须写 `res.append(path[:])` 而不是 `res.append(path)`？",
+      "answer": "因为 `path` 是可变引用对象，后续 `pop()` 撤销选择会把之前直接存进 `res` 的同一个列表清空。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.backtracking.pruning",
+    "title": "可行性与最优性剪枝砍掉死分支",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.backtracking.choose-explore-unchoose"
+    ],
+    "terms": [
+      "剪枝",
+      "回溯",
+      "CSP"
+    ],
+    "hook": "找和为 `target` 的正整数组合时，一旦 `cur_sum > target` 立刻 `return` 剪枝，往往能把搜索树砍掉 `99%` 的无效叶子。",
+    "predict": {
+      "language": "python",
+      "code": "cur_sum, target = 12, 10\nprint('prune' if cur_sum > target else 'go')",
+      "options": [
+        {
+          "label": "prune",
+          "isCorrect": true,
+          "feedback": "全为正数且已超出目标，继续往下加只会更大。"
+        },
+        {
+          "label": "go",
+          "isCorrect": false,
+          "feedback": "无解分支应立即剪断。"
+        }
+      ]
+    },
+    "pitfall": "如果候选数组中包含**负数**，盲目用 `cur_sum > target` 剪枝会误砍掉后面靠负数拉回目标的合法解。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断正数搜索 `cur_sum=8, target=10` 是否继续向下探索（打印 `go`）。",
+      "starterCode": "cur_sum, target = 8, 10\nprint('prune')",
+      "expectedOutput": "go\n",
+      "validationMode": "exact",
+      "hints": [
+        "未超过目标继续探索。"
+      ],
+      "solutionCode": "cur_sum, target = 8, 10\nprint('prune' if cur_sum > target else 'go')"
+    },
+    "review": {
+      "question": "什么时候可以使用 `cur_sum > target` 进行剪枝？",
+      "answer": "仅当后续所有可选数字都是非负数时，否则后面选到负数仍可能把总和降回目标值。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.backtracking.n-queens-diag",
+    "title": "N 皇后用对角线差与和 O(1) 判冲突",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.backtracking.pruning"
+    ],
+    "terms": [
+      "N 皇后",
+      "对角线",
+      "集合"
+    ],
+    "hook": "同一条主对角线上所有格子满足 `r - c` 相等，副对角线满足 `r + c` 相等。用 3 个 `set`（列、主对角、副对角）即可 `O(1)` 判定是否冲突。",
+    "predict": {
+      "language": "python",
+      "code": "r1, c1 = 0, 1\nr2, c2 = 2, 3\nprint((r1 - c1) == (r2 - c2))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "两者差值均为 -1，落在同一条主对角线上冲突。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "`0-1 == 2-3 == -1`。"
+        }
+      ]
+    },
+    "pitfall": "回溯撤销放置皇后时忘了同步从 3 个集合里 `remove` 掉标记，会导致整盘后续分支全被误杀。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `(1, 2)` 和 `(2, 1)` 是否位于同一条副对角线（打印 `True`）。",
+      "starterCode": "r1, c1 = 1, 2\nr2, c2 = 2, 1\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `(r1 + c1) == (r2 + c2)`。"
+      ],
+      "solutionCode": "r1, c1 = 1, 2\nr2, c2 = 2, 1\nprint((r1 + c1) == (r2 + c2))"
+    },
+    "review": {
+      "question": "N 皇后问题里判定主副对角线冲突的两个 O(1) 数学不变量是什么？",
+      "answer": "主对角线 `row - col` 相同，副对角线 `row + col` 相同。"
+    }
+  }
+]

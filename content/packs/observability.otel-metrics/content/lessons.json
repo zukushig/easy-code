@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "observability.otel-metrics.three-pillars",
+    "title": "Logs / Metrics / Traces 互补三角",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "OpenTelemetry",
+      "Metrics",
+      "Traces"
+    ],
+    "hook": "Metrics 回答「出问题了吗」（低成本趋势告警），Traces 回答「卡在哪个微服务」（端到端因果链），Logs 回答「具体哪行报错」（细节上下文）。",
+    "predict": {
+      "language": "python",
+      "code": "pillars = ['metrics', 'traces', 'logs']\nprint(len(pillars))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "可观测性标准三大支柱。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "缺少 logs 或 traces。"
+        }
+      ]
+    },
+    "pitfall": "在 Prometheus Metric Label 里塞进 `user_id` 或 `request_id` 会引发「高基数爆炸」（High Cardinality），瞬间打爆时序库内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出可观测三大支柱中专门用于趋势告警且最省存储的支柱名（`metrics`）。",
+      "starterCode": "pillars = ['metrics', 'traces', 'logs']\nprint('')",
+      "expectedOutput": "metrics\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `pillars[0]`。"
+      ],
+      "solutionCode": "pillars = ['metrics', 'traces', 'logs']\nprint(pillars[0])"
+    },
+    "review": {
+      "question": "为什么严禁把 `user_id` 或 `trace_id` 放进 Prometheus 指标的 Label 里？",
+      "answer": "高基数唯一值会组合出数百万条独立时间序列，迅速撑爆 TSDB 内存与查询性能。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "observability.otel-metrics.trace-sampling",
+    "title": "头部采样 vs 尾部采样保留故障链",
+    "difficulty": "intermediate",
+    "prereq": [
+      "observability.otel-metrics.three-pillars"
+    ],
+    "terms": [
+      "采样",
+      "Tail Sampling",
+      "OTel"
+    ],
+    "hook": "全量上报 100% 正常请求 Trace 账单会爆炸。头部采样随机丢掉 99% 容易漏掉珍贵报错；**尾部采样**等请求结束后，100% 保留所有 `5xx` 和慢请求。",
+    "predict": {
+      "language": "python",
+      "code": "is_error, slow = True, False\nprint('keep' if is_error or slow else 'drop')",
+      "options": [
+        {
+          "label": "keep",
+          "isCorrect": true,
+          "feedback": "尾部采样优先 100% 保留包含错误或高延迟的链路。"
+        },
+        {
+          "label": "drop",
+          "isCorrect": false,
+          "feedback": "错误链路必须保留。"
+        }
+      ]
+    },
+    "pitfall": "分布式链路跨多个微服务时若不同节点各自独立做随机采样，会导致收集器里全是残缺的断头 Trace。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `is_error=False, lat=900, threshold=500` 时尾部采样决策（打印 `keep`）。",
+      "starterCode": "is_error, lat, threshold = False, 900, 500\nprint('drop')",
+      "expectedOutput": "keep\n",
+      "validationMode": "exact",
+      "hints": [
+        "慢请求超过阈值 `500ms` 应保留。"
+      ],
+      "solutionCode": "is_error, lat, threshold = False, 900, 500\nprint('keep' if is_error or lat > threshold else 'drop')"
+    },
+    "review": {
+      "question": "尾部采样（Tail Sampling）相比头部随机采样有什么优势？",
+      "answer": "只在整条链路结束后决定去留，确保 100% 保留罕见但最有排查价值的错误与长尾慢链路。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "observability.otel-metrics.w3c-traceparent",
+    "title": "W3C traceparent 跨服务透传",
+    "difficulty": "intermediate",
+    "prereq": [
+      "observability.otel-metrics.trace-sampling"
+    ],
+    "terms": [
+      "traceparent",
+      "上下文传播",
+      "Span"
+    ],
+    "hook": "RPC 调用时必须通过 HTTP Header `traceparent: 00-<trace_id>-<span_id>-01` 把当前上下文往下传，才能在可视化 UI 里把几十个微服务串成一棵调用树。",
+    "predict": {
+      "language": "python",
+      "code": "tp = '00-4bf92f-00f067-01'\nprint(tp.split('-')[1])",
+      "options": [
+        {
+          "label": "4bf92f",
+          "isCorrect": true,
+          "feedback": "第二段为全局唯一 trace_id。"
+        },
+        {
+          "label": "00f067",
+          "isCorrect": false,
+          "feedback": "第三段是当前父 span_id。"
+        }
+      ]
+    },
+    "pitfall": "跨线程池或异步队列忘记手动透传上下文会导致 trace 断成两条孤立链路。",
+    "drill": {
+      "language": "python",
+      "prompt": "解析 `'00-abc123-def456-01'` 并打印 `span_id` 段（`def456`）。",
+      "starterCode": "tp = '00-abc123-def456-01'\nprint('')",
+      "expectedOutput": "def456\n",
+      "validationMode": "exact",
+      "hints": [
+        "取 `tp.split('-')[2]`。"
+      ],
+      "solutionCode": "tp = '00-abc123-def456-01'\nprint(tp.split('-')[2])"
+    },
+    "review": {
+      "question": "同一个请求经过 5 个微服务时，`trace_id` 和 `span_id` 怎么变化？",
+      "answer": "`trace_id` 全程保持不变；每进入一个新服务或新操作都会生成新的子 `span_id` 并记录 `parent_span_id`。"
+    }
+  }
+]

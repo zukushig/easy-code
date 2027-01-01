@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "graphics.shaders-pipeline.mvp-transform",
+    "title": "MVP 矩阵变换流水线",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "着色器",
+      "MVP",
+      "裁剪空间"
+    ],
+    "hook": "3D 模型顶点通过 `Model -> View -> Projection` 三个矩阵依次从局部坐标变到世界坐标、相机坐标，最终投影到屏幕归一化裁剪空间。",
+    "predict": {
+      "language": "python",
+      "code": "stages = ['Model', 'View', 'Projection']\nprint('->'.join(stages))",
+      "options": [
+        {
+          "label": "Model->View->Projection",
+          "isCorrect": true,
+          "feedback": "标准 3D 顶点变换管线顺序。"
+        },
+        {
+          "label": "Projection->View->Model",
+          "isCorrect": false,
+          "feedback": "矩阵乘法顺序不可颠倒。"
+        }
+      ]
+    },
+    "pitfall": "矩阵乘法不满足交换律，把 `P * V * M * pos` 写反会直接让模型飞出视锥体或严重畸变。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印 MVP 变换链路中把世界坐标转换到相机空间的矩阵名（`View`）。",
+      "starterCode": "stages = ['Model', 'View', 'Projection']\nprint('')",
+      "expectedOutput": "View\n",
+      "validationMode": "exact",
+      "hints": [
+        "取 `stages[1]`。"
+      ],
+      "solutionCode": "stages = ['Model', 'View', 'Projection']\nprint(stages[1])"
+    },
+    "review": {
+      "question": "顶点着色器（Vertex Shader）和片元着色器（Fragment Shader）各运行几次？",
+      "answer": "顶点着色器对每个输入顶点跑一次；片元着色器在光栅化后对覆盖的每个屏幕像素候选跑一次。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "graphics.shaders-pipeline.uv-clamp",
+    "title": "UV 纹理坐标归一化与采样模式",
+    "difficulty": "intermediate",
+    "prereq": [
+      "graphics.shaders-pipeline.mvp-transform"
+    ],
+    "terms": [
+      "UV",
+      "纹理采样",
+      "Clamp"
+    ],
+    "hook": "纹理坐标 `(u, v)` 范围通常是 `[0, 1]`。超出边界时 `Repeat` 会平铺重复贴图，`ClampToEdge` 会拉伸边缘像素防止接缝黑边。",
+    "predict": {
+      "language": "python",
+      "code": "u = 1.3\nprint(round(u % 1.0, 1))",
+      "options": [
+        {
+          "label": "0.3",
+          "isCorrect": true,
+          "feedback": "Repeat 模式下对 1.0 取模实现无缝平铺。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "1.0 是 ClampToEdge 的结果。"
+        }
+      ]
+    },
+    "pitfall": "UI 图标或图集（Texture Atlas）误用 `Repeat` 采样模式会在缩放边缘把隔壁图标的像素泄漏过来形成脏边。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟 `ClampToEdge` 把越界坐标 `u = -0.2` 钳制到 `[0.0, 1.0]` 后打印（`0.0`）。",
+      "starterCode": "u = -0.2\nprint(u)",
+      "expectedOutput": "0.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `max(0.0, min(1.0, u))`。"
+      ],
+      "solutionCode": "u = -0.2\nprint(max(0.0, min(1.0, u)))"
+    },
+    "review": {
+      "question": "为什么片元着色器里要尽量避免大量 `if/else` 动态分支？",
+      "answer": "GPU 以 Warp/Wavefront 为单位锁步执行（SIMT），同一组像素走不同分支会导致两边指令都执行一遍（分支发散）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "graphics.shaders-pipeline.depth-test",
+    "title": "Z-Buffer 深度测试遮挡剔除",
+    "difficulty": "intermediate",
+    "prereq": [
+      "graphics.shaders-pipeline.uv-clamp"
+    ],
+    "terms": [
+      "Z-Buffer",
+      "深度测试",
+      "Early-Z"
+    ],
+    "hook": "光栅化后的每个像素记录离相机最近的距离（Depth）。若新片元被已有不透明物体挡住，直接丢弃而不浪费昂贵的片元着色计算。",
+    "predict": {
+      "language": "python",
+      "code": "existing_z, new_z = 0.3, 0.7\nprint('discard' if new_z > existing_z else 'draw')",
+      "options": [
+        {
+          "label": "discard",
+          "isCorrect": true,
+          "feedback": "0.7 比已绘制的 0.3 更远，被遮挡直接丢弃。"
+        },
+        {
+          "label": "draw",
+          "isCorrect": false,
+          "feedback": "默认更近（z 更小）才通过深度测试。"
+        }
+      ]
+    },
+    "pitfall": "渲染半透明物体时开启写入 Z-Buffer 会导致它后面的其他半透明物体被错误裁剪消失；透明物体应关 `depthWrite` 并从远到近绘制。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `existing_z=0.6, new_z=0.2` 时像素是否绘制（打印 `draw`）。",
+      "starterCode": "existing_z, new_z = 0.6, 0.2\nprint('discard')",
+      "expectedOutput": "draw\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `new_z > existing_z`。"
+      ],
+      "solutionCode": "existing_z, new_z = 0.6, 0.2\nprint('discard' if new_z > existing_z else 'draw')"
+    },
+    "review": {
+      "question": "半透明物体渲染前为什么通常要关闭深度写入（`depthWrite=false`）并按从远到近排序？",
+      "answer": "防止较近的半透明面挡掉更远面导致混合颜色缺失。"
+    }
+  }
+]

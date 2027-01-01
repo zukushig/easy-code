@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.rl-bandits.explore-exploit",
+    "title": "探索与利用权衡及 ε-Greedy 策略",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "多臂老虎机",
+      "探索与利用",
+      "ε-Greedy"
+    ],
+    "hook": "推荐或灰度实验面对多个候选方案时，总选当前平均分最高的（**利用**）可能永远错过潜力黑马；随机尝试（**探索**）又会损失短期收益。**ε-Greedy** 以 `1 - ε` 选当前最优，以 `ε` 随机探索新臂。",
+    "predict": {
+      "language": "python",
+      "code": "eps = 0.1\ntrials = 1000\nprint(int(trials * eps))",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "ε=0.1 时约 100 次机会用于探索未知或次优选项。"
+        },
+        {
+          "label": "900",
+          "isCorrect": false,
+          "feedback": "900 次是利用当前最优选项。"
+        }
+      ]
+    },
+    "pitfall": "在数据已高度收敛的后期仍死守过高的 `ε=0.3`，会持续把大量流量浪费在已知差方案上。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `ε = 0.2`，在 `500` 次推荐请求中期望有多少次用于「利用」当前最优方案（`400`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "400\n",
+      "validationMode": "exact",
+      "hints": [
+        "500 * 0.8 = 400。"
+      ],
+      "solutionCode": "print(int(500 * (1 - 0.2)))"
+    },
+    "review": {
+      "question": "多臂老虎机里的「探索（Exploration）与利用（Exploitation）」分别指什么？",
+      "answer": "利用是选择当前已知收益最高的选项；探索是尝试信息不足的选项以发现潜在更优方案。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.rl-bandits.ucb-bonus",
+    "title": "UCB1 乐观置信上界优先试少测方案",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.rl-bandits.explore-exploit"
+    ],
+    "terms": [
+      "UCB1",
+      "置信上界",
+      "不确定性"
+    ],
+    "hook": "纯随机探索效率偏低。**UCB1（Upper Confidence Bound）** 给每个臂加一项不确定性奖励 `sqrt(2 * ln(t) / n_i)`：被尝试次数 `n_i` 越少，奖励加成越大，从而精准优先探索「不太确定」的臂。",
+    "predict": {
+      "language": "python",
+      "code": "n_a, n_b = 100, 4\n# 被试次数更少的 B 会获得更大的探索加成\nprint('B' if n_b < n_a else 'A')",
+      "options": [
+        {
+          "label": "B",
+          "isCorrect": true,
+          "feedback": "n_b=4 远小于 n_a=100，不确定性奖励更高。"
+        },
+        {
+          "label": "A",
+          "isCorrect": false,
+          "feedback": "A 已经被测试很充分，奖励项很小。"
+        }
+      ]
+    },
+    "pitfall": "某个新臂 `n_i == 0` 时直接代入分母会除零报错，必须先让每个臂至少被拉取 1 次完成初始化。",
+    "drill": {
+      "language": "python",
+      "prompt": "共有 `5` 个候选内容臂启动 UCB1，在正式按公式比较前最少需初始化试投几次（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "每个臂先试投 1 次避免分母为 0。"
+      ],
+      "solutionCode": "print(5)"
+    },
+    "review": {
+      "question": "UCB1 算法如何避免盲目把探索预算浪费在已经测试充分的差臂上？",
+      "answer": "只给均值加上随尝试次数 `n_i` 增大而衰减的置信上界加成，使探索聚焦于样本少的臂。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.rl-bandits.thompson-sampling",
+    "title": "汤普森采样用 Beta 分布自然平衡探索",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.rl-bandits.ucb-bonus"
+    ],
+    "terms": [
+      "Thompson Sampling",
+      "Beta 分布",
+      "贝叶斯"
+    ],
+    "hook": "对于点击/转化这类 0/1 反馈，**汤普森采样**为每个臂维护 `Beta(alpha=成功+1, beta=失败+1)` 分布。每次从各臂分布里随机抽一个样本并选最高者，天然把「样本少→方差大→偶发高分」转化为优雅的探索。",
+    "predict": {
+      "language": "python",
+      "code": "clicks, views = 3, 10\nalpha = clicks + 1\nbeta = (views - clicks) + 1\nprint(alpha, beta)",
+      "options": [
+        {
+          "label": "4 8",
+          "isCorrect": true,
+          "feedback": "先验 (1,1) 加上 3 次点击、7 次未点击得到 Beta(4, 8)。"
+        },
+        {
+          "label": "3 7",
+          "isCorrect": false,
+          "feedback": "需要加上均匀先验的 +1。"
+        }
+      ]
+    },
+    "pitfall": "在延迟反馈（如次日留存）场景里实时拿未成熟曝光记作「失败」，会严重低估新方案。",
+    "drill": {
+      "language": "python",
+      "prompt": "某新按钮展示 `20` 次、点击 `6` 次，加上 `Beta(1,1)` 先验后参数 `alpha + beta` 等于多少（`22`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "22\n",
+      "validationMode": "exact",
+      "hints": [
+        "7 + 15 = 22。"
+      ],
+      "solutionCode": "print((6 + 1) + (14 + 1))"
+    },
+    "review": {
+      "question": "为什么汤普森采样在在线推荐与 A/B 动态分流中常常优于固定 ε-Greedy？",
+      "answer": "它按后验概率自动收窄探索幅度，把更多流量平滑集中到真正胜出的臂上。"
+    }
+  }
+]

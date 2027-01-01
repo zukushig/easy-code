@@ -1,176 +1,71 @@
 [
   {
-    "id": "bio.can-authenticate",
-    "domain": "security",
+    "id": "security.android-biometric-prompt.can-authenticate",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "`BiometricManager.canAuthenticate` 前置能力检测",
-      "en": "BiometricManager Capability Check"
+      "zh-CN": "弹窗前先用 canAuthenticate() 检查可用性"
     },
     "summary": {
-      "zh-CN": "唤起认证弹窗前先用 `BIOMETRIC_STRONG | DEVICE_CREDENTIAL` 查询设备是否已录入指纹或锁屏密码。",
-      "en": "Query BiometricManager.canAuthenticate before prompting to handle unenrolled devices."
+      "zh-CN": "不是每台设备都录入了指纹或配备强生物识别硬件；在展示开关或弹窗前先调用 `BiometricManager.canAuthenticate(authenticators)` 区分「无硬件」「未录入」「可用」三种状态。"
     },
     "objectives": [
       {
-        "zh-CN": "根据状态码判定进入生物认证、引导录入或降级方案",
-        "en": "Route auth flow from BiometricManager status code"
+        "zh-CN": "调用 `canAuthenticate()` 返回 `BIOMETRIC_ERROR_NONE_ENROLLED` 时应给出什么体验？"
       }
     ],
     "termIds": [
-      "term.biometric-manager"
+      "term.BiometricManager",
+      "term.canAuthenticate",
+      "term.状态检查"
     ],
     "exampleIds": [
-      "ex.bio.can-authenticate.demo"
-    ],
-    "exerciseIds": [
-      "ex.bio.can-authenticate.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-biometric-prompt.can-authenticate.drill"
+    ]
   },
   {
-    "id": "bio.invalidate-enroll",
-    "domain": "security",
+    "id": "security.android-biometric-prompt.error-codes",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "`setInvalidatedByBiometricEnrollment(true)` 防偷录指纹",
-      "en": "Invalidate Key on New Enrollment"
+      "zh-CN": "区分用户取消与多次失败锁定"
     },
     "summary": {
-      "zh-CN": "生成 Keystore 密钥时启用该选项：一旦系统新增了指纹，旧敏感密钥立即永久作废，需输入主密码重新授权。",
-      "en": "Enabling setInvalidatedByBiometricEnrollment(true) permanently invalidates keys if new prints enroll."
+      "zh-CN": "生物识别失败回调里，用户点「取消」（`ERROR_USER_CANCELED`）只是正常返回；但 `ERROR_LOCKOUT` 表示连续输错多次被系统暂时锁定，必须提示改用主密码或稍后重试。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟设备指纹库变更世代号增加后旧密钥立即失效",
-        "en": "Invalidate hardware key when biometric enrollment generation changes"
+        "zh-CN": "`onAuthenticationFailed()` 和 `onAuthenticationError()` 的生命周期区别是什么？"
       }
     ],
     "termIds": [
-      "term.invalidate-enroll"
+      "term.onAuthenticationError",
+      "term.LOCKOUT",
+      "term.退避锁定"
     ],
     "exampleIds": [
-      "ex.bio.invalidate-enroll.demo"
-    ],
-    "exerciseIds": [
-      "ex.bio.invalidate-enroll.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-biometric-prompt.error-codes.drill"
+    ]
   },
   {
-    "id": "bio.lockout-backoff",
-    "domain": "security",
+    "id": "security.android-biometric-prompt.confirmation",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "连续 5 次识别失败触发 30 秒硬件冷却锁定",
-      "en": "Biometric 5-Attempt Lockout"
+      "zh-CN": "高敏操作开启显式确认 setConfirmationRequired"
     },
     "summary": {
-      "zh-CN": "硬件认证连续失败 5 次触发 `ERROR_LOCKOUT`（30s 冷却），过多错误触发 `ERROR_LOCKOUT_PERMANENT` 强制输 PIN。",
-      "en": "5 failed attempts trigger 30s ERROR_LOCKOUT; further failures require device PIN/password."
+      "zh-CN": "用前置人脸解锁手机很爽，但如果拿来做大额支付确认，用户可能只是瞥了一眼屏幕就被瞬间扣款；显式设置 `setConfirmationRequired(true)`，强制用户在识别后**再点一次确认按钮**。"
     },
     "objectives": [
       {
-        "zh-CN": "根据连续失败次数判定返回 RETRY、LOCKOUT_30S 或 PERMANENT_PIN",
-        "en": "Classify biometric lockout tier from consecutive failure count"
+        "zh-CN": "为什么人脸识别支付场景建议显式开启 `setConfirmationRequired(true)`？"
       }
     ],
     "termIds": [
-      "term.bio-lockout"
+      "term.setConfirmationRequired",
+      "term.人脸识别",
+      "term.误操作防护"
     ],
     "exampleIds": [
-      "ex.bio.lockout-backoff.demo"
-    ],
-    "exerciseIds": [
-      "ex.bio.lockout-backoff.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "bio.auth-validity-sec",
-    "domain": "security",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "`AUTH_BIOMETRIC_STRONG` 每次使用 vs 限时窗口",
-      "en": "Per-Use vs Timed Auth Validity"
-    },
-    "summary": {
-      "zh-CN": "高敏私钥设有效期 `0`（每次签名都必须重新按指纹）；普通解密可设 300 秒内免重复弹窗。",
-      "en": "Set auth validity to 0 for per-operation prompts or 300s for brief session caching."
-    },
-    "objectives": [
-      {
-        "zh-CN": "检查每次使用密钥（timeout=0）与 300 秒会话窗的放行结果",
-        "en": "Evaluate per-use (timeout=0) vs 300s cached auth validity"
-      }
-    ],
-    "termIds": [
-      "term.auth-validity"
-    ],
-    "exampleIds": [
-      "ex.bio.auth-validity-sec.demo"
-    ],
-    "exerciseIds": [
-      "ex.bio.auth-validity-sec.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "bio.device-secure",
-    "domain": "security",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "`KeyguardManager.isDeviceSecure` 检查设备是否设锁屏密码",
-      "en": "KeyguardManager.isDeviceSecure"
-    },
-    "summary": {
-      "zh-CN": "无锁屏 PIN/图案的裸机无法启用强加密凭证保护，需在启用保险库前检测 `isDeviceSecure`。",
-      "en": "Require KeyguardManager.isDeviceSecure before enabling hardware-backed local vaults."
-    },
-    "objectives": [
-      {
-        "zh-CN": "拦截未设置系统锁屏密码设备开启离线私钥保险库",
-        "en": "Block vault setup on devices where isDeviceSecure is false"
-      }
-    ],
-    "termIds": [
-      "term.device-secure"
-    ],
-    "exampleIds": [
-      "ex.bio.device-secure.demo"
-    ],
-    "exerciseIds": [
-      "ex.bio.device-secure.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "bio.confirm-required",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "`setConfirmationRequired(true)` 显式确认防无感人脸误付",
-      "en": "Biometric setConfirmationRequired"
-    },
-    "summary": {
-      "zh-CN": "3D 人脸识别极快，用户无意扫过屏幕可能瞬间解锁；敏感授权应要求额外点击“确认”按钮。",
-      "en": "Require explicit confirm tap on passive face unlock before sensitive transactions."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验高风险操作弹窗配置同时包含强认证与显式确认",
-        "en": "Verify sensitive action requires confirmation step"
-      }
-    ],
-    "termIds": [
-      "term.confirm-required"
-    ],
-    "exampleIds": [
-      "ex.bio.confirm-required.demo"
-    ],
-    "exerciseIds": [
-      "ex.bio.confirm-required.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-biometric-prompt.confirmation.drill"
+    ]
   }
 ]

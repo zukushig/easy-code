@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tapjacking-overlay-guard.compose-interop",
+    "title": "Compose 页面通过 LocalView 开启遮挡保护",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "LocalView",
+      "Compose",
+      "filterTouchesWhenObscured"
+    ],
+    "hook": "在 Jetpack Compose 中，可通过 `LocalView.current.filterTouchesWhenObscured = true`（或在 `DisposableEffect` 中挂载/还原）为敏感页面统一开启底层 View 触摸过滤。",
+    "predict": {
+      "language": "python",
+      "code": "applied = True\nprint('protected' if applied else 'exposed')",
+      "options": [
+        {
+          "label": "protected",
+          "isCorrect": true,
+          "feedback": "Compose 宿主 AndroidView/ComposeView 同样支持底层遮挡过滤。"
+        },
+        {
+          "label": "exposed",
+          "isCorrect": false,
+          "feedback": "applied 为 True。"
+        }
+      ]
+    },
+    "pitfall": "离开敏感页面时未在 `onDispose` 恢复默认窗口状态，可能影响同 Activity 内其他无需隐藏悬浮窗的普通页面。",
+    "drill": {
+      "language": "python",
+      "prompt": "敏感页面进入时设为 `True`、退出时恢复为 `False`，共经历几次状态切换（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "进入 1 次 + 退出恢复 1 次。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "在 Compose 中使用 `DisposableEffect` 开启敏感页防悬浮窗保护的好处是什么？",
+      "answer": "确保进入页面时启用、离开页面时在 `onDispose` 自动还原，不污染其他界面。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tapjacking-overlay-guard.flag-secure",
+    "title": "搭配 FLAG_SECURE 防止截屏与录屏窃取",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-tapjacking-overlay-guard.compose-interop"
+    ],
+    "terms": [
+      "FLAG_SECURE",
+      "截屏防护",
+      "最近任务缩略图"
+    ],
+    "hook": "在展示 API Key、助记词或密码的界面叠加 `WindowManager.LayoutParams.FLAG_SECURE`，可同时阻止系统截屏、录屏及最近任务切换卡片留下明文缩略图。",
+    "predict": {
+      "language": "python",
+      "code": "has_flag_secure = True\nallow_screenshot = not has_flag_secure\nprint(allow_screenshot)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "FLAG_SECURE 会直接阻止截屏与后台任务快照留存。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "取反后为 False。"
+        }
+      ]
+    },
+    "pitfall": "在整个应用所有普通教程页都挂上 `FLAG_SECURE`，会让用户连分享学习笔记截图都做不到；应仅限敏感页面按需开启。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `['api_key_page', 'lesson_page', 'password_page']` 中需挂 FLAG_SECURE 的页面数（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "api_key_page 与 password_page。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "`FLAG_SECURE` 除阻止手动截屏外，还能顺带防护什么常见泄露场景？",
+      "answer": "防止屏幕录制、投屏以及 Android 最近任务列表缩略图缓存敏感明文。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tapjacking-overlay-guard.accessibility-risk",
+    "title": "认识无障碍服务与遮挡防护边界",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-tapjacking-overlay-guard.flag-secure"
+    ],
+    "terms": [
+      "AccessibilityService",
+      "纵深防御",
+      "输入确认"
+    ],
+    "hook": "`filterTouchesWhenObscured` 能挡住悬浮窗点击劫持，但挡不住用户主动授权的恶意无障碍服务；核心资金或密钥变更操作应结合二次认证（PIN/生物识别）。",
+    "predict": {
+      "language": "python",
+      "code": "defense_layers = ['overlay_filter', 'flag_secure', 'biometric']\nprint(len(defense_layers))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "多层纵深防御远比单一防护点可靠。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "包含 3 层独立防线。"
+        }
+      ]
+    },
+    "pitfall": "误以为加了一个 `filterTouchesWhenObscured` 就绝对安全，从而省掉了高敏操作前的生物识别二次确认。",
+    "drill": {
+      "language": "python",
+      "prompt": "将 1 层防护升级为 3 层纵深防御，新增了几道防线（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 - 1 = 2。"
+      ],
+      "solutionCode": "print(3 - 1)"
+    },
+    "review": {
+      "question": "为什么仅靠 `filterTouchesWhenObscured` 无法防御所有客户端界面劫持风险？",
+      "answer": "它主要针对悬浮窗遮挡，对恶意无障碍服务等其他向量仍需结合二次认证和服务端风控。"
+    }
+  }
+]

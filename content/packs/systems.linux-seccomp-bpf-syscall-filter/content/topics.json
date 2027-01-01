@@ -1,192 +1,71 @@
 [
   {
-    "id": "systems.linux-seccomp-bpf-syscall-filter.default-deny",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "默认拒绝策略",
-      "en": "Default-Deny Policy"
-    },
-    "summary": {
-      "zh-CN": "仅放行最小必要系统调用集合，其余返回 EPERM。",
-      "en": "Allow only minimal syscalls and return EPERM for others."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证默认拒绝策略",
-        "en": "Understand and verify Default-Deny Policy"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-seccomp-bpf-syscall-filter.default-deny"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.default-deny.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.default-deny.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-seccomp-bpf-syscall-filter.arch-check",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "架构号前置校验",
-      "en": "Architecture Pre-Check"
-    },
-    "summary": {
-      "zh-CN": "先验证 AUDIT_ARCH，避免异构 ABI 系统调用号混淆。",
-      "en": "Check AUDIT_ARCH first to prevent ABI syscall number confusion."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证架构号前置校验",
-        "en": "Understand and verify Architecture Pre-Check"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-seccomp-bpf-syscall-filter.arch-check"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.arch-check.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-seccomp-bpf-syscall-filter.default-deny"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.arch-check.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-seccomp-bpf-syscall-filter.arg-inspect",
-    "domain": "systems",
+    "id": "systems.linux-seccomp-bpf-syscall-filter.syscall-attack-surface",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "参数位掩码过滤",
-      "en": "Argument Bitmask Filter"
+      "zh-CN": "用 seccomp-bpf 砍掉进程不需要的内核系统调用"
     },
     "summary": {
-      "zh-CN": "对 openat/mmap 等调用检查 flags 参数禁用危险权限。",
-      "en": "Inspect syscall flags to block dangerous permission bits."
+      "zh-CN": "Linux 内核暴露约 300~450 个系统调用，但大多数业务进程日常只用到几十个。`seccomp-bpf` 允许进程在启动早期向内核注入一段 **classic BPF 过滤程序**，把 `execve`、`ptrace`、`bpf` 等高危系统调用直接锁死，极大缩小内核提权攻击面。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证参数位掩码过滤",
-        "en": "Understand and verify Argument Bitmask Filter"
+        "zh-CN": "非特权进程在调用 `seccomp()` 加载 BPF 规则前，为什么必须开启 `NO_NEW_PRIVS`？"
       }
     ],
     "termIds": [
-      "term.systems.linux-seccomp-bpf-syscall-filter.arg-inspect"
+      "term.seccomp-bpf",
+      "term.攻击面",
+      "term.系统调用"
     ],
     "exampleIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.arg-inspect.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-seccomp-bpf-syscall-filter.arch-check"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.arg-inspect.exercise"
+      "ex.systems.linux-seccomp-bpf-syscall-filter.syscall-attack-surface.drill"
     ]
   },
   {
-    "id": "systems.linux-seccomp-bpf-syscall-filter.errno-action",
-    "domain": "systems",
+    "id": "systems.linux-seccomp-bpf-syscall-filter.allowlist-actions",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "KILL 与 ERRNO 动作",
-      "en": "KILL vs ERRNO Action"
+      "zh-CN": "SECCOMP_RET 动作：ALLOW、ERRNO、KILL 与 LOG"
     },
     "summary": {
-      "zh-CN": "调试期可用 ERRNO 观察缺失调用，生产沙箱收紧为 KILL。",
-      "en": "Use ERRNO to trace missing calls and tighten to KILL in prod."
+      "zh-CN": "命中规则后可以返回不同动作：`RET_ALLOW` 放行、`RET_ERRNO(EPERM)` 假装调用失败、`RET_LOG` 仅审计不拦截（灰度期神器），而 `RET_KILL_PROCESS` 则直接杀死整个违规进程防止逃逸。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证KILL 与 ERRNO 动作",
-        "en": "Understand and verify KILL vs ERRNO Action"
+        "zh-CN": "在生产容器上灰度引入自定义 seccomp-bpf 配置时，推荐先用什么返回动作验证？"
       }
     ],
     "termIds": [
-      "term.systems.linux-seccomp-bpf-syscall-filter.errno-action"
+      "term.SECCOMP_RET_ERRNO",
+      "term.SECCOMP_RET_KILL_PROCESS",
+      "term.白名单"
     ],
     "exampleIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.errno-action.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-seccomp-bpf-syscall-filter.arg-inspect"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.errno-action.exercise"
+      "ex.systems.linux-seccomp-bpf-syscall-filter.allowlist-actions.drill"
     ]
   },
   {
-    "id": "systems.linux-seccomp-bpf-syscall-filter.no-new-privs",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.linux-seccomp-bpf-syscall-filter.no-pointer-deref",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "no_new_privs 前置位",
-      "en": "no_new_privs Prerequisite"
+      "zh-CN": "seccomp-bpf 不能解引用用户态指针（防 TOCTOU）"
     },
     "summary": {
-      "zh-CN": "非特权进程加载 seccomp 过滤器前须启用 PR_SET_NO_NEW_PRIVS。",
-      "en": "Unprivileged processes must set PR_SET_NO_NEW_PRIVS first."
+      "zh-CN": "seccomp-bpf 只能读取 `struct seccomp_data` 中的**系统调用号、架构和 6 个寄存器参数整数值**，绝对不能解引用路径字符串等用户态指针。原因很简单：多线程下另一个线程可以在检查后、执行前瞬间篡改内存（**TOCTOU** 竞态）。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证no_new_privs 前置位",
-        "en": "Understand and verify no_new_privs Prerequisite"
+        "zh-CN": "为什么 seccomp-bpf 禁止检查 `openat()` 传入的文件路径字符串内容？"
       }
     ],
     "termIds": [
-      "term.systems.linux-seccomp-bpf-syscall-filter.no-new-privs"
+      "term.TOCTOU",
+      "term.seccomp_data",
+      "term.指针限制"
     ],
     "exampleIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.no-new-privs.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-seccomp-bpf-syscall-filter.errno-action"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.no-new-privs.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-seccomp-bpf-syscall-filter.audit-log",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "审计计数与收敛",
-      "en": "Audit Count & Tightening"
-    },
-    "summary": {
-      "zh-CN": "统计被拦截调用频次，按证据逐步收紧白名单。",
-      "en": "Count blocked calls to tighten allowlist iteratively."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证审计计数与收敛",
-        "en": "Understand and verify Audit Count & Tightening"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-seccomp-bpf-syscall-filter.audit-log"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.audit-log.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-seccomp-bpf-syscall-filter.no-new-privs"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-seccomp-bpf-syscall-filter.audit-log.exercise"
+      "ex.systems.linux-seccomp-bpf-syscall-filter.no-pointer-deref.drill"
     ]
   }
 ]

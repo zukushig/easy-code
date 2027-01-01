@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-datastore-proto-migration.typed-schema",
+    "title": "Proto DataStore 的强类型优势",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Proto DataStore",
+      "Protobuf",
+      "类型安全"
+    ],
+    "hook": "Preferences DataStore 还是键值对，手滑写错一个字符串 Key 就会变成隐蔽 Bug；Proto DataStore 用 `.proto` 定义强类型 Schema，在编译期直接锁死字段名和类型。",
+    "predict": {
+      "language": "text",
+      "code": "Proto DataStore 相比 Preferences DataStore 最核心的优势是？",
+      "options": [
+        {
+          "label": "编译期强类型校验与结构化 Schema",
+          "isCorrect": true,
+          "feedback": "杜绝字符串 Key 拼错与类型转换崩溃。"
+        },
+        {
+          "label": "支持无限制复杂 SQL JOIN",
+          "isCorrect": false,
+          "feedback": "复杂查询仍应使用 Room/SQLite。"
+        },
+        {
+          "label": "不需要 Serializer",
+          "isCorrect": false,
+          "feedback": "Proto DataStore 需要提供 Serializer 实现读写。"
+        }
+      ]
+    },
+    "pitfall": "修改 `.proto` 消息体时，**永远不要复用已删除字段的 tag 编号**，否则老用户升级后反序列化会把旧值误读成新字段！",
+    "drill": {
+      "language": "protobuf",
+      "prompt": "输出 Protobuf Schema 演进时禁止复用的字段标记属性（`reserved`）。",
+      "starterCode": "message UserPrefs {\n  // 标记已废弃编号 2 防止误复用\n  int32 id = 1;\n}",
+      "expectedOutput": "reserved\n",
+      "validationMode": "contains",
+      "hints": [
+        "添加 `reserved 2;`。"
+      ],
+      "solutionCode": "message UserPrefs {\n  reserved 2;\n  int32 id = 1;\n}"
+    },
+    "review": {
+      "question": "在 Protobuf 消息体里删除旧字段后，为什么应该写 `reserved <tag>;`？",
+      "answer": "防止后续开发不小心复用旧 tag 编号，导致反序列化老数据时发生类型/语义错位。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-datastore-proto-migration.migration",
+    "title": "使用 SharedPreferencesMigration 平滑搬迁",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-datastore-proto-migration.typed-schema"
+    ],
+    "terms": [
+      "DataMigration",
+      "SharedPreferencesMigration",
+      "升级迁移"
+    ],
+    "hook": "老版本用 `SharedPreferences` 的用户升级到新版时，只需给 DataStore 配置 `SharedPreferencesMigration`，框架会在首次读取前自动把旧数据搬迁并清理旧文件。",
+    "predict": {
+      "language": "text",
+      "code": "DataMigration 的 shouldMigrate() 返回 false 时会发生什么？",
+      "options": [
+        {
+          "label": "跳过该迁移，不再重复搬运旧数据",
+          "isCorrect": true,
+          "feedback": "保证升级后只迁移一次。"
+        },
+        {
+          "label": "清空当前 DataStore 文件",
+          "isCorrect": false,
+          "feedback": "返回 false 只是无需迁移。"
+        },
+        {
+          "label": "抛出迁移失败异常",
+          "isCorrect": false,
+          "feedback": "正常流程。"
+        }
+      ]
+    },
+    "pitfall": "迁移逻辑必须幂等，且尽量不要在 `migrate()` 里夹带网络请求——一旦断网或超时，用户连本地首屏都打不开。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 Jetpack DataStore 用于迁移旧版 SharedPreferences 的内置类名（`SharedPreferencesMigration`）。",
+      "starterCode": "val m = \"ManualCopy\"",
+      "expectedOutput": "SharedPreferencesMigration\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `\"ManualCopy\"` 改为 `\"SharedPreferencesMigration\"`。"
+      ],
+      "solutionCode": "val m = \"SharedPreferencesMigration\""
+    },
+    "review": {
+      "question": "为什么 `DataMigration.migrate()` 必须保持纯本地且幂等？",
+      "answer": "避免弱网/断网阻塞应用首屏启动，并保证迁移中途崩溃重启后仍能安全完成。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-datastore-proto-migration.corruption",
+    "title": "ReplaceFileCorruptionHandler 兜底损坏文件",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-datastore-proto-migration.migration"
+    ],
+    "terms": [
+      "CorruptionException",
+      "损坏恢复",
+      "默认值"
+    ],
+    "hook": "极端断电或存储异常可能导致本地 `.pb` 文件损坏并抛 `CorruptionException`；配置 `ReplaceFileCorruptionHandler` 即可优雅回退到默认空配置，而不是让 App 启动即无限闪退。",
+    "predict": {
+      "language": "text",
+      "code": "如果不给 Proto DataStore 配置 corruptionHandler，当底层文件损坏时会怎样？",
+      "options": [
+        {
+          "label": "每次读取都抛出 CorruptionException，可能导致持续闪退",
+          "isCorrect": true,
+          "feedback": "配置 handler 可用默认值替换损坏文件。"
+        },
+        {
+          "label": "自动联网从云端恢复",
+          "isCorrect": false,
+          "feedback": "DataStore 是纯粹的本地存储。"
+        },
+        {
+          "label": "静默返回空字节数组",
+          "isCorrect": false,
+          "feedback": "不会静默吞错。"
+        }
+      ]
+    },
+    "pitfall": "在 `ReplaceFileCorruptionHandler` 中尽量不要抛出二次异常，应该返回一个安全的默认对象（`defaultValue`）并记录一条非敏感告警事件。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出处理 DataStore 文件损坏时官方提供的处理器类名（`ReplaceFileCorruptionHandler`）。",
+      "starterCode": "corruptionHandler = null",
+      "expectedOutput": "ReplaceFileCorruptionHandler\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `ReplaceFileCorruptionHandler { defaultValue }`。"
+      ],
+      "solutionCode": "corruptionHandler = ReplaceFileCorruptionHandler { defaultValue }"
+    },
+    "review": {
+      "question": "`ReplaceFileCorruptionHandler` 解决什么极端线上问题？",
+      "answer": "底层持久化文件因存储异常损坏时，自动用安全默认值替换它，避免应用陷入启动必崩循环。"
+    }
+  }
+]

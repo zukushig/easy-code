@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "media.audio-synth-midi.midi-pitch",
+    "title": "MIDI 音符编号转频率公式",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "MIDI",
+      "A4=440Hz",
+      "十二平均律"
+    ],
+    "hook": "MIDI 用整数 `0~127` 表示音高，中央 A4 对应 `69`（`440Hz`），每差 12 个半音频率翻倍：`f = 440 * 2^((note - 69) / 12)`。",
+    "predict": {
+      "language": "python",
+      "code": "note = 81\nprint(int(440 * (2 ** ((note - 69) / 12))))",
+      "options": [
+        {
+          "label": "880",
+          "isCorrect": true,
+          "feedback": "81 比 69 高一个八度（12 半音），频率翻倍为 880Hz。"
+        },
+        {
+          "label": "440",
+          "isCorrect": false,
+          "feedback": "440Hz 对应 MIDI 69。"
+        }
+      ]
+    },
+    "pitfall": "混淆「线性加减频率」与「指数八度」：高一个八度是乘 2 而不是加 440Hz（在更高八度就会算错）。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算比 A4（69）低一个八度（MIDI `57`）的频率整数（`220`）。",
+      "starterCode": "note = 57\nprint(0)",
+      "expectedOutput": "220\n",
+      "validationMode": "exact",
+      "hints": [
+        "套用 `440 * (2 ** ((note - 69) / 12))`。"
+      ],
+      "solutionCode": "note = 57\nprint(int(440 * (2 ** ((note - 69) / 12))))"
+    },
+    "review": {
+      "question": "MIDI 信号本身传输的是声音波形吗？",
+      "answer": "不是，MIDI 只传输音高、力度、开关等乐谱控制事件，声音由合成器实时生成。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "media.audio-synth-midi.adsr-env",
+    "title": "ADSR 包络塑造乐器动态",
+    "difficulty": "intermediate",
+    "prereq": [
+      "media.audio-synth-midi.midi-pitch"
+    ],
+    "terms": [
+      "ADSR",
+      "合成器",
+      "包络"
+    ],
+    "hook": "裸正弦波听起来像滴滴报警器。ADSR 包络（Attack 起音、Decay 衰减、Sustain 延音、Release 释音）决定钢琴的清脆还是弦乐的绵长。",
+    "predict": {
+      "language": "python",
+      "code": "stages = ['Attack', 'Decay', 'Sustain', 'Release']\nprint(len(stages))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "标准的四段音量包络控制曲线。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "缺少 Decay 与 Sustain 阶段。"
+        }
+      ]
+    },
+    "pitfall": "如果 Release 突然归零硬切波形，扬声器会在振幅非零处瞬间阶跃，产生刺耳的「咔哒」爆音（Click）。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 `'Attack-Decay-Sustain-Release'` 中按下按键保持时的阶段名（`Sustain`）。",
+      "starterCode": "stages = ['Attack', 'Decay', 'Sustain', 'Release']\nprint('')",
+      "expectedOutput": "Sustain\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `stages[2]`。"
+      ],
+      "solutionCode": "stages = ['Attack', 'Decay', 'Sustain', 'Release']\nprint(stages[2])"
+    },
+    "review": {
+      "question": "为什么释放琴键时通常需要一段极短的 Release 淡出？",
+      "answer": "让音频振幅平滑归零，避免突然截断波形产生高频爆音/咔哒声。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "media.audio-synth-midi.clip-limit",
+    "title": "数字削波（Clipping）与 0dBFS 上限",
+    "difficulty": "intermediate",
+    "prereq": [
+      "media.audio-synth-midi.adsr-env"
+    ],
+    "terms": [
+      "削波",
+      "0dBFS",
+      "混音"
+    ],
+    "hook": "数字音频归一化样本范围严格在 `[-1.0, 1.0]`。多轨叠加超过 `1.0` 会被硬削平顶峰，产生尖锐失真。",
+    "predict": {
+      "language": "python",
+      "code": "sample = 1.4\nprint(max(-1.0, min(1.0, sample)))",
+      "options": [
+        {
+          "label": "1.0",
+          "isCorrect": true,
+          "feedback": "硬限幅削波把超过 1.0 的波峰压平在 1.0。"
+        },
+        {
+          "label": "1.4",
+          "isCorrect": false,
+          "feedback": "超出数字满刻度上限。"
+        }
+      ]
+    },
+    "pitfall": "多条轨直接相加不做缩放或 Limiter 压缩，只要 3 轨同时响亮就会严重炸麦失真。",
+    "drill": {
+      "language": "python",
+      "prompt": "对混音结果 `[0.5, 1.3, -1.2]` 限幅到 `[-1.0, 1.0]` 后打印最大绝对值（`1.0`）。",
+      "starterCode": "xs = [0.5, 1.3, -1.2]\nprint(0.0)",
+      "expectedOutput": "1.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "限幅后取 `max(abs(x))`。"
+      ],
+      "solutionCode": "xs = [0.5, 1.3, -1.2]\nclipped = [max(-1.0, min(1.0, x)) for x in xs]\nprint(max(abs(x) for x in clipped))"
+    },
+    "review": {
+      "question": "数字音频中超过 `[-1.0, 1.0]` 会发生什么？",
+      "answer": "产生硬削波失真（Hard Clipping），波峰被强行截平并引入刺耳的高次谐波噪声。"
+    }
+  }
+]

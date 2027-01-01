@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.gnn-graph-learning.message-passing",
+    "title": "邻居消息聚合（Message Passing）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "GNN",
+      "图神经网络",
+      "聚合"
+    ],
+    "hook": "社交网络、风控反欺诈、分子结构天然是图。GNN 的每一层让节点收集所有邻居特征并求均值/求和，更新自己的向量表示。",
+    "predict": {
+      "language": "python",
+      "code": "neigh = [2, 4, 6]\nprint(sum(neigh) // len(neigh))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "均值聚合邻居特征得到 4。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "12 是求和而非均值。"
+        }
+      ]
+    },
+    "pitfall": "图里存在度数高达百万的超级大 V 节点时，全量聚合邻域会爆显存，需要做邻居采样（GraphSAGE）。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算节点自身特征 `10` 加上邻居 `[2, 6]` 均值后的更新值（`14`）。",
+      "starterCode": "self_feat = 10\nneigh = [2, 6]\nprint(0)",
+      "expectedOutput": "14\n",
+      "validationMode": "exact",
+      "hints": [
+        "`10 + 4 = 14`。"
+      ],
+      "solutionCode": "self_feat = 10\nneigh = [2, 6]\nprint(self_feat + sum(neigh) // len(neigh))"
+    },
+    "review": {
+      "question": "为什么 GNN 中邻居聚合函数必须具备置换不变性（如 sum/mean/max）？",
+      "answer": "因为图中的邻居节点没有固定先后顺序，调换邻居排列顺序绝不能改变节点的输出特征。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.gnn-graph-learning.oversmoothing",
+    "title": "过平滑（Oversmoothing）限制层数",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.gnn-graph-learning.message-passing"
+    ],
+    "terms": [
+      "过平滑",
+      "GNN",
+      "深层网络"
+    ],
+    "hook": "普通 CNN 可以叠 100 层，但 GNN 叠超过 5-6 层后，反复跟邻居平均会让整张图所有节点的向量全都趋同成一模一样，彻底失去区分度。",
+    "predict": {
+      "language": "python",
+      "code": "a, b = 0.0, 10.0\nfor _ in range(2):\n    a, b = (a + b) / 2, (a + b) / 2\nprint(abs(a - b))",
+      "options": [
+        {
+          "label": "0.0",
+          "isCorrect": true,
+          "feedback": "不断均值扩散后两节点特征完全趋同无法区分。"
+        },
+        {
+          "label": "10.0",
+          "isCorrect": false,
+          "feedback": "差异已被抹平。"
+        }
+      ]
+    },
+    "pitfall": "盲目往 GNN 里无脑堆叠 20 层网络而无残差连接，测试准确率反而大幅下降。",
+    "drill": {
+      "language": "python",
+      "prompt": "初始差距 `abs(2.0 - 8.0)` 经 1 次互相平均后为多少（`0`）？",
+      "starterCode": "a, b = 2.0, 8.0\nprint(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "均值相同差值为 `0`。"
+      ],
+      "solutionCode": "a, b = 2.0, 8.0\nna, nb = (a + b) / 2, (a + b) / 2\nprint(int(abs(na - nb)))"
+    },
+    "review": {
+      "question": "什么是图神经网络里的「过平滑」（Oversmoothing）现象？",
+      "answer": "随着消息传递层数增加，全图不同节点的表征不断被平均稀释，最终收敛到几乎相同的向量。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.gnn-graph-learning.k-hop",
+    "title": "k 层 GNN 感受野覆盖 k 跳邻居",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.gnn-graph-learning.oversmoothing"
+    ],
+    "terms": [
+      "感受野",
+      "k-hop",
+      "反欺诈"
+    ],
+    "hook": "1 层 GNN 看到直接好友（1-hop），2 层看到「好友的好友」（2-hop）。风控团伙识别常用 2-3 层就能捕捉共享设备/资金环。",
+    "predict": {
+      "language": "python",
+      "code": "hops = 2\ndeg = 3\nprint(deg ** hops)",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "2 跳邻域呈指数扩张至约 9 个节点。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "扩张规模按度数的幂增长。"
+        }
+      ]
+    },
+    "pitfall": "邻居爆炸（Neighbor Explosion）会让小批量训练显存成指数飙升，必须限制每跳采样上限。",
+    "drill": {
+      "language": "python",
+      "prompt": "若平均度数 `4`、`3` 跳扩展上限估算为 `4^3`，打印数值（`64`）。",
+      "starterCode": "deg, hops = 4, 3\nprint(0)",
+      "expectedOutput": "64\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `deg ** hops`。"
+      ],
+      "solutionCode": "deg, hops = 4, 3\nprint(deg ** hops)"
+    },
+    "review": {
+      "question": "在 GNN 推理时为什么 2 层通常就够用了？",
+      "answer": "既能捕获二阶结构（如共同邻居与三角形环），又能避免 3 层以上的过平滑和邻居爆炸。"
+    }
+  }
+]

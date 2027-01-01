@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-btree-pager.page-size",
+    "title": "4KB 数据页与 B+Tree 扇出",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Page Size",
+      "B+Tree",
+      "扇出"
+    ],
+    "hook": "SQLite 将整个数据库划分为固定大小的页（默认 4096 字节），表数据存放在 B+Tree 叶子页，内部节点只存分隔键和子页号，因此百万行数据通常只需 3–4 层树高。",
+    "predict": {
+      "language": "python",
+      "code": "page = 4096\nentry = 16\nfanout = page // entry\nprint(fanout)",
+      "options": [
+        {
+          "label": "256",
+          "isCorrect": true,
+          "feedback": "忽略页头开销时 4096/16 = 256，扇出非常大。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "4096 除以 16 等于 256。"
+        }
+      ]
+    },
+    "pitfall": "往表里塞入数 MB 的大 BLOB 会导致溢出页（overflow page）链表化，全表顺序扫描 I/O 骤增；大文件更适合放文件系统只存路径。",
+    "drill": {
+      "language": "python",
+      "prompt": "按扇出 `200` 估算，3 层树最多可覆盖多少条叶节点指针（`8000000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8000000\n",
+      "validationMode": "exact",
+      "hints": [
+        "200 的 3 次方。"
+      ],
+      "solutionCode": "print(200 ** 3)"
+    },
+    "review": {
+      "question": "为什么 B+Tree 比二叉搜索树更适合磁盘/闪存数据库？",
+      "answer": "每个节点对齐一个物理页，扇出极大、树高极低，显著减少随机磁盘页读取次数。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-btree-pager.rowid-lookup",
+    "title": "INTEGER PRIMARY KEY 与 rowid 直查",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-btree-pager.page-size"
+    ],
+    "terms": [
+      "rowid",
+      "聚簇索引",
+      "回表"
+    ],
+    "hook": "在 SQLite 中声明 `INTEGER PRIMARY KEY` 会成为内置 `rowid` 的别名，数据直接按该键聚簇存储在主 B+Tree 中，免去额外二级索引和回表开销。",
+    "predict": {
+      "language": "python",
+      "code": "lookups_rowid = 1\nlookups_secondary = 2\nprint(lookups_secondary - lookups_rowid)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "二级索引查出 rowid 后还需再查一次主表树，多 1 次树查找。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "二级索引不直接包含全部表行数据（除非覆盖索引）。"
+        }
+      ]
+    },
+    "pitfall": "使用 `UUID` 字符串作为主键会导致随机插入触发频繁的 B-Tree 页分裂，且每个二级索引都会膨胀存储该长字符串。",
+    "drill": {
+      "language": "python",
+      "prompt": "100 万行按扇出 100 约需 3 层；查二级索引再回表共约几次逻辑树遍历（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "一次二级索引 + 一次主表 rowid 查找。"
+      ],
+      "solutionCode": "print(1 + 1)"
+    },
+    "review": {
+      "question": "SQLite 中普通表默认的主 B+Tree 是按什么键组织数据的？",
+      "answer": "按内置的 64 位有符号整数 rowid（或作为其别名的 INTEGER PRIMARY KEY）组织。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-btree-pager.pager-journal",
+    "title": "Pager 原子提交与回滚日志",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-btree-pager.page-size"
+    ],
+    "terms": [
+      "Pager",
+      "Rollback Journal",
+      "fsync"
+    ],
+    "hook": "Pager 模块负责在修改任何数据页前，先将原页备份写入回滚日志并 `fsync` 落盘。若中途掉电，重启打开库时 Pager 会自动用原页恢复数据库到一致状态。",
+    "predict": {
+      "language": "python",
+      "code": "steps = ['backup_orig_page', 'fsync_journal', 'write_db', 'delete_journal']\nprint(steps[0])",
+      "options": [
+        {
+          "label": "backup_orig_page",
+          "isCorrect": true,
+          "feedback": "必须先备份原始页，才能安全覆盖主库文件。"
+        },
+        {
+          "label": "write_db",
+          "isCorrect": false,
+          "feedback": "未备份先写主库会在断电时导致永久损坏。"
+        }
+      ]
+    },
+    "pitfall": "在循环里不显式开启 `BEGIN...COMMIT`，每条 `INSERT` 都会触发一次完整的 Pager 日志与 `fsync`，吞吐量可能骤降数十倍。",
+    "drill": {
+      "language": "python",
+      "prompt": "批量插入 1000 条记录时，用单个事务包裹相比逐条自动提交减少了多少次提交（`999`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "999\n",
+      "validationMode": "exact",
+      "hints": [
+        "1000 - 1 = 999。"
+      ],
+      "solutionCode": "print(1000 - 1)"
+    },
+    "review": {
+      "question": "为什么在事务中批量 INSERT 比自动提交快得多？",
+      "answer": "因为整个批次共享一次日志落盘和 fsync，摊销了昂贵的磁盘同步开销。"
+    }
+  }
+]

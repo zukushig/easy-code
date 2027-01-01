@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.tarjan-scc-bridges.dfn-low-scc",
+    "title": "Tarjan 用 dfn 与 low 数组一次 DFS 找出强连通分量",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "Tarjan",
+      "SCC",
+      "dfn / low"
+    ],
+    "hook": "每个节点维护两个时间戳：**`dfn[u]`** 是 DFS 访问序号，**`low[u]`** 是 `u` 及其子树通过**树边或返祖边**能回溯到的最小 `dfn`。当回溯完成且 **`low[u] == dfn[u]`** 时，说明 `u` 是一个 SCC 的根，把栈中 `u` 及以上节点全弹出成一团。",
+    "predict": {
+      "language": "python",
+      "code": "dfn_u, low_u = 3, 3\nprint(dfn_u == low_u)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "low[u] == dfn[u] 说明 u 无法连回更早的祖先，它是当前 SCC 的根。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两者相等恰是弹出 SCC 的触发条件。"
+        }
+      ]
+    },
+    "pitfall": "在有向图 Tarjan 中，遇到已访问但**已出栈（不属于当前 DFS 路径）**的横叉边节点时，绝不能用它更新 `low[u]`，必须判断 `in_stack[v]`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个有向环 `0 -> 1 -> 2 -> 0` 另加一条单向边 `2 -> 3`，跑完 Tarjan 后总共有几个强连通分量（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "{0,1,2} 是一个 SCC，{3} 独立是一个 SCC，共 2 个。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "有向图 Tarjan 求强连通分量时，为什么要额外维护 `in_stack` 标记？",
+      "answer": "避免用已经弹出的其他 SCC 节点（横叉边）错误拉低当前节点的 `low` 值。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.tarjan-scc-bridges.bridge-strict-ineq",
+    "title": "无向图判定桥（Bridge）：low[v] > dfn[u]（严格大于）",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.tarjan-scc-bridges.dfn-low-scc"
+    ],
+    "terms": [
+      "桥",
+      "割边",
+      "low[v] > dfn[u]"
+    ],
+    "hook": "无向图中删掉某条边后若图不再连通，它就是**桥（割边）**。在 DFS 树上，如果子节点 `v` 能回溯到的最浅点依然严格深于 `u`（**`low[v] > dfn[u]`**），说明 `v` 没有任何绕路回 `u` 或更上方，边 `(u, v)` 就是桥。",
+    "predict": {
+      "language": "python",
+      "code": "dfn_u, low_v = 2, 3\nprint('BRIDGE' if low_v > dfn_u else 'SAFE')",
+      "options": [
+        {
+          "label": "BRIDGE",
+          "isCorrect": true,
+          "feedback": "3 > 2，说明 v 子树无法绕过 (u, v) 连回 u 或 u 的祖先。"
+        },
+        {
+          "label": "SAFE",
+          "isCorrect": false,
+          "feedback": "只有 low[v] <= dfn[u] 时才存在备用环路。"
+        }
+      ]
+    },
+    "pitfall": "若无向图存在**重边**（两节点间有多条平行边），判断父边跳过时必须按**边编号**跳过，而不是按父节点 ID 跳过，否则会把重边误判为桥。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条有 `5` 个节点的简单链 `0-1-2-3-4`（没有环），图里共有几条桥（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "树上的每一条边都是桥，共 4 条。"
+      ],
+      "solutionCode": "print(5 - 1)"
+    },
+    "review": {
+      "question": "无向图中判定割点（`low[v] >= dfn[u]`）与判定桥（`low[v] > dfn[u]`）为什么差了一个等号？",
+      "answer": "如果 `low[v] == dfn[u]`，删掉点 `u` 仍会切断 `v` 与 `u` 祖先的联系（所以 `u` 是割点），但只删边 `(u,v)` 时 `v` 还能通过环连回 `u`（所以不是桥）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.tarjan-scc-bridges.condensation-dag",
+    "title": "SCC 缩点后任意有向图必化为有向无环图（DAG）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.tarjan-scc-bridges.bridge-strict-ineq"
+    ],
+    "terms": [
+      "缩点",
+      "DAG",
+      "拓扑 DP"
+    ],
+    "hook": "业务依赖图里只要有环就跑不了拓扑排序和 DP。先用 Tarjan 把每个强连通分量（SCC）捏成 1 个超级节点，**跨 SCC 的边连成的一定是严格无环的 DAG**，立刻就能跑拓扑排序、最长路或依赖分析。",
+    "predict": {
+      "language": "python",
+      "code": "scc_id = [0, 0, 0, 1, 2]\nprint(len(set(scc_id)))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "5 个原节点缩点后只剩 3 个 DAG 超级节点。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "前 3 个节点属于同一个 SCC，已合并为 1 个超级节点。"
+        }
+      ]
+    },
+    "pitfall": "缩点建新图时只添加满足 **`scc[u] != scc[v]`** 的跨分量边，切忌把分量内部边连成自环。",
+    "drill": {
+      "language": "python",
+      "prompt": "某依赖图原有 `8` 个节点，Tarjan 发现两个大小分别为 `3` 和 `2` 的循环依赖环，其余 `3` 个节点独立，缩点后 DAG 有几个节点（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 个环各缩成 1 个点 + 3 个独立点 = 5 个。"
+      ],
+      "solutionCode": "print(1 + 1 + 3)"
+    },
+    "review": {
+      "question": "对任意有向图执行强连通分量缩点后，得到的新图一定具有什么拓扑性质？",
+      "answer": "一定是有向无环图（DAG），因此可以直接进行拓扑排序与动态规划。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "distributed.service-discovery-lb.heartbeat-ttl",
+    "title": "服务注册心跳与过期摘除",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "服务发现",
+      "注册中心",
+      "TTL"
+    ],
+    "hook": "服务实例启动时向注册中心上报 IP:Port 并定期发心跳续租。一旦进程崩溃断连，租约到期后注册中心自动摘除死节点。",
+    "predict": {
+      "language": "python",
+      "code": "now, last_hb, ttl = 100, 80, 15\nprint('dead' if now - last_hb > ttl else 'alive')",
+      "options": [
+        {
+          "label": "dead",
+          "isCorrect": true,
+          "feedback": "100 - 80 = 20 > 15，租约已超时。"
+        },
+        {
+          "label": "alive",
+          "isCorrect": false,
+          "feedback": "心跳已超过 TTL 期限。"
+        }
+      ]
+    },
+    "pitfall": "大规模网络分区导致大量健康实例同时丢心跳时，若注册中心盲目清空全部列表会瞬间引发全网断流（需开启自我保护模式）。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定实例最后心跳 `{'a': 95, 'b': 70, 'c': 90}`、`now=100, ttl=15`，打印存活实例数（`2`）。",
+      "starterCode": "hbs = {'a': 95, 'b': 70, 'c': 90}\nnow, ttl = 100, 15\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `now - t <= ttl` 的实例数。"
+      ],
+      "solutionCode": "hbs = {'a': 95, 'b': 70, 'c': 90}\nnow, ttl = 100, 15\nprint(sum(1 for t in hbs.values() if now - t <= ttl))"
+    },
+    "review": {
+      "question": "注册中心开启「自我保护模式」是为了防止什么？",
+      "answer": "当短期大比例心跳失联时怀疑是网络抖动而非服务全挂，暂停批量剔除旧实例避免全站雪崩。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.service-discovery-lb.weighted-lb",
+    "title": "加权轮询负载均衡",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.service-discovery-lb.heartbeat-ttl"
+    ],
+    "terms": [
+      "负载均衡",
+      "WRR",
+      "异构机型"
+    ],
+    "hook": "集群里常混有 4 核与 8 核机型。加权轮询按节点性能权重分配请求，避免小机型先被打满而大机型却在闲置。",
+    "predict": {
+      "language": "python",
+      "code": "weights = {'small': 1, 'big': 3}\nprint(weights['big'] / sum(weights.values()))",
+      "options": [
+        {
+          "label": "0.75",
+          "isCorrect": true,
+          "feedback": "big 权重 3 占总权重 4 的 75%。"
+        },
+        {
+          "label": "0.25",
+          "isCorrect": false,
+          "feedback": "那是 small 的占比。"
+        }
+      ]
+    },
+    "pitfall": "新启动实例缓存未预热、JIT 未编译，若立刻按满分权重接入流量会被瞬时压垮；应使用慢启动预热（Warm-up）。",
+    "drill": {
+      "language": "python",
+      "prompt": "节点权重 `{'n1': 1, 'n2': 2, 'n3': 5}`，总计 `80` 个请求，打印 `n3` 应分到的请求数（`50`）。",
+      "starterCode": "w = {'n1': 1, 'n2': 2, 'n3': 5}\ntotal_reqs = 80\nprint(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `total_reqs * w['n3'] // sum(w.values())`。"
+      ],
+      "solutionCode": "w = {'n1': 1, 'n2': 2, 'n3': 5}\ntotal_reqs = 80\nprint(total_reqs * w['n3'] // sum(w.values()))"
+    },
+    "review": {
+      "question": "什么是负载均衡里的「慢启动预热」？",
+      "answer": "新实例刚上线时从小权重逐步线性提升到目标权重，让本地缓存与 JIT 有时间热身。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.service-discovery-lb.graceful-shutdown",
+    "title": "优雅下线（Deregister + Drain）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.service-discovery-lb.weighted-lb"
+    ],
+    "terms": [
+      "优雅下线",
+      "SIGTERM",
+      "零中断"
+    ],
+    "hook": "发布重启不能直接 `kill -9`。正确顺序是：收到 `SIGTERM` -> 先从注册中心注销 -> 等待存量在途请求排空 -> 关闭监听并退出。",
+    "predict": {
+      "language": "python",
+      "code": "steps = ['sigterm', 'deregister', 'drain', 'exit']\nprint('->'.join(steps))",
+      "options": [
+        {
+          "label": "sigterm->deregister->drain->exit",
+          "isCorrect": true,
+          "feedback": "先摘流再排空，最后安全退出。"
+        },
+        {
+          "label": "sigterm->exit->drain",
+          "isCorrect": false,
+          "feedback": "直接退出会直接掐断在途请求。"
+        }
+      ]
+    },
+    "pitfall": "注销请求发出后，上游负载均衡器的本地缓存可能还有几秒延迟；通常还需配合 `preStop` sleep 留出摘流传播缓冲。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查下线步骤 `steps = ['deregister', 'drain', 'exit']` 中 `'drain'` 的索引位置（`1`）。",
+      "starterCode": "steps = ['deregister', 'drain', 'exit']\nprint(-1)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `steps.index('drain')`。"
+      ],
+      "solutionCode": "steps = ['deregister', 'drain', 'exit']\nprint(steps.index('drain'))"
+    },
+    "review": {
+      "question": "为什么收到 SIGTERM 后还要先摘流再等待几秒？",
+      "answer": "让所有上游网关与客户端有时间同步到「该节点已下线」，避免新流量持续打到正在关闭的端口。"
+    }
+  }
+]

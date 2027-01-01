@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-ranking.phrase-query",
+    "title": "双引号精确短语匹配",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Phrase Query",
+      "双引号",
+      "位置信息"
+    ],
+    "hook": "在 FTS5 `MATCH` 中，直接写 `memory leak` 会匹配包含这两个词的任意位置；加上双引号 `'\"memory leak\"'` 则要求两个词相邻且顺序严格一致。",
+    "predict": {
+      "language": "python",
+      "code": "doc = 'avoid memory leak here'\nprint('memory leak' in doc)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "精确短语 'memory leak' 在文档中连续出现。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个词紧邻且顺序一致。"
+        }
+      ]
+    },
+    "pitfall": "把用户输入的未闭合双引号直接拼入 `MATCH` 会引发 FTS5 解析异常，必须先把内部引号转义为双写 `\"\"`。",
+    "drill": {
+      "language": "python",
+      "prompt": "将短语 `quick sort` 包裹成 FTS5 精确短语查询字符串（`\"quick sort\"`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "\"quick sort\"\n",
+      "validationMode": "exact",
+      "hints": [
+        "前后加上双引号。"
+      ],
+      "solutionCode": "print('\"quick sort\"')"
+    },
+    "review": {
+      "question": "FTS5 中 `MATCH 'quick sort'` 与 `MATCH '\"quick sort\"'` 有何区别？",
+      "answer": "前者只要求两个词都出现在文档中（任意位置），后者要求两词相邻且顺序一致。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-ranking.near-operator",
+    "title": "NEAR() 邻近度检索",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-fts5-ranking.phrase-query"
+    ],
+    "terms": [
+      "NEAR",
+      "词间距",
+      "FTS5"
+    ],
+    "hook": "比精确短语稍宽松的是 `NEAR(sqlite wal, 5)`，表示两个词之间最多间隔 5 个其他词项，非常适合技术文档概念关联检索。",
+    "predict": {
+      "language": "python",
+      "code": "pos1, pos2 = 2, 6\ngap = abs(pos2 - pos1) - 1\nprint(gap <= 5)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "两个词之间仅隔了 3 个词，满足 NEAR(..., 5)。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "6 - 2 - 1 = 3 <= 5。"
+        }
+      ]
+    },
+    "pitfall": "忘记 FTS5 默认 `NEAR` 距离是 `10` 个词，在超长文章里不显式收紧距离容易召回毫无关联的远距离共现词。",
+    "drill": {
+      "language": "python",
+      "prompt": "位置 `10` 与位置 `14` 两个词之间间隔了几个其他词（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "14 - 10 - 1 = 3（位置 11, 12, 13）。"
+      ],
+      "solutionCode": "print(abs(14 - 10) - 1)"
+    },
+    "review": {
+      "question": "SQLite FTS5 中 `NEAR(a b, 3)` 表示什么条件？",
+      "answer": "词 `a` 与词 `b` 在同一文档中出现，且它们之间相隔不超过 3 个其他词。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-ranking.detail-column",
+    "title": "detail=full vs none 权衡体积与短语能力",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-fts5-ranking.near-operator"
+    ],
+    "terms": [
+      "detail=full",
+      "detail=column",
+      "detail=none"
+    ],
+    "hook": "FTS5 默认 `detail=full` 存储每个词在文档中的精确位置以支持短语和 `NEAR` 查询；若仅需简单关键词匹配，设为 `detail=none` 可显著压缩倒排索引体积。",
+    "predict": {
+      "language": "python",
+      "code": "supports_phrase = {'full': True, 'column': False, 'none': False}\nprint(supports_phrase['none'])",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "detail=none 不保存词位置信息，不支持精确短语和 NEAR。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "仅 detail=full 支持短语与 NEAR 检索。"
+        }
+      ]
+    },
+    "pitfall": "建表时为了省空间设置了 `detail=none`，上线后业务却需要 `\"exact phrase\"` 搜索，结果完全匹配不到或报错。",
+    "drill": {
+      "language": "python",
+      "prompt": "上述 3 种 detail 模式中，有几种支持精确短语查询（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "仅 full 支持。"
+      ],
+      "solutionCode": "print(sum(1 for v in {'full': True, 'column': False, 'none': False}.values() if v))"
+    },
+    "review": {
+      "question": "在 FTS5 中若将 `detail` 改为 `none` 会牺牲哪项检索能力？",
+      "answer": "会失去精确短语匹配、NEAR 邻近检索以及部分基于列/位置的打分能力。"
+    }
+  }
+]

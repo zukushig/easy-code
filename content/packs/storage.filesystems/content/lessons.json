@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "storage.filesystems.inode-hardlink",
+    "title": "inode 引用计数与硬链接",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "inode",
+      "硬链接",
+      "软链接"
+    ],
+    "hook": "Unix 文件名只是目录里指向 `inode` 的指针。创建硬链接只是给同一个 `inode` 增加引用计数，删掉其中一个文件名并不会销毁数据，直到计数归零且无进程打开。",
+    "predict": {
+      "language": "python",
+      "code": "refs = 2\nrefs -= 1\nprint('kept' if refs > 0 else 'freed')",
+      "options": [
+        {
+          "label": "kept",
+          "isCorrect": true,
+          "feedback": "还有一个硬链接指向同一 inode，数据完好无损。"
+        },
+        {
+          "label": "freed",
+          "isCorrect": false,
+          "feedback": "引用计数仍为 1。"
+        }
+      ]
+    },
+    "pitfall": "一个运行中的服务打开着大日志文件，运维直接 `rm` 删除文件名但磁盘空间并未释放——因为进程 fd 仍引用着该 inode，必须 reload/重启。",
+    "drill": {
+      "language": "python",
+      "prompt": "若某文件有 `3` 个硬链接，删除 `1` 个后打印剩余引用计数（`2`）。",
+      "starterCode": "refs = 3\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `refs - 1`。"
+      ],
+      "solutionCode": "refs = 3\nprint(refs - 1)"
+    },
+    "review": {
+      "question": "硬链接与软链接（符号链接）最核心的区别是什么？",
+      "answer": "硬链接直接指向同一 inode 且不能跨文件系统；软链接是指向目标路径字符串的独立文件，原文件删除后会变悬空链接。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "storage.filesystems.atomic-rename",
+    "title": "写临时文件 + fsync + rename 原子替换",
+    "difficulty": "intermediate",
+    "prereq": [
+      "storage.filesystems.inode-hardlink"
+    ],
+    "terms": [
+      "fsync",
+      "原子写",
+      "崩溃一致"
+    ],
+    "hook": "直接覆写配置文件时若中途断电会留下半截损坏 JSON。安全套路是：写临时文件 -> `fsync()` 刷盘 -> `rename()` 原子替换目标路径。",
+    "predict": {
+      "language": "python",
+      "code": "steps = ['write_tmp', 'fsync', 'rename']\nprint(steps[-1])",
+      "options": [
+        {
+          "label": "rename",
+          "isCorrect": true,
+          "feedback": "POSIX 同一目录内 rename 是原子元数据操作。"
+        },
+        {
+          "label": "write_tmp",
+          "isCorrect": false,
+          "feedback": "先写入临时文件而非直接覆盖。"
+        }
+      ]
+    },
+    "pitfall": "只调用 `rename()` 不先 `fsync()` 临时文件数据，断电恢复后新文件名可能指向一个全是零的空文件。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 `'write_tmp->fsync->rename'` 中保证数据真正落盘的步骤名（`fsync`）。",
+      "starterCode": "s = 'write_tmp->fsync->rename'\nprint('')",
+      "expectedOutput": "fsync\n",
+      "validationMode": "exact",
+      "hints": [
+        "取 `s.split('->')[1]`。"
+      ],
+      "solutionCode": "s = 'write_tmp->fsync->rename'\nprint(s.split('->')[1])"
+    },
+    "review": {
+      "question": "为什么原子更新配置必须先写 `.tmp` 再 `rename` 而不是直接覆盖？",
+      "answer": "防止写入一半进程崩溃或断电产生残缺文件；同文件系统 `rename` 要么完全指向旧文件，要么完全指向新文件。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "storage.filesystems.page-cache",
+    "title": "Page Cache 缓冲写与 fsync 刷盘",
+    "difficulty": "intermediate",
+    "prereq": [
+      "storage.filesystems.atomic-rename"
+    ],
+    "terms": [
+      "Page Cache",
+      "Dirty Page",
+      "持久化"
+    ],
+    "hook": "普通的 `write()` 返回成功只是把数据写进了内核内存（Page Cache），断电瞬间就会丢失；只有 `fsync()` 才确保数据落到物理 SSD。",
+    "predict": {
+      "language": "python",
+      "code": "dirty_mb, flushed_mb = 50, 20\nprint(dirty_mb - flushed_mb)",
+      "options": [
+        {
+          "label": "30",
+          "isCorrect": true,
+          "feedback": "仍有 30MB 脏页留在内存尚未落盘。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "20MB 是已刷盘部分。"
+        }
+      ]
+    },
+    "pitfall": "数据库 WAL 事务提交若为了跑分关掉 `fsync`，掉电时会直接丢失最近几秒已返回成功的交易。",
+    "drill": {
+      "language": "python",
+      "prompt": "若写入 `120MB` 后已落盘 `95MB`，打印断电最多会丢失的脏页 MB 数（`25`）。",
+      "starterCode": "written, flushed = 120, 95\nprint(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `written - flushed`。"
+      ],
+      "solutionCode": "written, flushed = 120, 95\nprint(written - flushed)"
+    },
+    "review": {
+      "question": "`write()` 系统调用返回成功意味着数据已经安全写入磁盘了吗？",
+      "answer": "不意味着，默认只写进内核 Page Cache；必须显式 `fsync()` 才能保证持久化到磁盘介质。"
+    }
+  }
+]

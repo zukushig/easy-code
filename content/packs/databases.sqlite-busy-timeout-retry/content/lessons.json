@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-busy-timeout-retry.sqlite-busy",
+    "title": "单写者模型与 SQLITE_BUSY 触发",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SQLITE_BUSY",
+      "单写者",
+      "WAL"
+    ],
+    "hook": "即使开启了 WAL 模式允许读写并发，SQLite 同一时刻依然只允许一个写事务。第二个连接尝试同时写入且未设置等待超时时，会立即抛出 `SQLITE_BUSY` 错误。",
+    "predict": {
+      "language": "python",
+      "code": "writers = 2\nmax_concurrent_writers = 1\nprint(writers > max_concurrent_writers)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "SQLite 在任何日志模式下都最多只支持 1 个并发写者。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "WAL 解决的是读写互斥，不是多写并发。"
+        }
+      ]
+    },
+    "pitfall": "在持有写锁的事务里发起网络请求或耗时文件 IO，会直接阻塞其他所有线程或进程的写入。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 4 个线程同时写 SQLite，同一时刻最多几个线程能持有写锁（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "SQLite 是单写者架构。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "开启 WAL 模式后是否允许两个连接同时执行写入？",
+      "answer": "不允许；WAL 支持多读单写并发，并发写者依然需要通过锁串行化。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-busy-timeout-retry.busy-timeout",
+    "title": "PRAGMA busy_timeout 配置与边界",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-busy-timeout-retry.sqlite-busy"
+    ],
+    "terms": [
+      "busy_timeout",
+      "自旋退避",
+      "连接级"
+    ],
+    "hook": "`PRAGMA busy_timeout = 5000;` 让 SQLite 在遇锁时按递增间隔自动重试最多 5 秒。它是连接级设置，每个新打开的数据库连接都必须单独设置。",
+    "predict": {
+      "language": "python",
+      "code": "timeout_ms = 5000\nlock_hold_ms = 1200\nprint(lock_hold_ms < timeout_ms)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "持锁 1.2s 小于 5s 等待上限，本次写入可重试成功。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "5000ms 足以等到 1200ms 释放。"
+        }
+      ]
+    },
+    "pitfall": "若发生「两个读事务各自尝试升级为写事务」的死锁，SQLite 会直接返回 `SQLITE_BUSY` 而不等待 `busy_timeout`，因为等待也无法打破循环。",
+    "drill": {
+      "language": "python",
+      "prompt": "将 `3.5` 秒转换为 `PRAGMA busy_timeout` 所需的毫秒整数（`3500`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3500\n",
+      "validationMode": "exact",
+      "hints": [
+        "3.5 * 1000 = 3500。"
+      ],
+      "solutionCode": "print(int(3.5 * 1000))"
+    },
+    "review": {
+      "question": "为什么事务一开始就可能出现不等待 busy_timeout 直接报错的情况？",
+      "answer": "当两个 DEFERRED 读事务同时尝试升级为写锁时形成死锁，继续等待无意义，SQLite 会立刻报错。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-busy-timeout-retry.begin-immediate",
+    "title": "BEGIN IMMEDIATE 与指数退避重试",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-busy-timeout-retry.busy-timeout"
+    ],
+    "terms": [
+      "BEGIN IMMEDIATE",
+      "指数退避",
+      "抖动"
+    ],
+    "hook": "对确定要写入的事务显式使用 `BEGIN IMMEDIATE` 在开头直接申请写锁，可避免读升级死锁；应用层配合带随机抖动的指数退避（如 20/40/80ms）能进一步平滑尖峰竞争。",
+    "predict": {
+      "language": "python",
+      "code": "base = 20\nattempt = 3\nprint(base * (2 ** (attempt - 1)))",
+      "options": [
+        {
+          "label": "80",
+          "isCorrect": true,
+          "feedback": "第 1/2/3 次退避基数分别为 20/40/80ms。"
+        },
+        {
+          "label": "160",
+          "isCorrect": false,
+          "feedback": "2**(3-1) = 4，20*4 = 80。"
+        }
+      ]
+    },
+    "pitfall": "重试时忘记回滚失败的半截事务或无限重试，容易导致连接池耗尽和 UI 长时间假死。",
+    "drill": {
+      "language": "python",
+      "prompt": "基数 `50ms`，连续退避 3 次的总等待基数是多少 ms（`50 + 100 + 200 = 350`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "350\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 + 100 + 200。"
+      ],
+      "solutionCode": "print(sum(50 * (2 ** i) for i in range(3)))"
+    },
+    "review": {
+      "question": "使用 BEGIN IMMEDIATE 相比默认 BEGIN DEFERRED 有什么好处？",
+      "answer": "它在事务启动时即尝试获取写锁，避免了先读后写升级锁导致的死锁问题。"
+    }
+  }
+]

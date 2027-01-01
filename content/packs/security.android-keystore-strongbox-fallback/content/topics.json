@@ -1,192 +1,71 @@
 [
   {
-    "id": "security.android-keystore-strongbox-fallback.hw-probe",
-    "domain": "security",
+    "id": "security.android-keystore-strongbox-fallback.feature-probe",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "硬件安全芯片探测",
-      "en": "StrongBox Feature Probe"
+      "zh-CN": "hasSystemFeature 探测 StrongBox 支持"
     },
     "summary": {
-      "zh-CN": "优先检测 FEATURE_STRONGBOX_KEYSTORE 硬件特性可用性。",
-      "en": "Probe FEATURE_STRONGBOX_KEYSTORE before requesting chip keys."
+      "zh-CN": "并非所有 Android 设备都搭载独立安全芯片（StrongBox）。在设置 `setIsStrongBoxBacked(true)` 前，应先检查 `PackageManager.FEATURE_STRONGBOX_KEYSTORE`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证硬件安全芯片探测",
-        "en": "Understand and verify StrongBox Feature Probe"
+        "zh-CN": "StrongBox 相比普通 TEE 有什么硬件差异？"
       }
     ],
     "termIds": [
-      "term.security.android-keystore-strongbox-fallback.hw-probe"
+      "term.StrongBox",
+      "term.FEATURE_STRONGBOX_KEYSTORE",
+      "term.安全芯片"
     ],
     "exampleIds": [
-      "ex.security.android-keystore-strongbox-fallback.hw-probe.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-keystore-strongbox-fallback.hw-probe.exercise"
+      "ex.security.android-keystore-strongbox-fallback.feature-probe.drill"
     ]
   },
   {
-    "id": "security.android-keystore-strongbox-fallback.unavailable-catch",
-    "domain": "security",
+    "id": "security.android-keystore-strongbox-fallback.graceful-fallback",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Unavailable 异常兜底",
-      "en": "StrongBox Unavailable Catch"
+      "zh-CN": "异常回退 TEE 与状态记录"
     },
     "summary": {
-      "zh-CN": "捕获 StrongBoxUnavailableException 后平滑降级至 TEE。",
-      "en": "Catch StrongBoxUnavailableException and fall back to TEE."
+      "zh-CN": "即使系统声称支持 StrongBox，少数机型在系统更新后仍可能抛 `StrongBoxUnavailableException`。捕获该异常后回退到默认 TEE Keystore 生成密钥并记录元数据，避免功能彻底不可用。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证Unavailable 异常兜底",
-        "en": "Understand and verify StrongBox Unavailable Catch"
+        "zh-CN": "为什么即使 hasSystemFeature 返回 true 仍需捕获 StrongBoxUnavailableException？"
       }
     ],
     "termIds": [
-      "term.security.android-keystore-strongbox-fallback.unavailable-catch"
+      "term.StrongBoxUnavailableException",
+      "term.降级回退",
+      "term.TEE"
     ],
     "exampleIds": [
-      "ex.security.android-keystore-strongbox-fallback.unavailable-catch.demo"
-    ],
-    "prerequisites": [
-      "security.android-keystore-strongbox-fallback.hw-probe"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-keystore-strongbox-fallback.unavailable-catch.exercise"
+      "ex.security.android-keystore-strongbox-fallback.graceful-fallback.drill"
     ]
   },
   {
-    "id": "security.android-keystore-strongbox-fallback.cipher-suite",
-    "domain": "security",
+    "id": "security.android-keystore-strongbox-fallback.no-plaintext-fallback",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "AES-GCM 认证加密参数",
-      "en": "AES-GCM Cipher Params"
+      "zh-CN": "严禁静默降级为明文持久化"
     },
     "summary": {
-      "zh-CN": "使用 256 位密钥与 12 字节随机 IV 配合 128 位认证标签。",
-      "en": "Use 256-bit key, 12-byte random IV, and 128-bit auth tag."
+      "zh-CN": "安全存储降级有底线：从 StrongBox 回退到 TEE 可接受；但如果整个 Keystore 不可用，绝不能为了「不报错」而把 API Key 或私钥以明文写进 SharedPreferences。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证AES-GCM 认证加密参数",
-        "en": "Understand and verify AES-GCM Cipher Params"
+        "zh-CN": "当 StrongBox 和 TEE 均不可用时，客户端应采取什么安全策略？"
       }
     ],
     "termIds": [
-      "term.security.android-keystore-strongbox-fallback.cipher-suite"
+      "term.Fail-Closed",
+      "term.明文禁令",
+      "term.密钥安全"
     ],
     "exampleIds": [
-      "ex.security.android-keystore-strongbox-fallback.cipher-suite.demo"
-    ],
-    "prerequisites": [
-      "security.android-keystore-strongbox-fallback.unavailable-catch"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-keystore-strongbox-fallback.cipher-suite.exercise"
-    ]
-  },
-  {
-    "id": "security.android-keystore-strongbox-fallback.key-metadata",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "记录密钥后端级别",
-      "en": "Record Security Level"
-    },
-    "summary": {
-      "zh-CN": "持久化标注当前密钥位于 StrongBox 还是 TEE 便于诊断。",
-      "en": "Persist backend tier (StrongBox vs TEE) for diagnostics."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证记录密钥后端级别",
-        "en": "Understand and verify Record Security Level"
-      }
-    ],
-    "termIds": [
-      "term.security.android-keystore-strongbox-fallback.key-metadata"
-    ],
-    "exampleIds": [
-      "ex.security.android-keystore-strongbox-fallback.key-metadata.demo"
-    ],
-    "prerequisites": [
-      "security.android-keystore-strongbox-fallback.cipher-suite"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-keystore-strongbox-fallback.key-metadata.exercise"
-    ]
-  },
-  {
-    "id": "security.android-keystore-strongbox-fallback.no-plaintext",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "严禁明文回退",
-      "en": "No Plaintext Fallback"
-    },
-    "summary": {
-      "zh-CN": "任何硬件或软件异常都不得静默降级为明文落盘。",
-      "en": "Never silently degrade to plaintext storage on keystore error."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证严禁明文回退",
-        "en": "Understand and verify No Plaintext Fallback"
-      }
-    ],
-    "termIds": [
-      "term.security.android-keystore-strongbox-fallback.no-plaintext"
-    ],
-    "exampleIds": [
-      "ex.security.android-keystore-strongbox-fallback.no-plaintext.demo"
-    ],
-    "prerequisites": [
-      "security.android-keystore-strongbox-fallback.key-metadata"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-keystore-strongbox-fallback.no-plaintext.exercise"
-    ]
-  },
-  {
-    "id": "security.android-keystore-strongbox-fallback.attest-check",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "本地密钥属性审计",
-      "en": "Key Property Audit"
-    },
-    "summary": {
-      "zh-CN": "核对密钥用途仅含 ENCRYPT/DECRYPT 且不可导出。",
-      "en": "Verify key purposes are restricted to ENCRYPT/DECRYPT only."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证本地密钥属性审计",
-        "en": "Understand and verify Key Property Audit"
-      }
-    ],
-    "termIds": [
-      "term.security.android-keystore-strongbox-fallback.attest-check"
-    ],
-    "exampleIds": [
-      "ex.security.android-keystore-strongbox-fallback.attest-check.demo"
-    ],
-    "prerequisites": [
-      "security.android-keystore-strongbox-fallback.no-plaintext"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-keystore-strongbox-fallback.attest-check.exercise"
+      "ex.security.android-keystore-strongbox-fallback.no-plaintext-fallback.drill"
     ]
   }
 ]

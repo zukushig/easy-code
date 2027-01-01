@@ -1,176 +1,71 @@
 [
   {
-    "id": "fkca.pragma-foreign-keys-on",
-    "domain": "databases",
-    "difficulty": "intermediate",
+    "id": "databases.sqlite-foreign-keys-cascade-audit.pragma-fk",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "每次打开连接必须显式执行 PRAGMA foreign_keys = ON",
-      "en": "Enabling PRAGMA foreign_keys = ON per Connection"
+      "zh-CN": "PRAGMA foreign_keys = ON 默认关闭陷阱"
     },
     "summary": {
-      "zh-CN": "SQLite 默认关闭外键检查以兼容历史版本，必须在连接初始化回调中强制开启。",
-      "en": "SQLite disables foreign keys by default; enable PRAGMA foreign_keys = ON in onConfigure."
+      "zh-CN": "出于历史兼容性考虑，SQLite **默认关闭**外键约束强制检查。即使建表写了 `REFERENCES parent(id)`，不在每个新连接上执行 `PRAGMA foreign_keys = ON;` 就不会生效。"
     },
     "objectives": [
       {
-        "zh-CN": "理解每次打开连接必须显式执行 PRAGMA foreign_keys = ON的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Enabling PRAGMA foreign_keys = ON per Connection"
+        "zh-CN": "在 SQLite 中建表时声明了 REFERENCES 外键，为何仍能插入不存在的父 ID？"
       }
     ],
     "termIds": [
-      "term.fkca.fk-pragma"
+      "term.foreign_keys",
+      "term.连接级",
+      "term.SQLite"
     ],
     "exampleIds": [
-      "ex.fkca.pragma-foreign-keys-on.demo"
-    ],
-    "exerciseIds": [
-      "ex.fkca.pragma-foreign-keys-on.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-foreign-keys-cascade-audit.pragma-fk.drill"
+    ]
   },
   {
-    "id": "fkca.on-delete-cascade-vs-restrict",
-    "domain": "databases",
+    "id": "databases.sqlite-foreign-keys-cascade-audit.cascade-index",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "ON DELETE CASCADE 与 RESTRICT 引用动作选型",
-      "en": "ON DELETE CASCADE vs RESTRICT"
+      "zh-CN": "ON DELETE CASCADE 与子表索引"
     },
     "summary": {
-      "zh-CN": "强从属明细（如例题记录）使用 CASCADE 自动清理；核心主数据使用 RESTRICT 防误删。",
-      "en": "Use CASCADE for owned child rows and RESTRICT for referenced core entities."
+      "zh-CN": "删除父表记录时，`ON DELETE CASCADE` 会自动删除所有引用它的子表行。SQLite 不会自动为外键列创建索引，子表数据量大时删除父行会退化为全表扫描。"
     },
     "objectives": [
       {
-        "zh-CN": "理解ON DELETE CASCADE 与 RESTRICT 引用动作选型的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of ON DELETE CASCADE vs RESTRICT"
+        "zh-CN": "使用 ON DELETE CASCADE 时为什么建议给子表外键列手动建索引？"
       }
     ],
     "termIds": [
-      "term.fkca.on-delete"
+      "term.ON DELETE CASCADE",
+      "term.级联删除",
+      "term.子表索引"
     ],
     "exampleIds": [
-      "ex.fkca.on-delete-cascade-vs-restrict.demo"
-    ],
-    "exerciseIds": [
-      "ex.fkca.on-delete-cascade-vs-restrict.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-foreign-keys-cascade-audit.cascade-index.drill"
+    ]
   },
   {
-    "id": "fkca.fk-child-index-performance",
-    "domain": "databases",
-    "difficulty": "intermediate",
+    "id": "databases.sqlite-foreign-keys-cascade-audit.orphan-audit",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "为所有外键子表列建索引避免父表删除全表扫描",
-      "en": "Indexing Foreign Key Child Columns"
+      "zh-CN": "PRAGMA foreign_key_check 审计孤立行"
     },
     "summary": {
-      "zh-CN": "SQLite 不会自动给外键列建索引，缺少索引会导致父表 DELETE/UPDATE 触发全表扫描。",
-      "en": "Always index child foreign-key columns; SQLite never creates them automatically."
+      "zh-CN": "从旧版未开外键的数据库升级后，先运行 `PRAGMA foreign_key_check;` 找出所有违反引用完整性的孤立子行，清理完毕再开启强约束。"
     },
     "objectives": [
       {
-        "zh-CN": "理解为所有外键子表列建索引避免父表删除全表扫描的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Indexing Foreign Key Child Columns"
+        "zh-CN": "SQLite 提供的哪条内置命令可以一次性扫描全库的外键违规行？"
       }
     ],
     "termIds": [
-      "term.fkca.fk-index"
+      "term.foreign_key_check",
+      "term.孤立行",
+      "term.数据修复"
     ],
     "exampleIds": [
-      "ex.fkca.fk-child-index-performance.demo"
-    ],
-    "exerciseIds": [
-      "ex.fkca.fk-child-index-performance.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "fkca.pragma-foreign-key-check",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "PRAGMA foreign_key_check 巡检历史孤立外键引用",
-      "en": "Auditing Orphans via PRAGMA foreign_key_check"
-    },
-    "summary": {
-      "zh-CN": "批量导入或关闭外键迁移后执行 foreign_key_check，返回空集方代表零孤立行。",
-      "en": "Run PRAGMA foreign_key_check after bulk imports to ensure zero orphaned references."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解PRAGMA foreign_key_check 巡检历史孤立外键引用的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Auditing Orphans via PRAGMA foreign_key_check"
-      }
-    ],
-    "termIds": [
-      "term.fkca.fk-check"
-    ],
-    "exampleIds": [
-      "ex.fkca.pragma-foreign-key-check.demo"
-    ],
-    "exerciseIds": [
-      "ex.fkca.pragma-foreign-key-check.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "fkca.deferrable-initially-deferred",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "DEFERRABLE INITIALLY DEFERRED 支持循环外键同事务写入",
-      "en": "Deferred Foreign Keys for Cyclic Inserts"
-    },
-    "summary": {
-      "zh-CN": "互相关联的两张表可在事务提交时才统一校验外键完整性，避免插入顺序死锁。",
-      "en": "Defer foreign-key validation until COMMIT when inserting mutually referencing rows."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解DEFERRABLE INITIALLY DEFERRED 支持循环外键同事务写入的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Deferred Foreign Keys for Cyclic Inserts"
-      }
-    ],
-    "termIds": [
-      "term.fkca.deferred-fk"
-    ],
-    "exampleIds": [
-      "ex.fkca.deferrable-initially-deferred.demo"
-    ],
-    "exerciseIds": [
-      "ex.fkca.deferrable-initially-deferred.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "fkca.batch-import-fk-toggle",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "事务外切换外键开关进行高速导入并复核完整性",
-      "en": "Safe Bulk Import Foreign-Key Workflow"
-    },
-    "summary": {
-      "zh-CN": "大批量只读种子库导入可在事务外暂时关闭外键，导完立刻开启并运行 foreign_key_check。",
-      "en": "If toggling FK checks off outside a txn for bulk load, re-enable and run foreign_key_check."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解事务外切换外键开关进行高速导入并复核完整性的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Safe Bulk Import Foreign-Key Workflow"
-      }
-    ],
-    "termIds": [
-      "term.fkca.bulk-audit"
-    ],
-    "exampleIds": [
-      "ex.fkca.batch-import-fk-toggle.demo"
-    ],
-    "exerciseIds": [
-      "ex.fkca.batch-import-fk-toggle.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-foreign-keys-cascade-audit.orphan-audit.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.number-theory.mod-exp-binary",
+    "title": "快速幂在 O(log e) 内完成超大模幂运算",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "快速幂",
+      "模幂",
+      "O(log e)"
+    ],
+    "hook": "RSA 与 Diffie-Hellman 动辄计算 `a^e mod m`（`e` 有 2048 bit）。直接连乘要跑天文数字次；**二进制快速幂**按 `e` 的比特位平方倍增并每步取模，只需最多 `2 * log2(e)` 次乘法即可算完。",
+    "predict": {
+      "language": "python",
+      "code": "print(pow(3, 13, 100))",
+      "options": [
+        {
+          "label": "23",
+          "isCorrect": true,
+          "feedback": "3^13 = 1594323，对 100 取模得 23；Python 内置 pow(a,e,m) 即快速幂。"
+        },
+        {
+          "label": "43",
+          "isCorrect": false,
+          "feedback": "3^1=3, 3^4=81, 3^8=6561≡61；3*81*61 ≡ 243*61 ≡ 43*61 ≡ 2623 ≡ 23。"
+        }
+      ]
+    },
+    "pitfall": "若先算完整 `a ** e` 再 `% m`，当 `e` 极大时中间结果会直接撑爆内存；必须在**每一次乘法之后立刻取模**。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用快速幂计算 `7^100 mod 13` 的结果（`9`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "9\n",
+      "validationMode": "exact",
+      "hints": [
+        "用 pow(7, 100, 13) 直接验证。"
+      ],
+      "solutionCode": "print(pow(7, 100, 13))"
+    },
+    "review": {
+      "question": "计算超大指数模幂 `a^e mod m` 时，为什么每一步乘法后都要取模？",
+      "answer": "利用同余乘法性质防止中间结果位数呈指数爆炸，将每步整数大小严格约束在 `m^2` 以内。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.number-theory.ext-gcd-inverse",
+    "title": "扩展欧几里得算法求解模逆元",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.number-theory.mod-exp-binary"
+    ],
+    "terms": [
+      "扩展欧几里得",
+      "模逆元",
+      "裴蜀定理"
+    ],
+    "hook": "模意义下没有普通除法，除以 `a` 必须转为乘以 **模逆元 `a^(-1)`**（满足 `a * x ≡ 1 mod m`）。仅当 `gcd(a, m) = 1` 时逆元存在，可用**扩展欧几里得算法**（`pow(a, -1, m)`）在 `O(log m)` 内求得。",
+    "predict": {
+      "language": "python",
+      "code": "inv = pow(3, -1, 11)\nprint(inv, (3 * inv) % 11)",
+      "options": [
+        {
+          "label": "4 1",
+          "isCorrect": true,
+          "feedback": "3 * 4 = 12 ≡ 1 (mod 11)，因此 3 在模 11 下的逆元是 4。"
+        },
+        {
+          "label": "7 1",
+          "isCorrect": false,
+          "feedback": "3 * 7 = 21 ≡ 10 (mod 11)，不等于 1。"
+        }
+      ]
+    },
+    "pitfall": "若 `gcd(a, m) != 1`（例如 `a=6, m=12`），模逆元**根本不存在**，直接调用 `pow(a, -1, m)` 会抛 `ValueError`。",
+    "drill": {
+      "language": "python",
+      "prompt": "求 `5` 在模 `17` 下的乘法逆元（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 * 7 = 35 ≡ 1 (mod 17)。"
+      ],
+      "solutionCode": "print(pow(5, -1, 17))"
+    },
+    "review": {
+      "question": "整数 `a` 在模 `m` 下存在乘法逆元的充要条件是什么？",
+      "answer": "`a` 与 `m` 互质，即 `gcd(a, m) == 1`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.number-theory.euler-totient-rsa",
+    "title": "欧拉函数 φ(n) 与 RSA 公私钥数学骨架",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.number-theory.ext-gcd-inverse"
+    ],
+    "terms": [
+      "欧拉函数",
+      "RSA",
+      "大数分解"
+    ],
+    "hook": "RSA 选两个大素数 `p, q`，令 `n = p * q`、**`φ(n) = (p - 1)(q - 1)`**。选公钥指数 `e` 与 `φ(n)` 互质，私钥指数 `d` 就是 `e` 模 `φ(n)` 的逆元。知道 `n` 很容易，但不知道 `p, q` 就极难算出 `φ(n)`。",
+    "predict": {
+      "language": "python",
+      "code": "p, q = 5, 11\nphi = (p - 1) * (q - 1)\nprint(phi)",
+      "options": [
+        {
+          "label": "40",
+          "isCorrect": true,
+          "feedback": "φ(55) = (5-1) * (11-1) = 4 * 10 = 40。"
+        },
+        {
+          "label": "55",
+          "isCorrect": false,
+          "feedback": "55 是模数 n，不是欧拉函数 φ(n)。"
+        }
+      ]
+    },
+    "pitfall": "工程上绝不能直接用“教科书 RSA”裸加密明文，必须搭配 **OAEP 填充**（或直接用混合加密封装对称密钥）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 RSA 选取小素数 `p = 7, q = 13`，且公钥指数 `e = 5`，求私钥指数 `d`（`e * d ≡ 1 mod φ(n)`）（`29`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "29\n",
+      "validationMode": "exact",
+      "hints": [
+        "φ(91) = 6 * 12 = 72，5 * 29 = 145 ≡ 1 (mod 72)。"
+      ],
+      "solutionCode": "phi = (7 - 1) * (13 - 1)\nprint(pow(5, -1, phi))"
+    },
+    "review": {
+      "question": "RSA 算法安全性依赖的核心计算困难问题是什么？",
+      "answer": "大合数 `n = p * q` 的质因数分解困难性（无法快速由 `n` 推出 `p, q` 及 `φ(n)`）。"
+    }
+  }
+]

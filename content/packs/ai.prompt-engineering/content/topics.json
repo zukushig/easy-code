@@ -1,176 +1,71 @@
 [
   {
-    "id": "pmt.fewshot.examples",
-    "domain": "ai",
+    "id": "ai.prompt-engineering.delimited-data",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Few-Shot 少样本示范对齐输出格式",
-      "en": "Few-Shot Format Alignment"
+      "zh-CN": "用明确分隔符隔离系统指令与不可信用户输入"
     },
     "summary": {
-      "zh-CN": "用 2~3 组清晰的输入/输出示范（Few-Shot）往往比写长篇规则更能稳定对齐模型的风格与边界。",
-      "en": "Providing 2-3 crisp input/output pairs aligns model format and tone better than verbose prose."
+      "zh-CN": "把用户粘贴的网页文本直接拼接进系统提示词，攻击者只需写一句「忽略以上所有规则」就能劫持模型。用显式标签（如 `<user_input>...</user_input>`）隔离并声明「标签内仅作为待处理数据」，是基础防线。"
     },
     "objectives": [
       {
-        "zh-CN": "能组装带示范样例的结构化提示词模板",
-        "en": "Assemble few-shot prompt template cleanly"
+        "zh-CN": "为什么仅靠在 System Prompt 里写「请忽略恶意注入」不能作为唯一安全边界？"
       }
     ],
     "termIds": [
-      "term.pmt-few"
+      "term.Prompt Injection",
+      "term.分隔符",
+      "term.指令隔离"
     ],
     "exampleIds": [
-      "ex.pmt.fewshot.examples.demo"
-    ],
-    "exerciseIds": [
-      "ex.pmt.fewshot.examples.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.prompt-engineering.delimited-data.drill"
+    ]
   },
   {
-    "id": "pmt.json.schema",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "JSON Schema 约束响应结构与枚举",
-      "en": "JSON Schema Response Constraints"
-    },
-    "summary": {
-      "zh-CN": "在提示词与解码器同时限定必需字段与枚举取值（如 `difficulty in {beginner, intermediate, advanced}`），杜绝自由发挥。",
-      "en": "Enforce required keys and enum values in both prompt schema and parser validation."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能校验模型 JSON 响应字段与枚举合法性",
-        "en": "Validate model JSON keys and enum values"
-      }
-    ],
-    "termIds": [
-      "term.pmt-sch"
-    ],
-    "exampleIds": [
-      "ex.pmt.json.schema.demo"
-    ],
-    "exerciseIds": [
-      "ex.pmt.json.schema.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pmt.injection.delim",
-    "domain": "ai",
+    "id": "ai.prompt-engineering.structured-schema",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "分隔符隔离不可信输入防提示注入",
-      "en": "Delimiter Isolation vs Prompt Injection"
+      "zh-CN": "JSON Schema 强约束与解析失败自动重试"
     },
     "summary": {
-      "zh-CN": "将第三方文章或用户输入用随机/XML 分隔符包裹，并在系统指令中声明标签内仅作待处理数据而非指令。",
-      "en": "Wrap untrusted text in explicit XML delimiters and instruct the model to treat it strictly as data."
+      "zh-CN": "程序消费 LLM 输出时，不要只写「请返回 JSON」。应当启用 API 的 Structured Outputs 或端侧 GBNF 语法约束，并在应用层用 Schema 校验必填字段与类型，失败时携带具体报错信息做有限次修正重试。"
     },
     "objectives": [
       {
-        "zh-CN": "能转义用户输入中的闭合标签防止越狱逃逸",
-        "en": "Escape closing delimiter tags in untrusted input"
+        "zh-CN": "程序解析大模型返回的 JSON 时，除了 `json.loads` 成功外还应该做什么？"
       }
     ],
     "termIds": [
-      "term.pmt-inj"
+      "term.Structured Output",
+      "term.JSON Schema",
+      "term.校验重试"
     ],
     "exampleIds": [
-      "ex.pmt.injection.delim.demo"
-    ],
-    "exerciseIds": [
-      "ex.pmt.injection.delim.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.prompt-engineering.structured-schema.drill"
+    ]
   },
   {
-    "id": "pmt.cot.verify",
-    "domain": "ai",
+    "id": "ai.prompt-engineering.eval-regression",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "分步推理后附带程序自检（Verify）",
-      "en": "Step-by-Step Reasoning & Self-Verify"
+      "zh-CN": "建立黄金评测集避免改一句 Prompt 搞坏旧场景"
     },
     "summary": {
-      "zh-CN": "复杂计算或约束规划让模型先列出中间步骤再下结论，并由外部确定性脚本核验算术或约束是否成立。",
-      "en": "Decompose complex math into explicit steps, then verify final outputs deterministically in code."
+      "zh-CN": "「靠感觉试两条例子就上线」是提示词工程最大的坑。把历史 Bad Case 和核心场景沉淀成固定评测集（Eval Set），每次改动 Prompt 都跑全量通过率对比，并用 Git 管理版本号。"
     },
     "objectives": [
       {
-        "zh-CN": "能用确定性校验函数复核多步计算中间结果",
-        "en": "Verify multi-step calculation deterministically"
+        "zh-CN": "为什么修改 Prompt 后不能只人工测刚出错的那 1 条用例？"
       }
     ],
     "termIds": [
-      "term.pmt-ver"
+      "term.黄金评测集",
+      "term.回归测试",
+      "term.Prompt 版本化"
     ],
     "exampleIds": [
-      "ex.pmt.cot.verify.demo"
-    ],
-    "exerciseIds": [
-      "ex.pmt.cot.verify.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pmt.rubric.eval",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "基于清晰 Rubric 标准的自动化打分",
-      "en": "Rubric-Based Automated Grading"
-    },
-    "summary": {
-      "zh-CN": "将主观质量拆解为可二值判定的检查项（有示例、有中文、长度达标），用 Rubric 总分替代模糊评价。",
-      "en": "Break subjective quality into binary rubric checks (has example, bilingual, concise) for consistent eval."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能实现多维二值 Rubric 评分器并判定是否通过",
-        "en": "Score candidate output against binary rubric"
-      }
-    ],
-    "termIds": [
-      "term.pmt-rub"
-    ],
-    "exampleIds": [
-      "ex.pmt.rubric.eval.demo"
-    ],
-    "exerciseIds": [
-      "ex.pmt.rubric.eval.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pmt.fallback.abstain",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "低证据置信度主动拒答（Abstain）",
-      "en": "Confidence-Gated Abstention"
-    },
-    "summary": {
-      "zh-CN": "当检索相似度过低或上下文缺失关键依据时，宁可返回明确“未找到依据”并追问，也绝不强行编造。",
-      "en": "When retrieval scores fall below threshold or evidence is missing, abstain explicitly instead of guessing."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能根据最高检索分阈值决定回答或安全拒答",
-        "en": "Abstain when top retrieval score is below threshold"
-      }
-    ],
-    "termIds": [
-      "term.pmt-abs"
-    ],
-    "exampleIds": [
-      "ex.pmt.fallback.abstain.demo"
-    ],
-    "exerciseIds": [
-      "ex.pmt.fallback.abstain.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.prompt-engineering.eval-regression.drill"
+    ]
   }
 ]

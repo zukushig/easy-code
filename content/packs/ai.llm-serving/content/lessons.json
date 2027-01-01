@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.llm-serving.ttft-tpot",
+    "title": "TTFT 首字延迟 vs TPOT 生成速度",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "LLM 推理",
+      "TTFT",
+      "TPOT"
+    ],
+    "hook": "用户体验大模型速度看两个指标：**TTFT**（首字等待时间，由 Prefill 阶段决定）决定「反应快不快」，**TPOT**（每生成 1 个 token 平均耗时，由 Decode 显存带宽决定）决定「吐字顺不顺」。",
+    "predict": {
+      "language": "python",
+      "code": "ttft, tokens, tpot = 200, 10, 30\nprint(ttft + tokens * tpot)",
+      "options": [
+        {
+          "label": "500",
+          "isCorrect": true,
+          "feedback": "总耗时 = 首字 200ms + 后续 10 个 token × 30ms。"
+        },
+        {
+          "label": "300",
+          "isCorrect": false,
+          "feedback": "未加首字 Prefill 延迟。"
+        }
+      ]
+    },
+    "pitfall": "只优化 TTFT 忽略长文本 Decode 阶段的 KV Cache 显存占用，并发一上来依然会 OOM 或吐字卡顿。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `ttft=150ms, tokens=20, tpot=25ms` 的端到端总耗时毫秒数（`650`）。",
+      "starterCode": "ttft, tokens, tpot = 150, 20, 25\nprint(0)",
+      "expectedOutput": "650\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `ttft + tokens * tpot`。"
+      ],
+      "solutionCode": "ttft, tokens, tpot = 150, 20, 25\nprint(ttft + tokens * tpot)"
+    },
+    "review": {
+      "question": "LLM 推理的 Prefill 和 Decode 阶段分别是算力受限还是显存带宽受限？",
+      "answer": "Prefill 并行算整个 prompt，属算力受限（Compute-bound）；Decode 逐个 token 搬运全量权重与 KV Cache，属显存带宽受限（Memory-bound）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.llm-serving.continuous-batch",
+    "title": "Continuous Batching 消除木桶等待",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.llm-serving.ttft-tpot"
+    ],
+    "terms": [
+      "Continuous Batching",
+      "vLLM",
+      "吞吐"
+    ],
+    "hook": "静态批处理必须等同一批里最长的那句话生成完才能接新请求，短请求 GPU 槽位只能干等空转。连续批处理按 **Token 步**动态插队，完成一个立即补进新请求。",
+    "predict": {
+      "language": "python",
+      "code": "short_t, long_t = 10, 100\nprint(long_t - short_t)",
+      "options": [
+        {
+          "label": "90",
+          "isCorrect": true,
+          "feedback": "静态批处理让短请求白白浪费 90 步空转等待。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "短请求早已结束。"
+        }
+      ]
+    },
+    "pitfall": "无上限往 Batch 里塞进超长上下文请求会瞬间吃爆 GPU KV Cache，引发整批请求抢占重算。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设 1 个 GPU 槽位总时间 `100`，短请求占 `20`，连续批处理可补入多少个同等短请求（`5`）？",
+      "starterCode": "total, short = 100, 20\nprint(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `total // short`。"
+      ],
+      "solutionCode": "total, short = 100, 20\nprint(total // short)"
+    },
+    "review": {
+      "question": "Continuous Batching 相比静态批处理大幅提升吞吐的核心原理是什么？",
+      "answer": "在每个 decode 迭代步级别动态移除已完成序列并立即注入新请求，消除长短不一造成的 GPU 空转浪费。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.llm-serving.kv-evict",
+    "title": "KV Cache 显存预算决定最大并发",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.llm-serving.continuous-batch"
+    ],
+    "terms": [
+      "KV Cache",
+      "并发",
+      "GPU"
+    ],
+    "hook": "模型权重占的显存是固定的，剩余显存全给 KV Cache。上下文长度翻倍，单并发 KV 占显存翻倍，系统能同时服务的并发数就**腰斩**。",
+    "predict": {
+      "language": "python",
+      "code": "free_gb, per_req_gb = 20, 2\nprint(free_gb // per_req_gb)",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "20GB 剩余显存最多同时承载 10 个并发请求。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "每个请求需 2GB。"
+        }
+      ]
+    },
+    "pitfall": "忽略并发长度峰值直接放开 128K context 入口，两个超长输入就能把整张卡显存撑爆重启。",
+    "drill": {
+      "language": "python",
+      "prompt": "剩余显存 `32GB`，若单请求 KV 从 `2GB` 涨到 `4GB`，打印最大并发减少量（`8`）。",
+      "starterCode": "free = 32\nprint(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "`16 - 8 = 8`。"
+      ],
+      "solutionCode": "free = 32\nprint(free // 2 - free // 4)"
+    },
+    "review": {
+      "question": "在 GPU 显存固定前提下，用户上下文长度变长会直接挤压什么指标？",
+      "answer": "最大并发批大小（Batch Size），进而降低推理服务整体吞吐。"
+    }
+  }
+]

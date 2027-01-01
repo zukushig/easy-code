@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "networking.tls-mtls-mesh.spiffe-id",
+    "title": "SPIFFE 身份 URI 与短期证书",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SPIFFE",
+      "SVID",
+      "零信任"
+    ],
+    "hook": "容器 IP 朝生暮死不能做身份标识。零信任体系用 `spiffe://trust-domain/ns/prod/sa/pay` 标识工作负载身份，并签发短期 X.509 证书。",
+    "predict": {
+      "language": "python",
+      "code": "spiffe = 'spiffe://prod/ns/app/sa/pay'\nprint(spiffe.split('/')[-1])",
+      "options": [
+        {
+          "label": "pay",
+          "isCorrect": true,
+          "feedback": "最后一段是工作负载的服务账号身份。"
+        },
+        {
+          "label": "prod",
+          "isCorrect": false,
+          "feedback": "prod 是 trust-domain。"
+        }
+      ]
+    },
+    "pitfall": "若证书有效期设成 1 年且没有自动轮换机制，既扩大私钥泄露窗口也极易在到期当天引发全站集体断联。",
+    "drill": {
+      "language": "python",
+      "prompt": "提取 `'spiffe://acme/ns/core/sa/auth'` 的服务名（`auth`）。",
+      "starterCode": "s = 'spiffe://acme/ns/core/sa/auth'\nprint('')",
+      "expectedOutput": "auth\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `s.split('/')[-1]`。"
+      ],
+      "solutionCode": "s = 'spiffe://acme/ns/core/sa/auth'\nprint(s.split('/')[-1])"
+    },
+    "review": {
+      "question": "零信任体系为什么不能只靠源 IP 做内网授权？",
+      "answer": "云原生环境下 Pod IP 频繁漂移复用，必须绑定与工作负载绑定的密码学身份证书。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.tls-mtls-mesh.cert-rotation",
+    "title": "平滑热轮换避免业务中断",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.tls-mtls-mesh.spiffe-id"
+    ],
+    "terms": [
+      "证书轮换",
+      "TTL",
+      "平滑重启"
+    ],
+    "hook": "当短期证书剩余寿命低于 `1/3`（或进入续期窗口）时后台自动向 CA 申请新证书，并保留信任根重叠期做到业务零中断热切换。",
+    "predict": {
+      "language": "python",
+      "code": "ttl, left = 24, 6\nprint('renew' if left < ttl / 3 else 'ok')",
+      "options": [
+        {
+          "label": "renew",
+          "isCorrect": true,
+          "feedback": "剩余 6 小时小于 24/3=8 小时，提前触发自动续签。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "已进入续签窗口。"
+        }
+      ]
+    },
+    "pitfall": "直接替换根 CA 而不经过「双根并存信任期」会立刻导致一半新节点与一半旧节点互相握手失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "总有效期 `12` 小时、当前剩余 `5` 小时，按 `< ttl/3` 规则打印状态（`ok`）。",
+      "starterCode": "ttl, left = 12, 5\nprint('renew')",
+      "expectedOutput": "ok\n",
+      "validationMode": "exact",
+      "hints": [
+        "判断 `left < ttl / 3`。"
+      ],
+      "solutionCode": "ttl, left = 12, 5\nprint('renew' if left < ttl / 3 else 'ok')"
+    },
+    "review": {
+      "question": "为什么证书通常在剩余 1/3 生命周期时就开始续期？",
+      "answer": "留足应对 CA 短暂故障、网络抖动与重试的时间缓冲，防止拖到过期最后一秒全线崩溃。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.tls-mtls-mesh.rbac-policy",
+    "title": "基于证书身份的 L7 最小权限",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.tls-mtls-mesh.cert-rotation"
+    ],
+    "terms": [
+      "RBAC",
+      "最小权限",
+      "mTLS"
+    ],
+    "hook": "mTLS 确认「你是谁」（认证）后，还需配合 RBAC 授权策略确认「你能调哪个接口」（授权），例如只允许 `order` 调用 `pay` 的 `POST /charge`。",
+    "predict": {
+      "language": "python",
+      "code": "allow = {('order', '/charge')}\nprint(('rec', '/charge') in allow)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "推荐服务无权调用扣款接口。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "授权集合里只有 order。"
+        }
+      ]
+    },
+    "pitfall": "只开 mTLS 却配成 `*` 全放行，虽然防住了窃听，但一旦任意边缘服务被攻陷依然可以横向打穿核心支付库。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查授权集 `{('a', '/r'), ('b', '/w')}` 是否允许 `('a', '/r')`（打印 `True`）。",
+      "starterCode": "allow = {('a', '/r'), ('b', '/w')}\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `('a', '/r') in allow`。"
+      ],
+      "solutionCode": "allow = {('a', '/r'), ('b', '/w')}\nprint(('a', '/r') in allow)"
+    },
+    "review": {
+      "question": "认证（AuthN）与授权（AuthZ）在网格中的分工是什么？",
+      "answer": "mTLS 解决认证（校验对端真实身份），RBAC/AuthorizationPolicy 解决授权（限制允许访问的路径与方法）。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-ipc-parcel-budget.parcel-layout",
+    "title": "Parcel 紧凑序列化与顺序读写",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Parcelable",
+      "Android",
+      "序列化"
+    ],
+    "hook": "相比反射臃肿的 Java `Serializable`，Android `Parcelable` 按字段顺序紧凑写入内存字节流，读写速度通常快一个数量级。",
+    "predict": {
+      "language": "python",
+      "code": "fields = ['id', 'name', 'score']\nprint(len(fields))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "读出顺序必须与写入顺序严格一致。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "每个字段依次序列化。"
+        }
+      ]
+    },
+    "pitfall": "手写 `Parcelable` 时 `writeToParcel()` 和构造函数读取顺序错位，会导致字段值静默串位或类型崩溃（推荐用 `@Parcelize`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查写入顺序 `['a', 'b']` 与读取顺序 `['a', 'b']` 是否严格匹配（打印 `True`）。",
+      "starterCode": "w = ['a', 'b']\nr = ['a', 'b']\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "直接比较 `w == r`。"
+      ],
+      "solutionCode": "w = ['a', 'b']\nr = ['a', 'b']\nprint(w == r)"
+    },
+    "review": {
+      "question": "为什么 Android 跨组件传递对象首选 `Parcelable` 而不是 `Serializable`？",
+      "answer": "`Parcelable` 无反射开销、临时对象少、序列化速度极快；但要注意它只适合内存/IPC 传递，不适合长期落盘持久化。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-ipc-parcel-budget.async-budget",
+    "title": "异步 oneway 事务可用配额更小（减半）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-binder-ipc-parcel-budget.parcel-layout"
+    ],
+    "terms": [
+      "oneway",
+      "Binder",
+      "异步"
+    ],
+    "hook": "Binder 的 `oneway` 异步调用为了防止发送方狂发消息饿死同步关键调用，内核只允许它使用总缓冲区的**一半**（约 `512KB`）。",
+    "predict": {
+      "language": "python",
+      "code": "total_kb = 1024\nprint(total_kb // 2)",
+      "options": [
+        {
+          "label": "512",
+          "isCorrect": true,
+          "feedback": "异步 oneway 调用共享缓冲池上限减半为约 512KB。"
+        },
+        {
+          "label": "1024",
+          "isCorrect": false,
+          "feedback": "同步与异步不可抢占全部空间。"
+        }
+      ]
+    },
+    "pitfall": "在循环里疯狂发 `oneway` 广播而不做节流，极易瞬间打爆 512KB 异步池导致后续回调全部丢弃失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "若某异步事件队列共 `600KB`，相对 `512KB` 上限超出了多少 KB（`88`）？",
+      "starterCode": "size, cap = 600, 512\nprint(0)",
+      "expectedOutput": "88\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `size - cap`。"
+      ],
+      "solutionCode": "size, cap = 600, 512\nprint(size - cap)"
+    },
+    "review": {
+      "question": "Binder 对 `oneway` 异步事务限制一半缓冲区是为了什么？",
+      "answer": "防止非阻塞突发异步调用占满全部缓冲池，饿死关键的同步系统服务调用。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-ipc-parcel-budget.cursor-window",
+    "title": "CursorWindow 分页避免大查询爆窗",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-binder-ipc-parcel-budget.async-budget"
+    ],
+    "terms": [
+      "CursorWindow",
+      "SQLite",
+      "分页"
+    ],
+    "hook": "Android `ContentProvider` 跨进程查询结果装在固定大小（默认约 `2MB`）的 `CursorWindow` 里，单行超大（如存 Base64 图片）会直接报 `Row too big`。",
+    "predict": {
+      "language": "python",
+      "code": "win_kb, row_kb = 2048, 2500\nprint('error' if row_kb > win_kb else 'ok')",
+      "options": [
+        {
+          "label": "error",
+          "isCorrect": true,
+          "feedback": "单行 2500KB 超过默认 2MB 窗口上限。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "已超限。"
+        }
+      ]
+    },
+    "pitfall": "把大图或大文档 Blob 直接塞进 SQLite 表里通过 `ContentProvider` 查询，既拖慢游标又随时炸窗。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `2048KB` 窗口最多能容纳多少条 `64KB` 的记录（`32`）。",
+      "starterCode": "win_kb, row_kb = 2048, 64\nprint(0)",
+      "expectedOutput": "32\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `win_kb // row_kb`。"
+      ],
+      "solutionCode": "win_kb, row_kb = 2048, 64\nprint(win_kb // row_kb)"
+    },
+    "review": {
+      "question": "遇到 `CursorWindow: Row too big` 错误的根本解法是什么？",
+      "answer": "大文件/图片改存文件系统并在数据库里仅保存路径或 URI，同时查询按需投影必要列。"
+    }
+  }
+]

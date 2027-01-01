@@ -1,176 +1,71 @@
 [
   {
-    "id": "ciapk.ephemeral-keystore",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "CI 临时签名密钥解码与 `always()` 安全清理",
-      "en": "Ephemeral CI Keystore Cleanup"
-    },
-    "summary": {
-      "zh-CN": "CI 从 Secret 解码 base64 `.jks` 签名 Release APK 后，无论成败均在 `if: always()` 步骤立即粉碎删除。",
-      "en": "Decode base64 release keystore in CI and shred it inside an if: always() cleanup step."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟签名完成后即使构建异常仍执行临时密钥清理",
-        "en": "Ensure ephemeral keystore cleanup runs even on build failure"
-      }
-    ],
-    "termIds": [
-      "term.ephemeral-keystore"
-    ],
-    "exampleIds": [
-      "ex.ciapk.ephemeral-keystore.demo"
-    ],
-    "exerciseIds": [
-      "ex.ciapk.ephemeral-keystore.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ciapk.sha256-artifact",
-    "domain": "systems",
+    "id": "devtools.android-ci-github-apk.secrets-signing",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "发布产物 APK SHA-256 校验清单生成",
-      "en": "Release APK SHA-256 Checksum"
+      "zh-CN": "Keystore Base64 Secrets 安全注入"
     },
     "summary": {
-      "zh-CN": "随 `app-release.apk` 一并发布 `SHA256SUMS.txt`，供用户下载侧载时核验安装包未被劫持篡改。",
-      "en": "Publish SHA256SUMS.txt alongside release APKs so users verify download integrity."
+      "zh-CN": "绝不能把 `.jks` 签名文件或密码提交到 Git 仓库。标准做法是将 keystore Base64 编码后存入 GitHub Actions Secrets，在构建步骤临时解码到 runner 目录供签名使用。"
     },
     "objectives": [
       {
-        "zh-CN": "计算模拟 APK 字节流的 SHA-256 校验行",
-        "en": "Compute SHA-256 checksum line for simulated APK bytes"
+        "zh-CN": "为什么签名密钥不能提交到 Git 仓库历史中？"
       }
     ],
     "termIds": [
-      "term.apk-checksum"
+      "term.GitHub Secrets",
+      "term.Base64",
+      "term.keystore"
     ],
     "exampleIds": [
-      "ex.ciapk.sha256-artifact.demo"
-    ],
-    "exerciseIds": [
-      "ex.ciapk.sha256-artifact.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-ci-github-apk.secrets-signing.drill"
+    ]
   },
   {
-    "id": "ciapk.test-sharding",
-    "domain": "systems",
+    "id": "devtools.android-ci-github-apk.apksigner-verify",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Android 仪器化测试分片（Test Sharding）",
-      "en": "Instrumentation Test Sharding"
+      "zh-CN": "apksigner verify 与 V2/V3 签名校验"
     },
     "summary": {
-      "zh-CN": "将 120 个 Compose UI 测试按 `numShards=4` 均匀分发到 4 台并行模拟器，总耗时降至 1/4。",
-      "en": "Distribute UI tests across N parallel emulators via numShards and shardIndex."
+      "zh-CN": "使用纯 APK Signature Scheme v2/v3 签名的包在 `META-INF/` 目录下不会有传统的 `.RSA/.SF` 文件，因此 CI 门禁应运行 `apksigner verify --print-certs` 验证完整性而非只查 META-INF。"
     },
     "objectives": [
       {
-        "zh-CN": "按 `idx % 4 == shard` 将 8 个测试分配到 4 个分片",
-        "en": "Partition 8 test names across 4 CI emulator shards"
+        "zh-CN": "为什么纯 v2/v3 签名的 APK 在解压查看 META-INF 时可能看不到签名文件？"
       }
     ],
     "termIds": [
-      "term.test-sharding"
+      "term.apksigner",
+      "term.APK Signature Scheme v2",
+      "term.SHA-256"
     ],
     "exampleIds": [
-      "ex.ciapk.test-sharding.demo"
-    ],
-    "exerciseIds": [
-      "ex.ciapk.test-sharding.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-ci-github-apk.apksigner-verify.drill"
+    ]
   },
   {
-    "id": "ciapk.track-promote",
-    "domain": "systems",
+    "id": "devtools.android-ci-github-apk.artifact-checksum",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Play Console Internal -> Beta -> Production 轨道晋升",
-      "en": "Play Track Promotion Pipeline"
+      "zh-CN": "产物 SHA-256 校验与缓存加速"
     },
     "summary": {
-      "zh-CN": "同一个已签名 AAB 无需重新编译，直接从内部测试轨道（Internal）晋升至公测（Beta）与正式版。",
-      "en": "Promote the exact same signed AAB artifact from Internal -> Beta -> Production tracks."
+      "zh-CN": "CI 上传 APK 产物时同步输出文件大小与 SHA-256 摘要，方便下载端验证未损坏；同时缓存 `~/.gradle/caches` 可显著缩短重复构建时间。"
     },
     "objectives": [
       {
-        "zh-CN": "验证轨道晋升状态机保持 `versionCode` 与制品哈希完全不变",
-        "en": "Promote AAB from internal to production keeping same versionCode"
+        "zh-CN": "CI 产物上传时为何建议同时记录字节大小和 SHA-256？"
       }
     ],
     "termIds": [
-      "term.track-promotion"
+      "term.SHA-256",
+      "term.Gradle Cache",
+      "term.Artifact"
     ],
     "exampleIds": [
-      "ex.ciapk.track-promote.demo"
-    ],
-    "exerciseIds": [
-      "ex.ciapk.track-promote.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ciapk.cache-key",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "CI Gradle 缓存键锁定 `libs.versions.toml` 哈希",
-      "en": "CI Gradle Cache Key Pinning"
-    },
-    "summary": {
-      "zh-CN": "以 `hashFiles('**/libs.versions.toml', '**/gradle-wrapper.properties')` 作缓存键，依赖不变直接秒级命中。",
-      "en": "Key CI Gradle caches on libs.versions.toml hashes for instant dependency hits."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算依赖清单内容的缓存键前缀",
-        "en": "Compute deterministic cache key prefix from catalog text"
-      }
-    ],
-    "termIds": [
-      "term.ci-cache-key"
-    ],
-    "exampleIds": [
-      "ex.ciapk.cache-key.demo"
-    ],
-    "exerciseIds": [
-      "ex.ciapk.cache-key.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ciapk.cn-mirror",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "按仓库隔离的国内 Maven 镜像加速配置",
-      "en": "Scoped Maven Mirror Acceleration"
-    },
-    "summary": {
-      "zh-CN": "在 `settings.gradle.kts` 仅对公共 Google/Central 仓库前置镜像，保留官方源兜底确保依赖完整解析。",
-      "en": "Prepend regional Maven mirrors before official repositories for reliable dependency resolution."
-    },
-    "objectives": [
-      {
-        "zh-CN": "根据 `use_cn_mirrors` 开关生成排序后的仓库列表",
-        "en": "Build ordered Gradle repository list for mirror vs official mode"
-      }
-    ],
-    "termIds": [
-      "term.maven-mirror"
-    ],
-    "exampleIds": [
-      "ex.ciapk.cn-mirror.demo"
-    ],
-    "exerciseIds": [
-      "ex.ciapk.cn-mirror.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-ci-github-apk.artifact-checksum.drill"
+    ]
   }
 ]

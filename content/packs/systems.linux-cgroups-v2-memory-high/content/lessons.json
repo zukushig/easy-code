@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-cgroups-v2-memory-high.high-vs-max",
+    "title": "memory.high（软限制节流）vs memory.max（硬上限 OOM）",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "cgroups v2",
+      "memory.high",
+      "memory.max"
+    ],
+    "hook": "Linux cgroups v2 提供两道防线：超过 **`memory.high`** 时内核不会立刻杀进程，而是积极回收页缓存并对分配者施加节流（Throttle）降速；超过 **`memory.max`** 且无法回收时，才会触发 cgroup OOM Killer。",
+    "predict": {
+      "language": "python",
+      "code": "mem_high, mem_max, used = 800, 1024, 900\nstate = 'throttle' if mem_high < used <= mem_max else 'oom'\nprint(state)",
+      "options": [
+        {
+          "label": "throttle",
+          "isCorrect": true,
+          "feedback": "900MB 介于 high(800) 和 max(1024) 之间，会触发节流与回收。"
+        },
+        {
+          "label": "oom",
+          "isCorrect": false,
+          "feedback": "未超过 memory.max(1024MB) 前不会直接触发硬 OOM Kill。"
+        }
+      ]
+    },
+    "pitfall": "在延迟敏感服务上把 `memory.high` 设得紧贴常态 RSS，会导致请求被内核频繁节流，P99 延迟陡增。",
+    "drill": {
+      "language": "python",
+      "prompt": "容器配置 `memory.max = 2048MB`、`memory.high = 1600MB`，两者之间有多少 MB 的节流缓冲带（`448`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "448\n",
+      "validationMode": "exact",
+      "hints": [
+        "2048 - 1600 = 448。"
+      ],
+      "solutionCode": "print(2048 - 1600)"
+    },
+    "review": {
+      "question": "进程内存占用超过 cgroups v2 的 `memory.high` 但低于 `memory.max` 时，内核会怎么做？",
+      "answer": "积极触发内存回收并对该进程组施加分配节流（Throttle），而不立即 OOM 杀掉进程。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-cgroups-v2-memory-high.psi-pressure",
+    "title": "用 PSI（memory.pressure）量化内存抖动",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linux-cgroups-v2-memory-high.high-vs-max"
+    ],
+    "terms": [
+      "PSI",
+      "some/full",
+      "Thrashing"
+    ],
+    "hook": "光看「内存用了 90%」分不清是健康页缓存还是快崩溃了。读取 cgroup 下的 `memory.pressure`（PSI）：**`some`** 表示至少一个任务因等内存停顿的时间占比，**`full`** 表示所有非空闲任务同时停顿的严重抖动占比。",
+    "predict": {
+      "language": "python",
+      "code": "some_avg10 = 12.5\nfull_avg10 = 3.2\nprint(some_avg10 >= full_avg10)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "some 指标统计范围包含 full，因此恒大于等于 full。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "full 只是 some 的子集（全部任务均被阻塞）。"
+        }
+      ]
+    },
+    "pitfall": "监控只盯着容器 RSS 总量（包含可随时回收的文件页缓存），经常发出无意义的误告警。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `10` 秒窗口内有 `2` 秒处于所有任务被内存回收卡住状态，`full avg10` 占比是百分之几（`20`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 / 10 * 100 = 20。"
+      ],
+      "solutionCode": "print(2 * 100 // 10)"
+    },
+    "review": {
+      "question": "cgroups v2 的 `memory.pressure` 中 `some` 和 `full` 有什么区别？",
+      "answer": "`some` 反映至少有一个任务因等内存停顿的占比；`full` 反映所有非空闲任务同时被卡住的占比。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-cgroups-v2-memory-high.memory-events",
+    "title": "排查 memory.events 中的 high 与 oom_kill 计数",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.linux-cgroups-v2-memory-high.psi-pressure"
+    ],
+    "terms": [
+      "memory.events",
+      "oom_kill",
+      "容器诊断"
+    ],
+    "hook": "服务突然无故变慢或重启时，直接 `cat memory.events` 查看累计计数器：`high` 飙升说明正在触发软限制节流，`oom_kill` 大于 0 说明内核已经真实杀过容器内进程。",
+    "predict": {
+      "language": "python",
+      "code": "events = {'high': 420, 'max': 3, 'oom_kill': 1}\nprint(events['oom_kill'] > 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "oom_kill > 0 证实确实发生了 cgroup 级 OOM 强杀。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "这里 oom_kill 计数为 1。"
+        }
+      ]
+    },
+    "pitfall": "仅查看进程自身日志却不查 `memory.events`，OOM 被 SIGKILL 强杀的进程根本来不及打印任何异常堆栈。",
+    "drill": {
+      "language": "python",
+      "prompt": "某 Pod 一天内 `memory.events` 的 `oom_kill` 从 `2` 涨到 `7`，这一天新发生了几次 OOM 强杀（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "7 - 2 = 5。"
+      ],
+      "solutionCode": "print(7 - 2)"
+    },
+    "review": {
+      "question": "容器内进程被 SIGKILL 突然消失且无应用日志时，应在 cgroups v2 的哪个文件确认是否 OOM？",
+      "answer": "`memory.events`（检查 `oom_kill` 计数是否递增）。"
+    }
+  }
+]

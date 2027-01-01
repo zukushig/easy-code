@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.databases.sqlite-json1-extract-index.json-extract.demo",
+    "id": "ex.databases.sqlite-json1-extract-index.extract-syntax.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "json_extract 路径读取示例",
-      "en": "json_extract Path Read Demo"
+      "zh-CN": "json_extract 与 -> / ->> 语法糖 · 微练"
     },
     "explanation": {
-      "zh-CN": "使用 $.field 路径语法从 JSON 列中读取标量字段。",
-      "en": "Read scalar fields from JSON columns using $.field paths."
+      "zh-CN": "模拟 `json_extract({'meta': {'ver': 2}}, '$.meta.ver')` 输出整数值（`2`）。"
     },
-    "code": "import json\ndoc = json.loads('{\"difficulty\":\"beginner\",\"min\":10}')\nprint(doc['difficulty'], doc['min'])",
-    "expectedOutput": "beginner 10\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "2\n"
   },
   {
-    "id": "ex.databases.sqlite-json1-extract-index.json-extract.exercise",
+    "id": "ex.databases.sqlite-json1-extract-index.expr-index.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "json_extract 路径读取练习",
-      "en": "json_extract Path Read Exercise"
+      "zh-CN": "为 json_extract 建表达式索引 · 微练"
     },
     "explanation": {
-      "zh-CN": "运行并核对json_extract 路径读取输出。",
-      "en": "Run and verify output for json_extract Path Read."
+      "zh-CN": "10,000 行中仅 100 行含 `$.pin = 1`，走表达式索引比全表扫描少查几行（`9900`）。"
     },
-    "code": "import json\nprint(json.loads('{\"k\":1}')['k'])",
-    "expectedOutput": "1\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "9900\n"
   },
   {
-    "id": "ex.databases.sqlite-json1-extract-index.json-valid.demo",
+    "id": "ex.databases.sqlite-json1-extract-index.json-set-patch.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "CHECK json_valid 约束示例",
-      "en": "json_valid Check Constraint Demo"
+      "zh-CN": "json_set 与 json_patch 原地局部更新 · 微练"
     },
     "explanation": {
-      "zh-CN": "在写入时校验 JSON 合法性防止脏数据进入离线表。",
-      "en": "Guard writes with CHECK(json_valid(payload)) constraints."
+      "zh-CN": "若用 `json_patch` 合并 `{'a': 1, 'b': 2}` 与 `{'b': None}`，删除 `b` 后剩几个键（`1`）。"
     },
-    "code": "import json\ndef valid(s):\n    try: json.loads(s); return True\n    except Exception: return False\nprint(valid('{\"a\":1}'), valid('{bad}'))",
-    "expectedOutput": "True False\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-json1-extract-index.json-valid.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "CHECK json_valid 约束练习",
-      "en": "json_valid Check Constraint Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对CHECK json_valid 约束输出。",
-      "en": "Run and verify output for json_valid Check Constraint."
-    },
-    "code": "print(True and not False)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-json1-extract-index.expr-index.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "表达式索引加速示例",
-      "en": "Expression Index Speedup Demo"
-    },
-    "explanation": {
-      "zh-CN": "对高频过滤路径创建表达式索引避免逐行反序列化。",
-      "en": "Index json_extract expressions to avoid full-table JSON scans."
-    },
-    "code": "ddl = 'CREATE INDEX idx_diff ON topics(json_extract(meta, \"$.difficulty\"));'\nprint('json_extract' in ddl)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-json1-extract-index.expr-index.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "表达式索引加速练习",
-      "en": "Expression Index Speedup Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对表达式索引加速输出。",
-      "en": "Run and verify output for Expression Index Speedup."
-    },
-    "code": "print('idx_diff' in 'CREATE INDEX idx_diff ON topics(x);')",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-json1-extract-index.generated-col.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "VIRTUAL 与 STORED 生成列示例",
-      "en": "Virtual vs Stored Column Demo"
-    },
-    "explanation": {
-      "zh-CN": "VIRTUAL 列零磁盘占用，STORED 列适合高读取频次字段。",
-      "en": "VIRTUAL saves disk space while STORED speeds repeated reads."
-    },
-    "code": "modes = ['VIRTUAL', 'STORED']\nprint(modes[0], modes[1])",
-    "expectedOutput": "VIRTUAL STORED\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-json1-extract-index.generated-col.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "VIRTUAL 与 STORED 生成列练习",
-      "en": "Virtual vs Stored Column Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对VIRTUAL 与 STORED 生成列输出。",
-      "en": "Run and verify output for Virtual vs Stored Column."
-    },
-    "code": "print(len(['VIRTUAL', 'STORED']))",
-    "expectedOutput": "2\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-json1-extract-index.json-array-len.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "json_array_length 统计示例",
-      "en": "Array Length Filter Demo"
-    },
-    "explanation": {
-      "zh-CN": "按数组元素数量快速筛选多标签或多步骤条目。",
-      "en": "Filter records by embedded array length without app parsing."
-    },
-    "code": "tags = ['android', 'offline', 'kotlin']\nprint(len(tags) >= 2)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-json1-extract-index.json-array-len.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "json_array_length 统计练习",
-      "en": "Array Length Filter Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对json_array_length 统计输出。",
-      "en": "Run and verify output for Array Length Filter."
-    },
-    "code": "print(len(['a', 'b', 'c']))",
-    "expectedOutput": "3\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-json1-extract-index.patch-merge.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "json_patch 增量更新示例",
-      "en": "RFC 7396 JSON Patch Demo"
-    },
-    "explanation": {
-      "zh-CN": "使用 json_patch 原地合并局部字段更新并保留其余属性。",
-      "en": "Merge partial updates cleanly with RFC 7396 json_patch."
-    },
-    "code": "base = {'a': 1, 'b': 2}\npatch = {'b': 9, 'c': 3}\nbase.update(patch)\nprint(base['a'], base['b'], base['c'])",
-    "expectedOutput": "1 9 3\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-json1-extract-index.patch-merge.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "json_patch 增量更新练习",
-      "en": "RFC 7396 JSON Patch Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对json_patch 增量更新输出。",
-      "en": "Run and verify output for RFC 7396 JSON Patch."
-    },
-    "code": "print({'a': 1, 'b': 9}['b'])",
-    "expectedOutput": "9\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "1\n"
   }
 ]

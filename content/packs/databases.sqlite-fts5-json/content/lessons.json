@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-json.jsonb-storage",
+    "title": "SQLite 3.45+ JSONB 二进制格式提速",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "JSONB",
+      "jsonb()",
+      "解析加速"
+    ],
+    "hook": "SQLite 3.45 引入 `JSONB` 二进制格式，相比每次查询都重新词法解析文本 JSON，`jsonb()` 预解析后体积更小且字段提取速度显著提升。",
+    "predict": {
+      "language": "python",
+      "code": "text_ms, jsonb_ms = 42, 14\nprint(text_ms // jsonb_ms)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "免重复文本解析可带来数倍读取加速。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "42 / 14 = 3。"
+        }
+      ]
+    },
+    "pitfall": "直接在 `SELECT` 里返回未调用 `json(blob_col)` 的原始 JSONB 列，客户端会收到二进制 BLOB 而非可读 JSON 字符串。",
+    "drill": {
+      "language": "python",
+      "prompt": "文本 JSON 占 `120` 字节，JSONB 占 `90` 字节，节省比例百分比整数是多少（`25`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "30 / 120 * 100 = 25。"
+      ],
+      "solutionCode": "print(int((120 - 90) / 120 * 100))"
+    },
+    "review": {
+      "question": "从 SQLite 读出 JSONB 列给外部 API 返回时应调用哪个函数转回文本？",
+      "answer": "调用 `json(col)` 函数将二进制 JSONB 转回标准 UTF-8 JSON 字符串。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-json.json-extract-index",
+    "title": "表达式索引加速 json_extract 过滤",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-fts5-json.jsonb-storage"
+    ],
+    "terms": [
+      "表达式索引",
+      "json_extract",
+      "->>"
+    ],
+    "hook": "对经常按 JSON 属性过滤的字段，可建表达式索引 `CREATE INDEX idx_diff ON packs(meta ->> '$.difficulty')`，避免全表解析 JSON。",
+    "predict": {
+      "language": "python",
+      "code": "meta = {'difficulty': 'beginner', 'mins': 9}\nprint(meta['difficulty'])",
+      "options": [
+        {
+          "label": "beginner",
+          "isCorrect": true,
+          "feedback": "->> 操作符直接返回解引号后的标量值。"
+        },
+        {
+          "label": "\"beginner\"",
+          "isCorrect": false,
+          "feedback": "-> 保留 JSON 引号，->> 返回纯文本值。"
+        }
+      ]
+    },
+    "pitfall": "建索引用了 `->` 而查询写了 `->>`，SQLite 优化器会认为表达式不匹配而放弃走索引。",
+    "drill": {
+      "language": "python",
+      "prompt": "从 `{'difficulty': 'advanced'}` 提取 difficulty 字符串长度（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "len('advanced') = 8。"
+      ],
+      "solutionCode": "print(len('advanced'))"
+    },
+    "review": {
+      "question": "SQLite 中 JSON 操作符 `->` 与 `->>` 的核心区别是什么？",
+      "answer": "`->` 返回 JSON 子文本/对象（字符串带双引号），`->>` 返回解包后的 SQL 原生值。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-json.fts-plus-json-filter",
+    "title": "FTS5 召回与 JSON 元数据联合过滤",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-fts5-json.json-extract-index"
+    ],
+    "terms": [
+      "混合查询",
+      "UNINDEXED",
+      "rowid JOIN"
+    ],
+    "hook": "结合 FTS5 全文倒排索引召回相关文档，再用 `rowid` JOIN 主表按 `meta ->> '$.domain'` 过滤，是端侧知识库零依赖实现「关键词 + 结构化标签」混合搜索的黄金组合。",
+    "predict": {
+      "language": "python",
+      "code": "fts_hits = {1, 2, 5, 8}\nmeta_ok = {2, 5, 9}\nprint(sorted(fts_hits & meta_ok))",
+      "options": [
+        {
+          "label": "[2, 5]",
+          "isCorrect": true,
+          "feedback": "两路结果按 rowid 取交集即可得到精准结果。"
+        },
+        {
+          "label": "[1, 2, 5, 8, 9]",
+          "isCorrect": false,
+          "feedback": "联合过滤取交集而非并集。"
+        }
+      ]
+    },
+    "pitfall": "把纯数值 ID 或枚举状态也放进 FTS5 分词列会白白增大倒排索引；非全文检索列应标记 `UNINDEXED` 或留在主表。",
+    "drill": {
+      "language": "python",
+      "prompt": "FTS 召回 100 条，经 domain 标签过滤保留 15 条，求过滤掉多少条（`85`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "85\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 - 15 = 85。"
+      ],
+      "solutionCode": "print(100 - 15)"
+    },
+    "review": {
+      "question": "如果一个列仅用于随搜索结果返回展示而不参与关键词检索，FTS5 中应加什么修饰？",
+      "answer": "加上 `UNINDEXED` 修饰符，避免为其建立无用的倒排词项。"
+    }
+  }
+]

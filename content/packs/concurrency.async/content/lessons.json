@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "concurrency.async.race-condition",
+    "title": "竞态条件与临界区原子化",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "竞态条件",
+      "临界区",
+      "Lock"
+    ],
+    "hook": "`count += 1` 看似一行代码，底层实为「读 -> 加 1 -> 写」三步。多线程交错执行会导致丢更新，必须加互斥锁或改用原子指令保护。",
+    "predict": {
+      "language": "python",
+      "code": "# 两个线程同时读到 10，各加 1 后写回 11\nprint(11)",
+      "options": [
+        {
+          "label": "11",
+          "isCorrect": true,
+          "feedback": "发生写覆盖丢更新，正确期望本应是 12。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "非原子交错读写会导致少加 1 次。"
+        }
+      ]
+    },
+    "pitfall": "加锁后若在临界区内抛异常却不用 `with lock:`（或 `finally`）释放锁，会让所有后续线程永久死锁。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知无锁并发下预计加 `100` 次、实际只生效 `87` 次，打印丢失的更新次数（`13`）。",
+      "starterCode": "expected, actual = 100, 87\nprint(0)",
+      "expectedOutput": "13\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `expected - actual`。"
+      ],
+      "solutionCode": "expected, actual = 100, 87\nprint(expected - actual)"
+    },
+    "review": {
+      "question": "为什么 `with lock:` 比手动 `acquire()/release()` 更安全？",
+      "answer": "即使临界区内部抛出异常，`with` 上下文管理器也保证锁一定会被正确释放，防止永久死锁。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "concurrency.async.deadlock-order",
+    "title": "统一加锁顺序消灭死锁",
+    "difficulty": "intermediate",
+    "prereq": [
+      "concurrency.async.race-condition"
+    ],
+    "terms": [
+      "死锁",
+      "加锁顺序",
+      "Coffman"
+    ],
+    "hook": "线程 1 持锁 A 等锁 B，线程 2 持锁 B 等锁 A，双方永远互等形成死锁。只需规定全项目一律按「ID 从小到大」顺序加锁，即可彻底打破循环等待。",
+    "predict": {
+      "language": "python",
+      "code": "a, b = 5, 2\nprint(sorted([a, b]))",
+      "options": [
+        {
+          "label": "[2, 5]",
+          "isCorrect": true,
+          "feedback": "无论谁先发起转账，一律先锁账户 2 再锁账户 5。"
+        },
+        {
+          "label": "[5, 2]",
+          "isCorrect": false,
+          "feedback": "未按统一升序排序。"
+        }
+      ]
+    },
+    "pitfall": "在锁 A 内调用外部未知回调，极易在你毫不知情的情况下反过来申请锁 B 埋下隐蔽死锁。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟账户 `u1=9, u2=4` 转账，打印统一应先加锁的账户 ID（`4`）。",
+      "starterCode": "u1, u2 = 9, 4\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `min(u1, u2)`。"
+      ],
+      "solutionCode": "u1, u2 = 9, 4\nprint(min(u1, u2))"
+    },
+    "review": {
+      "question": "死锁产生的四个必要条件中，统一加锁顺序打破的是哪一个？",
+      "answer": "打破「循环等待」（Circular Wait）条件。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "concurrency.async.async-gather",
+    "title": "并发 asyncio.gather 压低总耗时",
+    "difficulty": "intermediate",
+    "prereq": [
+      "concurrency.async.deadlock-order"
+    ],
+    "terms": [
+      "async",
+      "gather",
+      "I/O 并发"
+    ],
+    "hook": "三个各自耗时 100ms 的网络请求若按顺序 `await` 需要 `300ms`；用 `asyncio.gather` 并发发起只需约 `max(100,100,100) = 100ms`。",
+    "predict": {
+      "language": "python",
+      "code": "latencies = [100, 150, 80]\nprint(max(latencies))",
+      "options": [
+        {
+          "label": "150",
+          "isCorrect": true,
+          "feedback": "并发 I/O 总耗时由最慢的那个请求决定。"
+        },
+        {
+          "label": "330",
+          "isCorrect": false,
+          "feedback": "330ms 是串行依次 await 的总耗时。"
+        }
+      ]
+    },
+    "pitfall": "把重 CPU 计算放进 `async def` 协程不会加速反而阻塞整个事件循环；CPU 密集任务必须交给进程池。",
+    "drill": {
+      "language": "python",
+      "prompt": "对比串行 `sum(lats)` 与并发 `max(lats)`（`lats=[200, 120, 80]`），打印并发节省的毫秒数（`200`）。",
+      "starterCode": "lats = [200, 120, 80]\nprint(0)",
+      "expectedOutput": "200\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `sum(lats) - max(lats)`。"
+      ],
+      "solutionCode": "lats = [200, 120, 80]\nprint(sum(lats) - max(lats))"
+    },
+    "review": {
+      "question": "什么类型的任务适合用 `asyncio`，什么类型不适合？",
+      "answer": "高并发 I/O 等待（网络、文件、DB）极度适合；长时间阻塞的纯 CPU 计算不适合，会卡死事件循环。"
+    }
+  }
+]

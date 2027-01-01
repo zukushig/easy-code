@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.edmonds-karp-dinic-flow.residual",
+    "title": "残量网络与反向边回悔机制",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "网络流",
+      "残量网络",
+      "反向边"
+    ],
+    "hook": "最大流允许「反悔」：每次沿 `u -> v` 推入流量 `f`，正向容量 `-f` 同时给反向边 `v -> u` 容量 `+f`。",
+    "predict": {
+      "language": "python",
+      "code": "fwd, rev = 10, 0\nflow = 4\nfwd -= flow; rev += flow\nprint(fwd, rev)",
+      "options": [
+        {
+          "label": "6 4",
+          "isCorrect": true,
+          "feedback": "反向边多出 4 的可退回流量。"
+        },
+        {
+          "label": "6 0",
+          "isCorrect": false,
+          "feedback": "忘记更新反向边会失去反悔能力。"
+        }
+      ]
+    },
+    "pitfall": "成对存正向/反向边时（边下标从 `0` 开始），`e ^ 1` 才能 O(1) 找到另一半。",
+    "drill": {
+      "language": "python",
+      "prompt": "更新一次流量 `f = 3` 后的反向边容量（初始 `fwd=8, rev=0`）。",
+      "starterCode": "fwd, rev, f = 8, 0, 3\nfwd -= f\nprint(rev)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "补上 `rev += f`。"
+      ],
+      "solutionCode": "fwd, rev, f = 8, 0, 3\nfwd -= f; rev += f\nprint(rev)"
+    },
+    "review": {
+      "question": "网络流里的反向边起什么作用？",
+      "answer": "允许后续增广路退回先前分配不理想的流量，保证收敛到全局最大流。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.edmonds-karp-dinic-flow.dinic-level",
+    "title": "Dinic：BFS 分层图 + 多路增广",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.edmonds-karp-dinic-flow.residual"
+    ],
+    "terms": [
+      "Dinic",
+      "BFS 分层",
+      "当前弧优化"
+    ],
+    "hook": "Dinic 先用 BFS 建分层图，再用 DFS 一次推送多条增广路，配合当前弧优化避免重复扫死边。",
+    "predict": {
+      "language": "text",
+      "code": "Dinic 中当前弧优化的作用是？",
+      "options": [
+        {
+          "label": "跳过本轮已确定无法再增广的出边",
+          "isCorrect": true,
+          "feedback": "防止同一分层图下 DFS 退化到反复扫描无效边。"
+        },
+        {
+          "label": "删除整张残量图",
+          "isCorrect": false,
+          "feedback": "下一轮 BFS 会重置当前弧数组。"
+        }
+      ]
+    },
+    "pitfall": "每次重新 BFS 建完分层图后，必须把当前弧指针 `iter[u]` 重置为 `0`。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 Dinic 在同一分层图内避免重复扫描死边的高效技巧关键词（`current-arc`）。",
+      "starterCode": "print('bubble-scan')",
+      "expectedOutput": "current-arc\n",
+      "validationMode": "exact",
+      "hints": [
+        "改为 `'current-arc'`。"
+      ],
+      "solutionCode": "print('current-arc')"
+    },
+    "review": {
+      "question": "Dinic 的 BFS 阶段一旦发现无法到达汇点 `T`，说明什么？",
+      "answer": "残量网络中已不存在增广路，当前总流量即为最大流。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.edmonds-karp-dinic-flow.bipartite",
+    "title": "二分图最大匹配建模",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.edmonds-karp-dinic-flow.dinic-level"
+    ],
+    "terms": [
+      "二分图",
+      "最大匹配",
+      "最大流"
+    ],
+    "hook": "将二分图左部连源点 `S`（容量 `1`）、右部连汇点 `T`（容量 `1`）、原边容量 `1`，直接跑 Dinic 即可求最大匹配。",
+    "predict": {
+      "language": "python",
+      "code": "print('Dinic')",
+      "options": [
+        {
+          "label": "Dinic",
+          "isCorrect": true,
+          "feedback": "单位容量二分图上 Dinic 理论复杂度低至 O(E√V)。"
+        },
+        {
+          "label": "Floyd",
+          "isCorrect": false,
+          "feedback": "Floyd 是多源最短路。"
+        }
+      ]
+    },
+    "pitfall": "建模时记得左部、右部节点编号不能重叠，建议右部统一偏移 `+ len(left)`。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出把二分图最大匹配转化为最大流时，边容量通常设为多少（`1`）。",
+      "starterCode": "cap = 0\nprint(cap)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "单位容量设为 `1`。"
+      ],
+      "solutionCode": "cap = 1\nprint(cap)"
+    },
+    "review": {
+      "question": "最大流最小割定理告诉我们什么？",
+      "answer": "网络的最大流量严格等于从源点 `S` 到汇点 `T` 的最小割容量。"
+    }
+  }
+]

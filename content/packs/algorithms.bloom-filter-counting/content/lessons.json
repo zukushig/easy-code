@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bloom-filter-counting.bit-array",
+    "title": "布隆过滤器为什么只会有假阳性",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Bloom Filter",
+      "假阳性",
+      "哈希函数"
+    ],
+    "hook": "布隆过滤器用 `m` 位位图和 `k` 个哈希函数判断元素「可能存在」或「一定不存在」，内存极省，但不同元素的位可能撞车，所以只会误报存在、绝不漏报。",
+    "predict": {
+      "language": "text",
+      "code": "布隆过滤器查询某个 key 时返回「不存在」，说明什么？",
+      "options": [
+        {
+          "label": "该 key 一定没有被插入过",
+          "isCorrect": true,
+          "feedback": "只要它曾被插入，对应的 k 个比特位必定全为 1。"
+        },
+        {
+          "label": "有 1% 概率其实存在",
+          "isCorrect": false,
+          "feedback": "假阳性只发生在返回「存在」时。"
+        },
+        {
+          "label": "需要回源全表扫描确认",
+          "isCorrect": false,
+          "feedback": "否定结论是 100% 确定的。"
+        }
+      ]
+    },
+    "pitfall": "标准布隆过滤器不支持 `delete`：直接把某个 `1` 置为 `0`，会顺带把共享该位的其他元素误删，破坏「零假阴性」保证。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出标准布隆过滤器判断结果为 `0`（不存在）时的确定性结论关键词（`false-negative` 不会发生，写 `zero-fn`）。",
+      "starterCode": "print(\"zero-fp\")",
+      "expectedOutput": "zero-fn\n",
+      "validationMode": "exact",
+      "hints": [
+        "布隆过滤器保证零假阴性（`zero-fn`），可能存在假阳性。"
+      ],
+      "solutionCode": "print(\"zero-fn\")"
+    },
+    "review": {
+      "question": "标准布隆过滤器支持直接删除元素吗？为什么？",
+      "answer": "不支持，置 0 会影响哈希碰撞到同一比特位的其他元素，产生假阴性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bloom-filter-counting.counting",
+    "title": "用计数桶数组支持安全删除",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.bloom-filter-counting.bit-array"
+    ],
+    "terms": [
+      "Counting Bloom Filter",
+      "计数器桶",
+      "引用计数"
+    ],
+    "hook": "计数布隆过滤器（CBF）把每个 `1 bit` 换成 `4 bit` 计数器：插入时 `+1`，删除时 `-1`，只有计数归 `0` 才算真正为空，安全支持集合删除。",
+    "predict": {
+      "language": "python",
+      "code": "buckets = [0] * 4\nfor idx in [1, 3]:\n    buckets[idx] += 1\nfor idx in [1, 2]:\n    buckets[idx] += 1\nbuckets[1] -= 1  # 删除第一个元素的一部分位\nprint(buckets[1] > 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "位置 1 的计数从 2 降为 1，第二个元素依然不会被误删。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "计数仍为 1，表示还有其他元素引用该桶。"
+        },
+        {
+          "label": "报错",
+          "isCorrect": false,
+          "feedback": "索引均在范围内。"
+        }
+      ]
+    },
+    "pitfall": "计数器如果溢出（如 4 位上限 `15` 后再 `+1` 回绕成 `0`），就会破坏存在性；生产实现通常使用饱和加减（达到上限就停住，不回绕）。",
+    "drill": {
+      "language": "python",
+      "prompt": "修复删除函数，防止计数桶减成负数（低于 0 时钳制为 0）。",
+      "starterCode": "buckets = [0, 1, 0]\ndef dec(i):\n    buckets[i] -= 1\ndec(0)\nprint(buckets[0])",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "在减 1 前加上 `if buckets[i] > 0:`。"
+      ],
+      "solutionCode": "buckets = [0, 1, 0]\ndef dec(i):\n    if buckets[i] > 0:\n        buckets[i] -= 1\ndec(0)\nprint(buckets[0])"
+    },
+    "review": {
+      "question": "计数布隆过滤器相比标准布隆过滤器的主要代价是什么？",
+      "answer": "空间开销通常增大约 4 倍（每个比特位扩展为小计数器）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bloom-filter-counting.hash-count",
+    "title": "最优哈希个数与双重哈希技巧",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.bloom-filter-counting.counting"
+    ],
+    "terms": [
+      "最优哈希数",
+      "Double Hashing",
+      "误判率"
+    ],
+    "hook": "不必真的算 `k` 个独立哈希算法（如 MD5+SHA+CRC）；用两个独立哈希 `h1(x)`、`h2(x)` 线性组合出 `(h1 + i * h2) % m` 就能低成本得到同样均匀的 `k` 个探针位置。",
+    "predict": {
+      "language": "python",
+      "code": "m, h1, h2 = 100, 17, 13\nprobes = [(h1 + i * h2) % m for i in range(3)]\nprint(probes)",
+      "options": [
+        {
+          "label": "[17, 30, 43]",
+          "isCorrect": true,
+          "feedback": "i 依次取 0、1、2，线性步进生成 3 个位置。"
+        },
+        {
+          "label": "[17, 17, 17]",
+          "isCorrect": false,
+          "feedback": "i=1、2 时会加上步长 h2。"
+        },
+        {
+          "label": "[13, 26, 39]",
+          "isCorrect": false,
+          "feedback": "起始值包含 h1=17。"
+        }
+      ]
+    },
+    "pitfall": "哈希函数 `k` 并不是越多越好：太多哈希会把位图迅速填满为 `1`，反而让误判率飙升。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 `(h1 + 2 * h2) % m` 在 `m=64, h1=10, h2=7` 下的探针下标。",
+      "starterCode": "m, h1, h2 = 64, 10, 7\nprint((h1 + h2) % m)",
+      "expectedOutput": "24\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `h1 + h2` 改为 `h1 + 2 * h2`。"
+      ],
+      "solutionCode": "m, h1, h2 = 64, 10, 7\nprint((h1 + 2 * h2) % m)"
+    },
+    "review": {
+      "question": "工程实现布隆过滤器时，为什么常用 `(h1 + i * h2) % m`？",
+      "answer": "只需计算两次基础哈希就能生成 `k` 个探针下标，性能好且分布足够均匀。"
+    }
+  }
+]

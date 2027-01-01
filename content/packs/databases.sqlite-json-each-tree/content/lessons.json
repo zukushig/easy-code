@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-json-each-tree.json-each",
+    "title": "json_each() 展开 JSON 数组做 SQL 聚合",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "json_each",
+      "表值函数",
+      "数组展开"
+    ],
+    "hook": "用 `CROSS JOIN json_each(packs.tags)` 可以把存在 JSON 数组列里的 `[\"ai\", \"rag\"]` 临时展开为多行，直接配合 `GROUP BY` 统计各标签出现的包数量。",
+    "predict": {
+      "language": "python",
+      "code": "tags = ['ai', 'rag', 'ai']\nprint(tags.count('ai'))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "展开后 SQL 可直接对每个数组元素分组计数。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "列表共 3 项，其中 'ai' 出现 2 次。"
+        }
+      ]
+    },
+    "pitfall": "在 `WHERE tags LIKE '%go%'` 里做字符串模糊匹配会把 `'algorithm'` 或 `'mongo'` 全部误召回，应改用 `json_each` 精确匹配元素。",
+    "drill": {
+      "language": "python",
+      "prompt": "展开 `[['ai', 'db'], ['ai', 'sys']]` 后统计 `'ai'` 出现总次数（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "两行各含一个 'ai'。"
+      ],
+      "solutionCode": "rows = [['ai', 'db'], ['ai', 'sys']]\nprint(sum(1 for r in rows for t in r if t == 'ai'))"
+    },
+    "review": {
+      "question": "为什么检查 JSON 数组是否包含标签 `'go'` 时推荐 `json_each` 而非 `LIKE '%go%'`？",
+      "answer": "`LIKE '%go%'` 会误匹配包含 `go` 子串的其他词（如 `algorithm`、`mongo`），而 `json_each` 按真实元素精确匹配。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-json-each-tree.json-tree",
+    "title": "json_tree() 递归遍历嵌套 JSON",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-json-each-tree.json-each"
+    ],
+    "terms": [
+      "json_tree",
+      "fullkey",
+      "递归展开"
+    ],
+    "hook": "`json_each` 只展开一层；面对多层嵌套的复杂 JSON 文档时，改用 `json_tree()` 可递归产出所有子节点的 `fullkey` 路径、`type` 与标量 `value`。",
+    "predict": {
+      "language": "python",
+      "code": "doc = {'a': {'b': [10, 20]}}\nprint(doc['a']['b'][1])",
+      "options": [
+        {
+          "label": "20",
+          "isCorrect": true,
+          "feedback": "对应 fullkey 路径为 '$.a.b[1]'。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "下标 1 指向第二个元素 20。"
+        }
+      ]
+    },
+    "pitfall": "对几 MB 的深层 JSON 无条件调用 `json_tree()` 会瞬间展开数万行临时记录，需配合 `WHERE type != 'object'` 或限定子路径 `json_tree(col, '$.items')`。",
+    "drill": {
+      "language": "python",
+      "prompt": "数组 `[10, 20, 30]` 中第 3 个元素的 `json_tree` 下标路径是 `'$.[2]'`，输出该元素值（`30`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "30\n",
+      "validationMode": "exact",
+      "hints": [
+        "取索引 2。"
+      ],
+      "solutionCode": "print([10, 20, 30][2])"
+    },
+    "review": {
+      "question": "SQLite 中 `json_each` 与 `json_tree` 的核心区别是什么？",
+      "answer": "`json_each` 只展开直接子元素（一层），`json_tree` 会递归遍历所有嵌套层级。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-json-each-tree.exists-filter",
+    "title": "EXISTS + json_each 避免 JOIN 行膨胀",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-json-each-tree.json-each"
+    ],
+    "terms": [
+      "EXISTS",
+      "去重",
+      "行膨胀"
+    ],
+    "hook": "当一个包同时匹配多个筛选标签时，直接 `JOIN json_each` 会把同一条记录重复返回多次；改用 `WHERE EXISTS (SELECT 1 FROM json_each(tags) WHERE value IN (...))` 既精准又避免重复行。",
+    "predict": {
+      "language": "python",
+      "code": "tags = ['ai', 'mobile']\nprint(any(t in {'ai', 'mobile'} for t in tags))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "EXISTS 在命中首个元素时即可短路返回，每条主表记录最多输出一次。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "至少命中一个标签。"
+        }
+      ]
+    },
+    "pitfall": "忘记 `EXISTS` 而直接用 `JOIN` 再算 `COUNT(*)` 统计包数，结果会把一个双标签包错误算成 2 个包。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `['sql', 'fts5']` 是否与目标集合 `{'ai', 'fts5'}` 有交集（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "交集含 'fts5'。"
+      ],
+      "solutionCode": "print(bool({'sql', 'fts5'} & {'ai', 'fts5'}))"
+    },
+    "review": {
+      "question": "按多个 JSON 数组标签过滤主表行时，为何 `WHERE EXISTS (... json_each ...)` 优于 `JOIN json_each`？",
+      "answer": "避免同一行命中多个标签时产生重复输出，且能在首个命中处短路停止展开。"
+    }
+  }
+]

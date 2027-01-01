@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.heavy-light-decomposition.dfs-order",
+    "title": "重链优先 DFS 序实现区间连续",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "DFS 序",
+      "top[u]",
+      "区间映射"
+    ],
+    "hook": "第二次 DFS 先访问重儿子再访问轻儿子，保证每一条重链上的节点以及每一棵子树在数组 `dfn` 中都占据**严格连续**的下标区间，从而无缝套用线段树或 BIT。",
+    "predict": {
+      "language": "python",
+      "code": "dfn = {'root': 1, 'heavy': 2, 'heavy2': 3, 'light': 4}\nprint(dfn['heavy2'] - dfn['root'] == 2)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "重链节点被分配到连续下标 1, 2, 3。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "重链优先 DFS 保证了重链编号连续。"
+        }
+      ]
+    },
+    "pitfall": "若把 `dfn[u]` 和节点原始编号 `u` 混淆传进线段树，会导致查询和修改完全落到错误的区间上。",
+    "drill": {
+      "language": "python",
+      "prompt": "若某节点子树起始 `dfn=5`、子树大小 `size=4`，其子树对应的连续闭区间右端点是多少（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "start + size - 1 = 8。"
+      ],
+      "solutionCode": "print(5 + 4 - 1)"
+    },
+    "review": {
+      "question": "重链剖分的第二次 DFS 为何必须优先递归重儿子？",
+      "answer": "确保每条重链上所有节点在 DFS 序中占据连续下标区间，便于线段树维护。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.heavy-light-decomposition.path-jump",
+    "title": "沿链顶向上跳跃查询 u->v 路径",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.heavy-light-decomposition.dfs-order"
+    ],
+    "terms": [
+      "链顶跳升",
+      "LCA",
+      "分段查询"
+    ],
+    "hook": "查询路径 `(u, v)` 时，只要 `top[u] != top[v]`，就选择链顶深度更深的那个节点，累加 `[dfn[top[x]], dfn[x]]` 区间并跳到 `parent[top[x]]`；重合后再查最后一段连续区间。",
+    "predict": {
+      "language": "python",
+      "code": "def pick(dep_top_u, dep_top_v):\n    return 'u' if dep_top_u > dep_top_v else 'v'\nprint(pick(4, 2))",
+      "options": [
+        {
+          "label": "u",
+          "isCorrect": true,
+          "feedback": "链顶更深的 u 先向上跳，防止跳过 LCA。"
+        },
+        {
+          "label": "v",
+          "isCorrect": false,
+          "feedback": "先跳链顶更浅的 v 可能会直接越过最近公共祖先。"
+        }
+      ]
+    },
+    "pitfall": "误比较节点自身深度 `depth[u]` 而不是链顶深度 `depth[top[u]]`，会导致两条链错位跳过 LCA 死循环。",
+    "drill": {
+      "language": "python",
+      "prompt": "比较 `u`（链顶深度 3）与 `v`（链顶深度 5），哪一侧应当先向上跳（`v`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "v\n",
+      "validationMode": "exact",
+      "hints": [
+        "链顶深度更大者先跳。"
+      ],
+      "solutionCode": "print('u' if 3 > 5 else 'v')"
+    },
+    "review": {
+      "question": "树链剖分跳跃时为什么比较 `depth[top[u]]` 而不是 `depth[u]`？",
+      "answer": "因为我们要保证链顶深度更深的一侧先回到父链，避免较浅链顶一跳越过 LCA。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.heavy-light-decomposition.edge-to-node",
+    "title": "边权转点权处理树上边查询",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.heavy-light-decomposition.path-jump"
+    ],
+    "terms": [
+      "边权下放",
+      "LCA排除",
+      "dfn+1"
+    ],
+    "hook": "树上每条边恰好对应一个更深的端点，把边权下放挂在该子节点上即可复用点权 HLD；唯一注意最后在同一重链收尾时要查 `[dfn[u]+1, dfn[v]]` 排除 LCA 自身。",
+    "predict": {
+      "language": "python",
+      "code": "dfn_lca, dfn_v = 3, 6\nedge_nodes = list(range(dfn_lca + 1, dfn_v + 1))\nprint(len(edge_nodes))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "节点 3 到 6 间共有 3 条边，排除 LCA 3 后剩 4,5,6。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "LCA 自身代表它上方的父边，不在 u->v 路径内。"
+        }
+      ]
+    },
+    "pitfall": "边权转点权收尾时若忘记 `dfn[u] + 1` 且 `u == v` 时未特判跳过，会多算 LCA 上方那条不属于路径的父边。",
+    "drill": {
+      "language": "python",
+      "prompt": "若同一重链上 `dfn[u]=2`、`dfn[v]=7`，边权查询包含多少个下放边节点（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "区间 [3, 7] 共 5 个节点。"
+      ],
+      "solutionCode": "print(7 - 2)"
+    },
+    "review": {
+      "question": "树链剖分把边权下放到子节点后，最终同一条重链收尾时为什么要从 `dfn[lca]+1` 开始查询？",
+      "answer": "因为 LCA 节点存储的是它连向自身父亲的边权，该边并不在路径 (u, v) 上。"
+    }
+  }
+]

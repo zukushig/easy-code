@@ -1,176 +1,71 @@
 [
   {
-    "id": "jtre.json-each-array-expand",
-    "domain": "databases",
-    "difficulty": "intermediate",
+    "id": "databases.sqlite-json-each-tree.json-each",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "json_each 将 JSON 数组展开为虚拟表行",
-      "en": "Expanding JSON Arrays with json_each"
+      "zh-CN": "json_each() 展开 JSON 数组做 SQL 聚合"
     },
     "summary": {
-      "zh-CN": "利用 FROM json_each(tags_json) 可在纯 SQL 中直接对知识包的标签数组进行 GROUP BY 统计。",
-      "en": "Use FROM json_each(tags_json) in SQL to unnest JSON arrays for GROUP BY analytics."
+      "zh-CN": "用 `CROSS JOIN json_each(packs.tags)` 可以把存在 JSON 数组列里的 `[\"ai\", \"rag\"]` 临时展开为多行，直接配合 `GROUP BY` 统计各标签出现的包数量。"
     },
     "objectives": [
       {
-        "zh-CN": "理解json_each 将 JSON 数组展开为虚拟表行的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Expanding JSON Arrays with json_each"
+        "zh-CN": "为什么检查 JSON 数组是否包含标签 `'go'` 时推荐 `json_each` 而非 `LIKE '%go%'`？"
       }
     ],
     "termIds": [
-      "term.jtre.json-each"
+      "term.json_each",
+      "term.表值函数",
+      "term.数组展开"
     ],
     "exampleIds": [
-      "ex.jtre.json-each-array-expand.demo"
-    ],
-    "exerciseIds": [
-      "ex.jtre.json-each-array-expand.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-json-each-tree.json-each.drill"
+    ]
   },
   {
-    "id": "jtre.json-each-columns",
-    "domain": "databases",
+    "id": "databases.sqlite-json-each-tree.json-tree",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "key、value、type 与 fullkey 返回列语义",
-      "en": "Columns: key, value, type, fullkey"
+      "zh-CN": "json_tree() 递归遍历嵌套 JSON"
     },
     "summary": {
-      "zh-CN": "json_each 返回的每一行包含 key、value、type、atom 与 fullkey，用于区分标量与嵌套对象。",
-      "en": "Each json_each row exposes key, value, type, atom, and fullkey for typed inspection."
+      "zh-CN": "`json_each` 只展开一层；面对多层嵌套的复杂 JSON 文档时，改用 `json_tree()` 可递归产出所有子节点的 `fullkey` 路径、`type` 与标量 `value`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解key、value、type 与 fullkey 返回列语义的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Columns: key, value, type, fullkey"
+        "zh-CN": "SQLite 中 `json_each` 与 `json_tree` 的核心区别是什么？"
       }
     ],
     "termIds": [
-      "term.jtre.fullkey-col"
+      "term.json_tree",
+      "term.fullkey",
+      "term.递归展开"
     ],
     "exampleIds": [
-      "ex.jtre.json-each-columns.demo"
-    ],
-    "exerciseIds": [
-      "ex.jtre.json-each-columns.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-json-each-tree.json-tree.drill"
+    ]
   },
   {
-    "id": "jtre.json-tree-recursive",
-    "domain": "databases",
+    "id": "databases.sqlite-json-each-tree.exists-filter",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "json_tree 递归遍历任意深度嵌套 JSON",
-      "en": "Recursive Traversal via json_tree"
+      "zh-CN": "EXISTS + json_each 避免 JOIN 行膨胀"
     },
     "summary": {
-      "zh-CN": "当结构存在多层嵌套（如知识图谱子节点）时，json_tree 会深度优先输出全部节点与父子 ID。",
-      "en": "json_tree recursively walks arbitrarily nested JSON objects and arrays with parent IDs."
+      "zh-CN": "当一个包同时匹配多个筛选标签时，直接 `JOIN json_each` 会把同一条记录重复返回多次；改用 `WHERE EXISTS (SELECT 1 FROM json_each(tags) WHERE value IN (...))` 既精准又避免重复行。"
     },
     "objectives": [
       {
-        "zh-CN": "理解json_tree 递归遍历任意深度嵌套 JSON的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Recursive Traversal via json_tree"
+        "zh-CN": "按多个 JSON 数组标签过滤主表行时，为何 `WHERE EXISTS (... json_each ...)` 优于 `JOIN json_each`？"
       }
     ],
     "termIds": [
-      "term.jtre.json-tree"
+      "term.EXISTS",
+      "term.去重",
+      "term.行膨胀"
     ],
     "exampleIds": [
-      "ex.jtre.json-tree-recursive.demo"
-    ],
-    "exerciseIds": [
-      "ex.jtre.json-tree-recursive.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "jtre.join-lateral-filter",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "关联表与 json_each 隐式 LATERAL JOIN",
-      "en": "Implicit LATERAL JOIN with Table Columns"
-    },
-    "summary": {
-      "zh-CN": "在 SELECT ... FROM packs, json_each(packs.related_ids) 中，json_each 自动按行绑定当前记录列。",
-      "en": "Listing json_each(packs.col) after a table performs an implicit per-row lateral join."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解关联表与 json_each 隐式 LATERAL JOIN的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Implicit LATERAL JOIN with Table Columns"
-      }
-    ],
-    "termIds": [
-      "term.jtre.lateral-join"
-    ],
-    "exampleIds": [
-      "ex.jtre.join-lateral-filter.demo"
-    ],
-    "exerciseIds": [
-      "ex.jtre.join-lateral-filter.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "jtre.json-valid-check-constraint",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "写入期 json_valid 约束防止脏 JSON",
-      "en": "Enforcing json_valid() Check Constraints"
-    },
-    "summary": {
-      "zh-CN": "建表时添加 CHECK(json_valid(payload))，确保损坏或不完整 JSON 无法进入本地数据库。",
-      "en": "Add CHECK(json_valid(payload)) on table columns to reject malformed JSON on write."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解写入期 json_valid 约束防止脏 JSON的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Enforcing json_valid() Check Constraints"
-      }
-    ],
-    "termIds": [
-      "term.jtre.json-valid"
-    ],
-    "exampleIds": [
-      "ex.jtre.json-valid-check-constraint.demo"
-    ],
-    "exerciseIds": [
-      "ex.jtre.json-valid-check-constraint.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "jtre.generated-column-extract",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "生成列 + json_extract 建立零解析索引",
-      "en": "Generated Columns for Indexed JSON Fields"
-    },
-    "summary": {
-      "zh-CN": "通过 AS (json_extract(doc, '$.packId')) VIRTUAL/STORED 生成列加索引，避免每次查询重解析 JSON。",
-      "en": "Index generated columns backed by json_extract to avoid repeated full-document parsing."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解生成列 + json_extract 建立零解析索引的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Generated Columns for Indexed JSON Fields"
-      }
-    ],
-    "termIds": [
-      "term.jtre.generated-column"
-    ],
-    "exampleIds": [
-      "ex.jtre.generated-column-extract.demo"
-    ],
-    "exerciseIds": [
-      "ex.jtre.generated-column-extract.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-json-each-tree.exists-filter.drill"
+    ]
   }
 ]

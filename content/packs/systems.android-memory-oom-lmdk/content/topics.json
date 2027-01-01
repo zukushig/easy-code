@@ -1,176 +1,71 @@
 [
   {
-    "id": "ooml.lmkd-oom-adj",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.android-memory-oom-lmdk.memory-budget",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "lmkd 与 oom_score_adj 进程优先级淘汰序",
-      "en": "lmkd & oom_score_adj Eviction Order"
+      "zh-CN": "getMemoryClass 与大堆预算约束"
     },
     "summary": {
-      "zh-CN": "用户态 lmkd 监听 PSI 内存压力，优先终止 oom_score_adj 更高的缓存后台进程而非前台应用。",
-      "en": "Userspace lmkd monitors PSI memory pressure and kills cached processes with higher oom_score_adj first."
+      "zh-CN": "Android 对单个应用的 Java/Kotlin 堆设有硬上限（可通过 `ActivityManager.getMemoryClass()` 读取，如 256/512 MB）。图片缓存与内存列表通常应控制在堆上限的 `1/8` 以内。"
     },
     "objectives": [
       {
-        "zh-CN": "理解lmkd 与 oom_score_adj 进程优先级淘汰序的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of lmkd & oom_score_adj Eviction Order"
+        "zh-CN": "为什么不建议用 `android:largeHeap=\"true\"` 来解决常规业务 OOM？"
       }
     ],
     "termIds": [
-      "term.ooml.lmkd"
+      "term.getMemoryClass",
+      "term.Java Heap",
+      "term.OOM"
     ],
     "exampleIds": [
-      "ex.ooml.lmkd-oom-adj.demo"
-    ],
-    "exerciseIds": [
-      "ex.ooml.lmkd-oom-adj.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-memory-oom-lmdk.memory-budget.drill"
+    ]
   },
   {
-    "id": "ooml.pss-vs-rss-uss",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.android-memory-oom-lmdk.bitmap-downsample",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "PSS、RSS 与 USS 内存指标口径辨析",
-      "en": "Distinguishing PSS, RSS, and USS"
+      "zh-CN": "Bitmap inSampleSize 按目标尺寸降采样"
     },
     "summary": {
-      "zh-CN": "PSS 按共享库进程数均摊内存，RSS 包含全部共享库映射，USS 则是杀死当前进程可立即释放的独占内存。",
-      "en": "PSS prorates shared pages, RSS counts all mapped pages, and USS is private memory freed on kill."
+      "zh-CN": "一张 4000×3000 的照片用 `ARGB_8888` 解码会占 `48 MB` 内存，而缩略图控件只需 400×300。通过 `inSampleSize` 降采样可让内存骤降至原来的 `1/100`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解PSS、RSS 与 USS 内存指标口径辨析的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Distinguishing PSS, RSS, and USS"
+        "zh-CN": "一张 `ARGB_8888` 图片若将 `inSampleSize` 设为 2，内存占用会降到原来的多少？"
       }
     ],
     "termIds": [
-      "term.ooml.pss-metric"
+      "term.Bitmap",
+      "term.inSampleSize",
+      "term.ARGB_8888"
     ],
     "exampleIds": [
-      "ex.ooml.pss-vs-rss-uss.demo"
-    ],
-    "exerciseIds": [
-      "ex.ooml.pss-vs-rss-uss.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-memory-oom-lmdk.bitmap-downsample.drill"
+    ]
   },
   {
-    "id": "ooml.on-trim-memory-levels",
-    "domain": "systems",
+    "id": "systems.android-memory-oom-lmdk.dumpsys-meminfo",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "ComponentCallbacks2.onTrimMemory 响应等级",
-      "en": "Responding to onTrimMemory Levels"
+      "zh-CN": "adb shell dumpsys meminfo 诊断泄漏"
     },
     "summary": {
-      "zh-CN": "收到 TRIM_MEMORY_UI_HIDDEN 或 RUNNING_LOW 时主动收缩图片与知识图谱 LRU 缓存。",
-      "en": "Shrink image and knowledge graph LRU caches when receiving TRIM_MEMORY_RUNNING_LOW or UI_HIDDEN."
+      "zh-CN": "排查内存持续上涨时运行 `adb shell dumpsys meminfo <package>`，重点对比 `Java Heap`、`Native Heap`、`Graphics` 与 `TOTAL PSS` 四项是否随反复开关页面单调递增。"
     },
     "objectives": [
       {
-        "zh-CN": "理解ComponentCallbacks2.onTrimMemory 响应等级的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Responding to onTrimMemory Levels"
+        "zh-CN": "在 Android 上排查非 JVM 对象（如 WebView、推理引擎张量）泄漏应重点观察 dumpsys meminfo 的哪几项？"
       }
     ],
     "termIds": [
-      "term.ooml.trim-memory"
+      "term.dumpsys meminfo",
+      "term.Native Heap",
+      "term.Graphics"
     ],
     "exampleIds": [
-      "ex.ooml.on-trim-memory-levels.demo"
-    ],
-    "exerciseIds": [
-      "ex.ooml.on-trim-memory-levels.exercise"
-    ],
-    "estimatedMinutes": 25
-  },
-  {
-    "id": "ooml.native-heap-zram",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Native 堆与 GGUF/SQLite mmap 内存隔离",
-      "en": "Native Heap vs. File-Backed Mmap Pages"
-    },
-    "summary": {
-      "zh-CN": "只读 mmap 知识包与权重页在压力下可直接由内核丢弃重读，而匿名 Native 堆需压缩进 zRAM。",
-      "en": "Clean file-backed mmap pages are cheaply evictable, whereas anonymous native heaps compress into zRAM."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Native 堆与 GGUF/SQLite mmap 内存隔离的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Native Heap vs. File-Backed Mmap Pages"
-      }
-    ],
-    "termIds": [
-      "term.ooml.file-backed-mmap"
-    ],
-    "exampleIds": [
-      "ex.ooml.native-heap-zram.demo"
-    ],
-    "exerciseIds": [
-      "ex.ooml.native-heap-zram.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ooml.application-exit-info",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "ApplicationExitInfo 追踪线上 REASON_LOW_MEMORY",
-      "en": "Auditing OOMs via ApplicationExitInfo"
-    },
-    "summary": {
-      "zh-CN": "Android 11+ 通过 ActivityManager.getHistoricalProcessExitReasons 统计 REASON_LOW_MEMORY 占比。",
-      "en": "Use getHistoricalProcessExitReasons on Android 11+ to audit REASON_LOW_MEMORY terminations."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解ApplicationExitInfo 追踪线上 REASON_LOW_MEMORY的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Auditing OOMs via ApplicationExitInfo"
-      }
-    ],
-    "termIds": [
-      "term.ooml.exit-info"
-    ],
-    "exampleIds": [
-      "ex.ooml.application-exit-info.demo"
-    ],
-    "exerciseIds": [
-      "ex.ooml.application-exit-info.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "ooml.large-heap-trap",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "避免盲目开启 largeHeap=true 的工程考量",
-      "en": "Why largeHeap=true Is Not a Silver Bullet"
-    },
-    "summary": {
-      "zh-CN": "开启 largeHeap 虽提升 ART 堆上限，但会延长 Full GC 停顿并让 lmkd 在系统吃紧时更早盯上大内存进程。",
-      "en": "Enabling largeHeap raises Dalvik limits at the cost of longer GC pauses and higher lmkd exposure."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解避免盲目开启 largeHeap=true 的工程考量的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Why largeHeap=true Is Not a Silver Bullet"
-      }
-    ],
-    "termIds": [
-      "term.ooml.large-heap"
-    ],
-    "exampleIds": [
-      "ex.ooml.large-heap-trap.demo"
-    ],
-    "exerciseIds": [
-      "ex.ooml.large-heap-trap.exercise"
-    ],
-    "estimatedMinutes": 25
+      "ex.systems.android-memory-oom-lmdk.dumpsys-meminfo.drill"
+    ]
   }
 ]

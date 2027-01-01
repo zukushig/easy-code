@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-hilt-ksp-di.ksp-vs-kapt",
+    "title": "KSP 替代 KAPT 加速 Hilt 编译",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "KSP",
+      "KAPT",
+      "Hilt"
+    ],
+    "hook": "旧版 `kapt` 必须先为 Kotlin 代码生成 Java stub 才能运行注解处理器，耗时冗长。迁移到 `KSP`（Kotlin Symbol Processing）后直接解析 Kotlin AST，注解处理速度通常可提升 1.5–2 倍。",
+    "predict": {
+      "language": "python",
+      "code": "kapt_s, ksp_s = 40, 20\nprint(kapt_s // ksp_s)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "省去 Java stub 生成阶段带来显著编译提速。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "40 / 20 = 2。"
+        }
+      ]
+    },
+    "pitfall": "同一个模块同时混用 `kapt` 和 `ksp` 处理支持 KSP 的库，会白白背负双份处理器开销。",
+    "drill": {
+      "language": "python",
+      "prompt": "编译耗时从 `60s` 降至 `36s`，缩短百分比整数是多少（`40`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "24 / 60 * 100 = 40。"
+      ],
+      "solutionCode": "print(int((60 - 36) / 60 * 100))"
+    },
+    "review": {
+      "question": "KSP 相比传统 KAPT 编译注解处理器更快的核心原因是什么？",
+      "answer": "KSP 直接理解 Kotlin 符号结构，省去了耗时的 Java stub 生成阶段。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-hilt-ksp-di.scope-hierarchy",
+    "title": "Hilt 组件作用域层级与泄漏防护",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-hilt-ksp-di.ksp-vs-kapt"
+    ],
+    "terms": [
+      "SingletonComponent",
+      "ViewModelComponent",
+      "作用域"
+    ],
+    "hook": "Hilt 将依赖绑定到严格生命周期层级：`SingletonComponent` 跟随 App、`ViewModelComponent` 跟随 ViewModel、`ActivityComponent` 跟随 Activity。绝不能把短生命周期对象注入进长生命周期单例。",
+    "predict": {
+      "language": "python",
+      "code": "order = ['Singleton', 'ActivityRetained', 'ViewModel', 'Activity']\nprint(order.index('Singleton') < order.index('Activity'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "Singleton 存活时间远长于 Activity。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "下标 0 < 下标 3。"
+        }
+      ]
+    },
+    "pitfall": "在 `@Singleton` 单例类里直接注入 `Activity Context`（而非 `@ApplicationContext`），会导致 Activity 销毁后永远无法 GC 造成严重内存泄漏。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `@Singleton` 仓库应该注入 `'ApplicationContext'` 还是 `'ActivityContext'`（`ApplicationContext`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "ApplicationContext\n",
+      "validationMode": "exact",
+      "hints": [
+        "长生命周期单例只能持有长生命周期 Context。"
+      ],
+      "solutionCode": "print('ApplicationContext')"
+    },
+    "review": {
+      "question": "在 Hilt 中把 Activity Context 注入给 @Singleton 单例会发生什么问题？",
+      "answer": "编译期会被拦截或引发严重内存泄漏，因为单例生命周期远长于单个 Activity。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-hilt-ksp-di.binds-vs-provides",
+    "title": "@Binds 优于 @Provides 绑定接口实现",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-hilt-ksp-di.scope-hierarchy"
+    ],
+    "terms": [
+      "@Binds",
+      "@Provides",
+      "代码生成"
+    ],
+    "hook": "当只需把一个已带 `@Inject constructor` 的实现类绑定到接口时，使用抽象方法 `@Binds` 比 `@Provides` 更简洁且生成更少的工厂胶水代码。",
+    "predict": {
+      "language": "python",
+      "code": "has_inject_ctor = True\nprint('@Binds' if has_inject_ctor else '@Provides')",
+      "options": [
+        {
+          "label": "@Binds",
+          "isCorrect": true,
+          "feedback": "实现类已有 @Inject 构造时优先用 @Binds 零额外方法体。"
+        },
+        {
+          "label": "@Provides",
+          "isCorrect": false,
+          "feedback": "第三方库或需要 builder 逻辑时才用 @Provides。"
+        }
+      ]
+    },
+    "pitfall": "在同一个 abstract `@Module` 里混写 `@Binds` 抽象方法和非静态 `@Provides` 实例方法，会触发 Hilt 编译报错。",
+    "drill": {
+      "language": "python",
+      "prompt": "对于无源码的第三方库对象 `OkHttpClient`，应选用 `'@Binds'` 还是 `'@Provides'`（`@Provides`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "@Provides\n",
+      "validationMode": "exact",
+      "hints": [
+        "第三方类无法加 @Inject 构造函数。"
+      ],
+      "solutionCode": "print('@Provides')"
+    },
+    "review": {
+      "question": "Hilt Module 中什么时候用 `@Binds`，什么时候必须用 `@Provides`？",
+      "answer": "自有实现类已有 @Inject 构造函数时用 @Binds；第三方类或需要复杂构建逻辑时用 @Provides。"
+    }
+  }
+]

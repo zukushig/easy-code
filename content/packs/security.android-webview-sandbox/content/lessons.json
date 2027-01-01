@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-webview-sandbox.isolated-renderer-process",
+    "title": "独立隔离渲染进程限制 WebView 漏洞爆炸半径",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Isolated Process",
+      "WebView 沙盒",
+      "UID 隔离"
+    ],
+    "hook": "Android O+ 默认将 WebView 渲染器跑在**独立 `isolatedProcess`** 中：没有普通应用 UID 权限、不能读应用私有目录。即便恶意网页利用了 JS 引擎漏洞拿下渲染进程，也摸不到宿主 App 的数据库和 Keystore。",
+    "predict": {
+      "language": "python",
+      "code": "host_uid, renderer_uid = 10123, 99015\nprint(host_uid != renderer_uid)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "渲染器拥有独立的隔离 UID，无法直接访问宿主私有文件。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两者运行在完全隔离的 UID 沙盒内。"
+        }
+      ]
+    },
+    "pitfall": "宿主 App 通过 `addJavascriptInterface` 暴露的桥接对象**默认打破部分隔离边界**，绝不要把文件读写或任意命令执行方法直接暴露给不可信页面。",
+    "drill": {
+      "language": "python",
+      "prompt": "若宿主进程拥有 `4` 项敏感权限，而隔离渲染进程拥有 `0` 项，两者权限差值为多少（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 - 0 = 4。"
+      ],
+      "solutionCode": "print(4 - 0)"
+    },
+    "review": {
+      "question": "为什么 Android 将 WebView 渲染器放进独立 `isolatedProcess`？",
+      "answer": "即使网页触发渲染内核漏洞被远程代码执行，攻击者也被限制在无权限的空沙盒中，难以危及宿主数据。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-webview-sandbox.disable-file-access",
+    "title": "默认关闭 file:// 与跨域文件访问防窃取",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-webview-sandbox.isolated-renderer-process"
+    ],
+    "terms": [
+      "setAllowFileAccess",
+      "WebViewAssetLoader",
+      "同源策略"
+    ],
+    "hook": "允许 `file://` 读取本地文件的同时若再打开 `allowUniversalAccessFromFileURLs`，攻击者诱导打开一个本地 HTML 就能把 App 私有目录打包偷传回公网。加载本地静态资源请统一改用 **`WebViewAssetLoader`** 映射到 `https://appassets.androidplatform.net/`。",
+    "predict": {
+      "language": "python",
+      "code": "cfg = {'file_access': False, 'universal_from_file': False}\nprint(any(cfg.values()))",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "两项高危文件开关均已安全关闭。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "两个值都是 False，any() 返回 False。"
+        }
+      ]
+    },
+    "pitfall": "在 `shouldOverrideUrlLoading` 中拦截非 `https://` scheme 时，注意防范 `intent://` 和大小写混淆绕过。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个 WebView 有 `3` 个本地资源目录，统一用 `WebViewAssetLoader` 通过 `1` 个虚拟 HTTPS 域名挂载，需要打开 `file://` 协议开关的次数是多少（`0`）。",
+      "starterCode": "print(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 WebViewAssetLoader 时无需开启 file:// 访问。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "Android 官方推荐用什么组件替代直接加载 `file:///android_asset/`？",
+      "answer": "`WebViewAssetLoader`，它把本地资源映射为标准 HTTPS 虚拟域名以享受完整同源策略保护。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-webview-sandbox.strict-js-bridge",
+    "title": "用 WebMessageListener 按 Origin 白名单收敛 JS 桥",
+    "difficulty": "advanced",
+    "prereq": [
+      "security.android-webview-sandbox.disable-file-access"
+    ],
+    "terms": [
+      "WebMessageListener",
+      "Origin 白名单",
+      "JS 桥"
+    ],
+    "hook": "老式 `addJavascriptInterface` 会把接口对象注入到**每一个 iframe 和跳转后的第三方域名**。AndroidX 的 `WebViewCompat.addWebMessageListener` 支持声明精确的 `allowedOriginRules`（如 `https://app.example.com`），只给受信任源通信权。",
+    "predict": {
+      "language": "python",
+      "code": "allowed = {'https://app.example.com'}\nprint('https://evil.example.com' in allowed)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "非白名单 Origin 的页面无法调用桥接消息通道。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "evil 子域不在白名单内，会被直接拦截。"
+        }
+      ]
+    },
+    "pitfall": "使用 `evaluateJavascript` 拼接动态字符串时务必先做严格 JSON 转义，防止 XSS 注入任意 JS 代码。",
+    "drill": {
+      "language": "python",
+      "prompt": "白名单包含 `{'https://a.com', 'https://b.com'}`，传入 `3` 个来源 `['https://a.com', 'http://a.com', 'https://b.com']`，放行了几个（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "协议不同的 http://a.com 不会被放行。"
+      ],
+      "solutionCode": "allowed = {'https://a.com', 'https://b.com'}\ntests = ['https://a.com', 'http://a.com', 'https://b.com']\nprint(sum(1 for t in tests if t in allowed))"
+    },
+    "review": {
+      "question": "`addWebMessageListener` 相比传统 `addJavascriptInterface` 最大的安全改进是什么？",
+      "answer": "强制校验精确的 Origin 白名单，避免敏感原生接口泄漏给第三方跳转页面或恶意 iframe。"
+    }
+  }
+]

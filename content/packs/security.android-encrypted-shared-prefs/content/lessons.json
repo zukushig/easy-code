@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-encrypted-shared-prefs.siv-gcm",
+    "title": "为什么键名用 AES-SIV、键值用 AES-GCM",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "EncryptedSharedPreferences",
+      "AES256-SIV",
+      "AES256-GCM"
+    ],
+    "hook": "键值每次加密都随机换 nonce（`AES256-GCM`）更安全，但**键名**如果每次加密结果都变，下次就查不到同一个键了！因此 `EncryptedSharedPreferences` 用确定性的 `AES256-SIV` 加密键名，用随机化的 `AES256-GCM` 加密键值。",
+    "predict": {
+      "language": "text",
+      "code": "EncryptedSharedPreferences 加密「键名」选用确定性 AES256-SIV 的原因是？",
+      "options": [
+        {
+          "label": "同一个键名多次加密得到相同密文，便于直接哈希/索引查找",
+          "isCorrect": true,
+          "feedback": "同时隐藏键名明文。"
+        },
+        {
+          "label": "AES256-SIV 比明文更短",
+          "isCorrect": false,
+          "feedback": "密文比明文略长。"
+        },
+        {
+          "label": "键值不能用随机 nonce",
+          "isCorrect": false,
+          "feedback": "键值恰好使用随机化的 AES256-GCM。"
+        }
+      ]
+    },
+    "pitfall": "`EncryptedSharedPreferences` 底层仍基于 XML 文件读写，不适合存大量高频数据或大体积 JSON（只放 Token/API Key 等少量敏感配置）。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 `EncryptedSharedPreferences` 中用于加密「键名」的方案关键词（`SIV`）。",
+      "starterCode": "val keyScheme = \"AES256_ECB\"",
+      "expectedOutput": "SIV\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `ECB` 改为 `SIV`。"
+      ],
+      "solutionCode": "val keyScheme = \"AES256_SIV\""
+    },
+    "review": {
+      "question": "为什么 `EncryptedSharedPreferences` 对 Key 和 Value 采用两种不同的 AEAD 算法？",
+      "answer": "Key 需要确定性加密（`AES256-SIV`）以便按键检索；Value 需要概率加密（`AES256-GCM`）避免相同值泄露相等关系。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-encrypted-shared-prefs.no-plaintext-fallback",
+    "title": "安全存储异常时绝不静默降级为明文",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-encrypted-shared-prefs.siv-gcm"
+    ],
+    "terms": [
+      "静默降级",
+      "明文泄露",
+      "内存态回退"
+    ],
+    "hook": "极少数国产定制 ROM 或备份恢复后，安全存储写入会抛异常。**最危险的做法**是在 `catch` 里偷偷把 API Key 存进普通明文 `SharedPreferences`——正确策略是**仅留在当前会话内存**并明确提示用户。",
+    "predict": {
+      "language": "text",
+      "code": "flutter_secure_storage 写入 API Key 失败时，最安全的兜底策略是？",
+      "options": [
+        {
+          "label": "仅保留在当前会话内存，并弹出提示告知用户未持久化落盘",
+          "isCorrect": true,
+          "feedback": "绝不静默写明文磁盘。"
+        },
+        {
+          "label": "静默降级写入普通 SharedPreferences",
+          "isCorrect": false,
+          "feedback": "会把密钥明文暴露在设备存储与备份中。"
+        },
+        {
+          "label": "顺手把密钥打到 logcat 方便排查",
+          "isCorrect": false,
+          "feedback": "绝对禁止日志打印密钥。"
+        }
+      ]
+    },
+    "pitfall": "备份/导出功能同样要默认剔除 `aiApiKey` 与 `aiBaseUrl`，避免用户分享备份文件时无意泄密或被恶意备份把 API 请求劫持到第三方地址。",
+    "drill": {
+      "language": "dart",
+      "prompt": "修复下面的密钥写入异常分支：禁止回退明文 `prefs.setString`，改为设置内存态标志 `inMemoryOnly = true`。",
+      "starterCode": "try {\n  await secureWrite(key);\n  inMemoryOnly = false;\n} catch (_) {\n  await prefs.setString('plain_key', key);\n}",
+      "expectedOutput": "inMemoryOnly = true\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `catch` 里的明文写入替换为 `inMemoryOnly = true;`。"
+      ],
+      "solutionCode": "try {\n  await secureWrite(key);\n  inMemoryOnly = false;\n} catch (_) {\n  inMemoryOnly = true;\n}"
+    },
+    "review": {
+      "question": "系统安全存储暂时不可用时，为什么「仅保留内存态 + 提示」优于「静默回退明文 prefs」？",
+      "answer": "杜绝敏感凭据在用户不知情的情况下落入明文磁盘或自动备份。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-encrypted-shared-prefs.backup-exclude",
+    "title": "与 dataExtractionRules 联动排除密钥文件",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-encrypted-shared-prefs.no-plaintext-fallback"
+    ],
+    "terms": [
+      "dataExtractionRules",
+      "Keystore 损坏",
+      "换机恢复"
+    ],
+    "hook": "只要用了依赖 Android Keystore 的加密存储（如 `EncryptedSharedPreferences` / `flutter_secure_storage`），上线清单里就必须有一条：**在 `data_extraction_rules.xml` 里排除对应的 XML 文件**，防止换机恢复旧密文后解密失败。",
+    "predict": {
+      "language": "text",
+      "code": "用户在旧手机开启加密存储，换新手机通过云备份恢复后打不开 App，最常见原因是？",
+      "options": [
+        {
+          "label": "把硬件 Keystore 加密的 prefs 文件一起备份恢复到了新设备",
+          "isCorrect": true,
+          "feedback": "新设备 Keystore 没有旧主密钥。"
+        },
+        {
+          "label": "新手机屏幕更大",
+          "isCorrect": false,
+          "feedback": "与屏幕分辨率无关。"
+        },
+        {
+          "label": "Dart 代码变了",
+          "isCorrect": false,
+          "feedback": "是密钥硬件绑定导致解密异常。"
+        }
+      ]
+    },
+    "pitfall": "验证时记得同时检查 `<cloud-backup>` 与 `<device-transfer>` 两个节点，别只排除了一边。",
+    "drill": {
+      "language": "xml",
+      "prompt": "输出备份规则 XML 中需要**同时**排除加密存储的两个父节点名（包含 `cloud-backup`）。",
+      "starterCode": "<rules><only-debug/></rules>",
+      "expectedOutput": "cloud-backup\n",
+      "validationMode": "contains",
+      "hints": [
+        "在规则中加入 `<cloud-backup/>` 与 `<device-transfer/>`。"
+      ],
+      "solutionCode": "<data-extraction-rules><cloud-backup/><device-transfer/></data-extraction-rules>"
+    },
+    "review": {
+      "question": "使用 `EncryptedSharedPreferences` 的 App 上线前，检查 `data_extraction_rules.xml` 应该关注什么？",
+      "answer": "确认 `<cloud-backup>` 与 `<device-transfer>` 都排除了硬件 Keystore 绑定的密文 prefs 文件。"
+    }
+  }
+]

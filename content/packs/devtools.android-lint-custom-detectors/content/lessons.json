@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-lint-custom-detectors.uast-detector-visit",
+    "title": "基于 UAST 一次编写同时检查 Kotlin 与 Java",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "Android Lint",
+      "UAST",
+      "Detector"
+    ],
+    "hook": "用正则做代码规范检查极易被注释、换行和变量别名骗过。Android Lint 的 **UAST（Unified AST）** 把 Kotlin 和 Java 统一成抽象语法树，覆写 `getApplicableMethodNames()` + `visitMethodCall()` 就能精准拦截违规 API 调用。",
+    "predict": {
+      "language": "python",
+      "code": "applicable = ['Log.d', 'printStackTrace']\nprint(len(applicable))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "仅在语法树命中这两个目标方法名时才回调 visitMethodCall，扫描极快。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "列表中声明了 2 个受关注方法。"
+        }
+      ]
+    },
+    "pitfall": "如果不在 `getApplicableMethodNames()` 中提前过滤而全树逐节点遍历，大工程的 Lint 执行耗时会急剧恶化。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个自定义 Lint 检测器需要同时扫描 Kotlin 和 Java 两套源码，借助 UAST 只需编写几套 `Detector`（`1`）。",
+      "starterCode": "print(2)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "UAST 统一抽象，只需写 1 套。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "相比用正则表达式在 CI 里查禁用 API，编写 Android Lint UAST 检测器有什么核心优势？",
+      "answer": "能精确理解语义、跳过注释与字符串字面量，并一次覆盖 Kotlin 和 Java 两门语言。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-lint-custom-detectors.issue-registry-severity",
+    "title": "定义 Issue 严重级别与 CI 阻断策略",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-lint-custom-detectors.uast-detector-visit"
+    ],
+    "terms": [
+      "IssueRegistry",
+      "Severity.ERROR",
+      "lintChecks"
+    ],
+    "hook": "自定义规则需在 `IssueRegistry` 中注册，并指定 `Severity`（`WARNING` / `ERROR` / `FATAL`）。新规则初期设为 `WARNING` 收集存量；清理完毕后升级为 **`ERROR`** 并开启 `abortOnError = true` 成为 CI 硬门禁。",
+    "predict": {
+      "language": "python",
+      "code": "severities = {'WARNING': False, 'ERROR': True, 'FATAL': True}\nprint(severities['ERROR'])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "在 abortOnError = true 下，ERROR 级别会直接阻断 CI 合并。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "WARNING 不会阻断构建，但 ERROR 会。"
+        }
+      ]
+    },
+    "pitfall": "在老仓库刚上线严厉规则时别忘了配合 **`lint-baseline.xml`** 冻结历史债，只对新增代码强制报错。",
+    "drill": {
+      "language": "python",
+      "prompt": "若仓库历史存量有 `25` 个旧告警被写入 baseline，本次 PR 新增了 `2` 个同类 `ERROR` 违规，CI 本次实际报错几个（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "baseline 只屏蔽存量，新增 2 个照样阻断。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "在大型存量 Android 工程引入新的 `ERROR` 级 Lint 规则时，如何避免卡死所有开发者的 PR？",
+      "answer": "生成 `lint-baseline.xml` 冻结历史存量问题，让 CI 仅对新增违规代码拦截报错。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-lint-custom-detectors.quickfix-auto-migrate",
+    "title": "给自定义规则附上 LintFix 实现 IDE 一键重构",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-lint-custom-detectors.issue-registry-severity"
+    ],
+    "terms": [
+      "LintFix",
+      "QuickFix",
+      "自动修复"
+    ],
+    "hook": "好的工程规则不只“报错骂人”，还给出可执行的修复。在 `context.report(..., quickfixData = fix)` 里附上 `LintFix.create().replace()`，开发者在 Android Studio 按 `Alt+Enter` 就能一键替换为推荐 API。",
+    "predict": {
+      "language": "python",
+      "code": "manual_sec, fix_sec = 45, 3\nprint(manual_sec // fix_sec)",
+      "options": [
+        {
+          "label": "15",
+          "isCorrect": true,
+          "feedback": "一键 QuickFix 相比手工查找替换快约 15 倍且不易改错。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "45 // 3 = 15。"
+        }
+      ]
+    },
+    "pitfall": "编写 `LintTest` 单元测试时应同时验证“正例不误报”“反例必报错”以及“QuickFix 修复后的代码结果”。",
+    "drill": {
+      "language": "python",
+      "prompt": "全项目共有 `30` 处旧 API 调用，用 `LintFix` 每处 `2` 秒自动修复，总计需要多少秒（`60`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "30 * 2 = 60。"
+      ],
+      "solutionCode": "print(30 * 2)"
+    },
+    "review": {
+      "question": "为什么推荐为自定义 Android Lint 规则编写 `LintTest` 自动化单元测试？",
+      "answer": "确保规则在边界语法下既不漏报也不误报，并验证 `LintFix` 自动替换结果不会破坏编译。"
+    }
+  }
+]

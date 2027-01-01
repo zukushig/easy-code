@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.graph-scc-tarjan.dfn-low",
+    "title": "Tarjan 的 dfn 与 low 时间戳",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "dfn",
+      "low",
+      "DFS 栈"
+    ],
+    "hook": "Tarjan 算法用一次 DFS 找到所有强连通分量（SCC）：`dfn[u]` 记录首次访问时间戳，`low[u]` 记录从 `u` 出发经子树和栈内返祖边能回到的最早时间戳。",
+    "predict": {
+      "language": "python",
+      "code": "dfn = {'A': 1, 'B': 2, 'C': 3}\nlow = {'A': 1, 'B': 1, 'C': 1}\nroots = [u for u in dfn if dfn[u] == low[u]]\nprint(roots)",
+      "options": [
+        {
+          "label": "['A']",
+          "isCorrect": true,
+          "feedback": "只有节点 A 满足 dfn == low，它是该 SCC 的根节点。"
+        },
+        {
+          "label": "['A', 'B', 'C']",
+          "isCorrect": false,
+          "feedback": "B 和 C 的 low 为 1，小于各自 dfn。"
+        }
+      ]
+    },
+    "pitfall": "判断邻接点 `v` 能否更新 `low[u]` 时必须确认 `v` 仍在当前 DFS 栈中；若 `v` 已出栈属于另一个旧 SCC，误更新会把两个分量错误合并。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `dfn = [0, 1, 2, 3]`、`low = [0, 1, 1, 3]`，统计 `dfn[i] == low[i]`（忽略 0）的 SCC 根数量（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "索引 1 和 3 满足 dfn == low。"
+      ],
+      "solutionCode": "dfn = [0, 1, 2, 3]\nlow = [0, 1, 1, 3]\nprint(sum(1 for i in range(1, 4) if dfn[i] == low[i]))"
+    },
+    "review": {
+      "question": "Tarjan 算法中更新 `low[u]` 时为何必须检查邻接点 `v` 是否在栈内？",
+      "answer": "因为已出栈的节点属于已经确定的其他强连通分量，横叉边不能用来回溯合并。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.graph-scc-tarjan.condensation-dag",
+    "title": "缩点构造 DAG 与入度统计",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.graph-scc-tarjan.dfn-low"
+    ],
+    "terms": [
+      "缩点",
+      "DAG",
+      "强连通分量"
+    ],
+    "hook": "将每个强连通分量缩成一个超级节点后，所有环都被吸收进分量内部，原图必定退化为有向无环图（DAG），随后即可直接套用拓扑排序或 DP。",
+    "predict": {
+      "language": "python",
+      "code": "scc = {1: 0, 2: 0, 3: 1}\nedges = [(1, 2), (2, 1), (2, 3)]\ndag_edges = {(scc[u], scc[v]) for u, v in edges if scc[u] != scc[v]}\nprint(len(dag_edges))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "仅有 (2, 3) 跨分量形成 DAG 边 (0, 1)。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "分量内部的 (1,2) 与 (2,1) 在缩点后被消除。"
+        }
+      ]
+    },
+    "pitfall": "缩点建图时忘记过滤 `scc[u] == scc[v]` 会保留自环，导致拓扑排序中相应超级节点入度永远大于 0。",
+    "drill": {
+      "language": "python",
+      "prompt": "缩点后若存在 `4` 个超级节点、且已知缩点图无环，判断 `len(edges_between_diff_scc) >= 0` 时若节点 `0 -> 1 -> 2` 且 `3` 孤立，入度为 0 的超级节点有几个（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "节点 0 与孤立节点 3 的入度均为 0。"
+      ],
+      "solutionCode": "indeg = [0, 1, 1, 0]\nprint(sum(1 for x in indeg if x == 0))"
+    },
+    "review": {
+      "question": "将有向图的强连通分量缩点后，得到的新图一定具备什么性质？",
+      "answer": "一定是有向无环图（DAG），不再包含任何长度 >= 2 的环。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.graph-scc-tarjan.cycle-detection",
+    "title": "先修图环路检测与告警",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.graph-scc-tarjan.condensation-dag"
+    ],
+    "terms": [
+      "环检测",
+      "Kahn 拓扑排序",
+      "依赖死锁"
+    ],
+    "hook": "知识图谱或包管理器依赖中，只要存在大小 `> 1` 的 SCC 或自环，Kahn 拓扑排序最终弹出的节点数就会严格小于总节点数，据此可直接拦截循环依赖。",
+    "predict": {
+      "language": "python",
+      "code": "n = 3\npopped = 2\nprint(popped < n)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "弹出数 2 小于总节点数 3，说明图中存在环。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "无环 DAG 的 Kahn 排序一定能弹出全部 n 个节点。"
+        }
+      ]
+    },
+    "pitfall": "仅靠 `SCC size > 1` 判环会漏掉节点指向自己的自环 `(u, u)`，校验器需额外检查 `u == v`。",
+    "drill": {
+      "language": "python",
+      "prompt": "总节点 `5` 个，Kahn 算法仅输出 `3` 个节点，说明至少有几个节点处于环或其下游依赖中（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 - 3 = 2。"
+      ],
+      "solutionCode": "print(5 - 3)"
+    },
+    "review": {
+      "question": "Kahn 拓扑排序结束时如何一行代码判定有向图是否存在环？",
+      "answer": "检查已排序输出列表的长度是否严格小于图的总节点数。"
+    }
+  }
+]

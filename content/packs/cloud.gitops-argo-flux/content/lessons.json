@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "cloud.gitops-argo-flux.pull-vs-push",
+    "title": "Pull 模式调谐 vs 传统 CI Push",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "GitOps",
+      "Argo CD",
+      "Pull 模式"
+    ],
+    "hook": "传统 CI 把 K8s admin kubeconfig 交给外部流水线 Push；GitOps 让集群内的 Argo CD/Flux 主动从 Git **Pull** 期望状态，凭证不出集群且持续自愈漂移。",
+    "predict": {
+      "language": "text",
+      "code": "GitOps Pull 模式相比 CI Push 模式最突出的安全优势是？",
+      "options": [
+        {
+          "label": "不需要把高权限集群凭据暴露给外部 CI",
+          "isCorrect": true,
+          "feedback": "且持续检测并自动修复手工篡改漂移。"
+        },
+        {
+          "label": "完全不用 Git",
+          "isCorrect": false,
+          "feedback": "Git 是唯一的真实来源。"
+        }
+      ]
+    },
+    "pitfall": "千万别把明文数据库密码或私钥直接提交进 GitOps 仓库，必须结合 SealedSecrets / External Secrets。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出 GitOps 将集群状态持续拉回 Git 声明目标的机制名（`reconciliation`）。",
+      "starterCode": "loop=manual-ssh",
+      "expectedOutput": "reconciliation\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `reconciliation`。"
+      ],
+      "solutionCode": "loop=reconciliation"
+    },
+    "review": {
+      "question": "如果有人在线上 `kubectl edit` 临时改了副本数，GitOps 调谐器会怎么做？",
+      "answer": "开启 auto-sync 时会检测到配置漂移并自动拉回 Git 中声明的副本数。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.gitops-argo-flux.ssot",
+    "title": "单一真实来源（Single Source of Truth）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.gitops-argo-flux.pull-vs-push"
+    ],
+    "terms": [
+      "SSOT",
+      "审计",
+      "回滚"
+    ],
+    "hook": "GitOps 把所有环境声明版本化在 Git 里：**发版 = 提 PR，回滚 = `git revert`**，每一行线上变动都自带审计记录与评审。",
+    "predict": {
+      "language": "text",
+      "code": "在 GitOps 体系下回滚一次错误的配置发布，最标准的操作是？",
+      "options": [
+        {
+          "label": "在 Git 仓库执行 git revert 并合入主干",
+          "isCorrect": true,
+          "feedback": "让调谐器自动对齐回滚状态并保留审计历史。"
+        },
+        {
+          "label": "SSH 进机器手改配置文件",
+          "isCorrect": false,
+          "feedback": "会被下一次调谐覆盖且无审计记录。"
+        }
+      ]
+    },
+    "pitfall": "镜像标签避免用漂移的 `:latest`，务必固定为不可变版本或 `sha256` digest。",
+    "drill": {
+      "language": "bash",
+      "prompt": "输出 GitOps 中用来标准回滚声明式发布的 Git 命令（`git revert`）。",
+      "starterCode": "kubectl delete deployment app",
+      "expectedOutput": "git revert\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `git revert HEAD`。"
+      ],
+      "solutionCode": "git revert HEAD"
+    },
+    "review": {
+      "question": "为什么 GitOps 仓库里不要引用 `:latest` 镜像标签？",
+      "answer": "`:latest` 可变且不具备可重复性，无法确定到底跑的是哪个构建，也无法可靠回滚。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.gitops-argo-flux.drift",
+    "title": "防配置漂移与灰度 Sync Wave",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.gitops-argo-flux.ssot"
+    ],
+    "terms": [
+      "Sync Wave",
+      "Drift",
+      "Argo CD"
+    ],
+    "hook": "上线涉及「先跑数据库迁移 Job、再起新业务 Deployment」时，用 Argo CD 的 `sync-wave` 注解排序，避免新代码先启起来找不到新表。",
+    "predict": {
+      "language": "text",
+      "code": "Argo CD 中用来控制多份清单部署先后顺序的机制是？",
+      "options": [
+        {
+          "label": "Sync Wave 注解（数字小者先执行）",
+          "isCorrect": true,
+          "feedback": "确保前置资源就绪后再部署依赖服务。"
+        },
+        {
+          "label": "把文件名改成大写",
+          "isCorrect": false,
+          "feedback": "不保证执行依赖。"
+        }
+      ]
+    },
+    "pitfall": "前置数据库迁移只做「向后兼容的增量改表」（Expand-Contract），即使回滚旧代码也不会崩。",
+    "drill": {
+      "language": "yaml",
+      "prompt": "输出 Argo CD 按顺序分批同步资源的注解关键词（`sync-wave`）。",
+      "starterCode": "argocd.argoproj.io/order: \"-1\"",
+      "expectedOutput": "sync-wave\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `sync-wave`。"
+      ],
+      "solutionCode": "argocd.argoproj.io/sync-wave: \"-1\""
+    },
+    "review": {
+      "question": "为什么数据库变更推荐 Expand-Contract 而不是一步删旧列？",
+      "answer": "确保灰度/回滚期间新旧两版应用代码都能安全读写同一张表。"
+    }
+  }
+]

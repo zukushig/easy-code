@@ -1,176 +1,71 @@
 [
   {
-    "id": "kvcq.kv-memory-bottleneck",
-    "domain": "ai",
-    "difficulty": "advanced",
+    "id": "ai.mobile-kv-cache-quantization.asym-quant",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "长上下文推理的 KV Cache 显存瓶颈",
-      "en": "KV Cache Memory Footprint in Long Context"
+      "zh-CN": "非对称量化（scale + zero_point）贴合偏态分布"
     },
     "summary": {
-      "zh-CN": "长对话下 FP16 KV Cache 体积随层数、头数与序列长度线性膨胀，迅速耗尽端侧统一内存。",
-      "en": "FP16 KV Cache scales linearly with layers, heads, and sequence length, exhausting mobile RAM."
+      "zh-CN": "如果某组 Key/Value 激活明显偏向正值或负值，对称量化会浪费一半编码桶；非对称量化额外引入 `zero_point`，把 `[min_val, max_val]` 完整映射满 `[0, 255]`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解长上下文推理的 KV Cache 显存瓶颈的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of KV Cache Memory Footprint in Long Context"
+        "zh-CN": "非对称量化相比对称量化在什么数据分布下更有精度优势？"
       }
     ],
     "termIds": [
-      "term.kvcq.kv-cache"
+      "term.非对称量化",
+      "term.zero_point",
+      "term.动态范围"
     ],
     "exampleIds": [
-      "ex.kvcq.kv-memory-bottleneck.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvcq.kv-memory-bottleneck.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-kv-cache-quantization.asym-quant.drill"
+    ]
   },
   {
-    "id": "kvcq.int8-int4-per-head",
-    "domain": "ai",
+    "id": "ai.mobile-kv-cache-quantization.k-vs-v-quant",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "INT8/INT4 逐头对称与非对称量化",
-      "en": "INT8 & INT4 Per-Head KV Quantization"
+      "zh-CN": "K 按通道量化、V 按 token 量化的敏感差异"
     },
     "summary": {
-      "zh-CN": "对每个注意力头独立计算 min/max 缩放因子与零点，可在 2-4 倍压缩下保持困惑度稳定。",
-      "en": "Per-head scale and zero-point quantization achieves 2x-4x KV compression with minimal PPL drift."
+      "zh-CN": "研究（如 KIVI）发现 Key 张量常在固定**通道**出现大幅离群值，而 Value 张量在各 **token** 内部更平滑。因此 K 宜按 channel 量化、V 宜按 token 量化。"
     },
     "objectives": [
       {
-        "zh-CN": "理解INT8/INT4 逐头对称与非对称量化的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of INT8 & INT4 Per-Head KV Quantization"
+        "zh-CN": "KIVI 等低比特 KV Cache 量化算法为何区分对待 Key 和 Value 的量化轴？"
       }
     ],
     "termIds": [
-      "term.kvcq.per-head-quant"
+      "term.Per-Channel Key",
+      "term.Per-Token Value",
+      "term.KIVI"
     ],
     "exampleIds": [
-      "ex.kvcq.int8-int4-per-head.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvcq.int8-int4-per-head.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-kv-cache-quantization.k-vs-v-quant.drill"
+    ]
   },
   {
-    "id": "kvcq.outlier-channel-split",
-    "domain": "ai",
-    "difficulty": "advanced",
+    "id": "ai.mobile-kv-cache-quantization.ppl-eval",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "Key 通道离群值保护与混合精度",
-      "en": "Key Outlier Channels & Mixed-Precision KV"
+      "zh-CN": "量化前后用长文本困惑度（PPL）回归验收"
     },
     "summary": {
-      "zh-CN": "Key 张量常存在固定通道离群值，保留少量高幅值通道为 FP16 可显著降低注意力权重误差。",
-      "en": "Key tensors exhibit persistent outlier channels; keeping top outlier channels in FP16 preserves accuracy."
+      "zh-CN": "每次调整 KV Cache 比特宽或组大小后，必须在长文本基准集上对比 FP16 与量化版的困惑度（PPL）增量及「大海捞针」召回率，确认在可接受损失内。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Key 通道离群值保护与混合精度的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Key Outlier Channels & Mixed-Precision KV"
+        "zh-CN": "为什么验证 KV Cache 量化精度必须使用长上下文测试而非短问答？"
       }
     ],
     "termIds": [
-      "term.kvcq.outlier-channel"
+      "term.Perplexity",
+      "term.回归测试",
+      "term.精度底线"
     ],
     "exampleIds": [
-      "ex.kvcq.outlier-channel-split.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvcq.outlier-channel-split.exercise"
-    ],
-    "estimatedMinutes": 25
-  },
-  {
-    "id": "kvcq.sliding-window-sink",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "Attention Sink 与滑动窗口 KV 逐出",
-      "en": "Attention Sink & Sliding Window Eviction"
-    },
-    "summary": {
-      "zh-CN": "保留前几个初始 Sink Token 与最近窗口 Token，使无限流式对话显存保持恒定上限。",
-      "en": "Retain initial attention sink tokens plus a recent sliding window for bounded-memory streaming."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Attention Sink 与滑动窗口 KV 逐出的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Attention Sink & Sliding Window Eviction"
-      }
-    ],
-    "termIds": [
-      "term.kvcq.attention-sink"
-    ],
-    "exampleIds": [
-      "ex.kvcq.sliding-window-sink.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvcq.sliding-window-sink.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "kvcq.dequant-fused-kernel",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "融合反量化注意力算子减少带宽",
-      "en": "Fused Dequantize-Attention Kernel Bandwidth"
-    },
-    "summary": {
-      "zh-CN": "在 SRAM/寄存器内边读取 INT4 KV 边反量化计算点积，突破端侧 LPDDR5 内存带宽墙。",
-      "en": "Dequantize INT4 KV on the fly inside registers to bypass mobile LPDDR5 memory bandwidth limits."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解融合反量化注意力算子减少带宽的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Fused Dequantize-Attention Kernel Bandwidth"
-      }
-    ],
-    "termIds": [
-      "term.kvcq.fused-dequant"
-    ],
-    "exampleIds": [
-      "ex.kvcq.dequant-fused-kernel.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvcq.dequant-fused-kernel.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "kvcq.paged-kv-block-align",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "PagedAttention 分页块与量化元信息对齐",
-      "en": "Paged KV Block Alignment & Scale Packing"
-    },
-    "summary": {
-      "zh-CN": "将每个 KV 分页块内的缩放因子紧邻量化数据存储，提升缓存行命中率与碎片利用率。",
-      "en": "Co-locate per-block quantization scales inside fixed KV pages to improve cache locality."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解PagedAttention 分页块与量化元信息对齐的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Paged KV Block Alignment & Scale Packing"
-      }
-    ],
-    "termIds": [
-      "term.kvcq.paged-kv"
-    ],
-    "exampleIds": [
-      "ex.kvcq.paged-kv-block-align.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvcq.paged-kv-block-align.exercise"
-    ],
-    "estimatedMinutes": 25
+      "ex.ai.mobile-kv-cache-quantization.ppl-eval.drill"
+    ]
   }
 ]

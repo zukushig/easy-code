@@ -1,176 +1,71 @@
 [
   {
-    "id": "safu.saf-zero-storage-perm",
-    "domain": "systems",
+    "id": "systems.android-saf-documentfile-uri.open-document-tree",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "SAF 无需申请 READ/WRITE_EXTERNAL_STORAGE",
-      "en": "Zero Storage Permissions via SAF"
+      "zh-CN": "ACTION_OPEN_DOCUMENT_TREE 免全盘权限"
     },
     "summary": {
-      "zh-CN": "通过系统文件选择器让用户显式挑选导入/导出目录，应用无需申请敏感的全盘存储权限即可安全读写。",
-      "en": "Letting users pick files via SAF removes the need for broad external storage permissions."
+      "zh-CN": "Scoped Storage 限制应用随意访问外部存储。使用系统选择器 `ACTION_OPEN_DOCUMENT_TREE` 让用户主动授权单个目录，无需申请高危的 `MANAGE_EXTERNAL_STORAGE` 即可读写该目录。"
     },
     "objectives": [
       {
-        "zh-CN": "理解SAF 无需申请 READ/WRITE_EXTERNAL_STORAGE的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Zero Storage Permissions via SAF"
+        "zh-CN": "为什么拿到 SAF 返回的 content:// URI 后不能转成 java.io.File 路径操作？"
       }
     ],
     "termIds": [
-      "term.safu.saf-picker"
+      "term.SAF",
+      "term.ACTION_OPEN_DOCUMENT_TREE",
+      "term.Scoped Storage"
     ],
     "exampleIds": [
-      "ex.safu.saf-zero-storage-perm.demo"
-    ],
-    "exerciseIds": [
-      "ex.safu.saf-zero-storage-perm.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-saf-documentfile-uri.open-document-tree.drill"
+    ]
   },
   {
-    "id": "safu.persistable-uri-grant",
-    "domain": "systems",
+    "id": "systems.android-saf-documentfile-uri.persistable-uri",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "takePersistableUriPermission 跨重启保留访问权",
-      "en": "Persisting Access with takePersistableUriPermission"
+      "zh-CN": "takePersistableUriPermission 重启后保持授权"
     },
     "summary": {
-      "zh-CN": "普通 Intent 返回的 URI 授权在进程重启后失效，必须调用 takePersistableUriPermission 持久化读写权限。",
-      "en": "Persist SAF tree grants across reboots by calling takePersistableUriPermission."
+      "zh-CN": "选择器返回的 URI 授权默认只是临时的，设备重启或进程重建后立即失效。必须立即调用 `contentResolver.takePersistableUriPermission(uri, flags)` 才能长期有效。"
     },
     "objectives": [
       {
-        "zh-CN": "理解takePersistableUriPermission 跨重启保留访问权的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Persisting Access with takePersistableUriPermission"
+        "zh-CN": "用户通过系统选择器授权目录后，重启手机就报 SecurityException 常见原因是什么？"
       }
     ],
     "termIds": [
-      "term.safu.persistable-uri"
+      "term.takePersistableUriPermission",
+      "term.持久化权限",
+      "term.重启生效"
     ],
     "exampleIds": [
-      "ex.safu.persistable-uri-grant.demo"
-    ],
-    "exerciseIds": [
-      "ex.safu.persistable-uri-grant.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-saf-documentfile-uri.persistable-uri.drill"
+    ]
   },
   {
-    "id": "safu.documentfile-tree-ops",
-    "domain": "systems",
-    "difficulty": "beginner",
+    "id": "systems.android-saf-documentfile-uri.documents-contract-perf",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "DocumentFile.fromTreeUri 列出与创建导出包",
-      "en": "Listing & Writing via DocumentFile"
+      "zh-CN": "避开 DocumentFile.listFiles() 性能陷阱"
     },
     "summary": {
-      "zh-CN": "用 DocumentFile.fromTreeUri 包装目录 URI，调用 createFile('application/zip', name) 安全写出学习备份。",
-      "en": "Wrap tree URIs with DocumentFile.fromTreeUri and call createFile to export archives safely."
+      "zh-CN": "`DocumentFile.listFiles()` 枚举目录时会为每个文件发起多次跨进程 IPC 查询（查名称、MIME、大小、修改时间），数千文件目录会卡顿数秒。直接使用 `ContentResolver.query()` 一次性拉取所需列可快 5–10 倍。"
     },
     "objectives": [
       {
-        "zh-CN": "理解DocumentFile.fromTreeUri 列出与创建导出包的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Listing & Writing via DocumentFile"
+        "zh-CN": "枚举大目录下大量 SAF 文档时，用什么替代 `DocumentFile.listFiles()` 更高效？"
       }
     ],
     "termIds": [
-      "term.safu.document-file"
+      "term.DocumentFile",
+      "term.ContentResolver.query",
+      "term.IPC 开销"
     ],
     "exampleIds": [
-      "ex.safu.documentfile-tree-ops.demo"
-    ],
-    "exerciseIds": [
-      "ex.safu.documentfile-tree-ops.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "safu.content-resolver-streams",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "ContentResolver.openOutputStream 流式写入",
-      "en": "Streaming I/O via ContentResolver"
-    },
-    "summary": {
-      "zh-CN": "始终通过 contentResolver.openOutputStream(uri)?.use { ... } 读写内容，切勿尝试将 content:// 转成绝对路径。",
-      "en": "Always stream through ContentResolver.openOutputStream rather than guessing raw file paths."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解ContentResolver.openOutputStream 流式写入的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Streaming I/O via ContentResolver"
-      }
-    ],
-    "termIds": [
-      "term.safu.content-resolver"
-    ],
-    "exampleIds": [
-      "ex.safu.content-resolver-streams.demo"
-    ],
-    "exerciseIds": [
-      "ex.safu.content-resolver-streams.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "safu.mime-filter-open-doc",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "EXTRA_MIME_TYPES 精确过滤导入知识包格式",
-      "en": "Filtering Imports via EXTRA_MIME_TYPES"
-    },
-    "summary": {
-      "zh-CN": "在 ACTION_OPEN_DOCUMENT 中设置 setType('*/*') 并传入 EXTRA_MIME_TYPES = ['application/zip', 'application/json']。",
-      "en": "Set EXTRA_MIME_TYPES on ACTION_OPEN_DOCUMENT to restrict selection to ZIP and JSON packs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解EXTRA_MIME_TYPES 精确过滤导入知识包格式的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Filtering Imports via EXTRA_MIME_TYPES"
-      }
-    ],
-    "termIds": [
-      "term.safu.mime-filter"
-    ],
-    "exampleIds": [
-      "ex.safu.mime-filter-open-doc.demo"
-    ],
-    "exerciseIds": [
-      "ex.safu.mime-filter-open-doc.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "safu.revoke-stale-uri-grants",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "releasePersistableUriPermission 清理失效授权",
-      "en": "Releasing Stale URI Permissions"
-    },
-    "summary": {
-      "zh-CN": "当用户删除自定义导出目录或超过系统 512 条持久化上限时，及时释放旧 URI 授权防止配额耗尽。",
-      "en": "Call releasePersistableUriPermission when removing folders to stay within the OS grant cap."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解releasePersistableUriPermission 清理失效授权的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Releasing Stale URI Permissions"
-      }
-    ],
-    "termIds": [
-      "term.safu.uri-quota"
-    ],
-    "exampleIds": [
-      "ex.safu.revoke-stale-uri-grants.demo"
-    ],
-    "exerciseIds": [
-      "ex.safu.revoke-stale-uri-grants.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-saf-documentfile-uri.documents-contract-perf.drill"
+    ]
   }
 ]

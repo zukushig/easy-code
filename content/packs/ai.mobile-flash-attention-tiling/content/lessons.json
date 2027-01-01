@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-flash-attention-tiling.memory-bottleneck",
+    "title": "标准 Attention 的 O(N²) 显存瓶颈",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "HBM",
+      "SRAM",
+      "O(N^2)"
+    ],
+    "hook": "标准自注意力显式物化 `N×N` 的注意力矩阵并反复读写慢速内存（DRAM/HBM），成为端侧长上下文推理的带宽瓶颈。FlashAttention 将 Q/K/V 切块放进高速片上 SRAM，不写回完整 `N×N` 矩阵。",
+    "predict": {
+      "language": "python",
+      "code": "N = 1024\nbytes_fp16 = N * N * 2\nprint(bytes_fp16 // (1024 * 1024))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "1024×1024 个 FP16 元素共 2 MB，且多头并发时会成倍放大。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "FP16 每个元素占 2 字节而非 1 字节。"
+        }
+      ]
+    },
+    "pitfall": "在移动 GPU/NPU 上只看 FLOPs 往往会误判瓶颈：注意力的计算强度较低，实际耗时主要受 DRAM 带宽限制（Memory-bound）。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `N=2048` 单个头 FP16 注意力矩阵占用多少 MB（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "2048*2048*2 / 1048576 = 8。"
+      ],
+      "solutionCode": "print((2048 * 2048 * 2) // (1024 * 1024))"
+    },
+    "review": {
+      "question": "FlashAttention 的加速本质是减少计算量还是减少访存？",
+      "answer": "核心是 IO 感知，通过分块融合大幅减少慢速内存读写（HBM/DRAM），虽然总计算量略增但端到端更快。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-flash-attention-tiling.online-softmax",
+    "title": "在线 Softmax 数值稳定递推",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-flash-attention-tiling.memory-bottleneck"
+    ],
+    "terms": [
+      "Online Softmax",
+      "m_i",
+      "l_i"
+    ],
+    "hook": "分块计算 Softmax 时无需等全部块算完才找全局最大值：只需动态维护当前最大值 `m` 与指数和 `l`，遇到新块时按 `exp(m_old - m_new)` 重新缩放历史累计值即可。",
+    "predict": {
+      "language": "python",
+      "code": "import math\nm1, m2 = 2.0, 5.0\nscale = math.exp(m1 - max(m1, m2))\nprint(scale < 0.1)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "exp(2 - 5) = exp(-3) ≈ 0.0498 < 0.1。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "指数函数在 -3 处约等于 0.05。"
+        }
+      ]
+    },
+    "pitfall": "忘记在合并新旧块时同时对旧输出累加器 `O` 乘以 `exp(m_old - m_new)`，会导致最终注意力权重归一化错误。",
+    "drill": {
+      "language": "python",
+      "prompt": "若旧最大值为 `4`、新最大值为 `4`，缩放因子 `exp(m_old - m_new)` 是多少（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "exp(0) = 1。"
+      ],
+      "solutionCode": "import math\nprint(int(math.exp(4 - 4)))"
+    },
+    "review": {
+      "question": "在线 Softmax 中动态减去当前最大值 m 的作用是什么？",
+      "answer": "防止 `exp(x)` 在 x 较大时发生上溢变成 `inf` 或 `NaN`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-flash-attention-tiling.tile-sizing",
+    "title": "分块大小 Bc/Br 与 SRAM 容量匹配",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-flash-attention-tiling.online-softmax"
+    ],
+    "terms": [
+      "Tile Size",
+      "SRAM",
+      "占用率"
+    ],
+    "hook": "分块大小 `Br, Bc` 必须满足单个工作组的 `Q_tile + K_tile + V_tile` 之和不超过片上 Shared Memory / SRAM，过大会导致寄存器溢出（spill），过小则削弱数据复用。",
+    "predict": {
+      "language": "python",
+      "code": "Br = Bc = 64\nd = 64\nsram_bytes = (Br * d + 2 * Bc * d) * 2\nprint(sram_bytes // 1024)",
+      "options": [
+        {
+          "label": "24",
+          "isCorrect": true,
+          "feedback": "3 个 64×64 FP16 块各占 8 KB，共 24 KB。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "包含 Q、K、V 三个矩阵块。"
+        }
+      ]
+    },
+    "pitfall": "桌面 GPU 的 Shared Memory 可达 100 KB+，而部分移动端 GPU 仅 16–32 KB，直接照搬 CUDA tile 参数会在手机上编译失败或严重掉速。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `Br=Bc=32, d=64`，FP16 下 Q/K/V 三块共占多少 KB（`12`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 * 32 * 64 * 2 / 1024 = 12。"
+      ],
+      "solutionCode": "print((3 * 32 * 64 * 2) // 1024)"
+    },
+    "review": {
+      "question": "在移动端 GPU 上选择 FlashAttention 分块大小的核心权衡是什么？",
+      "answer": "在不超过片上 Shared Memory 上限的前提下尽量增大块尺寸以提升数据复用和并行占用率。"
+    }
+  }
+]

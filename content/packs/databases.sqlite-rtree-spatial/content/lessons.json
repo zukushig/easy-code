@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-rtree-spatial.rtree-sync-trigger",
+    "title": "用触发器保持主业务表与 R-Tree 虚拟表同步",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "R-Tree",
+      "外部同步",
+      "触发器"
+    ],
+    "hook": "SQLite 的 `rtree` 虚拟表不能直接给普通表当索引挂载，必须独立建表并通过业务层的**同事务写入**或 `AFTER INSERT/DELETE` 触发器保持 `(id, minX, maxX, minY, maxY)` 与主表严格一致。",
+    "predict": {
+      "language": "python",
+      "code": "main_rows, rtree_rows = 1000, 1000\nprint(main_rows == rtree_rows)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "两表行数严格同步才能避免空间检索漏召回或查出孤儿 ID。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两者数量一致。"
+        }
+      ]
+    },
+    "pitfall": "在主表 `DELETE` 了地点却忘了同步删 R-Tree 表对应条目，JOIN 时会白白浪费大量无效命中。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果主表新增 `20` 个地点、删除 `5` 个地点，同事务同步后的 R-Tree 表净增多少条（`15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 - 5 = 15。"
+      ],
+      "solutionCode": "print(20 - 5)"
+    },
+    "review": {
+      "question": "SQLite 中删除了主表一条 POI 记录后，R-Tree 虚拟表里的对应记录会自动删除吗？",
+      "answer": "不会自动删除，必须在同一事务中显式删除或挂载 `AFTER DELETE` 触发器同步。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-rtree-spatial.geohash-vs-rtree",
+    "title": "Geohash（前缀索引）vs R-Tree（原生包围盒）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-rtree-spatial.rtree-sync-trigger"
+    ],
+    "terms": [
+      "Geohash",
+      "R-Tree",
+      "技术选型"
+    ],
+    "hook": "如果数据库支持 R-Tree 且需要查询任意矩形/多边形包围盒，**R-Tree** 直接一条 `WHERE minX <= ? AND maxX >= ?` 即可搞定，无需处理九宫格边界；如果存储是纯 KV（如 Redis）或老旧精简 SQLite 编译版未带 R-Tree，**Geohash** 更通用。",
+    "predict": {
+      "language": "python",
+      "code": "has_rtree = True\nchoice = 'rtree' if has_rtree else 'geohash'\nprint(choice)",
+      "options": [
+        {
+          "label": "rtree",
+          "isCorrect": true,
+          "feedback": "在支持 R-Tree 的 SQLite 环境下原生二维包围盒查询最简洁准确。"
+        },
+        {
+          "label": "geohash",
+          "isCorrect": false,
+          "feedback": "R-Tree 已可用时无需手工维护九宫格。"
+        }
+      ]
+    },
+    "pitfall": "未确认运行环境（如旧手机系统 SQLite 编译选项）是否启用了 `ENABLE_RTREE` 就直接上线建表，可能遇到 `no such module: rtree`。",
+    "drill": {
+      "language": "python",
+      "prompt": "一次二维 R-Tree 相交矩形查询条件 `minX <= maxQ AND maxX >= minQ AND minY <= maxQ AND maxY >= minQ` 共需几个比较不等式（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "X 轴 2 个 + Y 轴 2 个 = 4 个。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "在什么情况下应该优先选 Geohash 而不是 SQLite R-Tree？",
+      "answer": "当底层存储不支持 R-Tree（如纯键值库或未编译 `ENABLE_RTREE` 的 SQLite）时。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-rtree-spatial.aux-columns",
+    "title": "利用 R-Tree 辅助列（+col）直接做过滤免回表",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.sqlite-rtree-spatial.geohash-vs-rtree"
+    ],
+    "terms": [
+      "auxiliary columns",
+      "SQLite 3.24",
+      "免回表"
+    ],
+    "hook": "SQLite 3.24+ 支持在 `rtree` 虚拟表末尾加 **`+category`** 等辅助列（前缀 `+`）：它们不参与空间树分裂，但可以直接在范围查询时顺手过滤类别，减少无谓的主表回表。",
+    "predict": {
+      "language": "python",
+      "code": "cols = ['id', 'minX', 'maxX', 'minY', 'maxY', '+category']\nprint(len(cols))",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "核心 5 列加上 1 个辅助列 +category 共 6 列。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "末尾还包含了辅助列 +category。"
+        }
+      ]
+    },
+    "pitfall": "在辅助列里塞入大段正文或 JSON 会显著撑大 R-Tree 节点文件，只建议放短整型类别码等轻量标量。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个二维 R-Tree 表加上 `+type_id` 和 `+open_flag` 共几个辅助列（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "以 + 开头的共 2 列。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "SQLite R-Tree 建表语句中，给列名加上 `+` 前缀表示什么？",
+      "answer": "表示它是不参与空间树索引排序的辅助数据列（Auxiliary Column），随节点存储便于过滤免回表。"
+    }
+  }
+]

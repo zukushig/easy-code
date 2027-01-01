@@ -1,176 +1,71 @@
 [
   {
-    "id": "flsh.sram-hbm-io-bottleneck",
-    "domain": "ai",
-    "difficulty": "advanced",
+    "id": "ai.mobile-flash-attention-tiling.memory-bottleneck",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "端侧 GPU SRAM 与主存带宽瓶颈分析",
-      "en": "Mobile SRAM vs DRAM Bandwidth"
+      "zh-CN": "标准 Attention 的 O(N²) 显存瓶颈"
     },
     "summary": {
-      "zh-CN": "标准 Attention 将 N x N 矩阵写回主存导致带宽瓶颈，分块将其留在高速缓存。",
-      "en": "Standard Attention materializes N x N matrices in DRAM; tiling keeps blocks in SRAM."
+      "zh-CN": "标准自注意力显式物化 `N×N` 的注意力矩阵并反复读写慢速内存（DRAM/HBM），成为端侧长上下文推理的带宽瓶颈。FlashAttention 将 Q/K/V 切块放进高速片上 SRAM，不写回完整 `N×N` 矩阵。"
     },
     "objectives": [
       {
-        "zh-CN": "理解端侧 GPU SRAM 与主存带宽瓶颈分析的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Mobile SRAM vs DRAM Bandwidth"
+        "zh-CN": "FlashAttention 的加速本质是减少计算量还是减少访存？"
       }
     ],
     "termIds": [
-      "term.flsh.io-complexity"
+      "term.HBM",
+      "term.SRAM",
+      "term.O(N^2)"
     ],
     "exampleIds": [
-      "ex.flsh.sram-hbm-io-bottleneck.demo"
-    ],
-    "exerciseIds": [
-      "ex.flsh.sram-hbm-io-bottleneck.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-flash-attention-tiling.memory-bottleneck.drill"
+    ]
   },
   {
-    "id": "flsh.online-softmax-rescaling",
-    "domain": "ai",
-    "difficulty": "advanced",
+    "id": "ai.mobile-flash-attention-tiling.online-softmax",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Online Softmax 单遍最大值与分母重缩放",
-      "en": "Online Softmax Rescaling"
+      "zh-CN": "在线 Softmax 数值稳定递推"
     },
     "summary": {
-      "zh-CN": "逐块更新局部最大值 m_new 与归一化因子 l_new，无需提前扫描整行。",
-      "en": "Update running max m and normalizer l per tile without scanning the full row twice."
+      "zh-CN": "分块计算 Softmax 时无需等全部块算完才找全局最大值：只需动态维护当前最大值 `m` 与指数和 `l`，遇到新块时按 `exp(m_old - m_new)` 重新缩放历史累计值即可。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Online Softmax 单遍最大值与分母重缩放的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Online Softmax Rescaling"
+        "zh-CN": "在线 Softmax 中动态减去当前最大值 m 的作用是什么？"
       }
     ],
     "termIds": [
-      "term.flsh.online-softmax"
+      "term.Online Softmax",
+      "term.m_i",
+      "term.l_i"
     ],
     "exampleIds": [
-      "ex.flsh.online-softmax-rescaling.demo"
-    ],
-    "exerciseIds": [
-      "ex.flsh.online-softmax-rescaling.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-flash-attention-tiling.online-softmax.drill"
+    ]
   },
   {
-    "id": "flsh.qkv-tile-block-sizing",
-    "domain": "ai",
+    "id": "ai.mobile-flash-attention-tiling.tile-sizing",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "Br 与 Bc 分块尺寸对寄存器溢出控制",
-      "en": "Br/Bc Tile Sizing & Register Budget"
+      "zh-CN": "分块大小 Bc/Br 与 SRAM 容量匹配"
     },
     "summary": {
-      "zh-CN": "依据端侧 GPU 共享内存上限选择 Br、Bc，避免寄存器溢出降频。",
-      "en": "Choose Q/K tile sizes Br and Bc to fit mobile GPU shared memory without spilling."
+      "zh-CN": "分块大小 `Br, Bc` 必须满足单个工作组的 `Q_tile + K_tile + V_tile` 之和不超过片上 Shared Memory / SRAM，过大会导致寄存器溢出（spill），过小则削弱数据复用。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Br 与 Bc 分块尺寸对寄存器溢出控制的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Br/Bc Tile Sizing & Register Budget"
+        "zh-CN": "在移动端 GPU 上选择 FlashAttention 分块大小的核心权衡是什么？"
       }
     ],
     "termIds": [
-      "term.flsh.tile-size"
+      "term.Tile Size",
+      "term.SRAM",
+      "term.占用率"
     ],
     "exampleIds": [
-      "ex.flsh.qkv-tile-block-sizing.demo"
-    ],
-    "exerciseIds": [
-      "ex.flsh.qkv-tile-block-sizing.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "flsh.causal-mask-skip-upper",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "因果掩码下三角跳过无效上三角分块",
-      "en": "Causal Mask Upper-Tile Skip"
-    },
-    "summary": {
-      "zh-CN": "自回归解码与预填充阶段可直接跳过列索引大于行索引的整个上三角块。",
-      "en": "Skip entire upper-triangular K/V tiles during causal prefill to cut FLOPs in half."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解因果掩码下三角跳过无效上三角分块的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Causal Mask Upper-Tile Skip"
-      }
-    ],
-    "termIds": [
-      "term.flsh.causal-skip"
-    ],
-    "exampleIds": [
-      "ex.flsh.causal-mask-skip-upper.demo"
-    ],
-    "exerciseIds": [
-      "ex.flsh.causal-mask-skip-upper.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "flsh.gqa-kv-head-sharing",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "GQA 分组查询注意力减少 KV 块加载",
-      "en": "GQA KV-Head Sharing"
-    },
-    "summary": {
-      "zh-CN": "多个 Query 头共享一组 KV 块，在端侧长上下文推理中成倍降低访存量。",
-      "en": "Group Query Attention shares KV tiles across Q heads to slash mobile memory traffic."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解GQA 分组查询注意力减少 KV 块加载的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of GQA KV-Head Sharing"
-      }
-    ],
-    "termIds": [
-      "term.flsh.gqa"
-    ],
-    "exampleIds": [
-      "ex.flsh.gqa-kv-head-sharing.demo"
-    ],
-    "exerciseIds": [
-      "ex.flsh.gqa-kv-head-sharing.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "flsh.fp16-accumulator-fp32",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "FP16 输入与 FP32 累加防止数值下溢",
-      "en": "FP16 Inputs with FP32 Accumulator"
-    },
-    "summary": {
-      "zh-CN": "点积与指数累加保持 FP32 精度，兼顾半精度带宽与输出数值稳定性。",
-      "en": "Multiply FP16 tiles into FP32 accumulators to prevent underflow in long sequences."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解FP16 输入与 FP32 累加防止数值下溢的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of FP16 Inputs with FP32 Accumulator"
-      }
-    ],
-    "termIds": [
-      "term.flsh.mixed-accum"
-    ],
-    "exampleIds": [
-      "ex.flsh.fp16-accumulator-fp32.demo"
-    ],
-    "exerciseIds": [
-      "ex.flsh.fp16-accumulator-fp32.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-flash-attention-tiling.tile-sizing.drill"
+    ]
   }
 ]

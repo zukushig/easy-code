@@ -1,192 +1,71 @@
 [
   {
-    "id": "security.android-biometric-crypto-object.class3-strength",
-    "domain": "security",
+    "id": "security.android-biometric-crypto-object.why-crypto-object",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Class 3 强生物特征级别",
-      "en": "BIOMETRIC_STRONG Class 3"
+      "zh-CN": "为什么仅靠 onAuthenticationSucceeded 回调不够安全"
     },
     "summary": {
-      "zh-CN": "加密操作必须要求 BIOMETRIC_STRONG 强认证。",
-      "en": "Require BIOMETRIC_STRONG for hardware-bound crypto."
+      "zh-CN": "如果代码只是等 `onAuthenticationSucceeded()` 返回就设 `isUnlocked = true`，攻击者在已 Root 设备上用 Frida Hook 一下回调就能直接绕过生物识别；绑定 `CryptoObject` 后，**不通过真机生物核验，硬件 Keystore 根本不会吐出可解密密钥**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证Class 3 强生物特征级别",
-        "en": "Understand and verify BIOMETRIC_STRONG Class 3"
+        "zh-CN": "为什么高敏业务不要只靠 `onAuthenticationSucceeded()` 的成功回调做鉴权？"
       }
     ],
     "termIds": [
-      "term.security.android-biometric-crypto-object.class3-strength"
+      "term.BiometricPrompt",
+      "term.CryptoObject",
+      "term.Frida"
     ],
     "exampleIds": [
-      "ex.security.android-biometric-crypto-object.class3-strength.demo"
-    ],
-    "exerciseIds": [
-      "ex.security.android-biometric-crypto-object.class3-strength.exercise"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10
+      "ex.security.android-biometric-crypto-object.why-crypto-object.drill"
+    ]
   },
   {
-    "id": "security.android-biometric-crypto-object.auth-per-use",
-    "domain": "security",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "每次使用均需验证",
-      "en": "Auth-Per-Use Key Policy"
-    },
-    "summary": {
-      "zh-CN": "将密钥超时设为 0 确保每次解密都弹窗确认。",
-      "en": "Set auth validity duration to 0 for per-use prompts."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证每次使用均需验证",
-        "en": "Understand and verify Auth-Per-Use Key Policy"
-      }
-    ],
-    "termIds": [
-      "term.security.android-biometric-crypto-object.auth-per-use"
-    ],
-    "exampleIds": [
-      "ex.security.android-biometric-crypto-object.auth-per-use.demo"
-    ],
-    "exerciseIds": [
-      "ex.security.android-biometric-crypto-object.auth-per-use.exercise"
-    ],
-    "prerequisites": [
-      "security.android-biometric-crypto-object.class3-strength"
-    ],
-    "estimatedMinutes": 12
-  },
-  {
-    "id": "security.android-biometric-crypto-object.key-invalidation",
-    "domain": "security",
+    "id": "security.android-biometric-crypto-object.invalidate-enroll",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "生物特征变更自动失效",
-      "en": "Invalidate on New Enrollment"
+      "zh-CN": "新增指纹后自动失效旧密钥"
     },
     "summary": {
-      "zh-CN": "新增指纹后自动作废旧私钥防范未授权访问。",
-      "en": "Invalidate bound keys when new biometrics enroll."
+      "zh-CN": "如果他人借用手机并录入了新指纹，未开启失效策略的旧密钥仍会被新指纹解开；生成密钥时设置 `setInvalidatedByBiometricEnrollment(true)`，一旦生物特征变更，旧密钥自动作废并要求重新登录校验。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证生物特征变更自动失效",
-        "en": "Understand and verify Invalidate on New Enrollment"
+        "zh-CN": "捕获到 `KeyPermanentlyInvalidatedException` 时，App 应该怎么处理？"
       }
     ],
     "termIds": [
-      "term.security.android-biometric-crypto-object.key-invalidation"
+      "term.setInvalidatedByBiometricEnrollment",
+      "term.Keystore",
+      "term.密钥失效"
     ],
     "exampleIds": [
-      "ex.security.android-biometric-crypto-object.key-invalidation.demo"
-    ],
-    "exerciseIds": [
-      "ex.security.android-biometric-crypto-object.key-invalidation.exercise"
-    ],
-    "prerequisites": [
-      "security.android-biometric-crypto-object.auth-per-use"
-    ],
-    "estimatedMinutes": 14
+      "ex.security.android-biometric-crypto-object.invalidate-enroll.drill"
+    ]
   },
   {
-    "id": "security.android-biometric-crypto-object.nonce-binding",
-    "domain": "security",
+    "id": "security.android-biometric-crypto-object.strong-auth",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "加密对象与挑战绑定",
-      "en": "CryptoObject Challenge Binding"
+      "zh-CN": "AUTHENTICATOR 与 BIOMETRIC_STRONG 约束"
     },
     "summary": {
-      "zh-CN": "用已解锁 Cipher 对服务端随机数做签名证明。",
-      "en": "Sign server challenge using unlocked Cipher."
+      "zh-CN": "Android 定义了三档生物识别强度，只有满足 `BIOMETRIC_STRONG`（Class 3）的传感器才允许结合 `CryptoObject` 使用；调用 `BiometricPrompt.PromptInfo.Builder` 时显式声明 `setAllowedAuthenticators(BIOMETRIC_STRONG)` 可避免误放行低强度方式。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证加密对象与挑战绑定",
-        "en": "Understand and verify CryptoObject Challenge Binding"
+        "zh-CN": "为什么 `CryptoObject` 必须搭配 `BIOMETRIC_STRONG` 而不是 `BIOMETRIC_WEAK`？"
       }
     ],
     "termIds": [
-      "term.security.android-biometric-crypto-object.nonce-binding"
+      "term.BIOMETRIC_STRONG",
+      "term.Class 3",
+      "term.setAllowedAuthenticators"
     ],
     "exampleIds": [
-      "ex.security.android-biometric-crypto-object.nonce-binding.demo"
-    ],
-    "exerciseIds": [
-      "ex.security.android-biometric-crypto-object.nonce-binding.exercise"
-    ],
-    "prerequisites": [
-      "security.android-biometric-crypto-object.key-invalidation"
-    ],
-    "estimatedMinutes": 16
-  },
-  {
-    "id": "security.android-biometric-crypto-object.fallback-pin",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "设备凭据回退策略",
-      "en": "Device Credential Fallback"
-    },
-    "summary": {
-      "zh-CN": "当生物识别不可用时允许回退系统锁屏 PIN。",
-      "en": "Allow fallback to device PIN when appropriate."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证设备凭据回退策略",
-        "en": "Understand and verify Device Credential Fallback"
-      }
-    ],
-    "termIds": [
-      "term.security.android-biometric-crypto-object.fallback-pin"
-    ],
-    "exampleIds": [
-      "ex.security.android-biometric-crypto-object.fallback-pin.demo"
-    ],
-    "exerciseIds": [
-      "ex.security.android-biometric-crypto-object.fallback-pin.exercise"
-    ],
-    "prerequisites": [
-      "security.android-biometric-crypto-object.nonce-binding"
-    ],
-    "estimatedMinutes": 18
-  },
-  {
-    "id": "security.android-biometric-crypto-object.error-lockout",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "连续失败锁定退避",
-      "en": "Lockout Error Handling"
-    },
-    "summary": {
-      "zh-CN": "识别永久锁定与临时锁定错误码并提示用户。",
-      "en": "Handle temporary and permanent lockout states gracefully."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证连续失败锁定退避",
-        "en": "Understand and verify Lockout Error Handling"
-      }
-    ],
-    "termIds": [
-      "term.security.android-biometric-crypto-object.error-lockout"
-    ],
-    "exampleIds": [
-      "ex.security.android-biometric-crypto-object.error-lockout.demo"
-    ],
-    "exerciseIds": [
-      "ex.security.android-biometric-crypto-object.error-lockout.exercise"
-    ],
-    "prerequisites": [
-      "security.android-biometric-crypto-object.fallback-pin"
-    ],
-    "estimatedMinutes": 20
+      "ex.security.android-biometric-crypto-object.strong-auth.drill"
+    ]
   }
 ]

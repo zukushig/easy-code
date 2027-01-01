@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "architecture.workflow-temporal.event-history",
+    "title": "事件历史与确定性重放（Replay）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Temporal",
+      "事件历史",
+      "确定性重放"
+    ],
+    "hook": "Temporal 把工作流的每一步执行结果持久化为追加事件历史（Event History）。Worker 崩溃重启后，只需从头确定性重放代码并直接复用历史结果即可续跑。",
+    "predict": {
+      "language": "python",
+      "code": "history = [('ok', 'A'), ('ok', 'B')]\nprint(len(history))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "前两步结果已记录，重放时跳过真实调用直接返回缓存结果。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "事件历史不会在进程重启后清空。"
+        }
+      ]
+    },
+    "pitfall": "在 Workflow 函数里直接调用 `random()`、`time.time()` 或发起 HTTP 请求会破坏确定性，导致重放时与历史事件不匹配报错。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知已完成步骤 `history = ['step1', 'step2']`，总步骤 `all_steps = ['step1', 'step2', 'step3', 'step4']`，打印下一步要执行的步骤名（`step3`）。",
+      "starterCode": "history = ['step1', 'step2']\nall_steps = ['step1', 'step2', 'step3', 'step4']\nprint('')",
+      "expectedOutput": "step3\n",
+      "validationMode": "exact",
+      "hints": [
+        "下标 `len(history)` 正好指向第一个未完成的步骤。"
+      ],
+      "solutionCode": "history = ['step1', 'step2']\nall_steps = ['step1', 'step2', 'step3', 'step4']\nprint(all_steps[len(history)])"
+    },
+    "review": {
+      "question": "为什么外部 I/O 必须放进 Activity 而不是直接写在 Workflow 里？",
+      "answer": "Activity 会被持久化记录结果并支持重试，保证 Workflow 本身纯粹确定、可安全重放。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.workflow-temporal.activity-retry",
+    "title": "Activity 心跳与退避重试",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.workflow-temporal.event-history"
+    ],
+    "terms": [
+      "Activity",
+      "Heartbeat",
+      "超时"
+    ],
+    "hook": "长耗时 Activity（如视频转码）需要定期发送心跳（Heartbeat），若 Worker 失联则引擎能立刻感知超时并调度其他 Worker 重试。",
+    "predict": {
+      "language": "python",
+      "code": "attempts = 3\nbackoff = [1 * (2 ** i) for i in range(attempts)]\nprint(backoff)",
+      "options": [
+        {
+          "label": "[1, 2, 4]",
+          "isCorrect": true,
+          "feedback": "失败后按指数间隔拉长重试，避免打垮外部依赖。"
+        },
+        {
+          "label": "[1, 1, 1]",
+          "isCorrect": false,
+          "feedback": "未应用指数退避。"
+        }
+      ]
+    },
+    "pitfall": "无上限重试遇到永久性业务错误（如参数非法、余额不足）会白白耗尽资源；必须把不可重试错误标记为 `NonRetryable`。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定重试列表 `errors = ['timeout', 'invalid_arg']` 与不可重试集合 `{'invalid_arg'}`，统计会继续重试的错误数（`1`）。",
+      "starterCode": "errors = ['timeout', 'invalid_arg']\nnon_retry = {'invalid_arg'}\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计不在 `non_retry` 集合里的错误个数。"
+      ],
+      "solutionCode": "errors = ['timeout', 'invalid_arg']\nnon_retry = {'invalid_arg'}\nprint(sum(1 for e in errors if e not in non_retry))"
+    },
+    "review": {
+      "question": "Activity 心跳除了保活还能携带什么？",
+      "answer": "可以携带进度检查点（Progress Details），重试时新 Worker 能从上次中断点续做而非重头来过。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.workflow-temporal.signal-query",
+    "title": "Signal 唤醒与人工审批长流程",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.workflow-temporal.activity-retry"
+    ],
+    "terms": [
+      "Signal",
+      "Query",
+      "长周期流程"
+    ],
+    "hook": "工作流可以在内存之外「休眠」几天甚至几个月而不占线程；通过外部 Signal（如支付回调、主管审批）即可精准唤醒推进下一状态。",
+    "predict": {
+      "language": "python",
+      "code": "approved = True\nnext_state = 'ship' if approved else 'cancel'\nprint(next_state)",
+      "options": [
+        {
+          "label": "ship",
+          "isCorrect": true,
+          "feedback": "收到批准 Signal 后流程立即继续执行发货步骤。"
+        },
+        {
+          "label": "cancel",
+          "isCorrect": false,
+          "feedback": "条件为 True 时不应走取消分支。"
+        }
+      ]
+    },
+    "pitfall": "长时间运行的工作流发布新代码时若直接修改控制流结构，会导致老版本实例重放失败；需配合 `patched`/`versioning` API 兼容。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟状态机 `state='waiting'`，收到事件 `event='approve'` 时转为 `'done'` 并打印（`done`）。",
+      "starterCode": "state, event = 'waiting', 'approve'\nprint(state)",
+      "expectedOutput": "done\n",
+      "validationMode": "exact",
+      "hints": [
+        "当 `state == 'waiting'` 且 `event == 'approve'` 时更新为 `'done'`。"
+      ],
+      "solutionCode": "state, event = 'waiting', 'approve'\nif state == 'waiting' and event == 'approve':\n    state = 'done'\nprint(state)"
+    },
+    "review": {
+      "question": "Signal 和 Query 在工作流引擎中的本质区别是什么？",
+      "answer": "Signal 会写入事件历史并改变工作流状态；Query 是只读操作，不会修改状态也不会持久化新事件。"
+    }
+  }
+]

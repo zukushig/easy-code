@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-apk-size-analyzer.zip-breakdown",
+    "title": "先按 lib / res / dex 拆解体积大头",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "APK 瘦身",
+      "lib",
+      "dex"
+    ],
+    "hook": "优化包体前先看 APK 组成大头：通常 `lib/`（原生 `.so`）和 `res/`（未压缩 PNG/字体）占 70% 以上，删几行 Kotlin 几乎不减体积。",
+    "predict": {
+      "language": "python",
+      "code": "parts = {'lib': 30, 'res': 12, 'dex': 8}\nprint(max(parts, key=parts.get))",
+      "options": [
+        {
+          "label": "lib",
+          "isCorrect": true,
+          "feedback": "原生 .so 库占最大头，优先清理冗余 ABI 与调试符号。"
+        },
+        {
+          "label": "dex",
+          "isCorrect": false,
+          "feedback": "dex 仅占 8MB。"
+        }
+      ]
+    },
+    "pitfall": "Release 构建忘了开启 `stripDebugSymbols` 会把几十 MB 调试符号直接塞进手机安装包。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 `{'lib': 20, 'res': 25, 'dex': 6}` 中打印最应优先瘦身的目录（`res`）。",
+      "starterCode": "parts = {'lib': 20, 'res': 25, 'dex': 6}\nprint('')",
+      "expectedOutput": "res\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `max(parts, key=parts.get)`。"
+      ],
+      "solutionCode": "parts = {'lib': 20, 'res': 25, 'dex': 6}\nprint(max(parts, key=parts.get))"
+    },
+    "review": {
+      "question": "分析 APK 安装包体积时通常最先排查哪两个目录？",
+      "answer": "`lib/`（原生 `.so` 架构库与调试符号）和 `res/` / `assets/`（大图、音频与全量字体）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-apk-size-analyzer.webp-shrink",
+    "title": "PNG 转 WebP 显著压缩图片资源",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-apk-size-analyzer.zip-breakdown"
+    ],
+    "terms": [
+      "WebP",
+      "shrinkResources",
+      "资源"
+    ],
+    "hook": "把 `res/drawable` 里大尺寸 PNG 转成 WebP（无损或高质有损）通常能立竿见影省下 30%-70% 图像体积；纯几何图标优先用矢量 `VectorDrawable`。",
+    "predict": {
+      "language": "python",
+      "code": "png_kb, webp_kb = 100, 35\nprint(png_kb - webp_kb)",
+      "options": [
+        {
+          "label": "65",
+          "isCorrect": true,
+          "feedback": "单图省下 65KB，批量转换收益极大。"
+        },
+        {
+          "label": "35",
+          "isCorrect": false,
+          "feedback": "35KB 是转换后大小。"
+        }
+      ]
+    },
+    "pitfall": "未开 `isMinifyEnabled = true` 时直接配置 `isShrinkResources = true` 会被 Gradle 报错或无效。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算总计 `400KB` 图片转为 WebP 后剩 `160KB`，省下的体积百分比整数（`60`）。",
+      "starterCode": "old, new = 400, 160\nprint(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int((old - new) * 100 / old)`。"
+      ],
+      "solutionCode": "old, new = 400, 160\nprint(int((old - new) * 100 / old))"
+    },
+    "review": {
+      "question": "开启 Gradle `isShrinkResources = true` 依赖哪一项先开启？",
+      "answer": "`isMinifyEnabled = true`（R8 代码收缩），否则编译器无法知道哪些资源已无代码引用。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-apk-size-analyzer.abi-filter",
+    "title": "按需裁剪 ABI 减少冗余 .so",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-apk-size-analyzer.webp-shrink"
+    ],
+    "terms": [
+      "ABI",
+      "arm64-v8a",
+      "体积"
+    ],
+    "hook": "真机几乎全是 `arm64-v8a` / `armeabi-v7a`，仅模拟器用 `x86_64`。为特定直发渠道包裁剪掉 `x86_64` 可直接砍掉三成 `.so` 体积。",
+    "predict": {
+      "language": "python",
+      "code": "abis = ['arm64-v8a', 'armeabi-v7a', 'x86_64']\nprint(len(abis) - 1)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "保留主流真机架构，直发包移除 x86_64。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "未剔除模拟器架构。"
+        }
+      ]
+    },
+    "pitfall": "面向 Google Play 分发时若错误用 `abiFilters` 写死删掉 `x86_64`，会导致 Chromebook 与 x86 平板设备无法安装。",
+    "drill": {
+      "language": "python",
+      "prompt": "若每个 ABI 占 `8MB`，移除 1 个模拟器 ABI 可立省多少 MB（`8`）？",
+      "starterCode": "per_abi = 8\nprint(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "移除 1 个架构即省 `8MB`。"
+      ],
+      "solutionCode": "per_abi = 8\nprint(per_abi * 1)"
+    },
+    "review": {
+      "question": "面向 Google Play 上传 AAB 时还需要手动用 `abiFilters` 删掉 `x86_64` 吗？",
+      "answer": "通常不需要，Play 商店会自动按用户设备硬件精准下发单一 ABI 分片，保留全部可兼顾模拟器与 Chromebook。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-window-functions.row-number-rank-dense",
+    "title": "ROW_NUMBER、RANK 与 DENSE_RANK 的并列差异",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "ROW_NUMBER",
+      "RANK",
+      "DENSE_RANK"
+    ],
+    "hook": "排行榜分数 `[100, 90, 90, 80]` 怎么排第 4 名？`ROW_NUMBER` 给 `1,2,3,4`；`RANK` 跳名次给 `1,2,2,4`；`DENSE_RANK` 紧密不跳给 **`1,2,2,3`**。",
+    "predict": {
+      "language": "python",
+      "code": "scores = [100, 90, 90, 80]\n# DENSE_RANK 结果\nprint([1, 2, 2, 3][-1])",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "DENSE_RANK 在两个并列第 2 名后紧接着给第 3 名。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "跳到第 4 名的是 RANK()，不是 DENSE_RANK()。"
+        }
+      ]
+    },
+    "pitfall": "在“每个分组取最新 1 条”场景下必须用 `ROW_NUMBER()` 并加上确定性第二排序键（如 `id DESC`），避免并列时间戳返回不稳定的行。",
+    "drill": {
+      "language": "python",
+      "prompt": "分数 `[95, 95, 85]` 使用 `RANK()` 排序时，最后一个分数 `85` 的名次是多少。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "两个 95 并列第 1，RANK() 跳过第 2 名，所以 85 是第 3 名。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "在排行榜存在并列高分时，`RANK()` 与 `DENSE_RANK()` 的核心区别是什么？",
+      "answer": "`RANK()` 会在并列后跳过相应名次（1,1,3），`DENSE_RANK()` 保持名次连续（1,1,2）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-window-functions.partition-by-group-top-n",
+    "title": "PARTITION BY 实现分组 Top-N 查询",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-window-functions.row-number-rank-dense"
+    ],
+    "terms": [
+      "PARTITION BY",
+      "分组 Top-N",
+      "子查询过滤"
+    ],
+    "hook": "想要“每个学科里耗时最长的 3 节课程”？普通 `GROUP BY` 会把行压扁丢掉明细，而 **`PARTITION BY domain ORDER BY duration DESC`** 会在保留每一行的前提下各自独立编号。",
+    "predict": {
+      "language": "python",
+      "code": "rows = [('ai', 1), ('ai', 2), ('ai', 3), ('ai', 4), ('db', 1), ('db', 2)]\ntop2 = [r for r in rows if r[1] <= 2]\nprint(len(top2))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "ai 保留前 2 条，db 保留前 2 条，共 4 条。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "PARTITION BY 按分组独立编号，各取前 2 条。"
+        }
+      ]
+    },
+    "pitfall": "SQLite 中不能直接写 `WHERE ROW_NUMBER() OVER (...) <= 3`；必须把窗口函数放进 **CTE 或子查询**，再在外层 `WHERE rn <= 3` 过滤。",
+    "drill": {
+      "language": "python",
+      "prompt": "有 3 个领域，每个领域各有 5 节课，若按领域取 `rn <= 2`，结果集共有多少行。",
+      "starterCode": "domains, k = 3, 2\nprint(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 个分组 × 每组最多 2 行。"
+      ],
+      "solutionCode": "domains, k = 3, 2\nprint(domains * k)"
+    },
+    "review": {
+      "question": "为什么窗口函数不能直接写在 SQL 的 `WHERE` 子句里进行过滤？",
+      "answer": "SQL 执行顺序中 `WHERE` 早于窗口函数求值；必须先在子查询或 CTE 中算出窗口列，再在外层过滤。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-window-functions.lead-lag-progress-delta",
+    "title": "用 LAG/LEAD 计算前后两次测验分差",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-window-functions.partition-by-group-top-n"
+    ],
+    "terms": [
+      "LAG",
+      "LEAD",
+      "环比增量"
+    ],
+    "hook": "想知道用户这次复习比上次进步了多少？**`LAG(score, 1, 0) OVER (PARTITION BY user_id ORDER BY ts)`** 直接把上一行的分数拉到当前行并排相减，无需昂贵的自连接。",
+    "predict": {
+      "language": "python",
+      "code": "scores = [60, 75, 72]\ndeltas = [scores[i] - scores[i-1] for i in range(1, len(scores))]\nprint(deltas)",
+      "options": [
+        {
+          "label": "[15, -3]",
+          "isCorrect": true,
+          "feedback": "75-60 = 15，72-75 = -3。"
+        },
+        {
+          "label": "[15, 3]",
+          "isCorrect": false,
+          "feedback": "第二次比第一次低 3 分，差值为负数。"
+        }
+      ]
+    },
+    "pitfall": "`LAG(col)` 在第一行默认返回 `NULL`；建议传入第三个参数作为默认值（如 `LAG(score, 1, score)`），防止后续算术表达式传播 `NULL`。",
+    "drill": {
+      "language": "python",
+      "prompt": "连续三次测验得分 `[50, 68, 80]`，打印最后一次相比前一次的进步分差。",
+      "starterCode": "scores = [50, 68, 80]\nprint(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "80 - 68 = 12。"
+      ],
+      "solutionCode": "scores = [50, 68, 80]\nprint(scores[-1] - scores[-2])"
+    },
+    "review": {
+      "question": "相比表自连接，`LAG()`/`LEAD()` 在计算相邻行差值时有什么优势？",
+      "answer": "语义更简洁且只需一次排序扫描，避免了 `O(n^2)` 潜在连接风险和复杂的边界对齐。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "dynamic.programming.overlapping-sub",
+    "title": "记忆化消灭斐波那契指数重叠子问题",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "DP",
+      "记忆化",
+      "重叠子问题"
+    ],
+    "hook": "朴素递归算 `fib(40)` 要重复计算几亿次相同子问题。只要把算过的结果缓存起来，复杂度瞬间从 `O(2^N)` 塌缩到 `O(N)`。",
+    "predict": {
+      "language": "python",
+      "code": "a, b = 0, 1\nfor _ in range(5):\n    a, b = b, a + b\nprint(a)",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "迭代递推依次为 1, 1, 2, 3, 5，零递归栈开销。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "8 是第 6 项。"
+        }
+      ]
+    },
+    "pitfall": "盲目对所有递归都用全局字典缓存而不区分边界输入，会导致内存泄漏或跨测试用例污染。",
+    "drill": {
+      "language": "python",
+      "prompt": "用自底向上 DP 计算第 `7` 项斐波那契数（`fib(0)=0, fib(1)=1`，打印 `13`）。",
+      "starterCode": "a, b = 0, 1\nprint(0)",
+      "expectedOutput": "13\n",
+      "validationMode": "exact",
+      "hints": [
+        "循环 7 次更新 `a, b = b, a + b`。"
+      ],
+      "solutionCode": "a, b = 0, 1\nfor _ in range(7):\n    a, b = b, a + b\nprint(a)"
+    },
+    "review": {
+      "question": "动态规划适用的两个经典前提性质是什么？",
+      "answer": "最优子结构（大问题最优解由子问题最优解构成）与重叠子问题（同一子问题会被反复求解）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "dynamic.programming.state-transition",
+    "title": "定义清晰状态方程：爬楼梯",
+    "difficulty": "intermediate",
+    "prereq": [
+      "dynamic.programming.overlapping-sub"
+    ],
+    "terms": [
+      "状态转移",
+      "DP",
+      "空间优化"
+    ],
+    "hook": "每次只能走 1 或 2 步，到达第 `i` 阶的走法数等于 `dp[i-1] + dp[i-2]`。因为只依赖前两项，还可以进一步把空间压缩到 `O(1)`。",
+    "predict": {
+      "language": "python",
+      "code": "dp = [1, 1, 2, 3, 5]\nprint(dp[4])",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "走到第 4 阶共有 5 种不同步法组合。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "不是线性相等。"
+        }
+      ]
+    },
+    "pitfall": "写 DP 时漏掉 `dp[0]`/`dp[1]` 初始基准值或循环下标越界，是最常见的起步 Bug。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算爬 `6` 阶楼梯的总方法数（`dp[0]=1, dp[1]=1`，打印 `13`）。",
+      "starterCode": "n = 6\nprint(0)",
+      "expectedOutput": "13\n",
+      "validationMode": "exact",
+      "hints": [
+        "依次为 `1, 1, 2, 3, 5, 8, 13`。"
+      ],
+      "solutionCode": "n = 6\na, b = 1, 1\nfor _ in range(n - 1):\n    a, b = b, a + b\nprint(b)"
+    },
+    "review": {
+      "question": "滚动变量把一维 DP 数组压缩到 `O(1)` 空间的条件是什么？",
+      "answer": "当前状态 `dp[i]` 只依赖常数个最近的前驱状态（如 `i-1` 和 `i-2`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "dynamic.programming.coin-change",
+    "title": "最小硬币凑零钱：从局部贪心到全局最优",
+    "difficulty": "intermediate",
+    "prereq": [
+      "dynamic.programming.state-transition"
+    ],
+    "terms": [
+      "凑零钱",
+      "贪心反例",
+      "DP"
+    ],
+    "hook": "面额 `[1, 3, 4]` 凑 `6`：贪心先拿最大的 `4` 会得到 `4+1+1`（3 枚），而 DP 能找出真正的全局最优 `3+3`（2 枚）。",
+    "predict": {
+      "language": "python",
+      "code": "coins = [1, 3, 4]\namount = 6\ndp = [99] * (amount + 1)\ndp[0] = 0\nfor x in range(1, amount + 1):\n    dp[x] = min(dp[x - c] + 1 for c in coins if x >= c)\nprint(dp[amount])",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "全局最优解是 3 + 3 共 2 枚硬币。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "3 枚是贪心算法的次优陷阱。"
+        }
+      ]
+    },
+    "pitfall": "无法凑出的金额若不检查哨兵值 `inf`，会误把 `inf` 当成有效枚数返回。",
+    "drill": {
+      "language": "python",
+      "prompt": "用面额 `[2, 5]` 凑 `11`，打印最少需要几枚硬币（`4`）。",
+      "starterCode": "coins = [2, 5]\namount = 11\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "`5 + 2 + 2 + 2` 共 `4` 枚。"
+      ],
+      "solutionCode": "coins = [2, 5]\namount = 11\ndp = [999] * (amount + 1)\ndp[0] = 0\nfor x in range(1, amount + 1):\n    for c in coins:\n        if x >= c:\n            dp[x] = min(dp[x], dp[x - c] + 1)\nprint(dp[amount])"
+    },
+    "review": {
+      "question": "为什么凑零钱问题不能无脑用「每次选最大面额」的贪心策略？",
+      "answer": "只有特定正则货币体系才满足贪心选择性质；一般面额（如 `[1,3,4]` 凑 `6`）贪心会陷入次优陷阱，需要 DP。"
+    }
+  }
+]

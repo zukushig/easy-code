@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "distributed.crdt-gossip.g-counter",
+    "title": "G-Counter 只增计数器可交换合并",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "CRDT",
+      "G-Counter",
+      "最终一致"
+    ],
+    "hook": "CRDT 让多节点在断网情况下也能各自写入，重连后无需中心协调即可合并出一致状态。G-Counter 按节点存计数，合并时对每个节点取 `max`。",
+    "predict": {
+      "language": "python",
+      "code": "a = [2, 1]\nb = [1, 4]\nmerged = [max(x, y) for x, y in zip(a, b)]\nprint(sum(merged))",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "逐槽位取 max 得到 [2, 4]，总计 6，满足交换律与幂等律。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "直接相加会在重复同步时把同一笔增量翻倍。"
+        }
+      ]
+    },
+    "pitfall": "普通计数器做同步合并时如果用加法而不是逐节点 `max`，网络重传一次消息就会导致计数翻倍失真。",
+    "drill": {
+      "language": "python",
+      "prompt": "合并节点 A `[3, 0, 2]` 与节点 B `[1, 5, 2]` 的 G-Counter，打印总计（`10`）。",
+      "starterCode": "a = [3, 0, 2]\nb = [1, 5, 2]\nprint(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "先逐位取 `max`，再用 `sum(...)` 求和。"
+      ],
+      "solutionCode": "a = [3, 0, 2]\nb = [1, 5, 2]\nprint(sum(max(x, y) for x, y in zip(a, b)))"
+    },
+    "review": {
+      "question": "CRDT merge 函数必须满足哪三条数学性质？",
+      "answer": "交换律（顺序无关）、结合律（分组无关）和幂等律（重复合并结果不变）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.crdt-gossip.lww-register",
+    "title": "LWW-Register 最后写入胜出",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.crdt-gossip.g-counter"
+    ],
+    "terms": [
+      "LWW",
+      "时间戳",
+      "并发写"
+    ],
+    "hook": "最后写入胜出寄存器（LWW-Register）给每次写操作附带时间戳，合并时保留时间戳更大者；时间戳相同时用节点 ID 打破平局。",
+    "predict": {
+      "language": "python",
+      "code": "a = (10, 'n1', 'cat')\nb = (12, 'n2', 'dog')\nprint(max(a, b)[2])",
+      "options": [
+        {
+          "label": "dog",
+          "isCorrect": true,
+          "feedback": "时间戳 12 > 10，保留 dog。"
+        },
+        {
+          "label": "cat",
+          "isCorrect": false,
+          "feedback": "较旧写入被淘汰。"
+        }
+      ]
+    },
+    "pitfall": "严重依赖物理挂钟会导致时钟超前节点一直覆盖其他正常节点的较新写入，生产中建议使用混合逻辑时钟（HLC）。",
+    "drill": {
+      "language": "python",
+      "prompt": "合并 `(5, 'a', 'old')` 与 `(5, 'b', 'new')`（同时间戳按 nodeId 字典序最大胜出），打印胜出值（`new`）。",
+      "starterCode": "r1 = (5, 'a', 'old')\nr2 = (5, 'b', 'new')\nprint('')",
+      "expectedOutput": "new\n",
+      "validationMode": "exact",
+      "hints": [
+        "Python 元组比较会自动先比时间戳再比 nodeId。"
+      ],
+      "solutionCode": "r1 = (5, 'a', 'old')\nr2 = (5, 'b', 'new')\nprint(max(r1, r2)[2])"
+    },
+    "review": {
+      "question": "LWW-Register 在物理时钟不同步时会出什么问题？",
+      "answer": "时钟跑快的节点可能用旧逻辑操作覆盖掉实际更晚发生的合法写入，造成静默数据丢失。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.crdt-gossip.gossip-spread",
+    "title": "Gossip 疫病传播指数收敛",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.crdt-gossip.lww-register"
+    ],
+    "terms": [
+      "Gossip",
+      "去中心化",
+      "收敛"
+    ],
+    "hook": "每个节点每轮随机选 `k` 个邻居广播状态，消息像流行病一样以指数速度铺开，仅需 `O(log N)` 轮即可覆盖整个集群且无单点故障。",
+    "predict": {
+      "language": "python",
+      "code": "infected = 1\nfor _ in range(3):\n    infected *= 2\nprint(infected)",
+      "options": [
+        {
+          "label": "8",
+          "isCorrect": true,
+          "feedback": "每轮翻倍，3 轮覆盖 8 个节点。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "每轮是指数增长而非线性加 1。"
+        }
+      ]
+    },
+    "pitfall": "Gossip 收敛速度虽快但不是强一致实时可见，且末尾少量未感染节点容易产生重复消息冗余。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟初始 `1` 个节点、每轮总感染数翻倍（封顶 `total=50`），打印经过 `4` 轮后的感染节点数（`16`）。",
+      "starterCode": "infected, total = 1, 50\nprint(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "循环 4 次 `min(total, infected * 2)`。"
+      ],
+      "solutionCode": "infected, total = 1, 50\nfor _ in range(4):\n    infected = min(total, infected * 2)\nprint(infected)"
+    },
+    "review": {
+      "question": "Gossip 协议适合用来同步什么类型的数据？",
+      "answer": "集群成员心跳状态、故障检测与最终一致性配置，不适合需要毫秒级强一致锁协调的数据。"
+    }
+  }
+]

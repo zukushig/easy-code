@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.internals.acid-atomicity",
+    "title": "ACID 原子性靠 Undo Log 回滚保障",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "ACID",
+      "Undo Log",
+      "事务"
+    ],
+    "hook": "转账事务扣完 A 账户余额准备加 B 时崩溃，数据库重启后依赖 Undo Log 把 A 的改动完全撤销，保证「要么全成、要么全无」。",
+    "predict": {
+      "language": "python",
+      "code": "a, b = 100, 50\n# 转账 30 失败后回滚\nprint(a, b)",
+      "options": [
+        {
+          "label": "100 50",
+          "isCorrect": true,
+          "feedback": "Undo Log 保证失败后状态回到事务开始前。"
+        },
+        {
+          "label": "70 50",
+          "isCorrect": false,
+          "feedback": "不能出现只扣不加的中间状态。"
+        }
+      ]
+    },
+    "pitfall": "在事务里面执行外部 HTTP 支付调用会把数据库行锁占着等网络好几秒，极易拖垮整个连接池。",
+    "drill": {
+      "language": "python",
+      "prompt": "事务开始时账户余额 `200`，执行 `-50` 后异常回滚，打印最终余额（`200`）。",
+      "starterCode": "bal = 200\n# 模拟回滚\nprint(0)",
+      "expectedOutput": "200\n",
+      "validationMode": "exact",
+      "hints": [
+        "原子性回滚还原为初始值 `200`。"
+      ],
+      "solutionCode": "bal = 200\nprint(bal)"
+    },
+    "review": {
+      "question": "数据库 Undo Log 和 Redo Log 分别负责 ACID 中的哪项特性？",
+      "answer": "Undo Log 负责原子性（回滚未提交修改）与 MVCC 历史版本；Redo Log 负责持久性（崩溃重做已提交修改）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.internals.mvcc-snapshot",
+    "title": "MVCC 多版本让读不阻塞写",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.internals.acid-atomicity"
+    ],
+    "terms": [
+      "MVCC",
+      "快照读",
+      "事务隔离"
+    ],
+    "hook": "PostgreSQL/InnoDB 给每行数据留存历史版本。读事务直接读取自己开启瞬间的历史快照，与并发写事务互不加锁阻塞。",
+    "predict": {
+      "language": "python",
+      "code": "versions = [(1, 'old'), (5, 'new')]\nread_tx = 3\nprint([v for tx, v in versions if tx <= read_tx][-1])",
+      "options": [
+        {
+          "label": "old",
+          "isCorrect": true,
+          "feedback": "事务 3 只能看到版本号 <= 3 的一致快照 old。"
+        },
+        {
+          "label": "new",
+          "isCorrect": false,
+          "feedback": "版本 5 晚于事务 3 开启时刻。"
+        }
+      ]
+    },
+    "pitfall": "长时间不提交的「僵尸读事务」会阻止数据库 Vacuum/Purge 清理老版本死行，导致表空间急剧膨胀。",
+    "drill": {
+      "language": "python",
+      "prompt": "版本表 `[(1, 10), (4, 20), (8, 30)]`，事务 `tx=6` 能看到的最新值是（`20`）？",
+      "starterCode": "vers = [(1, 10), (4, 20), (8, 30)]\ntx = 6\nprint(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "选满足 `t <= tx` 的最新版本。"
+      ],
+      "solutionCode": "vers = [(1, 10), (4, 20), (8, 30)]\ntx = 6\nprint([v for t, v in vers if t <= tx][-1])"
+    },
+    "review": {
+      "question": "MVCC 最大的并发收益是什么？",
+      "answer": "实现「读不阻塞写、写不阻塞读」，大幅提升混合读写负载下的数据库吞吐量。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.internals.covering-index",
+    "title": "覆盖索引消除回表随机 I/O",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.internals.mvcc-snapshot"
+    ],
+    "terms": [
+      "覆盖索引",
+      "B+Tree",
+      "回表"
+    ],
+    "hook": "若查询需要的所有列（包括 SELECT 与 WHERE）都已存在二级索引叶子节点里，引擎直接返回结果无需再去主键聚簇索引做一次随机回表读。",
+    "predict": {
+      "language": "python",
+      "code": "idx_cols = {'user_id', 'status'}\nneed = {'status'}\nprint(need.issubset(idx_cols))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "所需字段全在索引中，命中 Covering Index 零回表。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "`status` 已被覆盖。"
+        }
+      ]
+    },
+    "pitfall": "无节制地把所有业务字段都塞进联合索引会让索引体积膨胀比表本身还大，严重拖慢每次写入。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查索引列 `{'a', 'b'}` 是否覆盖查询列 `{'a', 'c'}`（打印 `False`）。",
+      "starterCode": "idx, need = {'a', 'b'}, {'a', 'c'}\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "缺少列 `'c'`，必须回表。"
+      ],
+      "solutionCode": "idx, need = {'a', 'b'}, {'a', 'c'}\nprint(need.issubset(idx))"
+    },
+    "review": {
+      "question": "什么是 MySQL 执行计划里常看到的 `Using index`？",
+      "answer": "命中覆盖索引（Covering Index），查询所需字段全部直接从索引树取得，省掉了昂贵的回表操作。"
+    }
+  }
+]

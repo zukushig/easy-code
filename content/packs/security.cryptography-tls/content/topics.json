@@ -1,176 +1,71 @@
 [
   {
-    "id": "tls.hkdf.derive",
-    "domain": "security",
+    "id": "security.cryptography-tls.tls13-1rtt",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "HKDF 密钥派生与上下文隔离",
-      "en": "HKDF Key Derivation & Context"
+      "zh-CN": "TLS 1.3 将握手从 2-RTT 缩短至 1-RTT"
     },
     "summary": {
-      "zh-CN": "用盐值和 info 上下文标签从同一主密钥派生互不冲突的子密钥。",
-      "en": "Derive domain-separated subkeys using salt and info labels."
+      "zh-CN": "TLS 1.3 删除了不安全的 RSA 静态密钥交换、RC4、SHA-1 等老旧算法，强制使用临时 ECDHE 密钥协商（天然具备**前向保密 PFS**），并把标准完整握手压缩到了 **1-RTT**。"
     },
     "objectives": [
       {
-        "zh-CN": "使用 hmac.digest 演示两段式 HKDF-Expand",
-        "en": "Demonstrate HKDF-Expand with hmac sha256"
+        "zh-CN": "为什么 TLS 1.3 的 0-RTT 模式不能直接用于扣款或下单等非幂等接口？"
       }
     ],
     "termIds": [
-      "term.tls-hkdf"
+      "term.TLS 1.3",
+      "term.1-RTT",
+      "term.前向保密"
     ],
     "exampleIds": [
-      "ex.tls.hkdf.derive.demo"
-    ],
-    "exerciseIds": [
-      "ex.tls.hkdf.derive.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.cryptography-tls.tls13-1rtt.drill"
+    ]
   },
   {
-    "id": "tls.aead.tag",
-    "domain": "security",
+    "id": "security.cryptography-tls.aead-aes-gcm",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "AEAD 认证加密标签校验",
-      "en": "AEAD Tag Verification"
+      "zh-CN": "AEAD（AES-GCM / ChaCha20-Poly1305）同时保机密与防篡改"
     },
     "summary": {
-      "zh-CN": "先验证认证标签再解密密文，任何篡改都会在解密前被立即拒绝。",
-      "en": "Verify authentication tag before accepting ciphertext."
+      "zh-CN": "只加密不认证的密文可被比特翻转篡改。TLS 1.3 强制使用 **AEAD**（带附加数据的认证加密，如 AES-256-GCM 或 ChaCha20-Poly1305），在一条流水线里同时输出密文与完整性认证标签。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟篡改密文后 MAC 标签校验失败",
-        "en": "Reject tampered ciphertext on MAC tag mismatch"
+        "zh-CN": "使用 AES-GCM 加密时，绝对不能犯的致命错误是什么？"
       }
     ],
     "termIds": [
-      "term.tls-aead"
+      "term.AEAD",
+      "term.AES-GCM",
+      "term.Nonce 唯一"
     ],
     "exampleIds": [
-      "ex.tls.aead.tag.demo"
-    ],
-    "exerciseIds": [
-      "ex.tls.aead.tag.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.cryptography-tls.aead-aes-gcm.drill"
+    ]
   },
   {
-    "id": "tls.dh.exchange",
-    "domain": "security",
+    "id": "security.cryptography-tls.pfs-secret-rotation",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Diffie-Hellman 临时密钥交换",
-      "en": "Ephemeral Diffie-Hellman Exchange"
+      "zh-CN": "前向保密（PFS）让长期私钥泄露不影响历史流量"
     },
     "summary": {
-      "zh-CN": "双方各自生成临时私钥并在公开信道交换公钥，独立算出相同共享密钥。",
-      "en": "Compute identical shared secret from public ephemeral keys."
+      "zh-CN": "如果使用旧式静态 RSA 传输预主密钥，攻击者今天录下密文、三年后偷到服务器私钥就能解开所有历史记录。临时 ECDHE 每次握手生成并销毁临时密钥，**即使长期证书私钥未来泄露，历史流量依然无法解密**。"
     },
     "objectives": [
       {
-        "zh-CN": "用模幂运算演示 Alice 与 Bob 得到相同共享密钥",
-        "en": "Compute shared secret via modular exponentiation"
+        "zh-CN": "什么是 TLS 握手中的「前向保密（Perfect Forward Secrecy）」？"
       }
     ],
     "termIds": [
-      "term.tls-ecdhe"
+      "term.PFS",
+      "term.ECDHE",
+      "term.密钥轮换"
     ],
     "exampleIds": [
-      "ex.tls.dh.exchange.demo"
-    ],
-    "exerciseIds": [
-      "ex.tls.dh.exchange.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tls.cert.san",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "证书 SAN 域名与通配符匹配",
-      "en": "Certificate SAN Wildcard Matching"
-    },
-    "summary": {
-      "zh-CN": "主机名校验匹配 SubjectAlternativeName，单级通配符仅覆盖一级子域。",
-      "en": "Match hostname against SAN entries; wildcard covers one label only."
-    },
-    "objectives": [
-      {
-        "zh-CN": "实现支持 *.domain 的 SAN 域名校验函数",
-        "en": "Validate hostname against wildcard SAN entry"
-      }
-    ],
-    "termIds": [
-      "term.tls-san"
-    ],
-    "exampleIds": [
-      "ex.tls.cert.san.demo"
-    ],
-    "exerciseIds": [
-      "ex.tls.cert.san.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tls.1rtt.schedule",
-    "domain": "security",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "TLS 1.3 1-RTT 密钥阶段演进",
-      "en": "TLS 1.3 1-RTT Key Schedule"
-    },
-    "summary": {
-      "zh-CN": "客户端在 ClientHello 即携带 KeyShare，服务端一次往返即可切换应用加密流。",
-      "en": "Client sends KeyShare in first flight enabling 1-RTT handshake."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟 TLS 1.3 握手阶段状态机",
-        "en": "Simulate TLS 1.3 1-RTT handshake state transitions"
-      }
-    ],
-    "termIds": [
-      "term.tls-1rtt"
-    ],
-    "exampleIds": [
-      "ex.tls.1rtt.schedule.demo"
-    ],
-    "exerciseIds": [
-      "ex.tls.1rtt.schedule.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tls.ocsp.stapling",
-    "domain": "security",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "OCSP 装订吊销状态检查",
-      "en": "OCSP Stapling Revocation Check"
-    },
-    "summary": {
-      "zh-CN": "服务端在握手中附带签名的 OCSP 响应，客户端无需额外联网即可确认未吊销。",
-      "en": "Verify stapled OCSP response status and validity window locally."
-    },
-    "objectives": [
-      {
-        "zh-CN": "检查装订的 OCSP 响应是否为 good 且未过期",
-        "en": "Verify stapled OCSP status is good and unexpired"
-      }
-    ],
-    "termIds": [
-      "term.tls-ocsp"
-    ],
-    "exampleIds": [
-      "ex.tls.ocsp.stapling.demo"
-    ],
-    "exerciseIds": [
-      "ex.tls.ocsp.stapling.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.cryptography-tls.pfs-secret-rotation.drill"
+    ]
   }
 ]

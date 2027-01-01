@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.time-series-tsdb.delta-of-delta-ts",
+    "title": "Delta-of-Delta 二阶差分把等间隔时间戳压到 1 bit",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Gorilla",
+      "Delta-of-Delta",
+      "时序压缩"
+    ],
+    "hook": "监控每 10 秒打一次点，相邻时间戳差值几乎全是 `10`。Facebook Gorilla 论文采用**二阶差分 `D = (t_n - t_{n-1}) - (t_{n-1} - t_{n-2})`**，绝大部分结果都是 **`0`**，只需 **1 个比特 `0`** 就能编码一个 64 位时间戳！",
+    "predict": {
+      "language": "python",
+      "code": "ts = [1000, 1010, 1020, 1030]\nd1 = [ts[i] - ts[i-1] for i in range(1, len(ts))]\nd2 = [d1[i] - d1[i-1] for i in range(1, len(d1))]\nprint(d2)",
+      "options": [
+        {
+          "label": "[0, 0]",
+          "isCorrect": true,
+          "feedback": "等间隔采样时二阶差分恒为 0，压缩率极高。"
+        },
+        {
+          "label": "[10, 10]",
+          "isCorrect": false,
+          "feedback": "10 是一阶差分；再做一次减法得到 0。"
+        }
+      ]
+    },
+    "pitfall": "若设备时钟频繁抖动或采集间隔高度随机，二阶差分不再为 0，压缩效率会明显回落。",
+    "drill": {
+      "language": "python",
+      "prompt": "对时间戳序列 `[100, 160, 220, 285]` 计算最后一个元素的二阶差分（`(285-220) - (220-160)`）（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "65 - 60 = 5。"
+      ],
+      "solutionCode": "print((285 - 220) - (220 - 160))"
+    },
+    "review": {
+      "question": "时序数据库 Gorilla 压缩中，为什么对规律采集的时间戳使用二阶差分而不是一阶差分？",
+      "answer": "规律采集的一阶差分是常数（如 10 或 60），二阶差分直接归零，可用最短的 1 bit 表示。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.time-series-tsdb.xor-float-compression",
+    "title": "相邻浮点值 XOR 异或只存变化的中间比特位",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.time-series-tsdb.delta-of-delta-ts"
+    ],
+    "terms": [
+      "XOR 压缩",
+      "前导零",
+      "尾随零"
+    ],
+    "hook": "CPU 使用率从 `24.1` 变成 `24.2`，IEEE-754 双精度浮点数里符号位、指数位和大量尾数位都完全相同。对相邻两个值做 **XOR 异或**，如果结果等于 `0` 只存 1 bit；否则只存中间那段非零有效位。",
+    "predict": {
+      "language": "python",
+      "code": "print(42 ^ 42)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "指标值不变时异或结果为 0，仅需 1 bit 标记即可编码 64 bit 浮点数。"
+        },
+        {
+          "label": "42",
+          "isCorrect": false,
+          "feedback": "任意数与自身异或恒等于 0。"
+        }
+      ]
+    },
+    "pitfall": "指标里如果掺杂了极多毫无规律的随机浮点噪声，XOR 的前导/尾随零会大幅减少。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `100` 个连续监控点中有 `80` 个值与前一点完全相同（各占 `1` bit），其余 `20` 个各占 `24` bit，总计仅需多少 bit（`560`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "560\n",
+      "validationMode": "exact",
+      "hints": [
+        "80 + 480 = 560 bit（原始 100 * 64 = 6400 bit）。"
+      ],
+      "solutionCode": "print(80 * 1 + 20 * 24)"
+    },
+    "review": {
+      "question": "Gorilla 浮点压缩算法对相邻两个采样值做 XOR 异或有什么前提洞察？",
+      "answer": "物理与监控指标通常变化平缓，相邻两个浮点数在二进制表示上共享大量相同的高低位比特。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.time-series-tsdb.high-cardinality-series",
+    "title": "警惕高基数标签（user_id / request_id）炸穿倒排索引",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.time-series-tsdb.xor-float-compression"
+    ],
+    "terms": [
+      "高基数",
+      "Series Explosion",
+      "倒排索引"
+    ],
+    "hook": "TSDB 中每个唯一的 `(metric, tag_key=tag_val...)` 组合就是一条**时间序列（Series）**。一旦有人手滑把 `user_id`、`trace_id` 或完整 URL 当作 label 塞进去，Series 数量立刻呈百万级爆炸，直接把内存索引打爆。",
+    "predict": {
+      "language": "python",
+      "code": "services, pods, codes = 5, 10, 4\nprint(services * pods * codes)",
+      "options": [
+        {
+          "label": "200",
+          "isCorrect": true,
+          "feedback": "笛卡尔积规模为 5 * 10 * 4 = 200 条序列。"
+        },
+        {
+          "label": "19",
+          "isCorrect": false,
+          "feedback": "标签基数是相乘而非相加。"
+        }
+      ]
+    },
+    "pitfall": "高基数维度（如 `trace_id`、客户端 IP）应当放进 **日志 / 链路追踪系统**，而不是 TSDB 指标标签。",
+    "drill": {
+      "language": "python",
+      "prompt": "若某指标有 `3` 个区域、`4` 种状态码，一旦误加含 `10000` 个取值的 `user_id` 标签，最大可能膨胀出多少条时间序列（`120000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "120000\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 * 4 * 10000 = 120000。"
+      ],
+      "solutionCode": "print(3 * 4 * 10000)"
+    },
+    "review": {
+      "question": "为什么 TSDB 指标系统中严禁把 `user_id` 或 `request_id` 作为 Tag/Label？",
+      "answer": "标签组合按笛卡尔积生成独立时间序列，高基数标签会导致序列数与倒排索引内存瞬间爆炸。"
+    }
+  }
+]

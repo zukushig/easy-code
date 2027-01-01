@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.rope-ntk-scaling-context.rope-relative-angle",
+    "title": "RoPE 通过复数旋转把相对位置融进内积",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "RoPE",
+      "旋转位置编码",
+      "相对位置"
+    ],
+    "hook": "传统绝对位置编码把位置向量直接**加**到词嵌入上。RoPE 改用二维旋转矩阵分别旋转 `Q` 和 `K` 向量：由于 `R(m)^T · R(n) = R(n - m)`，点积结果**天然只依赖相对距离 `n - m`**。",
+    "predict": {
+      "language": "python",
+      "code": "m, n = 5, 12\nprint(n - m)",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "RoPE 点积只取决于相对位置差 12 - 5 = 7，与绝对起点无关。"
+        },
+        {
+          "label": "17",
+          "isCorrect": false,
+          "feedback": "旋转矩阵内积是角度相减，不是相加。"
+        }
+      ]
+    },
+    "pitfall": "RoPE 不同维度对的旋转频率不同（低维高频看局部，高维低频看长程），不能给所有维度套用同一个角速度。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个注意力头的维度是 `128`，按两两成对旋转，共有多少组不同频率的旋转平面（`64`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "64\n",
+      "validationMode": "exact",
+      "hints": [
+        "128 / 2 = 64 组二维平面。"
+      ],
+      "solutionCode": "print(128 // 2)"
+    },
+    "review": {
+      "question": "RoPE 旋转位置编码相比绝对位置编码的核心数学性质是什么？",
+      "answer": "通过正交旋转使 Query 与 Key 的内积只依赖于它们的相对位置差 `n - m`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.rope-ntk-scaling-context.linear-pi-vs-ntk",
+    "title": "线性位置插值（PI）vs NTK-Aware 高低频差异缩放",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.rope-ntk-scaling-context.rope-relative-angle"
+    ],
+    "terms": [
+      "NTK-Aware",
+      "位置插值",
+      "高频信息"
+    ],
+    "hook": "想把 4K 训练的模型外推到 16K，**线性插值（PI）**把所有位置索引除以 4，会压扁高频细节导致近距离分辨力下降。**NTK-Aware** 改为增大 RoPE 基频 `base`（如 `10000 -> 500000`），高频几乎不动、低频平滑拉伸。",
+    "predict": {
+      "language": "python",
+      "code": "m_orig, scale = 16000, 4\nprint(m_orig // scale)",
+      "options": [
+        {
+          "label": "4000",
+          "isCorrect": true,
+          "feedback": "线性插值把 16K 位置压缩回 4K 训练范围内。"
+        },
+        {
+          "label": "64000",
+          "isCorrect": false,
+          "feedback": "位置插值是缩小索引（除以 scale），不是放大。"
+        }
+      ]
+    },
+    "pitfall": "外推上下文长度增大 `s` 倍时，若仍不调整 `base` 或不做微调，超过训练长度的注意力分数会迅速崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "把 RoPE 基频 `theta_base` 从 `10000` 提升为 `500000`（如 Llama 3 风格），基频放大了多少倍（`50`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "500000 // 10000 = 50。"
+      ],
+      "solutionCode": "print(500000 // 10000)"
+    },
+    "review": {
+      "question": "NTK-Aware 缩放相比简单线性位置插值（PI）好在哪里？",
+      "answer": "保留高频维度对近距离 token 的精细分辨力，同时只拉伸低频维度来覆盖更长的上下文距离。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.rope-ntk-scaling-context.yarn-temperature",
+    "title": "YaRN 分频段插值与注意力温度补偿",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.rope-ntk-scaling-context.linear-pi-vs-ntk"
+    ],
+    "terms": [
+      "YaRN",
+      "温度缩放",
+      "注意力熵"
+    ],
+    "hook": "YaRN 把不同频率维度划分为高频（不插值）、中频（平滑过渡）、低频（线性插值），并引入注意力温度缩放因子 `sqrt(t) = 0.1 * ln(s) + 1`，补偿超长上下文下 softmax 熵增大导致的注意力发散。",
+    "predict": {
+      "language": "python",
+      "code": "import math\ns = 8\nt = (0.1 * math.log(s) + 1) ** 2\nprint(round(t, 2))",
+      "options": [
+        {
+          "label": "1.46",
+          "isCorrect": true,
+          "feedback": "8 倍外推时 YaRN 温度缩放因子约 1.46。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "外推倍数 s > 1 时需要温度补偿因子 > 1。"
+        }
+      ]
+    },
+    "pitfall": "上下文扩展后即使 PPL（困惑度）不错，也必须配合“大海捞针（Needle in a Haystack）”测试检查中段信息召回率。",
+    "drill": {
+      "language": "python",
+      "prompt": "若用 YaRN 将模型从 `4096` 扩展 `4` 倍到 `16384`，目标上下文长度是多少（`16384`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16384\n",
+      "validationMode": "exact",
+      "hints": [
+        "4096 * 4 = 16384。"
+      ],
+      "solutionCode": "print(4096 * 4)"
+    },
+    "review": {
+      "question": "超长上下文外推时，YaRN 为什么要引入与 `ln(s)` 相关的注意力温度缩放？",
+      "answer": "随着长度增加，softmax 注意力权重会趋于分散，温度缩放能适当锐化分布以维持聚焦能力。"
+    }
+  }
+]

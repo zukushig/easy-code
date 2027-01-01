@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-strictmode-leakcanary.strictmode-main-thread",
+    "title": "在 Debug 包开启 StrictMode 抓出主线程磁盘与网络 IO",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "StrictMode",
+      "主线程 IO",
+      "ANR 预防"
+    ],
+    "hook": "开发机性能强悍，主线程顺手读个 SharedPreferences 或 SQLite 看不出卡顿，一到低端机就掉帧甚至 **ANR**。在 `Debug` 构建里开启 **`StrictMode.ThreadPolicy`**（`detectDiskReads` / `detectNetwork` + `penaltyLog`），违规当场现形。",
+    "predict": {
+      "language": "python",
+      "code": "frame_ms = 16.6\ndisk_read_ms = 24.0\nprint(disk_read_ms > frame_ms)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "一次 24 ms 的主线程磁盘读取就直接超过 16.6 ms 帧预算导致掉帧。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "24.0 > 16.6。"
+        }
+      ]
+    },
+    "pitfall": "**绝不要在 Release 正式包开启 `penaltyDeath()`**，否则一次偶发的文件状态检查就会把真实用户直接闪退。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某页面主线程误触发了 `3` 次 `8 ms` 的同步磁盘读写，在 `60 fps`（每帧 `16 ms`）下至少会造成掉几帧（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "24 // 16 = 1 帧。"
+      ],
+      "solutionCode": "print((3 * 8) // 16)"
+    },
+    "review": {
+      "question": "为什么 `StrictMode` 严格惩罚策略（如 `penaltyDeath`）通常只在 Debug/测试包开启？",
+      "answer": "避免线上不可预期的系统偶发耗时或第三方库行为直接导致普通用户应用崩溃闪退。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-strictmode-leakcanary.leakcanary-gc-root",
+    "title": "LeakCanary 通过弱引用哨兵 + 引用链精准定位泄漏元凶",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-strictmode-leakcanary.strictmode-main-thread"
+    ],
+    "terms": [
+      "LeakCanary",
+      "GC Root",
+      "WeakReference"
+    ],
+    "hook": "页面销毁时，LeakCanary 给 Activity/Fragment 塞一个 **`WeakReference` 哨兵**，等 5 秒主动触发一次 GC；如果哨兵还活着，说明被某个 **GC Root**（如静态变量、未取消的协程/监听器）死死拉住了！随即 dump 堆并画出最短强引用链。",
+    "predict": {
+      "language": "python",
+      "code": "after_gc_retained = True\nprint('LEAK' if after_gc_retained else 'OK')",
+      "options": [
+        {
+          "label": "LEAK",
+          "isCorrect": true,
+          "feedback": "对象已销毁且经历 GC 后仍未被弱引用回收，判定为内存泄漏。"
+        },
+        {
+          "label": "OK",
+          "isCorrect": false,
+          "feedback": "正常销毁的对象在 GC 后应被清除出引用队列。"
+        }
+      ]
+    },
+    "pitfall": "别把 LeakCanary 依赖写进 `implementation`——必须用 **`debugImplementation`**，防止把庞大的堆分析器打包进 Release APK。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个泄漏的 Activity 自身占 `2 MB`，同时持有一张 `12 MB` 的 Bitmap 缓存，共导致多少 `MB` 无法回收（`14`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "14\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 + 12 = 14 MB。"
+      ],
+      "solutionCode": "print(2 + 12)"
+    },
+    "review": {
+      "question": "LeakCanary 的 `debugImplementation` 依赖方式相比 `implementation` 有什么重要性？",
+      "answer": "保证 LeakCanary 仅在本地调试包生效，不会随 Release 包发布导致体积增大和运行时堆 dump 卡顿。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-strictmode-leakcanary.common-leak-fixes",
+    "title": "根治三大高频泄漏：静态 Context、未解绑回调与匿名内部类",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-strictmode-leakcanary.leakcanary-gc-root"
+    ],
+    "terms": [
+      "Application Context",
+      "生命周期解绑",
+      "静态引用"
+    ],
+    "hook": "90% 的 Android 内存泄漏逃不出三件事：单例工具持有了 **Activity Context**（应改用 `applicationContext`）、`registerListener` 忘了在 `onDestroy` 里配对 `unregister`、以及长生命周期协程/Handler 捕获了短命页面引用。",
+    "predict": {
+      "language": "python",
+      "code": "leaks_fixed = 3\nprint(leaks_fixed)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "用 applicationContext、成对注销监听、绑定生命周期取消任务可消除绝大多数泄漏。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "这三类高频泄漏都需逐一检查治理。"
+        }
+      ]
+    },
+    "pitfall": "单例弹窗或主题相关 UI 不能盲目塞 `applicationContext`（缺少 Activity 主题 Token 会崩溃），而应只在短生命周期作用域内持有。",
+    "drill": {
+      "language": "python",
+      "prompt": "某页每次旋转屏幕就泄漏 `1` 个 `5 MB` 的 Activity 实例，连续旋转 `6` 次后累计滞留多少 `MB` 内存（`30`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "30\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 * 6 = 30 MB。"
+      ],
+      "solutionCode": "print(5 * 6)"
+    },
+    "review": {
+      "question": "单例工具类需要持久化 `Context` 时，为什么应该优先保存 `context.applicationContext`？",
+      "answer": "`applicationContext` 生命周期与整个进程一致，不会把某个已关闭的 Activity 钉死在内存中造成泄漏。"
+    }
+  }
+]

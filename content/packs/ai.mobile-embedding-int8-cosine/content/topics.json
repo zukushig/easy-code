@@ -1,176 +1,71 @@
 [
   {
-    "id": "eint.symmetric-int8-quant",
-    "domain": "ai",
-    "difficulty": "intermediate",
+    "id": "ai.mobile-embedding-int8-cosine.int8-shrink",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "对称 Int8 向量量化原理",
-      "en": "Symmetric Int8 Vector Quantization"
+      "zh-CN": "FP32 转 Int8 向量存储直降 4 倍"
     },
     "summary": {
-      "zh-CN": "将 float32 向量按最大绝对值缩放至 [-127, 127]，可立即将端侧索引内存压缩至 1/4。",
-      "en": "Scaling float32 vectors by abs-max into [-127, 127] shrinks index RAM by 4x."
+      "zh-CN": "一条 `768` 维 FP32 向量占 `3072` 字节；量化到 Int8 后仅占 **`768` 字节**，本地知识库 10 万条笔记只需约 76MB 内存即可秒查。"
     },
     "objectives": [
       {
-        "zh-CN": "理解对称 Int8 向量量化原理的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Symmetric Int8 Vector Quantization"
+        "zh-CN": "端侧本地向量库将 FP32 Embedding 量化到 Int8 的直接收益是什么？"
       }
     ],
     "termIds": [
-      "term.eint.int8-scale"
+      "term.Int8 量化",
+      "term.Embedding",
+      "term.端侧检索"
     ],
     "exampleIds": [
-      "ex.eint.symmetric-int8-quant.demo"
-    ],
-    "exerciseIds": [
-      "ex.eint.symmetric-int8-quant.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-embedding-int8-cosine.int8-shrink.drill"
+    ]
   },
   {
-    "id": "eint.int8-dot-product",
-    "domain": "ai",
+    "id": "ai.mobile-embedding-int8-cosine.l2-norm-dot",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Int8 整型点积与累加防溢出",
-      "en": "Int8 Integer Dot Product & Overflow Guard"
+      "zh-CN": "预先 L2 归一化把余弦变纯点积"
     },
     "summary": {
-      "zh-CN": "使用 int32 累加器计算两个 Int8 向量的点积，避免 int8/int16 乘法累加溢出。",
-      "en": "Accumulate Int8 vector dot products in int32 registers to prevent arithmetic overflow."
+      "zh-CN": "写入向量库前先做一次 L2 归一化（使模长为 1）。查询时只需算一次纯点积 `sum(a*b)` 就完全等价于余弦相似度，省去海量重复开根号除法！"
     },
     "objectives": [
       {
-        "zh-CN": "理解Int8 整型点积与累加防溢出的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Int8 Integer Dot Product & Overflow Guard"
+        "zh-CN": "为什么本地向量库入库前都要预先做 L2 归一化？"
       }
     ],
     "termIds": [
-      "term.eint.int32-accum"
+      "term.L2 归一化",
+      "term.余弦相似度",
+      "term.SIMD"
     ],
     "exampleIds": [
-      "ex.eint.int8-dot-product.demo"
-    ],
-    "exerciseIds": [
-      "ex.eint.int8-dot-product.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-embedding-int8-cosine.l2-norm-dot.drill"
+    ]
   },
   {
-    "id": "eint.cosine-l2-normalization",
-    "domain": "ai",
+    "id": "ai.mobile-embedding-int8-cosine.hybrid-rerank",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "预先 L2 归一化简化余弦相似度",
-      "en": "Pre-Normalized Cosine Similarity"
+      "zh-CN": "端侧粗排 Int8 + 精排 FP32 兼顾速度与精度"
     },
     "summary": {
-      "zh-CN": "对入库向量预先做 L2 归一化后，余弦相似度退化为纯点积，省去查询时重复开方。",
-      "en": "Pre-normalizing stored vectors turns cosine similarity into a pure dot product."
+      "zh-CN": "先用高速省内存的 Int8 向量在 10 万条里快速捞出 Top-50，再对这 50 条用高精度 FP32 或交叉编码器重排，几乎零精度损失。"
     },
     "objectives": [
       {
-        "zh-CN": "理解预先 L2 归一化简化余弦相似度的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Pre-Normalized Cosine Similarity"
+        "zh-CN": "端侧向量检索采用「Int8 粗排 + 精排重排」两阶段架构的目的是什么？"
       }
     ],
     "termIds": [
-      "term.eint.l2-norm"
+      "term.粗排",
+      "term.精排",
+      "term.量化"
     ],
     "exampleIds": [
-      "ex.eint.cosine-l2-normalization.demo"
-    ],
-    "exerciseIds": [
-      "ex.eint.cosine-l2-normalization.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "eint.quantization-error-mse",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "量化重构均方误差与召回率评估",
-      "en": "Quantization MSE & Recall Evaluation"
-    },
-    "summary": {
-      "zh-CN": "对比 float32 原向量与 Int8 反量化向量的 MSE 与 Top-K 重合度，验证精度损失可接受。",
-      "en": "Measure reconstruction MSE and Top-K overlap to validate quantization quality."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解量化重构均方误差与召回率评估的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Quantization MSE & Recall Evaluation"
-      }
-    ],
-    "termIds": [
-      "term.eint.quant-mse"
-    ],
-    "exampleIds": [
-      "ex.eint.quantization-error-mse.demo"
-    ],
-    "exerciseIds": [
-      "ex.eint.quantization-error-mse.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "eint.pack-embedding-mmap",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "知识包向量索引分块内存映射",
-      "en": "Chunked Vector Index Memory Mapping"
-    },
-    "summary": {
-      "zh-CN": "将每套知识包的 Int8 嵌入矩阵存为独立二进制块，按需加载以控制冷启动内存。",
-      "en": "Store Int8 embedding matrices per pack to load on demand and cap cold-start RAM."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解知识包向量索引分块内存映射的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Chunked Vector Index Memory Mapping"
-      }
-    ],
-    "termIds": [
-      "term.eint.mmap-vectors"
-    ],
-    "exampleIds": [
-      "ex.eint.pack-embedding-mmap.demo"
-    ],
-    "exerciseIds": [
-      "ex.eint.pack-embedding-mmap.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "eint.hybrid-bm25-vector-fuse",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "关键词与 Int8 向量倒数排名融合",
-      "en": "BM25 + Int8 Reciprocal Rank Fusion"
-    },
-    "summary": {
-      "zh-CN": "结合字面关键词匹配与端侧 Int8 语义向量检索，通过 RRF 融合提升科技热点匹配准确度。",
-      "en": "Fuse keyword hits with Int8 vector ranks via Reciprocal Rank Fusion for hotspot matching."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解关键词与 Int8 向量倒数排名融合的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of BM25 + Int8 Reciprocal Rank Fusion"
-      }
-    ],
-    "termIds": [
-      "term.eint.rrf-fusion"
-    ],
-    "exampleIds": [
-      "ex.eint.hybrid-bm25-vector-fuse.demo"
-    ],
-    "exerciseIds": [
-      "ex.eint.hybrid-bm25-vector-fuse.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-embedding-int8-cosine.hybrid-rerank.drill"
+    ]
   }
 ]

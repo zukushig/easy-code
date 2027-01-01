@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.distributed-sql.2pc-phases",
+    "title": "Prepare 与 Commit 两个阶段",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "2PC",
+      "Prepare",
+      "Coordinator"
+    ],
+    "hook": "跨分片转账要保证「要么都扣成功，要么都回滚」：两阶段提交（2PC）先由协调者发起 `Prepare` 问所有参与者能否提交并落日志加锁，全部答 `YES` 后再发起 `Commit`。",
+    "predict": {
+      "language": "text",
+      "code": "2PC 的 Prepare 阶段中，如果有 1 个参与者返回 NO（或失败），协调者该怎么做？",
+      "options": [
+        {
+          "label": "向所有参与者发送 Abort 回滚",
+          "isCorrect": true,
+          "feedback": "只有全票 YES 才能进入 Commit。"
+        },
+        {
+          "label": "只回滚失败的那个分片",
+          "isCorrect": false,
+          "feedback": "那会导致跨分片原子性被破坏。"
+        },
+        {
+          "label": "强行提交其余分片",
+          "isCorrect": false,
+          "feedback": "会出现钱扣了没到账的不一致。"
+        }
+      ]
+    },
+    "pitfall": "一旦参与者在 `Prepare` 阶段回复了 `YES`，它就已经承诺「不管重启多少次，最终都能按协调者决议执行 Commit 或 Abort」，必须先写 WAL 持久化。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 2PC 只要有任何一票否决时协调者发送的指令（`ABORT`）。",
+      "starterCode": "votes = [\"YES\", \"NO\", \"YES\"]\ndecision = \"COMMIT\"\nprint(decision)",
+      "expectedOutput": "ABORT\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `all(v == \"YES\" for v in votes)` 决定 `COMMIT` 或 `ABORT`。"
+      ],
+      "solutionCode": "votes = [\"YES\", \"NO\", \"YES\"]\ndecision = \"COMMIT\" if all(v == \"YES\" for v in votes) else \"ABORT\"\nprint(decision)"
+    },
+    "review": {
+      "question": "2PC 中协调者决定发送 `COMMIT` 的充要条件是什么？",
+      "answer": "所有参与者在 `Prepare` 阶段都持久化了本地状态并返回 `YES`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.distributed-sql.blocking",
+    "title": "协调者宕机带来的阻塞窗口",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.distributed-sql.2pc-phases"
+    ],
+    "terms": [
+      "阻塞协议",
+      "锁持有",
+      "Paxos / Raft"
+    ],
+    "hook": "经典的单点协调者 2PC 是**阻塞协议**：如果参与者刚回复 `YES`（手里攥着行锁），协调者突然宕机，参与者不敢擅自提交也不敢回滚，只能一直死等。",
+    "predict": {
+      "language": "text",
+      "code": "现代分布式 SQL（如 Spanner/TiDB/CockroachDB）如何降低单协调者挂掉的阻塞风险？",
+      "options": [
+        {
+          "label": "用 Raft/Paxos 复制事务状态记录",
+          "isCorrect": true,
+          "feedback": "协调者故障后新 Leader 可依据复制日志继续推进。"
+        },
+        {
+          "label": "直接取消锁机制",
+          "isCorrect": false,
+          "feedback": "会破坏隔离性与原子性。"
+        },
+        {
+          "label": "让参与者超时直接提交",
+          "isCorrect": false,
+          "feedback": "可能导致部分提交、部分回滚。"
+        }
+      ]
+    },
+    "pitfall": "跨地域广域网跑 2PC 时，Prepare + Commit 的多次网络往返会显著拉长锁持有时间，放大热点行冲突。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出解决 2PC 协调者单点故障所依赖的共识算法名称（`Raft`）。",
+      "starterCode": "consensus = \"BubbleSort\"\nprint(consensus)",
+      "expectedOutput": "Raft\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `\"BubbleSort\"` 改为 `\"Raft\"`。"
+      ],
+      "solutionCode": "consensus = \"Raft\"\nprint(consensus)"
+    },
+    "review": {
+      "question": "为什么说原生 2PC 是阻塞协议？",
+      "answer": "协调者在 `Prepare` 之后、`Commit/Abort` 决议送达前宕机，参与者必须持锁等待决议，无法自行决定。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.distributed-sql.read-only-opt",
+    "title": "只读参与者一阶段优化",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.distributed-sql.blocking"
+    ],
+    "terms": [
+      "只读优化",
+      "2PC 优化",
+      "网络往返"
+    ],
+    "hook": "如果某个分片在事务里**只读不写**，它在 `Prepare` 阶段检查完就能直接释放锁并回复 `READ_ONLY`；第二阶段协调者无需再给它发 `Commit` 消息，直接省掉一轮 RPC。",
+    "predict": {
+      "language": "text",
+      "code": "某分布式事务包含 3 个参与者，其中 1 个是纯只读。第二阶段最少要发几次 Commit 消息？",
+      "options": [
+        {
+          "label": "2 次",
+          "isCorrect": true,
+          "feedback": "只读参与者无需第二阶段确认，只需通知产生写入的 2 个分片。"
+        },
+        {
+          "label": "3 次",
+          "isCorrect": false,
+          "feedback": "只读优化正好省掉了 1 个只读分片的通知。"
+        },
+        {
+          "label": "0 次",
+          "isCorrect": false,
+          "feedback": "有 2 个写入分片必须完成最终提交。"
+        }
+      ]
+    },
+    "pitfall": "如果整个事务里**所有**参与者都未写入（纯读事务），配合 MVCC 快照读甚至完全不需要走 2PC。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `participants = [\"W\", \"R\", \"W\", \"R\"]` 在第二阶段需要通知提交的参与者个数（预期 `2`）。",
+      "starterCode": "participants = [\"W\", \"R\", \"W\", \"R\"]\nprint(len(participants))",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "只统计类型为 `\"W\"` 的写入参与者。"
+      ],
+      "solutionCode": "participants = [\"W\", \"R\", \"W\", \"R\"]\nprint(sum(1 for p in participants if p == \"W\"))"
+    },
+    "review": {
+      "question": "2PC 的只读优化能带来什么好处？",
+      "answer": "只读参与者可在 `Prepare` 后立即放锁并退出，协调者第二阶段无需再向它发送 `Commit/Abort`。"
+    }
+  }
+]

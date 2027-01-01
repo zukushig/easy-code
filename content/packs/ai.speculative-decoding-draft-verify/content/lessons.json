@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.speculative-decoding-draft-verify.memory-bound-parallel-verify",
+    "title": "大模型解码受显存带宽瓶颈，并行验证 k 词几乎免费",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "投机解码",
+      "访存瓶颈",
+      "Draft-Verify"
+    ],
+    "hook": "自回归一次只吐 1 个 token，GPU/NPU 算力大把闲着，全在等把几十 GB 权重从显存读进来。**投机解码**用极小草稿模型连猜 `k` 个词，再让大模型**一次前向并行验证全部 `k` 个词**——耗时尚接近生成 1 个词！",
+    "predict": {
+      "language": "python",
+      "code": "verify_cost_ms, single_cost_ms = 22, 20\nprint(verify_cost_ms / single_cost_ms)",
+      "options": [
+        {
+          "label": "1.1",
+          "isCorrect": true,
+          "feedback": "大模型并行验证 5 个词仅比吐 1 个词慢约 10%，收益极大。"
+        },
+        {
+          "label": "5.0",
+          "isCorrect": false,
+          "feedback": "并行验证是一次权重读取，不是跑 5 次前向。"
+        }
+      ]
+    },
+    "pitfall": "在极高并发、计算饱和（Compute-Bound）的服务端场景，盲目开大投机步长 `k` 反而可能挤占算力拖慢吞吐。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果草稿模型每吐 1 个词仅 `1 ms`，猜 `4` 个词共 `4 ms`，大模型一次验证 `20 ms`，平均每步成功接收 `3.2` 个词，单轮平均每个词耗时（四舍五入整数）是多少 ms（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "24 / 3.2 = 7.5，round 得 8。"
+      ],
+      "solutionCode": "print(round((4 + 20) / 3.2))"
+    },
+    "review": {
+      "question": "投机解码为什么能在大模型验证多个草稿 token 时几乎不增加延迟？",
+      "answer": "单批次自回归解码是显存带宽受限（Memory-Bound），并行验证少量 token 复用同一次权重加载。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.speculative-decoding-draft-verify.expected-accepted-tokens",
+    "title": "几何级数公式计算投机解码期望接收长度",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.speculative-decoding-draft-verify.memory-bound-parallel-verify"
+    ],
+    "terms": [
+      "接受率 α",
+      "期望长度",
+      "无损采样"
+    ],
+    "hook": "若草稿模型与目标模型每个 token 的平均接受率为 `α`，一次提议 `k` 个草稿词（加上大模型修正/多吐的 1 个词），单轮期望输出 token 数为 **`E = (1 - α^(k+1)) / (1 - α)`**。",
+    "predict": {
+      "language": "python",
+      "code": "a, k = 0.8, 4\nE = (1 - a ** (k + 1)) / (1 - a)\nprint(round(E, 2))",
+      "options": [
+        {
+          "label": "3.36",
+          "isCorrect": true,
+          "feedback": "接受率 0.8、猜 4 个词时，平均每轮大模型前向能净赚 3.36 个 token。"
+        },
+        {
+          "label": "4.0",
+          "isCorrect": false,
+          "feedback": "一旦中间某个词被拒绝，后续草稿词必须全部作废，期望值低于 4。"
+        }
+      ]
+    },
+    "pitfall": "只要采用**拒接采样修正分布**（从 `max(0, p - q)` 归一化重采样），投机解码的最终输出分布与纯大模型**严格数学无损一致**。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果接受率 `α = 0.5`、草稿长度 `k = 3`，计算单轮期望接收 token 数并保留 2 位小数（`1.88`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1.88\n",
+      "validationMode": "exact",
+      "hints": [
+        "(1 - 0.5^4) / 0.5 = 0.9375 / 0.5 = 1.875，保留两位小数为 1.88。"
+      ],
+      "solutionCode": "a, k = 0.5, 3\nprint(round((1 - a ** (k + 1)) / (1 - a), 2))"
+    },
+    "review": {
+      "question": "投机解码在拒绝草稿 token 时，如何保证最终生成分布与目标大模型完全无损一致？",
+      "answer": "按 `min(1, p/q)` 概率接受；一旦拒绝，则从残差分布 `normalize(max(0, p - q))` 中重采样修正。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.speculative-decoding-draft-verify.speedup-tradeoff-gamma",
+    "title": "端侧最优草稿步长 k 取决于接受率与草稿相对耗时 c",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.speculative-decoding-draft-verify.expected-accepted-tokens"
+    ],
+    "terms": [
+      "相对耗时 c",
+      "加速比",
+      "自适应步长"
+    ],
+    "hook": "记草稿单步耗时占大模型单步耗时的比例为 `c`，投机解码净加速比为 **`E / (k * c + 1)`**。如果草稿模型太慢（`c` 太大）或遇到高难度代码导致 `α` 骤降，硬猜太长反而会比直接解码更慢！",
+    "predict": {
+      "language": "python",
+      "code": "a, k, c = 0.8, 4, 0.1\nE = (1 - a ** (k + 1)) / (1 - a)\nspeedup = E / (k * c + 1)\nprint(round(speedup, 2))",
+      "options": [
+        {
+          "label": "2.4",
+          "isCorrect": true,
+          "feedback": "在 c=0.1, α=0.8, k=4 时实现约 2.40x 端到端无损加速。"
+        },
+        {
+          "label": "3.36",
+          "isCorrect": false,
+          "feedback": "别忘了分母要计入草稿模型自身耗费的 k * c = 0.4 时间成本。"
+        }
+      ]
+    },
+    "pitfall": "工程上通常做**动态草稿步长**：连续全中时自动拉长 `k`，一旦频繁早退就缩短 `k` 止损。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `α = 0.2`（接受率很低）、`k = 5`、`c = 0.2`，计算加速比（保留 2 位小数）（`0.62`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0.62\n",
+      "validationMode": "exact",
+      "hints": [
+        "加速比小于 1，说明这种低接受率场景下硬用投机解码反而拖慢了速度。"
+      ],
+      "solutionCode": "a, k, c = 0.2, 5, 0.2\nE = (1 - a ** (k + 1)) / (1 - a)\nprint(round(E / (k * c + 1), 2))"
+    },
+    "review": {
+      "question": "什么情况下投机解码的加速比会跌破 `1.0`（比不用还慢）？",
+      "answer": "当草稿接受率 `α` 过低或草稿模型自身推理耗时占比 `c` 过高，导致节省的大模型前向不足以抵消草稿开销时。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ml.optimizers-training.sgd-step",
+    "title": "梯度下降单步更新 w = w - lr * g",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "梯度下降",
+      "学习率",
+      "SGD"
+    ],
+    "hook": "参数更新沿着损失函数负梯度方向迈出一小步。学习率 `lr` 太大来回震荡发散，太小则收敛慢如蜗牛。",
+    "predict": {
+      "language": "python",
+      "code": "w, lr, grad = 10.0, 0.1, 4.0\nprint(round(w - lr * grad, 1))",
+      "options": [
+        {
+          "label": "9.6",
+          "isCorrect": true,
+          "feedback": "10.0 - 0.1 * 4.0 = 9.6。"
+        },
+        {
+          "label": "10.4",
+          "isCorrect": false,
+          "feedback": "梯度下降是减去而非加上梯度。"
+        }
+      ]
+    },
+    "pitfall": "忘记在每个 batch 开头执行 `optimizer.zero_grad()` 会让梯度在多步间不断累加，导致更新方向完全失控。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `w=5.0, lr=0.2, grad=5.0` 单步更新后的整数值（`4`）。",
+      "starterCode": "w, lr, grad = 5.0, 0.2, 5.0\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(w - lr * grad)`。"
+      ],
+      "solutionCode": "w, lr, grad = 5.0, 0.2, 5.0\nprint(int(w - lr * grad))"
+    },
+    "review": {
+      "question": "学习率（Learning Rate）设得过大在训练曲线上通常有什么表现？",
+      "answer": "Loss 剧烈震荡甚至直接飙升到 `NaN`（发散）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ml.optimizers-training.grad-clip",
+    "title": "梯度裁剪防止梯度爆炸",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ml.optimizers-training.sgd-step"
+    ],
+    "terms": [
+      "梯度裁剪",
+      "RNN/LLM",
+      "稳定性"
+    ],
+    "hook": "深层网络反向传播遇到异常 batch 时梯度范数可能瞬间飙到 `1000`。设上限 `max_norm=1.0` 对向量等比缩放，保留方向但限制步长。",
+    "predict": {
+      "language": "python",
+      "code": "norm, max_norm = 5.0, 1.0\nscale = min(1.0, max_norm / norm)\nprint(round(scale, 1))",
+      "options": [
+        {
+          "label": "0.2",
+          "isCorrect": true,
+          "feedback": "把超长梯度等比缩到 1.0，方向不变。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "范数超过阈值时必须缩放。"
+        }
+      ]
+    },
+    "pitfall": "如果对每个分量单独硬截断（clip_by_value）而非按整体范数缩放（clip_by_norm），会扭曲梯度的原始下降方向。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `norm=4.0, max_norm=2.0`，打印缩放系数（`0.5`）。",
+      "starterCode": "norm, max_norm = 4.0, 2.0\nprint(0.0)",
+      "expectedOutput": "0.5\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `min(1.0, max_norm / norm)`。"
+      ],
+      "solutionCode": "norm, max_norm = 4.0, 2.0\nprint(min(1.0, max_norm / norm))"
+    },
+    "review": {
+      "question": "为什么训练大模型时广泛采用 `clip_grad_norm_` 而不是直接截断单个分量？",
+      "answer": "按整体范数缩放能在控制步长的同时完全保留真实负梯度方向。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ml.optimizers-training.warmup-cosine",
+    "title": "Warmup 预热 + 余弦退火学习率",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ml.optimizers-training.grad-clip"
+    ],
+    "terms": [
+      "Warmup",
+      "Cosine Decay",
+      "AdamW"
+    ],
+    "hook": "训练刚开始权重随机、梯度噪声极大，立刻用大学习率容易把模型震飞。前几百步线性 Warmup 爬升，中后期按余弦曲线平滑降至接近零。",
+    "predict": {
+      "language": "python",
+      "code": "step, warmup, peak = 50, 100, 1e-3\nprint(round(peak * step / warmup, 4))",
+      "options": [
+        {
+          "label": "0.0005",
+          "isCorrect": true,
+          "feedback": "预热走到一半时学习率为峰值的 50%。"
+        },
+        {
+          "label": "0.001",
+          "isCorrect": false,
+          "feedback": "还没到 warmup 结束步。"
+        }
+      ]
+    },
+    "pitfall": "用 AdamW 时把权重衰减（Weight Decay）误加到 LayerNorm 或 Bias 参数上会导致轻微精度劣化。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `step=25, warmup=100, peak=4.0` 时的线性预热学习率（`1.0`）。",
+      "starterCode": "step, warmup, peak = 25, 100, 4.0\nprint(0.0)",
+      "expectedOutput": "1.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `peak * step / warmup`。"
+      ],
+      "solutionCode": "step, warmup, peak = 25, 100, 4.0\nprint(peak * step / warmup)"
+    },
+    "review": {
+      "question": "训练初期为什么要先做学习率 Warmup？",
+      "answer": "避免在初始权重尚未稳定、二阶动量统计不充分时用过大步长破坏训练稳定性。"
+    }
+  }
+]

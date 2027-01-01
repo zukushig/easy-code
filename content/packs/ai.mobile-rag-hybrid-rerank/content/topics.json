@@ -1,176 +1,71 @@
 [
   {
-    "id": "mrag.bm25-dense-dual-recall",
-    "domain": "ai",
+    "id": "ai.mobile-rag-hybrid-rerank.why-hybrid",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "关键词（BM25）与语义向量互补召回"
+    },
+    "summary": {
+      "zh-CN": "语义向量擅长理解同义改写，但对精确错误码（如 `SQLITE_BUSY`）或 API 符号常抓瞎；BM25 恰恰相反。端侧将 FTS5 与向量检索双路并行召回，可兼得两者优势。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "为什么代码/技术文档 RAG 仅靠稠密向量检索往往不如混合检索？"
+      }
+    ],
+    "termIds": [
+      "term.Hybrid RAG",
+      "term.BM25",
+      "term.Dense Retrieval"
+    ],
+    "exampleIds": [
+      "ex.ai.mobile-rag-hybrid-rerank.why-hybrid.drill"
+    ]
+  },
+  {
+    "id": "ai.mobile-rag-hybrid-rerank.rrf-formula",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "BM25 稀疏召回与端侧稠密向量双路检索",
-      "en": "BM25 Sparse + On-Device Dense Dual Recall"
+      "zh-CN": "Reciprocal Rank Fusion（RRF）免归一化融合"
     },
     "summary": {
-      "zh-CN": "并行执行 SQLite FTS5 BM25 词法召回与量化向量点积检索，兼顾精确术语与语义相似。",
-      "en": "Run SQLite FTS5 BM25 and quantized vector dot-product search in parallel for lexical and semantic recall."
+      "zh-CN": "RRF 完全抛开不可比的原始分数，只用各路排名计算 `score(d) = Σ 1 / (k + rank)`（经典常数 `k = 60`）。同时在两路都排靠前的文档自然得分最高。"
     },
     "objectives": [
       {
-        "zh-CN": "理解BM25 稀疏召回与端侧稠密向量双路检索的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of BM25 Sparse + On-Device Dense Dual Recall"
+        "zh-CN": "RRF（Reciprocal Rank Fusion）相比直接加权原始分数的最大优点是什么？"
       }
     ],
     "termIds": [
-      "term.mrag.dual-recall"
+      "term.RRF",
+      "term.k=60",
+      "term.倒数排名"
     ],
     "exampleIds": [
-      "ex.mrag.bm25-dense-dual-recall.demo"
-    ],
-    "exerciseIds": [
-      "ex.mrag.bm25-dense-dual-recall.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-rag-hybrid-rerank.rrf-formula.drill"
+    ]
   },
   {
-    "id": "mrag.rrf-rank-fusion",
-    "domain": "ai",
-    "difficulty": "intermediate",
+    "id": "ai.mobile-rag-hybrid-rerank.context-dedup",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "Reciprocal Rank Fusion (RRF) 无量纲融合",
-      "en": "Reciprocal Rank Fusion (RRF)"
+      "zh-CN": "重排后上下文预算裁剪与去重"
     },
     "summary": {
-      "zh-CN": "使用 1 / (k + rank) 将不同量纲的 BM25 分数与余弦相似度统一融合排序。",
-      "en": "Merge incompatible BM25 and cosine rankings via 1 / (k + rank) without score calibration."
+      "zh-CN": "端侧小模型上下文窗口宝贵（常 2K–4K）。将 RRF Top-K 切片按顺序填入，同时跳过重叠度过高的相邻重复切片，把宝贵预算留给最多样的高价值证据。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Reciprocal Rank Fusion (RRF) 无量纲融合的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Reciprocal Rank Fusion (RRF)"
+        "zh-CN": "组装 RAG Prompt 时为何必须先预留系统指令、用户问题与输出 token 预算？"
       }
     ],
     "termIds": [
-      "term.mrag.rrf"
+      "term.Token 预算",
+      "term.去重",
+      "term.Prompt 组装"
     ],
     "exampleIds": [
-      "ex.mrag.rrf-rank-fusion.demo"
-    ],
-    "exerciseIds": [
-      "ex.mrag.rrf-rank-fusion.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "mrag.int8-vector-quantization",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Int8 标量量化压缩本地向量库",
-      "en": "Int8 Scalar Vector Quantization"
-    },
-    "summary": {
-      "zh-CN": "将 384 维 FP32 句向量量化为 Int8，内存占用压缩 4 倍以适配手机端常驻加载。",
-      "en": "Quantize 384-d FP32 embeddings to Int8 for 4x smaller on-device memory footprint."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Int8 标量量化压缩本地向量库的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Int8 Scalar Vector Quantization"
-      }
-    ],
-    "termIds": [
-      "term.mrag.int8-vq"
-    ],
-    "exampleIds": [
-      "ex.mrag.int8-vector-quantization.demo"
-    ],
-    "exerciseIds": [
-      "ex.mrag.int8-vector-quantization.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "mrag.sliding-chunk-overlap",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "滑动窗口分块与标题上下文注入",
-      "en": "Sliding Window Chunking & Header Injection"
-    },
-    "summary": {
-      "zh-CN": "按 256 Token 窗口与 32 Token 重叠切分 Markdown 文档，并前置章节标题防止断章取义。",
-      "en": "Split Markdown into 256-token chunks with 32-token overlap and prepended section headers."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解滑动窗口分块与标题上下文注入的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Sliding Window Chunking & Header Injection"
-      }
-    ],
-    "termIds": [
-      "term.mrag.chunk-overlap"
-    ],
-    "exampleIds": [
-      "ex.mrag.sliding-chunk-overlap.demo"
-    ],
-    "exerciseIds": [
-      "ex.mrag.sliding-chunk-overlap.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "mrag.tiny-cross-encoder-rerank",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "轻量 Cross-Encoder 精排与阈值截断",
-      "en": "Lightweight Cross-Encoder Rerank & Cutoff"
-    },
-    "summary": {
-      "zh-CN": "对 RRF Top-12 候选执行端侧迷你 Cross-Encoder 打分并过滤低于阈值的噪声片段。",
-      "en": "Score RRF Top-12 candidates with a compact on-device Cross-Encoder and drop low-score hits."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解轻量 Cross-Encoder 精排与阈值截断的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Lightweight Cross-Encoder Rerank & Cutoff"
-      }
-    ],
-    "termIds": [
-      "term.mrag.cross-encoder"
-    ],
-    "exampleIds": [
-      "ex.mrag.tiny-cross-encoder-rerank.demo"
-    ],
-    "exerciseIds": [
-      "ex.mrag.tiny-cross-encoder-rerank.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "mrag.citation-grounding-check",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "本地引用溯源与无证据拒答门禁",
-      "en": "Local Citation Grounding & Abstain Gate"
-    },
-    "summary": {
-      "zh-CN": "校验生成回答中引用的主题 ID 均来自检索上下文，无命中时触发离线兜底提示。",
-      "en": "Verify cited topic IDs exist in retrieved context and trigger offline fallback when empty."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解本地引用溯源与无证据拒答门禁的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Local Citation Grounding & Abstain Gate"
-      }
-    ],
-    "termIds": [
-      "term.mrag.grounding-gate"
-    ],
-    "exampleIds": [
-      "ex.mrag.citation-grounding-check.demo"
-    ],
-    "exerciseIds": [
-      "ex.mrag.citation-grounding-check.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-rag-hybrid-rerank.context-dedup.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "networking.congestion-tcp.cwnd-vs-rwnd",
+    "title": "流量控制（rwnd）vs 拥塞控制（cwnd）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "TCP",
+      "cwnd",
+      "rwnd"
+    ],
+    "hook": "发送方真正能飞在路上的字节数取 `min(cwnd, rwnd)`：`rwnd` 保护**接收方缓冲区**别被撑爆，`cwnd` 保护**中间路由器**别被堵死。",
+    "predict": {
+      "language": "python",
+      "code": "cwnd, rwnd = 64, 32\nprint(min(cwnd, rwnd))",
+      "options": [
+        {
+          "label": "32",
+          "isCorrect": true,
+          "feedback": "实际发送窗口受两者较小值约束。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "若发 64 会撑爆只有 32 的接收窗口。"
+        }
+      ]
+    },
+    "pitfall": "别把两者混为一谈：接收端读数据太慢导致 `ZeroWindow` 属于流量控制问题，跟网络丢包无关。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `cwnd = 48, rwnd = 96` 时的有效发送窗口上限（`48`）。",
+      "starterCode": "cwnd, rwnd = 48, 96\nprint(max(cwnd, rwnd))",
+      "expectedOutput": "48\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `max` 改为 `min`。"
+      ],
+      "solutionCode": "cwnd, rwnd = 48, 96\nprint(min(cwnd, rwnd))"
+    },
+    "review": {
+      "question": "TCP 有效发送窗口由哪两个窗口共同决定？",
+      "answer": "拥塞窗口 `cwnd` 和接收端通告窗口 `rwnd` 的最小值。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.congestion-tcp.slow-start",
+    "title": "慢启动指数增长与 ssthresh",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.congestion-tcp.cwnd-vs-rwnd"
+    ],
+    "terms": [
+      "慢启动",
+      "ssthresh",
+      "AIMD"
+    ],
+    "hook": "刚建连时 TCP 不知道链路多宽，从较小的 `cwnd` 起步，每过一个 RTT **翻倍**探测；触及阈值 `ssthresh` 后切入「拥塞避免」，改为每 RTT 线性 `+1`。",
+    "predict": {
+      "language": "python",
+      "code": "cwnd = 10\nfor _ in range(3):\n    cwnd *= 2\nprint(cwnd)",
+      "options": [
+        {
+          "label": "80",
+          "isCorrect": true,
+          "feedback": "慢启动阶段每个 RTT 指数翻倍。"
+        },
+        {
+          "label": "13",
+          "isCorrect": false,
+          "feedback": "线性 +1 是拥塞避免阶段。"
+        }
+      ]
+    },
+    "pitfall": "「慢启动」其实并不慢——指数增长只要几个 RTT 就能把大带宽链路探满。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟 `cwnd = 4` 经历 3 个 RTT 的慢启动翻倍后的窗口大小（`32`）。",
+      "starterCode": "cwnd = 4\nfor _ in range(3):\n    cwnd += 1\nprint(cwnd)",
+      "expectedOutput": "32\n",
+      "validationMode": "exact",
+      "hints": [
+        "慢启动阶段改为 `cwnd *= 2`。"
+      ],
+      "solutionCode": "cwnd = 4\nfor _ in range(3):\n    cwnd *= 2\nprint(cwnd)"
+    },
+    "review": {
+      "question": "TCP 收到 3 个重复 ACK（轻度丢包）和发生 RTO 超时（严重拥塞）各自怎么降 `cwnd`？",
+      "answer": "3 个重复 ACK 触发快恢复（通常减半）；RTO 超时则直接把 `cwnd` 狠降回初始小值重新慢启动。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.congestion-tcp.bbr",
+    "title": "BBR：不靠丢包探测瓶颈带宽",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.congestion-tcp.slow-start"
+    ],
+    "terms": [
+      "BBR",
+      "Bufferbloat",
+      "RTT"
+    ],
+    "hook": "传统 CUBIC 靠「塞满路由器队列直到丢包」才踩刹车，在高延迟高带宽移动网络里易引发缓冲膨胀；BBR 直接估算最大带宽与最小 RTT，精准控速不堆队列。",
+    "predict": {
+      "language": "text",
+      "code": "传统基于丢包的拥塞控制在浅缓冲或偶发无线丢包链路上容易？",
+      "options": [
+        {
+          "label": "误把随机无线丢包当成拥塞，过早腰斩吞吐",
+          "isCorrect": true,
+          "feedback": "BBR 通过带宽与 RTT 建模缓解这一问题。"
+        },
+        {
+          "label": "吞吐翻十倍",
+          "isCorrect": false,
+          "feedback": "丢包会导致窗口急剧缩小。"
+        }
+      ]
+    },
+    "pitfall": "移动蜂窝网络下开启 HTTP/3（QUIC）配合现代拥塞控制，弱网首屏体验提升明显。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出 Google 提出的基于带宽与最小 RTT 建模的拥塞控制算法缩写（`BBR`）。",
+      "starterCode": "algo=RENO",
+      "expectedOutput": "BBR\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `BBR`。"
+      ],
+      "solutionCode": "algo=BBR"
+    },
+    "review": {
+      "question": "什么是 Bufferbloat（缓冲膨胀）？",
+      "answer": "路由器缓冲区过大导致不丢包却排队积压，吞吐没涨延迟却飙升。"
+    }
+  }
+]

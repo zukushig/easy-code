@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.api-rate-abuse.token-bucket",
+    "title": "令牌桶允许受控突发并平滑限流",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "令牌桶",
+      "突发流量",
+      "限流"
+    ],
+    "hook": "令牌桶以恒定速率 `r` 往桶里放令牌（桶容量上限 `cap`），请求拿到令牌才能放行。相比固定窗口计数器，令牌桶能避免窗口边界翻倍尖刺，同时允许短时间合法突发。",
+    "predict": {
+      "language": "python",
+      "code": "tokens, cap, rate, dt = 4, 10, 3, 4\nnew_tokens = min(cap, tokens + rate * dt)\nprint(new_tokens)",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "补充 12 个后被桶容量 cap=10 截断。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "桶内令牌数不能超过容量上限 cap。"
+        }
+      ]
+    },
+    "pitfall": "固定窗口限流在 `00:59` 和 `01:01` 各打满配额，可在 2 秒内放行 **2 倍**于预期的请求。",
+    "drill": {
+      "language": "python",
+      "prompt": "桶当前有 `2` 个令牌，容量 `15`，速率每秒补 `4` 个，经过 `2` 秒后桶里共有几个令牌（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "min(15, 2 + 8) = 10。"
+      ],
+      "solutionCode": "print(min(15, 2 + 4 * 2))"
+    },
+    "review": {
+      "question": "令牌桶限流相比固定窗口计数器的核心优势是什么？",
+      "answer": "消除窗口边界处的 2 倍突发尖刺，同时保留桶容量范围内的合法突发弹性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.api-rate-abuse.multi-dim-keys",
+    "title": "IP、设备与账号多维度联合限流",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.api-rate-abuse.token-bucket"
+    ],
+    "terms": [
+      "多维限流",
+      "NAT",
+      "Credential Stuffing"
+    ],
+    "hook": "只按 IP 限流容易误伤公司/校园 NAT 出口下的正常用户，也挡不住代理池撞库。生产网关通常叠加「IP + 设备指纹 + 用户账号 + 接口敏感度」多维配额，对登录、发短信等接口单独收紧。",
+    "predict": {
+      "language": "python",
+      "code": "limits = {'ip': 100, 'user': 20, 'endpoint': 5}\nprint(min(limits.values()))",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "多维限流取最严格的一维生效，此处为高敏接口限制 5。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "任何一维超额都应拦截。"
+        }
+      ]
+    },
+    "pitfall": "盲目信任客户端传入的 `X-Forwarded-For` 头，攻击者每发一次请求改一个伪造 IP 即可完全绕过 IP 限流。",
+    "drill": {
+      "language": "python",
+      "prompt": "同一校园网 IP 下有 `50` 名正常用户，若按单用户每分钟 `10` 次配额计算，总合法请求容量应至少为多少（`500`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "500\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 * 10 = 500。"
+      ],
+      "solutionCode": "print(50 * 10)"
+    },
+    "review": {
+      "question": "为什么登录和短信验证码接口不能只依赖 IP 单维度限流？",
+      "answer": "既容易误伤共享出口 IP 的正常用户，也容易被攻击者通过代理池切换 IP 绕过。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.api-rate-abuse.retry-after-429",
+    "title": "429 响应、Retry-After 与指数退避",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.api-rate-abuse.multi-dim-keys"
+    ],
+    "terms": [
+      "HTTP 429",
+      "Retry-After",
+      "抖动退避"
+    ],
+    "hook": "触发限流时应返回 `429 Too Many Requests` 并附带 `Retry-After` 响应头，指导合规客户端在指定秒数后带随机抖动（Jitter）重试，防止集体同时重连形成「惊群」。",
+    "predict": {
+      "language": "python",
+      "code": "base, attempt = 2, 3\ndelay = base ** attempt\nprint(delay)",
+      "options": [
+        {
+          "label": "8",
+          "isCorrect": true,
+          "feedback": "指数退避第 3 次等待 2^3 = 8 秒。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "这里是幂运算 2**3 而不是乘法。"
+        }
+      ]
+    },
+    "pitfall": "遇到 429 立即在 `while` 循环里零间隔死重试，会把原本轻微限流瞬间放大成雪崩。",
+    "drill": {
+      "language": "python",
+      "prompt": "指数退避 `2 ** k` 秒（上限 30 秒），当 `k=5` 时实际应等待多少秒（`30`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "30\n",
+      "validationMode": "exact",
+      "hints": [
+        "min(30, 32) = 30。"
+      ],
+      "solutionCode": "print(min(30, 2 ** 5))"
+    },
+    "review": {
+      "question": "限流返回 HTTP 429 时，客户端重试为什么要加随机抖动（Jitter）？",
+      "answer": "打散大批被限流客户端的重试时间点，防止同一时刻齐发造成二次冲击（惊群效应）。"
+    }
+  }
+]

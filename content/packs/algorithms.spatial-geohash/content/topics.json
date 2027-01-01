@@ -1,176 +1,71 @@
 [
   {
-    "id": "geo.geohash.encode",
-    "domain": "algorithms",
+    "id": "algorithms.spatial-geohash.z-order-curve",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Geohash 经纬度二分交叉编码",
-      "en": "Geohash Bit-Interleaving Encoding"
+      "zh-CN": "Geohash 经纬度交替二分编码成一维字符串"
     },
     "summary": {
-      "zh-CN": "交替二分经度与纬度区间并交错比特位转为 Base32，前缀越长网格越精细。",
-      "en": "Alternately bisect lon/lat intervals and interleave bits into Base32."
+      "zh-CN": "Geohash 把二维地球经纬度交替二分（偶位经度、奇位纬度）交错成比特流，每 5 bit 映射为 1 个 Base32 字符。**前缀越长，代表网格越小**，可以直接走普通 B-Tree 前缀索引找附近点。"
     },
     "objectives": [
       {
-        "zh-CN": "对经度 116.4、纬度 39.9 执行 2 步区间二分生成 4 位前缀",
-        "en": "Perform 2-step lon/lat bisection for (39.9, 116.4)"
+        "zh-CN": "使用 Geohash 查询附近地点时，为什么要同时查当前网格和周围 8 个邻居网格？"
       }
     ],
     "termIds": [
-      "term.geo-geohash"
+      "term.Geohash",
+      "term.Base32",
+      "term.Z-Order"
     ],
     "exampleIds": [
-      "ex.geo.geohash.encode.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.geohash.encode.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.spatial-geohash.z-order-curve.drill"
+    ]
   },
   {
-    "id": "geo.quadtree.split",
-    "domain": "algorithms",
+    "id": "algorithms.spatial-geohash.neighbor-nine",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "四叉树 Quadtree 象限自适应分裂",
-      "en": "Quadtree Adaptive Splitting"
+      "zh-CN": "九宫格粗筛 + 精确球面距离过滤"
     },
     "summary": {
-      "zh-CN": "当网格内点数量超过桶容量时四等分为 NW/NE/SW/SE 象限，适应分布不均场景。",
-      "en": "Subdivide quadrant into NW/NE/SW/SE when point count exceeds capacity."
+      "zh-CN": "Geohash 网格是矩形且随纬度变形。先用九宫格前缀把百万级 POI 压缩到几十个候选，再在内存算真实球面距离剔除超出圆半径的角落点。"
     },
     "objectives": [
       {
-        "zh-CN": "将 [0,10]x[0,10] 内的点按中心 (5,5) 划归四个象限",
-        "en": "Partition 2D points into 4 quadtree quadrants around (5,5)"
+        "zh-CN": "Geohash 九宫格查询返回的候选集，为什么还要再做一次精确球面距离计算？"
       }
     ],
     "termIds": [
-      "term.geo-quadtree"
+      "term.九宫格",
+      "term.粗筛",
+      "term.误召回"
     ],
     "exampleIds": [
-      "ex.geo.quadtree.split.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.quadtree.split.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.spatial-geohash.neighbor-nine.drill"
+    ]
   },
   {
-    "id": "geo.rtree.mbr",
-    "domain": "algorithms",
+    "id": "algorithms.spatial-geohash.quadtree-split",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "R-Tree 最小外包矩形 MBR 相交剪枝",
-      "en": "R-Tree MBR Overlap Pruning"
+      "zh-CN": "四叉树按密度自适应分裂应对热点聚集"
     },
     "summary": {
-      "zh-CN": "父节点保存子树所有矩形的最小外包矩形 MBR，查询框不相交则整棵子树剪枝。",
-      "en": "Prune entire R-Tree subtrees whose Minimum Bounding Rectangle misses the query."
+      "zh-CN": "固定网格在荒漠几乎为空、在市中心却塞爆一个桶。**四叉树**只有当某个节点内点数超过容量阈值 `cap` 时，才将其均分为 4 个象限子节点，天然适应稀疏与密集并存的分布。"
     },
     "objectives": [
       {
-        "zh-CN": "判断查询框与两个子树 MBR 是否存在交集",
-        "en": "Check overlap between query box and two child MBRs"
+        "zh-CN": "四叉树插入大量完全相同坐标点时，如何防止无限分裂？"
       }
     ],
     "termIds": [
-      "term.geo-rtree-mbr"
+      "term.Quadtree",
+      "term.自适应分裂",
+      "term.空间均衡"
     ],
     "exampleIds": [
-      "ex.geo.rtree.mbr.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.rtree.mbr.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "geo.haversine.distance",
-    "domain": "algorithms",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Haversine 球面大圆距离计算",
-      "en": "Haversine Great-Circle Distance"
-    },
-    "summary": {
-      "zh-CN": "考虑地球球面曲率计算两对经纬度之间的最短大圆弧长，避免平面欧氏误差。",
-      "en": "Compute great-circle distance on Earth's sphere between two lat/lon pairs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算赤道上经度相差 1 度时的近似球面公里数",
-        "en": "Compute Haversine distance for 1 degree longitude at equator"
-      }
-    ],
-    "termIds": [
-      "term.geo-haversine"
-    ],
-    "exampleIds": [
-      "ex.geo.haversine.distance.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.haversine.distance.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "geo.kdtree.pruning",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "KD-Tree 最近邻回溯超平面剪枝",
-      "en": "KD-Tree Nearest-Neighbor Pruning"
-    },
-    "summary": {
-      "zh-CN": "仅当目标点到分割超平面的垂直距离小于当前最优半径 best_dist 时才探查另一侧子树。",
-      "en": "Visit opposite KD-Tree branch only if split-plane distance < current best."
-    },
-    "objectives": [
-      {
-        "zh-CN": "判定分割线 x=10 另一侧子树在当前最优半径 2.5 下是否可剪枝",
-        "en": "Decide whether opposite KD-Tree branch at x=10 can be pruned"
-      }
-    ],
-    "termIds": [
-      "term.geo-kdtree"
-    ],
-    "exampleIds": [
-      "ex.geo.kdtree.pruning.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.kdtree.pruning.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "geo.boundary.neighbors",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Geohash 网格边界突变与九宫格扩展",
-      "en": "Geohash Boundary 9-Grid Expansion"
-    },
-    "summary": {
-      "zh-CN": "相邻两坐标可能落在相邻网格边界两侧导致前缀不同，需同时查中心+8邻格。",
-      "en": "Points across grid borders have different prefixes; query center + 8 neighbors."
-    },
-    "objectives": [
-      {
-        "zh-CN": "生成以 (cx, cy) 为中心的 3x3 邻域网格偏移列表",
-        "en": "Generate 3x3 neighbor grid offsets around center cell"
-      }
-    ],
-    "termIds": [
-      "term.geo-9grid"
-    ],
-    "exampleIds": [
-      "ex.geo.boundary.neighbors.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.boundary.neighbors.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.spatial-geohash.quadtree-split.drill"
+    ]
   }
 ]

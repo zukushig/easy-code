@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-aab-play-publish.aab-split",
+    "title": "AAB 按设备 ABI 与语言动态分包",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "AAB",
+      "Google Play",
+      "瘦身"
+    ],
+    "hook": "传统 Fat APK 把 `arm64-v8a`、`armeabi-v7a`、`x86_64` 与所有语言资源全塞进一个包。上传 AAB 后商店只给用户的手机下发**匹配的那一份**。",
+    "predict": {
+      "language": "python",
+      "code": "fat_mb, split_mb = 60, 28\nprint(fat_mb - split_mb)",
+      "options": [
+        {
+          "label": "32",
+          "isCorrect": true,
+          "feedback": "用户实际下载体积直接减少约 32MB。"
+        },
+        {
+          "label": "28",
+          "isCorrect": false,
+          "feedback": "28MB 是分发后的单机包体。"
+        }
+      ]
+    },
+    "pitfall": "本地测试无法直接 `adb install` 安装 `.aab` 文件，需要用 `bundletool` 先生成针对测试机的 `.apks` 分片。",
+    "drill": {
+      "language": "python",
+      "prompt": "若原 Fat APK `50MB`、AAB 单机下载 `25MB`，打印瘦身百分比整数（`50`）。",
+      "starterCode": "fat, split = 50, 25\nprint(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int((fat - split) * 100 / fat)`。"
+      ],
+      "solutionCode": "fat, split = 50, 25\nprint(int((fat - split) * 100 / fat))"
+    },
+    "review": {
+      "question": "为什么 Google Play 强制要求新应用上传 AAB 而不是通用 Fat APK？",
+      "answer": "按设备 CPU 架构、屏幕密度和语言动态下发最小分片，大幅减小用户下载流量与安装空间。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-aab-play-publish.staged-rollout",
+    "title": "分阶段灰度放量（5% -> 20% -> 100%）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-aab-play-publish.aab-split"
+    ],
+    "terms": [
+      "灰度发布",
+      "Halt",
+      "Crash-free"
+    ],
+    "hook": "直接 100% 全量推新版本一旦有启动崩溃会瞬间伤害全部用户。按 `5% -> 20% -> 50% -> 100%` 放量，盯着 Crash-free 率达标再继续放大。",
+    "predict": {
+      "language": "python",
+      "code": "crash_free = 99.8\nprint('expand' if crash_free >= 99.5 else 'halt')",
+      "options": [
+        {
+          "label": "expand",
+          "isCorrect": true,
+          "feedback": "无崩溃率 99.8% 达标，可安全扩量至下一档。"
+        },
+        {
+          "label": "halt",
+          "isCorrect": false,
+          "feedback": "满足 99.5% 门槛。"
+        }
+      ]
+    },
+    "pitfall": "灰度阶段发现崩溃后「暂停发布（Halt）」不会自动回滚已经装上新版的手机，但能立即阻止其余 95% 用户中招。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `crash_free = 98.2` 低于门槛 `99.5` 时发布决策（打印 `halt`）。",
+      "starterCode": "cf = 98.2\nprint('expand')",
+      "expectedOutput": "halt\n",
+      "validationMode": "exact",
+      "hints": [
+        "低于门槛立即暂停放量。"
+      ],
+      "solutionCode": "cf = 98.2\nprint('expand' if cf >= 99.5 else 'halt')"
+    },
+    "review": {
+      "question": "Play 控制台点「暂停分阶段发布（Halt）」后，已经升级到新版本的用户会自动降级回老版本吗？",
+      "answer": "不会，Android 不允许自动覆盖降级；暂停只阻止尚未更新的用户继续收到该版本，随后需紧急发修复版。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-aab-play-publish.version-code",
+    "title": "versionCode 严格单调递增",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-aab-play-publish.staged-rollout"
+    ],
+    "terms": [
+      "versionCode",
+      "CI/CD",
+      "发布"
+    ],
+    "hook": "商店只认整数 `versionCode` 决定新旧（不看字符串 `versionName`）。每次上传必须严格大于上一版，否则会被直接拒收。",
+    "predict": {
+      "language": "python",
+      "code": "prev, cur = 20416, 20417\nprint(cur > prev)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "20417 大于 20416，合法递增。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "已严格递增。"
+        }
+      ]
+    },
+    "pitfall": "同一套 `versionCode` 在内测轨上传失败修改代码后未加 1 重传，依然会被商店报重复版本号拒绝。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查新版本 `20420` 是否合法覆盖旧版本 `20417`（打印 `True`）。",
+      "starterCode": "prev, cur = 20417, 20420\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `cur > prev`。"
+      ],
+      "solutionCode": "prev, cur = 20417, 20420\nprint(cur > prev)"
+    },
+    "review": {
+      "question": "Google Play 判断哪个 APK/AAB 更新依赖 `versionName` 还是 `versionCode`？",
+      "answer": "仅依赖严格单调递增的整数 `versionCode`；`versionName` 仅用于向用户展示可读版本号。"
+    }
+  }
+]

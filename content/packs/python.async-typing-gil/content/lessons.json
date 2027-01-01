@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "python.async.await",
+    "title": "协程对象必须被 await 或调度",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "协程",
+      "asyncio",
+      "事件循环"
+    ],
+    "hook": "调用 `async def` 函数并不会立刻执行函数体，而是返回一个待调度的协程对象（coroutine），交给事件循环驱动。",
+    "predict": {
+      "language": "python",
+      "code": "import asyncio\nasync def hi():\n    return 'ok'\nc = hi()\nprint(isinstance(c, str))",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "hi() 返回的是协程对象而非字符串。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "没有 await 或 asyncio.run() 时函数体不会运行。"
+        }
+      ]
+    },
+    "pitfall": "忘记写 `await` 是异步代码最常见的静默 bug，通常伴随 `RuntimeWarning: coroutine '...' was never awaited`。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用 `asyncio.run(hi())` 正确运行协程并打印 `ok`。",
+      "starterCode": "import asyncio\nasync def hi():\n    return 'ok'\nprint(hi())",
+      "expectedOutput": "ok\n",
+      "validationMode": "exact",
+      "hints": [
+        "将 `print(hi())` 改为 `print(asyncio.run(hi()))`。"
+      ]
+    },
+    "review": {
+      "question": "直接调用 `async def` 函数会立刻执行函数体吗？",
+      "answer": "不会，它只返回一个需要被 await 或事件循环调度的协程对象。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "python.async.gather",
+    "title": "asyncio.gather 并发等待多个 IO 任务",
+    "difficulty": "intermediate",
+    "prereq": [
+      "python.async.await"
+    ],
+    "terms": [
+      "asyncio.gather",
+      "并发",
+      "IO密集"
+    ],
+    "hook": "顺序 `await a(); await b()` 是串行等待；用 `await asyncio.gather(a(), b())` 才能让两个 IO 协程同时挂起、按最慢的那个耗时完成。",
+    "predict": {
+      "language": "python",
+      "code": "import asyncio\nasync def f(x): return x + 1\nprint(asyncio.run(asyncio.gather(f(1), f(2))))",
+      "options": [
+        {
+          "label": "[2, 3]",
+          "isCorrect": true,
+          "feedback": "gather 按传入顺序返回所有协程结果的列表。"
+        },
+        {
+          "label": "[3, 2]",
+          "isCorrect": false,
+          "feedback": "无论谁先完成，返回列表都保持传入参数顺序。"
+        }
+      ]
+    },
+    "pitfall": "在 `async def` 协程里千万不要调用阻塞的 `time.sleep()` 或同步 `requests.get()`，那会卡死整个事件循环；请改用 `asyncio.sleep()` 和异步客户端。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用 `asyncio.gather` 返回 `[10, 20]`。",
+      "starterCode": "import asyncio\nasync def f(x): return x\nprint(asyncio.run(asyncio.gather(f(1), f(2))))",
+      "expectedOutput": "[10, 20]\n",
+      "validationMode": "exact",
+      "hints": [
+        "把参数改为 `f(10), f(20)`。"
+      ],
+      "solutionCode": "import asyncio\nasync def f(x): return x\nprint(asyncio.run(asyncio.gather(f(10), f(20))))"
+    },
+    "review": {
+      "question": "在 `async def` 函数里调用 `time.sleep(5)` 会发生什么？",
+      "answer": "会阻塞整个事件循环线程 5 秒，导致其他所有协程无法调度。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "python.async.protocol",
+    "title": "typing.Protocol 实现静态鸭子类型",
+    "difficulty": "intermediate",
+    "prereq": [
+      "python.async.gather"
+    ],
+    "terms": [
+      "Protocol",
+      "结构化子类型",
+      "类型注解"
+    ],
+    "hook": "`Protocol` 让静态类型检查器支持「结构化子类型」：只要类拥有约定方法签名，无需显式继承即可通过 mypy/pyright 检查。",
+    "predict": {
+      "language": "python",
+      "code": "from typing import Protocol\nclass Greeter(Protocol):\n    def hi(self) -> str: ...\nclass Cat:\n    def hi(self) -> str: return 'meow'\nprint(Cat().hi())",
+      "options": [
+        {
+          "label": "meow",
+          "isCorrect": true,
+          "feedback": "Cat 无需继承 Greeter 也满足其协议，运行输出 meow。"
+        },
+        {
+          "label": "TypeError",
+          "isCorrect": false,
+          "feedback": "Python 不会要求显式继承 Protocol。"
+        }
+      ]
+    },
+    "pitfall": "类型注解本身在运行时**不强制校验**类型；要拦截运行时脏数据，仍需配合校验逻辑或 Pydantic 等库。",
+    "drill": {
+      "language": "python",
+      "prompt": "让 `Cat().hi()` 返回 `inky` 并打印。",
+      "starterCode": "class Cat:\n    def hi(self) -> str: return 'meow'\nprint(Cat().hi())",
+      "expectedOutput": "inky\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `'meow'` 改为 `'inky'`。"
+      ],
+      "solutionCode": "class Cat:\n    def hi(self) -> str: return 'inky'\nprint(Cat().hi())"
+    },
+    "review": {
+      "question": "Python 的类型注解默认会在运行时拒绝传入错误类型的参数吗？",
+      "answer": "不会，类型注解主要用于静态检查器、IDE 补全和文档。"
+    }
+  }
+]

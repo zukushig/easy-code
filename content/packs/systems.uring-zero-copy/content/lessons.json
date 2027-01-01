@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.uring-zero-copy.sq-cq-ring-pairs",
+    "title": "io_uring 双环形队列：SQ 与 CQ",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "io_uring",
+      "SQ/CQ",
+      "系统调用摊销"
+    ],
+    "hook": "传统读写每个请求都要陷进内核一次系统调用。**`io_uring`** 在用户态与内核态之间共享一对无锁环形队列：**SQ（提交队列）** 与 **CQ（完成队列）**，一次 `io_uring_enter` 可批量提交成百上千个 I/O。",
+    "predict": {
+      "language": "python",
+      "code": "batch = 64\nsyscalls = 1\nprint(batch // syscalls)",
+      "options": [
+        {
+          "label": "64",
+          "isCorrect": true,
+          "feedback": "一次系统调用可摊销提交 64 个异步 I/O 请求。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "吞吐放大倍数是 64 倍。"
+        }
+      ]
+    },
+    "pitfall": "在多核高频小包场景下忘记定期回收 CQ 头指针会造成队列满溢；且 SQ/CQ 中的**内存缓冲生命周期必须一直维持到 CQ 确认完成**，否则内核会写出悬垂指针！",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `io_uring` 一次批提交 `32` 个读请求，相比传统 `read()` 每次系统调用减少了多少次系统调用。",
+      "starterCode": "batch = 32\nprint(0)",
+      "expectedOutput": "31\n",
+      "validationMode": "exact",
+      "hints": [
+        "32 - 1 = 31 次。"
+      ],
+      "solutionCode": "batch = 32\nprint(batch - 1)"
+    },
+    "review": {
+      "question": "io_uring 中的 SQ（Submission Queue）与 CQ（Completion Queue）各自的作用是什么？",
+      "answer": "SQ 由用户态写入 I/O 请求、内核态读取执行；CQ 由内核态写入完成结果、用户态读取回收。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.uring-zero-copy.sendfile-splice-zero-copy",
+    "title": "sendfile 与 splice 消除用户态冗余拷贝",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.uring-zero-copy.sq-cq-ring-pairs"
+    ],
+    "terms": [
+      "sendfile",
+      "零拷贝",
+      "DMA"
+    ],
+    "hook": "静态文件服务器用传统 `read` + `write` 要把数据在**内核缓冲 ↔ 用户态缓冲**之间来回搬运。**`sendfile()`** 直接把内核 Page Cache 通过 DMA 描述符递给网卡发送队列，**用户态完全零接触**。",
+    "predict": {
+      "language": "python",
+      "code": "traditional_copies = 4\nzero_copy_copies = 2\nprint(traditional_copies - zero_copy_copies)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "省去了内核到用户、用户回内核的 2 次 CPU 内存拷贝。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "磁盘->页缓存 和 页缓存->网卡 的 DMA 传输仍需硬件完成。"
+        }
+      ]
+    },
+    "pitfall": "一旦服务端需要对文件内容做 **TLS 加密或 gzip 动态压缩**，纯 `sendfile` 就无法直接生效，必须配合 kTLS 内核态 TLS 或用户态批处理。",
+    "drill": {
+      "language": "python",
+      "prompt": "若一次传统 `read+write` 发生 `4` 次上下文切换，使用 `sendfile` 合并为一次系统调用后减少为几次上下文切换（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "进内核 1 次、回用户态 1 次，共 2 次。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "为什么 `sendfile` 被称为“零拷贝”，尽管数据仍经过 DMA 在磁盘/页缓存与网卡间传输？",
+      "answer": "这里的“零拷贝”特指消除了**CPU 参与的内核态与用户态缓冲区之间**的数据拷贝。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.uring-zero-copy.registered-buffers-sqpoll",
+    "title": "固定缓冲（Fixed Buffers）与 SQPOLL 轮询",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.uring-zero-copy.sendfile-splice-zero-copy"
+    ],
+    "terms": [
+      "Fixed Buffers",
+      "SQPOLL",
+      "pin pages"
+    ],
+    "hook": "把极致的延迟再压一截：提前用 **`IORING_REGISTER_BUFFERS`** 钉住内存页省去每次页表映射，再开启 **`SQPOLL`** 让内核专线程空转拉取 SQ——业务线程发 I/O 甚至可以**零系统调用**。",
+    "predict": {
+      "language": "python",
+      "code": "sqpoll_enabled = True\nsyscalls_per_io = 0 if sqpoll_enabled else 1\nprint(syscalls_per_io)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "内核轮询线程活跃期间，用户态提交请求只需更新共享内存尾指针。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "启用 SQPOLL 后无需每次调用 io_uring_enter。"
+        }
+      ]
+    },
+    "pitfall": "`SQPOLL` 会持续占用一颗 CPU 核进行忙轮询，**千万不要**在低负载应用或手机端后台开启，否则会显著拉高空载功耗。",
+    "drill": {
+      "language": "python",
+      "prompt": "注册固定缓冲时，若业务预分配 `16` 个各 `4` KB 的缓冲槽，共锁定多少 KB 内存。",
+      "starterCode": "slots, kb = 16, 4\nprint(0)",
+      "expectedOutput": "64\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 * 4。"
+      ],
+      "solutionCode": "slots, kb = 16, 4\nprint(slots * kb)"
+    },
+    "review": {
+      "question": "`io_uring` 的 `SQPOLL` 模式主要适合什么场景，为什么不适合默认全局开启？",
+      "answer": "适合极低延迟、超高吞吐的专用服务端 I/O 节点；它需要专核忙轮询，低负载时会白白浪费 CPU 和电力。"
+    }
+  }
+]

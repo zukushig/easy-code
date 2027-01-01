@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "networking.webrtc-realtime.stun-turn",
+    "title": "ICE 候选优先级：Host -> STUN -> TURN",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "WebRTC",
+      "STUN",
+      "TURN"
+    ],
+    "hook": "为了穿透家庭 NAT，ICE 会同时收集直连地址（Host）、公网映射地址（STUN）和中继地址（TURN），优先选成本最低、延迟最小的直连路径。",
+    "predict": {
+      "language": "python",
+      "code": "order = ['host', 'srflx', 'relay']\nprint(order[0], order[-1])",
+      "options": [
+        {
+          "label": "host relay",
+          "isCorrect": true,
+          "feedback": "优先直连 host，实在穿透不了才回落 TURN 中继 relay。"
+        },
+        {
+          "label": "relay host",
+          "isCorrect": false,
+          "feedback": "顺序反了。"
+        }
+      ]
+    },
+    "pitfall": "纯靠 STUN 无法穿透对称型 NAT（Symmetric NAT）；企业级实时通话必须部署 TURN 中继服务器兜底。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印 ICE 候选类型 `['host', 'srflx', 'relay']` 中的兜底中继类型（`relay`）。",
+      "starterCode": "cands = ['host', 'srflx', 'relay']\nprint('')",
+      "expectedOutput": "relay\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `cands[-1]`。"
+      ],
+      "solutionCode": "cands = ['host', 'srflx', 'relay']\nprint(cands[-1])"
+    },
+    "review": {
+      "question": "STUN 和 TURN 服务器的核心区别是什么？",
+      "answer": "STUN 只帮客户端探测自己的公网映射 IP/端口，媒体流仍点对点直连；TURN 负责真正转发中继音视频数据包。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.webrtc-realtime.sdp-offer",
+    "title": "SDP 协商编解码与传输参数",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.webrtc-realtime.stun-turn"
+    ],
+    "terms": [
+      "SDP",
+      "信令",
+      "DTLS-SRTP"
+    ],
+    "hook": "WebRTC 不规定信令传输协议（常用 WebSocket），双方通过交换 SDP Offer/Answer 协商双方都支持的编解码器（如 VP8/Opus）及加密指纹。",
+    "predict": {
+      "language": "python",
+      "code": "a = {'vp8', 'h264'}\nb = {'av1', 'vp8'}\nprint(sorted(a & b))",
+      "options": [
+        {
+          "label": "['vp8']",
+          "isCorrect": true,
+          "feedback": "取双方编解码能力交集，最终协商使用 vp8。"
+        },
+        {
+          "label": "['av1']",
+          "isCorrect": false,
+          "feedback": "a 不支持 av1。"
+        }
+      ]
+    },
+    "pitfall": "以为信令通道和媒体通道是一条连接——信令只负责牵线交换 SDP/ICE，真实音视频走加密的 UDP（DTLS-SRTP）通道。",
+    "drill": {
+      "language": "python",
+      "prompt": "求发送方支持 `{'opus', 'aac'}` 与接收方 `{'pcmu', 'opus'}` 的共同音频编码（打印 `opus`）。",
+      "starterCode": "a = {'opus', 'aac'}\nb = {'pcmu', 'opus'}\nprint('')",
+      "expectedOutput": "opus\n",
+      "validationMode": "exact",
+      "hints": [
+        "取集合交集 `a & b` 的元素。"
+      ],
+      "solutionCode": "a = {'opus', 'aac'}\nb = {'pcmu', 'opus'}\nprint(next(iter(a & b)))"
+    },
+    "review": {
+      "question": "WebRTC 里的媒体流加密是如何完成的？",
+      "answer": "所有音视频数据强制走 SRTP 加密，密钥通过点对点 DTLS 握手协商并绑定 SDP 中的证书指纹。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.webrtc-realtime.jitter-buffer",
+    "title": "抖动缓冲（Jitter Buffer）平衡卡顿与延迟",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.webrtc-realtime.sdp-offer"
+    ],
+    "terms": [
+      "Jitter Buffer",
+      "RTC",
+      "弱网"
+    ],
+    "hook": "公网 UDP 到达间隔不均（抖动）。接收端用微型 Jitter Buffer 暂存几十毫秒数据包平滑播放，避免音画撕裂。",
+    "predict": {
+      "language": "python",
+      "code": "arr = [0, 25, 40]\nprint(max(arr[i] - arr[i-1] for i in range(1, len(arr))))",
+      "options": [
+        {
+          "label": "25",
+          "isCorrect": true,
+          "feedback": "相邻包最大到达间隔为 25ms。"
+        },
+        {
+          "label": "15",
+          "isCorrect": false,
+          "feedback": "40-25=15 不是最大值。"
+        }
+      ]
+    },
+    "pitfall": "Jitter Buffer 开得太大虽然丝滑但会让双向通话像发对讲机（延迟超过 300ms 明显不适）。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算到达时间 `[10, 30, 65]` 的最大相邻间隔（`35`）。",
+      "starterCode": "arr = [10, 30, 65]\nprint(0)",
+      "expectedOutput": "35\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `30-10` 与 `65-30` 的最大值。"
+      ],
+      "solutionCode": "arr = [10, 30, 65]\nprint(max(arr[i] - arr[i-1] for i in range(1, len(arr))))"
+    },
+    "review": {
+      "question": "实时音视频为什么宁愿丢少量包也不像 TCP 那样一直重传卡住？",
+      "answer": "因为人耳人眼对高延迟极度敏感，迟到的旧帧毫无价值，直接丢弃并靠 FEC/PLC 掩盖体验更好。"
+    }
+  }
+]

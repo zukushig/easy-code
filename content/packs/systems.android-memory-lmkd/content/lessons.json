@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-memory-lmkd.oom-adj",
+    "title": "oom_score_adj 进程优先级分级",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "oom_score_adj",
+      "LMKD",
+      "进程回收"
+    ],
+    "hook": "Android 通过用户态守护进程 `lmkd` 监听 PSI 内存压力指标，优先杀死 `oom_score_adj` 更高（如 cached 900+）的后台进程，保护前台（0）与系统核心进程（负值）。",
+    "predict": {
+      "language": "python",
+      "code": "procs = [('fg', 0), ('service', 500), ('cached', 900)]\nprint(max(procs, key=lambda x: x[1])[0])",
+      "options": [
+        {
+          "label": "cached",
+          "isCorrect": true,
+          "feedback": "oom_score_adj 数值越大越先被 LMKD 回收。"
+        },
+        {
+          "label": "fg",
+          "isCorrect": false,
+          "feedback": "前台进程优先级最高，oom_score_adj 为 0，最晚被回收。"
+        }
+      ]
+    },
+    "pitfall": "在后台长时间持有不必要的前台 Service 只会推高内存压力并降低系统整体流畅度，甚至触发系统级异常耗电告警。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `[('home', 600), ('cached', 950), ('fg', 0)]`，最先被 LMKD 终止的进程名是什么（`cached`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "cached\n",
+      "validationMode": "exact",
+      "hints": [
+        "选择分数最高的条目。"
+      ],
+      "solutionCode": "p = [('home', 600), ('cached', 950), ('fg', 0)]\nprint(max(p, key=lambda x: x[1])[0])"
+    },
+    "review": {
+      "question": "现代 Android（10+）默认使用哪种机制替代内核态 lowmemorykiller？",
+      "answer": "用户态守护进程 lmkd 结合 Linux PSI（Pressure Stall Information）内存压力事件。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-memory-lmkd.zram-compression",
+    "title": "ZRAM 内存压缩换出原理",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-memory-lmkd.oom-adj"
+    ],
+    "terms": [
+      "ZRAM",
+      "anon page",
+      "压缩比"
+    ],
+    "hook": "移动设备通常没有磁盘 Swap，Android 使用基于 RAM 的压缩块设备 `ZRAM` 存放匿名页（anon pages）。常见 `lz4` 压缩算法可实现约 2:1–3:1 的压缩比，显著多驻留后台进程。",
+    "predict": {
+      "language": "python",
+      "code": "anon_mb = 300\nratio = 2.5\nprint(int(anon_mb / ratio))",
+      "options": [
+        {
+          "label": "120",
+          "isCorrect": true,
+          "feedback": "300 MB 匿名页按 2.5:1 压缩后仅占约 120 MB 物理内存。"
+        },
+        {
+          "label": "300",
+          "isCorrect": false,
+          "feedback": "经过 ZRAM 压缩后物理占用会明显降低。"
+        }
+      ]
+    },
+    "pitfall": "ZRAM 并非免费午餐：过度频繁的换入/换出会持续消耗 CPU 解压缩并导致抖动（thrashing），此时 LMKD 会根据 PSI stall 占比直接杀进程止损。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 400 MB 匿名页以 2:1 压缩进 ZRAM，节省了多少 MB 物理内存（`200`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "200\n",
+      "validationMode": "exact",
+      "hints": [
+        "原大小减去压缩后大小。"
+      ],
+      "solutionCode": "print(400 - 400 // 2)"
+    },
+    "review": {
+      "question": "ZRAM 主要压缩哪类内存页？",
+      "answer": "主要压缩匿名页（anon pages，如堆、栈数据），因为文件映射页可直接丢弃并在需要时从闪存重载。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-memory-lmkd.pss-vs-rss",
+    "title": "PSS、RSS 与 USS 内存口径区分",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-memory-lmkd.oom-adj"
+    ],
+    "terms": [
+      "PSS",
+      "RSS",
+      "USS"
+    ],
+    "hook": "RSS 把共享库全部算在每个进程头上，容易虚高；PSS（Proportional Set Size）按共享进程数均摊共享内存，适合跨进程求和评估整机压力；USS 则是进程独占内存，衡量杀掉该进程能立刻释放多少 RAM。",
+    "predict": {
+      "language": "python",
+      "code": "priv = 40\nshared = 60\nprocs = 3\npss = priv + shared // procs\nprint(pss)",
+      "options": [
+        {
+          "label": "60",
+          "isCorrect": true,
+          "feedback": "40 MB 私有 + 60/3 MB 共享均摊 = 60 MB。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "100 MB 是未均摊的 RSS 口径。"
+        }
+      ]
+    },
+    "pitfall": "排查内存泄漏时应重点关注 USS 与 Private Dirty（如 Java/Kotlin Heap 与 Native malloc），只看 RSS 会被系统共享 SO 库干扰判断。",
+    "drill": {
+      "language": "python",
+      "prompt": "某进程私有内存 50 MB，与 4 个进程（共 5 个）共享 100 MB，求 PSS（`70`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "70\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 + 100 / 5 = 70。"
+      ],
+      "solutionCode": "print(50 + 100 // 5)"
+    },
+    "review": {
+      "question": "杀掉某个进程后最接近立即释放内存的指标是什么？",
+      "answer": "USS（Unique Set Size），即该进程独占未与其他进程共享的物理内存。"
+    }
+  }
+]

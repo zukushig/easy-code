@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-perfetto-trace.frame-budget",
+    "title": "60/120Hz 帧预算与掉帧判定",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "VSync",
+      "Jank",
+      "帧预算"
+    ],
+    "hook": "屏幕 60Hz 刷新率下每帧预算约 `16.67ms`，120Hz 高刷屏仅 `8.33ms`。在 Perfetto 时间轴中，主线程 `Choreographer#doFrame` 或 `RenderThread` 超过预算即可能掉帧。",
+    "predict": {
+      "language": "python",
+      "code": "hz = 120\nprint(round(1000 / hz, 2))",
+      "options": [
+        {
+          "label": "8.33",
+          "isCorrect": true,
+          "feedback": "1000ms / 120 = 8.33ms。"
+        },
+        {
+          "label": "16.67",
+          "isCorrect": false,
+          "feedback": "16.67ms 是 60Hz 刷新率下的帧预算。"
+        }
+      ]
+    },
+    "pitfall": "只在 60Hz 模拟器上验证流畅度很容易漏掉高刷真机掉帧问题；性能基线应以 120Hz（8.3ms）作为严苛参考。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 90Hz 屏幕下每帧的毫秒预算并取整（`11`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "11\n",
+      "validationMode": "exact",
+      "hints": [
+        "1000 / 90 = 11.11，取整为 11。"
+      ],
+      "solutionCode": "print(int(1000 / 90))"
+    },
+    "review": {
+      "question": "Perfetto 中排查界面卡顿掉帧最先应查看哪两条核心线程？",
+      "answer": "主线程（UI Thread / Choreographer#doFrame）与渲染线程（RenderThread）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-perfetto-trace.thread-states",
+    "title": "线程状态：Running vs Runnable vs Sleep",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-perfetto-trace.frame-budget"
+    ],
+    "terms": [
+      "Running",
+      "Runnable",
+      "Uninterruptible Sleep"
+    ],
+    "hook": "Perfetto 中主线程切片耗时很长时，先看调度状态：`Runnable` 过长说明 CPU 争抢被饿死；`Uninterruptible Sleep (D)` 说明卡在磁盘 IO 或内核锁等待；`Sleeping (S)` 往往是在等 Binder 或锁唤醒。",
+    "predict": {
+      "language": "python",
+      "code": "state = 'Runnable'\nmeaning = {'Running': 'executing', 'Runnable': 'waiting_cpu', 'Sleep': 'blocked'}\nprint(meaning[state])",
+      "options": [
+        {
+          "label": "waiting_cpu",
+          "isCorrect": true,
+          "feedback": "Runnable 表示已就绪但还没抢到 CPU 核心调度。"
+        },
+        {
+          "label": "executing",
+          "isCorrect": false,
+          "feedback": "正在 CPU 上执行的状态是 Running。"
+        }
+      ]
+    },
+    "pitfall": "看到主线程某个函数耗时 50ms 就盲目优化算法代码，结果打开调度条发现 45ms 都处在 `Runnable` 等 CPU，真正瓶颈是后台线程池打满了大核。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个 20ms 帧里，Running 占 4ms、Runnable 占 14ms、Sleep 占 2ms，求非执行等待总时长（`16`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "14 + 2 = 16。"
+      ],
+      "solutionCode": "print(14 + 2)"
+    },
+    "review": {
+      "question": "线程在 Perfetto 中长期处于 Runnable 状态通常说明什么问题？",
+      "answer": "CPU 调度竞争激烈，线程已就绪却被其他高负载线程抢占了核心。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-perfetto-trace.trace-section",
+    "title": "自定义 Trace.beginSection 与 SQL 查询",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-perfetto-trace.thread-states"
+    ],
+    "terms": [
+      "Trace.beginSection",
+      "Perfetto SQL",
+      "atrace"
+    ],
+    "hook": "在关键业务路径埋点 `Trace.beginSection(\"loadPack\")` 与 `try/finally { Trace.endSection() }` 后，即可用 Perfetto 内置 SQL 查询 `slice` 表按 `dur` 降序快速定位 Top 慢函数。",
+    "predict": {
+      "language": "python",
+      "code": "durs_ns = [2_000_000, 15_000_000, 4_000_000]\nprint(max(durs_ns) // 1_000_000)",
+      "options": [
+        {
+          "label": "15",
+          "isCorrect": true,
+          "feedback": "Perfetto 中 dur 单位是纳秒，除以 1e6 得 15ms。"
+        },
+        {
+          "label": "15000",
+          "isCorrect": false,
+          "feedback": "15,000,000 ns 等于 15 ms，不是 15000 ms。"
+        }
+      ]
+    },
+    "pitfall": "`beginSection` 没有放进 `try/finally` 配对 `endSection`，一旦中间抛异常会破坏后续所有 Trace 嵌套层级。",
+    "drill": {
+      "language": "python",
+      "prompt": "将 Perfetto `dur = 8_500_000` 纳秒转换为浮点毫秒（`8.5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8.5\n",
+      "validationMode": "exact",
+      "hints": [
+        "除以 1_000_000。"
+      ],
+      "solutionCode": "print(8_500_000 / 1_000_000)"
+    },
+    "review": {
+      "question": "Perfetto SQL 的 slice 表中 `dur` 字段使用什么时间单位？",
+      "answer": "纳秒（nanoseconds），除以 1e6 即可换算为毫秒。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-network-security-cleartext.cleartext-default",
+    "title": "禁用明文 HTTP 与 base-config",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "cleartextTrafficPermitted",
+      "HTTPS",
+      "network_security_config"
+    ],
+    "hook": "从 Android 9（API 28）起默认禁止明文 HTTP 流量。生产环境应在 `res/xml/network_security_config.xml` 中显式设置 `cleartextTrafficPermitted=\"false\"`，防止中间人窃听或篡改。",
+    "predict": {
+      "language": "python",
+      "code": "urls = ['https://api.example.com', 'http://evil.example.com']\nprint(sum(1 for u in urls if u.startswith('https://')))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "仅 https:// 开头的加密地址符合安全策略。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "http:// 为明文传输，会被拦截。"
+        }
+      ]
+    },
+    "pitfall": "为了联调方便在 `AndroidManifest.xml` 里长期开启 `usesCleartextTraffic=\"true\"` 并随发版合入主干，会导致全站所有请求暴露在明文风险下。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计列表中会被禁用的明文 URL 数量：`['https://a.com', 'http://b.com', 'http://c.com']`（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计以 http:// 开头的条目。"
+      ],
+      "solutionCode": "urls = ['https://a.com', 'http://b.com', 'http://c.com']\nprint(sum(1 for u in urls if u.startswith('http://')))"
+    },
+    "review": {
+      "question": "如果必须访问本地调试服务，正确的明文放行方式是什么？",
+      "answer": "仅在 debug buildType 的 network_security_config 中通过 domain-config 放行 localhost 或特定内网域名。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-network-security-cleartext.debug-overrides",
+    "title": "debug-overrides 与生产信任锚隔离",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-network-security-cleartext.cleartext-default"
+    ],
+    "terms": [
+      "debug-overrides",
+      "抓包调试",
+      "user CA"
+    ],
+    "hook": "抓包调试需要信任用户安装的代理证书，但绝不能在 release 包里全局信任 `user` 证书。使用 `<debug-overrides>` 区块可确保仅 `debuggable=true` 构建生效。",
+    "predict": {
+      "language": "python",
+      "code": "is_debug = False\ntrust_user_ca = is_debug\nprint(trust_user_ca)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "Release 包不应信任用户安装的 CA 证书。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "debug-overrides 在生产包中被系统自动忽略。"
+        }
+      ]
+    },
+    "pitfall": "直接把 `<certificates src=\"user\" />` 写进 `<base-config>` 会让攻击者在公共 Wi-Fi 下诱导安装恶意证书后解密全部 HTTPS 流量。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `is_debug=True` 且域名为 `127.0.0.1` 时是否允许本地抓包放行（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "两个条件均满足。"
+      ],
+      "solutionCode": "print(True and '127.0.0.1' == '127.0.0.1')"
+    },
+    "review": {
+      "question": "Android Network Security Config 中的 `<debug-overrides>` 何时生效？",
+      "answer": "仅在应用 APK 的 android:debuggable 为 true（通常是 debug 构建）时生效。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-network-security-cleartext.pinning-backup",
+    "title": "证书固定（Pinning）与备用 Pin",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-network-security-cleartext.debug-overrides"
+    ],
+    "terms": [
+      "Certificate Pinning",
+      "Backup Pin",
+      "轮换"
+    ],
+    "hook": "配置 `pin-set` 固定公钥 SHA-256 指纹可抵御伪造 CA，但必须同时包含至少一个备用（backup）Pin 和合理 `expiration` 日期，否则服务端证书轮换时会导致老客户端全量断网。",
+    "predict": {
+      "language": "python",
+      "code": "pins = ['primary_sha256', 'backup_sha256']\nprint(len(pins) >= 2)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "双 Pin 配置可在主证书轮换或吊销时无缝过渡。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "列表包含 2 个 Pin。"
+        }
+      ]
+    },
+    "pitfall": "只配置单 Pin 且不设过期时间，一旦证书到期或泄露轮换，未更新 App 的用户将被彻底锁死。",
+    "drill": {
+      "language": "python",
+      "prompt": "若有 1 个主 Pin、2 个备用 Pin，共配置几个 Pin（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 + 2 = 3。"
+      ],
+      "solutionCode": "print(1 + 2)"
+    },
+    "review": {
+      "question": "为什么做证书固定时必须配置 backup pin 与 expiration 日期？",
+      "answer": "防止证书轮换或应急吊销时所有老版本客户端瞬间无法连接服务端。"
+    }
+  }
+]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "pkg.pyproject-pep517",
-    "domain": "python",
+    "id": "devtools.python-packaging-uv.pyproject-toml-standard",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "pyproject.toml 与 PEP 517 构建隔离",
-      "en": "pyproject.toml & PEP 517"
+      "zh-CN": "pyproject.toml 统一取代散落的 setup.py 与 requirements.txt"
     },
     "summary": {
-      "zh-CN": "通过 `[build-system]` 声明构建后端与构建期依赖，告别不安全的 `setup.py` 直接执行。",
-      "en": "Declare build backends and requirements declaratively in pyproject.toml."
+      "zh-CN": "过去 Python 项目散落着 `setup.py`、`setup.cfg`、`MANIFEST.in`、`requirements.txt` 等一堆配置。现代标准 **PEP 621** 用一份声明式 **`pyproject.toml`** 统一管理项目元数据、依赖与工具链配置，告别执行任意 `setup.py` 代码的安全隐患。"
     },
     "objectives": [
       {
-        "zh-CN": "校验构建系统配置字典是否包含 requires 与 build-backend",
-        "en": "Verify build-system table contains requires and build-backend"
+        "zh-CN": "现代 Python 打包中，库项目和应用项目在锁文件（如 `uv.lock`）提交策略上有何区别？"
       }
     ],
     "termIds": [
-      "term.pep517"
+      "term.pyproject.toml",
+      "term.PEP 621",
+      "term.uv"
     ],
     "exampleIds": [
-      "ex.pkg.pyproject-pep517.demo"
-    ],
-    "exerciseIds": [
-      "ex.pkg.pyproject-pep517.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.python-packaging-uv.pyproject-toml-standard.drill"
+    ]
   },
   {
-    "id": "pkg.wheel-tags",
-    "domain": "python",
+    "id": "devtools.python-packaging-uv.uv-rust-speed-cache",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Wheel 平台标签（cp312-manylinux）",
-      "en": "Wheel Platform Tag Matching"
+      "zh-CN": "uv 用 Rust 并发解析 + 全局硬链接缓存提速 10~100 倍"
     },
     "summary": {
-      "zh-CN": "Wheel 文件名包含 `{py}-{abi}-{platform}` 三段标签，安装器按优先级挑选最匹配二进制包。",
-      "en": "Wheel filenames encode python, ABI, and platform tags for compatibility ranking."
+      "zh-CN": "`uv` 把 pip、virtualenv、poetry 的核心流程用 **Rust** 重写，搭配 **PubGrub** 依赖解析器与 HTTP 并行下载。跨项目复用包时通过**硬链接 / CoW** 从全局缓存秒装进 `.venv`，既快又几乎不占双份磁盘空间。"
     },
     "objectives": [
       {
-        "zh-CN": "解析 Wheel 文件名标签并判断是否兼容 cp312 Linux x86_64",
-        "en": "Parse wheel tags and check compatibility with cp312 Linux"
+        "zh-CN": "为什么 `uv` 能在多项目各自创建独立 `.venv` 时既装得极快又节省磁盘空间？"
       }
     ],
     "termIds": [
-      "term.wheel-tag"
+      "term.uv",
+      "term.PubGrub",
+      "term.硬链接缓存"
     ],
     "exampleIds": [
-      "ex.pkg.wheel-tags.demo"
-    ],
-    "exerciseIds": [
-      "ex.pkg.wheel-tags.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.python-packaging-uv.uv-rust-speed-cache.drill"
+    ]
   },
   {
-    "id": "pkg.pubgrub-resolution",
-    "domain": "python",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "PubGrub 冲突驱动依赖求解",
-      "en": "PubGrub Dependency Resolution"
-    },
-    "summary": {
-      "zh-CN": "当依赖版本区间冲突时，PubGrub 记录不兼容原因并回溯剪枝，还能输出人类可读报错链。",
-      "en": "PubGrub tracks incompatibilities to prune search and produce clear conflict explanations."
-    },
-    "objectives": [
-      {
-        "zh-CN": "求两个版本约束区间的交集并判断是否可满足",
-        "en": "Intersect two SemVer ranges and check satisfiability"
-      }
-    ],
-    "termIds": [
-      "term.pubgrub"
-    ],
-    "exampleIds": [
-      "ex.pkg.pubgrub-resolution.demo"
-    ],
-    "exerciseIds": [
-      "ex.pkg.pubgrub-resolution.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pkg.lockfile-hashes",
-    "domain": "python",
+    "id": "devtools.python-packaging-uv.uv-run-ephemeral",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "uv.lock 多平台哈希锁定",
-      "en": "Universal Lockfile Hash Pinning"
+      "zh-CN": "uv run --locked 与 PEP 723 单文件脚本内联依赖"
     },
     "summary": {
-      "zh-CN": "统一锁文件记录所有平台候选 Wheel 的 SHA-256 摘要，保证 CI 与本地完全可复现安装。",
-      "en": "Universal lockfiles pin SHA-256 digests across platforms for reproducible installs."
+      "zh-CN": "写个 30 行小工具脚本不想专门建 virtualenv？用 **PEP 723** 在脚本头部注释里声明 `# dependencies = [\"requests\"]`，直接 **`uv run tool.py`** 自动拉起临时隔离环境；CI 里用 **`uv run --locked`** 严防锁文件过期。"
     },
     "objectives": [
       {
-        "zh-CN": "计算分发包字节摘要并核验锁文件记录是否一致",
-        "en": "Verify artifact SHA-256 digest against lockfile entry"
+        "zh-CN": "在 CI 中执行 `uv run --locked` 的作用是什么？"
       }
     ],
     "termIds": [
-      "term.lockfile-pinning"
+      "term.uv run",
+      "term.--locked",
+      "term.PEP 723"
     ],
     "exampleIds": [
-      "ex.pkg.lockfile-hashes.demo"
-    ],
-    "exerciseIds": [
-      "ex.pkg.lockfile-hashes.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pkg.venv-sys-prefix",
-    "domain": "python",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "虚拟环境 pyvenv.cfg 与 sys.prefix",
-      "en": "Virtualenv & pyvenv.cfg"
-    },
-    "summary": {
-      "zh-CN": "Python 启动时检测可执行文件旁是否存在 `pyvenv.cfg`，将 `sys.prefix` 重定向至隔离目录。",
-      "en": "Python checks for pyvenv.cfg at startup to isolate sys.prefix and site-packages."
-    },
-    "objectives": [
-      {
-        "zh-CN": "判断 `sys.prefix != sys.base_prefix` 以检测是否处于虚拟环境",
-        "en": "Detect active virtualenv by comparing prefix vs base_prefix"
-      }
-    ],
-    "termIds": [
-      "term.venv-prefix"
-    ],
-    "exampleIds": [
-      "ex.pkg.venv-sys-prefix.demo"
-    ],
-    "exerciseIds": [
-      "ex.pkg.venv-sys-prefix.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "pkg.editable-pth",
-    "domain": "python",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "PEP 660 可编辑安装（.pth 钩子）",
-      "en": "PEP 660 Editable Installs"
-    },
-    "summary": {
-      "zh-CN": "在 `site-packages` 写入 `.pth` 或导入钩子直接指向源码目录，修改代码立即生效无需重装。",
-      "en": "Editable installs place .pth or finder hooks in site-packages pointing to source trees."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟解析 `.pth` 文件路径并拼接到模块搜索列表",
-        "en": "Simulate loading a .pth path into sys.path"
-      }
-    ],
-    "termIds": [
-      "term.editable-install"
-    ],
-    "exampleIds": [
-      "ex.pkg.editable-pth.demo"
-    ],
-    "exerciseIds": [
-      "ex.pkg.editable-pth.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.python-packaging-uv.uv-run-ephemeral.drill"
+    ]
   }
 ]

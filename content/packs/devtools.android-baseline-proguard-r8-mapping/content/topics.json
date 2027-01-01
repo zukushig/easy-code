@@ -1,176 +1,71 @@
 [
   {
-    "id": "r8mp.r8-full-mode-shrinking",
-    "domain": "devtools",
-    "difficulty": "intermediate",
+    "id": "devtools.android-baseline-proguard-r8-mapping.r8-phases",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "R8 Full Mode 激进树摇与无用类裁剪",
-      "en": "R8 Full Mode Tree Shaking"
+      "zh-CN": "R8 裁剪、优化与混淆三阶段"
     },
     "summary": {
-      "zh-CN": "启用 android.enableR8.fullMode 后，未显式保留的默认构造与反射类会被安全移除。",
-      "en": "With R8 full mode enabled, unreferenced constructors and reflection targets are pruned."
+      "zh-CN": "开启 `isMinifyEnabled = true` 后，R8 会统一执行代码裁剪（移除未引用类/方法）、字节码优化（内联/常量折叠）和名称混淆（缩短标识符），显著缩小 DEX 体积并提升执行效率。"
     },
     "objectives": [
       {
-        "zh-CN": "理解R8 Full Mode 激进树摇与无用类裁剪的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of R8 Full Mode Tree Shaking"
+        "zh-CN": "为什么 Debug 包运行正常但 Release 包 JSON 解析突然全为空？"
       }
     ],
     "termIds": [
-      "term.r8mp.r8-full-mode"
+      "term.R8",
+      "term.Tree Shaking",
+      "term.isMinifyEnabled"
     ],
     "exampleIds": [
-      "ex.r8mp.r8-full-mode-shrinking.demo"
-    ],
-    "exerciseIds": [
-      "ex.r8mp.r8-full-mode-shrinking.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-baseline-proguard-r8-mapping.r8-phases.drill"
+    ]
   },
   {
-    "id": "r8mp.keep-rules-granular-scopes",
-    "domain": "devtools",
-    "difficulty": "intermediate",
+    "id": "devtools.android-baseline-proguard-r8-mapping.mapping-retrace",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "-keepclassmembers 与 -keepnames 精准保活粒度",
-      "en": "Granular -keepclassmembers & -keepnames"
+      "zh-CN": "mapping.txt 归档与 retrace 反混淆"
     },
     "summary": {
-      "zh-CN": "优先使用 -keepclassmembers 或 -keepnames，避免滥用 -keep 锁死整个包下所有未用类。",
-      "en": "Prefer -keepclassmembers or -keepnames over broad -keep rules that bloat DEX size."
+      "zh-CN": "每次正式构建 R8 都会生成唯一的 `build/outputs/mapping/release/mapping.txt`。必须按版本号归档该文件，才能在收到线上混淆堆栈 `a.b.c()` 时用 `retrace` 精确还原源码行号。"
     },
     "objectives": [
       {
-        "zh-CN": "理解-keepclassmembers 与 -keepnames 精准保活粒度的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Granular -keepclassmembers & -keepnames"
+        "zh-CN": "为什么每次 CI 发布 Release 包都要同时上传 mapping.txt？"
       }
     ],
     "termIds": [
-      "term.r8mp.keep-rules"
+      "term.mapping.txt",
+      "term.retrace",
+      "term.崩溃堆栈"
     ],
     "exampleIds": [
-      "ex.r8mp.keep-rules-granular-scopes.demo"
-    ],
-    "exerciseIds": [
-      "ex.r8mp.keep-rules-granular-scopes.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-baseline-proguard-r8-mapping.mapping-retrace.drill"
+    ]
   },
   {
-    "id": "r8mp.mapping-txt-retrace-stacktrace",
-    "domain": "devtools",
+    "id": "devtools.android-baseline-proguard-r8-mapping.keep-minimal",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "mapping.txt 与 retrace 工具还原线上混淆堆栈",
-      "en": "Retracing Stack Traces via mapping.txt"
+      "zh-CN": "编写最小化 keep 规则避免体积反弹"
     },
     "summary": {
-      "zh-CN": "每次 Release 构建归档 mapping.txt，并通过 R8 Retrace 还原内联与重命名帧。",
-      "en": "Archive mapping.txt per release build and run R8 Retrace to deobfuscate stack traces."
+      "zh-CN": "避免使用 `-keep class com.example.** { *; }` 这种一刀切规则；应优先使用 `-keepclassmembers` 仅保留必要字段或通过注解 `@Keep` 精确限定范围。"
     },
     "objectives": [
       {
-        "zh-CN": "理解mapping.txt 与 retrace 工具还原线上混淆堆栈的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Retracing Stack Traces via mapping.txt"
+        "zh-CN": "为什么不建议用 `-keep class ** { *; }` 来快速修复混淆崩溃？"
       }
     ],
     "termIds": [
-      "term.r8mp.retrace"
+      "term.proguard-rules.pro",
+      "term.keepclassmembers",
+      "term.精准保留"
     ],
     "exampleIds": [
-      "ex.r8mp.mapping-txt-retrace-stacktrace.demo"
-    ],
-    "exerciseIds": [
-      "ex.r8mp.mapping-txt-retrace-stacktrace.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "r8mp.kotlinx-serialization-keep",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Kotlinx Serialization 编译期生成 Serializer 保活规则",
-      "en": "Kotlinx Serialization R8 Keep Rules"
-    },
-    "summary": {
-      "zh-CN": "使用 @Serializable 插件生成的 Companion.serializer()，按需保留序列化器接口。",
-      "en": "Keep generated Companion.serializer() entry points for kotlinx.serialization classes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Kotlinx Serialization 编译期生成 Serializer 保活规则的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Kotlinx Serialization R8 Keep Rules"
-      }
-    ],
-    "termIds": [
-      "term.r8mp.serializer-keep"
-    ],
-    "exampleIds": [
-      "ex.r8mp.kotlinx-serialization-keep.demo"
-    ],
-    "exerciseIds": [
-      "ex.r8mp.kotlinx-serialization-keep.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "r8mp.line-number-pc-mapping",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "SourceFile 与行号表压缩保留精准崩溃定位",
-      "en": "SourceFile & PC Line Number Mapping"
-    },
-    "summary": {
-      "zh-CN": "通过 -keepattributes SourceFile,LineNumberTable 结合映射表，兼顾体积与精确行号。",
-      "en": "Combine -keepattributes LineNumberTable with mapping.txt for compact accurate traces."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解SourceFile 与行号表压缩保留精准崩溃定位的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of SourceFile & PC Line Number Mapping"
-      }
-    ],
-    "termIds": [
-      "term.r8mp.line-table"
-    ],
-    "exampleIds": [
-      "ex.r8mp.line-number-pc-mapping.demo"
-    ],
-    "exerciseIds": [
-      "ex.r8mp.line-number-pc-mapping.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "r8mp.aab-debug-symbols-upload",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "AAB 自动内嵌原生 .so 调试符号与映射文件",
-      "en": "AAB Embedded Native Symbols & Mapping"
-    },
-    "summary": {
-      "zh-CN": "使用 bundleRelease 生成 AAB 时自动打包原生调试符号，无需单独手动上传。",
-      "en": "bundleRelease embeds native debug symbols and mapping metadata into the AAB."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解AAB 自动内嵌原生 .so 调试符号与映射文件的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of AAB Embedded Native Symbols & Mapping"
-      }
-    ],
-    "termIds": [
-      "term.r8mp.aab-symbols"
-    ],
-    "exampleIds": [
-      "ex.r8mp.aab-debug-symbols-upload.demo"
-    ],
-    "exerciseIds": [
-      "ex.r8mp.aab-debug-symbols-upload.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-baseline-proguard-r8-mapping.keep-minimal.drill"
+    ]
   }
 ]

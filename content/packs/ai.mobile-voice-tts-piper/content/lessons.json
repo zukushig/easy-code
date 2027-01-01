@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-voice-tts-piper.vits-onnx-pipeline",
+    "title": "文本转音素（G2P）与轻量 VITS ONNX 推理",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Piper TTS",
+      "VITS",
+      "ONNX"
+    ],
+    "hook": "Piper 是一款面向端侧离线运行的轻量神经 TTS 引擎：先将文本转为音素 ID（`espeak-ng` 或词典 G2P），再交给打包成 **ONNX** 的 VITS 模型端到端直接输出 PCM 波形，无需云端联网。",
+    "predict": {
+      "language": "python",
+      "code": "stages = ['text', 'phoneme_ids', 'vits_onnx', 'pcm_wav']\nprint(len(stages))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "离线 Piper TTS 典型链路共 4 个阶段。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "中间需经过音素化与 VITS 推理。"
+        }
+      ]
+    },
+    "pitfall": "跳过数字/符号正规化（如把 `2027` 或 `3.14` 直接丢给音素器），容易读错甚至漏字。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一段 22.05kHz 单声道 16-bit PCM 音频时长 `2` 秒，每秒占用 `44100` 字节，总大小是多少字节（`88200`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "88200\n",
+      "validationMode": "exact",
+      "hints": [
+        "22050 * 2 bytes * 2 sec = 88200。"
+      ],
+      "solutionCode": "print(22050 * 2 * 2)"
+    },
+    "review": {
+      "question": "Piper TTS 端到端合成前为什么需要先做音素化（G2P）？",
+      "answer": "把拼写不规则的文字映射为发音确定的标准音素序列，大幅降低小模型错读率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-voice-tts-piper.rtf-budget",
+    "title": "实时率（RTF）衡量端侧合成流畅度",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-voice-tts-piper.vits-onnx-pipeline"
+    ],
+    "terms": [
+      "RTF",
+      "实时率",
+      "端侧性能"
+    ],
+    "hook": "TTS 性能看 **RTF（Real-Time Factor）= 合成耗时 / 音频时长**。`RTF < 1.0` 才说明合成速度赶得上播放速度；移动端目标通常控制在 `RTF <= 0.3`，给其他 UI 线程留足 CPU 余量。",
+    "predict": {
+      "language": "python",
+      "code": "synth_sec = 0.6\naudio_sec = 3.0\nprint(round(synth_sec / audio_sec, 2))",
+      "options": [
+        {
+          "label": "0.2",
+          "isCorrect": true,
+          "feedback": "RTF = 0.2，意味着手机合成速度是实时播放的 5 倍。"
+        },
+        {
+          "label": "5.0",
+          "isCorrect": false,
+          "feedback": "RTF 是合成耗时除以音频时长。"
+        }
+      ]
+    },
+    "pitfall": "只在旗舰机上测出 `RTF=0.2` 就放心上线，中低端 ARM 核可能飙升到 `1.2` 造成边播边卡。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某台手机合成一段 `10` 秒语音耗时 `4` 秒，它的 RTF 按百分比表示为多少（`40`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 / 10 * 100 = 40。"
+      ],
+      "solutionCode": "print(4 * 100 // 10)"
+    },
+    "review": {
+      "question": "TTS 实时率 `RTF < 1.0` 代表什么含义？",
+      "answer": "模型生成音频的速度快于音频本身的播放速度，可以实现无卡顿实时朗读。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-voice-tts-piper.sentence-streaming",
+    "title": "按标点切句流式合成压低首包延迟",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-voice-tts-piper.rtf-budget"
+    ],
+    "terms": [
+      "切句流式",
+      "TTFB",
+      "AudioTrack"
+    ],
+    "hook": "朗读一篇 500 字长文时，如果等全部合成完再播，用户要干等好几秒。按句号、问号、换行切分成短句，**第 1 句合成完毕立刻送入 `AudioTrack` 播报**，同时后台并行合成后续句子。",
+    "predict": {
+      "language": "python",
+      "code": "total_chars = 300\nfirst_sentence = 30\nprint(total_chars // first_sentence)",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "先合成 30 字首句即可开播，首音延迟缩短到约 1/10。"
+        },
+        {
+          "label": "30",
+          "isCorrect": false,
+          "feedback": "30 是首句字数。"
+        }
+      ]
+    },
+    "pitfall": "把长句强行按固定字数硬截断（而不是按标点断句），会让语调在词中间突兀断裂。",
+    "drill": {
+      "language": "python",
+      "prompt": "一篇文档切为 `5` 句，每句合成需 `300ms`；整篇合成完才播要等 `1500ms`，切句流式首句即可播报能提前多少 ms（`1200`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1200\n",
+      "validationMode": "exact",
+      "hints": [
+        "1500 - 300 = 1200。"
+      ],
+      "solutionCode": "print(1500 - 300)"
+    },
+    "review": {
+      "question": "移动端长文本朗读为什么要按标点切句流式送入 TTS？",
+      "answer": "显著降低首音延迟（TTFB），边播当前句边合成下一句，且维持自然句末语调。"
+    }
+  }
+]

@@ -1,192 +1,71 @@
 [
   {
-    "id": "systems.linux-ebpf-ringbuf-tracing.power-of-two-size",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "环形缓冲区 2 的幂对齐",
-      "en": "Power-of-Two Ring Size"
-    },
-    "summary": {
-      "zh-CN": "要求 RingBuf 字节容量为页大小整数倍且是 2 的幂。",
-      "en": "Require RingBuf capacity to be a power-of-two page multiple."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证环形缓冲区 2 的幂对齐",
-        "en": "Understand and verify Power-of-Two Ring Size"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-ebpf-ringbuf-tracing.power-of-two-size"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.power-of-two-size.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.power-of-two-size.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-ebpf-ringbuf-tracing.head-tail-wrap",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "读写指针回绕计算",
-      "en": "Head/Tail Pointer Wraparound"
-    },
-    "summary": {
-      "zh-CN": "用位掩码实现无分支指针取模回绕。",
-      "en": "Wrap read/write cursors branchlessly with bitmask."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证读写指针回绕计算",
-        "en": "Understand and verify Head/Tail Pointer Wraparound"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-ebpf-ringbuf-tracing.head-tail-wrap"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.head-tail-wrap.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-ebpf-ringbuf-tracing.power-of-two-size"
-    ],
-    "estimatedMinutes": 12,
-    "exerciseIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.head-tail-wrap.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-ebpf-ringbuf-tracing.reserve-submit",
-    "domain": "systems",
+    "id": "systems.linux-ebpf-ringbuf-tracing.ringbuf-vs-perfbuf",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "预留与提交两阶段",
-      "en": "Reserve-and-Submit Protocol"
+      "zh-CN": "为何 RingBuf 取代了 Per-CPU PerfBuf"
     },
     "summary": {
-      "zh-CN": "通过预留空间与提交标志避免额外内存拷贝。",
-      "en": "Avoid extra copies with two-phase reserve/submit."
+      "zh-CN": "老式 `perf_buffer` 给每个 CPU 核单独开一块环形缓冲，不仅浪费内存，还无法保证跨核事件的时间顺序。Linux 5.8 引入的 **`BPF_MAP_TYPE_RINGBUF`** 共享单一缓冲，内存利用率更高且天然全局有序。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证预留与提交两阶段",
-        "en": "Understand and verify Reserve-and-Submit Protocol"
+        "zh-CN": "相比 Per-CPU 的 `perf_buffer`，eBPF `ringbuf` 的两个核心优势是什么？"
       }
     ],
     "termIds": [
-      "term.systems.linux-ebpf-ringbuf-tracing.reserve-submit"
+      "term.eBPF RingBuf",
+      "term.PerfBuf",
+      "term.跨核有序"
     ],
     "exampleIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.reserve-submit.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-ebpf-ringbuf-tracing.head-tail-wrap"
-    ],
-    "estimatedMinutes": 14,
-    "exerciseIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.reserve-submit.exercise"
+      "ex.systems.linux-ebpf-ringbuf-tracing.ringbuf-vs-perfbuf.drill"
     ]
   },
   {
-    "id": "systems.linux-ebpf-ringbuf-tracing.drop-counter",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.linux-ebpf-ringbuf-tracing.reserve-submit-zero-copy",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "缓冲区满载丢包计数",
-      "en": "Ring Overflow Drop Counter"
+      "zh-CN": "reserve/submit 原地零拷贝写入"
     },
     "summary": {
-      "zh-CN": "预留失败时递增丢包指标供用户态告警。",
-      "en": "Increment drop counter when reserve returns null."
+      "zh-CN": "传统方式要先在受限的 512 字节 eBPF 栈上拼好结构体，再 `copy` 到缓冲。`ringbuf` 允许先 **`reserve()`** 一块空间直接在里面填字段，填完 **`submit()`**（或中途 **`discard()`**）实现零拷贝。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证缓冲区满载丢包计数",
-        "en": "Understand and verify Ring Overflow Drop Counter"
+        "zh-CN": "在 eBPF 程序中，调用 `bpf_ringbuf_reserve()` 成功拿到指针后，验证器要求必须满足什么契约？"
       }
     ],
     "termIds": [
-      "term.systems.linux-ebpf-ringbuf-tracing.drop-counter"
+      "term.bpf_ringbuf_reserve",
+      "term.bpf_ringbuf_submit",
+      "term.零拷贝"
     ],
     "exampleIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.drop-counter.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-ebpf-ringbuf-tracing.reserve-submit"
-    ],
-    "estimatedMinutes": 16,
-    "exerciseIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.drop-counter.exercise"
+      "ex.systems.linux-ebpf-ringbuf-tracing.reserve-submit-zero-copy.drill"
     ]
   },
   {
-    "id": "systems.linux-ebpf-ringbuf-tracing.event-header-align",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.linux-ebpf-ringbuf-tracing.epoll-consumer-wakeup",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "事件头 8 字节对齐",
-      "en": "8-Byte Event Header Alignment"
+      "zh-CN": "自适应唤醒（BPF_RB_NO_WAKEUP）降低上下文切换"
     },
     "summary": {
-      "zh-CN": "将变长事件 payload 按 8 字节边界向上取整。",
-      "en": "Align variable event payloads to 8-byte boundaries."
+      "zh-CN": "每秒产生 10 万条追踪事件时，每条都发中断唤醒用户态进程会拖垮系统。RingBuf 默认采用**自适应唤醒**：用户态还在忙着读队列时，内核跳过重复唤醒，批量一次性拉走。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证事件头 8 字节对齐",
-        "en": "Understand and verify 8-Byte Event Header Alignment"
+        "zh-CN": "当 eBPF RingBuf 的用户态消费者来不及读取导致缓冲区写满时，内核端 `bpf_ringbuf_reserve()` 会如何表现？"
       }
     ],
     "termIds": [
-      "term.systems.linux-ebpf-ringbuf-tracing.event-header-align"
+      "term.epoll",
+      "term.自适应唤醒",
+      "term.批处理消费"
     ],
     "exampleIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.event-header-align.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-ebpf-ringbuf-tracing.drop-counter"
-    ],
-    "estimatedMinutes": 18,
-    "exerciseIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.event-header-align.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-ebpf-ringbuf-tracing.batch-poll-budget",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "用户态批量消费预算",
-      "en": "User-Space Batch Poll Budget"
-    },
-    "summary": {
-      "zh-CN": "单次 epoll 回调限制最大事件数防止饥饿。",
-      "en": "Bound events drained per poll to avoid starvation."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证用户态批量消费预算",
-        "en": "Understand and verify User-Space Batch Poll Budget"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-ebpf-ringbuf-tracing.batch-poll-budget"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.batch-poll-budget.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-ebpf-ringbuf-tracing.event-header-align"
-    ],
-    "estimatedMinutes": 20,
-    "exerciseIds": [
-      "ex.systems.linux-ebpf-ringbuf-tracing.batch-poll-budget.exercise"
+      "ex.systems.linux-ebpf-ringbuf-tracing.epoll-consumer-wakeup.drill"
     ]
   }
 ]

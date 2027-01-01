@@ -1,176 +1,71 @@
 [
   {
-    "id": "exet.pte-flatbuffer-format",
-    "domain": "ai",
-    "difficulty": "advanced",
+    "id": "ai.mobile-execu-torch-delegates.aot-export",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": ".pte 扁平缓冲区格式与零拷贝加载",
-      "en": ".pte FlatBuffer Format & Zero-Copy Mapping"
+      "zh-CN": "AOT 导出单一 `.pte` 紧凑模型包"
     },
     "summary": {
-      "zh-CN": "ExecuTorch 将计算图与权重序列化为 .pte 扁平格式，端侧运行时直接 mmap 读取无需解析图对象。",
-      "en": "ExecuTorch serializes graphs and weights into .pte FlatBuffers for zero-copy mmap execution."
+      "zh-CN": "ExecuTorch 将 PyTorch 模型在开发机提前编译成极简的 `.pte` 扁平二进制文件，手机端只需极小的 C++ 运行时即可加载，安装包几乎不膨胀。"
     },
     "objectives": [
       {
-        "zh-CN": "理解.pte 扁平缓冲区格式与零拷贝加载的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of .pte FlatBuffer Format & Zero-Copy Mapping"
+        "zh-CN": "ExecuTorch 相比传统把完整 PyTorch 带上手机的最大优势是什么？"
       }
     ],
     "termIds": [
-      "term.exet.pte-format"
+      "term.ExecuTorch",
+      "term.AOT",
+      "term.端侧推理"
     ],
     "exampleIds": [
-      "ex.exet.pte-flatbuffer-format.demo"
-    ],
-    "exerciseIds": [
-      "ex.exet.pte-flatbuffer-format.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-execu-torch-delegates.aot-export.drill"
+    ]
   },
   {
-    "id": "exet.xnnpack-cpu-delegate",
-    "domain": "ai",
-    "difficulty": "advanced",
+    "id": "ai.mobile-execu-torch-delegates.backend-delegate",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "XNNPACK 委托融合算子与 ARM NEON 加速",
-      "en": "XNNPACK CPU Delegate & ARM NEON Fusion"
+      "zh-CN": "Backend Delegate 把子图委托给 XNNPACK/NPU"
     },
     "summary": {
-      "zh-CN": "将 Conv/Linear + Activation 子图整体下沉至 XNNPACK 委托，利用 ARM i8mm/dotprod 指令提速。",
-      "en": "Lower Linear+Activation subgraphs to XNNPACK to exploit ARM NEON dotprod and i8mm instructions."
+      "zh-CN": "ExecuTorch 运行时本身很轻，通过 Delegate 机制把可加速算子子图分别交给 CPU 的 `XNNPACK`、高通 NPU 或 Apple CoreML 执行。"
     },
     "objectives": [
       {
-        "zh-CN": "理解XNNPACK 委托融合算子与 ARM NEON 加速的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of XNNPACK CPU Delegate & ARM NEON Fusion"
+        "zh-CN": "模型图委托给 NPU 后端时为什么最怕「图切分太碎」？"
       }
     ],
     "termIds": [
-      "term.exet.xnnpack-delegate"
+      "term.Delegate",
+      "term.XNNPACK",
+      "term.Qualcomm QNN"
     ],
     "exampleIds": [
-      "ex.exet.xnnpack-cpu-delegate.demo"
-    ],
-    "exerciseIds": [
-      "ex.exet.xnnpack-cpu-delegate.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-execu-torch-delegates.backend-delegate.drill"
+    ]
   },
   {
-    "id": "exet.qnn-npu-partitioning",
-    "domain": "ai",
-    "difficulty": "advanced",
+    "id": "ai.mobile-execu-torch-delegates.mem-plan",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Qualcomm QNN / MediaTek NPU 子图切分",
-      "en": "NPU Subgraph Partitioning (QNN / NeuroPilot)"
+      "zh-CN": "静态内存规划（Memory Planning）零运行时 malloc"
     },
     "summary": {
-      "zh-CN": "Partitioner 在导出期将兼容算子切分为 NPU 委托节点，不支持的动态控制流保留在便携式内核。",
-      "en": "Export-time Partitioners lower NPU-compatible subgraphs while keeping dynamic ops on portable kernels."
+      "zh-CN": "在导出 `.pte` 时提前算出所有中间激活张量的生命周期，把不重叠的张量复用同一块预分配内存池，推理期间做到**零动态堆分配**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Qualcomm QNN / MediaTek NPU 子图切分的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of NPU Subgraph Partitioning (QNN / NeuroPilot)"
+        "zh-CN": "端侧推理引擎做「静态内存规划」带来的核心好处是什么？"
       }
     ],
     "termIds": [
-      "term.exet.subgraph-partitioner"
+      "term.内存规划",
+      "term.OOM",
+      "term.端侧"
     ],
     "exampleIds": [
-      "ex.exet.qnn-npu-partitioning.demo"
-    ],
-    "exerciseIds": [
-      "ex.exet.qnn-npu-partitioning.exercise"
-    ],
-    "estimatedMinutes": 25
-  },
-  {
-    "id": "exet.planned-memory-arena",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "静态内存规划（Memory Planning）零运行期 malloc",
-      "en": "Static Arena Memory Planning (Zero malloc)"
-    },
-    "summary": {
-      "zh-CN": "导出期静态计算所有中间激活张量的生命周期并复用同一块 Arena 内存，运行期零动态分配。",
-      "en": "Static memory planning computes tensor lifetimes ahead of time into a fixed Arena with zero malloc()."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解静态内存规划（Memory Planning）零运行期 malloc的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Static Arena Memory Planning (Zero malloc)"
-      }
-    ],
-    "termIds": [
-      "term.exet.memory-arena"
-    ],
-    "exampleIds": [
-      "ex.exet.planned-memory-arena.demo"
-    ],
-    "exerciseIds": [
-      "ex.exet.planned-memory-arena.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "exet.selective-build-binary",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "Selective Build 裁剪未用算子压缩 APK 体积",
-      "en": "Selective Operator Build for APK Size"
-    },
-    "summary": {
-      "zh-CN": "依据目标模型实际用到的算子清单生成 CMake 注册表，将运行时原生 .so 体积压低至数百 KB。",
-      "en": "Generate a selective operator registry from target .pte models to shrink native .so size under 1 MB."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Selective Build 裁剪未用算子压缩 APK 体积的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Selective Operator Build for APK Size"
-      }
-    ],
-    "termIds": [
-      "term.exet.selective-build"
-    ],
-    "exampleIds": [
-      "ex.exet.selective-build-binary.demo"
-    ],
-    "exerciseIds": [
-      "ex.exet.selective-build-binary.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "exet.etdump-kernel-profiling",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "ETDump 端侧逐算子耗时回传与瓶颈定位",
-      "en": "ETDump Per-Operator Profiling on Device"
-    },
-    "summary": {
-      "zh-CN": "开启 ETDump 录制端侧每个委托与算子的微秒级耗时，快速定位回退到慢速路径的未融合算子。",
-      "en": "Capture per-operator microsecond timings via ETDump to catch fallback ops missing delegation."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解ETDump 端侧逐算子耗时回传与瓶颈定位的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of ETDump Per-Operator Profiling on Device"
-      }
-    ],
-    "termIds": [
-      "term.exet.etdump"
-    ],
-    "exampleIds": [
-      "ex.exet.etdump-kernel-profiling.demo"
-    ],
-    "exerciseIds": [
-      "ex.exet.etdump-kernel-profiling.exercise"
-    ],
-    "estimatedMinutes": 25
+      "ex.ai.mobile-execu-torch-delegates.mem-plan.drill"
+    ]
   }
 ]

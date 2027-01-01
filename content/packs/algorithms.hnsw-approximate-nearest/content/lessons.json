@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.hnsw-approximate-nearest.layered-graph",
+    "title": "分层跳表思想与顶层长距跳跃",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "HNSW",
+      "Skip List",
+      "ANN"
+    ],
+    "hook": "HNSW 把跳表的多层结构推广到高维向量近邻图：顶层稀疏连接负责大步长快速逼近目标区域，底层稠密连接负责精细搜索，将检索复杂度压至近似 `O(log N)`。",
+    "predict": {
+      "language": "python",
+      "code": "layers = [1000, 100, 10, 1]\nprint(layers[0] > layers[-1])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "越靠近底层节点越密，顶层仅保留极少数高速路节点。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "底层包含全部 1000 个向量节点。"
+        }
+      ]
+    },
+    "pitfall": "若层间衰减因子设得过大导致所有节点都挤在第 0 层，HNSW 会退化为单层图贪心搜索，远程跳跃效率大幅下降。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设每上升一层节点数缩小为 `1/10`，底层有 `10000` 个节点，第 3 层约有多少个节点（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "10000 / 1000 = 10。"
+      ],
+      "solutionCode": "print(10000 // (10 ** 3))"
+    },
+    "review": {
+      "question": "HNSW 中高层稀疏图的检索作用类似于什么数据结构？",
+      "answer": "类似于跳表（Skip List）的高层索引，负责长距离快速逼近目标邻域。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.hnsw-approximate-nearest.ef-search",
+    "title": "efSearch 参数权衡召回率与延迟",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.hnsw-approximate-nearest.layered-graph"
+    ],
+    "terms": [
+      "efSearch",
+      "Recall@K",
+      "延迟权衡"
+    ],
+    "hook": "查询时 `efSearch` 控制底层动态候选池的大小：调大 `efSearch` 会探索更多邻居显著提升 Recall@K，但耗时同步增加；必须满足 `efSearch >= K`。",
+    "predict": {
+      "language": "python",
+      "code": "k, ef = 10, 64\nprint(ef >= k)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "候选池大小 efSearch 必须至少不小于目标返回数 K。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "64 >= 10 成立。"
+        }
+      ]
+    },
+    "pitfall": "把 `efSearch` 设得比 `K` 还小，检索器连 K 个候选点都凑不齐。",
+    "drill": {
+      "language": "python",
+      "prompt": "当目标返回 Top-`20` 且希望候选缓冲至少是 K 的 3 倍时，最小 `efSearch` 应设多少（`60`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 * 3 = 60。"
+      ],
+      "solutionCode": "print(20 * 3)"
+    },
+    "review": {
+      "question": "在 HNSW 图已建好的前提下，不重建索引如何在线提升召回率？",
+      "answer": "调大查询期参数 `efSearch`（代价是查询延迟略微上升）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.hnsw-approximate-nearest.m-degree",
+    "title": "最大出度 M 与内存占用估算",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.hnsw-approximate-nearest.ef-search"
+    ],
+    "terms": [
+      "M",
+      "邻接表",
+      "内存开销"
+    ],
+    "hook": "建图参数 `M` 限制每个节点的邻居边数（底层通常为 `2M`）。`M` 越大图连通性越强、高维召回更高，但邻接表内存占用与建图时间也会线性上涨。",
+    "predict": {
+      "language": "python",
+      "code": "n = 1000\nM = 16\nadj_bytes = n * (2 * M) * 4\nprint(adj_bytes // 1024)",
+      "options": [
+        {
+          "label": "125",
+          "isCorrect": true,
+          "feedback": "每节点 32 条 int32 边占 128 字节，1000 个节点约 125 KB。"
+        },
+        {
+          "label": "62",
+          "isCorrect": false,
+          "feedback": "底层最大出度是 2*M 而非 M。"
+        }
+      ]
+    },
+    "pitfall": "在内存吃紧的手机端直接照搬服务端 `M=64, efConstruction=400`，可能导致端侧知识库索引体积比原始向量还大。",
+    "drill": {
+      "language": "python",
+      "prompt": "底层出度 `2M=32`，每条边存 4 字节 ID，1 个节点的底层邻接表占多少字节（`128`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "128\n",
+      "validationMode": "exact",
+      "hints": [
+        "32 * 4 = 128。"
+      ],
+      "solutionCode": "print(32 * 4)"
+    },
+    "review": {
+      "question": "HNSW 的建图参数 `M` 主要影响哪两个指标？",
+      "answer": "图的连通性/召回率，以及邻接表的内存占用与建图耗时。"
+    }
+  }
+]

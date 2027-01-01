@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "bioinfo.sequence-alignment.hamming-dist",
+    "title": "汉明距离衡量等长 DNA 突变数",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "DNA",
+      "汉明距离",
+      "SNP"
+    ],
+    "hook": "两条等长基因序列中对应位置碱基不同的数量就是汉明距离，用于快速统计单核苷酸突变（SNP）。",
+    "predict": {
+      "language": "python",
+      "code": "a, b = 'ACGT', 'AGGT'\nprint(sum(x != y for x, y in zip(a, b)))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "仅第 2 个位置 C 与 G 不同。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "两个序列并不完全相同。"
+        }
+      ]
+    },
+    "pitfall": "出现插入或缺失（Indel）时序列错位会导致汉明距离虚高；不等长序列必须改用编辑距离或动态规划比对。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `'GATTACA'` 与 `'GCATGCU'` 的汉明距离（`4`）。",
+      "starterCode": "a, b = 'GATTACA', 'GCATGCU'\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "逐位比较 `x != y` 求和。"
+      ],
+      "solutionCode": "a, b = 'GATTACA', 'GCATGCU'\nprint(sum(x != y for x, y in zip(a, b)))"
+    },
+    "review": {
+      "question": "汉明距离在生物序列比对中的前提条件是什么？",
+      "answer": "两条序列必须严格等长且不存在插入/缺失（Indel）偏移。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "bioinfo.sequence-alignment.kmer-count",
+    "title": "k-mer 滑动窗口切分基因组",
+    "difficulty": "intermediate",
+    "prereq": [
+      "bioinfo.sequence-alignment.hamming-dist"
+    ],
+    "terms": [
+      "k-mer",
+      "测序",
+      "滑动窗口"
+    ],
+    "hook": "高通量测序读段（Reads）很短，组装引擎先把读段切成固定长度 `k` 的重叠子串（k-mer），再用 De Bruijn 图拼回长基因组。",
+    "predict": {
+      "language": "python",
+      "code": "s, k = 'ACGTAC', 3\nprint(len(s) - k + 1)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "长度 6 的序列可切出 4 个 3-mer：ACG, CGT, GTA, TAC。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "滑动窗口是重叠步长 1。"
+        }
+      ]
+    },
+    "pitfall": "`k` 选太小重复序列会缠成死结；选太大则会大幅放大测序错误的碎片率并消耗大量哈希内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算长度 `10` 的读段能切出多少个 `4-mer`（`7`）。",
+      "starterCode": "n, k = 10, 4\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "套用 `n - k + 1`。"
+      ],
+      "solutionCode": "n, k = 10, 4\nprint(n - k + 1)"
+    },
+    "review": {
+      "question": "为什么基因组组装器常选奇数 `k` 作为 k-mer 长度？",
+      "answer": "避免某个 k-mer 的反向互补序列刚好等于它自身（回文歧义）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "bioinfo.sequence-alignment.gc-content",
+    "title": "GC 含量影响引物退火与稳定性",
+    "difficulty": "intermediate",
+    "prereq": [
+      "bioinfo.sequence-alignment.kmer-count"
+    ],
+    "terms": [
+      "GC 含量",
+      "DNA",
+      "生信"
+    ],
+    "hook": "DNA 中 G-C 之间有 3 个氢键，A-T 只有 2 个氢键。因此 GC 含量高的区域更耐高温，也常影响 PCR 扩增与测序覆盖均匀度。",
+    "predict": {
+      "language": "python",
+      "code": "seq = 'ACGC'\ngc = sum(1 for c in seq if c in 'GC')\nprint(int(gc * 100 / len(seq)))",
+      "options": [
+        {
+          "label": "75",
+          "isCorrect": true,
+          "feedback": "4 个碱基里有 3 个是 G/C，占比 75%。"
+        },
+        {
+          "label": "50",
+          "isCorrect": false,
+          "feedback": "C 出现两次、G 出现一次。"
+        }
+      ]
+    },
+    "pitfall": "统计 GC 含量前忘记过滤含模糊碱基 `N` 的位点，会导致分母虚大低估真实 GC 比例。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `'GGATCC'` 的 GC 含量百分比整数（`66`）。",
+      "starterCode": "seq = 'GGATCC'\nprint(0)",
+      "expectedOutput": "66\n",
+      "validationMode": "exact",
+      "hints": [
+        "`4 * 100 // 6 = 66`。"
+      ],
+      "solutionCode": "seq = 'GGATCC'\nprint(int(sum(1 for c in seq if c in 'GC') * 100 / len(seq)))"
+    },
+    "review": {
+      "question": "为什么 DNA 的 G-C 配对比 A-T 更稳定？",
+      "answer": "G 与 C 之间形成 3 条氢键，而 A 与 T 之间只有 2 条氢键。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.z-algorithm-string-matching.zbox-right-boundary",
+    "title": "为何 Z 算法总复杂度严格为 O(n)",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Z-box",
+      "右端点单调",
+      "均摊 O(n)"
+    ],
+    "hook": "Z 算法代码里也有 `for` 套 `while`，但每次内层 `while` 多成功比对一次字符，**全局右边界 `r` 就会严格向右推进一步**。整个过程中 `r` 从 0 到 `n-1` 最多走 $n$ 步，所以绝对是严格 $O(n)$！",
+    "predict": {
+      "language": "python",
+      "code": "n = 10\nr = 0\nadvances = 0\nfor step in [2, 3, 1, 4]:\n    r += step\n    advances += step\nprint(r <= n)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "右端点 r 单调不减且不会超过字符串长度 n。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "2 + 3 + 1 + 4 = 10 <= 10。"
+        }
+      ]
+    },
+    "pitfall": "在写 `while i + z[i] < n and s[z[i]] == s[i + z[i]]` 时，千万别漏掉 **`i + z[i] < n`** 越界保护，否则匹配到串尾会直接抛 `IndexError`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `z` 数组初始化 `z[0]` 按惯例设为字符串长度 `n=8`（还是 `0` 视题目约定，常见为 `n`），打印 `'abcdefgh'` 对应的 `z[0] = n`。",
+      "starterCode": "s = 'abcdefgh'\nprint(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "字符串本身与自身的 LCP 长度等于 len(s)。"
+      ],
+      "solutionCode": "s = 'abcdefgh'\nprint(len(s))"
+    },
+    "review": {
+      "question": "Z 算法内层 `while` 循环的总执行次数为什么不会超过 `O(n)`？",
+      "answer": "因为每次成功的字符比较都会将维护的最右匹配区间右端点 `r` 向右推进 1，而 `r` 在整个算法中只增不减且不超过 `n-1`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.z-algorithm-string-matching.extend-two-strings",
+    "title": "扩展 KMP：独立求文本 T 每个后缀与模式 P 的 LCP",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.z-algorithm-string-matching.zbox-right-boundary"
+    ],
+    "terms": [
+      "extend 数组",
+      "exKMP",
+      "双串 LCP"
+    ],
+    "hook": "不想往字符串里塞分隔符（怕字符集占满）？经典的**扩展 KMP（exKMP）**先对模式串 `P` 算好 `z[]`，再用完全相同的 Z-box 逻辑在文本 `T` 上直接扫出 `extend[i] = LCP(T[i..], P)`。",
+    "predict": {
+      "language": "python",
+      "code": "P, T = 'abc', 'abxabcd'\nextend = [sum(1 for _ in range(0))]*len(T)\nfor i in range(len(T)):\n    k = 0\n    while k < len(P) and i + k < len(T) and P[k] == T[i + k]: k += 1\n    extend[i] = k\nprint(extend[0], extend[3])",
+      "options": [
+        {
+          "label": "2 3",
+          "isCorrect": true,
+          "feedback": "T[0..] 与 'abc' 公共前缀 'ab'(2)，T[3..] 完全匹配 'abc'(3)。"
+        },
+        {
+          "label": "3 3",
+          "isCorrect": false,
+          "feedback": "T[2] 是 'x'，与 P[2] 的 'c' 不等。"
+        }
+      ]
+    },
+    "pitfall": "算 `extend[0]` 时必须单独用循环暴力求出 `T[0..]` 与 `P` 的 LCP 并用它初始化 `l = 0, r = extend[0] - 1`，再从 `i = 1` 开始跑 Z-box 递推。",
+    "drill": {
+      "language": "python",
+      "prompt": "模式 `P = 'ababa'`，文本 `T = 'abxababa'`，打印 `extend[3]`（即 `T[3..]` 与 `P` 的 LCP 长度）。",
+      "starterCode": "P, T = 'ababa', 'abxababa'\nprint(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "T[3..] 正好就是 'ababa'，完全匹配长度 5。"
+      ],
+      "solutionCode": "P, T = 'ababa', 'abxababa'\nk = 0\nwhile k < len(P) and 3 + k < len(T) and P[k] == T[3 + k]: k += 1\nprint(k)"
+    },
+    "review": {
+      "question": "相比拼接 `P + '#' + T`，使用扩展 KMP（exKMP）分别计算 `z[]` 和 `extend[]` 有什么优势？",
+      "answer": "无需寻找保证不出现在字符集中的额外分隔符，且无需分配拼接新字符串的额外内存。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.z-algorithm-string-matching.z-substring-period-and-count",
+    "title": "用 Z 数组直接判断最小循环节与所有边界",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.z-algorithm-string-matching.extend-two-strings"
+    ],
+    "terms": [
+      "最小周期",
+      "Border",
+      "Z 数组应用"
+    ],
+    "hook": "用 Z 数组判最小循环节比背公式更直观：从小到大找第一个位置 **`i`**，只要它满足 **`i + z[i] == n`** 且 **`n % i == 0`**，它就是整串的最小循环周期！",
+    "predict": {
+      "language": "python",
+      "code": "s = 'abcabc'\nn = len(s)\n# i = 3 时 z[3] = 3，3 + 3 == 6 且 6 % 3 == 0\ni, zi = 3, 3\nprint(i + zi == n and n % i == 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "从下标 3 开始的后缀正好与前缀完全对齐并铺满整串。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个条件同时满足，最小周期为 3。"
+        }
+      ]
+    },
+    "pitfall": "同理，只要 **`i + z[i] == n`**（即使不能整除），前缀 `s[0..z[i]-1]` 就一定是原串的一个 **Border（相等真前后缀）**，可一并用于边界分析。",
+    "drill": {
+      "language": "python",
+      "prompt": "字符串 `'abababab'` 长度 `n=8`，第一个满足 `i + z[i] == 8` 且 `8 % i == 0` 的最小正周期 `i` 是多少。",
+      "starterCode": "s = 'abababab'\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "'ab' 重复 4 次，最小正周期为 2。"
+      ],
+      "solutionCode": "s = 'abababab'\nn = len(s)\nz = [0] * n\nl = r = 0\nfor i in range(1, n):\n    if i <= r: z[i] = min(r - i + 1, z[i - l])\n    while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n    if i + z[i] - 1 > r: l, r = i, i + z[i] - 1\nprint(next(i for i in range(1, n) if i + z[i] == n and n % i == 0))"
+    },
+    "review": {
+      "question": "在长度为 `n` 的字符串的 Z 数组中，满足 `i + z[i] == n`（`i > 0`）意味着什么？",
+      "answer": "意味着从 `i` 开始的后缀与原串前缀完全相等，即长度 `z[i]` 的前缀同时也是原串的一个相等真前后缀（Border）。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.apk-repack-tamper.signature-verify",
+    "title": "运行时校验 APK 签名证书 SHA-256",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "二次打包",
+      "PackageManager",
+      "SHA-256"
+    ],
+    "hook": "攻击者反编译 APK 修改逻辑后无法用你的官方私钥重新签名。应用在关键入口通过 `GET_SIGNING_CERTIFICATES` 读取自身签名证书的 SHA-256 指纹与硬编码期望值比对，可第一时间发现重打包。",
+    "predict": {
+      "language": "python",
+      "code": "expected = 'ab12'\nactual = 'cd34'\nprint(expected == actual)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "指纹不匹配，说明安装包可能被篡改或重签。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "两者不同。"
+        }
+      ]
+    },
+    "pitfall": "只把签名校验写在 Java 层单处 `if (!checkSig()) finish();`，攻击者删掉那一行 smali 指令即可绕过；应多点校验并结合服务端核验。",
+    "drill": {
+      "language": "python",
+      "prompt": "标准的 SHA-256 签名指纹共有 `256` 位，换成十六进制字符串有多少个字符（`64`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "64\n",
+      "validationMode": "exact",
+      "hints": [
+        "每位十六进制对应 4 bit，256 // 4 = 64。"
+      ],
+      "solutionCode": "print(256 // 4)"
+    },
+    "review": {
+      "question": "为什么二次打包后的 APK 签名证书 SHA-256 必然与官方版本不同？",
+      "answer": "因为攻击者没有官方签名私钥，只能使用自备密钥重签。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.apk-repack-tamper.dex-crc-native",
+    "title": "校验 classes.dex 哈希与 Native 纵深校验",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.apk-repack-tamper.signature-verify"
+    ],
+    "terms": [
+      "classes.dex",
+      "Zip CRC",
+      "纵深防御"
+    ],
+    "hook": "更高级的绕过会用 Hook 框架伪造 `PackageManager` 返回值。纵深防御可在 Native（C/C++）层直接读取 APK 的 `classes.dex` 与核心 `.so` 计算摘要，或与 Play Integrity 远端证明配合。",
+    "predict": {
+      "language": "python",
+      "code": "layers = ['java_sig', 'native_dex', 'server_attest']\nprint(len(layers))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "客户端多层 + 服务端证明构成三层纵深防御。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "单点校验最容易被 Hook 绕过。"
+        }
+      ]
+    },
+    "pitfall": "直接把校验逻辑放在主线程全量读取 50MB APK 会拖慢冷启动，应只校验核心小块或放到后台线程。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个 APK 含 `3` 个 dex 文件（`classes.dex`、`classes2.dex`、`classes3.dex`），如果只检查第 1 个，漏检了几个（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 - 1 = 2。"
+      ],
+      "solutionCode": "print(3 - 1)"
+    },
+    "review": {
+      "question": "相比纯客户端签名校验，为什么高安全业务必须引入服务端证明（如 Play Integrity）？",
+      "answer": "因为客户端本地代码完全在用户设备上，总有被逆向或 Hook 篡改的可能；服务端核验才是最终可信边界。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.apk-repack-tamper.fail-graceful",
+    "title": "检测异常时的安全降级与延迟上报",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.apk-repack-tamper.dex-crc-native"
+    ],
+    "terms": [
+      "风控降级",
+      "误报防护",
+      "遥测"
+    ],
+    "hook": "发现签名不匹配时，直接弹窗「检测到盗版」等于把修改位置免费告诉逆向者。更稳妥的做法是静默上报风险信号、拒绝发放高敏令牌或降级高危功能，同时注意兼容官方商店重签（如 Play App Signing）。",
+    "predict": {
+      "language": "python",
+      "code": "play_signed = True\n# 必须把商店托管签名指纹也加入白名单\nprint(play_signed)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "Google Play 重签后证书不同于本地上传密钥，白名单要配齐。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "遗漏商店签名的指纹会误杀全部正版用户。"
+        }
+      ]
+    },
+    "pitfall": "接入 Play App Signing 后忘了把 Play 生成的最终发布证书 SHA-256 加进白名单，导致上线全员误报。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果应用同时在 `2` 个官方渠道（Play App Signing + 官网直包）分发，本地签名白名单至少要包含几个 SHA-256 指纹（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "两个渠道对应 2 个合法证书指纹。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "使用 Google Play App Signing 上架的应用，反重打包白名单应该放哪个证书的指纹？",
+      "answer": "Play 生成并用于最终下发 APK 的应用签名密钥（App signing key）指纹。"
+    }
+  }
+]

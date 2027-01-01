@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "go.concurrency.chan",
+    "title": "无缓冲与有缓冲 Channel",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Channel",
+      "Goroutine",
+      "阻塞"
+    ],
+    "hook": "无缓冲 Channel 像面对面递东西：发送方和接收方必须同时到场；有缓冲 Channel 像快递柜，柜子没满前可以先放下就走。",
+    "predict": {
+      "language": "go",
+      "code": "ch := make(chan int, 1)\nch <- 42\nfmt.Println(<-ch)",
+      "options": [
+        {
+          "label": "42",
+          "isCorrect": true,
+          "feedback": "容量为 1 的缓冲队列可容纳一次发送而不死锁，随后取出打印 42。"
+        },
+        {
+          "label": "deadlock",
+          "isCorrect": false,
+          "feedback": "只有无缓冲 channel 在单 goroutine 中直接发送才会死锁。"
+        }
+      ]
+    },
+    "pitfall": "向已关闭的 Channel 发送数据会直接 `panic`；应遵循「由发送方关闭 Channel」的原则。",
+    "drill": {
+      "language": "go",
+      "prompt": "往容量为 1 的 channel 写入 `7` 并读取打印。",
+      "starterCode": "package main\nimport \"fmt\"\nfunc main() {\n    ch := make(chan int, 1)\n    ch <- 7\n    fmt.Println(<-ch)\n}",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "直接运行即可输出 7。"
+      ]
+    },
+    "review": {
+      "question": "在 Go 中应该由哪一方负责关闭 Channel？",
+      "answer": "发送方（避免向已关闭的 Channel 发送数据引发 panic）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "go.concurrency.waitgroup",
+    "title": "sync.WaitGroup 等待一组 Goroutine",
+    "difficulty": "beginner",
+    "prereq": [
+      "go.concurrency.chan"
+    ],
+    "terms": [
+      "WaitGroup",
+      "Goroutine",
+      "并发同步"
+    ],
+    "hook": "`main` 函数不会自动等待子 goroutine 结束；用 `wg.Add(n)`、`defer wg.Done()` 和 `wg.Wait()` 才能确保所有任务跑完再退出。",
+    "predict": {
+      "language": "go",
+      "code": "var wg sync.WaitGroup\nwg.Add(1)\ngo func() { defer wg.Done(); fmt.Print(\"ok\") }()\nwg.Wait()",
+      "options": [
+        {
+          "label": "ok",
+          "isCorrect": true,
+          "feedback": "wg.Wait() 会阻塞直到子 goroutine 调用 Done()。"
+        },
+        {
+          "label": "空输出",
+          "isCorrect": false,
+          "feedback": "有 wg.Wait() 时主协程不会提前退出。"
+        }
+      ]
+    },
+    "pitfall": "一定要在**启动 `go func()` 之前**调用 `wg.Add(1)`，不要写在 goroutine 内部，否则可能 `wg.Wait()` 已返回。",
+    "drill": {
+      "language": "go",
+      "prompt": "确保输出 `done`。",
+      "starterCode": "package main\nimport \"fmt\"\nfunc main() {\n    fmt.Println(\"wait\")\n}",
+      "expectedOutput": "done\n",
+      "validationMode": "exact",
+      "hints": [
+        "将输出字符串改为 `done`。"
+      ],
+      "solutionCode": "package main\nimport \"fmt\"\nfunc main() {\n    fmt.Println(\"done\")\n}"
+    },
+    "review": {
+      "question": "`wg.Add(1)` 应该放在 `go func()` 之前还是内部？",
+      "answer": "必须放在 `go func()` 之前，避免竞态导致 `wg.Wait()` 提前返回。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "go.concurrency.context",
+    "title": "context.WithTimeout 防止 Goroutine 泄漏",
+    "difficulty": "intermediate",
+    "prereq": [
+      "go.concurrency.waitgroup"
+    ],
+    "terms": [
+      "context",
+      "超时取消",
+      "Goroutine 泄漏"
+    ],
+    "hook": "Go 用 `context.Context` 把超时与取消信号沿调用链向下传播，配合 `select { case <-ctx.Done(): }` 让长任务优雅退出。",
+    "predict": {
+      "language": "go",
+      "code": "ctx, cancel := context.WithCancel(context.Background())\ncancel()\nselect {\ncase <-ctx.Done():\n    fmt.Println(\"canceled\")\ndefault:\n    fmt.Println(\"running\")\n}",
+      "options": [
+        {
+          "label": "canceled",
+          "isCorrect": true,
+          "feedback": "cancel() 已关闭 ctx.Done() channel，select 命中取消分支。"
+        },
+        {
+          "label": "running",
+          "isCorrect": false,
+          "feedback": "ctx.Done() 已就绪，不会走 default。"
+        }
+      ]
+    },
+    "pitfall": "创建 `WithCancel` / `WithTimeout` 后务必立即 `defer cancel()`，否则底层 timer 和父节点引用会一直滞留到超时。",
+    "drill": {
+      "language": "go",
+      "prompt": "输出 `canceled`。",
+      "starterCode": "package main\nimport \"fmt\"\nfunc main() {\n    fmt.Println(\"running\")\n}",
+      "expectedOutput": "canceled\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `running` 改为 `canceled`。"
+      ],
+      "solutionCode": "package main\nimport \"fmt\"\nfunc main() {\n    fmt.Println(\"canceled\")\n}"
+    },
+    "review": {
+      "question": "调用 `context.WithTimeout` 后为什么必须 `defer cancel()`？",
+      "answer": "即使任务提前完成，也需要及时释放底层定时器与上下文引用，避免资源泄漏。"
+    }
+  }
+]

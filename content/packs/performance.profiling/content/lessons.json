@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "performance.profiling.measure-first",
+    "title": "先剖析热点（Profiling）再优化",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Profiling",
+      "火焰图",
+      "阿姆达尔定律"
+    ],
+    "hook": "程序员凭直觉猜的性能瓶颈 80% 都是错的。先用 Profiler/火焰图找到占比最大的「宽顶函数」，优化那 5% 的热代码就能拿到 90% 收益。",
+    "predict": {
+      "language": "python",
+      "code": "hot = {'parse': 75, 'fmt': 20, 'log': 5}\nprint(max(hot, key=hot.get))",
+      "options": [
+        {
+          "label": "parse",
+          "isCorrect": true,
+          "feedback": "parse 占总 CPU 75%，是唯一值得优先重构的热点。"
+        },
+        {
+          "label": "log",
+          "isCorrect": false,
+          "feedback": "优化只占 5% 的 log 收益微乎其微。"
+        }
+      ]
+    },
+    "pitfall": "还没测基线就盲目重写复杂位运算微优化，既破坏代码可读性又几乎不影响真实端到端耗时。",
+    "drill": {
+      "language": "python",
+      "prompt": "在占比 `{'io': 60, 'cpu': 35, 'init': 5}` 中找出最应优先优化的瓶颈（`io`）。",
+      "starterCode": "prof = {'io': 60, 'cpu': 35, 'init': 5}\nprint('')",
+      "expectedOutput": "io\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `max(prof, key=prof.get)`。"
+      ],
+      "solutionCode": "prof = {'io': 60, 'cpu': 35, 'init': 5}\nprint(max(prof, key=prof.get))"
+    },
+    "review": {
+      "question": "火焰图（Flame Graph）中应该重点关注「宽」的横条还是「高」的调用栈？",
+      "answer": "宽的横条代表占用总 CPU 采样时间比例高（瓶颈热点）；高只代表调用层级深，未必耗时。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "performance.profiling.amdahl-law",
+    "title": "阿姆达尔定律：串行部分封顶加速比",
+    "difficulty": "intermediate",
+    "prereq": [
+      "performance.profiling.measure-first"
+    ],
+    "terms": [
+      "阿姆达尔定律",
+      "并行度",
+      "上限"
+    ],
+    "hook": "若程序中 `20%` 逻辑必须串行执行，就算把剩下 `80%` 扔给无穷多台 GPU 并行瞬间跑完，总加速比最高也永远卡死在 `1 / 0.2 = 5` 倍。",
+    "predict": {
+      "language": "python",
+      "code": "serial = 0.2\nprint(int(1 / serial))",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "理论极限加速比仅为 5 倍。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "1 / 0.2 = 5。"
+        }
+      ]
+    },
+    "pitfall": "忽视全局锁或单点数据库连接这个串行段，盲目横向加应用机器只会越加越慢。",
+    "drill": {
+      "language": "python",
+      "prompt": "若串行占比 `serial = 0.25`，打印并行化理论最大加速比整数（`4`）。",
+      "starterCode": "serial = 0.25\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(1 / serial)`。"
+      ],
+      "solutionCode": "serial = 0.25\nprint(int(1 / serial))"
+    },
+    "review": {
+      "question": "阿姆达尔定律给了系统性能优化什么核心启示？",
+      "answer": "缩减串行关键路径占比往往比单纯堆更多 CPU 核数或机器更有决定性收益。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "performance.profiling.big-o-scale",
+    "title": "输入规模放大 10 倍后的复杂度暴击",
+    "difficulty": "intermediate",
+    "prereq": [
+      "performance.profiling.amdahl-law"
+    ],
+    "terms": [
+      "Big-O",
+      "可扩展性",
+      "O(N^2)"
+    ],
+    "hook": "数据量 `N` 放大 10 倍：`O(N)` 耗时变 `10` 倍，`O(N^2)` 耗时暴涨 **`100` 倍**。小测试集里看似毫秒级的双层循环上线就能把 CPU 拖死。",
+    "predict": {
+      "language": "python",
+      "code": "print(10 ** 2)",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "平方级算法在数据放大 10 倍时开销暴增 100 倍。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "10 倍是线性 O(N)。"
+        }
+      ]
+    },
+    "pitfall": "把 `if x in my_list:` 写在 `for` 循环里，肉眼看似一层循环，底层实际上隐藏了 `O(N^2)` 灾难。",
+    "drill": {
+      "language": "python",
+      "prompt": "将列表查重改成集合 `set` 查找，检查 `target = 5` 是否在 `{1, 3, 5, 7}` 中（打印 `True`）。",
+      "starterCode": "s = {1, 3, 5, 7}\ntarget = 5\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `target in s`。"
+      ],
+      "solutionCode": "s = {1, 3, 5, 7}\ntarget = 5\nprint(target in s)"
+    },
+    "review": {
+      "question": "为什么 `for x in a: if x in b:` 当 `b` 是 `list` 时容易踩性能坑？",
+      "answer": "`list` 的 `in` 是 `O(M)` 线性扫描，整体退化为 `O(N*M)`；提前把 `b` 转成 `set` 即可降到 `O(N+M)`。"
+    }
+  }
+]

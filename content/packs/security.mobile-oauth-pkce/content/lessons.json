@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.mobile-oauth-pkce.why-no-secret",
+    "title": "公共客户端无法保密 client_secret，必须用 PKCE",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "PKCE",
+      "OAuth 2.1",
+      "公共客户端"
+    ],
+    "hook": "APK / IPA 可以被任何人反编译，所以硬编码在 App 里的 `client_secret` 毫无秘密可言。OAuth 2.1 强制移动端使用 **PKCE**（Proof Key for Code Exchange）：每次登录临时生成随机 `code_verifier` 并只把它的 SHA-256 摘要 `code_challenge` 发出去。",
+    "predict": {
+      "language": "python",
+      "code": "method = 'S256'\nprint(method == 'S256')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "OAuth 2.1 要求 PKCE 使用安全的 S256 而非明文 plain。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "S256 是唯一推荐的 challenge 算法。"
+        }
+      ]
+    },
+    "pitfall": "继续在移动端使用早已废弃的 Implicit Flow（直接从 URL fragment 拿 `access_token`），极易在历史记录或跳转日志中泄露令牌。",
+    "drill": {
+      "language": "python",
+      "prompt": "PKCE 中 `code_verifier` 至少应有 `43` 个字符、最多 `128` 个字符，范围跨度是多少（`85`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "85\n",
+      "validationMode": "exact",
+      "hints": [
+        "128 - 43 = 85。"
+      ],
+      "solutionCode": "print(128 - 43)"
+    },
+    "review": {
+      "question": "为什么移动 App 不能靠在客户端硬编码 `client_secret` 来保护 OAuth 授权码交换？",
+      "answer": "移动端属于公共客户端，安装包可被反编译提取任意静态密钥；必须改用动态一次性的 PKCE。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.mobile-oauth-pkce.custom-tabs-not-webview",
+    "title": "用 Custom Tabs 而不是内嵌 WebView 做授权",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.mobile-oauth-pkce.why-no-secret"
+    ],
+    "terms": [
+      "Custom Tabs",
+      "WebView",
+      "RFC 8252"
+    ],
+    "hook": "RFC 8252 明确禁止在内嵌 `WebView` 里输入第三方账号密码（宿主 App 能直接劫持 Cookie 和键盘输入）。Android 必须拉起系统浏览器或 **Chrome Custom Tabs**，既隔离凭据又共享已登录态。",
+    "predict": {
+      "language": "python",
+      "code": "uses_system_browser = True\nprint('compliant' if uses_system_browser else 'blocked')",
+      "options": [
+        {
+          "label": "compliant",
+          "isCorrect": true,
+          "feedback": "Google 等大型身份提供商已直接封禁内嵌 WebView 登录。"
+        },
+        {
+          "label": "blocked",
+          "isCorrect": false,
+          "feedback": "使用系统浏览器/Custom Tabs 符合 RFC 8252。"
+        }
+      ]
+    },
+    "pitfall": "使用自定义 scheme（如 `myapp://oauth`）接收授权码容易被恶意 App 抢注拦截，应优先配合已验证的 HTTPS App Links。",
+    "drill": {
+      "language": "python",
+      "prompt": "一次合规的移动端 PKCE 授权需要生成 `code_verifier`、`code_challenge` 与防 CSRF 的 `state` 共几个随机参数（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "code_verifier、code_challenge（衍生）与 state 共 3 项，均需安全校验。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "RFC 8252 为什么禁止在移动端内嵌 `WebView` 中执行 OAuth 登录？",
+      "answer": "宿主应用可以拦截输入、读取 Cookie 和伪造地址栏，破坏用户对身份提供商的信任边界。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.mobile-oauth-pkce.state-csrf",
+    "title": "校验 state 参数防登录 CSRF 与授权码注入",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.mobile-oauth-pkce.custom-tabs-not-webview"
+    ],
+    "terms": [
+      "state",
+      "CSRF",
+      "一次有效"
+    ],
+    "hook": "App 发出授权请求前生成一个高熵随机 `state` 存入会话内存；回调返回时严格比对回传的 `state` 是否一致，不匹配立刻丢弃授权码，防止攻击者把自己的账号静默绑定到受害者 App 上。",
+    "predict": {
+      "language": "python",
+      "code": "sent_state = 'abc123'\nrecv_state = 'xyz999'\nprint(sent_state == recv_state)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "state 不一致，必须拒绝本次 OAuth 回调。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "两者不同，存在 CSRF 风险。"
+        }
+      ]
+    },
+    "pitfall": "换完 Token 后忘记清除已使用的 `state` 和 `code_verifier`，会让旧回调 URL 具备重放风险。",
+    "drill": {
+      "language": "python",
+      "prompt": "若随机 `state` 长度为 `32` 字节，它包含多少个 bit 的熵（`256`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "256\n",
+      "validationMode": "exact",
+      "hints": [
+        "32 * 8 = 256。"
+      ],
+      "solutionCode": "print(32 * 8)"
+    },
+    "review": {
+      "question": "OAuth 回调时校验 `state` 参数主要防御哪类攻击？",
+      "answer": "登录 CSRF（跨站请求伪造）攻击。"
+    }
+  }
+]

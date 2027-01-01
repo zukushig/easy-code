@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-app-shortcuts-deeplink.static-dynamic",
+    "title": "静态快捷方式 vs 动态快捷方式",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "App Shortcuts",
+      "Launcher",
+      "UX"
+    ],
+    "hook": "长按桌面图标弹出的菜单叫 App Shortcuts：核心固定入口（如「扫一扫」）写 `shortcuts.xml` 静态声明，个性化高频入口（如「继续阅读第 3 章」）用 `ShortcutManager` 动态更新。",
+    "predict": {
+      "language": "python",
+      "code": "max_shown = 4\nprint(max_shown)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "Android 启动器通常最多同时展示 4 条快捷方式。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "塞太多会被系统静默截断。"
+        }
+      ]
+    },
+    "pitfall": "把所有历史浏览记录全推给动态快捷方式而不做数量上限裁剪，会抛异常或把核心入口挤出前 4 名。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算若已有 `2` 个静态快捷方式，按上限 `4` 最多还能展示几个动态入口（`2`）。",
+      "starterCode": "cap, static_cnt = 4, 2\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `cap - static_cnt`。"
+      ],
+      "solutionCode": "cap, static_cnt = 4, 2\nprint(cap - static_cnt)"
+    },
+    "review": {
+      "question": "长按 Android App 图标弹出快捷方式的实用推荐数量上限是多少？",
+      "answer": "最多 4 条（静态 + 动态合计），保持菜单精简一目了然。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-app-shortcuts-deeplink.deeplink-parse",
+    "title": "深度链接参数校验防空崩溃",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-app-shortcuts-deeplink.static-dynamic"
+    ],
+    "terms": [
+      "Deep Link",
+      "路由",
+      "健壮性"
+    ],
+    "hook": "外部深链 `codetree://lesson?id=42` 完全可能被缺参或拼写错误触发。解析路由参数必须做空安全校验与白名单兜底回主页。",
+    "predict": {
+      "language": "python",
+      "code": "params = {'id': '42'}\nprint(params.get('id', 'home'))",
+      "options": [
+        {
+          "label": "42",
+          "isCorrect": true,
+          "feedback": "安全读取存在的路由参数 42。"
+        },
+        {
+          "label": "home",
+          "isCorrect": false,
+          "feedback": "id 已存在。"
+        }
+      ]
+    },
+    "pitfall": "直接写 `uri.getQueryParameter(\"id\")!!.toInt()`，外部传一个 `id=abc` 就能一秒把 App 打闪退。",
+    "drill": {
+      "language": "python",
+      "prompt": "解析缺失 `'id'` 的字典 `{}`，回落默认页面名 `'home'`（打印 `home`）。",
+      "starterCode": "params = {}\nprint('')",
+      "expectedOutput": "home\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `params.get('id', 'home')`。"
+      ],
+      "solutionCode": "params = {}\nprint(params.get('id', 'home'))"
+    },
+    "review": {
+      "question": "解析外部 Deep Link 查询参数时最容易忽略的防护是什么？",
+      "answer": "缺失参数与非法类型校验（禁止 `!!` 强制解包和未捕获 `toInt()`），异常时优雅回退到首页。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-app-shortcuts-deeplink.backstack-synth",
+    "title": "深链进入详情页时合成返回栈",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-app-shortcuts-deeplink.deeplink-parse"
+    ],
+    "terms": [
+      "返回栈",
+      "TaskStackBuilder",
+      "导航"
+    ],
+    "hook": "用户从外部点通知直达「订单详情页」后按系统返回键，期望回到「App 首页」而不是直接闪退出 App。用合成返回栈预先把首页压在下面。",
+    "predict": {
+      "language": "python",
+      "code": "stack = ['home', 'detail']\nstack.pop()\nprint(stack[-1])",
+      "options": [
+        {
+          "label": "home",
+          "isCorrect": true,
+          "feedback": "弹出详情页后平滑退回首页。"
+        },
+        {
+          "label": "detail",
+          "isCorrect": false,
+          "feedback": "detail 已被弹出。"
+        }
+      ]
+    },
+    "pitfall": "忘记给深链入口合成父级返回栈会让用户误以为按返回键 App 直接崩溃退出了。",
+    "drill": {
+      "language": "python",
+      "prompt": "在栈 `['main', 'list', 'detail']` 上执行一次返回弹出后，打印当前栈顶页面（`list`）。",
+      "starterCode": "stack = ['main', 'list', 'detail']\nprint('')",
+      "expectedOutput": "list\n",
+      "validationMode": "exact",
+      "hints": [
+        "弹出末尾后打印 `stack[-1]`。"
+      ],
+      "solutionCode": "stack = ['main', 'list', 'detail']\nstack.pop()\nprint(stack[-1])"
+    },
+    "review": {
+      "question": "什么是深度链接导航里的「合成返回栈」（Synthetic Back Stack）？",
+      "answer": "通过外部链接直接打开深层详情页时，自动在下方补上合理的父级页面（如首页），保证用户按返回键符合直觉。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-beam-search-length-penalty.length-bias",
+    "title": "未归一化对数概率天然偏向短句",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Beam Search",
+      "长度惩罚",
+      "端侧 LLM"
+    ],
+    "hook": "每个 token 概率 `<= 1`，其 `log p <= 0`。句子越长相加的负数越多，总分越低——不做长度惩罚会让 Beam Search 永远偏爱吐出极短敷衍回答。",
+    "predict": {
+      "language": "python",
+      "code": "short_logp = -0.5 * 2\nlong_logp = -0.4 * 6\nprint('short' if short_logp > long_logp else 'long')",
+      "options": [
+        {
+          "label": "short",
+          "isCorrect": true,
+          "feedback": "长句虽然每词质量更高 (-0.4 > -0.5)，但总分 -2.4 输给了短句 -1.0。"
+        },
+        {
+          "label": "long",
+          "isCorrect": false,
+          "feedback": "负数累加越长越吃亏。"
+        }
+      ]
+    },
+    "pitfall": "直接除以句子长度 `L` 有时会矫枉过正生成车轱辘话；Google NMT 公式用 `((5 + L) / 6)^alpha` 做平滑控制。",
+    "drill": {
+      "language": "python",
+      "prompt": "按均分 `score / length` 比较 `short=(-1.0, 2)` 与 `long=(-2.4, 6)`，打印胜出标签（`long`）。",
+      "starterCode": "s = -1.0 / 2\nl = -2.4 / 6\nprint('short')",
+      "expectedOutput": "long\n",
+      "validationMode": "exact",
+      "hints": [
+        "`-0.4 > -0.5`。"
+      ],
+      "solutionCode": "s = -1.0 / 2\nl = -2.4 / 6\nprint('short' if s > l else 'long')"
+    },
+    "review": {
+      "question": "Beam Search 若不加长度惩罚为什么容易提前输出 `<EOS>` 结束符？",
+      "answer": "因为负对数概率随长度单调递减，早结束能少累加负数获得更高的未归一化总分。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-beam-search-length-penalty.beam-kv",
+    "title": "Beam 宽度直接倍增端侧 KV Cache 内存",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-beam-search-length-penalty.length-bias"
+    ],
+    "terms": [
+      "Beam 宽度",
+      "KV Cache",
+      "端侧"
+    ],
+    "hook": "在手机端开 `beam_size = 4` 会同时保留 4 条候选分支，不仅算力成倍增加，也会显著占用宝贵内存与发热预算。",
+    "predict": {
+      "language": "python",
+      "code": "beam_size, step_cost = 4, 20\nprint(beam_size * step_cost)",
+      "options": [
+        {
+          "label": "80",
+          "isCorrect": true,
+          "feedback": "每步解码候选开销按 beam_size=4 线性放大。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "需要维护 4 条活跃假说。"
+        }
+      ]
+    },
+    "pitfall": "开放式闲聊场景盲目开大 `beam_size=8` 不仅更慢更耗电，生成的句子反而会变得死板重复。",
+    "drill": {
+      "language": "python",
+      "prompt": "比较 `beam=1` 与 `beam=3` 在单分支内存 `200MB` 时多消耗的 MB 数（`400`）。",
+      "starterCode": "per = 200\nprint(0)",
+      "expectedOutput": "400\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `per * (3 - 1)`。"
+      ],
+      "solutionCode": "per = 200\nprint(per * (3 - 1))"
+    },
+    "review": {
+      "question": "端侧大模型做翻译/摘要时适合开较大的 beam 还是创意聊天适合？",
+      "answer": "翻译/摘要等确定性任务适合小 beam（如 2-4）；开放创意对话更适合单路采样配合 Top-P。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-beam-search-length-penalty.early-prune",
+    "title": "早停剪枝淘汰远落后假说",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-beam-search-length-penalty.beam-kv"
+    ],
+    "terms": [
+      "剪枝",
+      "解码加速",
+      "端侧"
+    ],
+    "hook": "每步只保留得分最高的 Top-B 条候选路径，立即丢弃概率极低的废分支，把算力集中在高置信度结果上。",
+    "predict": {
+      "language": "python",
+      "code": "scores = [-0.2, -0.5, -2.1, -0.4]\ntop2 = sorted(scores, reverse=True)[:2]\nprint(top2)",
+      "options": [
+        {
+          "label": "[-0.2, -0.4]",
+          "isCorrect": true,
+          "feedback": "保留得分最高的两条路径进入下一步解码。"
+        },
+        {
+          "label": "[-0.5, -2.1]",
+          "isCorrect": false,
+          "feedback": "得分越接近 0 概率越高。"
+        }
+      ]
+    },
+    "pitfall": "直接按绝对值大小排序负数对数概率会把最差分支误留下来。",
+    "drill": {
+      "language": "python",
+      "prompt": "从 `[-1.5, -0.3, -0.9, -0.1]` 中打印 Top-1 最高对数概率（`-0.1`）。",
+      "starterCode": "scores = [-1.5, -0.3, -0.9, -0.1]\nprint(0)",
+      "expectedOutput": "-0.1\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `max(scores)`。"
+      ],
+      "solutionCode": "scores = [-1.5, -0.3, -0.9, -0.1]\nprint(max(scores))"
+    },
+    "review": {
+      "question": "在对数概率空间里，`-0.1` 和 `-1.5` 哪个对应更高的生成概率？",
+      "answer": "`-0.1` 更高（越接近 `0` 越接近概率 `1`）。"
+    }
+  }
+]

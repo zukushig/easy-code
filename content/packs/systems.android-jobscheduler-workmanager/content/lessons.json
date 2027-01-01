@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-jobscheduler-workmanager.constraints",
+    "title": "用 Constraints 声明充电与网络约束",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "WorkManager",
+      "Constraints",
+      "省电"
+    ],
+    "hook": "给离线日志上传任务加 `NetworkType.UNMETERED` 和 `requiresCharging = true`，让系统挑最佳时机批量跑。",
+    "predict": {
+      "language": "text",
+      "code": "只希望在 Wi-Fi 下执行的任务应该声明哪种网络约束？",
+      "options": [
+        {
+          "label": "NetworkType.UNMETERED",
+          "isCorrect": true,
+          "feedback": "避免消耗用户蜂窝流量。"
+        },
+        {
+          "label": "NetworkType.CONNECTED",
+          "isCorrect": false,
+          "feedback": "移动数据下也会触发。"
+        }
+      ]
+    },
+    "pitfall": "别给每个小任务都加 `setExpedited()`，否则迅速消耗配额。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "把网络约束改成仅限非计费网络（`UNMETERED`）。",
+      "starterCode": "NetworkType.CONNECTED",
+      "expectedOutput": "UNMETERED\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `NetworkType.UNMETERED`。"
+      ],
+      "solutionCode": "NetworkType.UNMETERED"
+    },
+    "review": {
+      "question": "WorkManager 的核心定位是什么？",
+      "answer": "适合需要可靠执行、可延迟、支持约束与退避重试的持久化后台任务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-jobscheduler-workmanager.backoff",
+    "title": "指数退避（Exponential Backoff）防雪崩",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-jobscheduler-workmanager.constraints"
+    ],
+    "terms": [
+      "BackoffPolicy",
+      "重试",
+      "雪崩"
+    ],
+    "hook": "使用 `BackoffPolicy.EXPONENTIAL` 拉长重试间隔并叠加随机抖动，保护服务端与电量。",
+    "predict": {
+      "language": "python",
+      "code": "base = 10\nprint([base * (2 ** i) for i in range(4)])",
+      "options": [
+        {
+          "label": "[10, 20, 40, 80]",
+          "isCorrect": true,
+          "feedback": "间隔按指数翻倍，缓解重试风暴。"
+        },
+        {
+          "label": "[10, 10, 10, 10]",
+          "isCorrect": false,
+          "feedback": "那是线性固定间隔。"
+        }
+      ]
+    },
+    "pitfall": "永久性错误（如 401/400）应返回 `Result.failure()`，不要无限 `Result.retry()`。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 WorkManager 指数退避策略枚举值（`EXPONENTIAL`）。",
+      "starterCode": "BackoffPolicy.LINEAR",
+      "expectedOutput": "EXPONENTIAL\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `BackoffPolicy.EXPONENTIAL`。"
+      ],
+      "solutionCode": "BackoffPolicy.EXPONENTIAL"
+    },
+    "review": {
+      "question": "`Result.retry()` 和 `Result.failure()` 有何区别？",
+      "answer": "`retry()` 按退避策略重新入队；`failure()` 标记任务终止不再重试。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-jobscheduler-workmanager.unique-work",
+    "title": "enqueueUniqueWork 防止重复入队",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-jobscheduler-workmanager.backoff"
+    ],
+    "terms": [
+      "enqueueUniqueWork",
+      "幂等",
+      "KEEP"
+    ],
+    "hook": "用 `enqueueUniqueWork` 配合 `ExistingWorkPolicy.KEEP`，避免用户连点堆出重复同步任务。",
+    "predict": {
+      "language": "text",
+      "code": "ExistingWorkPolicy.KEEP 在同名任务运行中时会怎样？",
+      "options": [
+        {
+          "label": "保留现有任务，忽略新入队请求",
+          "isCorrect": true,
+          "feedback": "天然防止重复并发同步。"
+        },
+        {
+          "label": "取消旧任务并重启",
+          "isCorrect": false,
+          "feedback": "那是 REPLACE 策略。"
+        }
+      ]
+    },
+    "pitfall": "常规去重同步优先选 `KEEP`，必须用最新参数覆盖旧任务才选 `REPLACE`。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "把重复策略改为保留已有任务（`KEEP`）。",
+      "starterCode": "ExistingWorkPolicy.REPLACE",
+      "expectedOutput": "KEEP\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `ExistingWorkPolicy.KEEP`。"
+      ],
+      "solutionCode": "ExistingWorkPolicy.KEEP"
+    },
+    "review": {
+      "question": "如何防止周期性同步任务在每次 App 启动时重复创建？",
+      "answer": "使用 `enqueueUniquePeriodicWork` 搭配 `ExistingPeriodicWorkPolicy.KEEP`。"
+    }
+  }
+]

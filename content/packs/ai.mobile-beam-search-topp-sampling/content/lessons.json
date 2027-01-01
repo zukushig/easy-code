@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-beam-search-topp-sampling.temperature",
+    "title": "Temperature 控制采样分布尖锐度",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Temperature",
+      "Softmax",
+      "解码"
+    ],
+    "hook": "把 logits 除以 `temperature` 再做 Softmax：`T -> 0` 退化成确定性贪心（写代码/抽取 JSON 最稳），`T = 0.8~1.0` 增加创造性与多样性。",
+    "predict": {
+      "language": "python",
+      "code": "temp = 0.0\nprint('greedy' if temp == 0.0 else 'sample')",
+      "options": [
+        {
+          "label": "greedy",
+          "isCorrect": true,
+          "feedback": "温度为 0 时直接选概率最大的 token，结果确定可复现。"
+        },
+        {
+          "label": "sample",
+          "isCorrect": false,
+          "feedback": "高温才会拉平分布随机采样。"
+        }
+      ]
+    },
+    "pitfall": "直接把 `0.0` 除进 `logits / temp` 会触发 `ZeroDivisionError`；代码中必须为 `temp == 0` 走专门的 `argmax` 分支。",
+    "drill": {
+      "language": "python",
+      "prompt": "对于严格 JSON 提取任务，选择 `temp=0.0` 打印对应模式名（`greedy`）。",
+      "starterCode": "temp = 0.0\nprint('sample')",
+      "expectedOutput": "greedy\n",
+      "validationMode": "exact",
+      "hints": [
+        "温度 0 走确定性 `'greedy'`。"
+      ],
+      "solutionCode": "temp = 0.0\nprint('greedy' if temp == 0 else 'sample')"
+    },
+    "review": {
+      "question": "为什么写代码或结构化 JSON 输出时推荐调低 Temperature？",
+      "answer": "降低随机低概率词被选中的机会，大幅减少语法错误和幻觉字段。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-beam-search-topp-sampling.top-k-filter",
+    "title": "Top-K 截断长尾胡言乱语词",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-beam-search-topp-sampling.temperature"
+    ],
+    "terms": [
+      "Top-K",
+      "采样",
+      "幻觉"
+    ],
+    "hook": "词表有数万个 token，即使尾部 3 万个词每个概率只有 `0.0001`，加起来也容易偶尔抽中胡说八道。Top-K 只保留概率最高的前 `K` 个词重新归一化采样。",
+    "predict": {
+      "language": "python",
+      "code": "probs = [0.5, 0.3, 0.15, 0.05]\nprint(probs[:2])",
+      "options": [
+        {
+          "label": "[0.5, 0.3]",
+          "isCorrect": true,
+          "feedback": "截断只保留前 K=2 个高置信候选。"
+        },
+        {
+          "label": "[0.15, 0.05]",
+          "isCorrect": false,
+          "feedback": "尾部概率被过滤。"
+        }
+      ]
+    },
+    "pitfall": "固定 `K=50` 在模型非常确定（第 1 个词占 99%）时仍会硬塞 49 个废词；此时 Top-P 更自适应。",
+    "drill": {
+      "language": "python",
+      "prompt": "对降序概率 `[0.6, 0.25, 0.1, 0.05]` 截取 `K=3` 并打印截断后总和保留 2 位小数（`0.95`）。",
+      "starterCode": "probs, k = [0.6, 0.25, 0.1, 0.05], 3\nprint(0.0)",
+      "expectedOutput": "0.95\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `round(sum(probs[:k]), 2)`。"
+      ],
+      "solutionCode": "probs, k = [0.6, 0.25, 0.1, 0.05], 3\nprint(round(sum(probs[:k]), 2))"
+    },
+    "review": {
+      "question": "Top-K 采样截断后还需要做什么才能正确抽取下一个词？",
+      "answer": "把保留下来的 K 个词概率重新归一化（使其和重新等于 1）后再按分布随机抽样。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-beam-search-topp-sampling.top-p-nucleus",
+    "title": "Top-P 核采样按累积概率动态定候",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-beam-search-topp-sampling.top-k-filter"
+    ],
+    "terms": [
+      "Top-P",
+      "核采样",
+      "自适应"
+    ],
+    "hook": "按概率从大到小累加，刚好达到阈值 `p`（如 `0.9`）即停止截断：模型自信时候选池只有 1-2 个词，需要发散时自动放宽到几十个词。",
+    "predict": {
+      "language": "python",
+      "code": "probs = [0.7, 0.25, 0.05]\ncum, keep = 0.0, 0\nfor pr in probs:\n    cum += pr; keep += 1\n    if cum >= 0.9: break\nprint(keep)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "0.7 + 0.25 = 0.95 >= 0.9，动态只留前 2 个词。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "第 2 个词已满足累积阈值。"
+        }
+      ]
+    },
+    "pitfall": "同时把 Top-P 设到 `0.1` 几乎等同贪心，容易让多轮对话变得像复读机。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `[0.5, 0.3, 0.15, 0.05]` 和 `p=0.8`，打印保留的最少词数（`2`）。",
+      "starterCode": "probs, p = [0.5, 0.3, 0.15, 0.05], 0.8\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "`0.5 + 0.3 = 0.8 >= 0.8`。"
+      ],
+      "solutionCode": "probs, p = [0.5, 0.3, 0.15, 0.05], 0.8\ncum, keep = 0.0, 0\nfor pr in probs:\n    cum += pr\n    keep += 1\n    if cum >= p:\n        break\nprint(keep)"
+    },
+    "review": {
+      "question": "Top-P（核采样）相比固定 Top-K 的最大优势是什么？",
+      "answer": "候选集大小能随模型当下预测分布的确定性动态自适应伸缩，避免过度拘谨或引入低质噪声词。"
+    }
+  }
+]

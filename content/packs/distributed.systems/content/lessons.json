@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "distributed.systems.cap-theorem",
+    "title": "CAP 定理：分区时二选一",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "CAP",
+      "CP",
+      "AP"
+    ],
+    "hook": "网络分区（P）在真实广域网/机房内不可避免。分区发生时，系统必须在强一致性（C，拒绝可能过期写读）和可用性（A，继续响应但可能旧数据）之间二选一。",
+    "predict": {
+      "language": "python",
+      "code": "mode = 'CP'\nprint('reject_write' if mode == 'CP' else 'accept_stale')",
+      "options": [
+        {
+          "label": "reject_write",
+          "isCorrect": true,
+          "feedback": "CP 优先保证一致性，分区少数派拒绝写入。"
+        },
+        {
+          "label": "accept_stale",
+          "isCorrect": false,
+          "feedback": "那是 AP 系统的选择。"
+        }
+      ]
+    },
+    "pitfall": "常有人误解「CAP 三选二所以平时可以同时放弃 P」——真实分布式网络无法阻止光纤挖断或丢包，工程上实际上只在 CP 与 AP 之间权衡。",
+    "drill": {
+      "language": "python",
+      "prompt": "若系统选择在网络分区时依然允许双边写入，打印其所属类型（`AP`）。",
+      "starterCode": "prefer_availability = True\nprint('CP')",
+      "expectedOutput": "AP\n",
+      "validationMode": "exact",
+      "hints": [
+        "偏好可用性时返回 `'AP'`。"
+      ],
+      "solutionCode": "prefer_availability = True\nprint('AP' if prefer_availability else 'CP')"
+    },
+    "review": {
+      "question": "为什么说网络分区（P）在分布式系统里不能被放弃？",
+      "answer": "因为网络丢包、抖动和机房光缆中断客观存在，系统必须为分区情况设计明确的降级策略。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.systems.fencing-token",
+    "title": "Fencing Token 防止脑裂旧主写入",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.systems.cap-theorem"
+    ],
+    "terms": [
+      "分布式锁",
+      "Fencing Token",
+      "GC 停顿"
+    ],
+    "hook": "持有分布式锁的客户端发生长时间 GC 停顿后醒来，锁可能早已过期并被他人获取。存储端要求每次写入携带单调递增的 Fencing Token，直接拒绝旧令牌。",
+    "predict": {
+      "language": "python",
+      "code": "highest = 34\nincoming = 33\nprint('reject' if incoming < highest else 'accept')",
+      "options": [
+        {
+          "label": "reject",
+          "isCorrect": true,
+          "feedback": "33 小于已见最大令牌 34，属于过期旧主写入。"
+        },
+        {
+          "label": "accept",
+          "isCorrect": false,
+          "feedback": "未检查令牌单调递增性。"
+        }
+      ]
+    },
+    "pitfall": "只在客户端侧判断锁没过期无法防住 GC 停顿或网络延迟，最终校验必须在存储服务端原子执行。",
+    "drill": {
+      "language": "python",
+      "prompt": "存储端已记录最大 token `10`，依次收到 `[9, 11, 10, 12]`，统计被接受的写入数（严格大于当前最大值，打印 `2`）。",
+      "starterCode": "highest = 10\ntokens = [9, 11, 10, 12]\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "只有 `11` 和 `12` 刷新了 `highest`。"
+      ],
+      "solutionCode": "highest = 10\ntokens = [9, 11, 10, 12]\naccepted = 0\nfor t in tokens:\n    if t > highest:\n        highest = t\n        accepted += 1\nprint(accepted)"
+    },
+    "review": {
+      "question": "为什么分布式锁的最终安全性需要存储端配合 Fencing Token？",
+      "answer": "因为客户端无法感知自身是否经历了暂停或网络滞后，只有服务端比较单调令牌才能拦住旧主脏写。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.systems.two-phase-commit",
+    "title": "2PC 两阶段提交的阻塞痛点",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.systems.fencing-token"
+    ],
+    "terms": [
+      "2PC",
+      "协调者",
+      "阻塞"
+    ],
+    "hook": "2PC 通过 Prepare（投票锁定资源）和 Commit（全局提交）保证跨分片原子性，但协调者在 Prepare 之后宕机会导致所有参与者持锁无限期等待。",
+    "predict": {
+      "language": "python",
+      "code": "votes = [True, True, False]\nprint('commit' if all(votes) else 'abort')",
+      "options": [
+        {
+          "label": "abort",
+          "isCorrect": true,
+          "feedback": "只要有任意一个参与者投反对票，全局必须回滚。"
+        },
+        {
+          "label": "commit",
+          "isCorrect": false,
+          "feedback": "2PC 要求全员赞成才能提交。"
+        }
+      ]
+    },
+    "pitfall": "跨微服务长链路使用 2PC 会长时间锁定数据库行锁并放大故障范围，互联网业务更常采用 Saga 或 TCC 替代。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查投票结果 `votes = [True, True, True]` 的最终决策（打印 `commit`）。",
+      "starterCode": "votes = [True, True, True]\nprint('abort')",
+      "expectedOutput": "commit\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `all(votes)`。"
+      ],
+      "solutionCode": "votes = [True, True, True]\nprint('commit' if all(votes) else 'abort')"
+    },
+    "review": {
+      "question": "2PC 最大的问题是什么？",
+      "answer": "同步阻塞与单点协调者故障：一旦协调者在第二阶段前挂掉，参与者必须一直持锁等待恢复。"
+    }
+  }
+]

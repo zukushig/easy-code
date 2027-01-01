@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "architecture.api-gateway-ratelimit.token-bucket",
+    "title": "令牌桶限流与突发流量吸收",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "令牌桶",
+      "限流",
+      "Burst"
+    ],
+    "hook": "令牌桶以固定速率 `rate` 向容量为 `cap` 的桶中放令牌；请求到来消耗 1 个令牌。桶满时丢弃新令牌，空桶时拒绝请求，天然允许受控的短时突发（Burst）。",
+    "predict": {
+      "language": "python",
+      "code": "tokens = min(5, 2 + 2)\nafter = tokens - 3\nprint(tokens, after)",
+      "options": [
+        {
+          "label": "4 1",
+          "isCorrect": true,
+          "feedback": "先补 2 个令牌到 4（不超过容量 5），再扣 3 个剩余 1。"
+        },
+        {
+          "label": "5 2",
+          "isCorrect": false,
+          "feedback": "初始 2 加补充 2 为 4，未达桶容量 5。"
+        }
+      ]
+    },
+    "pitfall": "高并发下直接用读-改-写更新令牌数会产生竞态放行；在分布式网关（如 Redis）中必须用 Lua 脚本把「补充 + 扣减」包成原子操作。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟桶容量 `cap=10`、当前 `tokens=8`、新补 `refill=5`、请求消耗 `cost=4`，打印放行后的剩余令牌数（`6`）。",
+      "starterCode": "cap, tokens, refill, cost = 10, 8, 5, 4\nprint(tokens)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "先用 `min(cap, tokens + refill)` 封顶，再减去 `cost`。"
+      ],
+      "solutionCode": "cap, tokens, refill, cost = 10, 8, 5, 4\ntokens = min(cap, tokens + refill) - cost\nprint(tokens)"
+    },
+    "review": {
+      "question": "令牌桶与漏桶在应对突发流量时的核心差异是什么？",
+      "answer": "令牌桶允许在桶内有存量时一次性放行突发请求；漏桶以恒定速率流出，会平滑整形突发流量。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.api-gateway-ratelimit.sliding-window",
+    "title": "滑动窗口消除边界突刺",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.api-gateway-ratelimit.token-bucket"
+    ],
+    "terms": [
+      "滑动窗口",
+      "边界突刺",
+      "计数器"
+    ],
+    "hook": "固定窗口限流在分钟切换点可能放行 `2x` 阈值（00:59 打满、01:00 又打满）。滑动窗口计数器用上一窗口的加权值平滑过渡，低成本消除双倍毛刺。",
+    "predict": {
+      "language": "python",
+      "code": "prev_cnt, curr_cnt, elapsed_ratio = 80, 10, 0.25\nest = prev_cnt * (1 - elapsed_ratio) + curr_cnt\nprint(int(est))",
+      "options": [
+        {
+          "label": "70",
+          "isCorrect": true,
+          "feedback": "上一窗口剩余 75% 权重：80*0.75 + 10 = 70。"
+        },
+        {
+          "label": "30",
+          "isCorrect": false,
+          "feedback": "误用 elapsed_ratio 直接乘以上一窗口。"
+        }
+      ]
+    },
+    "pitfall": "Redis 有序集合（ZSET）实现精确滑动窗口时，每个请求都要存一条成员，高 QPS 下内存占用暴增；生产中常采用近似加权计数器节省内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `prev_cnt=100, curr_cnt=20, elapsed_ratio=0.4` 时的滑动窗口估算请求数（打印整数 `80`）。",
+      "starterCode": "prev_cnt, curr_cnt, elapsed_ratio = 100, 20, 0.4\nprint(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "公式为 `int(prev_cnt * (1 - elapsed_ratio) + curr_cnt)`。"
+      ],
+      "solutionCode": "prev_cnt, curr_cnt, elapsed_ratio = 100, 20, 0.4\nprint(int(prev_cnt * (1 - elapsed_ratio) + curr_cnt))"
+    },
+    "review": {
+      "question": "为什么固定窗口计数器容易出现边界双倍流量？",
+      "answer": "请求可以集中在上一窗口末尾与下一窗口开头，各自不超过单窗上限，但合在极短时间内达到 2 倍限制。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.api-gateway-ratelimit.backoff",
+    "title": "429 响应与带抖动的指数退避",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.api-gateway-ratelimit.sliding-window"
+    ],
+    "terms": [
+      "HTTP 429",
+      "Retry-After",
+      "抖动退避"
+    ],
+    "hook": "网关触发限流应返回 HTTP `429 Too Many Requests` 并附带 `Retry-After`；客户端重试必须采用指数退避加随机抖动（Jitter），避免大量客户端同时醒来二次击垮服务。",
+    "predict": {
+      "language": "python",
+      "code": "base = 100\ndelays = [base * (2 ** i) for i in range(3)]\nprint(delays)",
+      "options": [
+        {
+          "label": "[100, 200, 400]",
+          "isCorrect": true,
+          "feedback": "每次重试等待时间按 2 的幂翻倍。"
+        },
+        {
+          "label": "[100, 200, 300]",
+          "isCorrect": false,
+          "feedback": "那是线性退避，不是指数退避。"
+        }
+      ]
+    },
+    "pitfall": "对非幂等的 POST 请求盲目开启网关自动重试会导致重复扣款或重复下单；必须配合客户端 `Idempotency-Key` 使用。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `base=50`、第 `attempt=3` 次（从 0 开始计数）的无抖动指数退避毫秒数（打印 `400`）。",
+      "starterCode": "base, attempt = 50, 3\nprint(base)",
+      "expectedOutput": "400\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `base * (2 ** attempt)`。"
+      ],
+      "solutionCode": "base, attempt = 50, 3\nprint(base * (2 ** attempt))"
+    },
+    "review": {
+      "question": "为什么指数退避还要加上随机抖动（Jitter）？",
+      "answer": "防止在同一时刻被限流的大批客户端在相同的退避时间点齐刷刷重试，造成「惊群效应」。"
+    }
+  }
+]

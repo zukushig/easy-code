@@ -1,176 +1,71 @@
 [
   {
-    "id": "tscc.dfn-low-timestamps",
-    "domain": "algorithms",
+    "id": "algorithms.tarjan-scc-bridges.dfn-low-scc",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "DFS 发现时间 dfn[u] 与最小回溯时间戳 low[u]",
-      "en": "Discovery Time dfn[u] & Low-Link Value low[u]"
+      "zh-CN": "Tarjan 用 dfn 与 low 数组一次 DFS 找出强连通分量"
     },
     "summary": {
-      "zh-CN": "dfn[u] 记录首次访问序号，low[u] 记录从 u 出发经子树边与最多一条返祖边能到达的最小 dfn。",
-      "en": "dfn[u] is discovery order and low[u] is the smallest dfn reachable via subtree and one back edge."
+      "zh-CN": "每个节点维护两个时间戳：**`dfn[u]`** 是 DFS 访问序号，**`low[u]`** 是 `u` 及其子树通过**树边或返祖边**能回溯到的最小 `dfn`。当回溯完成且 **`low[u] == dfn[u]`** 时，说明 `u` 是一个 SCC 的根，把栈中 `u` 及以上节点全弹出成一团。"
     },
     "objectives": [
       {
-        "zh-CN": "理解DFS 发现时间 dfn[u] 与最小回溯时间戳 low[u]的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Discovery Time dfn[u] & Low-Link Value low[u]"
+        "zh-CN": "有向图 Tarjan 求强连通分量时，为什么要额外维护 `in_stack` 标记？"
       }
     ],
     "termIds": [
-      "term.tscc.low-link"
+      "term.Tarjan",
+      "term.SCC",
+      "term.dfn / low"
     ],
     "exampleIds": [
-      "ex.tscc.dfn-low-timestamps.demo"
-    ],
-    "exerciseIds": [
-      "ex.tscc.dfn-low-timestamps.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.tarjan-scc-bridges.dfn-low-scc.drill"
+    ]
   },
   {
-    "id": "tscc.scc-stack-in-stack",
-    "domain": "algorithms",
+    "id": "algorithms.tarjan-scc-bridges.bridge-strict-ineq",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "onStack 标记与 SCC 根判定 dfn[u] == low[u]",
-      "en": "onStack Flag & SCC Root Detection"
+      "zh-CN": "无向图判定桥（Bridge）：low[v] > dfn[u]（严格大于）"
     },
     "summary": {
-      "zh-CN": "仅当邻接点 v 在当前递归栈上时才用 dfn[v] 更新 low[u]；回溯时若 dfn[u] == low[u] 则弹栈成环。",
-      "en": "Update low[u] with dfn[v] only if v is onStack; when dfn[u] == low[u], pop stack to form an SCC."
+      "zh-CN": "无向图中删掉某条边后若图不再连通，它就是**桥（割边）**。在 DFS 树上，如果子节点 `v` 能回溯到的最浅点依然严格深于 `u`（**`low[v] > dfn[u]`**），说明 `v` 没有任何绕路回 `u` 或更上方，边 `(u, v)` 就是桥。"
     },
     "objectives": [
       {
-        "zh-CN": "理解onStack 标记与 SCC 根判定 dfn[u] == low[u]的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of onStack Flag & SCC Root Detection"
+        "zh-CN": "无向图中判定割点（`low[v] >= dfn[u]`）与判定桥（`low[v] > dfn[u]`）为什么差了一个等号？"
       }
     ],
     "termIds": [
-      "term.tscc.tarjan-scc"
+      "term.桥",
+      "term.割边",
+      "term.low[v] > dfn[u]"
     ],
     "exampleIds": [
-      "ex.tscc.scc-stack-in-stack.demo"
-    ],
-    "exerciseIds": [
-      "ex.tscc.scc-stack-in-stack.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.algorithms.tarjan-scc-bridges.bridge-strict-ineq.drill"
+    ]
   },
   {
-    "id": "tscc.condensation-dag",
-    "domain": "algorithms",
-    "difficulty": "advanced",
+    "id": "algorithms.tarjan-scc-bridges.condensation-dag",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "强连通分量缩点构造有向无环图（DAG）",
-      "en": "Condensation DAG from SCC Contraction"
+      "zh-CN": "SCC 缩点后任意有向图必化为有向无环图（DAG）"
     },
     "summary": {
-      "zh-CN": "将每个强连通分量缩为单个超级节点后，原任意有向图必化为 DAG，可做拓扑排序与依赖检测。",
-      "en": "Contracting each SCC into one super-node turns any directed graph into a DAG for topological DP."
+      "zh-CN": "业务依赖图里只要有环就跑不了拓扑排序和 DP。先用 Tarjan 把每个强连通分量（SCC）捏成 1 个超级节点，**跨 SCC 的边连成的一定是严格无环的 DAG**，立刻就能跑拓扑排序、最长路或依赖分析。"
     },
     "objectives": [
       {
-        "zh-CN": "理解强连通分量缩点构造有向无环图（DAG）的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Condensation DAG from SCC Contraction"
+        "zh-CN": "对任意有向图执行强连通分量缩点后，得到的新图一定具有什么拓扑性质？"
       }
     ],
     "termIds": [
-      "term.tscc.condensation-dag"
+      "term.缩点",
+      "term.DAG",
+      "term.拓扑 DP"
     ],
     "exampleIds": [
-      "ex.tscc.condensation-dag.demo"
-    ],
-    "exerciseIds": [
-      "ex.tscc.condensation-dag.exercise"
-    ],
-    "estimatedMinutes": 25
-  },
-  {
-    "id": "tscc.undirected-bridge-rule",
-    "domain": "algorithms",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "无向图桥（Bridge）判定条件 low[v] > dfn[u]",
-      "en": "Bridge Detection via low[v] > dfn[u]"
-    },
-    "summary": {
-      "zh-CN": "在无向图中（忽略直接父边），若子树 v 无法绕过边 (u, v) 回到 u 或更早祖先，则 (u, v) 为桥。",
-      "en": "An undirected tree edge (u, v) is a bridge iff low[v] > dfn[u], meaning v cannot bypass (u, v)."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解无向图桥（Bridge）判定条件 low[v] > dfn[u]的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Bridge Detection via low[v] > dfn[u]"
-      }
-    ],
-    "termIds": [
-      "term.tscc.graph-bridge"
-    ],
-    "exampleIds": [
-      "ex.tscc.undirected-bridge-rule.demo"
-    ],
-    "exerciseIds": [
-      "ex.tscc.undirected-bridge-rule.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tscc.articulation-point-root",
-    "domain": "algorithms",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "割点（Articulation Point）与根节点特判",
-      "en": "Articulation Points & Root Child Rule"
-    },
-    "summary": {
-      "zh-CN": "非根节点 u 为割点当且仅当存在子节点 v 满足 low[v] >= dfn[u]；根节点需至少有 2 棵独立子树。",
-      "en": "Non-root u is an articulation point iff some child v has low[v] >= dfn[u]; root needs >=2 children."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解割点（Articulation Point）与根节点特判的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Articulation Points & Root Child Rule"
-      }
-    ],
-    "termIds": [
-      "term.tscc.articulation-point"
-    ],
-    "exampleIds": [
-      "ex.tscc.articulation-point-root.demo"
-    ],
-    "exerciseIds": [
-      "ex.tscc.articulation-point-root.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "tscc.pack-cycle-audit",
-    "domain": "algorithms",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "知识图谱与 App Startup 循环依赖检测实践",
-      "en": "Cycle Detection in Knowledge & Startup Graphs"
-    },
-    "summary": {
-      "zh-CN": "在导入第三方知识包或合并 Initializer 时运行 Tarjan SCC，任何大小 > 1 的 SCC 即为非法循环依赖。",
-      "en": "Run Tarjan SCC on pack prerequisites; any SCC with size > 1 flags an illegal dependency cycle."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解知识图谱与 App Startup 循环依赖检测实践的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Cycle Detection in Knowledge & Startup Graphs"
-      }
-    ],
-    "termIds": [
-      "term.tscc.cycle-audit"
-    ],
-    "exampleIds": [
-      "ex.tscc.pack-cycle-audit.demo"
-    ],
-    "exerciseIds": [
-      "ex.tscc.pack-cycle-audit.exercise"
-    ],
-    "estimatedMinutes": 25
+      "ex.algorithms.tarjan-scc-bridges.condensation-dag.drill"
+    ]
   }
 ]

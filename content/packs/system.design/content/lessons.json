@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "system.design.qps-estimate",
+    "title": "日活 DAU 快速估算峰值 QPS",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "系统设计",
+      "容量估算",
+      "QPS"
+    ],
+    "hook": "粗估法则：1 天约 `86400s`（简记 `10^5s`）。若 `DAU=100万`、人均 `10` 次请求，日均 QPS ≈ `100`，峰值按 3-5 倍估算约 `500 QPS`。",
+    "predict": {
+      "language": "python",
+      "code": "dau, req_per_user = 1_000_000, 10\nprint(dau * req_per_user // 100_000)",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "约算技巧：每天按 10^5 秒计，得日均 100 QPS。"
+        },
+        {
+          "label": "1000",
+          "isCorrect": false,
+          "feedback": "多算了一个数量级。"
+        }
+      ]
+    },
+    "pitfall": "直接按日均 QPS 买服务器，晚高峰流量翻 3 倍时系统就会直接雪崩。",
+    "drill": {
+      "language": "python",
+      "prompt": "若总请求 `2,000,000`/天，按 `10^5` 秒粗算日均 QPS 并乘 `4` 得峰值估算 QPS（`80`）。",
+      "starterCode": "total_reqs = 2_000_000\nprint(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "先除 `100_000` 再乘 `4`。"
+      ],
+      "solutionCode": "total_reqs = 2_000_000\navg = total_reqs // 100_000\nprint(avg * 4)"
+    },
+    "review": {
+      "question": "系统设计估算里为什么常把一天 86400 秒近似成 `10^5` 秒？",
+      "answer": "方便面试与架构评审时快速做数量级心算，并天然留出略保守的容量余量。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "system.design.availability-nines",
+    "title": "串联组件拉低整体可用性 SLA",
+    "difficulty": "intermediate",
+    "prereq": [
+      "system.design.qps-estimate"
+    ],
+    "terms": [
+      "高可用",
+      "SLA",
+      "串联"
+    ],
+    "hook": "两个 `99%` 可用性的服务**串联**起来，整体可用性降为 `0.99 * 0.99 = 98.01%`；反之双活**并联**冗余可将不可用率降至 `0.01 * 0.01 = 0.01%`。",
+    "predict": {
+      "language": "python",
+      "code": "a = 0.99\nprint(round(a * a, 4), round(1 - (1 - a) ** 2, 4))",
+      "options": [
+        {
+          "label": "0.9801 0.9999",
+          "isCorrect": true,
+          "feedback": "串联更脆弱，并联冗余显著提升可用性。"
+        },
+        {
+          "label": "0.9999 0.9801",
+          "isCorrect": false,
+          "feedback": "顺序相反。"
+        }
+      ]
+    },
+    "pitfall": "在核心下单路径里强依赖「发积分、记埋点」等非核心服务，会让次要故障直接把主交易可用性拖垮。",
+    "drill": {
+      "language": "python",
+      "prompt": "两个各 `90%` 可用性的节点**并联**双活后，打印整体可用性百分比整数（`99`）。",
+      "starterCode": "a = 0.9\nprint(0)",
+      "expectedOutput": "99\n",
+      "validationMode": "exact",
+      "hints": [
+        "公式为 `1 - (1 - a)^2`。"
+      ],
+      "solutionCode": "a = 0.9\nprint(int(round((1 - (1 - a) ** 2) * 100)))"
+    },
+    "review": {
+      "question": "核心交易链路为什么要把非核心下游（如发券、埋点）改为异步解耦？",
+      "answer": "避免串联强依赖拉低核心链路整体可用性，防止边缘故障放大成全站瘫痪。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "system.design.stateless-scale",
+    "title": "无状态服务水平扩展",
+    "difficulty": "intermediate",
+    "prereq": [
+      "system.design.availability-nines"
+    ],
+    "terms": [
+      "无状态",
+      "水平扩展",
+      "Session"
+    ],
+    "hook": "把用户 Session 存进本机内存会让扩容失效（用户下次落到另一台机器直接掉登录）。把状态外置到 Redis/JWT 后，任意增减应用副本都能无缝水平扩展。",
+    "predict": {
+      "language": "python",
+      "code": "state_in_redis = True\nprint('scale_out' if state_in_redis else 'sticky_only')",
+      "options": [
+        {
+          "label": "scale_out",
+          "isCorrect": true,
+          "feedback": "状态外置后节点完全等价，随时弹性扩缩容。"
+        },
+        {
+          "label": "sticky_only",
+          "isCorrect": false,
+          "feedback": "本地内存状态才会锁死粘性会话。"
+        }
+      ]
+    },
+    "pitfall": "上传图片写进容器本地磁盘，下次发版容器重建时所有用户头像瞬间 404（应直传对象存储 OSS/S3）。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `local_uploads = True` 是否阻碍无缝多机扩容（打印 `blocked`）。",
+      "starterCode": "local_uploads = True\nprint('ok')",
+      "expectedOutput": "blocked\n",
+      "validationMode": "exact",
+      "hints": [
+        "本地磁盘保存状态会阻碍无状态扩缩容。"
+      ],
+      "solutionCode": "local_uploads = True\nprint('blocked' if local_uploads else 'ok')"
+    },
+    "review": {
+      "question": "无状态服务在云原生部署中有什么核心优势？",
+      "answer": "可以任意水平扩缩容、零痛点滚动更新，任意单机故障重启即可无损恢复。"
+    }
+  }
+]

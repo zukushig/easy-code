@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-execu-torch-delegates.aot-export",
+    "title": "AOT 导出单一 `.pte` 紧凑模型包",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "ExecuTorch",
+      "AOT",
+      "端侧推理"
+    ],
+    "hook": "ExecuTorch 将 PyTorch 模型在开发机提前编译成极简的 `.pte` 扁平二进制文件，手机端只需极小的 C++ 运行时即可加载，安装包几乎不膨胀。",
+    "predict": {
+      "language": "python",
+      "code": "model = 'llm.pte'\nprint(model.endswith('.pte'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "`.pte` 是 ExecuTorch 的标准 AOT 导出产物。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "后缀匹配。"
+        }
+      ]
+    },
+    "pitfall": "把包含 Python 解释器的完整 libtorch 塞进手机 App，会让安装包瞬间暴涨几百 MB。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查导出的端侧文件名 `'vision.pte'` 扩展名是否为 `'pte'`（打印 `True`）。",
+      "starterCode": "f = 'vision.pte'\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "检查后缀等于 `'pte'`。"
+      ],
+      "solutionCode": "f = 'vision.pte'\nprint(f.split('.')[-1] == 'pte')"
+    },
+    "review": {
+      "question": "ExecuTorch 相比传统把完整 PyTorch 带上手机的最大优势是什么？",
+      "answer": "AOT 编译成极轻 `.pte` 格式，C++ 运行时体积小、内存可控且无动态图解释开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-execu-torch-delegates.backend-delegate",
+    "title": "Backend Delegate 把子图委托给 XNNPACK/NPU",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-execu-torch-delegates.aot-export"
+    ],
+    "terms": [
+      "Delegate",
+      "XNNPACK",
+      "Qualcomm QNN"
+    ],
+    "hook": "ExecuTorch 运行时本身很轻，通过 Delegate 机制把可加速算子子图分别交给 CPU 的 `XNNPACK`、高通 NPU 或 Apple CoreML 执行。",
+    "predict": {
+      "language": "python",
+      "code": "target = {'cpu': 'XNNPACK', 'npu': 'QNN'}\nprint(target['cpu'])",
+      "options": [
+        {
+          "label": "XNNPACK",
+          "isCorrect": true,
+          "feedback": "Android CPU 推理最常用 XNNPACK 委托加速。"
+        },
+        {
+          "label": "QNN",
+          "isCorrect": false,
+          "feedback": "QNN 对应高通 Hexagon NPU。"
+        }
+      ]
+    },
+    "pitfall": "盲目委托不支持的自定义算子会导致图切分过碎，来回在 CPU 与 NPU 之间搬运张量反而更慢。",
+    "drill": {
+      "language": "python",
+      "prompt": "从 `{'ios': 'CoreML', 'android_cpu': 'XNNPACK'}` 打印 `'ios'` 委托后端（`CoreML`）。",
+      "starterCode": "d = {'ios': 'CoreML', 'android_cpu': 'XNNPACK'}\nprint('')",
+      "expectedOutput": "CoreML\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `d['ios']`。"
+      ],
+      "solutionCode": "d = {'ios': 'CoreML', 'android_cpu': 'XNNPACK'}\nprint(d['ios'])"
+    },
+    "review": {
+      "question": "模型图委托给 NPU 后端时为什么最怕「图切分太碎」？",
+      "answer": "频繁在 NPU 与 CPU 间跨后端同步与拷回张量，会彻底抵消 NPU 加速收益。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-execu-torch-delegates.mem-plan",
+    "title": "静态内存规划（Memory Planning）零运行时 malloc",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-execu-torch-delegates.backend-delegate"
+    ],
+    "terms": [
+      "内存规划",
+      "OOM",
+      "端侧"
+    ],
+    "hook": "在导出 `.pte` 时提前算出所有中间激活张量的生命周期，把不重叠的张量复用同一块预分配内存池，推理期间做到**零动态堆分配**。",
+    "predict": {
+      "language": "python",
+      "code": "act1, act2 = 10, 12\nprint(max(act1, act2))",
+      "options": [
+        {
+          "label": "12",
+          "isCorrect": true,
+          "feedback": "两个不重叠激活张量复用同一池，峰值只需 12MB 而非 22MB。"
+        },
+        {
+          "label": "22",
+          "isCorrect": false,
+          "feedback": "复用池不必相加。"
+        }
+      ]
+    },
+    "pitfall": "未开启静态内存规划的端侧模型在长时推理里不断 `malloc/free` 会严重加剧内存碎片和抖动。",
+    "drill": {
+      "language": "python",
+      "prompt": "三层不重叠激活占用 `[8, 15, 6]` MB，打印复用后的峰值内存池大小（`15`）。",
+      "starterCode": "acts = [8, 15, 6]\nprint(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `max(acts)`。"
+      ],
+      "solutionCode": "acts = [8, 15, 6]\nprint(max(acts))"
+    },
+    "review": {
+      "question": "端侧推理引擎做「静态内存规划」带来的核心好处是什么？",
+      "answer": "消除推理热路径的动态内存分配/碎片，并在加载前就能精确预知峰值内存预算防止 OOM。"
+    }
+  }
+]

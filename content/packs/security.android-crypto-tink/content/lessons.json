@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-crypto-tink.aead",
+    "title": "用 AEAD 取代裸 AES-ECB / CBC",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "AEAD",
+      "Tink",
+      "AES-GCM"
+    ],
+    "hook": "裸用 `AES/ECB` 会泄露明文模式，裸用 `AES/CBC` 缺完整性校验易遭 Padding Oracle 攻击；Google Tink 直接抽象出 **AEAD（带关联数据的认证加密）**，同时保障机密性与防篡改。",
+    "predict": {
+      "language": "text",
+      "code": "使用 Tink 的 AEAD 加密一段数据时，associatedData（AAD）的作用是？",
+      "options": [
+        {
+          "label": "不加密但绑定完整性校验（如 user_id 或记录类型）",
+          "isCorrect": true,
+          "feedback": "密文被移花接木到别的记录上会解密失败。"
+        },
+        {
+          "label": "替换加密密钥",
+          "isCorrect": false,
+          "feedback": "AAD 不是密钥。"
+        },
+        {
+          "label": "缩短密文长度",
+          "isCorrect": false,
+          "feedback": "AAD 用于上下文防篡改绑定。"
+        }
+      ]
+    },
+    "pitfall": "解密时传入的 `associatedData` 必须与加密时字节级完全一致，哪怕少一个空格都会认证失败。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 Tink 中同时提供机密性与完整性校验的标准加密原语缩写（`AEAD`）。",
+      "starterCode": "val primitive = \"AES-ECB\"",
+      "expectedOutput": "AEAD\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `\"AES-ECB\"` 改为 `\"AEAD\"`。"
+      ],
+      "solutionCode": "val primitive = \"AEAD\""
+    },
+    "review": {
+      "question": "为什么现代应用加密推荐直接用 AEAD（如 `AES256-GCM`）而不是裸 `AES-CBC`？",
+      "answer": "AEAD 在加密的同时生成认证标签，天然防御密文篡改与 Padding Oracle 攻击。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-crypto-tink.keyset-rotation",
+    "title": "Keyset 密钥集与无痛密钥轮换",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-crypto-tink.aead"
+    ],
+    "terms": [
+      "Keyset",
+      "Primary Key",
+      "密钥轮换"
+    ],
+    "hook": "如果密文里没记录是哪把密钥加密的，一旦轮换新密钥，老数据就再也解不开；Tink 把多把密钥放进一个 **Keyset** 并给密文自动加上 `keyId` 前缀：**新写入用 Primary Key，读老数据自动找旧 key**。",
+    "predict": {
+      "language": "text",
+      "code": "Tink 密钥集（Keyset）执行密钥轮换时，正确的安全步骤是？",
+      "options": [
+        {
+          "label": "新增密钥并设为 Primary（加密用新密钥），暂时保留旧密钥用于解密存量数据",
+          "isCorrect": true,
+          "feedback": "等存量重加密完成再禁用旧密钥。"
+        },
+        {
+          "label": "立刻删除旧密钥",
+          "isCorrect": false,
+          "feedback": "所有存量密文会瞬间变成无法解密的废数据。"
+        },
+        {
+          "label": "把所有密钥明文打印到日志",
+          "isCorrect": false,
+          "feedback": "严重泄露风险。"
+        }
+      ]
+    },
+    "pitfall": "在 Android 上存储 Tink `Keyset` 本身时，应使用 `AndroidKeysetManager` 将其经硬件 `Android Keystore` 主密钥封装后再落盘。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 Tink 中用于在加密时默认选用的密钥角色名称（`primary`）。",
+      "starterCode": "val role = \"deleted\"",
+      "expectedOutput": "primary\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `\"deleted\"` 改为 `\"primary\"`。"
+      ],
+      "solutionCode": "val role = \"primary\""
+    },
+    "review": {
+      "question": "Tink 是如何实现「密钥轮换后老密文依然能自动解密」的？",
+      "answer": "密文自带简短 `keyId` 前缀，解密时自动在 Keyset 中路由到对应历史密钥。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-crypto-tink.streaming-aead",
+    "title": "大文件加密使用 StreamingAEAD",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-crypto-tink.keyset-rotation"
+    ],
+    "terms": [
+      "StreamingAEAD",
+      "分块加密",
+      "OOM"
+    ],
+    "hook": "把 200MB 视频一口气读进内存交给普通 `AEAD.encrypt()` 会直接把手机 OOM 打崩；Tink 的 `StreamingAEAD` 按块流式加解密，内存恒定只有几 KB~几 MB，还能防分块重排与截断攻击。",
+    "predict": {
+      "language": "text",
+      "code": "对本地大型离线备份或视频文件做认证加密，应该选用 Tink 哪个原语？",
+      "options": [
+        {
+          "label": "StreamingAEAD",
+          "isCorrect": true,
+          "feedback": "恒定小内存流式处理大文件，且保护块顺序与完整性。"
+        },
+        {
+          "label": "普通 AEAD 一次性读入 ByteArray",
+          "isCorrect": false,
+          "feedback": "大文件极易引发 OutOfMemoryError。"
+        },
+        {
+          "label": "Base64 编码",
+          "isCorrect": false,
+          "feedback": "Base64 不是加密。"
+        }
+      ]
+    },
+    "pitfall": "不要自己手动把大文件切成独立小块分别调 `AEAD.encrypt()` 拼接——若没绑定块序号与末块标记，攻击者可以随意重排或截断文件尾部。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 Tink 面向大文件分块认证加密的原语类名（`StreamingAEAD`）。",
+      "starterCode": "val prim = \"SingleShotAEAD\"",
+      "expectedOutput": "StreamingAEAD\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `\"StreamingAEAD\"`。"
+      ],
+      "solutionCode": "val prim = \"StreamingAEAD\""
+    },
+    "review": {
+      "question": "自己把大文件切片调用普通 `AEAD.encrypt()` 拼接有什么安全漏洞？",
+      "answer": "如果缺少块序号与结束标志关联数据，攻击者可以重排、丢弃或截断密文块而不被察觉。"
+    }
+  }
+]

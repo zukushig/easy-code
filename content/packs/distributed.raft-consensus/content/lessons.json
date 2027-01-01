@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "distributed.raft-consensus.quorum",
+    "title": "多数派（Quorum）容忍 f 节点宕机",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Raft",
+      "Quorum",
+      "容错"
+    ],
+    "hook": "Raft 集群有 `N` 个节点时，每次选举与日志提交必须拿到超过半数（`N // 2 + 1`）确认；因此 `3` 节点能容忍 `1` 个挂掉，`5` 节点能容忍 `2` 个挂掉。",
+    "predict": {
+      "language": "python",
+      "code": "for n in [3, 5]:\n    print(n, n // 2 + 1, (n - 1) // 2)",
+      "options": [
+        {
+          "label": "3 2 1 / 5 3 2",
+          "isCorrect": true,
+          "feedback": "必须有奇数节点才能最经济地获得最大容错。"
+        },
+        {
+          "label": "3 3 0",
+          "isCorrect": false,
+          "feedback": "无需全票同意。"
+        }
+      ]
+    },
+    "pitfall": "永远不要搭 `2` 或 `4` 这种偶数 Raft 集群：`4` 节点和 `3` 节点一样只能挂 `1` 台，多花钱还没多容错。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `n = 5` 的 Raft 集群提交一条日志至少需要的节点确认数（`3`）。",
+      "starterCode": "n = 5\nprint(n)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "多数派公式是 `n // 2 + 1`。"
+      ],
+      "solutionCode": "n = 5\nprint(n // 2 + 1)"
+    },
+    "review": {
+      "question": "为什么 `3` 节点和 `4` 节点的 Raft 集群最大容错数都是 `1`？",
+      "answer": "多数派分别需要 2 票与 3 票，都最多只允许 1 台掉线。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.raft-consensus.term-election",
+    "title": "任期号（Term）与随机选举超时",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.raft-consensus.quorum"
+    ],
+    "terms": [
+      "Term",
+      "Leader 选举",
+      "脑裂"
+    ],
+    "hook": "Raft 用单调递增的 `Term` 作为逻辑时钟；一旦心跳超时，每个 Follower 按**随机化超时时间**转成 Candidate 拉票，有效打破平票僵局。",
+    "predict": {
+      "language": "text",
+      "code": "Raft 给每个节点的选举超时加上随机抖动是为了什么？",
+      "options": [
+        {
+          "label": "避免多节点同时发起选举造成反复平票选不出 Leader",
+          "isCorrect": true,
+          "feedback": "率先超时的节点能迅速赢得多数派。"
+        },
+        {
+          "label": "让网络延迟变小",
+          "isCorrect": false,
+          "feedback": "目的是打破对称性防活锁。"
+        }
+      ]
+    },
+    "pitfall": "收到更高 `Term` 的 RPC 消息时，无论当前是 Leader 还是 Candidate，必须**立刻退回 Follower** 并更新任期。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出 Raft 中用来打破同时竞选平票僵局的超时策略关键词（`randomized`）。",
+      "starterCode": "timeout=fixed-150ms",
+      "expectedOutput": "randomized\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `randomized-150-300ms`。"
+      ],
+      "solutionCode": "timeout=randomized-150-300ms"
+    },
+    "review": {
+      "question": "Raft 老 Leader 发现消息里的 `Term` 比自己更大时应该怎么做？",
+      "answer": "立即降级为 Follower 并更新自身 `currentTerm`，彻底防止双主脑裂。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.raft-consensus.log-commit",
+    "title": "只提交当前任期的多数派日志",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.raft-consensus.term-election"
+    ],
+    "terms": [
+      "日志复制",
+      "Commit Index",
+      "安全性"
+    ],
+    "hook": "Leader 把命令复制到多数派后才推进 `commitIndex` 并应用到状态机；并且一旦它提交了一条**当前任期**的日志，之前旧任期的已复制条目也随之安全。",
+    "predict": {
+      "language": "text",
+      "code": "Raft 中一条日志只有在被复制到多少节点后才能标记为已提交（committed）？",
+      "options": [
+        {
+          "label": "多数派（Majority / Quorum）",
+          "isCorrect": true,
+          "feedback": "确保后续任意新选出的 Leader 必定包含它。"
+        },
+        {
+          "label": "只要 Leader 自己写盘就行",
+          "isCorrect": false,
+          "feedback": "Leader 宕机会永久丢掉该写入。"
+        }
+      ]
+    },
+    "pitfall": "客户端读请求若想保证强一致线性读，不能随便找个 Follower 读，必须经 Leader 确认（ReadIndex/Lease Read）。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出强一致性读取时，Raft 客户端确保不会读到过期脑裂旧值的机制名（`ReadIndex`）。",
+      "starterCode": "read=random-follower",
+      "expectedOutput": "ReadIndex\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `ReadIndex`。"
+      ],
+      "solutionCode": "read=ReadIndex"
+    },
+    "review": {
+      "question": "为什么直接读普通 Raft Follower 可能读到过期数据？",
+      "answer": "Follower 的日志复制与应用是异步落后的。"
+    }
+  }
+]

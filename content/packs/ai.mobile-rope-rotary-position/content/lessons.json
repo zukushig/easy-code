@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rope-rotary-position.relative-angle",
+    "title": "二维旋转矩阵实现相对位置感知",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "RoPE",
+      "旋转矩阵",
+      "相对位置"
+    ],
+    "hook": "RoPE 不把位置向量直接加到词嵌入上，而是把 Query/Key 两两一组视作二维向量，分别按位置角度 `m·θ` 和 `n·θ` 旋转，内积自动只取决于相对距离 `(m - n)·θ`。",
+    "predict": {
+      "language": "python",
+      "code": "m, n = 10, 7\nprint(m - n)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "旋转后 Q·K 的夹角仅取决于相对位置差 10 - 7 = 3。"
+        },
+        {
+          "label": "17",
+          "isCorrect": false,
+          "feedback": "是相对差值而非相加。"
+        }
+      ]
+    },
+    "pitfall": "在 KV Cache 解码新 token 时忘记按「绝对序列位置 `pos`」旋转新 Query，而错误固定用 `pos=0`，会彻底破坏位置关系。",
+    "drill": {
+      "language": "python",
+      "prompt": "位置 `m=25` 与位置 `n=19` 的相对位置偏移量是多少（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "25 - 19 = 6。"
+      ],
+      "solutionCode": "print(25 - 19)"
+    },
+    "review": {
+      "question": "RoPE（旋转位置编码）的核心数学性质是什么？",
+      "answer": "对 Q 与 K 分别施加与绝对位置成比例的旋转后，两者点积自然只依赖相对位置差 `m - n`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rope-rotary-position.rope-base",
+    "title": "theta base 决定长距离波长频率",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-rope-rotary-position.relative-angle"
+    ],
+    "terms": [
+      "rope_theta",
+      "高频/低频",
+      "长上下文"
+    ],
+    "hook": "不同维度的旋转频率由 `base^(-2i/d)` 决定。早期模型常取 `base=10000`，现代长上下文模型（如 128K）常把 `base` 拉大到 `500000` 或 `1000000` 以避免高频混叠。",
+    "predict": {
+      "language": "python",
+      "code": "base_old, base_new = 10000, 500000\nprint(base_new // base_old)",
+      "options": [
+        {
+          "label": "50",
+          "isCorrect": true,
+          "feedback": "拉大 rope_theta 可延缓长距离旋转相位重复。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "500000 / 10000 = 50。"
+        }
+      ]
+    },
+    "pitfall": "端侧转换 GGUF/ONNX 时漏传模型 `config.json` 里的 `rope_theta`，引擎默认回退到 `10000`，长文本生成会立刻乱码。",
+    "drill": {
+      "language": "python",
+      "prompt": "头维度 `d=64` 时，两两配对共有多少组二维旋转平面（`32`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "32\n",
+      "validationMode": "exact",
+      "hints": [
+        "64 / 2 = 32。"
+      ],
+      "solutionCode": "print(64 // 2)"
+    },
+    "review": {
+      "question": "长上下文大模型为何常增大 RoPE 的基频参数 `rope_theta`？",
+      "answer": "降低旋转角速度、拉长各维度波长，避免在超长序列上过早出现相位混叠。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rope-rotary-position.cos-sin-cache",
+    "title": "预计算 cos/sin 查找表加速端侧解码",
+    "difficulty": "beginner",
+    "prereq": [
+      "ai.mobile-rope-rotary-position.rope-base"
+    ],
+    "terms": [
+      "LUT",
+      "cos/sin cache",
+      "算子优化"
+    ],
+    "hook": "推理期间 `cos(pos·θ)` 与 `sin(pos·θ)` 只依赖位置和维度而与输入内容无关。初始化时预计算一份小表供所有层复用，可省去每步重复计算三角函数的开销。",
+    "predict": {
+      "language": "python",
+      "code": "max_pos, half_dim = 2048, 64\nprint((2 * max_pos * half_dim * 2) // 1024)",
+      "options": [
+        {
+          "label": "512",
+          "isCorrect": true,
+          "feedback": "cos 与 sin 两张 FP16 表总计仅占 512 KB，却能全层复用。"
+        },
+        {
+          "label": "256",
+          "isCorrect": false,
+          "feedback": "需要同时缓存 cos 和 sin 两份表。"
+        }
+      ]
+    },
+    "pitfall": "忘记检查 `pos < max_cached_pos`，当用户对话超长时直接数组越界读取脏内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `half_dim=32`，单个位置存 `cos` 与 `sin`（FP16 各 2 字节）共占多少字节（`128`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "128\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 * 32 * 2 = 128。"
+      ],
+      "solutionCode": "print(2 * 32 * 2)"
+    },
+    "review": {
+      "question": "端侧推理框架为何通常预计算并缓存 RoPE 的 cos/sin 表？",
+      "answer": "它们是与输入 token 无关的确定性常量，缓存一次即可在所有层和所有解码步零成本复用。"
+    }
+  }
+]

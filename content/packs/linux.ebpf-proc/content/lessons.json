@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "linux.ebpf-proc.namespaces",
+    "title": "Namespaces 隔离视图实现容器幻觉",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Namespace",
+      "容器",
+      "PID"
+    ],
+    "hook": "容器并不是轻量虚拟机，它只是宿主机上的普通进程：Linux **Namespace** 给它独立的进程号（PID）、网络栈（NET）和挂载点（MNT）视图。",
+    "predict": {
+      "language": "python",
+      "code": "ns = {'PID': 'isolated', 'NET': 'isolated'}\nprint(len(ns))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "容器内看到自己 PID=1，但在宿主机看来仍是普通高编号进程。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "通过内核 Namespace 实现视图隔离。"
+        }
+      ]
+    },
+    "pitfall": "只开 Namespace 没配 cgroups，一个容器内的死循环或内存泄漏照样会把整台宿主机打死。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出容器内 PID 与宿主机视角是否共享相同编号（打印 `False`）。",
+      "starterCode": "container_pid, host_pid = 1, 24813\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `container_pid == host_pid`。"
+      ],
+      "solutionCode": "container_pid, host_pid = 1, 24813\nprint(container_pid == host_pid)"
+    },
+    "review": {
+      "question": "Linux Namespace 和 cgroups 在容器技术里各自负责什么？",
+      "answer": "Namespace 负责「视图隔离」（能看到什么），cgroups 负责「资源配额限制」（能用多少 CPU/内存）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "linux.ebpf-proc.cgroups-oom",
+    "title": "cgroups 限制内存与 OOMKilled",
+    "difficulty": "intermediate",
+    "prereq": [
+      "linux.ebpf-proc.namespaces"
+    ],
+    "terms": [
+      "cgroups",
+      "内存限额",
+      "OOM"
+    ],
+    "hook": "cgroups 精确记录并限制容器组可用的 CPU 配额与内存上限。一旦容器 RSS + 缓存超额，内核 OOM Killer 会直接发 `SIGKILL (137)` 杀掉进程。",
+    "predict": {
+      "language": "python",
+      "code": "used_mb, limit_mb = 520, 512\nprint(137 if used_mb > limit_mb else 0)",
+      "options": [
+        {
+          "label": "137",
+          "isCorrect": true,
+          "feedback": "退出码 137 = 128 + 9 (SIGKILL)，典型 cgroup OOM 征兆。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "已超过 512MB 限额。"
+        }
+      ]
+    },
+    "pitfall": "老版 JVM 在容器内不感知 cgroups 限额，按宿主机 64GB 内存分配堆大小，启动后几秒就被杀掉（exit 137）。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知进程退出码 `137` 减去 `128` 得到的信号编号是多少（`9`）？",
+      "starterCode": "exit_code = 137\nprint(0)",
+      "expectedOutput": "9\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `exit_code - 128`。"
+      ],
+      "solutionCode": "exit_code = 137\nprint(exit_code - 128)"
+    },
+    "review": {
+      "question": "Kubernetes Pod 状态显示 `OOMKilled` 且退出码为 `137`，这代表什么？",
+      "answer": "容器内存使用突破 `limits.memory`，被 Linux 内核以信号 9（`SIGKILL`）强制终止。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "linux.ebpf-proc.proc-stat",
+    "title": "/proc 虚拟文件系统实时观测",
+    "difficulty": "intermediate",
+    "prereq": [
+      "linux.ebpf-proc.cgroups-oom"
+    ],
+    "terms": [
+      "/proc",
+      "eBPF",
+      "内核观测"
+    ],
+    "hook": "`/proc` 不是磁盘上的真实文件，而是内核实时暴露的内存状态视图（如 `/proc/<pid>/status`、`/proc/meminfo`）。`ps`、`top` 等工具本质都在读它。",
+    "predict": {
+      "language": "python",
+      "code": "line = 'VmRSS: 2048 kB'\nprint(int(line.split()[1]))",
+      "options": [
+        {
+          "label": "2048",
+          "isCorrect": true,
+          "feedback": "提取该进程实际驻留物理内存 2048KB。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "字段第 1 个索引为数值。"
+        }
+      ]
+    },
+    "pitfall": "只看 `VmSize`（虚拟内存）会把 mmap 映射但未真正分配物理页的空间也算进去，排查泄漏应看 `VmRSS`。",
+    "drill": {
+      "language": "python",
+      "prompt": "从 `'Threads: 16'` 中解析并打印线程数整数（`16`）。",
+      "starterCode": "line = 'Threads: 16'\nprint(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "按空白拆分取 `[1]` 转 `int`。"
+      ],
+      "solutionCode": "line = 'Threads: 16'\nprint(int(line.split()[1]))"
+    },
+    "review": {
+      "question": "排查进程真实物理内存占用应该看 `/proc/<pid>/status` 的哪个字段？",
+      "answer": "`VmRSS`（Resident Set Size），而非虚高的虚拟内存 `VmSize`。"
+    }
+  }
+]

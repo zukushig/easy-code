@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "data.flink-watermarks.event-time",
+    "title": "事件时间 vs 处理时间",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Flink",
+      "Event Time",
+      "乱序"
+    ],
+    "hook": "网络延迟会让旧事件晚到达。用处理时间统计会把昨天的下单算进今天，因此实时指标必须依赖事件自身携带的 Event Time。",
+    "predict": {
+      "language": "python",
+      "code": "event_ts, proc_ts = 10, 14\nprint(proc_ts - event_ts)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "该事件延迟了 4 秒才到达计算节点。"
+        },
+        {
+          "label": "14",
+          "isCorrect": false,
+          "feedback": "14 是到达时的处理时间戳。"
+        }
+      ]
+    },
+    "pitfall": "下游窗口聚合混用处理时间会导致历史回放重算结果与实时大屏永远对不上。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定事件时间戳 `[8, 12, 10]`、处理时间戳 `15`，打印最大乱序延迟（`7`）。",
+      "starterCode": "events = [8, 12, 10]\nproc = 15\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `max(proc - e for e in events)`。"
+      ],
+      "solutionCode": "events = [8, 12, 10]\nproc = 15\nprint(max(proc - e for e in events))"
+    },
+    "review": {
+      "question": "为什么实时数仓首选 Event Time 而非 Processing Time？",
+      "answer": "Event Time 保证结果只取决于业务发生时刻，具备确定性和可重放一致性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "data.flink-watermarks.watermark-lag",
+    "title": "水位线（Watermark）触发窗口",
+    "difficulty": "intermediate",
+    "prereq": [
+      "data.flink-watermarks.event-time"
+    ],
+    "terms": [
+      "Watermark",
+      "延迟容忍",
+      "窗口"
+    ],
+    "hook": "Watermark 是一种特殊标记：`W(t) = max_seen_ts - allowed_lateness`，向引擎承诺「时间戳 `<= t` 的事件基本都到齐了」，从而触发对应窗口闭合计算。",
+    "predict": {
+      "language": "python",
+      "code": "seen = [10, 18, 14]\nprint(max(seen) - 5)",
+      "options": [
+        {
+          "label": "13",
+          "isCorrect": true,
+          "feedback": "目前最大事件时间 18 减去 5 秒乱序容忍度得到水位线 13。"
+        },
+        {
+          "label": "9",
+          "isCorrect": false,
+          "feedback": "水位线基于历史最大事件时间而非末尾元素。"
+        }
+      ]
+    },
+    "pitfall": "容忍延迟设得太小会丢弃晚到数据；设得太大则会把窗口结果输出延迟拉得很长并增加状态内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算事件序列 `[20, 25, 22]` 在 `allowed_lateness=4` 时的 Watermark（`21`）。",
+      "starterCode": "events = [20, 25, 22]\nlag = 4\nprint(0)",
+      "expectedOutput": "21\n",
+      "validationMode": "exact",
+      "hints": [
+        "套用 `max(events) - lag`。"
+      ],
+      "solutionCode": "events = [20, 25, 22]\nlag = 4\nprint(max(events) - lag)"
+    },
+    "review": {
+      "question": "某条 Kafka 分区完全没新流量时 Watermark 会怎样？",
+      "answer": "水位线取决于所有分区中的最小值；空闲分区会卡住全局 Watermark，必须配置 `withIdleness` 超时忽略。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "data.flink-watermarks.checkpoint-barrier",
+    "title": "Checkpoint Barrier 精确一次状态快照",
+    "difficulty": "intermediate",
+    "prereq": [
+      "data.flink-watermarks.watermark-lag"
+    ],
+    "terms": [
+      "Checkpoint",
+      "Chandy-Lamport",
+      "Exactly-Once"
+    ],
+    "hook": "Flink 定期往数据流插入 Barrier 栅栏：算子收到全部上游分区的 Barrier 后把本地 RocksDB 状态异步快照至对象存储，实现故障后无损恢复。",
+    "predict": {
+      "language": "python",
+      "code": "barriers = {'p0': True, 'p1': False}\nprint('snapshot' if all(barriers.values()) else 'wait')",
+      "options": [
+        {
+          "label": "wait",
+          "isCorrect": true,
+          "feedback": "必须等所有上游分区 Barrier 对齐后才拍快照。"
+        },
+        {
+          "label": "snapshot",
+          "isCorrect": false,
+          "feedback": "p1 尚未到达。"
+        }
+      ]
+    },
+    "pitfall": "开启对齐 Checkpoint 时遇到严重数据倾斜，快分区会在对齐缓冲中堆积大量反压数据；此时可启用 Unaligned Checkpoint。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查分区对齐状态 `[True, True, True]`，返回是否触发快照（`snapshot`）。",
+      "starterCode": "barriers = [True, True, True]\nprint('wait')",
+      "expectedOutput": "snapshot\n",
+      "validationMode": "exact",
+      "hints": [
+        "用 `all(barriers)` 判断。"
+      ],
+      "solutionCode": "barriers = [True, True, True]\nprint('snapshot' if all(barriers) else 'wait')"
+    },
+    "review": {
+      "question": "Checkpoint Barrier 的作用是什么？",
+      "answer": "在不全局停机的情况下把流切分出一致的逻辑边界，确保算子状态快照精确对应同一批已处理消息。"
+    }
+  }
+]

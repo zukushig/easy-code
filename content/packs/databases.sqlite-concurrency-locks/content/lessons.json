@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-concurrency-locks.read-only-uri",
+    "title": "immutable=1 与只读知识包并发零锁",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "mode=ro",
+      "immutable=1",
+      "零锁读取"
+    ],
+    "hook": "随 App 分发的静态只读知识包 SQLite 库绝不会被修改。用 URI 参数 `file:pack.db?mode=ro&immutable=1` 打开可完全绕过文件锁和 WAL/SHM 检查，实现极致并发读取。",
+    "predict": {
+      "language": "python",
+      "code": "uri = 'file:pack.db?mode=ro&immutable=1'\nprint('immutable=1' in uri)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "immutable=1 告诉 SQLite 文件永远不变，直接跳过锁协议。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "URI 参数中包含 immutable=1。"
+        }
+      ]
+    },
+    "pitfall": "对**仍会被其他进程写入**的数据库错误加上 `immutable=1`，会导致读到撕裂页或缓存陈旧快照。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断字符串 `'file:kb.db?mode=ro'` 是否包含 `mode=ro`（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "子串判断。"
+      ],
+      "solutionCode": "print('mode=ro' in 'file:kb.db?mode=ro')"
+    },
+    "review": {
+      "question": "SQLite 只读连接参数 `immutable=1` 仅适用于哪类数据库文件？",
+      "answer": "严格保证永不会被任何进程修改的静态只读数据库文件（如内置只读资源包）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-concurrency-locks.lock-hierarchy",
+    "title": "五级文件锁状态机（Rollback 模式）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-concurrency-locks.read-only-uri"
+    ],
+    "terms": [
+      "SHARED",
+      "RESERVED",
+      "EXCLUSIVE"
+    ],
+    "hook": "传统 Rollback Journal 模式下 SQLite 经历 `UNLOCKED → SHARED → RESERVED → PENDING → EXCLUSIVE` 五级锁：只有到达 `EXCLUSIVE` 时才会彻底阻塞新读连接。",
+    "predict": {
+      "language": "python",
+      "code": "states = ['UNLOCKED', 'SHARED', 'RESERVED', 'PENDING', 'EXCLUSIVE']\nprint(states.index('RESERVED'))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "RESERVED 是第 3 级状态（下标 2），表示准备写入但仍允许并发读。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "下标 4 是独占锁 EXCLUSIVE。"
+        }
+      ]
+    },
+    "pitfall": "长时间持有未关闭的 Cursor/ResultSet 会一直占着 `SHARED` 锁，导致后台写事务卡死在 `PENDING` 阶段无法升到 `EXCLUSIVE`。",
+    "drill": {
+      "language": "python",
+      "prompt": "上述 5 级锁中 `PENDING` 的索引下标是多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "下标从 0 开始。"
+      ],
+      "solutionCode": "print(['UNLOCKED','SHARED','RESERVED','PENDING','EXCLUSIVE'].index('PENDING'))"
+    },
+    "review": {
+      "question": "传统回滚日志模式下，未及时 close 的查询游标为何会阻塞写事务提交？",
+      "answer": "因为它持续持有 SHARED 读锁，阻止写者升级为 EXCLUSIVE 独占锁。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-concurrency-locks.wal-checkpoint-starve",
+    "title": "WAL 检查点饥饿与长读事务治理",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-concurrency-locks.lock-hierarchy"
+    ],
+    "terms": [
+      "WAL",
+      "Checkpoint Starvation",
+      "wal_autocheckpoint"
+    ],
+    "hook": "若某个后台读事务一直不结束，WAL 里的旧帧就无法被 checkpoint 回收复用，导致 `-wal` 文件无限膨胀（可达数百 MB），称为检查点饥饿。",
+    "predict": {
+      "language": "python",
+      "code": "wal_mb = 4\nfor _ in range(3):\n    wal_mb *= 2\nprint(wal_mb)",
+      "options": [
+        {
+          "label": "32",
+          "isCorrect": true,
+          "feedback": "未及时回收时 -wal 文件会在持续写入下迅速膨胀。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "4 * 2^3 = 32。"
+        }
+      ]
+    },
+    "pitfall": "在用户打开某个详情页期间一直保持数据库事务不关闭，后台定时同步就会不断撑大 `-wal` 文件。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设默认每 `1000` 页触发自动 checkpoint，4 KB 页大小对应约多少 KB（`4000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4000\n",
+      "validationMode": "exact",
+      "hints": [
+        "1000 * 4 = 4000。"
+      ],
+      "solutionCode": "print(1000 * 4)"
+    },
+    "review": {
+      "question": "SQLite WAL 模式下 `-wal` 文件异常持续变大通常是什么原因？",
+      "answer": "存在长期未关闭的读事务或未重置的查询语句，阻碍 checkpoint 回收复用 WAL 帧。"
+    }
+  }
+]

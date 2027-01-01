@@ -1,176 +1,71 @@
 [
   {
-    "id": "jswm.expedited-work-quota",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.android-jobscheduler-workmanager.constraints",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "加急任务（Expedited Work）配额机制",
-      "en": "Expedited Work & App Standby Buckets"
+      "zh-CN": "用 Constraints 声明充电与网络约束"
     },
     "summary": {
-      "zh-CN": "OutOfQuotaPolicy 决定在应用待机分组配额耗尽时是降级为常规后台任务还是丢弃。",
-      "en": "OutOfQuotaPolicy governs whether expedited work falls back to regular work or drops."
+      "zh-CN": "给离线日志上传任务加 `NetworkType.UNMETERED` 和 `requiresCharging = true`，让系统挑最佳时机批量跑。"
     },
     "objectives": [
       {
-        "zh-CN": "理解加急任务（Expedited Work）配额机制的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Expedited Work & App Standby Buckets"
+        "zh-CN": "WorkManager 的核心定位是什么？"
       }
     ],
     "termIds": [
-      "term.jswm.expedited-work"
+      "term.WorkManager",
+      "term.Constraints",
+      "term.省电"
     ],
     "exampleIds": [
-      "ex.jswm.expedited-work-quota.demo"
-    ],
-    "exerciseIds": [
-      "ex.jswm.expedited-work-quota.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-jobscheduler-workmanager.constraints.drill"
+    ]
   },
   {
-    "id": "jswm.constraints-combinator",
-    "domain": "systems",
+    "id": "systems.android-jobscheduler-workmanager.backoff",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "网络与电量约束条件组合",
-      "en": "Network & Battery Constraint Composition"
+      "zh-CN": "指数退避（Exponential Backoff）防雪崩"
     },
     "summary": {
-      "zh-CN": "通过 Constraints.Builder 组合 UNMETERED 网络、充电状态与低电量豁免，避免无谓唤醒。",
-      "en": "Combine UNMETERED network, charging, and battery-not-low constraints to avoid wasted wakeups."
+      "zh-CN": "使用 `BackoffPolicy.EXPONENTIAL` 拉长重试间隔并叠加随机抖动，保护服务端与电量。"
     },
     "objectives": [
       {
-        "zh-CN": "理解网络与电量约束条件组合的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Network & Battery Constraint Composition"
+        "zh-CN": "`Result.retry()` 和 `Result.failure()` 有何区别？"
       }
     ],
     "termIds": [
-      "term.jswm.work-constraints"
+      "term.BackoffPolicy",
+      "term.重试",
+      "term.雪崩"
     ],
     "exampleIds": [
-      "ex.jswm.constraints-combinator.demo"
-    ],
-    "exerciseIds": [
-      "ex.jswm.constraints-combinator.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-jobscheduler-workmanager.backoff.drill"
+    ]
   },
   {
-    "id": "jswm.doze-maintenance-window",
-    "domain": "systems",
+    "id": "systems.android-jobscheduler-workmanager.unique-work",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Doze 维护窗口与 Job 批处理",
-      "en": "Doze Maintenance Window & Job Batching"
+      "zh-CN": "enqueueUniqueWork 防止重复入队"
     },
     "summary": {
-      "zh-CN": "系统在 Doze 模式下合并多个应用周期任务至短暂维护窗口统一唤醒射频模块。",
-      "en": "Android batches periodic jobs across apps into brief Doze maintenance windows to save radio power."
+      "zh-CN": "用 `enqueueUniqueWork` 配合 `ExistingWorkPolicy.KEEP`，避免用户连点堆出重复同步任务。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Doze 维护窗口与 Job 批处理的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Doze Maintenance Window & Job Batching"
+        "zh-CN": "如何防止周期性同步任务在每次 App 启动时重复创建？"
       }
     ],
     "termIds": [
-      "term.jswm.doze-window"
+      "term.enqueueUniqueWork",
+      "term.幂等",
+      "term.KEEP"
     ],
     "exampleIds": [
-      "ex.jswm.doze-maintenance-window.demo"
-    ],
-    "exerciseIds": [
-      "ex.jswm.doze-maintenance-window.exercise"
-    ],
-    "estimatedMinutes": 25
-  },
-  {
-    "id": "jswm.exponential-backoff",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "指数退避与抖动重试策略",
-      "en": "Exponential Backoff & Jitter Retry Policy"
-    },
-    "summary": {
-      "zh-CN": "Result.retry() 结合 BackoffPolicy.EXPONENTIAL 与最小 10 秒退避间隔防止雪崩重试。",
-      "en": "Result.retry() with BackoffPolicy.EXPONENTIAL avoids thundering-herd retries on backend failures."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解指数退避与抖动重试策略的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Exponential Backoff & Jitter Retry Policy"
-      }
-    ],
-    "termIds": [
-      "term.jswm.backoff-policy"
-    ],
-    "exampleIds": [
-      "ex.jswm.exponential-backoff.demo"
-    ],
-    "exerciseIds": [
-      "ex.jswm.exponential-backoff.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "jswm.unique-work-policy",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "唯一任务命名与冲突策略",
-      "en": "ExistingWorkPolicy Deduplication"
-    },
-    "summary": {
-      "zh-CN": "KEEP、REPLACE 与 APPEND_OR_REPLACE 决定同名周期或一次性同步任务的合并行为。",
-      "en": "KEEP, REPLACE, and APPEND_OR_REPLACE define deduplication when enqueuing named unique work."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解唯一任务命名与冲突策略的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of ExistingWorkPolicy Deduplication"
-      }
-    ],
-    "termIds": [
-      "term.jswm.unique-work"
-    ],
-    "exampleIds": [
-      "ex.jswm.unique-work-policy.demo"
-    ],
-    "exerciseIds": [
-      "ex.jswm.unique-work-policy.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "jswm.work-chaining-dag",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "WorkContinuation 有向无环图编排",
-      "en": "WorkContinuation DAG Orchestration"
-    },
-    "summary": {
-      "zh-CN": "beginWith 与 then 可将并行下载、校验与数据库入库串接为可持久化恢复的 DAG。",
-      "en": "Chain parallel downloads, verification, and DB ingestion into a persisted DAG with WorkContinuation."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解WorkContinuation 有向无环图编排的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of WorkContinuation DAG Orchestration"
-      }
-    ],
-    "termIds": [
-      "term.jswm.work-dag"
-    ],
-    "exampleIds": [
-      "ex.jswm.work-chaining-dag.demo"
-    ],
-    "exerciseIds": [
-      "ex.jswm.work-chaining-dag.exercise"
-    ],
-    "estimatedMinutes": 25
+      "ex.systems.android-jobscheduler-workmanager.unique-work.drill"
+    ]
   }
 ]

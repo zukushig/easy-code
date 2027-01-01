@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.devtools.android-search-index-budget.shard-sizing.demo",
+    "id": "ex.devtools.android-search-index-budget.shard-by-domain.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "倒排索引分片上限示例",
-      "en": "Inverted Index Shard Cap Demo"
+      "zh-CN": "按领域分片构建索引降低首开内存峰值 · 微练"
     },
     "explanation": {
-      "zh-CN": "按主题数将离线索引切分为定长分片。",
-      "en": "Partition offline indexes into fixed-size shards."
+      "zh-CN": "若总索引 `15` MB 拆成 `5` 个均匀分片，单次进入某个领域只需载入多少 MB（`3`）。"
     },
-    "code": "total, per_shard = 524, 64\nprint((total + per_shard - 1) // per_shard)",
-    "expectedOutput": "9\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "3\n"
   },
   {
-    "id": "ex.devtools.android-search-index-budget.shard-sizing.exercise",
+    "id": "ex.devtools.android-search-index-budget.prefix-bloom-skip.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "倒排索引分片上限练习",
-      "en": "Inverted Index Shard Cap Exercise"
+      "zh-CN": "前置轻量布隆过滤器快速跳过无匹配分片 · 微练"
     },
     "explanation": {
-      "zh-CN": "验证倒排索引分片上限的计算结果。",
-      "en": "Verify calculation for Inverted Index Shard Cap."
+      "zh-CN": "共 `10` 个索引分片，布隆过滤器直接排除了 `7` 个不可能命中的分片，只需从磁盘打开几个（`3`）。"
     },
-    "code": "print(9 * 64 >= 524)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "3\n"
   },
   {
-    "id": "ex.devtools.android-search-index-budget.compressed-budget.demo",
+    "id": "ex.devtools.android-search-index-budget.size-regression-gate.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "Gzip 压缩体积预算示例",
-      "en": "Compressed Size Budget Demo"
+      "zh-CN": "CI 索引膨胀率告警与字段瘦身门禁 · 微练"
     },
     "explanation": {
-      "zh-CN": "控制内置搜索索引压缩后不超过 512KB。",
-      "en": "Keep compressed search index under 512KB."
+      "zh-CN": "正文总体积 `20` MB，索引体积上限设为正文的 `30%`，索引最大允许占多少 MB（`6`）。"
     },
-    "code": "raw_kb, ratio = 1800, 0.25\nprint(int(raw_kb * ratio) <= 512)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-search-index-budget.compressed-budget.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "Gzip 压缩体积预算练习",
-      "en": "Compressed Size Budget Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证Gzip 压缩体积预算的计算结果。",
-      "en": "Verify calculation for Compressed Size Budget."
-    },
-    "code": "print(512 - 450)",
-    "expectedOutput": "62\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-search-index-budget.posting-list-cap.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "高频词倒排链截断示例",
-      "en": "Posting List Truncation Demo"
-    },
-    "explanation": {
-      "zh-CN": "对超高频停用词限制最大文档 ID 数量。",
-      "en": "Cap max doc IDs stored for high-frequency terms."
-    },
-    "code": "docs = list(range(1200))\nprint(len(docs[:256]))",
-    "expectedOutput": "256\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-search-index-budget.posting-list-cap.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "高频词倒排链截断练习",
-      "en": "Posting List Truncation Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证高频词倒排链截断的计算结果。",
-      "en": "Verify calculation for Posting List Truncation."
-    },
-    "code": "print(1200 - 256)",
-    "expectedOutput": "944\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-search-index-budget.delta-encoding.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "文档 ID 差分编码示例",
-      "en": "Doc ID Gap Encoding Demo"
-    },
-    "explanation": {
-      "zh-CN": "存储相邻有序 docId 的差值以提升压缩率。",
-      "en": "Encode gaps between sorted docIds for better compression."
-    },
-    "code": "ids = [10, 14, 21, 25]\nprint([ids[0]] + [ids[i]-ids[i-1] for i in range(1, len(ids))])",
-    "expectedOutput": "[10, 4, 7, 4]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-search-index-budget.delta-encoding.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "文档 ID 差分编码练习",
-      "en": "Doc ID Gap Encoding Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证文档 ID 差分编码的计算结果。",
-      "en": "Verify calculation for Doc ID Gap Encoding."
-    },
-    "code": "print(10 + 4 + 7 + 4)",
-    "expectedOutput": "25\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-search-index-budget.prefix-trie-depth.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "前缀提示 Trie 深度限制示例",
-      "en": "Prefix Trie Depth Limit Demo"
-    },
-    "explanation": {
-      "zh-CN": "限制自动补全前缀深度以减少内存占用。",
-      "en": "Bound autocomplete prefix depth to limit RAM use."
-    },
-    "code": "term = 'algorithm'\nprint(term[:4])",
-    "expectedOutput": "algo\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-search-index-budget.prefix-trie-depth.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "前缀提示 Trie 深度限制练习",
-      "en": "Prefix Trie Depth Limit Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证前缀提示 Trie 深度限制的计算结果。",
-      "en": "Verify calculation for Prefix Trie Depth Limit."
-    },
-    "code": "print(len('algo'))",
-    "expectedOutput": "4\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-search-index-budget.cold-load-ms.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "索引冷加载耗时预算示例",
-      "en": "Index Cold-Load Latency Budget Demo"
-    },
-    "explanation": {
-      "zh-CN": "确保冷启动加载首片索引低于 40ms。",
-      "en": "Keep first-shard cold load under 40ms."
-    },
-    "code": "ms = [12, 18, 22]\nprint(max(ms) <= 40)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-search-index-budget.cold-load-ms.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "索引冷加载耗时预算练习",
-      "en": "Index Cold-Load Latency Budget Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证索引冷加载耗时预算的计算结果。",
-      "en": "Verify calculation for Index Cold-Load Latency Budget."
-    },
-    "code": "print(round(sum([12, 18, 22]) / 3, 1))",
-    "expectedOutput": "17.3\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "6\n"
   }
 ]

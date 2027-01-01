@@ -1,176 +1,71 @@
 [
   {
-    "id": "ctls.hostname-san",
-    "domain": "security",
+    "id": "security.android-tls-conscrypt.conscrypt-provider",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "HostnameVerifier 严格核验 SAN 通配符",
-      "en": "SAN HostnameVerifier Matching"
+      "zh-CN": "Conscrypt 与 BoringSSL 提供现代 TLS 1.3"
     },
     "summary": {
-      "zh-CN": "必须使用标准 `HostnameVerifier` 核对证书 SubjectAltName；自定义返回 `true` 会导致完全丧失中间人防护。",
-      "en": "Never return true blindly in HostnameVerifier; match hostname against certificate SANs."
+      "zh-CN": "Conscrypt 是 Google 基于 BoringSSL 的 Android Java 安全提供者（JSSE）。在较老 Android 系统上提前注册 Conscrypt，可统一启用现代 TLS 1.3 与安全密码套件。"
     },
     "objectives": [
       {
-        "zh-CN": "实现单层通配符 `*.codetree.ink` 与多级子域拒绝校验",
-        "en": "Match single-level *.codetree.ink wildcard SAN and reject deep subdomains"
+        "zh-CN": "Conscrypt 底层基于哪一个密码学实现库为 Android 提供 TLS 支持？"
       }
     ],
     "termIds": [
-      "term.san-verifier"
+      "term.Conscrypt",
+      "term.BoringSSL",
+      "term.TLS 1.3"
     ],
     "exampleIds": [
-      "ex.ctls.hostname-san.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctls.hostname-san.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-tls-conscrypt.conscrypt-provider.drill"
+    ]
   },
   {
-    "id": "ctls.conscrypt-alpn",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Conscrypt BoringSSL 与 ALPN 协议协商",
-      "en": "Conscrypt BoringSSL & ALPN"
-    },
-    "summary": {
-      "zh-CN": "Android 默认由基于 BoringSSL 的 Conscrypt 提供 TLS 1.3 与 ALPN（`h2`, `http/1.1`）握手协商。",
-      "en": "Android's Conscrypt provider wraps BoringSSL for TLS 1.3 and ALPN protocol negotiation."
-    },
-    "objectives": [
-      {
-        "zh-CN": "按客户端偏好列表与服务端支持列表协商首个匹配 ALPN 协议",
-        "en": "Negotiate first matching ALPN protocol between client and server"
-      }
-    ],
-    "termIds": [
-      "term.alpn"
-    ],
-    "exampleIds": [
-      "ex.ctls.conscrypt-alpn.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctls.conscrypt-alpn.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ctls.ct-sct",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Certificate Transparency (CT) SCT 日志校验",
-      "en": "Certificate Transparency SCT Check"
-    },
-    "summary": {
-      "zh-CN": "要求服务端证书至少携带来自 2 个不同独立 CT 日志运营商的签发时间戳（SCT），防恶意 CA 暗中签发。",
-      "en": "Require >= 2 SCTs from independent Certificate Transparency logs to catch rogue CAs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验证书附带的 SCT 集合是否来自至少 2 个独立日志运营商",
-        "en": "Verify certificate carries SCTs from >= 2 distinct CT operators"
-      }
-    ],
-    "termIds": [
-      "term.ct-sct"
-    ],
-    "exampleIds": [
-      "ex.ctls.ct-sct.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctls.ct-sct.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ctls.trust-manager",
-    "domain": "security",
+    "id": "security.android-tls-conscrypt.hostname-verify",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "严禁空 X509TrustManager 信任所有证书",
-      "en": "Safe X509TrustManager Policy"
+      "zh-CN": "严禁禁用 HostnameVerifier 绕过域名校验"
     },
     "summary": {
-      "zh-CN": "覆盖 `checkServerTrusted` 却留空不抛异常等于关闭 HTTPS 验证；仅可在 Debug 变体借助 XML 配置信任抓包根。",
-      "en": "Empty checkServerTrusted() disables TLS completely; isolate debug CAs via debug XML."
+      "zh-CN": "即使证书链本身合法受 CA 信任，若不核对证书中的 `SAN`（Subject Alternative Name）是否匹配目标域名，攻击者就能拿自己合法的 `evil.com` 证书来冒充你的 `api.example.com`。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟拒绝过期或自签未受信任证书的 TrustManager 校验",
-        "en": "Reject untrusted or expired certificates in TrustManager"
+        "zh-CN": "HTTPS 握手时已经验证了证书受可信 CA 签发，为何还必须做 Hostname Verification？"
       }
     ],
     "termIds": [
-      "term.trust-manager"
+      "term.HostnameVerifier",
+      "term.MITM",
+      "term.SAN"
     ],
     "exampleIds": [
-      "ex.ctls.trust-manager.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctls.trust-manager.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-tls-conscrypt.hostname-verify.drill"
+    ]
   },
   {
-    "id": "ctls.ocsp-stapling",
-    "domain": "security",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "OCSP Stapling 装订吊销状态检查",
-      "en": "OCSP Stapling Revocation"
-    },
-    "summary": {
-      "zh-CN": "由服务端定期向 CA 拉取带签名的 OCSP 吊销状态并在 TLS 握手时直接装订发给手机，既快又保护用户隐私。",
-      "en": "Servers staple signed OCSP responses in the handshake so clients avoid slow CA lookups."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验装订的 OCSP 响应状态为 GOOD 且处于有效时间窗内",
-        "en": "Verify stapled OCSP status is GOOD and within validity window"
-      }
-    ],
-    "termIds": [
-      "term.ocsp-stapling"
-    ],
-    "exampleIds": [
-      "ex.ctls.ocsp-stapling.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctls.ocsp-stapling.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ctls.session-ticket",
-    "domain": "security",
+    "id": "security.android-tls-conscrypt.tls13-rtt",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "TLS Session Ticket 会话票据恢复",
-      "en": "TLS Session Ticket Resumption"
+      "zh-CN": "TLS 1.3 1-RTT 握手降低移动端首包延迟"
     },
     "summary": {
-      "zh-CN": "移动端短连接频繁重建时，缓存服务端签发的加密 Session Ticket 可省去完整密钥协商开销。",
-      "en": "Caching encrypted Session Tickets cuts TLS handshake CPU and latency on reconnect."
+      "zh-CN": "TLS 1.2 需要 2 个 RTT 完成密钥协商，而 TLS 1.3 精简了过时密码套件并合并消息，仅需 **1 RTT** 即可开始发送加密请求，在移动蜂窝弱网下提速明显。"
     },
     "objectives": [
       {
-        "zh-CN": "在票据未过期时命中会话恢复而非重新执行完整握手",
-        "en": "Use session resumption when cached ticket is valid"
+        "zh-CN": "为什么 TLS 1.3 的 `0-RTT` 模式只建议用于幂等只读请求？"
       }
     ],
     "termIds": [
-      "term.session-ticket"
+      "term.1-RTT",
+      "term.TLS 1.3",
+      "term.弱网提速"
     ],
     "exampleIds": [
-      "ex.ctls.session-ticket.demo"
-    ],
-    "exerciseIds": [
-      "ex.ctls.session-ticket.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-tls-conscrypt.tls13-rtt.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.trie-aho-corasick.ac-failure-links",
+    "title": "AC 自动机：在 Trie 上嫁接 KMP 失配指针",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "AC 自动机",
+      "失配指针 fail",
+      "多模式匹配"
+    ],
+    "hook": "一次扫描文本同时找出 **1 万个敏感词**？把所有词塞进 **Trie**，再按 **BFS 层序**给每个节点装上类似 KMP 的 **`fail` 指针**（指向树中存在的最长真后缀节点）——这就是 **AC 自动机**。",
+    "predict": {
+      "language": "python",
+      "code": "words = ['he', 'she', 'his', 'hers']\ntext = 'ushers'\nhits = [w for w in words if w in text]\nprint(len(hits))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "命中 'he'、'she'、'hers' 共 3 个模式串。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "'she' 的后缀恰好包含了 'he'，可通过 fail 链一并命中。"
+        }
+      ]
+    },
+    "pitfall": "构建 `fail` 指针时**绝对不能用 DFS**，必须用 **BFS（按深度层序）**！因为节点 `u` 的 `fail` 依赖它父节点和更浅层已经算好的 `fail`。",
+    "drill": {
+      "language": "python",
+      "prompt": "文本 `'abab'` 中，模式集合 `['ab', 'ba', 'aba']` 一共命中了几个不同的模式串。",
+      "starterCode": "words = ['ab', 'ba', 'aba']\ntext = 'abab'\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "'ab'、'ba'、'aba' 全部都在 'abab' 中出现过。"
+      ],
+      "solutionCode": "words = ['ab', 'ba', 'aba']\ntext = 'abab'\nprint(sum(w in text for w in words))"
+    },
+    "review": {
+      "question": "为什么 AC 自动机在构建 `fail`（失配）指针时必须使用 BFS 而不是 DFS？",
+      "answer": "因为确定深度为 `d` 节点的 `fail` 时，依赖更浅深度（`< d`）节点的 `fail` 指针已经全部计算完成。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.trie-aho-corasick.dict-link-optimization",
+    "title": "Trie 图优化与输出链接避免 O(n^2) 回跳",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.trie-aho-corasick.ac-failure-links"
+    ],
+    "terms": [
+      "Trie 图",
+      "输出链接",
+      "路径压缩"
+    ],
+    "hook": "如果模式串是 `['a', 'aa', 'aaa', ...]` 这种嵌套地狱，沿 `fail` 链逐级跳上去收集命中词会退化成 $O(n\\sqrt{L})$。给节点维护**`out` 字典链接**（直接指向最近的可接受 `fail` 祖先）即可只跳有效命中！",
+    "predict": {
+      "language": "python",
+      "code": "ch = 'a'\ntext = 'aaaa'\n# 子串 'a' 出现 4 次\nprint(text.count(ch))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "'a' 在四个位置各匹配一次。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "count 统计非重叠出现次数。"
+        }
+      ]
+    },
+    "pitfall": "在多模式计数场景里如果只需要每个词的总出现次数，最高效的做法是先给途经节点 `cnt[u] += 1`，**扫描完后按 fail 树逆 BFS 序统一向上汇总**，把在线复杂度彻底降为严格 `O(|T|)`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果文本长度为 `1000`，使用离线 `fail` 树汇总的 AC 自动机在扫描文本阶段的状态转移次数是多少（`1000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1000\n",
+      "validationMode": "exact",
+      "hints": [
+        "每个输入字符恰好触发 1 次 O(1) 状态转移。"
+      ],
+      "solutionCode": "print(1000)"
+    },
+    "review": {
+      "question": "AC 自动机统计每个模式串在长文本中的总出现次数时，怎样避免沿 `fail` 链反复向上暴力爬升？",
+      "answer": "扫描时只在当前状态打计数标记 `cnt[u] += 1`，扫描结束后按 BFS 逆序把 `cnt[u]` 一次性累加到 `cnt[fail[u]]`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.trie-aho-corasick.double-hash-vs-ac",
+    "title": "工程选型：AC 自动机 vs 滚动哈希",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.trie-aho-corasick.dict-link-optimization"
+    ],
+    "terms": [
+      "工程选型",
+      "模式长度",
+      "多模式"
+    ],
+    "hook": "词表有 5000 个长度参差不齐的关键词？**AC 自动机**完胜！如果只查几个固定长度 `L` 的大块重复指纹（如 CDC 去重、查重）？**滚动哈希**内存更小、代码更短、还支持流式滑动。",
+    "predict": {
+      "language": "python",
+      "code": "pattern_lengths = {3, 3, 3}\nprint(len(pattern_lengths) == 1)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "所有模式串等长时，滚动哈希集合查找极其简洁高效。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "集合去重后只有长度 3。"
+        }
+      ]
+    },
+    "pitfall": "在中文或 Emoji 场景下建 AC 自动机时，千万不要按 `ord(ch)` 开 65536 长度的固定子数组——改用 `dict`（哈希表）或按 UTF-8 字节转移可节省百倍内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果词表包含 `500` 个长度从 `2` 到 `40` 不等的不同关键词，共需维护多少种不同长度的滚动哈希窗口（若直接按长度集合算有 39 种），而 AC 自动机只需几棵树（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "AC 自动机把所有模式串合并进同一棵 Trie 树。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "在处理包含数万个中文关键词的敏感词过滤时，实现 Trie/AC 自动机节点子节点映射时通常应避开什么坑？",
+      "answer": "避开给每个节点分配固定大数组（如 65536 项），改用字典/哈希表或双数组 Trie（DAT）压缩内存。"
+    }
+  }
+]

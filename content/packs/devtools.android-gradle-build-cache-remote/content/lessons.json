@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-build-cache-remote.cache-key",
+    "title": "Build Cache 哈希键与任务复用",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Build Cache",
+      "Cache Key",
+      "FROM-CACHE"
+    ],
+    "hook": "Gradle Build Cache 会对每个可缓存任务的输入文件、参数与工具链版本计算哈希键。只要键完全命中，就跳过重编直接拉取产物并打印 `FROM-CACHE`。",
+    "predict": {
+      "language": "python",
+      "code": "cache_hit = True\nprint('FROM-CACHE' if cache_hit else 'EXECUTED')",
+      "options": [
+        {
+          "label": "FROM-CACHE",
+          "isCorrect": true,
+          "feedback": "命中远程或本地构建缓存时直接解包输出产物。"
+        },
+        {
+          "label": "EXECUTED",
+          "isCorrect": false,
+          "feedback": "cache_hit 为 True。"
+        }
+      ]
+    },
+    "pitfall": "把构建时间戳（如 `BuildConfig.BUILD_TIME = System.currentTimeMillis()`）写进编译输入，会让每次构建哈希键全变，缓存命中率归零。",
+    "drill": {
+      "language": "python",
+      "prompt": "100 个任务中 `70` 个 `FROM-CACHE`、`20` 个 `UP-TO-DATE`、`10` 个重跑，计算未重跑百分比整数（`90`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "90\n",
+      "validationMode": "exact",
+      "hints": [
+        "70 + 20 = 90。"
+      ],
+      "solutionCode": "print(70 + 20)"
+    },
+    "review": {
+      "question": "为什么把实时时间戳或 Git commit hash 塞进全局 BuildConfig 会毁掉构建缓存？",
+      "answer": "每次构建输入都不同，导致下游所有编译任务的缓存键失效并全量重编。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-build-cache-remote.path-sensitivity",
+    "title": "RELATIVE 路径敏感性实现跨机命中",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-gradle-build-cache-remote.cache-key"
+    ],
+    "terms": [
+      "PathSensitivity.RELATIVE",
+      "可重定位性",
+      "CI"
+    ],
+    "hook": "不同开发机或 CI runner 的项目根路径各不相同。自定义 Gradle Task 声明输入时必须加 `@PathSensitive(PathSensitivity.RELATIVE)`，才能在路径不同时依然命中远程缓存。",
+    "predict": {
+      "language": "python",
+      "code": "a = '/home/ci/repo/src/Main.kt'\nb = '/Users/dev/repo/src/Main.kt'\nprint(a.split('repo/')[1] == b.split('repo/')[1])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "相对路径均为 src/Main.kt，跨机器也能命中同一份缓存。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "只有绝对路径不同，相对路径完全一致。"
+        }
+      ]
+    },
+    "pitfall": "默认 `ABSOLUTE` 路径敏感性会导致本地构建永远无法复用 CI 推上去的远程缓存产物。",
+    "drill": {
+      "language": "python",
+      "prompt": "去除前缀 `'/ci/app/'` 后，获取 `'/ci/app/res/strings.xml'` 的相对路径（`res/strings.xml`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "res/strings.xml\n",
+      "validationMode": "exact",
+      "hints": [
+        "去掉根路径前缀。"
+      ],
+      "solutionCode": "print('/ci/app/res/strings.xml'.replace('/ci/app/', ''))"
+    },
+    "review": {
+      "question": "自定义 Gradle Task 想跨不同机器共享远程缓存时，输入文件应标什么路径敏感度？",
+      "answer": "`PathSensitivity.RELATIVE`（或忽略路径的 `NONE`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-build-cache-remote.push-pull-roles",
+    "title": "CI 写缓存、本地只读拉取的分权模型",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-gradle-build-cache-remote.path-sensitivity"
+    ],
+    "terms": [
+      "isPush",
+      "CI 写入",
+      "安全隔离"
+    ],
+    "hook": "远程构建缓存应配置为 **仅 CI 主干构建 `isPush = true`**，开发者本地机器保持 `isPush = false`（只读拉取），避免脏环境或被污染产物反向投毒团队。",
+    "predict": {
+      "language": "python",
+      "code": "is_ci = False\nis_push = is_ci\nprint(is_push)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "本地机器只读拉取缓存，不向共享远端写入。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "is_ci 为 False。"
+        }
+      ]
+    },
+    "pitfall": "开放所有人对远程缓存的匿名写入权限不仅会污染构建结果，还可能成为供应链投毒入口。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `['ci_main', 'dev_laptop', 'pr_untrusted']` 中应允许 `isPush=true` 的节点数（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "仅受信任的 ci_main 写入。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "远程 Gradle 构建缓存为什么通常只允许 CI 主干开启 `isPush = true`？",
+      "answer": "保证缓存产物来自干净、可信、可复现的构建环境，防止本地脏构建或恶意投毒。"
+    }
+  }
+]

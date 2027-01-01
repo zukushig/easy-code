@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.concurrency-atomics.cas-loop",
+    "title": "CAS（Compare-And-Swap）无锁更新原理",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "CAS",
+      "原子操作",
+      "自旋重试"
+    ],
+    "hook": "CAS 指令原子完成「若内存当前值等于期望旧值 `expected`，则替换为 `desired`」。多线程并发修改计数器时无需互斥锁阻塞线程，失败方读最新值重试即可。",
+    "predict": {
+      "language": "python",
+      "code": "mem, expected, desired = 5, 5, 6\nif mem == expected:\n    mem = desired; ok = True\nelse:\n    ok = False\nprint(mem, ok)",
+      "options": [
+        {
+          "label": "6 True",
+          "isCorrect": true,
+          "feedback": "当前值匹配期望值 5，原子更新为 6 并返回成功。"
+        },
+        {
+          "label": "5 False",
+          "isCorrect": false,
+          "feedback": "mem == expected 成立。"
+        }
+      ]
+    },
+    "pitfall": "高并发激烈争抢同一个原子变量时，大量线程反复 CAS 失败空转会把 CPU 打满；此时应改用分片累加器（如 `LongAdder`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟 CAS：当前值 `10`，期望值 `8`，新值 `11`，执行后内存值为多少（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "期望值不匹配，更新失败保留原值 10。"
+      ],
+      "solutionCode": "mem = 10\nif mem == 8: mem = 11\nprint(mem)"
+    },
+    "review": {
+      "question": "为什么无锁 CAS 在极高线程争抢单个热点计数器时可能比 LongAdder 慢很多？",
+      "answer": "大量线程会不断失败自旋重试并引发 CPU 缓存行反复失效（cache line bouncing）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.concurrency-atomics.aba-problem",
+    "title": "ABA 问题与版本号/Stamped 标记",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.concurrency-atomics.cas-loop"
+    ],
+    "terms": [
+      "ABA",
+      "AtomicStampedReference",
+      "版本号"
+    ],
+    "hook": "线程 1 读到值 `A`，期间线程 2 把它改成 `B` 又改回 `A`。线程 1 的普通 CAS 只看值仍是 `A` 就误判「没人动过」。解决方式是绑定单调递增版本号 `(value, version)` 一起 CAS。",
+    "predict": {
+      "language": "python",
+      "code": "old = ('A', 1)\ncur = ('A', 2)\nprint(old == cur)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "即使值仍是 A，版本号已从 1 变成 2，CAS 能正确识别发生过变更。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "元组比较同时校验值与版本号。"
+        }
+      ]
+    },
+    "pitfall": "在无锁链表节点复用场景忽略 ABA，可能导致 CAS 成功却把已释放重用的脏指针接回链表。",
+    "drill": {
+      "language": "python",
+      "prompt": "比较 `(val='X', ver=4)` 与 `(val='X', ver=4)` 是否匹配（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "值与版本号均一致。"
+      ],
+      "solutionCode": "print(('X', 4) == ('X', 4))"
+    },
+    "review": {
+      "question": "解决 CAS 中 ABA 问题的经典工程手段是什么？",
+      "answer": "将单调递增的版本号/戳记（tag/stamp）与值打包在一起执行原子比较交换。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.concurrency-atomics.acquire-release",
+    "title": "Acquire-Release 内存序配对发布数据",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.concurrency-atomics.cas-loop"
+    ],
+    "terms": [
+      "Acquire",
+      "Release",
+      "Happens-Before"
+    ],
+    "hook": "线程 A 写完普通数据后用 `store(release)` 置就绪标志，线程 B 用 `load(acquire)` 读到该标志后，内存模型保证 A 之前的所有写入对 B 全部可见。",
+    "predict": {
+      "language": "python",
+      "code": "order = ['write_payload', 'store_release', 'load_acquire', 'read_payload']\nprint(order.index('write_payload') < order.index('read_payload'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "Acquire-Release 建立 Happens-Before 同步边，防止重排。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "发布-订阅语义保证数据写入先于读取可见。"
+        }
+      ]
+    },
+    "pitfall": "误用 `relaxed` 内存序来传递「数据已准备好」标志位，在 ARM 等弱内存序手机 CPU 上可能发生乱序读到未初始化的脏数据。",
+    "drill": {
+      "language": "python",
+      "prompt": "上述安全发布序列共包含几个关键动作（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "写数据、release、acquire、读数据。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "为什么在 ARM 架构移动设备上用 `relaxed` 原子标志位传递数据准备状态很危险？",
+      "answer": "ARM 属于弱内存序架构，允许硬件/编译器重排普通读写与 relaxed 原子操作。"
+    }
+  }
+]

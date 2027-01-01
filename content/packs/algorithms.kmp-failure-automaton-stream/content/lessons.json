@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.kmp-failure-automaton-stream.pi-border",
+    "title": "前缀函数 π[i] 的 Border 递推",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "前缀函数",
+      "Border",
+      "线性构建"
+    ],
+    "hook": "计算前缀函数 `π[i]` 时，每一步只需沿已算好的 `j = π[j-1]` 回退寻找能接上 `s[i]` 的最长 Border；因为 `j` 最多增加 `N` 次，均摊总耗时严格为 `O(N)`。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'ababac'\npi = [0] * len(s)\nj = 0\nfor i in range(1, len(s)):\n    while j > 0 and s[i] != s[j]: j = pi[j-1]\n    if s[i] == s[j]: j += 1\n    pi[i] = j\nprint(pi)",
+      "options": [
+        {
+          "label": "[0, 0, 1, 2, 3, 0]",
+          "isCorrect": true,
+          "feedback": "末尾 'c' 失配回退到 0，其余依次递增形成最长 Border 3。"
+        },
+        {
+          "label": "[0, 0, 1, 2, 3, 1]",
+          "isCorrect": false,
+          "feedback": "'c' 与前缀字符均不相等。"
+        }
+      ]
+    },
+    "pitfall": "在 `while` 回退循环里误写 `j = pi[j]` 而非 `j = pi[j-1]`，当 `pi[j] == j` 时会直接陷入死循环。",
+    "drill": {
+      "language": "python",
+      "prompt": "求字符串 `'aabaab'` 最后一个位置 `π[5]` 的值（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "最长相等真前后缀为 'aab'，长度 3。"
+      ],
+      "solutionCode": "s = 'aabaab'\npi = [0] * len(s)\nj = 0\nfor i in range(1, len(s)):\n    while j > 0 and s[i] != s[j]: j = pi[j-1]\n    if s[i] == s[j]: j += 1\n    pi[i] = j\nprint(pi[-1])"
+    },
+    "review": {
+      "question": "构造 KMP 前缀函数时为什么嵌套的 while 循环总耗时仍是 O(N)？",
+      "answer": "因为指针 `j` 在外层每轮最多加 1，在内层每次至少减 1 且永不为负，总执行次数不超过 2N。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.kmp-failure-automaton-stream.stream-match",
+    "title": "流式单遍匹配无需缓冲完整文本",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.kmp-failure-automaton-stream.pi-border"
+    ],
+    "terms": [
+      "流式自动机",
+      "O(1) 内存",
+      "在线匹配"
+    ],
+    "hook": "将 KMP 封装为仅保存当前状态 `j` 的自动机后，每从网络或磁盘流式读入 1 个字符就推进一次状态；匹配大文件时无需把 GB 级文本全量加载进内存。",
+    "predict": {
+      "language": "python",
+      "code": "state = 3\npat_len = 3\nhit = (state == pat_len)\nprint(hit)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "状态到达模式串长度即表示完成一次命中，随后可按 j=pi[j-1] 继续找重叠匹配。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "state == pat_len 成立。"
+        }
+      ]
+    },
+    "pitfall": "命中一次后直接把 `j = 0` 清零会漏掉重叠出现（如在 `'aaaa'` 中查找 `'aa'`，清零只找到 2 次而非 3 次）；正确做法是 `j = pi[j-1]`。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 `'aaaa'` 中查找重叠出现的 `'aa'` 共命中几次（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "下标 0, 1, 2 各命中一次。"
+      ],
+      "solutionCode": "t, p = 'aaaa', 'aa'\nprint(sum(1 for i in range(len(t)-len(p)+1) if t[i:i+len(p)] == p))"
+    },
+    "review": {
+      "question": "流式 KMP 命中模式串后继续扫描下一字符时，状态 `j` 应该如何重置才能不漏重叠匹配？",
+      "answer": "重置为 `j = pi[j - 1]` 而不是直接清零。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.kmp-failure-automaton-stream.smallest-period",
+    "title": "用 N - π[N-1] 计算最小周期",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.kmp-failure-automaton-stream.pi-border"
+    ],
+    "terms": [
+      "最小周期",
+      "循环节",
+      "整除判定"
+    ],
+    "hook": "字符串长度为 `N` 时，令 `p = N - π[N-1]`。如果 `N % p == 0` 且 `π[N-1] > 0`，则该串恰好由长度 `p` 的最小循环节重复组成。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'abcabcabc'\npi_last = 6\np = len(s) - pi_last\nprint(p, len(s) % p == 0)",
+      "options": [
+        {
+          "label": "3 True",
+          "isCorrect": true,
+          "feedback": "9 - 6 = 3，且 9 能被 3 整除，最小循环节为 'abc'。"
+        },
+        {
+          "label": "6 True",
+          "isCorrect": false,
+          "feedback": "最小周期是 N - π[N-1] = 3。"
+        }
+      ]
+    },
+    "pitfall": "忘记检查 `N % p == 0` 直接把 `p` 当整周期，对 `'ababa'` 会误判为可整除重复。",
+    "drill": {
+      "language": "python",
+      "prompt": "字符串长度 `12`，`π[11] = 8`，求最小循环节长度（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "12 - 8 = 4，且 12 % 4 == 0。"
+      ],
+      "solutionCode": "print(12 - 8)"
+    },
+    "review": {
+      "question": "判定字符串能否由某个真前缀重复整数次构成的条件是什么？",
+      "answer": "满足 `π[N-1] > 0` 且 `N % (N - π[N-1]) == 0`。"
+    }
+  }
+]

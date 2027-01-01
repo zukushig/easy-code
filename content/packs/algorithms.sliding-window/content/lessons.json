@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.sliding-window.fixed-window",
+    "title": "定长窗口增量更新把 O(N*K) 压至 O(N)",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "滑动窗口",
+      "增量维护",
+      "O(N)"
+    ],
+    "hook": "计算每个长度为 `k` 的连续子数组之和时，暴力重求和需要 `O(N*K)`。定长滑动窗口每次右移只需「**加上新右端、减去旧左端**」，单步 `O(1)`。",
+    "predict": {
+      "language": "python",
+      "code": "arr = [2, 1, 5, 1, 3]\nk = 3\nw = sum(arr[:k])\nw = w + arr[3] - arr[0]\nprint(w)",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "窗口从 [2,1,5]=8 滑到 [1,5,1]，新和为 8 + 1 - 2 = 7。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "滑出左端元素 2，滑入右端元素 1。"
+        }
+      ]
+    },
+    "pitfall": "数组长度小于窗口大小 `k` 时忘记提前返回，会导致切片或下标访问越界。",
+    "drill": {
+      "language": "python",
+      "prompt": "原窗口 `[4, 2, 6]` 和为 `12`，向右滑一步加入 `5`、移出 `4`，新窗口和是多少（`13`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "13\n",
+      "validationMode": "exact",
+      "hints": [
+        "12 + 5 - 4 = 13。"
+      ],
+      "solutionCode": "print(12 + 5 - 4)"
+    },
+    "review": {
+      "question": "定长滑动窗口把暴力子数组统计从 `O(N*K)` 降到 `O(N)` 的关键是什么？",
+      "answer": "复用上一窗口的聚合结果，每次只增量处理滑入与滑出的两个边界元素。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.sliding-window.variable-window",
+    "title": "变长窗口：右指针扩张、左指针收缩",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.sliding-window.fixed-window"
+    ],
+    "terms": [
+      "变长窗口",
+      "双指针",
+      "单调性"
+    ],
+    "hook": "求「和 `>= target` 的最短连续子数组」等非负数组问题时，右指针 `r` 不断扩张直到满足条件，然后左指针 `l` 不断收缩并更新最短长度，两个指针各只走一遍。",
+    "predict": {
+      "language": "python",
+      "code": "l, r = 2, 5\nprint(r - l + 1)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "闭区间 [2, 5] 包含下标 2, 3, 4, 5 共 4 个元素。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "闭区间长度公式是 r - l + 1。"
+        }
+      ]
+    },
+    "pitfall": "变长滑动窗口依赖单调性；如果数组包含**负数**，扩张可能让和变小、收缩可能让和变大，滑动窗口不再适用（需改用前缀和+单调队列）。",
+    "drill": {
+      "language": "python",
+      "prompt": "闭区间窗口左指针 `l=3`、右指针 `r=10`，当前窗口包含多少个元素（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 - 3 + 1 = 8。"
+      ],
+      "solutionCode": "print(10 - 3 + 1)"
+    },
+    "review": {
+      "question": "为什么求「和 `>= target` 的最短子数组」在存在负数元素时不能直接用变长滑动窗口？",
+      "answer": "负元素破坏了窗口和随扩张/收缩的单调性，左指针收缩可能会错过更优解。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.sliding-window.two-pointers-opposite",
+    "title": "对撞双指针在有序数组上 O(N) 解两数之和",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.sliding-window.variable-window"
+    ],
+    "terms": [
+      "对撞双指针",
+      "有序数组",
+      "O(1) 空间"
+    ],
+    "hook": "在已排序数组中找两数之和等于 `target` 时，左右指针从两端相向而行：和太大就右指针左移，和太小就左指针右移，只需 `O(N)` 时间与 `O(1)` 额外空间。",
+    "predict": {
+      "language": "python",
+      "code": "a = [1, 3, 4, 7, 9]\nl, r, target = 0, len(a) - 1, 10\nwhile a[l] + a[r] != target:\n    if a[l] + a[r] > target:\n        r -= 1\n    else:\n        l += 1\nprint(l, r)",
+      "options": [
+        {
+          "label": "0 4",
+          "isCorrect": true,
+          "feedback": "首尾 1 + 9 恰好等于 10，一次命中。"
+        },
+        {
+          "label": "1 3",
+          "isCorrect": false,
+          "feedback": "在 0 和 4 时已经满足等于 10。"
+        }
+      ]
+    },
+    "pitfall": "在未排序数组上直接套用对撞双指针会漏解；必须先排序（或改用哈希表）。",
+    "drill": {
+      "language": "python",
+      "prompt": "有序数组 `[2, 5, 8, 11]` 中，用对撞指针找到和为 `13` 的那一对数，它们的下标之和是多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "2(下标 0) + 11(下标 3) = 13，下标和为 3。"
+      ],
+      "solutionCode": "print(0 + 3)"
+    },
+    "review": {
+      "question": "对撞双指针求解两数之和相比哈希表法的空间优势是什么？",
+      "answer": "在数组本身有序的前提下，只需要 `O(1)` 额外空间（哈希表需要 `O(N)`）。"
+    }
+  }
+]

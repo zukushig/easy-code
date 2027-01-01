@@ -1,192 +1,71 @@
 [
   {
-    "id": "systems.linux-pid-namespace-isolation.pid-1-init",
-    "domain": "systems",
+    "id": "systems.linux-pid-namespace-isolation.container-pid1",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "容器内 PID 1 的信号语义与僵尸回收职责"
+    },
+    "summary": {
+      "zh-CN": "进入新的 PID Namespace 后，首个进程成为容器内的 **PID 1**：Linux 内核默认忽略发给 PID 1 的未注册处理函数的 `SIGTERM` / `SIGINT`，而且它必须负责 `wait()` 回收所有孤儿僵尸进程。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "为什么容器内直接跑普通业务程序作为 PID 1 时，常在 `docker stop` 卡满 10 秒才被强杀？"
+      }
+    ],
+    "termIds": [
+      "term.PID Namespace",
+      "term.PID 1",
+      "term.僵尸进程"
+    ],
+    "exampleIds": [
+      "ex.systems.linux-pid-namespace-isolation.container-pid1.drill"
+    ]
+  },
+  {
+    "id": "systems.linux-pid-namespace-isolation.tini-init",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "容器内 PID 1 语义",
-      "en": "Namespace PID 1 Semantics"
+      "zh-CN": "使用 tini / --init 转发信号并收割僵尸"
     },
     "summary": {
-      "zh-CN": "新 PID 命名空间内首个进程编号为 1 并承担收割孤儿责任。",
-      "en": "First process in a PID namespace becomes PID 1 and reaps orphans."
+      "zh-CN": "最省心的解法是在容器里用极轻量的 `tini`（或 `docker run --init`）充当 PID 1：它把收到的退出信号原样转发给子业务进程，并自动回收所有孤儿僵尸。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证容器内 PID 1 语义",
-        "en": "Understand and verify Namespace PID 1 Semantics"
+        "zh-CN": "Dockerfile 中 `CMD` 为什么推荐使用 exec 数组形式 `[\"app\"]` 而非 Shell 字符串形式？"
       }
     ],
     "termIds": [
-      "term.systems.linux-pid-namespace-isolation.pid-1-init"
+      "term.tini",
+      "term.--init",
+      "term.waitpid"
     ],
     "exampleIds": [
-      "ex.systems.linux-pid-namespace-isolation.pid-1-init.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-pid-namespace-isolation.pid-1-init.exercise"
+      "ex.systems.linux-pid-namespace-isolation.tini-init.drill"
     ]
   },
   {
-    "id": "systems.linux-pid-namespace-isolation.nested-tree",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "嵌套 PID 层级映射",
-      "en": "Nested PID Mapping"
-    },
-    "summary": {
-      "zh-CN": "父命名空间仍可见子空间进程并拥有独立的宿主机 PID。",
-      "en": "Parent namespaces see child processes under distinct host PIDs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证嵌套 PID 层级映射",
-        "en": "Understand and verify Nested PID Mapping"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-pid-namespace-isolation.nested-tree"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-pid-namespace-isolation.nested-tree.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-pid-namespace-isolation.pid-1-init"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-pid-namespace-isolation.nested-tree.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-pid-namespace-isolation.proc-remount",
-    "domain": "systems",
+    "id": "systems.linux-pid-namespace-isolation.remount-proc",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "隔离挂载 /proc",
-      "en": "Isolated /proc Mount"
+      "zh-CN": "必须重新挂载 /proc 才能让 ps/top 反映隔离视图"
     },
     "summary": {
-      "zh-CN": "进入新命名空间后重新挂载 /proc 避免泄露宿主机进程列表。",
-      "en": "Remount /proc inside the namespace to hide host processes."
+      "zh-CN": "PID Namespace 只是隔离了进程号空间，如果忘了同时建 Mount Namespace 并**重新挂载 `/proc`**，容器里跑 `ps` 依然会读到宿主机 `/proc` 里的全部进程列表。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证隔离挂载 /proc",
-        "en": "Understand and verify Isolated /proc Mount"
+        "zh-CN": "新建 PID Namespace 后，为什么容器里执行 `ps` 有时仍能看到宿主机上的进程？"
       }
     ],
     "termIds": [
-      "term.systems.linux-pid-namespace-isolation.proc-remount"
+      "term./proc",
+      "term.Mount+PID",
+      "term.视图一致"
     ],
     "exampleIds": [
-      "ex.systems.linux-pid-namespace-isolation.proc-remount.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-pid-namespace-isolation.nested-tree"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-pid-namespace-isolation.proc-remount.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-pid-namespace-isolation.sig-isolation",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "信号边界隔离",
-      "en": "Signal Boundary Isolation"
-    },
-    "summary": {
-      "zh-CN": "子命名空间无法向宿主机或兄弟空间的 PID 发送信号。",
-      "en": "Child processes cannot signal host or sibling namespaces."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证信号边界隔离",
-        "en": "Understand and verify Signal Boundary Isolation"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-pid-namespace-isolation.sig-isolation"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-pid-namespace-isolation.sig-isolation.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-pid-namespace-isolation.proc-remount"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-pid-namespace-isolation.sig-isolation.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-pid-namespace-isolation.zombie-reap",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "僵尸进程回收",
-      "en": "Zombie Process Reaping"
-    },
-    "summary": {
-      "zh-CN": "最小化 init 需循环调用 waitpid 防止僵尸进程耗尽表项。",
-      "en": "Minimal PID 1 must reap exited children to avoid zombie leaks."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证僵尸进程回收",
-        "en": "Understand and verify Zombie Process Reaping"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-pid-namespace-isolation.zombie-reap"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-pid-namespace-isolation.zombie-reap.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-pid-namespace-isolation.sig-isolation"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-pid-namespace-isolation.zombie-reap.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-pid-namespace-isolation.sandbox-combo",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "组合命名空间沙箱",
-      "en": "Combined Sandbox Flags"
-    },
-    "summary": {
-      "zh-CN": "与 mount/net/user namespace 组合构成轻量级代码执行隔离。",
-      "en": "Combine with mount/net/user namespaces for lightweight sandboxing."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证组合命名空间沙箱",
-        "en": "Understand and verify Combined Sandbox Flags"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-pid-namespace-isolation.sandbox-combo"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-pid-namespace-isolation.sandbox-combo.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-pid-namespace-isolation.zombie-reap"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-pid-namespace-isolation.sandbox-combo.exercise"
+      "ex.systems.linux-pid-namespace-isolation.remount-proc.drill"
     ]
   }
 ]

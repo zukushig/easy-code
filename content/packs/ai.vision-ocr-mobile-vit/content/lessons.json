@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.vision-ocr-mobile-vit.mobilevit-hybrid-block",
+    "title": "MobileViT：局部卷积与全局注意力的混合块",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "MobileViT",
+      "深度可分离卷积",
+      "Patch Unfold"
+    ],
+    "hook": "纯 ViT 缺归纳偏置且算力吃紧，纯 CNN 又缺长程依赖。**MobileViT** 先用 $n\\times n$ 卷积抓局部纹理，再把特征图展开（Unfold）成小 patch 序列做轻量自注意力，最后 Fold 回空间维度并做残差融合。",
+    "predict": {
+      "language": "python",
+      "code": "H, W, p = 16, 16, 2\nnum_patches = (H // p) * (W // p)\nprint(num_patches)",
+      "options": [
+        {
+          "label": "64",
+          "isCorrect": true,
+          "feedback": "16/2 = 8，8 * 8 = 64 个不重叠 patch。"
+        },
+        {
+          "label": "256",
+          "isCorrect": false,
+          "feedback": "那是未分块时的总像素位置数。"
+        }
+      ]
+    },
+    "pitfall": "在端侧 NPU 上部署 ViT 时，频繁的 `Reshape/Transpose`（Unfold/Fold）往往比矩阵乘本身更耗时间；应尽量保证通道数对齐硬件要求（如 16/32 的倍数）。",
+    "drill": {
+      "language": "python",
+      "prompt": "特征图大小 `14x14`，patch 大小 `2x2`，计算并打印展开后的 patch 数量。",
+      "starterCode": "H, W, p = 14, 14, 2\nprint(0)",
+      "expectedOutput": "49\n",
+      "validationMode": "exact",
+      "hints": [
+        "(14 // 2) * (14 // 2)。"
+      ],
+      "solutionCode": "H, W, p = 14, 14, 2\nprint((H // p) * (W // p))"
+    },
+    "review": {
+      "question": "MobileViT 相比标准 Vision Transformer（ViT）为何更适合手机端部署？",
+      "answer": "它保留了卷积的局部归纳偏置（无需海量预训练数据），并仅在缩小后的特征图上做局部-全局混合注意力。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.vision-ocr-mobile-vit.ocr-dbnet-detection",
+    "title": "端侧 OCR 检测：DBNet 可微二值化概率图",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.vision-ocr-mobile-vit.mobilevit-hybrid-block"
+    ],
+    "terms": [
+      "DBNet",
+      "概率图",
+      "文本框检测"
+    ],
+    "hook": "手机拍文档文字往往带倾斜和阴影。**DBNet** 不直接回归矩形框，而是预测逐像素文本**概率图（Probability Map）**和自适应**阈值图（Threshold Map）**，通过可微二值化快速切出任意角度的多边形文字区域。",
+    "predict": {
+      "language": "python",
+      "code": "prob, thresh = 0.72, 0.45\nprint(prob > thresh)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "像素概率 0.72 大于自适应阈值 0.45，判定为文本区域。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "0.72 明显高于 0.45。"
+        }
+      ]
+    },
+    "pitfall": "DBNet 训练时文字区域做了**收缩（Shrink）**标注，推理阶段必须对提取出的多边形做 **`unclip` 外扩**，否则字头字尾会被裁切影响后续识别率。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定文本像素概率 `0.38` 和阈值 `0.40`，判断该像素是否属于文本区域并打印 `True`/`False`。",
+      "starterCode": "prob, thresh = 0.38, 0.40\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 prob > thresh。"
+      ],
+      "solutionCode": "prob, thresh = 0.38, 0.40\nprint(prob > thresh)"
+    },
+    "review": {
+      "question": "DBNet 在后处理阶段为什么要对检测出的多边形执行 Unclip（外扩）操作？",
+      "answer": "训练时为了分离相邻文本行采用了收缩核标签，推理时外扩才能恢复完整字符边缘。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.vision-ocr-mobile-vit.ctc-decoding-recognition",
+    "title": "文字识别头：CTC 去重与空白符折叠",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.vision-ocr-mobile-vit.ocr-dbnet-detection"
+    ],
+    "terms": [
+      "CTC 解码",
+      "空白符",
+      "贪心折叠"
+    ],
+    "hook": "把裁出的单行文本拉成定高特征序列后，**CTC** 解码器会先**合并连续重复字符**，再**移除空白符 `_`**——这样就能用极轻量结构处理不定长单词和中文行。",
+    "predict": {
+      "language": "python",
+      "code": "raw = ['h', 'h', '_', 'i', 'i', '_', '_', 'i']\ncollapsed = [c for i, c in enumerate(raw) if i == 0 or c != raw[i-1]]\ntext = ''.join(c for c in collapsed if c != '_')\nprint(text)",
+      "options": [
+        {
+          "label": "hii",
+          "isCorrect": true,
+          "feedback": "中间的 '_' 隔开了两个 'i'，去重去空白后保留为 'hii'。"
+        },
+        {
+          "label": "hi",
+          "isCorrect": false,
+          "feedback": "被空白符分隔的相同字符不会被合并成一个。"
+        }
+      ]
+    },
+    "pitfall": "在端侧做批量 OCR 识别时，按文本框**宽高比排序分桶（Bucketing）**后再送入识别网络，可大幅减少无效 Padding 像素计算。",
+    "drill": {
+      "language": "python",
+      "prompt": "对 CTC 输出序列 `['c', 'c', '_', 'a', 't', 't']` 执行合并相邻重复并去掉 `'_'`，打印结果。",
+      "starterCode": "raw = ['c', 'c', '_', 'a', 't', 't']\nprint('')",
+      "expectedOutput": "cat\n",
+      "validationMode": "exact",
+      "hints": [
+        "先去连续重复得到 ['c', '_', 'a', 't']，再删除 '_'。"
+      ],
+      "solutionCode": "raw = ['c', 'c', '_', 'a', 't', 't']\ncollapsed = [c for i, c in enumerate(raw) if i == 0 or c != raw[i-1]]\nprint(''.join(c for c in collapsed if c != '_'))"
+    },
+    "review": {
+      "question": "CTC 输出中空白符（Blank token）除了表示无字符外，还有什么关键作用？",
+      "answer": "用于分隔连续出现的相同真实字符（如 `ll` in `hello`），避免它们在去重时被错误合并。"
+    }
+  }
+]

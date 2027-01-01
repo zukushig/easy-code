@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.network-flow.max-flow-min-cut",
+    "title": "最大流最小割定理的直观理解",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "最大流",
+      "最小割",
+      "瓶颈"
+    ],
+    "hook": "在一张带容量上限的有向管道网络中，从源点 `S` 到汇点 `T` 能推送的最大总流量，**严格等于**把 `S` 和 `T` 彻底隔开所需切断的边容量之和的最小值（最小割）。",
+    "predict": {
+      "language": "python",
+      "code": "cut_a = [4, 6]\ncut_b = [3, 5]\nprint(min(sum(cut_a), sum(cut_b)))",
+      "options": [
+        {
+          "label": "8",
+          "isCorrect": true,
+          "feedback": "最小割容量为 3+5=8，因此最大流也等于 8。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "割集合要取容量之和最小的那一组。"
+        }
+      ]
+    },
+    "pitfall": "误以为最大流等于源点所有出边容量之和——中间某段瓶颈可能远小于出口总容量。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条 `S -> A -> B -> T` 串联管道，三段容量分别为 `10`、`3`、`8`，最大流是多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "串联管道受最小瓶颈 3 限制。"
+      ],
+      "solutionCode": "print(min(10, 3, 8))"
+    },
+    "review": {
+      "question": "最大流最小割定理说明了哪两个量在数值上严格相等？",
+      "answer": "从源点到汇点的最大流量，等于分离源点与汇点的最小割边容量之和。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.network-flow.bipartite-modeling",
+    "title": "把二分图最大匹配建模成单位容量最大流",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.network-flow.max-flow-min-cut"
+    ],
+    "terms": [
+      "二分图匹配",
+      "超级源汇",
+      "单位容量"
+    ],
+    "hook": "给左侧集合每个点连一条 `S -> u`（容量 1）的边，右侧每个点连一条 `v -> T`（容量 1）的边，左右原有匹配边容量也为 1，跑一次最大流的结果就是**最大匹配数**。",
+    "predict": {
+      "language": "python",
+      "code": "left, right = 4, 4\nprint(min(left, right))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "4 对 4 的二分图最大可能匹配数上限为 4。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "每条 S->u 和 v->T 容量为 1，每个点最多匹配一次。"
+        }
+      ]
+    },
+    "pitfall": "忘记给每个左点只连容量 `1` 的源边（误设成 `inf`），同一个工人会被重复指派多个任务。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个左侧 `5` 人、右侧 `3` 个岗位的二分图，最大匹配数理论上限是多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "min(5, 3) = 3。"
+      ],
+      "solutionCode": "print(min(5, 3))"
+    },
+    "review": {
+      "question": "用最大流求解二分图最大匹配时，超级源点到左侧各点的边容量应设为多少？",
+      "answer": "`1`（确保每个左侧顶点最多参与一次匹配）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.network-flow.konig-vertex-cover",
+    "title": "König 定理：最小点覆盖与最大独立集",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.network-flow.bipartite-modeling"
+    ],
+    "terms": [
+      "König 定理",
+      "最小点覆盖",
+      "最大独立集"
+    ],
+    "hook": "在二分图中，König 定理给出了极简等式：**最小点覆盖数 = 最大匹配数**，且**最大独立集数 = 总顶点数 - 最大匹配数**。",
+    "predict": {
+      "language": "python",
+      "code": "vertices = 10\nmax_match = 4\nprint(vertices - max_match)",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "最大独立集大小为 10 - 4 = 6。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "4 是最大匹配和最小点覆盖的大小。"
+        }
+      ]
+    },
+    "pitfall": "该等式只在**二分图**中成立，千万不要直接套用到含奇环的一般无向图上。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个共 `14` 个顶点的二分图，求得最大匹配数为 `5`，其最大独立集包含多少个顶点（`9`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "9\n",
+      "validationMode": "exact",
+      "hints": [
+        "14 - 5 = 9。"
+      ],
+      "solutionCode": "print(14 - 5)"
+    },
+    "review": {
+      "question": "在二分图中，最大独立集的顶点数等于什么？",
+      "answer": "总顶点数减去最大匹配数（`V - M`）。"
+    }
+  }
+]

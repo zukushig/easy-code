@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "cloud.terraform-k8s-ops.taints-tolerations",
+    "title": "污点（Taint）与容忍度（Toleration）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Taint",
+      "Toleration",
+      "调度"
+    ],
+    "hook": "给 GPU 或核心网关节点打上 Taint（排斥标签），只有显式声明对应 Toleration 的 Pod 才被允许调度上去，防止普通业务抢占昂贵专用资源。",
+    "predict": {
+      "language": "python",
+      "code": "node_taints = {'gpu'}\npod_tols = {'gpu'}\nprint(node_taints.issubset(pod_tols))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "Pod 容忍了节点全部污点，可以合法调度。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "集合完全匹配，应返回 True。"
+        }
+      ]
+    },
+    "pitfall": "误以为「加了 Toleration 就一定会调度到 GPU 节点」——Toleration 只是「允许」，要强制吸引还需要配合 `nodeAffinity`。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查节点污点 `{'gpu', 'spot'}` 是否能被容忍集 `{'gpu'}` 匹配（打印 `False`）。",
+      "starterCode": "node_taints = {'gpu', 'spot'}\npod_tols = {'gpu'}\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `node_taints.issubset(pod_tols)`。"
+      ],
+      "solutionCode": "node_taints = {'gpu', 'spot'}\npod_tols = {'gpu'}\nprint(node_taints.issubset(pod_tols))"
+    },
+    "review": {
+      "question": "Taint 的 `NoSchedule` 和 `NoExecute` 有什么区别？",
+      "answer": "`NoSchedule` 只阻止新 Pod 调度进来；`NoExecute` 还会把已经在节点上运行但不容忍该污点的旧 Pod 驱逐。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.terraform-k8s-ops.pdb-drain",
+    "title": "PodDisruptionBudget 护航节点维护",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.terraform-k8s-ops.taints-tolerations"
+    ],
+    "terms": [
+      "PDB",
+      "Drain",
+      "高可用"
+    ],
+    "hook": "升级节点执行 `kubectl drain` 时，PDB 限定某服务「最少保持可用副本数」(`minAvailable`) 或「最多同时不可用数」(`maxUnavailable`)，防止误操作把服务一次性全清空。",
+    "predict": {
+      "language": "python",
+      "code": "total, min_avail = 4, 3\nprint(total - min_avail)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "最多只允许同时驱逐 1 个副本。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "3 是必须保留的最小可用副本数。"
+        }
+      ]
+    },
+    "pitfall": "把 `minAvailable` 设成等于总副本数（如 3/3）会导致 `kubectl drain` 永久卡死，集群自动升级全部阻塞。",
+    "drill": {
+      "language": "python",
+      "prompt": "总副本 `5`、`minAvailable=3`，打印允许同时中断的最大副本数（`2`）。",
+      "starterCode": "total, min_avail = 5, 3\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `total - min_avail`。"
+      ],
+      "solutionCode": "total, min_avail = 5, 3\nprint(total - min_avail)"
+    },
+    "review": {
+      "question": "PDB 能阻止节点突然断电宕机吗？",
+      "answer": "不能，PDB 只约束自愿性中断（如 drain、滚动升级），无法阻止硬件故障或内核崩溃等非自愿中断。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.terraform-k8s-ops.terraform-state",
+    "title": "IaC 声明式状态与漂移检测",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.terraform-k8s-ops.pdb-drain"
+    ],
+    "terms": [
+      "Terraform",
+      "Drift",
+      "状态锁"
+    ],
+    "hook": "Terraform 把期望拓扑与真实云资源记录在 `tfstate` 中，通过 `plan` 对比实际状态检测配置漂移（Drift），并在团队协作时用远端锁防止两人同时改写状态。",
+    "predict": {
+      "language": "python",
+      "code": "desired = {'replicas': 3}\nactual = {'replicas': 2}\nprint(desired != actual)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "期望 3 与实际 2 不一致，存在配置漂移需要修正。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两者数值不等。"
+        }
+      ]
+    },
+    "pitfall": "把 `tfstate` 提交到 Git 仓库不仅容易冲突损坏，还可能把明文数据库密码与密钥一起泄漏到代码历史里。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计期望配置 `{'a': 1, 'b': 2, 'c': 3}` 与实际 `{'a': 1, 'b': 9, 'c': 3}` 中漂移的键数量（`1`）。",
+      "starterCode": "desired = {'a': 1, 'b': 2, 'c': 3}\nactual = {'a': 1, 'b': 9, 'c': 3}\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "逐键比较 `desired[k] != actual.get(k)`。"
+      ],
+      "solutionCode": "desired = {'a': 1, 'b': 2, 'c': 3}\nactual = {'a': 1, 'b': 9, 'c': 3}\nprint(sum(1 for k in desired if desired[k] != actual.get(k)))"
+    },
+    "review": {
+      "question": "多人协作跑 Terraform 为什么必须开启远端 State Locking？",
+      "answer": "防止两个工程师同时 `apply` 互相覆盖状态文件，造成云资源账实不符或重复创建。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-rss-atom-dedup.canonical-guid",
+    "title": "规范化 URL 与唯一 GUID 防重复入库",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "RSS/Atom",
+      "UNIQUE",
+      "去重键"
+    ],
+    "hook": "资讯源常通过 `utm_source` 等跟踪参数生成不同链接指向同一篇文章。入库前先剥离追踪参数、统一小主机名生成规范化 key，再用 `UNIQUE(canonical_key)` 与 `INSERT OR IGNORE` 实现天然幂等去重。",
+    "predict": {
+      "language": "python",
+      "code": "url = 'https://example.com/p?id=1&utm_source=rss'\nclean = url.split('&utm_')[0]\nprint(clean)",
+      "options": [
+        {
+          "label": "https://example.com/p?id=1",
+          "isCorrect": true,
+          "feedback": "剥离追踪参数后，不同渠道抓取的同一篇文章得到相同去重键。"
+        },
+        {
+          "label": "https://example.com/p?id=1&utm_source=rss",
+          "isCorrect": false,
+          "feedback": "保留 utm 参数会导致重复入库。"
+        }
+      ]
+    },
+    "pitfall": "仅靠标题做 `UNIQUE` 去重，不同文章偶发同名会被误丢，且作者微调标题又会变成重复文章。",
+    "drill": {
+      "language": "python",
+      "prompt": "一批抓取共 `40` 条资讯，其中 `12` 条命中 `UNIQUE` 冲突被忽略，实际新入库几条（`28`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "28\n",
+      "validationMode": "exact",
+      "hints": [
+        "40 - 12 = 28。"
+      ],
+      "solutionCode": "print(40 - 12)"
+    },
+    "review": {
+      "question": "SQLite 抓取 RSS 资讯时，为什么入库前要先剥离 `utm_*` 等跟踪参数？",
+      "answer": "避免同一篇文章因分享渠道参数不同而生成不同 URL 导致重复入库。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-rss-atom-dedup.etag-conditional",
+    "title": "持久化 ETag 与 Last-Modified 实现 304 省流量",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-rss-atom-dedup.canonical-guid"
+    ],
+    "terms": [
+      "ETag",
+      "304 Not Modified",
+      "增量抓取"
+    ],
+    "hook": "在本地 `feeds` 表记录每个源的 `etag` 与 `last_modified`。下次轮询携带 `If-None-Match` 请求头，服务端内容未变时直接返回 `304`，零解析零写入，大幅省流量省电。",
+    "predict": {
+      "language": "python",
+      "code": "feeds = 20\nnot_modified = 17\nprint(feeds - not_modified)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "只有 3 个源有更新需要下载并解析 XML。"
+        },
+        {
+          "label": "17",
+          "isCorrect": false,
+          "feedback": "17 个返回了 304 直接跳过。"
+        }
+      ]
+    },
+    "pitfall": "服务端偶尔不返回 `ETag` 或返回空串，本地不要盲目覆盖成空串，应保留上一次有效值或退回 `If-Modified-Since`。",
+    "drill": {
+      "language": "python",
+      "prompt": "轮询 `50` 个资讯源，其中 `42` 个命中 `304`，实际需要解析 XML 的源占比是百分之几（`16`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "8 / 50 * 100 = 16。"
+      ],
+      "solutionCode": "print((50 - 42) * 100 // 50)"
+    },
+    "review": {
+      "question": "在 SQLite 本地 `feeds` 表中保存 `etag` 字段有什么作用？",
+      "answer": "下次抓取时发条件请求（`If-None-Match`），内容未变即可收到 `304` 跳过下载与解析。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-rss-atom-dedup.archive-retention",
+    "title": "按时间窗口归档清理防本地库膨胀",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-rss-atom-dedup.etag-conditional"
+    ],
+    "terms": [
+      "保留策略",
+      "收藏保护",
+      "TTL"
+    ],
+    "hook": "本地资讯库不能无限增长。定期按发布时间清理过期条目（例如超过 90 天），但在 `WHERE` 条件里必须显式保护用户已收藏或标星的记录（`AND is_starred = 0`）。",
+    "predict": {
+      "language": "python",
+      "code": "expired = 120\nstarred_in_expired = 8\ndeleted = expired - starred_in_expired\nprint(deleted)",
+      "options": [
+        {
+          "label": "112",
+          "isCorrect": true,
+          "feedback": "8 条标星文章受到保护，仅删除 112 条普通历史记录。"
+        },
+        {
+          "label": "120",
+          "isCorrect": false,
+          "feedback": "清理 SQL 必须跳过已收藏条目。"
+        }
+      ]
+    },
+    "pitfall": "直接按 `DELETE FROM items WHERE ts < ?` 清表而漏加收藏保护条件，会悄无声息删光用户辛苦保存的文章。",
+    "drill": {
+      "language": "python",
+      "prompt": "过期条目共 `200` 条，其中 `15` 条被收藏且 `5` 条有用户笔记受保护，实际可安全清理多少条（`180`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "180\n",
+      "validationMode": "exact",
+      "hints": [
+        "200 - 20 = 180。"
+      ],
+      "solutionCode": "print(200 - 15 - 5)"
+    },
+    "review": {
+      "question": "执行本地资讯库过期清理 SQL 时必须加上什么保护条件？",
+      "answer": "跳过用户已收藏、标星或关联个人笔记的条目，防止误删用户资产。"
+    }
+  }
+]

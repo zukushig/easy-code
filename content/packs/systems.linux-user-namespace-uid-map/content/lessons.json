@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-user-namespace-uid-map.rootless-container-map",
+    "title": "User Namespace 把容器内 root 映射为宿主机普通用户",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "User Namespace",
+      "uid_map",
+      "Rootless 容器"
+    ],
+    "hook": "容器里进程自以为是 `UID 0 (root)`，但在宿主机视角它其实只是 `UID 100000` 的普通用户！这就是 **Rootless 容器**（如 Podman、无特权 Docker）的核心：**哪怕容器被逃逸，攻击者在宿主机也没有 root 权限**。",
+    "predict": {
+      "language": "python",
+      "code": "container_uid, host_base, size = 0, 100000, 65536\nhost_uid = host_base + container_uid\nprint(host_uid)",
+      "options": [
+        {
+          "label": "100000",
+          "isCorrect": true,
+          "feedback": "容器内的 UID 0 被映射为宿主机普通用户 UID 100000。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "它只在 User Namespace 内部表现为 UID 0，宿主机绝不是 root。"
+        }
+      ]
+    },
+    "pitfall": "向 `/proc/<pid>/uid_map` 写入映射时只能写**一次**；写完后权限立即冻结，无法在运行时随意扩容映射表。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `uid_map` 配置为 `0 100000 65536`，容器内的进程 `UID 1001` 在宿主机上对应的真实 UID 是多少（`101001`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "101001\n",
+      "validationMode": "exact",
+      "hints": [
+        "100000 + 1001 = 101001。"
+      ],
+      "solutionCode": "print(100000 + 1001)"
+    },
+    "review": {
+      "question": "Rootless 容器中容器进程虽然拥有 `UID 0`，为什么逃逸后仍无法直接修改宿主机 `/etc/shadow`？",
+      "answer": "因为内核按 User Namespace 的 `uid_map` 将其映射为宿主机上的非特权普通 UID，不具备宿主机真实 root 权限。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-user-namespace-uid-map.deny-setgroups",
+    "title": "非特权写 gid_map 前必须先写入 setgroups=deny",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linux-user-namespace-uid-map.rootless-container-map"
+    ],
+    "terms": [
+      "gid_map",
+      "setgroups",
+      "特权绕过防御"
+    ],
+    "hook": "Linux 历史上曾出现漏洞：普通用户通过新建 User Namespace 调用 `setgroups(0, NULL)` 丢掉自己身上的“禁止访问组”从而意外提权。因此内核强制：**非特权进程写 `gid_map` 前，必须先向 `/proc/self/setgroups` 写入 `deny`**。",
+    "predict": {
+      "language": "python",
+      "code": "order = ['write setgroups=deny', 'write gid_map']\nprint(order[0])",
+      "options": [
+        {
+          "label": "write setgroups=deny",
+          "isCorrect": true,
+          "feedback": "必须先禁用 setgroups，否则非特权写 gid_map 会直接返回 EPERM。"
+        },
+        {
+          "label": "write gid_map",
+          "isCorrect": false,
+          "feedback": "顺序反了会被内核拒绝。"
+        }
+      ]
+    },
+    "pitfall": "在自定义容器运行时或沙盒里调试 `gid_map` 报错 `Operation not permitted` 时，八成是漏了先写 `deny` 到 `setgroups`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `subuid` 区间分配了 `65536` 个连续 UID（`100000..165535`），该区间的最大可用容器内相对 UID 是多少（`65535`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "65535\n",
+      "validationMode": "exact",
+      "hints": [
+        "从 0 开始编号，65536 - 1 = 65535。"
+      ],
+      "solutionCode": "print(65536 - 1)"
+    },
+    "review": {
+      "question": "非特权进程在配置新 User Namespace 的 `gid_map` 前，为什么必须先向 `setgroups` 写入 `deny`？",
+      "answer": "防止恶意进程借由丢弃附加用户组（negative group ACL）来绕过宿主机文件系统的组级拒绝权限。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-user-namespace-uid-map.idmap-mounts",
+    "title": "ID-Mapped Mounts 消除跨容器挂载卷 chown 慢拷贝",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linux-user-namespace-uid-map.deny-setgroups"
+    ],
+    "terms": [
+      "idmap mount",
+      "VFS",
+      "chown 消除"
+    ],
+    "hook": "以前宿主机把一个 50GB 目录挂给 Rootless 容器，如果 UID 差了 `100000`，必须递归 `chown` 几分钟甚至复制一整份。Linux 5.12+ 的 **ID-Mapped Mount** 在 VFS 挂载层动态偏移 UID/GID，实现**零拷贝毫秒级挂载**。",
+    "predict": {
+      "language": "python",
+      "code": "files = 50000\nidmap_chown_ops = 0\nprint(files > idmap_chown_ops)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "ID-Mapped Mount 在挂载点实时转换 ID，无需遍历修改磁盘 inode。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "传统递归 chown 才需要遍历 50000 个文件。"
+        }
+      ]
+    },
+    "pitfall": "并非所有旧版内核或分布式文件系统都支持 `idmap mount`，运行时需先探测特性支持情况。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果宿主机挂载目录文件归属 `UID 1000`，而容器内应用希望以 `UID 0` 读写，使用 ID-Mapped Mount 需要在磁盘上改写几个文件的 inode（`0`）。",
+      "starterCode": "print(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "ID 转换在 VFS 层完成，磁盘 inode 改动数为 0。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "Linux ID-Mapped Mount 解决了 Rootless 容器数据卷共享的什么痛点？",
+      "answer": "消除了为了对齐宿主机与容器 UID/GID 偏移而进行的昂贵递归 `chown` 或数据全量拷贝。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-window-insets.window-size-class",
+    "title": "WindowSizeClass 响应式断点适配",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "WindowSizeClass",
+      "Compact",
+      "Expanded"
+    ],
+    "hook": "折叠屏与平板上绝不能用 `isTablet` 布尔硬判布局，因为分屏模式下窗口随时可能变窄。应使用 `WindowSizeClass` 按当前可用宽度（Compact `<600dp` / Medium / Expanded `>=840dp`）动态切换单栏或双栏。",
+    "predict": {
+      "language": "python",
+      "code": "width_dp = 900\ncls = 'Compact' if width_dp < 600 else ('Medium' if width_dp < 840 else 'Expanded')\nprint(cls)",
+      "options": [
+        {
+          "label": "Expanded",
+          "isCorrect": true,
+          "feedback": "900dp >= 840dp，适合切换列表+详情双栏布局。"
+        },
+        {
+          "label": "Medium",
+          "isCorrect": false,
+          "feedback": "Medium 上限为 840dp。"
+        }
+      ]
+    },
+    "pitfall": "硬编码 `screenOrientation=\"portrait\"` 锁死竖屏在折叠屏和平板上会产生丑陋黑边或被应用商店质量规范扣分。",
+    "drill": {
+      "language": "python",
+      "prompt": "宽度 `720dp` 属于哪个 WindowSizeClass（`Medium`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "Medium\n",
+      "validationMode": "exact",
+      "hints": [
+        "600 <= 720 < 840。"
+      ],
+      "solutionCode": "w = 720\nprint('Compact' if w < 600 else ('Medium' if w < 840 else 'Expanded'))"
+    },
+    "review": {
+      "question": "折叠屏和平板适配为何推荐基于 `WindowSizeClass` 而非物理屏幕尺寸判断？",
+      "answer": "因为在多窗口、分屏和展开/折叠瞬间，应用真正可用的窗口宽度会动态变化。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-window-insets.display-cutout",
+    "title": "异形屏挖孔与 displayCutout 安全区",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-window-insets.window-size-class"
+    ],
+    "terms": [
+      "displayCutout",
+      "safeDrawing",
+      "刘海屏"
+    ],
+    "hook": "横屏阅读或全屏代码终端页面很容易让左上角按钮撞上摄像头挖孔。在 Compose 使用 `Modifier.safeDrawingPadding()` 可一次避让系统栏、挖孔与软键盘。",
+    "predict": {
+      "language": "python",
+      "code": "insets = ['statusBars', 'navigationBars', 'displayCutout']\nprint('displayCutout' in insets)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "safeDrawing 自动聚合挖孔与系统栏安全边界。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "列表中包含 displayCutout。"
+        }
+      ]
+    },
+    "pitfall": "只在竖屏测刘海避让而忽略横屏旋转后摄像头挪到左侧，导致横屏返回按钮被挖孔挡死。",
+    "drill": {
+      "language": "python",
+      "prompt": "某屏幕宽 `2400px`，左侧挖孔安全区占 `96px`，内容可用起始 X 是多少（`96`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "96\n",
+      "validationMode": "exact",
+      "hints": [
+        "避让左侧挖孔宽度 96px。"
+      ],
+      "solutionCode": "print(96)"
+    },
+    "review": {
+      "question": "Compose 中哪类 WindowInsets 组合同时涵盖了状态栏、导航栏、挖孔和软键盘？",
+      "answer": "`WindowInsets.safeDrawing`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-window-insets.foldable-hinge",
+    "title": "Jetpack WindowManager 避开折叠铰链",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-window-insets.display-cutout"
+    ],
+    "terms": [
+      "FoldingFeature",
+      "HALF_OPENED",
+      "铰链避让"
+    ],
+    "hook": "通过 `WindowInfoTracker` 监听 `FoldingFeature` 的位置与姿态（如 `HALF_OPENED` 悬停态），可把视频/预览区放上半屏、控制栏放下半屏，避开中间折痕。",
+    "predict": {
+      "language": "python",
+      "code": "state = 'HALF_OPENED'\norient = 'HORIZONTAL'\nis_tabletop = (state == 'HALF_OPENED' and orient == 'HORIZONTAL')\nprint(is_tabletop)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "横向铰链半开即经典的桌面/悬停模式（Tabletop Posture）。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个条件均成立。"
+        }
+      ]
+    },
+    "pitfall": "把弹窗确认按钮恰好居中放在纵向折叠缝正中央，用户单手点击体验极差。",
+    "drill": {
+      "language": "python",
+      "prompt": "双栏宽各占 `400dp`，中间铰链宽 `24dp`，总展开宽度多少 dp（`824`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "824\n",
+      "validationMode": "exact",
+      "hints": [
+        "400 + 24 + 400 = 824。"
+      ],
+      "solutionCode": "print(400 + 24 + 400)"
+    },
+    "review": {
+      "question": "Jetpack WindowManager 检测到水平铰链且处于 `HALF_OPENED` 时通常称为什么姿态？",
+      "answer": "桌面姿态（Tabletop posture），适合上半屏展示内容、下半屏放操作控件。"
+    }
+  }
+]

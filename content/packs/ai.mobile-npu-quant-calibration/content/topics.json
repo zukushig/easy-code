@@ -1,176 +1,71 @@
 [
   {
-    "id": "npu.conv-bn-fold",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "推理前 Conv2D + BatchNorm 权重折叠融合",
-      "en": "Conv2D + BatchNorm Weight Folding"
-    },
-    "summary": {
-      "zh-CN": "推理阶段 BatchNorm 的均值与方差固定，可直接线性吸收进前一层卷积权重与偏置，彻底消除 BN 算子。",
-      "en": "Fold fixed BatchNorm gamma/beta/mean/var into preceding Conv weights for zero BN overhead."
-    },
-    "objectives": [
-      {
-        "zh-CN": "将 `w=2.0, b=0.5` 与 `gamma=1.5, mean=1.0, std=2.0` 折叠为新权重",
-        "en": "Fold BatchNorm scale into Conv weight and bias"
-      }
-    ],
-    "termIds": [
-      "term.conv-bn-fold"
-    ],
-    "exampleIds": [
-      "ex.npu.conv-bn-fold.demo"
-    ],
-    "exerciseIds": [
-      "ex.npu.conv-bn-fold.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "npu.percentile-clip",
-    "domain": "ai",
+    "id": "ai.mobile-npu-quant-calibration.ptq-calibration",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Percentile 99.9% 激活裁剪抑制离群值",
-      "en": "Percentile Activation Clipping"
+      "zh-CN": "训练后量化（PTQ）与校准集选择"
     },
     "summary": {
-      "zh-CN": "直接用 MinMax 量化激活值时单个极端离群点会拉垮全部正常值的 INT8 分辨率；改用 99.9% 分位数裁剪效果更稳。",
-      "en": "Clipping activations at the 99.9th percentile prevents rare outliers from crushing INT8 resolution."
+      "zh-CN": "NPU 通常要求静态 INT8/INT16 激活值量化，需要传入 100–500 条**贴近真实分布**的校准样本统计每层激活的 min/max 范围。"
     },
     "objectives": [
       {
-        "zh-CN": "对比包含极端离群点 `100.0` 时 MinMax 与裁剪上限的缩放尺度差异",
-        "en": "Compare INT8 step size with outlier 100.0 vs clipped 5.0"
+        "zh-CN": "PTQ 量化校准集最重要的质量要求是什么？"
       }
     ],
     "termIds": [
-      "term.percentile-clip"
+      "term.PTQ",
+      "term.Calibration",
+      "term.动态范围"
     ],
     "exampleIds": [
-      "ex.npu.percentile-clip.demo"
-    ],
-    "exerciseIds": [
-      "ex.npu.percentile-clip.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-npu-quant-calibration.ptq-calibration.drill"
+    ]
   },
   {
-    "id": "npu.shape-buckets",
-    "domain": "ai",
+    "id": "ai.mobile-npu-quant-calibration.conv-bn-relu-fusion",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "固定 Shape 分桶预编译消除 NPU 动态图重编译",
-      "en": "Static Shape Buckets for NPU"
+      "zh-CN": "Conv + BN + ReLU 算子融合加速"
     },
     "summary": {
-      "zh-CN": "手机 NPU 驱动通常要求静态张量形状；将变长输入 Padding 到 `[64, 128, 256]` 离散桶即可一次编译复用。",
-      "en": "Pad dynamic lengths to fixed buckets [64, 128, 256] to avoid NPU graph recompilation."
+      "zh-CN": "推理阶段 BatchNorm 的均值方差已固定，可将它数学折叠进前一层 Conv 权重与偏置中，并把 ReLU 融合进同一核，消除 2 次中间特征图读写。"
     },
     "objectives": [
       {
-        "zh-CN": "将输入长度 `75` 与 `200` 匹配到最小足够静态分桶",
-        "en": "Map input lengths 75 and 200 to smallest fitting NPU bucket"
+        "zh-CN": "为什么推理阶段可以将 BatchNorm 参数直接折叠进 Conv 层？"
       }
     ],
     "termIds": [
-      "term.shape-buckets"
+      "term.Op Fusion",
+      "term.BatchNorm 折叠",
+      "term.NPU"
     ],
     "exampleIds": [
-      "ex.npu.shape-buckets.demo"
-    ],
-    "exerciseIds": [
-      "ex.npu.shape-buckets.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-npu-quant-calibration.conv-bn-relu-fusion.drill"
+    ]
   },
   {
-    "id": "npu.bias-correction",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "量化均值偏移校准（Bias Correction）",
-      "en": "Quantization Bias Correction"
-    },
-    "summary": {
-      "zh-CN": "权重量化舍入可能给输出引入系统性均值漂移 `E[W - Q(W)] * E[X]`，从偏置中减去该漂移可无损恢复均值。",
-      "en": "Subtracting expected quantization mean shift from layer bias restores unbiased outputs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "根据权重误差均值与输入均值计算偏置修正量",
-        "en": "Compute bias correction term from weight error and input mean"
-      }
-    ],
-    "termIds": [
-      "term.bias-correction"
-    ],
-    "exampleIds": [
-      "ex.npu.bias-correction.demo"
-    ],
-    "exerciseIds": [
-      "ex.npu.bias-correction.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "npu.mixed-sensitivity",
-    "domain": "ai",
+    "id": "ai.mobile-npu-quant-calibration.cpu-fallback-check",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "逐层敏感度排序保留关键层 FP16",
-      "en": "Layer-Wise Sensitivity Mixed Precision"
+      "zh-CN": "警惕 NPU 算子不支持导致的隐式回退"
     },
     "summary": {
-      "zh-CN": "首尾层（Embedding 与 LM Head）对 INT8/INT4 最敏感，保留为 FP16 仅增加极小显存却能大幅保住精度。",
-      "en": "Keeping sensitive first/last layers in FP16 preserves accuracy with minimal overhead."
+      "zh-CN": "当计算图中夹杂一个 NPU 不支持的算子时，运行时会把图切成 `NPU -> CPU -> NPU` 多段，来回搬运和重排张量格式的开销往往比全程跑 CPU 还慢。"
     },
     "objectives": [
       {
-        "zh-CN": "选出量化误差敏感度最高的前 1 层保留 FP16 精度",
-        "en": "Select most sensitive layer to keep in FP16"
+        "zh-CN": "部署模型到手机 NPU 后为何反而比纯 CPU 慢？"
       }
     ],
     "termIds": [
-      "term.mixed-sensitivity"
+      "term.Fallback",
+      "term.图切分",
+      "term.数据拷贝"
     ],
     "exampleIds": [
-      "ex.npu.mixed-sensitivity.demo"
-    ],
-    "exerciseIds": [
-      "ex.npu.mixed-sensitivity.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "npu.async-fence",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "NPU 异步执行栅栏（SyncFence）流水重叠",
-      "en": "NPU Async SyncFence Overlap"
-    },
-    "summary": {
-      "zh-CN": "NPU 计算当前帧的同时，CPU 预处理下一帧并在需要读取结果前通过 `SyncFence` 同步等待。",
-      "en": "Overlap CPU preprocessing of frame N+1 with NPU execution of frame N using SyncFence."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算 CPU 预处理与 NPU 推理异步重叠后的单帧流水线周期",
-        "en": "Compute pipelined frame period when CPU prep overlaps NPU run"
-      }
-    ],
-    "termIds": [
-      "term.sync-fence"
-    ],
-    "exampleIds": [
-      "ex.npu.async-fence.demo"
-    ],
-    "exerciseIds": [
-      "ex.npu.async-fence.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-npu-quant-calibration.cpu-fallback-check.drill"
+    ]
   }
 ]

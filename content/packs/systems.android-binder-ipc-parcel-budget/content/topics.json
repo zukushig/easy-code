@@ -1,176 +1,71 @@
 [
   {
-    "id": "bipc.binder-1mb-mmap-limit",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.android-binder-ipc-parcel-budget.parcel-layout",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "Binder 1MB 进程共享内存上限与 TransactionTooLargeException",
-      "en": "1MB Binder Buffer & TransactionTooLarge"
+      "zh-CN": "Parcel 紧凑序列化与顺序读写"
     },
     "summary": {
-      "zh-CN": "同一进程所有并发 Binder 事务共享约 1MB 映射区，单次超限即抛异常。",
-      "en": "All active Binder transactions in a process share a ~1MB mmap buffer."
+      "zh-CN": "相比反射臃肿的 Java `Serializable`，Android `Parcelable` 按字段顺序紧凑写入内存字节流，读写速度通常快一个数量级。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Binder 1MB 进程共享内存上限与 TransactionTooLargeException的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of 1MB Binder Buffer & TransactionTooLarge"
+        "zh-CN": "为什么 Android 跨组件传递对象首选 `Parcelable` 而不是 `Serializable`？"
       }
     ],
     "termIds": [
-      "term.bipc.binder-buffer"
+      "term.Parcelable",
+      "term.Android",
+      "term.序列化"
     ],
     "exampleIds": [
-      "ex.bipc.binder-1mb-mmap-limit.demo"
-    ],
-    "exerciseIds": [
-      "ex.bipc.binder-1mb-mmap-limit.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-binder-ipc-parcel-budget.parcel-layout.drill"
+    ]
   },
   {
-    "id": "bipc.ashmem-parcel-file-descriptor",
-    "domain": "systems",
+    "id": "systems.android-binder-ipc-parcel-budget.async-budget",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "ParcelFileDescriptor 跨进程传递大块共享内存",
-      "en": "ParcelFileDescriptor for Large Payloads"
+      "zh-CN": "异步 oneway 事务可用配额更小（减半）"
     },
     "summary": {
-      "zh-CN": "超过数十 KB 的知识包或 Bitmap 应写入匿名共享内存或临时文件并仅传 FD。",
-      "en": "Pass large payloads via SharedMemory or ParcelFileDescriptor instead of inline Parcel bytes."
+      "zh-CN": "Binder 的 `oneway` 异步调用为了防止发送方狂发消息饿死同步关键调用，内核只允许它使用总缓冲区的**一半**（约 `512KB`）。"
     },
     "objectives": [
       {
-        "zh-CN": "理解ParcelFileDescriptor 跨进程传递大块共享内存的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of ParcelFileDescriptor for Large Payloads"
+        "zh-CN": "Binder 对 `oneway` 异步事务限制一半缓冲区是为了什么？"
       }
     ],
     "termIds": [
-      "term.bipc.pfd"
+      "term.oneway",
+      "term.Binder",
+      "term.异步"
     ],
     "exampleIds": [
-      "ex.bipc.ashmem-parcel-file-descriptor.demo"
-    ],
-    "exerciseIds": [
-      "ex.bipc.ashmem-parcel-file-descriptor.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-binder-ipc-parcel-budget.async-budget.drill"
+    ]
   },
   {
-    "id": "bipc.oneway-async-vs-sync-block",
-    "domain": "systems",
+    "id": "systems.android-binder-ipc-parcel-budget.cursor-window",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "AIDL oneway 异步单向调用与主线程阻塞规避",
-      "en": "AIDL oneway Async vs Synchronous Calls"
+      "zh-CN": "CursorWindow 分页避免大查询爆窗"
     },
     "summary": {
-      "zh-CN": "oneway 仅将请求写入内核缓冲区即返回，避免跨进程服务端卡顿拖死调用方。",
-      "en": "oneway AIDL calls return as soon as the transaction is queued, avoiding caller stalls."
+      "zh-CN": "Android `ContentProvider` 跨进程查询结果装在固定大小（默认约 `2MB`）的 `CursorWindow` 里，单行超大（如存 Base64 图片）会直接报 `Row too big`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解AIDL oneway 异步单向调用与主线程阻塞规避的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of AIDL oneway Async vs Synchronous Calls"
+        "zh-CN": "遇到 `CursorWindow: Row too big` 错误的根本解法是什么？"
       }
     ],
     "termIds": [
-      "term.bipc.oneway"
+      "term.CursorWindow",
+      "term.SQLite",
+      "term.分页"
     ],
     "exampleIds": [
-      "ex.bipc.oneway-async-vs-sync-block.demo"
-    ],
-    "exerciseIds": [
-      "ex.bipc.oneway-async-vs-sync-block.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "bipc.bundle-savedinstancestate-budget",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Activity onSaveInstanceState 共享 Binder 通道预算",
-      "en": "onSaveInstanceState Binder Budget"
-    },
-    "summary": {
-      "zh-CN": "Fragment 参数与 savedInstanceState 经由 Binder 发往 system_server，应控制在 50KB 内。",
-      "en": "Keep savedInstanceState Bundles under ~50KB because they travel over Binder to system_server."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Activity onSaveInstanceState 共享 Binder 通道预算的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of onSaveInstanceState Binder Budget"
-      }
-    ],
-    "termIds": [
-      "term.bipc.saved-state"
-    ],
-    "exampleIds": [
-      "ex.bipc.bundle-savedinstancestate-budget.demo"
-    ],
-    "exerciseIds": [
-      "ex.bipc.bundle-savedinstancestate-budget.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "bipc.parcel-recycle-object-pool",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Parcel.obtain() 与 finally recycle() 复用原生缓冲",
-      "en": "Parcel.obtain() & recycle() Pooling"
-    },
-    "summary": {
-      "zh-CN": "手动序列化 Parcel 后必须在 finally 中调用 recycle() 归还全局对象池。",
-      "en": "Always call Parcel.recycle() in finally blocks to return native buffers to the pool."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Parcel.obtain() 与 finally recycle() 复用原生缓冲的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Parcel.obtain() & recycle() Pooling"
-      }
-    ],
-    "termIds": [
-      "term.bipc.parcel-pool"
-    ],
-    "exampleIds": [
-      "ex.bipc.parcel-recycle-object-pool.demo"
-    ],
-    "exerciseIds": [
-      "ex.bipc.parcel-recycle-object-pool.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "bipc.aidl-typed-object-stability",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Parcelize 编译期生成代码与跨版本字段兼容",
-      "en": "@Parcelize & Versioned Parcelable"
-    },
-    "summary": {
-      "zh-CN": "跨进程持久化或长连接协议避免直接用 @Parcelize，优先使用 Protobuf 序列化。",
-      "en": "Prefer Protobuf over @Parcelize for persisted or cross-version IPC contracts."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Parcelize 编译期生成代码与跨版本字段兼容的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of @Parcelize & Versioned Parcelable"
-      }
-    ],
-    "termIds": [
-      "term.bipc.parcelize"
-    ],
-    "exampleIds": [
-      "ex.bipc.aidl-typed-object-stability.demo"
-    ],
-    "exerciseIds": [
-      "ex.bipc.aidl-typed-object-stability.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-binder-ipc-parcel-budget.cursor-window.drill"
+    ]
   }
 ]

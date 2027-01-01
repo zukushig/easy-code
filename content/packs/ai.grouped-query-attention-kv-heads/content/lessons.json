@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.grouped-query-attention-kv-heads.mha-gqa-mqa",
+    "title": "MHA、GQA 与 MQA 的 KV 头数对比",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "GQA",
+      "KV Cache",
+      "MHA / MQA"
+    ],
+    "hook": "自回归推理时，KV Cache 显存随头数线性膨胀；GQA（Grouped-Query Attention）让多个 Query 头共享同一组 K/V 头，在几乎不损质量的前提下把 KV Cache 显存砍掉好几倍。",
+    "predict": {
+      "language": "python",
+      "code": "q_heads = 32\nkv_heads = 8\nprint(q_heads // kv_heads)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "每 4 个 Query 头共享 1 组 K/V 头，KV Cache 显存降至原来的 1/4。"
+        },
+        {
+          "label": "32",
+          "isCorrect": false,
+          "feedback": "那是标准 MHA（kv_heads == q_heads）。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "那是 MQA（kv_heads == 1）。"
+        }
+      ]
+    },
+    "pitfall": "当 `kv_heads` 不能整除 `q_heads` 时，分组映射会出错；模型超参里必须保证 `q_heads % kv_heads == 0`。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `q_heads = 64, kv_heads = 8` 时每组共享同一个 KV 头的 Q 头数量。",
+      "starterCode": "q_heads, kv_heads = 64, 8\nprint(kv_heads)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用整除 `q_heads // kv_heads`。"
+      ],
+      "solutionCode": "q_heads, kv_heads = 64, 8\nprint(q_heads // kv_heads)"
+    },
+    "review": {
+      "question": "GQA 相比标准 MHA 最大的推理收益是什么？",
+      "answer": "显著压缩 KV Cache 显存占用与解码阶段的显存带宽压力。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.grouped-query-attention-kv-heads.head-mapping",
+    "title": "Query 头到 KV 头的下标映射",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.grouped-query-attention-kv-heads.mha-gqa-mqa"
+    ],
+    "terms": [
+      "group_size",
+      "KV Head Index",
+      "repeat_interleave"
+    ],
+    "hook": "工程实现里千万别傻乎乎先用 `repeat_interleave` 把 K/V 真复制 4 份塞进显存；只需在注意力算子里用 `kv_idx = q_idx // group_size` 间接寻址，就能零拷贝复用 KV 缓存。",
+    "predict": {
+      "language": "python",
+      "code": "group_size = 4\nq_indices = [0, 3, 4, 7]\nprint([i // group_size for i in q_indices])",
+      "options": [
+        {
+          "label": "[0, 0, 1, 1]",
+          "isCorrect": true,
+          "feedback": "0~3 号 Q 头共享 0 号 KV 头，4~7 号 Q 头共享 1 号 KV 头。"
+        },
+        {
+          "label": "[0, 1, 2, 3]",
+          "isCorrect": false,
+          "feedback": "整除会按 group_size 分组。"
+        },
+        {
+          "label": "[0, 3, 0, 3]",
+          "isCorrect": false,
+          "feedback": "那是取模 `%`，不是整除 `//`。"
+        }
+      ]
+    },
+    "pitfall": "若误写成 `q_idx % group_size`，同一组的相邻 Q 头会跨组读取不相干的 KV 头，输出直接崩坏。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 `q_idx = 11, group_size = 4` 对应的 KV 头索引（预期 `2`）。",
+      "starterCode": "q_idx, group_size = 11, 4\nprint(q_idx % group_size)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "把取模 `%` 改为整除 `//`。"
+      ],
+      "solutionCode": "q_idx, group_size = 11, 4\nprint(q_idx // group_size)"
+    },
+    "review": {
+      "question": "解码算子中映射 GQA 头索引时，为什么优先用 `q_idx // group_size` 寻址而不是复制张量？",
+      "answer": "直接按索引复用避免物化冗余 KV 副本，真正省下显存带宽。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.grouped-query-attention-kv-heads.kv-savings",
+    "title": "KV Cache 节省比例估算",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.grouped-query-attention-kv-heads.head-mapping"
+    ],
+    "terms": [
+      "显存预算",
+      "长上下文",
+      "GQA"
+    ],
+    "hook": "在 128K 超长上下文场景下，GQA 把 `kv_heads` 从 `32` 降到 `4`，直接省下 `87.5%` 的 KV Cache 空间，是手机端和服务端长对话得以落地的关键。",
+    "predict": {
+      "language": "python",
+      "code": "saving = (1 - 4 / 32) * 100\nprint(saving)",
+      "options": [
+        {
+          "label": "87.5",
+          "isCorrect": true,
+          "feedback": "只保留 1/8 的 KV 头，等价于节省 87.5% 的 KV Cache 显存。"
+        },
+        {
+          "label": "12.5",
+          "isCorrect": false,
+          "feedback": "12.5% 是剩余占用比例，不是节省比例。"
+        },
+        {
+          "label": "75.0",
+          "isCorrect": false,
+          "feedback": "8/32 才会节省 75%。"
+        }
+      ]
+    },
+    "pitfall": "GQA 降低的是 **KV Cache** 显存，不减少模型 MLP 层权重大小；总显存估算时仍要把权重和激活峰值加进去。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `q_heads = 32, kv_heads = 8` 时的 KV Cache 节省百分比（预期 `75.0`）。",
+      "starterCode": "q_heads, kv_heads = 32, 8\nprint((kv_heads / q_heads) * 100)",
+      "expectedOutput": "75.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "用 `(1 - kv_heads / q_heads) * 100`。"
+      ],
+      "solutionCode": "q_heads, kv_heads = 32, 8\nprint((1 - kv_heads / q_heads) * 100)"
+    },
+    "review": {
+      "question": "把 `kv_heads` 从 32 改成 8 会减少多少比例的 KV Cache 显存？",
+      "answer": "`75%`（仅保留原来的 `1/4`）。"
+    }
+  }
+]

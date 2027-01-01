@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.datastore-protobuf.varint",
+    "title": "Varint 变长整数省空间原理",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Protobuf",
+      "Varint",
+      "线格式"
+    ],
+    "hook": "JSON 存数字 `1` 占 1 字节但存键名占一堆引号；Protobuf 用 **Varint** 变长整数编码——每个字节最高位 `MSB=1` 表示「后面还有字节」，`0~127` 只占 `1` 字节！",
+    "predict": {
+      "language": "python",
+      "code": "def varint_size(n):\n    size = 1\n    while n >= 128:\n        n >>= 7\n        size += 1\n    return size\n\nprint(varint_size(127), varint_size(128))",
+      "options": [
+        {
+          "label": "1 2",
+          "isCorrect": true,
+          "feedback": "127 能放进 7 个数据位只需 1 字节；128 起需 2 字节。"
+        },
+        {
+          "label": "1 1",
+          "isCorrect": false,
+          "feedback": "第 8 位是续传标记位（MSB），单个字节只能存 7 位有效数值。"
+        },
+        {
+          "label": "4 4",
+          "isCorrect": false,
+          "feedback": "定长 int32 才会恒占 4 字节。"
+        }
+      ]
+    },
+    "pitfall": "普通 Varint 对**负数**极不友好（补码高位全是 1，会占满 10 字节）；频繁出现负数的字段应声明为 `sint32 / sint64`（底层用 ZigZag 编码）。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `n = 300` 使用 Varint 编码所需的字节数（预期 `2`）。",
+      "starterCode": "def varint_size(n):\n    size = 1\n    while n >= 256:\n        n >>= 8\n        size += 1\n    return size\n\nprint(varint_size(300))",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "每个 Varint 字节只有 `7` 位数据位，判断条件用 `n >= 128` 且右移 `7`。"
+      ],
+      "solutionCode": "def varint_size(n):\n    size = 1\n    while n >= 128:\n        n >>= 7\n        size += 1\n    return size\n\nprint(varint_size(300))"
+    },
+    "review": {
+      "question": "为什么 Protobuf 中频繁保存负数的字段应该选 `sint32` 而不是 `int32`？",
+      "answer": "普通 Varint 编码负数补码会占用 10 字节；`sint32` 先做 ZigZag 映射把小负数变成小正整数，体积大幅缩小。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.datastore-protobuf.tag-wire-type",
+    "title": "Tag = (field_number << 3) | wire_type",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.datastore-protobuf.varint"
+    ],
+    "terms": [
+      "Field Tag",
+      "Wire Type",
+      "向后兼容"
+    ],
+    "hook": "Protobuf 线上根本不传字段名字符串，只传一个极小的 `tag = (field_number << 3) | wire_type`；老版本遇到不认识的新字段，只需看 `wire_type` 就能准确跳过对应字节数，天然向后兼容。",
+    "predict": {
+      "language": "python",
+      "code": "field_number = 1\nwire_type = 0  # Varint\nprint((field_number << 3) | wire_type)",
+      "options": [
+        {
+          "label": "8",
+          "isCorrect": true,
+          "feedback": "字段编号左移 3 位留出低 3 位存放 wire_type。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "左移 3 位等价于乘以 8。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "wire_type 占低 3 位，这里是 0。"
+        }
+      ]
+    },
+    "pitfall": "`1~15` 号字段的 tag 只需 `1` 字节就能编完；因此要把最高频出现的字段优先分配 `1~15` 号！",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `field_number = 2`、`wire_type = 2`（长度前缀字符串/字节）的 tag 数值（预期 `18`）。",
+      "starterCode": "field_number, wire_type = 2, 2\nprint(field_number | wire_type)",
+      "expectedOutput": "18\n",
+      "validationMode": "exact",
+      "hints": [
+        "先将 `field_number` 左移 3 位：`(field_number << 3) | wire_type`。"
+      ],
+      "solutionCode": "field_number, wire_type = 2, 2\nprint((field_number << 3) | wire_type)"
+    },
+    "review": {
+      "question": "为什么 Protobuf 定义消息时建议把最高频字段放在 `1~15` 编号？",
+      "answer": "因为低 3 位留给 `wire_type`，编号 `1~15` 的 tag 刚好能放进单个字节（< 128）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.datastore-protobuf.unknown-fields",
+    "title": "保留未知字段实现无损透传",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.datastore-protobuf.tag-wire-type"
+    ],
+    "terms": [
+      "Unknown Fields",
+      "向前兼容",
+      "Schema 演进"
+    ],
+    "hook": "如果网关服务用的还是旧版 `.proto`，却在解析-再序列化时把「不认识的未知字段」全丢了，下游新服务就会收不到新字段；现代 Proto3 默认**保留并原样透传**未知字段。",
+    "predict": {
+      "language": "text",
+      "code": "旧版本客户端/网关读取含新字段的 Protobuf 消息并重新写出时，理想行为是？",
+      "options": [
+        {
+          "label": "忽略业务语义但保留未知字段字节，保证往返无损",
+          "isCorrect": true,
+          "feedback": "支撑微服务灰度发布。"
+        },
+        {
+          "label": "直接抛异常拒收整条消息",
+          "isCorrect": false,
+          "feedback": "会导致灰度期间全链路故障。"
+        },
+        {
+          "label": "用新字段覆盖 1 号字段",
+          "isCorrect": false,
+          "feedback": "会破坏已有数据。"
+        }
+      ]
+    },
+    "pitfall": "把已删除的字段直接改名复用会导致新旧两端把不同语义的值塞进同一编号，这是比丢字段更隐蔽的线上事故。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出支持无损透传未知字段的 Protobuf 机制名（`unknown fields`）。",
+      "starterCode": "print(\"drop-all\")",
+      "expectedOutput": "unknown fields\n",
+      "validationMode": "contains",
+      "hints": [
+        "把输出改为 `\"unknown fields\"`。"
+      ],
+      "solutionCode": "print(\"unknown fields\")"
+    },
+    "review": {
+      "question": "为什么 Protobuf 中「字段名」改名通常不会破坏线上二进制兼容性，但改「字段编号」会？",
+      "answer": "因为线上二进制格式只传输字段编号（tag）而不传输字段名字符串。"
+    }
+  }
+]

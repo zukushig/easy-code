@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.ondevice-litert-nnapi.litert-delegates",
+    "title": "LiteRT（原 TFLite）与硬件 Delegate 分图",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "LiteRT",
+      "Delegate",
+      "子图划分"
+    ],
+    "hook": "LiteRT（原 TensorFlow Lite）允许把计算图里的支持算子通过 **Delegate**（GPU / NPU / Hexagon）卸载到专用硬件执行，仅将不支持的少数算子留给 CPU 回退执行。",
+    "predict": {
+      "language": "python",
+      "code": "ops_total, ops_npu = 120, 114\nprint(ops_total - ops_npu)",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "仅有 6 个算子回退到 CPU，其余 114 个在 NPU 执行。"
+        },
+        {
+          "label": "114",
+          "isCorrect": false,
+          "feedback": "114 是 NPU 承接的算子数。"
+        }
+      ]
+    },
+    "pitfall": "如果图中间反复出现「NPU -> CPU -> NPU」切换，频繁张量拷贝往往比全程跑 CPU 还慢。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个 `100` 算子的模型中 `85` 个成功下沉到 Delegate，回退到 CPU 的算子占比是百分之几（`15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 - 85 = 15。"
+      ],
+      "solutionCode": "print(100 - 85)"
+    },
+    "review": {
+      "question": "LiteRT 使用硬件 Delegate 时，最怕出现哪种图划分退化？",
+      "answer": "算子在 NPU 和 CPU 之间频繁往返切换（多子图碎片），产生高昂的内存拷贝与同步开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.ondevice-litert-nnapi.int8-full-quant",
+    "title": "全整数量化（INT8）满足 NPU 硬件偏好",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.ondevice-litert-nnapi.litert-delegates"
+    ],
+    "terms": [
+      "INT8 量化",
+      "PTQ",
+      "校准集"
+    ],
+    "hook": "大多数手机 NPU 对 **INT8 整数矩阵乘**能效比远超 FP32。做训练后静态量化（PTQ）时，需要用百余张代表性校准样本统计每层激活范围（scale / zero_point），防止精度大幅下滑。",
+    "predict": {
+      "language": "python",
+      "code": "fp32_mb = 40\nint8_mb = fp32_mb // 4\nprint(int8_mb)",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "FP32 转 INT8 理论上模型体积缩小为 1/4（10MB）。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "20MB 是 FP16 体积。"
+        }
+      ]
+    },
+    "pitfall": "校准集分布与真实用户场景不符（如只拿纯白图校准），会导致量化后的 scale 失真。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个 `80` MB 的 FP32 模型经全 INT8 量化后大约占用多少 MB（`20`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "80 // 4 = 20。"
+      ],
+      "solutionCode": "print(80 // 4)"
+    },
+    "review": {
+      "question": "端侧模型做 INT8 静态量化（PTQ）时为什么需要校准数据集？",
+      "answer": "用于估计各层激活值的数值分布范围，计算合理的 `scale` 和 `zero_point`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.ondevice-litert-nnapi.warmup-and-cache",
+    "title": "Delegate 首次编译缓存与预热策略",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.ondevice-litert-nnapi.int8-full-quant"
+    ],
+    "terms": [
+      "模型编译缓存",
+      "Warmup",
+      "首帧延迟"
+    ],
+    "hook": "GPU/NPU Delegate 在首次初始化时常需把计算图编译为设备着色器或二进制指令（耗时数百毫秒到数秒）。开启序列化缓存目录并在后台做一次 **Warmup** 推理，可大幅压低用户第一次触发时的等待。",
+    "predict": {
+      "language": "python",
+      "code": "first_ms, cached_ms = 1800, 45\nprint(first_ms // cached_ms)",
+      "options": [
+        {
+          "label": "40",
+          "isCorrect": true,
+          "feedback": "命中编译缓存后冷启动耗时缩短为原来的 1/40。"
+        },
+        {
+          "label": "45",
+          "isCorrect": false,
+          "feedback": "45ms 是命中缓存后的耗时。"
+        }
+      ]
+    },
+    "pitfall": "App 升级替换模型文件后若不按模型哈希区分缓存键，可能误加载旧模型的失效二进制缓存。",
+    "drill": {
+      "language": "python",
+      "prompt": "首次编译耗时 `1200` ms，命中缓存后仅 `60` ms，省下了多少 ms（`1140`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1140\n",
+      "validationMode": "exact",
+      "hints": [
+        "1200 - 60 = 1140。"
+      ],
+      "solutionCode": "print(1200 - 60)"
+    },
+    "review": {
+      "question": "为什么端侧 Delegate 缓存目录通常要带上模型版本号或哈希？",
+      "answer": "防止模型更新或系统驱动变更后误加载不匹配的旧编译产物。"
+    }
+  }
+]

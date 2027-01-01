@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "physics.simulation-verlet.verlet-pos",
+    "title": "Verlet 积分隐式表达速度更稳",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "物理引擎",
+      "Verlet",
+      "数值稳定"
+    ],
+    "hook": "传统欧拉法易累积能量发散让布料/绳索炸飞。Verlet 积分用 `next_x = 2*x - prev_x + a*dt*dt` 无需显式存速度，约束求解极其稳定。",
+    "predict": {
+      "language": "python",
+      "code": "prev_x, x, a, dt = 0.0, 1.0, 0.0, 1.0\nprint(2 * x - prev_x + a * dt * dt)",
+      "options": [
+        {
+          "label": "2.0",
+          "isCorrect": true,
+          "feedback": "匀速运动下自动继承上一帧位移 1.0 继续前进到 2.0。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "2*1 - 0 = 2.0。"
+        }
+      ]
+    },
+    "pitfall": "把变化剧烈的渲染帧间隔 `dt` 直接喂给物理步进会导致低帧率设备上物体穿墙；物理引擎应始终用固定时间步长（Fixed Timestep）。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `prev_x=2.0, x=5.0, a=0.0, dt=1.0` 的下一帧位置整数（`8`）。",
+      "starterCode": "prev_x, x = 2.0, 5.0\nprint(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "套用 `2 * x - prev_x`。"
+      ],
+      "solutionCode": "prev_x, x = 2.0, 5.0\nprint(int(2 * x - prev_x))"
+    },
+    "review": {
+      "question": "游戏物理引擎为什么普遍使用固定时间步长（如 60Hz）而不是直接用屏幕渲染帧耗时 `dt`？",
+      "answer": "保证不同刷新率设备上物理轨迹可复现、数值稳定，防止卡顿瞬间大 `dt` 导致高速物体穿墙。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "physics.simulation-verlet.aabb-collide",
+    "title": "AABB 矩形快速碰撞检测",
+    "difficulty": "intermediate",
+    "prereq": [
+      "physics.simulation-verlet.verlet-pos"
+    ],
+    "terms": [
+      "AABB",
+      "碰撞检测",
+      "游戏开发"
+    ],
+    "hook": "精确多边形求交耗时高，游戏引擎先做 Broadphase AABB 包围盒检测：只要 X 轴与 Y 轴投影**同时重叠**才继续精细判定。",
+    "predict": {
+      "language": "python",
+      "code": "a = (0, 10)\nb = (8, 15)\nprint(a[1] > b[0] and b[1] > a[0])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "区间 [0, 10] 与 [8, 15] 在 [8, 10] 发生重叠。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "存在交集。"
+        }
+      ]
+    },
+    "pitfall": "高速子弹一帧飞过整堵墙，离散碰撞检测两帧都在墙外侧会直接穿墙（需要连续碰撞检测 CCD）。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `[0, 5]` 与 `[6, 10]` 是否发生重叠（打印 `False`）。",
+      "starterCode": "a, b = (0, 5), (6, 10)\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `a[1] > b[0] and b[1] > a[0]`。"
+      ],
+      "solutionCode": "a, b = (0, 5), (6, 10)\nprint(a[1] > b[0] and b[1] > a[0])"
+    },
+    "review": {
+      "question": "碰撞检测中的「隧道效应」（Tunneling）是什么？",
+      "answer": "高速运动物体在单个时间步内跨过薄障碍物，导致离散采样完全漏掉碰撞。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "physics.simulation-verlet.restitution",
+    "title": "弹性系数（Restitution）反弹衰减",
+    "difficulty": "intermediate",
+    "prereq": [
+      "physics.simulation-verlet.aabb-collide"
+    ],
+    "terms": [
+      "弹性碰撞",
+      "动量",
+      "物理"
+    ],
+    "hook": "小球落地反弹时速度反转并乘以弹性恢复系数 `e ∈ [0, 1]`：`e=1` 无限弹跳，`e=0` 完全贴地不弹。",
+    "predict": {
+      "language": "python",
+      "code": "v, e = -10.0, 0.8\nprint(-v * e)",
+      "options": [
+        {
+          "label": "8.0",
+          "isCorrect": true,
+          "feedback": "触地后速度反向向上并衰减为 8.0。"
+        },
+        {
+          "label": "-8.0",
+          "isCorrect": false,
+          "feedback": "触地反弹必须反转速度符号。"
+        }
+      ]
+    },
+    "pitfall": "弹性系数误设为 `> 1.0` 会让球每弹一次越跳越高，最终速度数值爆炸。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算速度 `-20.0` 在弹性系数 `e=0.5` 反弹后的向上速度整数（`10`）。",
+      "starterCode": "v, e = -20.0, 0.5\nprint(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(-v * e)`。"
+      ],
+      "solutionCode": "v, e = -20.0, 0.5\nprint(int(-v * e))"
+    },
+    "review": {
+      "question": "物理仿真中弹性系数 `e` 取 `0` 和 `1` 分别代表什么碰撞？",
+      "answer": "`e=0` 为完全非弹性碰撞（粘住不反弹），`e=1` 为理想完全弹性碰撞（机械能不损失）。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "protocols.serialization.proto-field-num",
+    "title": "Protobuf 字段编号保障前后向兼容",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Protobuf",
+      "RPC",
+      "兼容性"
+    ],
+    "hook": "JSON 每次传输都要重复发字段名字符串；Protobuf 用紧凑的**整数编号（Tag）**编码，既大幅省带宽，又能安全新增可选字段不破坏老客户端。",
+    "predict": {
+      "language": "python",
+      "code": "msg_old = {1: 'lin'}\nmsg_new = {1: 'lin', 2: 20}\nprint(msg_new[1] == msg_old[1])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "老客户端跳过不认识的字段编号 2，仍能无损读取字段 1。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "编号 1 保持不变。"
+        }
+      ]
+    },
+    "pitfall": "上线后**绝不要修改或复用**已废弃字段的数字编号（需用 `reserved` 锁住），否则老消息会被解码成错误类型。",
+    "drill": {
+      "language": "python",
+      "prompt": "老消息 `{1: 'ok'}` 被新增字段 `{2: 'extra'}` 后的解码器读取，打印字段 `1` 的值（`ok`）。",
+      "starterCode": "msg = {1: 'ok', 2: 'extra'}\nprint('')",
+      "expectedOutput": "ok\n",
+      "validationMode": "exact",
+      "hints": [
+        "按字段编号 `1` 读取。"
+      ],
+      "solutionCode": "msg = {1: 'ok', 2: 'extra'}\nprint(msg[1])"
+    },
+    "review": {
+      "question": "为什么 Protobuf 删除字段后要用 `reserved` 保留原来的编号？",
+      "answer": "防止未来有人复用同一编号，导致存量旧数据或老客户端把两个完全不同的字段混为一谈。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "protocols.serialization.varint",
+    "title": "Varint 变长整数压缩小数字",
+    "difficulty": "intermediate",
+    "prereq": [
+      "protocols.serialization.proto-field-num"
+    ],
+    "terms": [
+      "Varint",
+      "二进制",
+      "压缩"
+    ],
+    "hook": "真实业务里绝大多数整数都是 `0~100` 的小值。Varint 只用 `1` 字节存 `< 128` 的数，最高位作「是否还有下一字节」的续传标志。",
+    "predict": {
+      "language": "python",
+      "code": "n = 100\nprint(1 if n < 128 else 2)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "100 小于 128，Varint 只需 1 字节而非定长 4/8 字节。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "高位续传位为 0。"
+        }
+      ]
+    },
+    "pitfall": "直接用普通 Varint 编码负数补码（高位全是 1）会占满整整 10 字节；有符号负数应先做 ZigZag 映射。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断无符号整数 `150` 在 Varint 编码下需要几个字节（打印 `2`）。",
+      "starterCode": "n = 150\nprint(1)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "大于等于 `128` 至少需 2 字节。"
+      ],
+      "solutionCode": "n = 150\nprint(1 if n < 128 else 2)"
+    },
+    "review": {
+      "question": "为什么 Protobuf 对可能有负数的字段提供 `sint32`（ZigZag）？",
+      "answer": "普通负数的二进制补码高位全是 1，会让 Varint 退化占满 10 字节；ZigZag 将 `-1, 1, -2` 映射到小正数高效压缩。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "protocols.serialization.schema-json",
+    "title": "JSON 可读调试 vs 二进制高性能",
+    "difficulty": "intermediate",
+    "prereq": [
+      "protocols.serialization.varint"
+    ],
+    "terms": [
+      "JSON",
+      "Protobuf",
+      "权衡"
+    ],
+    "hook": "对外开放 API 与配置优先用人类可读、浏览器零依赖的 JSON；内部高 QPS 微服务高频 RPC 优先用强类型、体积小且反序列化极快的 Protobuf。",
+    "predict": {
+      "language": "python",
+      "code": "json_b, proto_b = 120, 28\nprint(json_b - proto_b)",
+      "options": [
+        {
+          "label": "92",
+          "isCorrect": true,
+          "feedback": "二进制编码省下 92 字节带宽与解析开销。"
+        },
+        {
+          "label": "28",
+          "isCorrect": false,
+          "feedback": "28 是 Protobuf 大小。"
+        }
+      ]
+    },
+    "pitfall": "拿 JSON 传 64 位雪花 ID 给前端 JS（`Number.MAX_SAFE_INTEGER = 2^53 - 1`）会被静默截断最后几位！必须序列化成字符串。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知 JS 安全整数上限约 `53` 位，检查 `64` 位 ID 是否需要转字符串（打印 `True`）。",
+      "starterCode": "id_bits = 64\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `id_bits > 53`。"
+      ],
+      "solutionCode": "id_bits = 64\nprint(id_bits > 53)"
+    },
+    "review": {
+      "question": "后端返回 64 位整数 ID 给前端 JSON 时为什么要转成字符串？",
+      "answer": "因为 JavaScript `Number` 是双精度浮点，超过 `2^53 - 1` 的大整数会丢失末尾精度导致 ID 错乱。"
+    }
+  }
+]

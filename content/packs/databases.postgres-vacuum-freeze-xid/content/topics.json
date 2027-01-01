@@ -1,192 +1,71 @@
 [
   {
-    "id": "databases.postgres-vacuum-freeze-xid.xid-modulo",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "32 位事务 ID 模比较",
-      "en": "32-bit XID Modulo Comparison"
-    },
-    "summary": {
-      "zh-CN": "使用无符号模 2^31 差值判断事务先后。",
-      "en": "Compare 32-bit XIDs using signed 31-bit distance."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证32 位事务 ID 模比较",
-        "en": "Understand and verify 32-bit XID Modulo Comparison"
-      }
-    ],
-    "termIds": [
-      "term.databases.postgres-vacuum-freeze-xid.xid-modulo"
-    ],
-    "exampleIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.xid-modulo.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.xid-modulo.exercise"
-    ]
-  },
-  {
     "id": "databases.postgres-vacuum-freeze-xid.dead-tuples",
-    "domain": "databases",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "死元组膨胀估算",
-      "en": "Dead Tuple Bloat Estimate"
+      "zh-CN": "MVCC 产生死元组需要 VACUUM 回收"
     },
     "summary": {
-      "zh-CN": "计算 UPDATE/DELETE 后待回收的死元组占比。",
-      "en": "Compute ratio of dead tuples awaiting reclamation."
+      "zh-CN": "PostgreSQL 更新一行时并非原地覆写，而是标旧行过期并插入新行。长期不跑 `VACUUM` 清理死元组会让表空间虚胖、全表扫描越来越慢。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证死元组膨胀估算",
-        "en": "Understand and verify Dead Tuple Bloat Estimate"
+        "zh-CN": "`VACUUM` 和 `VACUUM FULL` 在锁级别上的核心区别是什么？"
       }
     ],
     "termIds": [
-      "term.databases.postgres-vacuum-freeze-xid.dead-tuples"
+      "term.PostgreSQL",
+      "term.VACUUM",
+      "term.MVCC"
     ],
     "exampleIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.dead-tuples.demo"
-    ],
-    "prerequisites": [
-      "databases.postgres-vacuum-freeze-xid.xid-modulo"
-    ],
-    "estimatedMinutes": 12,
-    "exerciseIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.dead-tuples.exercise"
+      "ex.databases.postgres-vacuum-freeze-xid.dead-tuples.drill"
     ]
   },
   {
-    "id": "databases.postgres-vacuum-freeze-xid.autovacuum-threshold",
-    "domain": "databases",
+    "id": "databases.postgres-vacuum-freeze-xid.xid-wrap",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Autovacuum 触发阈值",
-      "en": "Autovacuum Trigger Threshold"
+      "zh-CN": "32 位事务 ID（XID）约 20 亿回卷风险"
     },
     "summary": {
-      "zh-CN": "按基础阈值加缩放因子判断是否启动清理。",
-      "en": "Trigger cleanup when dead tuples exceed base + scale * live."
+      "zh-CN": "PG 事务 ID 是 32 位回环整数（模 `2^32`）。如果不定期 `VACUUM FREEZE` 冻结远古行，超过约 `20 亿` 笔事务后旧行可能突然「看起来像未来数据」全部凭空消失！"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证Autovacuum 触发阈值",
-        "en": "Understand and verify Autovacuum Trigger Threshold"
+        "zh-CN": "PostgreSQL `VACUUM FREEZE` 的根本目的是什么？"
       }
     ],
     "termIds": [
-      "term.databases.postgres-vacuum-freeze-xid.autovacuum-threshold"
+      "term.XID",
+      "term.Freeze",
+      "term.PostgreSQL"
     ],
     "exampleIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.autovacuum-threshold.demo"
-    ],
-    "prerequisites": [
-      "databases.postgres-vacuum-freeze-xid.dead-tuples"
-    ],
-    "estimatedMinutes": 14,
-    "exerciseIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.autovacuum-threshold.exercise"
+      "ex.databases.postgres-vacuum-freeze-xid.xid-wrap.drill"
     ]
   },
   {
-    "id": "databases.postgres-vacuum-freeze-xid.freeze-age",
-    "domain": "databases",
+    "id": "databases.postgres-vacuum-freeze-xid.autovac-tune",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "冻结年龄计算",
-      "en": "Freeze Age Calculation"
+      "zh-CN": "给超大表调低 autovacuum 触发比例"
     },
     "summary": {
-      "zh-CN": "监测 relfrozenxid 距当前事务 ID 的年龄。",
-      "en": "Track age between relfrozenxid and current XID."
+      "zh-CN": "默认 `scale_factor = 0.2` 意味着 1 亿行的大表要攒够 **2000 万**死行才自动清理！超大表应把比例下调到 `0.01` 甚至固定阈值。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证冻结年龄计算",
-        "en": "Understand and verify Freeze Age Calculation"
+        "zh-CN": "为什么对亿级大表要专门下调 `autovacuum_vacuum_scale_factor`？"
       }
     ],
     "termIds": [
-      "term.databases.postgres-vacuum-freeze-xid.freeze-age"
+      "term.autovacuum",
+      "term.大表",
+      "term.调优"
     ],
     "exampleIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.freeze-age.demo"
-    ],
-    "prerequisites": [
-      "databases.postgres-vacuum-freeze-xid.autovacuum-threshold"
-    ],
-    "estimatedMinutes": 16,
-    "exerciseIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.freeze-age.exercise"
-    ]
-  },
-  {
-    "id": "databases.postgres-vacuum-freeze-xid.visibility-map",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "可见性映射位图",
-      "en": "Visibility Map Bitmap"
-    },
-    "summary": {
-      "zh-CN": "跳过全可见且已冻结的数据页以加速扫描。",
-      "en": "Skip all-visible frozen pages to speed up vacuum."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证可见性映射位图",
-        "en": "Understand and verify Visibility Map Bitmap"
-      }
-    ],
-    "termIds": [
-      "term.databases.postgres-vacuum-freeze-xid.visibility-map"
-    ],
-    "exampleIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.visibility-map.demo"
-    ],
-    "prerequisites": [
-      "databases.postgres-vacuum-freeze-xid.freeze-age"
-    ],
-    "estimatedMinutes": 18,
-    "exerciseIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.visibility-map.exercise"
-    ]
-  },
-  {
-    "id": "databases.postgres-vacuum-freeze-xid.fsm-reuse",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "空闲空间映射复用",
-      "en": "Free Space Map Reuse"
-    },
-    "summary": {
-      "zh-CN": "优先将新元组写入空闲字节足够的已有页。",
-      "en": "Place new tuples on existing pages with free space."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证空闲空间映射复用",
-        "en": "Understand and verify Free Space Map Reuse"
-      }
-    ],
-    "termIds": [
-      "term.databases.postgres-vacuum-freeze-xid.fsm-reuse"
-    ],
-    "exampleIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.fsm-reuse.demo"
-    ],
-    "prerequisites": [
-      "databases.postgres-vacuum-freeze-xid.visibility-map"
-    ],
-    "estimatedMinutes": 20,
-    "exerciseIds": [
-      "ex.databases.postgres-vacuum-freeze-xid.fsm-reuse.exercise"
+      "ex.databases.postgres-vacuum-freeze-xid.autovac-tune.drill"
     ]
   }
 ]

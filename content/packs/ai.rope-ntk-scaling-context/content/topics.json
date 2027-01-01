@@ -1,192 +1,71 @@
 [
   {
-    "id": "ai.rope-ntk-scaling-context.inv-freq",
-    "domain": "ai-inference",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "基础逆频率表",
-      "en": "Base Inverse Frequency"
-    },
-    "summary": {
-      "zh-CN": "按维度下标指数衰减生成 RoPE 旋转角速度。",
-      "en": "Compute exponentially decaying inverse frequencies per dim pair."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证基础逆频率表",
-        "en": "Understand and verify Base Inverse Frequency"
-      }
-    ],
-    "termIds": [
-      "term.ai.rope-ntk-scaling-context.inv-freq"
-    ],
-    "exampleIds": [
-      "ex.ai.rope-ntk-scaling-context.inv-freq.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.rope-ntk-scaling-context.inv-freq.exercise"
-    ]
-  },
-  {
-    "id": "ai.rope-ntk-scaling-context.angle-pair",
-    "domain": "ai-inference",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "位置相位角计算",
-      "en": "Position Phase Angle"
-    },
-    "summary": {
-      "zh-CN": "位置下标乘以逆频率得到对应二维平面的旋转角。",
-      "en": "Multiply token position by inverse freq to get rotation angle."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证位置相位角计算",
-        "en": "Understand and verify Position Phase Angle"
-      }
-    ],
-    "termIds": [
-      "term.ai.rope-ntk-scaling-context.angle-pair"
-    ],
-    "exampleIds": [
-      "ex.ai.rope-ntk-scaling-context.angle-pair.demo"
-    ],
-    "prerequisites": [
-      "ai.rope-ntk-scaling-context.inv-freq"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.rope-ntk-scaling-context.angle-pair.exercise"
-    ]
-  },
-  {
-    "id": "ai.rope-ntk-scaling-context.cos-sin-rot",
-    "domain": "ai-inference",
+    "id": "ai.rope-ntk-scaling-context.rope-relative-angle",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "二维向量旋转",
-      "en": "2D Vector Rotation"
+      "zh-CN": "RoPE 通过复数旋转把相对位置融进内积"
     },
     "summary": {
-      "zh-CN": "对相邻 (x, y) 维度施加正交旋转矩阵保持模长不变。",
-      "en": "Apply orthogonal 2D rotation preserving vector norm."
+      "zh-CN": "传统绝对位置编码把位置向量直接**加**到词嵌入上。RoPE 改用二维旋转矩阵分别旋转 `Q` 和 `K` 向量：由于 `R(m)^T · R(n) = R(n - m)`，点积结果**天然只依赖相对距离 `n - m`**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证二维向量旋转",
-        "en": "Understand and verify 2D Vector Rotation"
+        "zh-CN": "RoPE 旋转位置编码相比绝对位置编码的核心数学性质是什么？"
       }
     ],
     "termIds": [
-      "term.ai.rope-ntk-scaling-context.cos-sin-rot"
+      "term.RoPE",
+      "term.旋转位置编码",
+      "term.相对位置"
     ],
     "exampleIds": [
-      "ex.ai.rope-ntk-scaling-context.cos-sin-rot.demo"
-    ],
-    "prerequisites": [
-      "ai.rope-ntk-scaling-context.angle-pair"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.rope-ntk-scaling-context.cos-sin-rot.exercise"
+      "ex.ai.rope-ntk-scaling-context.rope-relative-angle.drill"
     ]
   },
   {
-    "id": "ai.rope-ntk-scaling-context.ntk-base-scale",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
+    "id": "ai.rope-ntk-scaling-context.linear-pi-vs-ntk",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "NTK 基频缩放",
-      "en": "NTK Base Scaling"
+      "zh-CN": "线性位置插值（PI）vs NTK-Aware 高低频差异缩放"
     },
     "summary": {
-      "zh-CN": "增大 RoPE base 拉长低频波长以平滑外推上下文长度。",
-      "en": "Scale RoPE base upward to stretch low frequencies for long ctx."
+      "zh-CN": "想把 4K 训练的模型外推到 16K，**线性插值（PI）**把所有位置索引除以 4，会压扁高频细节导致近距离分辨力下降。**NTK-Aware** 改为增大 RoPE 基频 `base`（如 `10000 -> 500000`），高频几乎不动、低频平滑拉伸。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证NTK 基频缩放",
-        "en": "Understand and verify NTK Base Scaling"
+        "zh-CN": "NTK-Aware 缩放相比简单线性位置插值（PI）好在哪里？"
       }
     ],
     "termIds": [
-      "term.ai.rope-ntk-scaling-context.ntk-base-scale"
+      "term.NTK-Aware",
+      "term.位置插值",
+      "term.高频信息"
     ],
     "exampleIds": [
-      "ex.ai.rope-ntk-scaling-context.ntk-base-scale.demo"
-    ],
-    "prerequisites": [
-      "ai.rope-ntk-scaling-context.cos-sin-rot"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.rope-ntk-scaling-context.ntk-base-scale.exercise"
+      "ex.ai.rope-ntk-scaling-context.linear-pi-vs-ntk.drill"
     ]
   },
   {
-    "id": "ai.rope-ntk-scaling-context.norm-preserve",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
+    "id": "ai.rope-ntk-scaling-context.yarn-temperature",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "旋转模长不变性",
-      "en": "Norm Preservation Check"
+      "zh-CN": "YaRN 分频段插值与注意力温度补偿"
     },
     "summary": {
-      "zh-CN": "验证旋转前后二维向量欧氏范数误差接近零。",
-      "en": "Verify Euclidean norm stays unchanged after rotary transform."
+      "zh-CN": "YaRN 把不同频率维度划分为高频（不插值）、中频（平滑过渡）、低频（线性插值），并引入注意力温度缩放因子 `sqrt(t) = 0.1 * ln(s) + 1`，补偿超长上下文下 softmax 熵增大导致的注意力发散。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证旋转模长不变性",
-        "en": "Understand and verify Norm Preservation Check"
+        "zh-CN": "超长上下文外推时，YaRN 为什么要引入与 `ln(s)` 相关的注意力温度缩放？"
       }
     ],
     "termIds": [
-      "term.ai.rope-ntk-scaling-context.norm-preserve"
+      "term.YaRN",
+      "term.温度缩放",
+      "term.注意力熵"
     ],
     "exampleIds": [
-      "ex.ai.rope-ntk-scaling-context.norm-preserve.demo"
-    ],
-    "prerequisites": [
-      "ai.rope-ntk-scaling-context.ntk-base-scale"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.rope-ntk-scaling-context.norm-preserve.exercise"
-    ]
-  },
-  {
-    "id": "ai.rope-ntk-scaling-context.rel-offset",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "相对位置内积性质",
-      "en": "Relative Offset Property"
-    },
-    "summary": {
-      "zh-CN": "query 与 key 旋转后的点积仅依赖于两者位置差 m-n。",
-      "en": "Rotated QK dot product depends only on relative offset m-n."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证相对位置内积性质",
-        "en": "Understand and verify Relative Offset Property"
-      }
-    ],
-    "termIds": [
-      "term.ai.rope-ntk-scaling-context.rel-offset"
-    ],
-    "exampleIds": [
-      "ex.ai.rope-ntk-scaling-context.rel-offset.demo"
-    ],
-    "prerequisites": [
-      "ai.rope-ntk-scaling-context.norm-preserve"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.rope-ntk-scaling-context.rel-offset.exercise"
+      "ex.ai.rope-ntk-scaling-context.yarn-temperature.drill"
     ]
   }
 ]

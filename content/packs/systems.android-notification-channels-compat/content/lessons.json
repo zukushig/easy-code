@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-notification-channels-compat.channel-importance",
+    "title": "NotificationChannel 创建与重要性锁定",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "NotificationChannel",
+      "IMPORTANCE",
+      "用户可控"
+    ],
+    "hook": "从 Android 8.0（API 26）起，每条通知都必须绑定一个 `NotificationChannel`。渠道创建后，系统会把声音、震动和重要程度控制权交给用户，代码无法再次静默提高已存在渠道的优先级。",
+    "predict": {
+      "language": "python",
+      "code": "api = 26\nrequires_channel = api >= 26\nprint(requires_channel)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "API 26（Android 8.0）及以上必须创建通知渠道。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "未绑定渠道的通知在 Android 8.0+ 上会被系统直接丢弃。"
+        }
+      ]
+    },
+    "pitfall": "若开发者重复调用 `createNotificationChannel()` 试图把 `IMPORTANCE_LOW` 升级为 `IMPORTANCE_HIGH`，系统会忽略该变更；必须新建渠道 ID 或引导用户去系统设置修改。",
+    "drill": {
+      "language": "python",
+      "prompt": "按重要程度映射 `{'silent': 1, 'default': 3, 'urgent': 4}`，返回 `urgent` 的数值（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "查表取出 urgent 对应的值。"
+      ],
+      "solutionCode": "m = {'silent': 1, 'default': 3, 'urgent': 4}\nprint(m['urgent'])"
+    },
+    "review": {
+      "question": "为什么渠道创建后无法通过代码静默提升重要程度？",
+      "answer": "为防止应用滥用高优先级打扰用户，Android 将渠道级别修改权严格保留在用户侧。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-notification-channels-compat.api33-permission",
+    "title": "Android 13 POST_NOTIFICATIONS 运行时权限",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-notification-channels-compat.channel-importance"
+    ],
+    "terms": [
+      "POST_NOTIFICATIONS",
+      "运行时权限",
+      "API 33"
+    ],
+    "hook": "Android 13（API 33）新增了 `POST_NOTIFICATIONS` 运行时权限。未获授权前应用发出的普通通知会被系统静默拦截，必须先检查 `Build.VERSION.SDK_INT >= 33` 并按需发起请求。",
+    "predict": {
+      "language": "python",
+      "code": "sdk = 33\ngranted = False\ncan_post = (sdk < 33) or granted\nprint(can_post)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "API 33+ 必须先获得用户授权才能发通知。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "只有低版本 API 才默认允许发送。"
+        }
+      ]
+    },
+    "pitfall": "不要在冷启动首帧立刻弹出通知权限弹窗，用户通常会在缺乏上下文时直接拒绝；应在用户主动开启提醒或完成关键动作后再申请。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 API 为 `32` 且未动态申请，判断 `can_post` 是否为 `True`（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "32 < 33 成立，直接返回 True。"
+      ],
+      "solutionCode": "sdk = 32\ngranted = False\nprint((sdk < 33) or granted)"
+    },
+    "review": {
+      "question": "在 Android 13+ 中若用户两次拒绝通知权限，应用应如何处理？",
+      "answer": "系统不再弹出授权框，应用需给出说明并引导用户前往系统设置页手动开启。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-notification-channels-compat.group-summary",
+    "title": "通知分组与 Summary 摘要折叠",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-notification-channels-compat.channel-importance"
+    ],
+    "terms": [
+      "setGroup",
+      "setGroupSummary",
+      "折叠通知"
+    ],
+    "hook": "同类别多条通知若不分组，很快就会刷屏通知栏。通过相同 `groupKey` 归组并提供一条 `setGroupSummary(true)` 的摘要通知，系统即可将它们优雅折叠。",
+    "predict": {
+      "language": "python",
+      "code": "msgs = 5\nprint(f'{msgs} 条新消息')",
+      "options": [
+        {
+          "label": "5 条新消息",
+          "isCorrect": true,
+          "feedback": "摘要通知通常展示归组后的聚合数量与概要。"
+        },
+        {
+          "label": "1 条新消息",
+          "isCorrect": false,
+          "feedback": "变量 msgs 值为 5。"
+        }
+      ]
+    },
+    "pitfall": "分组时若忘记使用不同的 notification ID，新通知会直接覆盖旧通知而不是形成可展开的多条子通知。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计 3 条未读分组中共有多少条消息：`[2, 5, 1]`（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "对列表求和即可。"
+      ],
+      "solutionCode": "print(sum([2, 5, 1]))"
+    },
+    "review": {
+      "question": "多条同组通知需要满足什么条件才能在通知栏正常折叠？",
+      "answer": "各自拥有唯一的 notification ID、设置相同的 groupKey，并搭配一条 setGroupSummary(true) 的摘要通知。"
+    }
+  }
+]

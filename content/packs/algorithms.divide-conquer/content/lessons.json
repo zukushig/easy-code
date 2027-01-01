@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.divide-conquer.quickselect",
+    "title": "Quickselect：O(n) 期望找第 k 小",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Quickselect",
+      "分治",
+      "Partition"
+    ],
+    "hook": "只想要数组里第 `k` 小（或中位数），不必把整组数组全排完；Quickselect 每次 partition 后只往**包含 `k` 的那一侧**递归，期望时间从 $O(n \\log n)$ 降到 $O(n)$。",
+    "predict": {
+      "language": "python",
+      "code": "# 找第 k=2 小（0-based）的数\nnums = [9, 1, 5, 3, 7]\nprint(sorted(nums)[2])",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "排序后 [1, 3, 5, 7, 9]，下标 2 为 5。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "3 是下标 1（第 2 小，1-based）。"
+        },
+        {
+          "label": "7",
+          "isCorrect": false,
+          "feedback": "7 是下标 3。"
+        }
+      ]
+    },
+    "pitfall": "Quickselect 若固定选首元素做 pivot，遇到已排序数组会退化为 $O(n^2)$；工程上必须随机选 pivot 或三数取中。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出数组中 0-based 第 `k = 1` 小的元素（`[8, 2, 6, 4]` → `4`）。",
+      "starterCode": "nums = [8, 2, 6, 4]\nk = 1\nprint(sorted(nums)[0])",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "把下标 `0` 改为 `k`。"
+      ],
+      "solutionCode": "nums = [8, 2, 6, 4]\nk = 1\nprint(sorted(nums)[k])"
+    },
+    "review": {
+      "question": "为什么 Quickselect 的期望时间复杂度是 $O(n)$ 而不是 $O(n \\log n)$？",
+      "answer": "每次 partition 只递归进其中一半（约 $n + n/2 + n/4 + \\dots < 2n$），而非两边都递归。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.divide-conquer.merge-sort-mid",
+    "title": "防溢出的中点计算与归并稳定性",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.divide-conquer.quickselect"
+    ],
+    "terms": [
+      "归并排序",
+      "稳定排序",
+      "整数溢出"
+    ],
+    "hook": "在 C++/Java/Rust 里写二分或归并时，`mid = (l + r) / 2` 在大下标下可能整数溢出；养成习惯写 `mid = l + (r - l) // 2`，既防溢出又语义清晰。",
+    "predict": {
+      "language": "python",
+      "code": "# 归并合并两个有序数组时，相等元素优先取左半边还是右半边才能保证稳定？\n# left[i] <= right[j] -> 取 left[i]\nprint(True)",
+      "options": [
+        {
+          "label": "left[i] <= right[j] 时优先取左半边",
+          "isCorrect": true,
+          "feedback": "保持原有相等元素的相对顺序（稳定排序）。"
+        },
+        {
+          "label": "left[i] < right[j] 时才取左半边",
+          "isCorrect": false,
+          "feedback": "会导致右半边相等元素提前，破坏稳定性。"
+        },
+        {
+          "label": "随便取哪个都可以",
+          "isCorrect": false,
+          "feedback": "稳定性取决于 `<=` 而不是 `<`。"
+        }
+      ]
+    },
+    "pitfall": "归并排序虽然稳定且最坏 $O(n \\log n)$，但标准数组实现需要 $O(n)$ 额外辅助空间。",
+    "drill": {
+      "language": "python",
+      "prompt": "修复中点计算为防溢出写法，输出 `l=10, r=20` 的中点（预期 `15`）。",
+      "starterCode": "l, r = 10, 20\nmid = l + (r - l)\nprint(mid)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "改为 `mid = l + (r - l) // 2`。"
+      ],
+      "solutionCode": "l, r = 10, 20\nmid = l + (r - l) // 2\nprint(mid)"
+    },
+    "review": {
+      "question": "归并排序合并且相等时为什么必须写 `<=` 而不是 `<`？",
+      "answer": "确保位于左半边（原数组中更靠前）的相等元素先写入结果，从而维持排序稳定性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.divide-conquer.master-intuition",
+    "title": "递归树直觉估算分治复杂度",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.divide-conquer.merge-sort-mid"
+    ],
+    "terms": [
+      "主定理",
+      "递归树",
+      "分治复杂度"
+    ],
+    "hook": "不必死背主定理三条公式：把 $T(n) = aT(n/b) + f(n)$ 画成递归树——如果「每层工作量相等」就乘层数 $\\log_b n$（如归并排序）；如果「越往下越多」就看叶子总量。",
+    "predict": {
+      "language": "text",
+      "code": "二分查找 T(n) = T(n/2) + O(1) 的时间复杂度是？",
+      "options": [
+        {
+          "label": "O(log n)",
+          "isCorrect": true,
+          "feedback": "每层只递归 1 个子问题且额外工作 O(1)，共 log n 层。"
+        },
+        {
+          "label": "O(n log n)",
+          "isCorrect": false,
+          "feedback": "那是归并排序 T(n) = 2T(n/2) + O(n)。"
+        },
+        {
+          "label": "O(n)",
+          "isCorrect": false,
+          "feedback": "每次规模减半，不会扫描全部元素。"
+        }
+      ]
+    },
+    "pitfall": "若把 $O(n)$ 的列表切片（如 Python `arr[:mid]`）盲目放进每层二分查找，原本的 $O(\\log n)$ 会瞬间退化成 $O(n)$！",
+    "drill": {
+      "language": "python",
+      "prompt": "输出归并排序 `T(n) = 2T(n/2) + O(n)` 的时间复杂度标签（`nlogn`）。",
+      "starterCode": "print(\"n2\")",
+      "expectedOutput": "nlogn\n",
+      "validationMode": "exact",
+      "hints": [
+        "把输出改为 `\"nlogn\"`。"
+      ],
+      "solutionCode": "print(\"nlogn\")"
+    },
+    "review": {
+      "question": "在 Python 里写二分查找时为什么应该传下标 `(l, r)` 而不是传切片 `arr[:mid]`？",
+      "answer": "切片会拷贝一半元素耗费 $O(n)$ 时间和空间，直接把 $O(\\log n)$ 退化为 $O(n)$。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-thermal-power-hint-api.thermal-status-levels",
+    "title": "监听 ThermalStatus 分级降级避免硬件硬限频",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "PowerManager",
+      "ThermalStatus",
+      "Headroom"
+    ],
+    "hook": "端侧大模型推理或高帧率渲染一旦把芯片推到 `THERMAL_STATUS_CRITICAL`，系统内核会粗暴砍频导致画面骤卡甚至强杀进程。应用应注册 `OnThermalStatusChangedListener`，在 `MODERATE`/`SEVERE` 阶段**主动降分辨率、减并发或暂停后台预取**。",
+    "predict": {
+      "language": "python",
+      "code": "levels = ['NONE', 'LIGHT', 'MODERATE', 'SEVERE', 'CRITICAL']\nprint(levels.index('SEVERE'))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "SEVERE 对应等级 3，应用此时应主动显著削减重负载。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "等级 2 是 MODERATE。"
+        }
+      ]
+    },
+    "pitfall": "只在发生严重卡顿后才看温度已经太晚；应配合 `getThermalHeadroom(forecastSeconds)` 提前预测热余量趋势。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `getThermalHeadroom(10)` 返回 `1.05`（超过阈值 `1.0` 代表已达严重降频线），输出超出阈值的百分比整数（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "(1.05 - 1.0) * 100 = 5。"
+      ],
+      "solutionCode": "print(round((1.05 - 1.0) * 100))"
+    },
+    "review": {
+      "question": "为什么推荐应用使用 `getThermalHeadroom()` 而不仅仅依赖 `THERMAL_STATUS` 回调？",
+      "answer": "Headroom 提供连续值与短时预测，能在越过降频阈值之前平滑退火负载，避免骤降。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-thermal-power-hint-api.adpf-hint-session",
+    "title": "ADPF PerformanceHintSession 精准告知每帧预算",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.android-thermal-power-hint-api.thermal-status-levels"
+    ],
+    "terms": [
+      "ADPF",
+      "PerformanceHintSession",
+      "reportActualWorkDuration"
+    ],
+    "hook": "Android 动态性能框架（ADPF）允许应用把关键渲染/推理线程集合注册为 `PerformanceHintSession`，并声明目标耗时（如 `16.67 ms`）。每帧结束后调用 `reportActualWorkDuration(actualNs)`，系统调度器就能在**不盲目拉满大核**的前提下刚好稳住帧率。",
+    "predict": {
+      "language": "python",
+      "code": "target_ns = 1_000_000_000 // 60\nprint(target_ns // 1_000_000)",
+      "options": [
+        {
+          "label": "16",
+          "isCorrect": true,
+          "feedback": "60 fps 每帧目标预算约为 16.67 ms（整数毫秒 16 ms）。"
+        },
+        {
+          "label": "33",
+          "isCorrect": false,
+          "feedback": "33 ms 对应的是 30 fps，不是 60 fps。"
+        }
+      ]
+    },
+    "pitfall": "若把普通后台 IO 线程也塞进关键 Hint Session，调度器会被虚假的长耗时误导而一直抬高大核频率，加速发热。",
+    "drill": {
+      "language": "python",
+      "prompt": "90 fps 目标帧率下，每帧预算约多少微秒（整数除法 `1_000_000 // 90`）（`11111`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "11111\n",
+      "validationMode": "exact",
+      "hints": [
+        "1_000_000 // 90 = 11111。"
+      ],
+      "solutionCode": "print(1_000_000 // 90)"
+    },
+    "review": {
+      "question": "ADPF 的 `PerformanceHintSession` 相比传统“固定锁满大核频率”有什么优势？",
+      "answer": "根据实际每帧耗时反馈动态调频与选核，在稳住目标帧率的同时显著降低功耗与积热。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-thermal-power-hint-api.hysteresis-backoff",
+    "title": "用迟滞回差（Hysteresis）防止温控档位频繁抖动",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-thermal-power-hint-api.adpf-hint-session"
+    ],
+    "terms": [
+      "迟滞回差",
+      "防抖动",
+      "降级阶梯"
+    ],
+    "hook": "如果阈值单一（如 `headroom >= 0.9` 降级、`< 0.9` 立刻恢复），系统会在临界点来回切档导致用户体验闪烁。必须设定**降级线高于恢复线**（如 `>= 0.90` 降级、`<= 0.75` 且持续冷却后再恢复）。",
+    "predict": {
+      "language": "python",
+      "code": "hr = 0.82\nstate = 'LOW'\nif hr >= 0.90:\n    state = 'LOW'\nelif hr <= 0.75:\n    state = 'HIGH'\nprint(state)",
+      "options": [
+        {
+          "label": "LOW",
+          "isCorrect": true,
+          "feedback": "0.82 落在 [0.75, 0.90] 迟滞带内，保持当前 LOW 状态不变。"
+        },
+        {
+          "label": "HIGH",
+          "isCorrect": false,
+          "feedback": "未降到恢复线 0.75 以下，不能提前切回高性能档。"
+        }
+      ]
+    },
+    "pitfall": "忽略迟滞区间不仅造成画质与帧率反复跳变，还会因为刚恢复就立刻再次冲顶而拖慢整体降温。",
+    "drill": {
+      "language": "python",
+      "prompt": "某设备降级阈值 `0.92`，恢复阈值 `0.78`，迟滞带宽（扩大 100 倍的整数）是多少（`14`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "14\n",
+      "validationMode": "exact",
+      "hints": [
+        "(0.92 - 0.78) * 100 = 14。"
+      ],
+      "solutionCode": "print(round((0.92 - 0.78) * 100))"
+    },
+    "review": {
+      "question": "温控状态机中引入迟滞回差（Hysteresis）的主要目的是什么？",
+      "answer": "消除临界温度附近的档位频繁振荡与用户体验抖动。"
+    }
+  }
+]

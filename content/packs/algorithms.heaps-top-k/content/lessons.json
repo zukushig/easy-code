@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.heaps-top-k.min-heap-topk",
+    "title": "求最大 K 个元素为何用最小堆",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "最小堆",
+      "Top-K",
+      "门槛元素"
+    ],
+    "hook": "从海量数据流中找**最大的 K 个元素**，应维护一个大小为 `K` 的**最小堆**。堆顶是当前前 K 名里的「守门员」（最小值），只有严格大于堆顶的新元素才有资格替换入堆。",
+    "predict": {
+      "language": "python",
+      "code": "import heapq\nnums = [3, 9, 1, 7, 5]\nh = []\nfor x in nums:\n    heapq.heappush(h, x)\n    if len(h) > 2: heapq.heappop(h)\nprint(h[0])",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "前 2 大为 [7, 9]，最小堆堆顶是门槛值 7。"
+        },
+        {
+          "label": "9",
+          "isCorrect": false,
+          "feedback": "9 是最大值，最小堆堆顶弹出/保留的是最小值 7。"
+        }
+      ]
+    },
+    "pitfall": "直觉误用最大堆存全部 `N` 个数，空间退化为 `O(N)`、时间 `O(N log N)`；用大小为 K 的最小堆只需 `O(K)` 空间与 `O(N log K)` 时间。",
+    "drill": {
+      "language": "python",
+      "prompt": "求 `[4, 1, 8, 2, 10, 6]` 中第 3 大的数（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "前 3 大为 10, 8, 6。"
+      ],
+      "solutionCode": "import heapq\nprint(heapq.nlargest(3, [4, 1, 8, 2, 10, 6])[-1])"
+    },
+    "review": {
+      "question": "在流式 Top-K 最大值问题中，堆大小固定为 K 时每次淘汰的是什么元素？",
+      "answer": "淘汰的是堆顶，即当前候选前 K 大集合中的最小值。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.heaps-top-k.merge-k-sorted",
+    "title": "最小堆多路归并 K 个有序序列",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.heaps-top-k.min-heap-topk"
+    ],
+    "terms": [
+      "多路归并",
+      "优先队列",
+      "O(N log K)"
+    ],
+    "hook": "将 `K` 个有序列表的当前头部元素 `(val, list_idx, elem_idx)` 放入最小堆，每次弹出全局最小值并把其所属列表的下一个元素补进堆，即可用 `O(N log K)` 完成合并。",
+    "predict": {
+      "language": "python",
+      "code": "import heapq\nlists = [[1, 4], [2, 3]]\nprint(list(heapq.merge(*lists)))",
+      "options": [
+        {
+          "label": "[1, 2, 3, 4]",
+          "isCorrect": true,
+          "feedback": "堆归并按全局升序依次弹出元素。"
+        },
+        {
+          "label": "[1, 4, 2, 3]",
+          "isCorrect": false,
+          "feedback": "那是简单拼接而非有序归并。"
+        }
+      ]
+    },
+    "pitfall": "Python `heapq` 在比较元组首元素相等时会继续比较次元素；若第二项是不可比较的对象（如链表节点），必须插入唯一递增序号 `tiebreaker` 防报错。",
+    "drill": {
+      "language": "python",
+      "prompt": "多路归并 `[1, 5]`、`[2, 6]`、`[3, 4]` 后第 4 个元素是什么（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "合并结果 [1, 2, 3, 4, 5, 6] 下标 3。"
+      ],
+      "solutionCode": "import heapq\nprint(list(heapq.merge([1, 5], [2, 6], [3, 4]))[3])"
+    },
+    "review": {
+      "question": "为什么 Python heapq 存放 (priority, node) 元组时常加一个自增计数器？",
+      "answer": "当优先级相等时避免 Python 直接比较不可比较的自定义对象而抛 TypeError。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.heaps-top-k.streaming-median",
+    "title": "双堆维护数据流中位数",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.heaps-top-k.min-heap-topk"
+    ],
+    "terms": [
+      "对顶堆",
+      "中位数",
+      "平衡约束"
+    ],
+    "hook": "用最大堆（Python 存负数）保存较小的一半数，用最小堆保存较大的一半数，始终维持两者大小差 `<= 1`，即可在 `O(1)` 读取中位数、`O(log N)` 插入新数。",
+    "predict": {
+      "language": "python",
+      "code": "small_max = 3\nlarge_min = 5\nprint((small_max + large_min) / 2)",
+      "options": [
+        {
+          "label": "4.0",
+          "isCorrect": true,
+          "feedback": "偶数个元素时中位数为两堆顶的平均值。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "两个堆元素个数相等时必须取平均。"
+        }
+      ]
+    },
+    "pitfall": "新元素插入时忘记「先经一个堆过滤再推入另一个堆」，容易破坏「左堆最大值 <= 右堆最小值」的核心有序不变量。",
+    "drill": {
+      "language": "python",
+      "prompt": "当数据流已有 `[1, 2, 3, 4, 5]`，左最大堆顶是 `3`，右最小堆顶是 `4`，当前中位数是多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "奇数个元素时返回多出的那个堆（左堆）的堆顶。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "对顶堆求中位数的核心不变量是什么？",
+      "answer": "左半部分最大堆的堆顶 <= 右半部分最小堆的堆顶，且两堆元素个数差不超过 1。"
+    }
+  }
+]

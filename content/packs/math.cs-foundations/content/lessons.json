@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "math.cs-foundations.mod-arith",
+    "title": "同余模运算防整数溢出",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "模运算",
+      "同余",
+      "哈希"
+    ],
+    "hook": "计算超大幂或连乘再取模时，利用 `(a * b) % m == ((a % m) * (b % m)) % m` 每步取模，避免中间结果爆掉 64 位整数。",
+    "predict": {
+      "language": "python",
+      "code": "m = 7\nprint(((10 % m) * (12 % m)) % m)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "120 % 7 == 1，每步取模结果完全一致。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "3 * 5 = 15，15 % 7 = 1。"
+        }
+      ]
+    },
+    "pitfall": "减法取模在部分语言（C++/Java）里可能得到负数，需要写成 `(a - b % m + m) % m` 保证落入 `[0, m-1]`。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `(15 * 14) % 9` 并打印结果（`3`）。",
+      "starterCode": "a, b, m = 15, 14, 9\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "套用 `((a % m) * (b % m)) % m`。"
+      ],
+      "solutionCode": "a, b, m = 15, 14, 9\nprint(((a % m) * (b % m)) % m)"
+    },
+    "review": {
+      "question": "为什么算法竞赛中常把答案对 `10^9 + 7` 取模？",
+      "answer": "它是小于 `2^30` 的大质数，既防止中间相加溢出，又保证所有非零整数都有唯一乘法逆元。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "math.cs-foundations.bit-tricks",
+    "title": "位运算判断 2 的幂与清最低位 1",
+    "difficulty": "intermediate",
+    "prereq": [
+      "math.cs-foundations.mod-arith"
+    ],
+    "terms": [
+      "位运算",
+      "2的幂",
+      "掩码"
+    ],
+    "hook": "`n & (n - 1)` 会把 `n` 二进制最右侧的 `1` 清零。若正整数 `n` 满足 `(n & (n - 1)) == 0`，它就是精确的 2 的幂（哈希表扩容常见要求）。",
+    "predict": {
+      "language": "python",
+      "code": "print(8 & 7, 6 & 5)",
+      "options": [
+        {
+          "label": "0 4",
+          "isCorrect": true,
+          "feedback": "8 是 2 的幂清零后得 0；6 清掉最低位 1 得 4。"
+        },
+        {
+          "label": "0 0",
+          "isCorrect": false,
+          "feedback": "6 的二进制为 110。"
+        }
+      ]
+    },
+    "pitfall": "忘记排除 `n <= 0`：表达式 `0 & -1` 同样等于 `0`，会导致把 `0` 误判为 2 的幂。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `n = 16` 是否是正整数且为 2 的幂（打印 `True`）。",
+      "starterCode": "n = 16\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `n > 0 and (n & (n - 1)) == 0`。"
+      ],
+      "solutionCode": "n = 16\nprint(n > 0 and (n & (n - 1)) == 0)"
+    },
+    "review": {
+      "question": "`n & (n - 1)` 每次执行有什么几何/二进制效果？",
+      "answer": "恰好清除 `n` 的二进制表示中最右侧（最低位）的那个 `1`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "math.cs-foundations.pigeonhole",
+    "title": "鸽巢原理证明必有哈希碰撞",
+    "difficulty": "intermediate",
+    "prereq": [
+      "math.cs-foundations.bit-tricks"
+    ],
+    "terms": [
+      "鸽巢原理",
+      "哈希碰撞",
+      "组合"
+    ],
+    "hook": "把 `N + 1` 只鸽子放进 `N` 个笼子，至少有一个笼子住进 `>= 2` 只鸽子。因此任意定长哈希函数在输入空间无限时**必然**存在碰撞。",
+    "predict": {
+      "language": "python",
+      "code": "buckets, keys = 4, 5\nprint(keys > buckets)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "5 个键映射到 4 个桶，必然至少发生 1 次碰撞。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "键数量超过桶数量。"
+        }
+      ]
+    },
+    "pitfall": "误以为「SHA-256 永远不可能碰撞」——理论上必然存在，只是空间极大（`2^256`）在工程算力下难以撞到。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知有 `10` 个桶，至少需要插入多少个键才能保证 100% 发生至少一次碰撞（`11`）？",
+      "starterCode": "buckets = 10\nprint(0)",
+      "expectedOutput": "11\n",
+      "validationMode": "exact",
+      "hints": [
+        "根据鸽巢原理是 `buckets + 1`。"
+      ],
+      "solutionCode": "buckets = 10\nprint(buckets + 1)"
+    },
+    "review": {
+      "question": "鸽巢原理如何解释「不存在能无损压缩所有随机文件的算法」？",
+      "answer": "因为更短文件总数严格少于原文件总数，必然有多份原文件冲突，无法一一无损还原。"
+    }
+  }
+]

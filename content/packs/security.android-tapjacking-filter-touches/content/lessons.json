@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tapjacking-filter-touches.obscured-flag",
+    "title": "filterTouchesWhenObscured 拦截遮挡点击",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Tapjacking",
+      "filterTouchesWhenObscured",
+      "FLAG_WINDOW_IS_OBSCURED"
+    ],
+    "hook": "恶意悬浮窗可覆盖在「确认支付/授权」按钮上方诱骗用户误点。在敏感按钮上设置 `android:filterTouchesWhenObscured=\"true\"` 即可丢弃被其他窗口遮挡时的触摸事件。",
+    "predict": {
+      "language": "python",
+      "code": "is_obscured = True\nfilter_on = True\ndrop_touch = is_obscured and filter_on\nprint(drop_touch)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "检测到窗口被遮挡且开启过滤时直接丢弃本次点击。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个条件均为 True。"
+        }
+      ]
+    },
+    "pitfall": "只给普通设置页加遮挡防护，却漏掉了权限确认、删除账号和导出私钥等高敏操作按钮。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `is_obscured=False` 且 `filter_on=True` 时，点击是否被正常放行（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "未被遮挡时正常放行。"
+      ],
+      "solutionCode": "print(not (False and True))"
+    },
+    "review": {
+      "question": "Android Tapjacking 攻击通常利用哪类系统能力诱导用户误点？",
+      "answer": "利用半透明或全覆盖的恶意悬浮窗（SYSTEM_ALERT_WINDOW / Toast 覆盖层）遮蔽真实按钮。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tapjacking-filter-touches.hide-overlay",
+    "title": "Android 12+ setHideOverlayWindows 全局屏蔽",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-tapjacking-filter-touches.obscured-flag"
+    ],
+    "terms": [
+      "setHideOverlayWindows",
+      "HIDE_OVERLAY_WINDOWS",
+      "API 31"
+    ],
+    "hook": "Android 12（API 31）新增 `window.setHideOverlayWindows(true)`（需声明 `HIDE_OVERLAY_WINDOWS` 权限），在敏感 Activity 显示期间由系统直接隐藏所有非系统级悬浮窗。",
+    "predict": {
+      "language": "python",
+      "code": "sdk = 33\ncan_hide = sdk >= 31\nprint(can_hide)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "API 31+ 支持在敏感页面直接隐藏第三方悬浮窗。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "33 >= 31 成立。"
+        }
+      ]
+    },
+    "pitfall": "忘记在 `AndroidManifest.xml` 中声明 `<uses-permission android:name=\"android.permission.HIDE_OVERLAY_WINDOWS\" />`，调用后会直接抛 `SecurityException`。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 API `29` 是否原生支持 `setHideOverlayWindows`（`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "29 < 31。"
+      ],
+      "solutionCode": "print(29 >= 31)"
+    },
+    "review": {
+      "question": "在 Android 12+ 中调用 `window.setHideOverlayWindows(true)` 必须在 Manifest 声明什么权限？",
+      "answer": "`android.permission.HIDE_OVERLAY_WINDOWS`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tapjacking-filter-touches.partial-obscured",
+    "title": "兼顾 FLAG_WINDOW_IS_PARTIALLY_OBSCURED",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-tapjacking-filter-touches.hide-overlay"
+    ],
+    "terms": [
+      "PARTIALLY_OBSCURED",
+      "MotionEvent",
+      "防误伤"
+    ],
+    "hook": "自定义 `onFilterTouchEventForSecurity(event)` 时除完全遮挡外，还需关注部分遮挡标志 `FLAG_WINDOW_IS_PARTIALLY_OBSCURED`，同时注意提示用户关闭悬浮球或护眼滤镜以免困惑。",
+    "predict": {
+      "language": "python",
+      "code": "OBSCURED = 1\nPARTIAL = 2\nflags = PARTIAL\nprint((flags & (OBSCURED | PARTIAL)) != 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "按位与可同时捕捉完全遮挡与部分遮挡两种状态。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "flags 为 PARTIAL（2），与掩码 3 相与非零。"
+        }
+      ]
+    },
+    "pitfall": "静默吞掉用户点击不给任何提示，用户用着合法护眼模式/悬浮翻译球时会以为 App 按钮彻底点不动坏掉了。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `flags = 0`（无任何遮挡）时，`flags & 3` 等于多少（`0`）。",
+      "starterCode": "print(-1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "0 & 3 = 0。"
+      ],
+      "solutionCode": "print(0 & 3)"
+    },
+    "review": {
+      "question": "敏感按钮因检测到悬浮遮挡而拦截点击时，良好的 UX 应该怎么处理？",
+      "answer": "给出清晰简短的提示（如「请暂时关闭屏幕悬浮应用后再操作」），避免用户误以为按钮失灵。"
+    }
+  }
+]

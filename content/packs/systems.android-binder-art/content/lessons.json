@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-art.looper-epoll",
+    "title": "主线程 Looper.loop() 为什么不会卡死 CPU",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Looper",
+      "MessageQueue",
+      "epoll"
+    ],
+    "hook": "Android 主线程跑在一个无限 `for (;;)` 循环里，却几乎不占 CPU；秘密在于 `MessageQueue.next()` 在没有到期消息时，会通过 Linux `epoll_wait` 让主线程进入内核休眠，直到有新消息通过 `eventfd` 唤醒。",
+    "predict": {
+      "language": "text",
+      "code": "主线程 MessageQueue 为空且无界面事件时，主线程处于什么状态？",
+      "options": [
+        {
+          "label": "通过 epoll_wait 休眠让出 CPU",
+          "isCorrect": true,
+          "feedback": "新消息写入管道/eventfd 时才会被唤醒。"
+        },
+        {
+          "label": "空转自旋占用 100% 单核",
+          "isCorrect": false,
+          "feedback": "那会瞬间耗干手机电量。"
+        },
+        {
+          "label": "线程已经销毁退出",
+          "isCorrect": false,
+          "feedback": "主线程退出会直接结束应用进程。"
+        }
+      ]
+    },
+    "pitfall": "主线程「看起来没事干」不代表能阻塞它：只要在回调里睡 5 秒或做同步磁盘 I/O，系统等不到输入事件派发就会弹 ANR。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 `MessageQueue` 没消息时用来让主线程安全休眠的 Linux 系统调用名（`epoll_wait`）。",
+      "starterCode": "fun sleepSyscall(): String = \"while(true)\"",
+      "expectedOutput": "epoll_wait\n",
+      "validationMode": "contains",
+      "hints": [
+        "把返回值改为 `\"epoll_wait\"`。"
+      ],
+      "solutionCode": "fun sleepSyscall(): String = \"epoll_wait\""
+    },
+    "review": {
+      "question": "既然 Android 主线程是无限循环 `Looper.loop()`，为什么空闲时不耗满 CPU？",
+      "answer": "当队列无到期消息时，底层 `MessageQueue` 通过 Linux `epoll_wait` 挂起休眠，有事件写入时再唤醒。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-art.art-gc",
+    "title": "ART 分代 GC 与 16.6ms 掉帧预算",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-binder-art.looper-epoll"
+    ],
+    "terms": [
+      "ART",
+      "GC",
+      "掉帧"
+    ],
+    "hook": "在 60Hz 屏幕上每帧预算只有 `16.6ms`（120Hz 仅 `8.3ms`）。在 `onDraw` 或高频列表滚动路径里反复分配临时对象，会频繁触发 ART 垃圾回收并带来肉眼可见的卡顿。",
+    "predict": {
+      "language": "python",
+      "code": "hz = 120\nprint(round(1000 / hz, 1))",
+      "options": [
+        {
+          "label": "8.3",
+          "isCorrect": true,
+          "feedback": "120Hz 高刷屏下每帧必须在 8.3ms 内完成测量、布局、绘制与提交。"
+        },
+        {
+          "label": "16.6",
+          "isCorrect": false,
+          "feedback": "那是 60Hz 屏幕的帧预算。"
+        },
+        {
+          "label": "33.3",
+          "isCorrect": false,
+          "feedback": "那是 30fps 的帧间隔。"
+        }
+      ]
+    },
+    "pitfall": "不要在 `build()` / `onDraw()` / 滚动回调里频繁 `new` 大数组或正则对象；把无状态对象提升到常量或复用池中。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 60Hz 屏幕的单帧时间预算（毫秒，保留 1 位小数，预期 `16.7`）。",
+      "starterCode": "hz = 60\nprint(round(100 / hz, 1))",
+      "expectedOutput": "16.7\n",
+      "validationMode": "exact",
+      "hints": [
+        "把分子 `100` 改为 `1000`。"
+      ],
+      "solutionCode": "hz = 60\nprint(round(1000 / hz, 1))"
+    },
+    "review": {
+      "question": "60Hz 与 120Hz 屏幕各自的单帧渲染预算大约是多少毫秒？",
+      "answer": "60Hz 约 `16.67ms`，120Hz 约 `8.33ms`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-art.sync-barrier",
+    "title": "同步屏障与 VSync 异步绘制优先级",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-binder-art.art-gc"
+    ],
+    "terms": [
+      "Sync Barrier",
+      "VSync",
+      "Choreographer"
+    ],
+    "hook": "`Choreographer` 收到 VSync 信号后，会往主线程 `MessageQueue` 插入一个「同步屏障（`target == null`）」，暂时挡住普通同步消息，优先放行负责测量绘制的**异步消息**，尽量保住帧率。",
+    "predict": {
+      "language": "text",
+      "code": "MessageQueue 中存在同步屏障（target == null）时，哪些消息会被优先派发？",
+      "options": [
+        {
+          "label": "标记为 async 的异步消息",
+          "isCorrect": true,
+          "feedback": "如 VSync 触发的 Choreographer 渲染帧回调。"
+        },
+        {
+          "label": "所有普通同步消息",
+          "isCorrect": false,
+          "feedback": "同步消息会被屏障暂时推迟到移除屏障后。"
+        },
+        {
+          "label": "按字节大小排序最小的消息",
+          "isCorrect": false,
+          "feedback": "队列按时间与同步屏障规则调度。"
+        }
+      ]
+    },
+    "pitfall": "同步屏障是系统内部能力，若业务滥用反射插入屏障而忘记成对移除，会导致主线程普通消息全部饿死、界面假死。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出触发每帧渲染并配合同步屏障工作的 Android 系统类名称（`Choreographer`）。",
+      "starterCode": "fun frameScheduler(): String = \"Timer\"",
+      "expectedOutput": "Choreographer\n",
+      "validationMode": "contains",
+      "hints": [
+        "将 `\"Timer\"` 改为 `\"Choreographer\"`。"
+      ],
+      "solutionCode": "fun frameScheduler(): String = \"Choreographer\""
+    },
+    "review": {
+      "question": "主线程 `MessageQueue` 的同步屏障有什么作用？",
+      "answer": "暂时拦截普通同步消息，优先执行异步消息（主要是 VSync 绘制回调），减少界面掉帧。"
+    }
+  }
+]

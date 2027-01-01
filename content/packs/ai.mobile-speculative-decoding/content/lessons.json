@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-decoding.draft-verify",
+    "title": "小模型草拟 + 大模型并行验证",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Speculative Decoding",
+      "Draft Model",
+      "无损加速"
+    ],
+    "hook": "端侧解码受内存带宽限制，一次读完大模型权重算 1 个 token 和并行验证 5 个草稿 token 的耗时几乎相同！用轻量草稿模型连猜 K 个词再由大模型一次验真，可实现 **1.5–2.5 倍无损加速**。",
+    "predict": {
+      "language": "python",
+      "code": "draft_k = 4\naccepted = 3\ntokens_per_step = accepted + 1\nprint(tokens_per_step)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "接受 3 个草稿词再额外产出大模型纠正/续写的 1 个词，单步共吐 4 词。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "大模型在验证末尾还会免费吐出 1 个新 token。"
+        }
+      ]
+    },
+    "pitfall": "在算力极紧或批处理很大的场景强行开投机采样，额外运行草稿模型反而会吃掉带宽拖慢总速度。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果草稿 `K=5` 个词全部被接受，一次大模型验证前向总共产出几个 token（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "全部接受 5 个 + 大模型额外 1 个 = 6。"
+      ],
+      "solutionCode": "print(5 + 1)"
+    },
+    "review": {
+      "question": "投机采样在数学上为何能保证输出分布与纯大模型逐词解码完全一致？",
+      "answer": "通过基于目标/草稿概率比的接受-拒绝采样及残差分布重采样，严格保持目标模型原始概率分布。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-decoding.acceptance-rate",
+    "title": "接受率 alpha 决定端到端加速比",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-speculative-decoding.draft-verify"
+    ],
+    "terms": [
+      "接受率",
+      "Expected Tokens",
+      "同源模型"
+    ],
+    "hook": "草稿模型与目标模型分布越接近（如同系列 0.5B 配 7B），单词接受率 `α` 越高；写代码/翻译等确定性高的任务加速比通常显著高于开放创意写作。",
+    "predict": {
+      "language": "python",
+      "code": "alpha = 0.8\nexpected_per_2 = 1 + alpha + alpha**2\nprint(round(expected_per_2, 2))",
+      "options": [
+        {
+          "label": "2.44",
+          "isCorrect": true,
+          "feedback": "1 + 0.8 + 0.64 = 2.44，K=2 时平均每步产 2.44 个 token。"
+        },
+        {
+          "label": "1.6",
+          "isCorrect": false,
+          "feedback": "别忘记保底的 +1 与平方项。"
+        }
+      ]
+    },
+    "pitfall": "选用分词器（Tokenizer）不完全一致的两个模型做投机组合，会直接导致 token ID 空间错位无法验证。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `alpha = 0.5, K = 1` 时，平均每次验证产出多少个 token（`1.5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1.5\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 + 0.5 = 1.5。"
+      ],
+      "solutionCode": "print(1 + 0.5)"
+    },
+    "review": {
+      "question": "搭配投机采样的草稿模型与目标模型必须满足哪项硬性兼容前提？",
+      "answer": "必须共享完全一致的词表与分词器（Tokenizer）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-decoding.kv-rollback",
+    "title": "草稿被拒时精确回滚 KV Cache",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-speculative-decoding.acceptance-rate"
+    ],
+    "terms": [
+      "KV 回滚",
+      "pos 指针",
+      "状态一致"
+    ],
+    "hook": "验证 5 个草稿词后若在第 3 个处被拒，只需把大模型与草稿模型的 KV 有效长度指针直接回拨到第 2 个位置即可，无需重算前文。",
+    "predict": {
+      "language": "python",
+      "code": "base_pos = 100\naccepted = 2\nnew_pos = base_pos + accepted + 1\nprint(new_pos)",
+      "options": [
+        {
+          "label": "103",
+          "isCorrect": true,
+          "feedback": "保留已接受的 2 个草稿词 + 1 个修正词，有效长度推进到 103。"
+        },
+        {
+          "label": "105",
+          "isCorrect": false,
+          "feedback": "被拒掉的末尾草稿必须丢弃回滚。"
+        }
+      ]
+    },
+    "pitfall": "忘记同步回滚草稿模型的 KV Cache 长度，会导致草稿模型在下一轮生成时位置编码错位崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "验证前长度 `50`，草稿 `4` 个仅接受 `1` 个，本步丢弃了几个被拒草稿词（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 - 1 = 3。"
+      ],
+      "solutionCode": "print(4 - 1)"
+    },
+    "review": {
+      "question": "投机解码中部分草稿 token 被目标模型拒绝后，KV Cache 需要做什么操作？",
+      "answer": "把目标模型与草稿模型的 KV 长度指针精确截断回滚至最后一个被接受 token 之后。"
+    }
+  }
+]

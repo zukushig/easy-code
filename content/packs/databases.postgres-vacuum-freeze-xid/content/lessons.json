@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.postgres-vacuum-freeze-xid.dead-tuples",
+    "title": "MVCC 产生死元组需要 VACUUM 回收",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "PostgreSQL",
+      "VACUUM",
+      "MVCC"
+    ],
+    "hook": "PostgreSQL 更新一行时并非原地覆写，而是标旧行过期并插入新行。长期不跑 `VACUUM` 清理死元组会让表空间虚胖、全表扫描越来越慢。",
+    "predict": {
+      "language": "python",
+      "code": "live, dead = 1000, 4000\nprint(int(dead * 100 / (live + dead)))",
+      "options": [
+        {
+          "label": "80",
+          "isCorrect": true,
+          "feedback": "80% 空间都被死元组占据，表膨胀严重。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "20% 才是有效行占比。"
+        }
+      ]
+    },
+    "pitfall": "在生产高峰对大表跑 `VACUUM FULL` 会加**排他锁（ACCESS EXCLUSIVE）**彻底阻塞所有读写；日常应依赖普通在线 `VACUUM`。",
+    "drill": {
+      "language": "python",
+      "prompt": "若表有 `3000` 活行与 `1000` 死行，打印死元组占比百分比整数（`25`）。",
+      "starterCode": "live, dead = 3000, 1000\nprint(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(1000 * 100 / 4000)`。"
+      ],
+      "solutionCode": "live, dead = 3000, 1000\nprint(int(dead * 100 / (live + dead)))"
+    },
+    "review": {
+      "question": "`VACUUM` 和 `VACUUM FULL` 在锁级别上的核心区别是什么？",
+      "answer": "普通 `VACUUM` 后台在线标记可复用空间不阻塞正常读写；`VACUUM FULL` 重写整表并持排他锁阻塞一切读写。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.postgres-vacuum-freeze-xid.xid-wrap",
+    "title": "32 位事务 ID（XID）约 20 亿回卷风险",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.postgres-vacuum-freeze-xid.dead-tuples"
+    ],
+    "terms": [
+      "XID",
+      "Freeze",
+      "PostgreSQL"
+    ],
+    "hook": "PG 事务 ID 是 32 位回环整数（模 `2^32`）。如果不定期 `VACUUM FREEZE` 冻结远古行，超过约 `20 亿` 笔事务后旧行可能突然「看起来像未来数据」全部凭空消失！",
+    "predict": {
+      "language": "python",
+      "code": "max_age = 2_000_000_000\ncur_age = 1_500_000_000\nprint(max_age - cur_age)",
+      "options": [
+        {
+          "label": "500000000",
+          "isCorrect": true,
+          "feedback": "距离强制停写保护仅剩约 5 亿笔事务。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "必须立刻告警并触发 Freeze。"
+        }
+      ]
+    },
+    "pitfall": "手动关闭 `autovacuum` 是 PostgreSQL 运维头号作死行为——最终必触发停库报错 `database is not accepting commands`。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `age=1_900_000_000` 是否超过告警线 `1_500_000_000`（打印 `alert`）。",
+      "starterCode": "age, warn = 1_900_000_000, 1_500_000_000\nprint('ok')",
+      "expectedOutput": "alert\n",
+      "validationMode": "exact",
+      "hints": [
+        "达到告警线需立即安排 freeze。"
+      ],
+      "solutionCode": "age, warn = 1_900_000_000, 1_500_000_000\nprint('alert' if age >= warn else 'ok')"
+    },
+    "review": {
+      "question": "PostgreSQL `VACUUM FREEZE` 的根本目的是什么？",
+      "answer": "把足够古老的已提交行永久标记为「冻结可见」，防止 32 位事务 ID 回卷造成数据逻辑丢失与停写事故。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.postgres-vacuum-freeze-xid.autovac-tune",
+    "title": "给超大表调低 autovacuum 触发比例",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.postgres-vacuum-freeze-xid.xid-wrap"
+    ],
+    "terms": [
+      "autovacuum",
+      "大表",
+      "调优"
+    ],
+    "hook": "默认 `scale_factor = 0.2` 意味着 1 亿行的大表要攒够 **2000 万**死行才自动清理！超大表应把比例下调到 `0.01` 甚至固定阈值。",
+    "predict": {
+      "language": "python",
+      "code": "rows, scale = 100_000_000, 0.2\nprint(int(rows * scale))",
+      "options": [
+        {
+          "label": "20000000",
+          "isCorrect": true,
+          "feedback": "默认触发门槛高达 2000 万死元组。"
+        },
+        {
+          "label": "1000000",
+          "isCorrect": false,
+          "feedback": "0.01 才是 100 万。"
+        }
+      ]
+    },
+    "pitfall": "死元组积压太多后才启动清理会产生巨大集中 I/O 尖峰，小步快跑更平滑。",
+    "drill": {
+      "language": "python",
+      "prompt": "将 `scale` 降至 `0.01` 后，计算 `10_000_000` 行表触发 autovacuum 的死行数（`100000`）。",
+      "starterCode": "rows, scale = 10_000_000, 0.01\nprint(0)",
+      "expectedOutput": "100000\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(rows * scale)`。"
+      ],
+      "solutionCode": "rows, scale = 10_000_000, 0.01\nprint(int(rows * scale))"
+    },
+    "review": {
+      "question": "为什么对亿级大表要专门下调 `autovacuum_vacuum_scale_factor`？",
+      "answer": "默认的 20% 会积压几千万死元组才触发，导致表严重膨胀并引发一次性的剧烈 I/O 抖动。"
+    }
+  }
+]

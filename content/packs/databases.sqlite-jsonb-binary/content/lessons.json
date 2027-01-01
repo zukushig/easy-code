@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-jsonb-binary.text-vs-jsonb",
+    "title": "BLOB 存 JSONB 减少重复解析 CPU",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "JSONB",
+      "SQLite 3.45",
+      "BLOB"
+    ],
+    "hook": "SQLite 3.45+ 新增 `JSONB`：内部直接存紧凑二进制解析树，体积通常比文本 JSON 缩减 5–10%，每次 `json_extract` 无需重新词法扫描引号与转义。",
+    "predict": {
+      "language": "python",
+      "code": "ver = (3, 45)\nprint(ver >= (3, 45))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "SQLite 3.45.0 及以上版本原生支持 JSONB。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "版本已满足 3.45。"
+        }
+      ]
+    },
+    "pitfall": "在旧版本 SQLite（如老 Android 系统自带 3.28）上直接运行 `jsonb()` 会报 `no such function`；须打包新版 sqlite3 或做好版本探测。",
+    "drill": {
+      "language": "python",
+      "prompt": "文本 JSON `200` 字节转为 JSONB 省 `10%`，JSONB 占多少字节（`180`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "180\n",
+      "validationMode": "exact",
+      "hints": [
+        "200 * 0.9 = 180。"
+      ],
+      "solutionCode": "print(int(200 * 0.9))"
+    },
+    "review": {
+      "question": "在 Android 上使用 SQLite JSONB 前必须先确认什么运行条件？",
+      "answer": "确认实际加载的 SQLite 版本 >= 3.45.0（因为系统内置 SQLite 版本可能较旧）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-jsonb-binary.jsonb-valid",
+    "title": "json_valid(col, 6) 同时校验文本与 JSONB",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-jsonb-binary.text-vs-jsonb"
+    ],
+    "terms": [
+      "json_valid flags",
+      "位掩码",
+      "数据迁移"
+    ],
+    "hook": "平滑迁移期间表里可能混存旧文本 JSON 与新 JSONB BLOB。给 `json_valid(col, flags)` 传入标志位掩码（如包含 JSONB 的标志）即可同时校验两种格式。",
+    "predict": {
+      "language": "python",
+      "code": "RFC_JSON = 1\nJSONB = 4\nprint(RFC_JSON | JSONB)",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "位或组合标志位即可兼容多种 JSON 格式校验。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "1 | 4 = 5。"
+        }
+      ]
+    },
+    "pitfall": "升级列为 JSONB 后仍保留不带 flags 的 `CHECK (json_valid(col))`，可能拒绝合法的二进制 JSONB 写入。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算标志位 `1 | 4 | 8` 的十进制结果（`13`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "13\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 + 4 + 8 = 13。"
+      ],
+      "solutionCode": "print(1 | 4 | 8)"
+    },
+    "review": {
+      "question": "从文本 JSON 渐进迁移到 JSONB 时，读取端为什么几乎不用大改？",
+      "answer": "SQLite 全部 `json_*` 读取函数均透明兼容文本 JSON 与 JSONB 两种输入，输出时调 `json(col)` 即可转回文本。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-jsonb-binary.jsonb-roundtrip",
+    "title": "边界读写：写入 jsonb()、导出 json()",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-jsonb-binary.jsonb-valid"
+    ],
+    "terms": [
+      "jsonb()",
+      "json()",
+      "序列化边界"
+    ],
+    "hook": "应用层与数据库约定清晰边界：写入 SQL 时包一层 `jsonb(?)`，对外 API 或调试导出时包一层 `json(col)`，内部过滤与排序全程享受零文本解析加速。",
+    "predict": {
+      "language": "python",
+      "code": "raw = '{\"k\": 1}'\nprint('jsonb' != 'json')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "写入转二进制 jsonb()，输出转可读文本 json()。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两者职责相反。"
+        }
+      ]
+    },
+    "pitfall": "直接把未调用 `json()` 的 JSONB BLOB 丢进客户端 `jsonDecode()` 会立刻解析崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计一轮完整 `write -> filter -> export` 中调用文本→二进制解析的次数（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "仅写入时解析 1 次。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "在 SQLite JSONB 工作流中，哪一个步骤负责把二进制 BLOB 转回可读 JSON 字符串？",
+      "answer": "查询输出时调用 `json(col)` 函数。"
+    }
+  }
+]

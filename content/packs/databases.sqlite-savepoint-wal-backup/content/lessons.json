@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-savepoint-wal-backup.wal-checkpoint",
+    "title": "WAL Checkpoint 将日志页合并回主库文件",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "WAL",
+      "Checkpoint",
+      "TRUNCATE"
+    ],
+    "hook": "WAL 模式下新写入先追加进 `-wal` 文件，读时合并主库与 `-wal`。定期执行 `PRAGMA wal_checkpoint(PASSIVE)` 可把已提交页写回主库；空间吃紧且无读连接时用 `TRUNCATE` 把 `-wal` 文件截断归零。",
+    "predict": {
+      "language": "python",
+      "code": "wal_mb = 48\nafter_truncate = 0\nprint(wal_mb - after_truncate)",
+      "options": [
+        {
+          "label": "48",
+          "isCorrect": true,
+          "feedback": "TRUNCATE checkpoint 成功后把 -wal 文件收缩回 0 字节，释放 48MB。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "释放的空间差值等于 48MB。"
+        }
+      ]
+    },
+    "pitfall": "只要还有一个长生命周期的只读游标忘记 `close()`，WAL checkpoint 就无法越过该快照页，`-wal` 会无限膨胀。",
+    "drill": {
+      "language": "python",
+      "prompt": "一次 `wal_checkpoint` 返回 `(busy=0, log=120, checkpointed=120)`，还有几个页滞留在 `-wal` 未回写（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "log == checkpointed 说明全部已回写。"
+      ],
+      "solutionCode": "print(120 - 120)"
+    },
+    "review": {
+      "question": "为什么一个未关闭的长期只读事务会导致 SQLite `-wal` 文件持续膨胀？",
+      "answer": "因为旧读事务仍依赖历史快照页，阻止 checkpoint 回收并重用 `-wal` 中较新的区域。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-savepoint-wal-backup.vacuum-into",
+    "title": "用 VACUUM INTO 在线生成紧凑一致性备份",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-savepoint-wal-backup.wal-checkpoint"
+    ],
+    "terms": [
+      "VACUUM INTO",
+      "在线热备",
+      "原子快照"
+    ],
+    "hook": "直接用 `cp app.db backup.db` 复制正在写入的 WAL 数据库极易漏掉 `-wal` 文件导致备份损坏。SQLite 3.27+ 支持 `VACUUM INTO 'backup.db'`，无需停机即可导出完整、去碎片的一致性快照。",
+    "predict": {
+      "language": "python",
+      "code": "used_cp_on_live_wal = False\nprint('safe' if not used_cp_on_live_wal else 'corrupt')",
+      "options": [
+        {
+          "label": "safe",
+          "isCorrect": true,
+          "feedback": "应使用 VACUUM INTO 或 Online Backup API 而非直接复制活动文件。"
+        },
+        {
+          "label": "corrupt",
+          "isCorrect": false,
+          "feedback": "直接 cp 活动 WAL 主库容易得到不一致坏库。"
+        }
+      ]
+    },
+    "pitfall": "目标备份文件如果已经存在，`VACUUM INTO` 会直接报错拒绝覆盖，备份前应先生成唯一临时文件名。",
+    "drill": {
+      "language": "python",
+      "prompt": "原库 `100` MB（含 `30` MB 已删除空洞），执行 `VACUUM INTO` 导出紧凑备份后的大小约为多少 MB（`70`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "70\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 - 30 = 70。"
+      ],
+      "solutionCode": "print(100 - 30)"
+    },
+    "review": {
+      "question": "为什么不能对正在写入的 SQLite WAL 模式数据库直接执行 `cp app.db bak.db`？",
+      "answer": "最新提交的数据可能还在 `-wal` 文件中，单拷主库会丢失事务甚至破坏一致性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-savepoint-wal-backup.backup-api-verify",
+    "title": "备份完成后执行 quick_check 验证可恢复性",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-savepoint-wal-backup.vacuum-into"
+    ],
+    "terms": [
+      "quick_check",
+      "可恢复性",
+      "演练"
+    ],
+    "hook": "没有验证过的备份等于没有备份。对新导出的备份库以只读模式打开并跑一次 `PRAGMA quick_check;`，返回 `ok` 再原子归档或上传，防止关键时刻才发现备份是坏的。",
+    "predict": {
+      "language": "python",
+      "code": "result = 'ok'\nprint(result == 'ok')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "quick_check 返回 ok 表明 B-Tree 页结构基本完整。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "结果正是 'ok'。"
+        }
+      ]
+    },
+    "pitfall": "忘记定期做真实恢复演练，备份脚本可能默默失败半年都无人察觉。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设 `4` 个历史备份中有 `1` 个损坏、其余 `3` 个通过 `quick_check`，健康备份占比是百分之几（`75`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "75\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 / 4 * 100 = 75。"
+      ],
+      "solutionCode": "print(3 * 100 // 4)"
+    },
+    "review": {
+      "question": "SQLite 在线备份完成后，建议跑哪条轻量 PRAGMA 确认文件未损坏？",
+      "answer": "`PRAGMA quick_check;`。"
+    }
+  }
+]

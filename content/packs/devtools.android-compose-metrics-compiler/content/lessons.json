@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-metrics-compiler.enable-reports",
+    "title": "开启 reportsDestination 导出编译器报告",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "reportsDestination",
+      "metricsDestination",
+      "composables.txt"
+    ],
+    "hook": "在 `composeCompiler` 块配置 `reportsDestination` 与 `metricsDestination` 后执行 Release 构建，编译器会输出 `composables.txt`、`classes.txt` 与汇总 JSON，精确曝光每个函数与类的稳定性。",
+    "predict": {
+      "language": "python",
+      "code": "outputs = ['composables.txt', 'classes.txt', 'module.json']\nprint(len(outputs))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "编译器报告涵盖函数跳过性、类稳定性与模块汇总统计。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "会生成多份配套分析文件。"
+        }
+      ]
+    },
+    "pitfall": "在未开启 Release 优化前分析局部报告容易忽略跨模块推断差异；应在接近生产配置的 `release` 变体上采集基线。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `skippableComposables=90`、`restartableComposables=100`，跳过率百分比整数是多少（`90`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "90\n",
+      "validationMode": "exact",
+      "hints": [
+        "90 / 100 * 100 = 90。"
+      ],
+      "solutionCode": "print(int(90 / 100 * 100))"
+    },
+    "review": {
+      "question": "分析 Compose Compiler 报告时，哪份文件记录了每个数据类被推断为 stable 还是 unstable？",
+      "answer": "`classes.txt`（或 `*-classes.txt`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-metrics-compiler.layout-inspector",
+    "title": "Layout Inspector 统计真实重组次数与跳过次数",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-compose-metrics-compiler.enable-reports"
+    ],
+    "terms": [
+      "Layout Inspector",
+      "Recomposition Count",
+      "Skip Count"
+    ],
+    "hook": "静态报告只告诉你「能不能跳过」，运行态要打开 Android Studio **Layout Inspector** 实时观察 `Recomposition Count` 与 `Skip Count`，优先治理高频刷新的热点组件。",
+    "predict": {
+      "language": "python",
+      "code": "recomp, skips = 2, 18\nprint(skips > recomp)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "跳过次数远高于实际重组次数，说明稳定优化生效良好。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "18 > 2。"
+        }
+      ]
+    },
+    "pitfall": "花一整天把冷门设置页（用户一辈子进一次）的所有类改成 `@Immutable`，却放任首页滚动列表每秒重组几十次。",
+    "drill": {
+      "language": "python",
+      "prompt": "某列表项重组 `5` 次、跳过 `45` 次，计算总检查次数中跳过占比百分比整数（`90`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "90\n",
+      "validationMode": "exact",
+      "hints": [
+        "45 / 50 * 100 = 90。"
+      ],
+      "solutionCode": "print(int(45 / (5 + 45) * 100))"
+    },
+    "review": {
+      "question": "静态 Compose Compiler 报告与 Layout Inspector 各自解决什么问题？",
+      "answer": "静态报告定位潜在不稳定原因，Layout Inspector 验证运行时真实发生的重组热点与频率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-metrics-compiler.list-key-stability",
+    "title": "LazyColumn 指定稳定 key 避免整表重组",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-compose-metrics-compiler.layout-inspector"
+    ],
+    "terms": [
+      "LazyColumn",
+      "key",
+      "contentType"
+    ],
+    "hook": "向 `LazyColumn` 的 `items(list, key = { it.id })` 传入唯一稳定 `key` 后，在列表顶部插入或重排元素时 Compose 只会移动复用已有节点，而不会把后续所有项全量重算。",
+    "predict": {
+      "language": "python",
+      "code": "has_key = True\nprint('reuse' if has_key else 'recompose_all')",
+      "options": [
+        {
+          "label": "reuse",
+          "isCorrect": true,
+          "feedback": "稳定 key 允许 LazyColumn 精确追踪每个元素并复用状态。"
+        },
+        {
+          "label": "recompose_all",
+          "isCorrect": false,
+          "feedback": "has_key 为 True。"
+        }
+      ]
+    },
+    "pitfall": "把列表下标 `index` 当成 `key`，或者忘记传 `key` 且列表含多种异构卡片未设 `contentType`，滚动与插删时都会丢失复用并卡顿。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 50 项列表头部插入 1 项且有唯一 `id` key 时，需要新建组合的项数是几（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "其余 50 项可按 id 直接复用。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "在 Compose `LazyColumn` 中为何不应使用列表下标 `index` 作为 `key`？",
+      "answer": "一旦在列表前部插入或删除元素，后续所有下标都会偏移，导致节点状态错乱与大面积重组。"
+    }
+  }
+]

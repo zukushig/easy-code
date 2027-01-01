@@ -1,176 +1,71 @@
 [
   {
-    "id": "raft.term.vote",
-    "domain": "distributed",
+    "id": "distributed.raft-consensus.quorum",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "任期单调递增与单任期一票",
-      "en": "Monotonic Term & One Vote per Term"
+      "zh-CN": "多数派（Quorum）容忍 f 节点宕机"
     },
     "summary": {
-      "zh-CN": "每个节点在同一任期内最多投出一票，且拒绝任期号更小的请求。",
-      "en": "Each node grants at most one vote per term and rejects stale terms."
+      "zh-CN": "Raft 集群有 `N` 个节点时，每次选举与日志提交必须拿到超过半数（`N // 2 + 1`）确认；因此 `3` 节点能容忍 `1` 个挂掉，`5` 节点能容忍 `2` 个挂掉。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟节点在任期内投票与拒绝旧任期",
-        "en": "Simulate Raft vote granting and stale term rejection"
+        "zh-CN": "为什么 `3` 节点和 `4` 节点的 Raft 集群最大容错数都是 `1`？"
       }
     ],
     "termIds": [
-      "term.raft-term"
+      "term.Raft",
+      "term.Quorum",
+      "term.容错"
     ],
     "exampleIds": [
-      "ex.raft.term.vote.demo"
-    ],
-    "exerciseIds": [
-      "ex.raft.term.vote.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.distributed.raft-consensus.quorum.drill"
+    ]
   },
   {
-    "id": "raft.heartbeat.timeout",
-    "domain": "distributed",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "心跳重置随机化选举超时",
-      "en": "Heartbeat & Randomized Election Timeout"
-    },
-    "summary": {
-      "zh-CN": "随机化的选举超时窗口可避免多个节点同时发起选举造成活锁。",
-      "en": "Randomized election timeouts prevent split-vote livelocks."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟收到有效心跳后重置选举计时器",
-        "en": "Reset election timer upon valid leader heartbeat"
-      }
-    ],
-    "termIds": [
-      "term.raft-heartbeat"
-    ],
-    "exampleIds": [
-      "ex.raft.heartbeat.timeout.demo"
-    ],
-    "exerciseIds": [
-      "ex.raft.heartbeat.timeout.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "raft.log.matching",
-    "domain": "distributed",
+    "id": "distributed.raft-consensus.term-election",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "AppendEntries 日志匹配校验",
-      "en": "AppendEntries Log Matching Check"
+      "zh-CN": "任期号（Term）与随机选举超时"
     },
     "summary": {
-      "zh-CN": "前一条日志的索引与任期必须同时匹配，否则跟随者拒绝追加并回退。",
-      "en": "Follower rejects AppendEntries unless prevLogIndex and prevLogTerm match."
+      "zh-CN": "Raft 用单调递增的 `Term` 作为逻辑时钟；一旦心跳超时，每个 Follower 按**随机化超时时间**转成 Candidate 拉票，有效打破平票僵局。"
     },
     "objectives": [
       {
-        "zh-CN": "校验 prevLogIndex 与 prevLogTerm 一致性",
-        "en": "Verify prevLogIndex and prevLogTerm before appending"
+        "zh-CN": "Raft 老 Leader 发现消息里的 `Term` 比自己更大时应该怎么做？"
       }
     ],
     "termIds": [
-      "term.raft-matching"
+      "term.Term",
+      "term.Leader 选举",
+      "term.脑裂"
     ],
     "exampleIds": [
-      "ex.raft.log.matching.demo"
-    ],
-    "exerciseIds": [
-      "ex.raft.log.matching.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.distributed.raft-consensus.term-election.drill"
+    ]
   },
   {
-    "id": "raft.commit.quorum",
-    "domain": "distributed",
+    "id": "distributed.raft-consensus.log-commit",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "过半副本同步推进 CommitIndex",
-      "en": "Majority Quorum Advances CommitIndex"
+      "zh-CN": "只提交当前任期的多数派日志"
     },
     "summary": {
-      "zh-CN": "仅当当前任期的日志已在超过半数节点持久化后，才可安全提交。",
-      "en": "Advance commitIndex to highest current-term index stored on majority."
+      "zh-CN": "Leader 把命令复制到多数派后才推进 `commitIndex` 并应用到状态机；并且一旦它提交了一条**当前任期**的日志，之前旧任期的已复制条目也随之安全。"
     },
     "objectives": [
       {
-        "zh-CN": "根据 5 节点 matchIndex 数组中位数计算 commitIndex",
-        "en": "Compute quorum commitIndex via median of 5 matchIndex values"
+        "zh-CN": "为什么直接读普通 Raft Follower 可能读到过期数据？"
       }
     ],
     "termIds": [
-      "term.raft-quorum"
+      "term.日志复制",
+      "term.Commit Index",
+      "term.安全性"
     ],
     "exampleIds": [
-      "ex.raft.commit.quorum.demo"
-    ],
-    "exerciseIds": [
-      "ex.raft.commit.quorum.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "raft.snapshot.install",
-    "domain": "distributed",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "日志压缩快照与偏移映射",
-      "en": "Log Compaction Snapshot & Offset"
-    },
-    "summary": {
-      "zh-CN": "安装快照后截断已落盘前缀，后续逻辑索引需减去 lastIncludedIndex。",
-      "en": "Compact prefix into snapshot and offset logical indices by lastIncludedIndex."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算快照截断后的日志切片偏移",
-        "en": "Map logical log index after snapshot compaction"
-      }
-    ],
-    "termIds": [
-      "term.raft-snapshot"
-    ],
-    "exampleIds": [
-      "ex.raft.snapshot.install.demo"
-    ],
-    "exerciseIds": [
-      "ex.raft.snapshot.install.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "raft.joint.consensus",
-    "domain": "distributed",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "成员变更联合共识双多数校验",
-      "en": "Joint Consensus Dual-Quorum Check"
-    },
-    "summary": {
-      "zh-CN": "配置过渡期间须同时获得旧配置与新配置各自过半同意，防止脑裂。",
-      "en": "Require majorities in both old and new configs during transition."
-    },
-    "objectives": [
-      {
-        "zh-CN": "验证联合共识下旧 3 节点与新 5 节点双多数",
-        "en": "Check dual majority across old-3 and new-5 configs"
-      }
-    ],
-    "termIds": [
-      "term.raft-joint"
-    ],
-    "exampleIds": [
-      "ex.raft.joint.consensus.demo"
-    ],
-    "exerciseIds": [
-      "ex.raft.joint.consensus.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.distributed.raft-consensus.log-commit.drill"
+    ]
   }
 ]

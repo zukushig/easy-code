@@ -1,176 +1,71 @@
 [
   {
-    "id": "kvq.memory-formula",
-    "domain": "ai",
+    "id": "ai.mobile-kv-cache-quant.kv-memory-formula",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "KV-Cache 内存占用公式与瓶颈",
-      "en": "KV-Cache Memory Formula"
+      "zh-CN": "估算 KV Cache 显存占用公式"
     },
     "summary": {
-      "zh-CN": "KV 显存随层数、上下文长度、KV 头数线性增长，常在长上下文下超过权重本身。",
-      "en": "KV cache scales linearly with layers, context length, and KV heads."
+      "zh-CN": "单条序列 KV Cache 大小约为 `2 * layers * kv_heads * head_dim * seq_len * dtype_bytes`。可见长上下文下 KV 很快会超过模型权重本身。"
     },
     "objectives": [
       {
-        "zh-CN": "理解KV-Cache 内存占用公式与瓶颈的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of KV-Cache Memory Formula"
+        "zh-CN": "GQA（Grouped-Query Attention）为何能大幅缩小 KV Cache？"
       }
     ],
     "termIds": [
-      "term.kvq.kv-cache"
+      "term.KV Cache",
+      "term.GQA",
+      "term.显存估算"
     ],
     "exampleIds": [
-      "ex.kvq.memory-formula.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvq.memory-formula.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-kv-cache-quant.kv-memory-formula.drill"
+    ]
   },
   {
-    "id": "kvq.gqa-reduction",
-    "domain": "ai",
+    "id": "ai.mobile-kv-cache-quant.int8-kv-saving",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "GQA 分组查询注意力压缩",
-      "en": "Grouped-Query Attention (GQA)"
+      "zh-CN": "KV Cache 从 FP16 量化到 INT8/INT4"
     },
     "summary": {
-      "zh-CN": "多个 Query 头共享一组 Key/Value 头，直接按比例削减端侧 KV 带宽与内存。",
-      "en": "Multiple query heads share fewer K/V heads, cutting mobile memory bandwidth proportionally."
+      "zh-CN": "将 KV Cache 从 FP16（2 字节）压缩为 INT8（1 字节）几乎不损失困惑度，却能立刻将 KV 显存和解码访存带宽减半，在端侧显著提升 `tok/s`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解GQA 分组查询注意力压缩的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Grouped-Query Attention (GQA)"
+        "zh-CN": "INT8 KV Cache 量化为何在移动端通常比权重进一步压缩更划算？"
       }
     ],
     "termIds": [
-      "term.kvq.gqa"
+      "term.INT8 KV",
+      "term.INT4 KV",
+      "term.bandwidth"
     ],
     "exampleIds": [
-      "ex.kvq.gqa-reduction.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvq.gqa-reduction.exercise"
-    ],
-    "estimatedMinutes": 25
+      "ex.ai.mobile-kv-cache-quant.int8-kv-saving.drill"
+    ]
   },
   {
-    "id": "kvq.per-channel-int8",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Per-Channel / Per-Token 对称量化",
-      "en": "Symmetric INT8 KV Quantization"
-    },
-    "summary": {
-      "zh-CN": "对 Key 按通道、对 Value 按 Token 计算缩放因子，抑制异常通道对量化精度的破坏。",
-      "en": "Quantize Keys per-channel and Values per-token to tame outlier channels."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Per-Channel / Per-Token 对称量化的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Symmetric INT8 KV Quantization"
-      }
-    ],
-    "termIds": [
-      "term.kvq.outlier"
-    ],
-    "exampleIds": [
-      "ex.kvq.per-channel-int8.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvq.per-channel-int8.exercise"
-    ],
-    "estimatedMinutes": 30
-  },
-  {
-    "id": "kvq.sliding-window-ring",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "环形缓冲区实现滑动窗口注意力",
-      "en": "Sliding Window Ring Buffer"
-    },
-    "summary": {
-      "zh-CN": "用固定长度环形槽位覆盖最旧 KV，避免端侧长对话触发内存重新分配。",
-      "en": "Use fixed-size ring buffer slots to overwrite oldest KV without reallocation."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解环形缓冲区实现滑动窗口注意力的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Sliding Window Ring Buffer"
-      }
-    ],
-    "termIds": [
-      "term.kvq.ring-buffer"
-    ],
-    "exampleIds": [
-      "ex.kvq.sliding-window-ring.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvq.sliding-window-ring.exercise"
-    ],
-    "estimatedMinutes": 35
-  },
-  {
-    "id": "kvq.attention-sink",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "StreamingLLM 注意力汇聚点保留",
-      "en": "Attention Sink Preservation"
-    },
-    "summary": {
-      "zh-CN": "永久保留前 4 个初始 Token 的 KV 槽位作为注意力汇聚点，防止滑窗淘汰后困惑度崩塌。",
-      "en": "Pin the first 4 initial tokens as attention sinks to stabilize sliding-window perplexity."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解StreamingLLM 注意力汇聚点保留的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Attention Sink Preservation"
-      }
-    ],
-    "termIds": [
-      "term.kvq.sink"
-    ],
-    "exampleIds": [
-      "ex.kvq.attention-sink.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvq.attention-sink.exercise"
-    ],
-    "estimatedMinutes": 40
-  },
-  {
-    "id": "kvq.prefill-vs-decode",
-    "domain": "ai",
+    "id": "ai.mobile-kv-cache-quant.ring-buffer",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Prefill 与 Decode 阶段带宽对比",
-      "en": "Prefill vs Decode Bandwidth"
+      "zh-CN": "滑动窗口环形缓冲区实现"
     },
     "summary": {
-      "zh-CN": "Prefill 受算力限制而 Decode 受内存带宽限制，KV 量化主要加速 Decode 吐字速率。",
-      "en": "Prefill is compute-bound while Decode is memory-bandwidth-bound; KV quant speeds up Decode."
+      "zh-CN": "使用定长环形缓冲区（Ring Buffer）并永久钉住开头 4 个 Attention Sink token，即使无限流式对话也能将 KV 显存死死锁定在固定上限内。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Prefill 与 Decode 阶段带宽对比的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Prefill vs Decode Bandwidth"
+        "zh-CN": "StreamingLLM 中永久保留开头数个 Attention Sink token 的原因是什么？"
       }
     ],
     "termIds": [
-      "term.kvq.decode-bound"
+      "term.Ring Buffer",
+      "term.Attention Sink",
+      "term.固定内存"
     ],
     "exampleIds": [
-      "ex.kvq.prefill-vs-decode.demo"
-    ],
-    "exerciseIds": [
-      "ex.kvq.prefill-vs-decode.exercise"
-    ],
-    "estimatedMinutes": 45
+      "ex.ai.mobile-kv-cache-quant.ring-buffer.drill"
+    ]
   }
 ]

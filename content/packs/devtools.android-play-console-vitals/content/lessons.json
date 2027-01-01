@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-play-console-vitals.bad-behavior-thresholds",
+    "title": "守住崩溃率（1.09%）与 ANR（0.47%）红线",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Android Vitals",
+      "ANR",
+      "Bad Behavior"
+    ],
+    "hook": "Google Play 将**用户感知崩溃率 1.09%** 和 **ANR 率 0.47%** 设为核心体验红线（Bad Behavior Threshold）。超出后不仅流失用户，还会降低应用商店搜索推荐权重。",
+    "predict": {
+      "language": "python",
+      "code": "sessions = 10000\nanr_sessions = 60\nrate = anr_sessions / sessions * 100\nprint(round(rate, 2))",
+      "options": [
+        {
+          "label": "0.6",
+          "isCorrect": true,
+          "feedback": "0.6% 已经超过 0.47% 的 ANR 体验红线，必须优先治理。"
+        },
+        {
+          "label": "0.06",
+          "isCorrect": false,
+          "feedback": "60 / 10000 = 0.006 = 0.6%。"
+        }
+      ]
+    },
+    "pitfall": "只看整体大盘均值容易忽略某个低端机型或 Android 特定大版本上高达 5% 的局部崩溃爆发。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `10000` 个活跃日会话里出现 `80` 次用户感知崩溃，崩溃率按千分比计算是多少（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "80 / 10000 * 1000 = 8。"
+      ],
+      "solutionCode": "print(80 * 1000 // 10000)"
+    },
+    "review": {
+      "question": "Google Play Android Vitals 设定的总体用户感知 ANR 率核心红线是多少？",
+      "answer": "`0.47%`（总体用户感知崩溃率红线为 `1.09%`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-play-console-vitals.cold-start-budget",
+    "title": "冷启动慢启动与首帧 16.6ms / 8.3ms 帧预算",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-play-console-vitals.bad-behavior-thresholds"
+    ],
+    "terms": [
+      "冷启动",
+      "掉帧",
+      "Jank"
+    ],
+    "hook": "60Hz 屏幕每帧只有 `16.6ms` 渲染预算，120Hz 高刷屏更是缩到 `8.3ms`。主线程上一次 40ms 的同步 JSON 解析就会肉眼可见地卡顿掉帧。",
+    "predict": {
+      "language": "python",
+      "code": "fps = 120\nbudget_ms = round(1000 / fps, 1)\nprint(budget_ms)",
+      "options": [
+        {
+          "label": "8.3",
+          "isCorrect": true,
+          "feedback": "120Hz 屏幕每帧渲染预算仅约 8.3ms。"
+        },
+        {
+          "label": "16.6",
+          "isCorrect": false,
+          "feedback": "16.6ms 是 60Hz 屏幕的帧预算。"
+        }
+      ]
+    },
+    "pitfall": "在 `Application.onCreate` 中同步初始化所有第三方 SDK，会把冷启动时间轻松拉过 5 秒红线。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 `60Hz`（每帧约 `16ms`）设备上，主线程一次同步阻塞 `64ms` 大约会连续丢失几帧（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "64 // 16 = 4。"
+      ],
+      "solutionCode": "print(64 // 16)"
+    },
+    "review": {
+      "question": "在 120Hz 高刷屏幕上，单帧渲染时间预算大约是多少毫秒？",
+      "answer": "约 `8.3ms`（`1000 / 120`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-play-console-vitals.symbolicate-r8",
+    "title": "上传 mapping.txt 与 Native 符号表还原堆栈",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-play-console-vitals.cold-start-budget"
+    ],
+    "terms": [
+      "mapping.txt",
+      "Deobfuscation",
+      "符号表"
+    ],
+    "hook": "开启 R8 混淆和 NDK stripping 后，线上崩溃堆栈全是 `a.b.c()`。发版流水线必须同步归档并上传 `mapping.txt`（Java/Kotlin）与未剥离调试符号（Native），否则根本无法定位线上故障。",
+    "predict": {
+      "language": "python",
+      "code": "has_mapping = False\ncan_read_stack = has_mapping\nprint(can_read_stack)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "缺少对应版本的 mapping.txt 就无法准确还原混淆堆栈。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "不同版本的混淆映射不能混用。"
+        }
+      ]
+    },
+    "pitfall": "发版时覆盖了旧版本 `mapping.txt`，导致历史版本仍在产生的线上崩溃彻底无法反混淆。",
+    "drill": {
+      "language": "python",
+      "prompt": "若一年发 `12` 个正式版且每版同时保留 Java mapping 与 Native 符号表各 `1` 份，全年共需归档几份符号文件（`24`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "24\n",
+      "validationMode": "exact",
+      "hints": [
+        "12 * 2 = 24。"
+      ],
+      "solutionCode": "print(12 * 2)"
+    },
+    "review": {
+      "question": "为什么每个正式 Release 版本都必须按版本号独立归档 `mapping.txt`？",
+      "answer": "R8 混淆映射随代码变动而不同，只有同版本的 `mapping.txt` 才能准确还原线上堆栈。"
+    }
+  }
+]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "rtree.rtree-virtual-table",
-    "domain": "databases",
+    "id": "databases.sqlite-r-tree-spatial.rtree-virtual-table",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "R*Tree 虚拟表与坐标轴区间建模",
-      "en": "R*Tree Virtual Table & Axis Bounds"
+      "zh-CN": "R*Tree 虚拟表与最小外接矩形"
     },
     "summary": {
-      "zh-CN": "使用 VIRTUAL TABLE ... USING rtree(id, minX, maxX, minY, maxY) 建立二维空间索引。",
-      "en": "Create 2D spatial indexes with VIRTUAL TABLE ... USING rtree(id, minX, maxX, minY, maxY)."
+      "zh-CN": "传统 B-Tree 只能高效查询一维范围，难以同时筛经纬度。SQLite 的 `rtree` 虚拟表专门存储多维最小外接矩形（`(id, minX, maxX, minY, maxY)`），把二维空间范围查询从 `O(N)` 降到近似 `O(log N)`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解R*Tree 虚拟表与坐标轴区间建模的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of R*Tree Virtual Table & Axis Bounds"
+        "zh-CN": "对于经纬度单点 POI 数据，存入二维 R*Tree 时如何填写 `minX/maxX`？"
       }
     ],
     "termIds": [
-      "term.rtree.mbr"
+      "term.R*Tree",
+      "term.虚拟表",
+      "term.MBR"
     ],
     "exampleIds": [
-      "ex.rtree.rtree-virtual-table.demo"
-    ],
-    "exerciseIds": [
-      "ex.rtree.rtree-virtual-table.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-r-tree-spatial.rtree-virtual-table.drill"
+    ]
   },
   {
-    "id": "rtree.bbox-intersection-query",
-    "domain": "databases",
+    "id": "databases.sqlite-r-tree-spatial.bbox-prefilter",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "窗口相交查询与谓词条件",
-      "en": "Viewport Intersection Query Predicates"
+      "zh-CN": "边界框粗筛 + 球面距离精排两阶段查询"
     },
     "summary": {
-      "zh-CN": "利用 minX <= viewMaxX AND maxX >= viewMinX 快速筛选当前屏幕可见 POI。",
-      "en": "Filter visible POIs using minX <= viewMaxX AND maxX >= viewMinX overlap predicates."
+      "zh-CN": "LBS 附近查找通常分两步：先用 R*Tree 矩形框（Bounding Box）瞬间筛出几百个候选点，再在应用层或 SQL 里用 Haversine 公式计算精确球面距离并排序。"
     },
     "objectives": [
       {
-        "zh-CN": "理解窗口相交查询与谓词条件的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Viewport Intersection Query Predicates"
+        "zh-CN": "为什么 LBS 查找要「先 R*Tree 矩形框粗筛，再 Haversine 精算」？"
       }
     ],
     "termIds": [
-      "term.rtree.overlap-predicate"
+      "term.Bounding Box",
+      "term.Haversine",
+      "term.两阶段检索"
     ],
     "exampleIds": [
-      "ex.rtree.bbox-intersection-query.demo"
-    ],
-    "exerciseIds": [
-      "ex.rtree.bbox-intersection-query.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-r-tree-spatial.bbox-prefilter.drill"
+    ]
   },
   {
-    "id": "rtree.rtree-aux-columns",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "R*Tree 辅助列与主表 JOIN 优化",
-      "en": "R*Tree Auxiliary Columns & Main Table Join"
-    },
-    "summary": {
-      "zh-CN": "利用 SQLite 3.24+ R*Tree `+col` 辅助列直接存储类别掩码，减少回表 JOIN 次数。",
-      "en": "Store category masks in SQLite 3.24+ R*Tree `+col` auxiliary columns to avoid extra joins."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解R*Tree 辅助列与主表 JOIN 优化的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of R*Tree Auxiliary Columns & Main Table Join"
-      }
-    ],
-    "termIds": [
-      "term.rtree.aux-column"
-    ],
-    "exampleIds": [
-      "ex.rtree.rtree-aux-columns.demo"
-    ],
-    "exerciseIds": [
-      "ex.rtree.rtree-aux-columns.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "rtree.two-stage-distance-filter",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "矩形粗筛 + Haversine 精确球面距离",
-      "en": "MBR Coarse Filter + Haversine Exact Distance"
-    },
-    "summary": {
-      "zh-CN": "先用 R*Tree 经纬度包络框粗筛，再对候选集计算球面距离完成精确排序。",
-      "en": "Coarse-filter with R*Tree bounding box first, then rank candidates by Haversine distance."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解矩形粗筛 + Haversine 精确球面距离的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of MBR Coarse Filter + Haversine Exact Distance"
-      }
-    ],
-    "termIds": [
-      "term.rtree.haversine"
-    ],
-    "exampleIds": [
-      "ex.rtree.two-stage-distance-filter.demo"
-    ],
-    "exerciseIds": [
-      "ex.rtree.two-stage-distance-filter.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "rtree.rtree-node-split-reinsert",
-    "domain": "databases",
+    "id": "databases.sqlite-r-tree-spatial.float32-precision",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "R*Tree 强制重插与最小周长分裂",
-      "en": "R*Tree Forced Reinsert & Perimeter Split"
+      "zh-CN": "默认 32 位浮点舍入与向内/向外取整"
     },
     "summary": {
-      "zh-CN": "理解 R*Tree 相比传统 R-Tree 引入强制重插与周长最小化分裂，降低重叠面积。",
-      "en": "Understand how R*Tree forced reinsertion and perimeter-minimizing splits reduce node overlap."
+      "zh-CN": "标准 `rtree` 默认以 **32 位浮点数**存储坐标边界：SQLite 在写入时会自动把 `min` 向下舍入、把 `max` 向上舍入，以确保范围查询不会漏掉边界点，但若要精准展示坐标仍需回主表读取 64 位 `REAL`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解R*Tree 强制重插与最小周长分裂的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of R*Tree Forced Reinsert & Perimeter Split"
+        "zh-CN": "SQLite R*Tree 存储 `min`/`max` 边界时为什么要对外扩张舍入？"
       }
     ],
     "termIds": [
-      "term.rtree.forced-reinsert"
+      "term.float32",
+      "term.舍入误差",
+      "term.aux 列"
     ],
     "exampleIds": [
-      "ex.rtree.rtree-node-split-reinsert.demo"
-    ],
-    "exerciseIds": [
-      "ex.rtree.rtree-node-split-reinsert.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "rtree.offline-tile-spatial-sync",
-    "domain": "databases",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "离线地图瓦片空间包增量更新",
-      "en": "Offline Tile Spatial Delta Sync"
-    },
-    "summary": {
-      "zh-CN": "按区域网格删除旧 R*Tree 索引并批量事务写入新 POI 包，保证本地检索一致性。",
-      "en": "Delete stale regional R*Tree entries and batch-insert updated POIs inside a single transaction."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解离线地图瓦片空间包增量更新的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Offline Tile Spatial Delta Sync"
-      }
-    ],
-    "termIds": [
-      "term.rtree.spatial-tx"
-    ],
-    "exampleIds": [
-      "ex.rtree.offline-tile-spatial-sync.demo"
-    ],
-    "exerciseIds": [
-      "ex.rtree.offline-tile-spatial-sync.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-r-tree-spatial.float32-precision.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.geometry-sweep-line.event-sorting",
+    "title": "扫描线事件排序与区间并",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "扫描线",
+      "事件点",
+      "活跃计数"
+    ],
+    "hook": "将每个区间 `[l, r]` 拆成 `(l, +1)` 入边与 `(r, -1)` 出边两个事件按位置排序。维护活跃计数 `cnt`，当 `cnt > 0` 时累加相邻事件间距即得总覆盖长度。",
+    "predict": {
+      "language": "python",
+      "code": "events = [(1,1), (2,1), (4,-1), (5,-1)]\ncnt = total = prev = 0\nfor x, d in events:\n    if cnt > 0: total += x - prev\n    cnt += d; prev = x\nprint(total)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "[1,4] 与 [2,5] 并集为 [1,5]，总长度为 4。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "重叠部分 [2,4] 只会被统计一次。"
+        }
+      ]
+    },
+    "pitfall": "坐标相同时若未约定 `+1` 与 `-1` 的处理顺序，会在相邻区间端点处短暂出现 `cnt == 0` 的假间隙（虽不影响长度但会影响区间合并数量统计）。",
+    "drill": {
+      "language": "python",
+      "prompt": "求 `[0, 3]` 与 `[2, 6]` 合并后的总覆盖长度（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "并集为 [0, 6]，长度为 6。"
+      ],
+      "solutionCode": "events = sorted([(0,1),(3,-1),(2,1),(6,-1)])\ncnt = tot = prev = 0\nfor x, d in events:\n    if cnt > 0: tot += x - prev\n    cnt += d; prev = x\nprint(tot)"
+    },
+    "review": {
+      "question": "统计「最多同时重叠的区间数」时，同坐标的事件应如何排序？",
+      "answer": "若开区间端点不计重叠则先处理 `-1`；若闭区间端点计重叠则先处理 `+1`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.geometry-sweep-line.rectangle-union",
+    "title": "扫描线与矩形面积并",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.geometry-sweep-line.event-sorting"
+    ],
+    "terms": [
+      "矩形面积并",
+      "离散化Y轴",
+      "线段树"
+    ],
+    "hook": "将矩形拆为左右竖边扫描 X 轴，Y 轴坐标离散化后用线段树维护当前被覆盖的总高度 `covered_y`，每次推进累加 `dx * covered_y`。",
+    "predict": {
+      "language": "python",
+      "code": "rects = [(0,0,2,2), (1,1,3,3)]\nprint(4 + 4 - 1)",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "两个 2×2 正方形面积各 4，重叠 1×1 面积 1，并集为 7。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "不能忽略重叠的 1×1 区域。"
+        }
+      ]
+    },
+    "pitfall": "矩形面积并的线段树节点不需要 lazy 下传标记，因为每个入边必然与对应出边成对出现且区间完全相同，只需在父节点用 `cover_cnt` 和子节点合并值回溯即可。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `(0,0,3,2)` 与 `(2,0,5,2)` 的面积并（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "并集是宽 5、高 2 的大矩形。"
+      ],
+      "solutionCode": "print((5 - 0) * (2 - 0))"
+    },
+    "review": {
+      "question": "为什么矩形面积并的线段树通常不需要 push_down 下传懒标记？",
+      "answer": "因为同一矩形的入边和出边严格成对抵消，节点自身维护覆盖次数即可直接决定区间是否全覆盖。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.geometry-sweep-line.closest-pair-strip",
+    "title": "分治最近点对与中线带剪枝",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.geometry-sweep-line.event-sorting"
+    ],
+    "terms": [
+      "分治",
+      "中线带",
+      "常数界7"
+    ],
+    "hook": "按 X 轴分治分别求左右半区最小距离 `d` 后，只需检查距离中线水平距离 `< d` 的点，且按 Y 排序后每个点最多向后检查 7 个点即可保证 `O(N log N)`。",
+    "predict": {
+      "language": "python",
+      "code": "import math\npts = [(0,0), (3,4), (1,0)]\nprint(min(math.dist(pts[i], pts[j]) for i in range(3) for j in range(i+1,3)))",
+      "options": [
+        {
+          "label": "1.0",
+          "isCorrect": true,
+          "feedback": "(0,0) 与 (1,0) 的距离为 1.0。"
+        },
+        {
+          "label": "5.0",
+          "isCorrect": false,
+          "feedback": "(0,0) 与 (3,4) 距离为 5.0，不是最近点对。"
+        }
+      ]
+    },
+    "pitfall": "若在每次递归内部对中线带重新排序，总时间复杂度会退化为 `O(N log^2 N)`；应在递归归并阶段顺带按 Y 坐标归并有序。",
+    "drill": {
+      "language": "python",
+      "prompt": "点 `(1, 1)` 与 `(4, 5)` 的欧氏距离平方是多少（`25`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "3^2 + 4^2 = 25。"
+      ],
+      "solutionCode": "print((4-1)**2 + (5-1)**2)"
+    },
+    "review": {
+      "question": "为什么中线带内按 Y 排序后每个点最多只需要与后续有限个点比较？",
+      "answer": "因为左右半区内任意两点距离均至少为 d，宽 2d、高 d 的矩形最多只能容纳常数个互距 >= d 的点。"
+    }
+  }
+]

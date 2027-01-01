@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "search.indexing.tokenization",
+    "title": "分词、小写化与标点归一化",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "分词",
+      "归一化",
+      "索引"
+    ],
+    "hook": "建索引与搜查询必须走**完全同一套**分词和大小写归一化管线，否则 `'CodeTree'` 和 `'codetree'` 会变成两个毫无关联的词。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'Hello, World!'\nprint([w.strip(',!') for w in s.lower().split()])",
+      "options": [
+        {
+          "label": "['hello', 'world']",
+          "isCorrect": true,
+          "feedback": "转小写并去标点，保证检索大小写不敏感。"
+        },
+        {
+          "label": "['Hello,', 'World!']",
+          "isCorrect": false,
+          "feedback": "未归一化。"
+        }
+      ]
+    },
+    "pitfall": "建索引时用了中文 IK 细粒度分词，查询时却忘了配同一分词器退回默认单字切分，召回率会断崖下跌。",
+    "drill": {
+      "language": "python",
+      "prompt": "对 `'Rust, Go!'` 转小写去标点 `,!` 后用 `/` 拼接（`rust/go`）。",
+      "starterCode": "s = 'Rust, Go!'\nprint('')",
+      "expectedOutput": "rust/go\n",
+      "validationMode": "exact",
+      "hints": [
+        "先 `lower().split()` 再 `strip(',!')`。"
+      ],
+      "solutionCode": "s = 'Rust, Go!'\nprint('/'.join(w.strip(',!') for w in s.lower().split()))"
+    },
+    "review": {
+      "question": "建索引与查询时使用不同分词器会导致什么后果？",
+      "answer": "词项无法精确对齐，导致大量本来相关的文档搜不到（召回率暴跌）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "search.indexing.prefix-trie",
+    "title": "前缀 Trie 树支撑毫秒级搜索补全",
+    "difficulty": "intermediate",
+    "prereq": [
+      "search.indexing.tokenization"
+    ],
+    "terms": [
+      "Trie",
+      "自动补全",
+      "前缀"
+    ],
+    "hook": "用户每敲一个字母就要返回候选词。前缀树（Trie）把共享前缀的词合并在树枝上，查询耗时只取决于**输入前缀长度** `O(L)` 而与词典总数无关。",
+    "predict": {
+      "language": "python",
+      "code": "words = ['cat', 'car', 'dog']\nprint([w for w in words if w.startswith('ca')])",
+      "options": [
+        {
+          "label": "['cat', 'car']",
+          "isCorrect": true,
+          "feedback": "共享前缀 `ca` 的词聚在同一子树。"
+        },
+        {
+          "label": "['dog']",
+          "isCorrect": false,
+          "feedback": "不匹配前缀 ca。"
+        }
+      ]
+    },
+    "pitfall": "用户打字太快每敲一个键都全量打到后端会产生抖动乱序，前端必须加 Debounce 防抖（100-200ms）。",
+    "drill": {
+      "language": "python",
+      "prompt": "从 `words = ['py', 'python', 'pytest', 'java']` 中统计前缀 `'py'` 命中数（`3`）。",
+      "starterCode": "words = ['py', 'python', 'pytest', 'java']\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `w.startswith('py')` 的个数。"
+      ],
+      "solutionCode": "words = ['py', 'python', 'pytest', 'java']\nprint(sum(1 for w in words if w.startswith('py')))"
+    },
+    "review": {
+      "question": "Trie 树查询补全的时间复杂度取决于词库总大小吗？",
+      "answer": "不取决于词库总词数，仅取决于用户当前输入前缀的长度 `O(L)`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "search.indexing.segment-refresh",
+    "title": "不可变 Segment 与近实时刷新",
+    "difficulty": "intermediate",
+    "prereq": [
+      "search.indexing.prefix-trie"
+    ],
+    "terms": [
+      "Lucene",
+      "Segment",
+      "NRT"
+    ],
+    "hook": "Lucene/Elasticsearch 把新文档写入内存 Buffer，每隔 1 秒 Refresh 成新的只读 Segment 才可被搜索，因此默认是近实时（NRT）而非强一致即时可见。",
+    "predict": {
+      "language": "python",
+      "code": "searchable = ['seg1', 'seg2']\nprint(len(searchable))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "只有已 refresh 成 Segment 的段对查询可见。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "刚写入 Buffer 尚未 refresh 的才不可见。"
+        }
+      ]
+    },
+    "pitfall": "刚写入 ES 一毫秒后立刻搜不到就以为丢数据，实际上只是还没到 1 秒 `refresh_interval` 刷出新段。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `seg_count=3` 个段合并成 `1` 个大段，打印减少的段数量（`2`）。",
+      "starterCode": "before, after = 3, 1\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `before - after`。"
+      ],
+      "solutionCode": "before, after = 3, 1\nprint(before - after)"
+    },
+    "review": {
+      "question": "为什么 Elasticsearch 写入文档后默认要等约 1 秒才能被搜到？",
+      "answer": "写入先进入内存缓冲，定期 `refresh` 成不可变 Lucene Segment 后才对外可见（近实时 NRT 设计）。"
+    }
+  }
+]

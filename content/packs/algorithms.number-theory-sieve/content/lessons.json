@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.number-theory-sieve.euler-linear-sieve",
+    "title": "欧拉线性筛保证每个合数只被最小质因子筛一次",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "欧拉筛",
+      "最小质因子",
+      "O(N)"
+    ],
+    "hook": "埃氏筛会把 `12` 同时被 `2` 和 `3` 筛掉两次；欧拉线性筛在 `i % p == 0` 时立刻 `break`，保证每个合数**只被它的最小质因子筛除一次**，严格 `O(N)`。",
+    "predict": {
+      "language": "python",
+      "code": "n = 15\nis_prime = [True] * (n + 1)\nprimes = []\nfor i in range(2, n + 1):\n    if is_prime[i]:\n        primes.append(i)\n    for p in primes:\n        if i * p > n:\n            break\n        is_prime[i * p] = False\n        if i % p == 0:\n            break\nprint(len(primes))",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "15 以内质数为 2, 3, 5, 7, 11, 13，共 6 个。"
+        },
+        {
+          "label": "7",
+          "isCorrect": false,
+          "feedback": "1 和 15 都不是质数。"
+        }
+      ]
+    },
+    "pitfall": "漏写 `if i % p == 0: break` 会让线性筛瞬间退化回重复标记的埃氏筛。",
+    "drill": {
+      "language": "python",
+      "prompt": "20 以内（含 20）共有多少个质数（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "2, 3, 5, 7, 11, 13, 17, 19 共 8 个。"
+      ],
+      "solutionCode": "print(len([2, 3, 5, 7, 11, 13, 17, 19]))"
+    },
+    "review": {
+      "question": "欧拉线性筛中 `if i % p == 0: break` 的作用是什么？",
+      "answer": "确保后续更大的质数不会再重复筛除已含最小质因子 `p` 的合数，保证严格 `O(N)`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.number-theory-sieve.mobius-function",
+    "title": "莫比乌斯函数 μ(n) 与平方因子容斥",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.number-theory-sieve.euler-linear-sieve"
+    ],
+    "terms": [
+      "莫比乌斯函数",
+      "无平方因子",
+      "容斥原理"
+    ],
+    "hook": "莫比乌斯函数 `μ(n)` 是数论容斥系数：若 `n` 含任何质数平方因子则为 `0`；否则含偶数个不同质因子为 `+1`（含 `μ(1)=1`），奇数个不同质因子为 `-1`。",
+    "predict": {
+      "language": "python",
+      "code": "# 6 = 2 * 3 (2个不同质因子), 12 = 2^2 * 3 (含平方因子)\nmu_6, mu_12 = 1, 0\nprint(mu_6, mu_12)",
+      "options": [
+        {
+          "label": "1 0",
+          "isCorrect": true,
+          "feedback": "6 无平方因子且质因子数为偶数得 1；12 含 2^2 得 0。"
+        },
+        {
+          "label": "-1 1",
+          "isCorrect": false,
+          "feedback": "两个不同质因子 (-1)^2 = +1。"
+        }
+      ]
+    },
+    "pitfall": "`μ(1)` 的值是 `+1` 而不是 `0`，它是莫比乌斯反演的基础锚点。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `μ(30)` 的值（`30 = 2 * 3 * 5`，有 3 个不同质因子）（`-1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "-1\n",
+      "validationMode": "exact",
+      "hints": [
+        "(-1)^3 = -1。"
+      ],
+      "solutionCode": "print(-1)"
+    },
+    "review": {
+      "question": "只要整数 `n` 能被某个质数的平方整除，`μ(n)` 的值是多少？",
+      "answer": "`0`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.number-theory-sieve.pollard-rho-idea",
+    "title": "大数分解思路：试除法边界与生日悖论",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.number-theory-sieve.mobius-function"
+    ],
+    "terms": [
+      "Pollard's Rho",
+      "试除法",
+      "gcd"
+    ],
+    "hook": "普通试除法分解 `n` 需要 `O(sqrt(n))`，对 64 位整数彻底超时。Pollard's Rho 利用伪随机序列的生日悖论环路检测和 `gcd(|x - y|, n)` 寻找非平凡因子，把期望步数降到 `O(n^(1/4))`。",
+    "predict": {
+      "language": "python",
+      "code": "# 36 的试除上界 sqrt(36)=6\nimport math\nprint(int(math.isqrt(36)))",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "试除法只需枚举到 floor(sqrt(n)) = 6。"
+        },
+        {
+          "label": "18",
+          "isCorrect": false,
+          "feedback": "不需要枚举到 n/2。"
+        }
+      ]
+    },
+    "pitfall": "在把合数交给 Pollard's Rho 之前必须先用 Miller-Rabin 判素，否则对质数会无意义空转。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `n = 10000`，普通试除法最多试到 `sqrt(10000)` 即多少（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 * 100 = 10000。"
+      ],
+      "solutionCode": "import math\nprint(math.isqrt(10000))"
+    },
+    "review": {
+      "question": "对超大整数做 Pollard's Rho 分解前，通常先配合什么算法快速判定素数？",
+      "answer": "Miller-Rabin 概率素性测试。"
+    }
+  }
+]

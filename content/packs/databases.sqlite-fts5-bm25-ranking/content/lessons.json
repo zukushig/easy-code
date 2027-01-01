@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-bm25-ranking.fts5-match",
+    "title": "FTS5 倒排索引与 MATCH 语法",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "FTS5",
+      "倒排索引",
+      "MATCH"
+    ],
+    "hook": "`LIKE '%keyword%'` 无法使用普通 B+Tree 索引，只能逐行全表扫描。使用 `CREATE VIRTUAL TABLE docs USING fts5(...)` 建立倒排索引后，用 `MATCH` 查询即可毫秒级定位关键词。",
+    "predict": {
+      "language": "python",
+      "code": "idx = {'sqlite': [1, 4], 'fts5': [1, 2]}\nprint(set(idx['sqlite']) & set(idx['fts5']))",
+      "options": [
+        {
+          "label": "{1}",
+          "isCorrect": true,
+          "feedback": "同时包含 sqlite 与 fts5 的文档 ID 交集为 {1}。"
+        },
+        {
+          "label": "{1, 2, 4}",
+          "isCorrect": false,
+          "feedback": "那是 OR 并集而非 AND 交集。"
+        }
+      ]
+    },
+    "pitfall": "把用户原始输入不加转义直接拼进 `MATCH` 字符串，只要输入含 `-`、`\"` 或 `*` 等语法符号就会触发 SQL 语法报错。",
+    "drill": {
+      "language": "python",
+      "prompt": "倒排表 `{'a': [1,2,3], 'b': [2,3,5]}`，求同时含 `a` 与 `b` 的文档数量（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "交集为 {2, 3}。"
+      ],
+      "solutionCode": "print(len({1,2,3} & {2,3,5}))"
+    },
+    "review": {
+      "question": "为什么 SQLite 中 `LIKE '%关键词%'` 比 FTS5 `MATCH` 慢很多？",
+      "answer": "前置通配符破坏了 B+Tree 最左前缀特性导致全表扫描，而 FTS5 使用倒排索引直接按词项定位。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-bm25-ranking.bm25-sign",
+    "title": "BM25 返回负分的排序语义",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-fts5-bm25-ranking.fts5-match"
+    ],
+    "terms": [
+      "bm25()",
+      "负分",
+      "ORDER BY"
+    ],
+    "hook": "SQLite FTS5 的内置 `bm25(table)` 函数故意返回**负数**：数值越小（越负）表示相关性越高！因此直接 `ORDER BY bm25(docs) ASC` 即可把最相关结果排在最前面。",
+    "predict": {
+      "language": "python",
+      "code": "scores = [('docA', -3.2), ('docB', -0.8)]\nprint(min(scores, key=lambda x: x[1])[0])",
+      "options": [
+        {
+          "label": "docA",
+          "isCorrect": true,
+          "feedback": "-3.2 < -0.8，在 FTS5 中越负越相关。"
+        },
+        {
+          "label": "docB",
+          "isCorrect": false,
+          "feedback": "误加 DESC 才会把相关性更低的 docB 排在前面。"
+        }
+      ]
+    },
+    "pitfall": "按直觉写 `ORDER BY bm25(docs) DESC`，结果会把最不相关的文档排在搜索列表第一条。",
+    "drill": {
+      "language": "python",
+      "prompt": "对 `[('x', -1.1), ('y', -5.4), ('z', -2.0)]` 按 FTS5 相关性从高到低排序，返回第 1 名文档名（`y`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "y\n",
+      "validationMode": "exact",
+      "hints": [
+        "选 bm25 数值最小（最负）的一项。"
+      ],
+      "solutionCode": "s = [('x', -1.1), ('y', -5.4), ('z', -2.0)]\nprint(min(s, key=lambda x: x[1])[0])"
+    },
+    "review": {
+      "question": "SQLite FTS5 的 bm25() 排序应该使用 ASC 还是 DESC？",
+      "answer": "ASC（升序），因为 FTS5 的 bm25() 返回负值，越小表示相关性越高。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-bm25-ranking.contentless-sync",
+    "title": "外部内容表与触发器同步",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-fts5-bm25-ranking.fts5-match"
+    ],
+    "terms": [
+      "content=",
+      "TRIGGER",
+      "存储去重"
+    ],
+    "hook": "若主表已保存正文，建 FTS5 虚表时指定 `content='notes', content_rowid='id'` 可避免重复存两份正文，再配合 `INSERT/UPDATE/DELETE` 触发器保持索引实时同步。",
+    "predict": {
+      "language": "python",
+      "code": "body_mb = 20\ndup = 20 * 2\next_content = 20 + 4\nprint(dup - ext_content)",
+      "options": [
+        {
+          "label": "16",
+          "isCorrect": true,
+          "feedback": "外部内容表仅额外保存轻量倒排索引，显著节省空间。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "索引本身仍会占用少量磁盘空间（此处 4 MB）。"
+        }
+      ]
+    },
+    "pitfall": "忘记建 `AFTER UPDATE` 与 `AFTER DELETE` 触发器，主表改删后 FTS5 仍会搜出陈旧标题或指向已删除 ID 的幽灵结果。",
+    "drill": {
+      "language": "python",
+      "prompt": "外部内容表配置后，主表 `100` MB + 倒排索引 `15` MB 相比双份正文 `200` MB 节省多少 MB（`85`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "85\n",
+      "validationMode": "exact",
+      "hints": [
+        "200 - 115 = 85。"
+      ],
+      "solutionCode": "print(200 - (100 + 15))"
+    },
+    "review": {
+      "question": "FTS5 使用 `content='主表'` 外部内容模式后必须配套什么机制？",
+      "answer": "配套 INSERT/UPDATE/DELETE 触发器（或应用层事务内同步）以维持索引与主表一致。"
+    }
+  }
+]

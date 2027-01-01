@@ -1,176 +1,71 @@
 [
   {
-    "id": "stream.reservoir.sampling",
-    "domain": "algorithms",
+    "id": "algorithms.streaming-sketch.hyperloglog-uv",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "HyperLogLog 用 12 KB 内存估算十亿级 UV"
+    },
+    "summary": {
+      "zh-CN": "精确统计十亿独立用户需要数 GB 哈希表。HyperLogLog 把哈希值分桶到 `m = 2^b` 个寄存器，只记录每个桶中**前导零个数加一的最大值** `rho`，再用调和平均消除极端值干扰，标准误差约 `1.04 / sqrt(m)`。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "两个分片各自维护的 HyperLogLog 如何合并出全局 UV 估计？"
+      }
+    ],
+    "termIds": [
+      "term.HyperLogLog",
+      "term.基数估计",
+      "term.前导零"
+    ],
+    "exampleIds": [
+      "ex.algorithms.streaming-sketch.hyperloglog-uv.drill"
+    ]
+  },
+  {
+    "id": "algorithms.streaming-sketch.count-min-sketch",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "Count-Min Sketch 统计高频重元素（Heavy Hitters）"
+    },
+    "summary": {
+      "zh-CN": "Count-Min Sketch 维护一个 `d` 行 `w` 列的二维计数器矩阵，每行使用独立哈希函数。更新时把 `d` 个位置各加 1，查询时取这 `d` 个位置的**最小值**——只会因哈希冲突而高估，**绝不会低估**。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "为什么 Count-Min Sketch 查询时要取多行计数的最小值而不是平均值？"
+      }
+    ],
+    "termIds": [
+      "term.Count-Min Sketch",
+      "term.单边误差",
+      "term.Heavy Hitters"
+    ],
+    "exampleIds": [
+      "ex.algorithms.streaming-sketch.count-min-sketch.drill"
+    ]
+  },
+  {
+    "id": "algorithms.streaming-sketch.reservoir-sampling",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "蓄水池抽样 Reservoir Sampling 等概率",
-      "en": "Reservoir Sampling (Algorithm R)"
+      "zh-CN": "蓄水池抽样在未知长度数据流中均匀采样 k 条"
     },
     "summary": {
-      "zh-CN": "未知流总长度 N 时，第 i 个元素以 k/i 概率替换池中元素，保证全流均匀采样 k 个。",
-      "en": "Keep item i with probability k/i to sample k items uniformly from unknown length."
+      "zh-CN": "面对不知总长度 `N` 的日志流，先直接装入前 `k` 条；处理第 `i` 条（从 `1` 开始，`i > k`）时，以 `k / i` 的概率生成随机数替换池中任意一个位置。数学归纳法保证最终每条元素被保留的概率严格等于 **`k / N`**。"
     },
     "objectives": [
       {
-        "zh-CN": "用确定性伪随机索引演示流长 20 的 k=3 蓄水池抽样",
-        "en": "Simulate deterministic k=3 reservoir sampling over 20 items"
+        "zh-CN": "蓄水池抽样算法的空间复杂度是多少？"
       }
     ],
     "termIds": [
-      "term.stream-reservoir"
+      "term.蓄水池抽样",
+      "term.等概率",
+      "term.流式处理"
     ],
     "exampleIds": [
-      "ex.stream.reservoir.sampling.demo"
-    ],
-    "exerciseIds": [
-      "ex.stream.reservoir.sampling.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "stream.cms.frequency",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Count-Min Sketch 亚线性频次估算",
-      "en": "Count-Min Sketch Frequency Estimation"
-    },
-    "summary": {
-      "zh-CN": "用 d 个独立哈希函数映射到 d*w 计数矩阵，查询取各行最小值抑制哈希碰撞高估。",
-      "en": "Hash items into d rows; query returns min across rows to bound overestimation."
-    },
-    "objectives": [
-      {
-        "zh-CN": "构建 2 行 8 列 Count-Min Sketch 统计元素频次下界估计",
-        "en": "Build a 2x8 Count-Min Sketch and query item frequency"
-      }
-    ],
-    "termIds": [
-      "term.stream-cms"
-    ],
-    "exampleIds": [
-      "ex.stream.cms.frequency.demo"
-    ],
-    "exerciseIds": [
-      "ex.stream.cms.frequency.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "stream.hll.cardinality",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "HyperLogLog 前导零基数近似",
-      "en": "HyperLogLog Cardinality Estimation"
-    },
-    "summary": {
-      "zh-CN": "记录各分桶哈希值最大前导零位数 R，按调和平均估算十亿级 UV 仅需 1.5KB 内存。",
-      "en": "Track max leading zeros per bucket; harmonic mean estimates billions of uniques in 1.5KB."
-    },
-    "objectives": [
-      {
-        "zh-CN": "统计二进制哈希前导零位数与对应 2^rho 基数贡献",
-        "en": "Count leading zeros in 8-bit hash for HLL register"
-      }
-    ],
-    "termIds": [
-      "term.stream-hll"
-    ],
-    "exampleIds": [
-      "ex.stream.hll.cardinality.demo"
-    ],
-    "exerciseIds": [
-      "ex.stream.hll.cardinality.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "stream.heavy.misragries",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Misra-Gries 重频项 Top-K 捕获",
-      "en": "Misra-Gries Heavy Hitters"
-    },
-    "summary": {
-      "zh-CN": "维护最多 k-1 个候选计数，新元素无槽位时全体候选计数减 1，必不漏掉真实高频项。",
-      "en": "Maintain k-1 counters, decrementing all on full mismatch to catch heavy hitters."
-    },
-    "objectives": [
-      {
-        "zh-CN": "用 k=3（最多 2 槽）扫描序列捕获出现超过 N/3 次的候选",
-        "en": "Run Misra-Gries with k=3 to find candidate heavy hitters"
-      }
-    ],
-    "termIds": [
-      "term.stream-misra"
-    ],
-    "exampleIds": [
-      "ex.stream.heavy.misragries.demo"
-    ],
-    "exerciseIds": [
-      "ex.stream.heavy.misragries.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "stream.bloom.fpr",
-    "domain": "algorithms",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Bloom Filter 位图尺寸与假阳性率",
-      "en": "Bloom Filter False-Positive Rate"
-    },
-    "summary": {
-      "zh-CN": "m 位数组与 k 个哈希函数下，最优 k = (m/n)*ln2 可使假阳性率最低。",
-      "en": "Optimal k = (m/n)*ln(2) minimizes Bloom filter false-positive probability."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算每元素分配 10 bit 时的最优哈希个数与近似误判率",
-        "en": "Compute optimal k and FPR at 10 bits per element"
-      }
-    ],
-    "termIds": [
-      "term.stream-bloom"
-    ],
-    "exampleIds": [
-      "ex.stream.bloom.fpr.demo"
-    ],
-    "exerciseIds": [
-      "ex.stream.bloom.fpr.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "stream.window.decay",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "指数衰减滑动窗口实时热点权重",
-      "en": "Exponentially Decaying Window"
-    },
-    "summary": {
-      "zh-CN": "每个新时间片将历史权重乘以 e^(-lambda*dt)，让最近突发流量主导排名。",
-      "en": "Multiply prior weights by e^(-lambda*dt) so recent spikes dominate rankings."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算半衰期 10s 条件下经过 10s 后的权重衰减系数",
-        "en": "Verify decay factor equals 0.5 after one 10s half-life"
-      }
-    ],
-    "termIds": [
-      "term.stream-decay"
-    ],
-    "exampleIds": [
-      "ex.stream.window.decay.demo"
-    ],
-    "exerciseIds": [
-      "ex.stream.window.decay.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.streaming-sketch.reservoir-sampling.drill"
+    ]
   }
 ]

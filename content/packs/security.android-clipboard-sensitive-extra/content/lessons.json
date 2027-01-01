@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-clipboard-sensitive-extra.extra-sensitive",
+    "title": "用 EXTRA_IS_SENSITIVE 隐藏剪贴板预览",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "ClipDescription",
+      "EXTRA_IS_SENSITIVE",
+      "隐私保护"
+    ],
+    "hook": "Android 13（API 33）起复制内容会在屏幕左下角弹出明文悬浮预览；复制 API Key、密码或验证码时给 `ClipDescription.extras` 加上 `EXTRA_IS_SENSITIVE = true`，系统会自动隐藏预览内容。",
+    "predict": {
+      "language": "text",
+      "code": "在 Android 13+ 复制用户 API Key 时，加上 EXTRA_IS_SENSITIVE=true 会怎样？",
+      "options": [
+        {
+          "label": "系统剪贴板弹窗不再直接显示明文预览",
+          "isCorrect": true,
+          "feedback": "仍允许用户正常粘贴到目标输入框。"
+        },
+        {
+          "label": "完全禁止用户粘贴",
+          "isCorrect": false,
+          "feedback": "复制本身依然可用。"
+        },
+        {
+          "label": "自动把剪贴板加密成不可读乱码",
+          "isCorrect": false,
+          "feedback": "只是屏蔽明文视觉预览。"
+        }
+      ]
+    },
+    "pitfall": "`EXTRA_IS_SENSITIVE` 只隐藏 Android 13+ 系统的预览浮窗，并不能阻止老系统或其他有权读取剪贴板的应用窥探——高敏内容最好再配合定时清理。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出标记剪贴板敏感内容的布尔扩展键常量名（`EXTRA_IS_SENSITIVE`）。",
+      "starterCode": "extras.putBoolean(\"is_secret\", true)",
+      "expectedOutput": "EXTRA_IS_SENSITIVE\n",
+      "validationMode": "contains",
+      "hints": [
+        "使用标准常量 `ClipDescription.EXTRA_IS_SENSITIVE`。"
+      ],
+      "solutionCode": "extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)"
+    },
+    "review": {
+      "question": "`ClipDescription.EXTRA_IS_SENSITIVE` 保护了什么、没有保护什么？",
+      "answer": "它在 Android 13+ 隐藏了剪贴板悬浮预览中的明文，但不替代定时清理或避免将长期密钥放进剪贴板。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-clipboard-sensitive-extra.clear-clipboard",
+    "title": "兼容调用 clearPrimaryClip() 清理残留",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-clipboard-sensitive-extra.extra-sensitive"
+    ],
+    "terms": [
+      "clearPrimaryClip",
+      "ClipboardManager",
+      "Android 9"
+    ],
+    "hook": "Android 9（API 28）新增了 `ClipboardManager.clearPrimaryClip()`；复制敏感凭据后设一个定时任务（如 30~60 秒），清理前核对当前剪贴板内容仍是你写入的标签，避免误删用户新复制的东西。",
+    "predict": {
+      "language": "text",
+      "code": "定时清理剪贴板中的 API Key 前，最应该先检查什么？",
+      "options": [
+        {
+          "label": "确认当前剪贴板里仍然是自己写入的内容",
+          "isCorrect": true,
+          "feedback": "避免把用户后来复制的地址或聊天记录误删。"
+        },
+        {
+          "label": "直接无条件清空",
+          "isCorrect": false,
+          "feedback": "会破坏用户体验。"
+        },
+        {
+          "label": "上传剪贴板到云端备份",
+          "isCorrect": false,
+          "feedback": "严重隐私违规。"
+        }
+      ]
+    },
+    "pitfall": "Android 10+ 限制了后台应用读取剪贴板内容；清理动作应在进程前台或通过合理的生命周期时机触发。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 Android 9+ 官方用来清空当前主剪贴板的方法名（`clearPrimaryClip`）。",
+      "starterCode": "clipboard.setPrimaryClip(null)",
+      "expectedOutput": "clearPrimaryClip\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为调用 `clipboard.clearPrimaryClip()`。"
+      ],
+      "solutionCode": "clipboard.clearPrimaryClip()"
+    },
+    "review": {
+      "question": "为什么不能在 60 秒后无条件调用 `clearPrimaryClip()`？",
+      "answer": "用户可能已经复制了新内容，应先核对剪贴板内容/标签是否仍属于刚才写入的敏感条目。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-clipboard-sensitive-extra.no-auto-read",
+    "title": "最小化剪贴板读取与避免触发系统提示",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-clipboard-sensitive-extra.clear-clipboard"
+    ],
+    "terms": [
+      "最小权限",
+      "粘贴提示",
+      "隐私合规"
+    ],
+    "hook": "Android 12+ 只要应用读取了剪贴板内容，系统就会弹 Toast 提醒「某 App 已从剪贴板粘贴」；不要在启动页或每次 `onResume` 偷读剪贴板，只在用户显式点击「粘贴」时再读取。",
+    "predict": {
+      "language": "text",
+      "code": "什么时候读取剪贴板既符合隐私最小化，又不会吓到用户？",
+      "options": [
+        {
+          "label": "用户主动点击「粘贴」按钮时",
+          "isCorrect": true,
+          "feedback": "意图明确且透明。"
+        },
+        {
+          "label": "每次 App 回到前台时自动扫描",
+          "isCorrect": false,
+          "feedback": "会触发系统粘贴提醒并引发隐私反感。"
+        },
+        {
+          "label": "后台定时轮询剪贴板",
+          "isCorrect": false,
+          "feedback": "既会被系统拦截也违反隐私规范。"
+        }
+      ]
+    },
+    "pitfall": "只需要判断是否「包含某种格式/MIME 类型」时，优先调用 `hasPrimaryClip()` 和 `primaryClipDescription`，它们不会触发系统的「已读取剪贴板」提示。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出在不触发「已从剪贴板粘贴」提醒的前提下检查是否有内容的方法名（`hasPrimaryClip`）。",
+      "starterCode": "val hasData = clipboard.primaryClip != null",
+      "expectedOutput": "hasPrimaryClip\n",
+      "validationMode": "contains",
+      "hints": [
+        "改用 `clipboard.hasPrimaryClip()`。"
+      ],
+      "solutionCode": "val hasData = clipboard.hasPrimaryClip()"
+    },
+    "review": {
+      "question": "怎么在不触发 Android 12+「已粘贴」提示的情况下判断剪贴板是否有文本？",
+      "answer": "使用 `hasPrimaryClip()` 和 `primaryClipDescription`，仅在用户主动粘贴时再调用 `primaryClip`。"
+    }
+  }
+]

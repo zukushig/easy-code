@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "networking.websockets-sse.sse-vs-ws",
+    "title": "SSE 单向流 vs WebSocket 全双工",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SSE",
+      "WebSocket",
+      "流式输出"
+    ],
+    "hook": "大模型打字机输出、股票行情推送只需**服务端 -> 客户端**单向推流，用基于普通 HTTP 的 SSE 最轻便且自带自动重连；聊天室、协作白板等双向高频交互才用 WebSocket。",
+    "predict": {
+      "language": "python",
+      "code": "msg = 'data: hello\\n\\n'\nprint(msg.startswith('data: '))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "SSE 就是纯文本 HTTP 流，每条事件以 `data: ` 开头并以双换行结束。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "示例明确以 `data: ` 开头。"
+        }
+      ]
+    },
+    "pitfall": "在 Nginx 反向代理后部署 SSE 时若忘记关闭 `proxy_buffering off`，代理会攒满缓冲区才一次性吐给前端，打字机效果完全失效。",
+    "drill": {
+      "language": "python",
+      "prompt": "从 SSE 帧 `'data: token_1\\n\\n'` 中提取去掉前缀与空白后的内容（`token_1`）。",
+      "starterCode": "line = 'data: token_1\\n\\n'\nprint('')",
+      "expectedOutput": "token_1\n",
+      "validationMode": "exact",
+      "hints": [
+        "去掉 `'data: '` 前缀并 `strip()`。"
+      ],
+      "solutionCode": "line = 'data: token_1\\n\\n'\nprint(line.removeprefix('data: ').strip())"
+    },
+    "review": {
+      "question": "为什么 AI 流式对话普遍优先选 SSE 而不是 WebSocket？",
+      "answer": "因为它是单向推流、天然走 HTTP/2 多路复用、兼容普通网关鉴权且浏览器原生支持断线自动重连。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.websockets-sse.ws-heartbeat",
+    "title": "WebSocket Ping/Pong 心跳保活",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.websockets-sse.sse-vs-ws"
+    ],
+    "terms": [
+      "Ping",
+      "Pong",
+      "半开连接"
+    ],
+    "hook": "手机进地铁或 NAT 表项超时会造成「半开连接」——服务端以为连接还活着却再也发不出去。定期发 Ping 帧收不到 Pong 即主动断开释放内存。",
+    "predict": {
+      "language": "python",
+      "code": "missed = 3\nprint('close' if missed >= 3 else 'keep')",
+      "options": [
+        {
+          "label": "close",
+          "isCorrect": true,
+          "feedback": "连续 3 次心跳无应答，回收僵尸连接。"
+        },
+        {
+          "label": "keep",
+          "isCorrect": false,
+          "feedback": "已达断开阈值。"
+        }
+      ]
+    },
+    "pitfall": "只依赖 TCP 底层 Keep-Alive 默认需要 2 小时才会探测出死链，业务层必须自己维护秒级 Ping/Pong。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `missed=2, limit=3` 时连接状态（打印 `keep`）。",
+      "starterCode": "missed, limit = 2, 3\nprint('close')",
+      "expectedOutput": "keep\n",
+      "validationMode": "exact",
+      "hints": [
+        "判断 `missed >= limit`。"
+      ],
+      "solutionCode": "missed, limit = 2, 3\nprint('close' if missed >= limit else 'keep')"
+    },
+    "review": {
+      "question": "什么叫「半开连接」（Half-Open Connection）？",
+      "answer": "一端已意外断电或失联，但未发出 FIN/RST，另一端内核仍以为连接正常打开并持续占用资源。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.websockets-sse.reconnect-backoff",
+    "title": "SSE Last-Event-ID 断点续推",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.websockets-sse.ws-heartbeat"
+    ],
+    "terms": [
+      "Last-Event-ID",
+      "断线重连",
+      "推送"
+    ],
+    "hook": "SSE 断线重连时浏览器会自动带上上次收到的 `Last-Event-ID` 请求头，服务端据此只补发漏掉的消息，避免全量重推。",
+    "predict": {
+      "language": "python",
+      "code": "msgs = [(1, 'a'), (2, 'b'), (3, 'c')]\nlast_id = 1\nprint([m for i, m in msgs if i > last_id])",
+      "options": [
+        {
+          "label": "['b', 'c']",
+          "isCorrect": true,
+          "feedback": "跳过已收到的 id=1，仅补发后续事件。"
+        },
+        {
+          "label": "['a', 'b', 'c']",
+          "isCorrect": false,
+          "feedback": "未过滤已确认事件。"
+        }
+      ]
+    },
+    "pitfall": "推送事件不给递增 `id:` 字段就无法利用浏览器内置的断点续传能力。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `msgs = [(10, 'x'), (11, 'y'), (12, 'z')]` 和 `last_id = 11`，打印需补发的事件数（`1`）。",
+      "starterCode": "msgs = [(10, 'x'), (11, 'y'), (12, 'z')]\nlast_id = 11\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `i > last_id` 的数量。"
+      ],
+      "solutionCode": "msgs = [(10, 'x'), (11, 'y'), (12, 'z')]\nlast_id = 11\nprint(sum(1 for i, _ in msgs if i > last_id))"
+    },
+    "review": {
+      "question": "SSE 断线自动重连时浏览器通过哪个 Header 告知服务端断点？",
+      "answer": "`Last-Event-ID` 请求头，携带断线前收到的最后一条事件 ID。"
+    }
+  }
+]

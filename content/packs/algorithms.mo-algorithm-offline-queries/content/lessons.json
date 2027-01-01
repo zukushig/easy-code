@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.mo-algorithm-offline-queries.sqrt-blocks",
+    "title": "分块离线排序将指针移动压至 O(N√N)",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Mo's Algorithm",
+      "分块",
+      "离线查询"
+    ],
+    "hook": "对于无修改的区间统计问题（如区间不同元素个数），把查询按 `(L // B, R)` 排序（`B ≈ √N`），双指针 `[curL, curR]` 只需增删边界即可在 `O(N√N)` 内答完全部查询。",
+    "predict": {
+      "language": "python",
+      "code": "import math\nn = 10000\nB = int(math.sqrt(n))\nprint(B)",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "N=10000 时经典块大小约为 √N = 100。"
+        },
+        {
+          "label": "1000",
+          "isCorrect": false,
+          "feedback": "sqrt(10000) = 100。"
+        }
+      ]
+    },
+    "pitfall": "若 `N` 和 `Q` 相差悬殊（如 `N=1e5, Q=10`），死板用 `√N` 不如用 `N / √Q` 作为块大小更均衡。",
+    "drill": {
+      "language": "python",
+      "prompt": "数组长 `400`，按 `B = √400 = 20` 切分，查询左端点 `L=45` 属于第几块（0-indexed，`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "45 // 20 = 2。"
+      ],
+      "solutionCode": "print(45 // 20)"
+    },
+    "review": {
+      "question": "标准莫队算法解决的区间查询必须具备哪两个前提？",
+      "answer": "允许离线重排查询顺序（无强在线要求），且能 O(1) 增删单个区间边界元素更新答案。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.mo-algorithm-offline-queries.odd-even-sort",
+    "title": "奇偶块交替排序让右指针常数减半",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.mo-algorithm-offline-queries.sqrt-blocks"
+    ],
+    "terms": [
+      "奇偶优化",
+      "排序键",
+      "常数优化"
+    ],
+    "hook": "偶数块按 `R` 升序、奇数块按 `R` 降序排序。这样 `R` 指针扫描完一块后就地掉头回扫，无需空跑回数组开头，实测耗时几乎直接减半。",
+    "predict": {
+      "language": "python",
+      "code": "def key(l, r, B=10):\n    blk = l // B\n    return (blk, r if blk % 2 == 0 else -r)\nprint(key(12, 50)[1])",
+      "options": [
+        {
+          "label": "-50",
+          "isCorrect": true,
+          "feedback": "块 1 是奇数块，R 取负实现降序回扫。"
+        },
+        {
+          "label": "50",
+          "isCorrect": false,
+          "feedback": "12 // 10 = 1（奇数块）。"
+        }
+      ]
+    },
+    "pitfall": "莫队初始指针设为 `curL=0, curR=-1`（空区间），移动指针时先扩展再收缩，防止临时出现 `curL > curR` 把计数减成负数。",
+    "drill": {
+      "language": "python",
+      "prompt": "偶数块 `blk=2` 下两个查询 `R=10` 与 `R=30` 先处理哪一个（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "偶数块按 R 升序。"
+      ],
+      "solutionCode": "print(min(10, 30))"
+    },
+    "review": {
+      "question": "莫队算法中对奇数块按右端点 R 降序排序有什么实际收益？",
+      "answer": "使右指针像蛇形一样往返扫描，省去每换一块都要回拉到最左端的无效移动。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.mo-algorithm-offline-queries.add-remove",
+    "title": "add/remove 维护区间不同元素计数",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.mo-algorithm-offline-queries.odd-even-sort"
+    ],
+    "terms": [
+      "freq 计数",
+      "add",
+      "remove"
+    ],
+    "hook": "统计区间不同元素个数时，`add(x)` 在 `freq[x]` 由 `0→1` 时让 `distinct += 1`；`remove(x)` 在 `freq[x]` 由 `1→0` 时让 `distinct -= 1`。",
+    "predict": {
+      "language": "python",
+      "code": "freq = {5: 1}\nfreq[5] -= 1\nprint(freq[5] == 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "频次归零时 distinct 计数减 1。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "1 - 1 = 0。"
+        }
+      ]
+    },
+    "pitfall": "误用 `set` 维护区间元素：同一数字在区间出现两次时删一次就会错误把它从集合里抹掉，必须用频次数组 `freq`。",
+    "drill": {
+      "language": "python",
+      "prompt": "区间 `[1, 2, 1, 3, 2]` 中 `distinct` 不同元素个数是多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "不同元素为 {1, 2, 3}。"
+      ],
+      "solutionCode": "print(len({1, 2, 1, 3, 2}))"
+    },
+    "review": {
+      "question": "莫队 `add/remove` 中为什么不能用哈希集合 `set` 替代频次表 `freq`？",
+      "answer": "集合无法记录重复出现次数，删除一个副本时会误以为该元素彻底离开当前区间。"
+    }
+  }
+]

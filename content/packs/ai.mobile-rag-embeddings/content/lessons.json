@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rag-embeddings.binary-quant",
+    "title": "FP32 向量二值化（1-bit）32 倍压缩",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Binary Embedding",
+      "Hamming Distance",
+      "32x 压缩"
+    ],
+    "hook": "将归一化后的 FP32 嵌入向量按 `x > 0 ? 1 : 0` 二值化打包成 bitset，每个维度从 32 位压到 1 位（**32 倍压缩**），相似度计算退化为极速的 `XOR + POPCOUNT` 汉明距离。",
+    "predict": {
+      "language": "python",
+      "code": "dim = 384\nfp32_b = dim * 4\nbin_b = dim // 8\nprint(fp32_b // bin_b)",
+      "options": [
+        {
+          "label": "32",
+          "isCorrect": true,
+          "feedback": "每维 32 bit 压成 1 bit，存储严格缩小 32 倍。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "1536 / 48 = 32。"
+        }
+      ]
+    },
+    "pitfall": "对未经均值中心化的嵌入向量直接用 `> 0` 二值化，若某维度常年偏正会导致 bit 全为 1 丧失区分度。",
+    "drill": {
+      "language": "python",
+      "prompt": "10,000 条 768 维二值化向量共占多少 KB（`768 // 8 = 96` B/条，`937` KB 取整，`937`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "937\n",
+      "validationMode": "exact",
+      "hints": [
+        "10000 * 96 // 1024 = 937。"
+      ],
+      "solutionCode": "print((10000 * (768 // 8)) // 1024)"
+    },
+    "review": {
+      "question": "二值化嵌入向量之间通常使用什么硬件友好的指标计算相似度？",
+      "answer": "汉明距离（对打包位串执行按位 XOR 后统计 1 的个数 popcount）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rag-embeddings.hamming-popcount",
+    "title": "XOR + popcount 极速计算汉明距离",
+    "difficulty": "beginner",
+    "prereq": [
+      "ai.mobile-rag-embeddings.binary-quant"
+    ],
+    "terms": [
+      "XOR",
+      "popcount",
+      "bit_count"
+    ],
+    "hook": "两个二值向量不同位的个数就是 `(a ^ b).bit_count()`。汉明距离越小，原始余弦相似度越高。",
+    "predict": {
+      "language": "python",
+      "code": "a = 0b10110\nb = 0b10011\nprint((a ^ b).bit_count())",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "仅第 0 位与第 2 位不同，汉明距离为 2。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "异或结果 0b00101 含 2 个 1。"
+        }
+      ]
+    },
+    "pitfall": "只用 1-bit 二值检索直接返回 Top-1 精度损失可能较大；推荐先用二值化粗召回 Top-50，再用 INT8/FP32 重排（rescore）。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算二进制 `0b11100` 与 `0b01010` 的汉明距离（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "XOR 后用 bit_count()。"
+      ],
+      "solutionCode": "print((0b11100 ^ 0b01010).bit_count())"
+    },
+    "review": {
+      "question": "端侧使用 1-bit 二值化向量检索时，如何在几乎不增加内存的前提下挽回精度？",
+      "answer": "采用两阶段策略：先用汉明距离快速粗召回 Top-K 候选，再按需读盘用 INT8/FP32 向量精确重排。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rag-embeddings.chunk-overlap",
+    "title": "离线文档分块（Chunk）与滑动重叠",
+    "difficulty": "beginner",
+    "prereq": [
+      "ai.mobile-rag-embeddings.hamming-popcount"
+    ],
+    "terms": [
+      "Chunking",
+      "Overlap",
+      "RAG"
+    ],
+    "hook": "切片过长会稀释局部语义，过短会截断上下文。常用 `256–512` 字符切块并保留 `10–20%` 重叠，避免关键结论恰好被切在两块接缝处。",
+    "predict": {
+      "language": "python",
+      "code": "text_len, chunk, step = 1000, 300, 250\nprint(chunk - step)",
+      "options": [
+        {
+          "label": "50",
+          "isCorrect": true,
+          "feedback": "块长 300、步长 250 代表相邻两块保留 50 字符重叠。"
+        },
+        {
+          "label": "250",
+          "isCorrect": false,
+          "feedback": "重叠量 = chunk - step = 50。"
+        }
+      ]
+    },
+    "pitfall": "直接按固定字符数硬切代码块，很容易把函数签名和函数体劈成两半导致检索失去语义。",
+    "drill": {
+      "language": "python",
+      "prompt": "文本长 `500`，按 `chunk=200`、`step=150` 切分，起始位置分别是 `0, 150, 300` 共几块（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "起始点 0, 150, 300 共 3 块。"
+      ],
+      "solutionCode": "print(len(range(0, 500 - 100, 150)))"
+    },
+    "review": {
+      "question": "RAG 离线文档切块时保留相邻块重叠（overlap）的主要目的是什么？",
+      "answer": "防止完整句子或关键跨段语义被切分边界硬生生割裂。"
+    }
+  }
+]

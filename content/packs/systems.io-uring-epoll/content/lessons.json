@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.io-uring-epoll.epoll-et-lt",
+    "title": "epoll 就绪通知：水平触发（LT）vs 边缘触发（ET）",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "epoll",
+      "ET/LT",
+      "非阻塞 I/O"
+    ],
+    "hook": "`epoll` 用红黑树管理 fd、用就绪链表返回活跃连接，避免 `select/poll` 每次线性扫描。**LT（默认）**只要缓冲区有数据就会重复通知；**ET**仅在状态变化时通知一次，必须配合非阻塞循环读到 `EAGAIN`。",
+    "predict": {
+      "language": "python",
+      "code": "active_fds, total_fds = 50, 100000\nprint(total_fds // active_fds)",
+      "options": [
+        {
+          "label": "2000",
+          "isCorrect": true,
+          "feedback": "海量空闲连接下 epoll 只处理 50 个活跃 fd，比全量扫快 2000 倍。"
+        },
+        {
+          "label": "50",
+          "isCorrect": false,
+          "feedback": "这里是总连接与活跃连接的比值。"
+        }
+      ]
+    },
+    "pitfall": "在 ET 模式下只调用一次 `read()` 就返回事件循环，如果缓冲区还有剩余数据，这个连接将永久饿死不再触发。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `epoll` 监听 `50000` 个长连接，当前一轮仅 `12` 个就绪，需要拷贝给用户态多少个 `epoll_event`（`12`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "epoll_wait 仅返回就绪事件。"
+      ],
+      "solutionCode": "print(12)"
+    },
+    "review": {
+      "question": "使用 `epoll` 边缘触发（ET）模式时，读写操作必须遵循什么规则？",
+      "answer": "必须将 fd 设为非阻塞，并在收到事件后循环读写直到返回 `EAGAIN`/`EWOULDBLOCK`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.io-uring-epoll.io-uring-rings",
+    "title": "io_uring 提交队列与完成队列减少系统调用",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.io-uring-epoll.epoll-et-lt"
+    ],
+    "terms": [
+      "io_uring",
+      "SQ/CQ",
+      "异步 I/O"
+    ],
+    "hook": "传统 `epoll` 仍需要频繁发起 `read/write` 系统调用。Linux 5.1 引入的 `io_uring` 在用户态与内核态之间共享两块无锁环形队列：**提交队列（SQ）**与**完成队列（CQ）**，支持批量异步提交并收割结果。",
+    "predict": {
+      "language": "python",
+      "code": "batch_ops = 64\nsyscalls = 1\nprint(batch_ops // syscalls)",
+      "options": [
+        {
+          "label": "64",
+          "isCorrect": true,
+          "feedback": "一次 io_uring_enter 可批量提交 64 个异步 I/O 请求。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "吞吐放大倍数为 64。"
+        }
+      ]
+    },
+    "pitfall": "向 `io_uring` 传入栈上局部缓冲区指针，在异步请求完成前函数就已返回，会引发极其隐蔽的内存踩踏。",
+    "drill": {
+      "language": "python",
+      "prompt": "若普通模式 `1000` 次小文件读取需要 `1000` 次系统调用，`io_uring` 每批提交 `50` 个，只需几次提交（`20`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "1000 // 50 = 20。"
+      ],
+      "solutionCode": "print(1000 // 50)"
+    },
+    "review": {
+      "question": "`io_uring` 相比传统同步 `read/write` + `epoll` 的核心性能突破是什么？",
+      "answer": "通过共享无锁 SQ/CQ 环形缓冲区实现真异步与批量 I/O，显著减少系统调用与上下文切换。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.io-uring-epoll.zero-copy-sendfile",
+    "title": "sendfile 与零拷贝绕开用户态内存搬运",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.io-uring-epoll.io-uring-rings"
+    ],
+    "terms": [
+      "零拷贝",
+      "sendfile",
+      "DMA"
+    ],
+    "hook": "传统「`read()` 到用户缓冲再 `write()` 回 Socket」需要 4 次上下文切换和 4 次拷贝。`sendfile()` 直接在内核页缓存与网卡缓冲区之间通过 DMA 传递描述符，**零次 CPU 拷贝经用户态**。",
+    "predict": {
+      "language": "python",
+      "code": "classic_copies = 4\nsendfile_copies = 2\nprint(classic_copies - sendfile_copies)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "零拷贝省去了 2 次内核态与用户态之间的 CPU 内存拷贝。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "磁盘到页缓存仍由 DMA 完成。"
+        }
+      ]
+    },
+    "pitfall": "当服务端必须对响应内容做 gzip 压缩或内容改写时，数据仍需进用户态处理，无法直接用 `sendfile`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果每秒发送 `1000` 个静态文件，每个用 `sendfile` 比传统方式少 `2` 次上下文切换，共少几次切换（`2000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2000\n",
+      "validationMode": "exact",
+      "hints": [
+        "1000 * 2 = 2000。"
+      ],
+      "solutionCode": "print(1000 * 2)"
+    },
+    "review": {
+      "question": "静态文件传输中 `sendfile` 所谓的「零拷贝」主要省去了什么？",
+      "answer": "省去了内核空间与用户空间之间的数据拷贝（以及多余的系统调用切换）。"
+    }
+  }
+]

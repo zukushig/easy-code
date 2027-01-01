@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-webview-safe-browsing.safe-browsing-init",
+    "title": "开启 WebView Safe Browsing 实时拦截钓鱼与恶意 URL",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Safe Browsing",
+      "恶意链接",
+      "onSafeBrowsingHit"
+    ],
+    "hook": "Android O+ 默认启用 **Google Safe Browsing** 保护 WebView，在页面真正加载前异步核验钓鱼/木马黑名单，并在命中时触发 `onSafeBrowsingHit()`，允许应用直接 `backToSafety(true)` 返回安全页面。",
+    "predict": {
+      "language": "python",
+      "code": "threat_detected = True\naction = 'backToSafety' if threat_detected else 'proceed'\nprint(action)",
+      "options": [
+        {
+          "label": "backToSafety",
+          "isCorrect": true,
+          "feedback": "检测到恶意链接时应默认退回安全页而非自动忽略告警。"
+        },
+        {
+          "label": "proceed",
+          "isCorrect": false,
+          "feedback": "绝不应静默调用 proceed() 放行已知钓鱼页。"
+        }
+      ]
+    },
+    "pitfall": "不要在 `AndroidManifest.xml` 里盲目把 `android.webkit.WebView.EnableSafeBrowsing` 设为 `false`，否则会丧失整套恶意网址拦截防线。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 WebView 拦截了 `3` 次恶意 URL 并全部执行 `backToSafety`，实际成功加载渲染的恶意页面数为多少（`0`）。",
+      "starterCode": "print(3)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "全部被安全拦截，加载数为 0。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "当 `WebViewClient.onSafeBrowsingHit()` 被触发时，安全的默认处置方式是什么？",
+      "answer": "调用 `callback.backToSafety(true)` 立即终止加载并返回安全页面，同时可提示用户该链接存在风险。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-webview-safe-browsing.mixed-content-never",
+    "title": "禁用 Mixed Content 混合内容与 cleartext 明文流量",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-webview-safe-browsing.safe-browsing-init"
+    ],
+    "terms": [
+      "MIXED_CONTENT_NEVER_ALLOW",
+      "明文流量",
+      "降级劫持"
+    ],
+    "hook": "即使主页面走了 HTTPS，一旦里面嵌入了一段 HTTP 的 JS 脚本或 iframe（混合内容），中间人依然能劫持整个页面！在 WebView 中务必设置 **`MIXED_CONTENT_NEVER_ALLOW`**，配合 `network_security_config` 全局禁用明文 HTTP。",
+    "predict": {
+      "language": "python",
+      "code": "main_scheme, sub_scheme = 'https', 'http'\nblocked = (main_scheme == 'https' and sub_scheme == 'http')\nprint(blocked)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "MIXED_CONTENT_NEVER_ALLOW 会严格拦截 HTTPS 页面内的 HTTP 子资源。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "HTTP 子资源会破坏主页面的传输完整性，必须拦截。"
+        }
+      ]
+    },
+    "pitfall": "调试阶段不要顺手在 `onReceivedSslError` 里写 `handler.proceed()` 跳过证书报错——一旦漏发到线上，Google Play 还会直接**拒审**。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个 HTTPS 页面引用了 `4` 个资源，其中 `1` 个是 `http://` 脚本，`MIXED_CONTENT_NEVER_ALLOW` 策略下放行几个（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "只有 3 个 HTTPS 资源被放行。"
+      ],
+      "solutionCode": "print(4 - 1)"
+    },
+    "review": {
+      "question": "在 `WebViewClient.onReceivedSslError()` 中直接调用 `handler.proceed()` 有什么严重后果？",
+      "answer": "会无条件接受伪造或过期证书，导致中间人攻击完全得手，并触发 Google Play 安全拒审。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-webview-safe-browsing.multi-window-geo-perm",
+    "title": "最小化 WebView 权限请求与 Cookie/缓存清理",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-webview-safe-browsing.mixed-content-never"
+    ],
+    "terms": [
+      "onPermissionRequest",
+      "Third-Party Cookie",
+      "最小权限"
+    ],
+    "hook": "内嵌网页突然弹出请求摄像头、麦克风或定位权限？宿主 App 必须在 `WebChromeClient.onPermissionRequest()` 里**校验请求 Origin** 并二次向用户确认，不可无脑 `request.grant()`；同时默认关闭第三方 Cookie。",
+    "predict": {
+      "language": "python",
+      "code": "trusted_origin = False\nprint('deny' if not trusted_origin else 'grant')",
+      "options": [
+        {
+          "label": "deny",
+          "isCorrect": true,
+          "feedback": "对非受信任来源的硬件权限请求直接调用 request.deny()。"
+        },
+        {
+          "label": "grant",
+          "isCorrect": false,
+          "feedback": "盲目放行会把宿主拥有的摄像头/麦克风权限白送给任意恶意页面。"
+        }
+      ]
+    },
+    "pitfall": "用户退出登录后别忘了同步清理 `CookieManager`、`WebStorage` 与 WebView 缓存，避免下一位使用者串号看到隐私数据。",
+    "drill": {
+      "language": "python",
+      "prompt": "若某 App 只展示只读帮助文档，需要授予 WebView 的敏感硬件权限（摄像头/麦克风/定位）总数是多少（`0`）。",
+      "starterCode": "print(3)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "只读文档无需任何敏感硬件权限。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "用户退出 App 账号登录时，除了清空本地 Token，为什么还要清理 WebView 的 Cookie 和 WebStorage？",
+      "answer": "防止 WebView 中残留旧用户的登录态 Cookie 或 localStorage 缓存导致账号串号与隐私泄露。"
+    }
+  }
+]

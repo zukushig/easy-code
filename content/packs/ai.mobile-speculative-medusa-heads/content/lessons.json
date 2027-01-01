@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-medusa-heads.multi-heads",
+    "title": "复用基座隐藏态免除独立草稿模型",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Medusa",
+      "多头预测",
+      "零额外模型"
+    ],
+    "hook": "传统投机采样要额外在手机内存驻留一个草稿模型；Medusa 则在原模型顶层隐藏态旁挂接 3–4 个极轻量线性预测头，一次预测未来第 `t+2, t+3, t+4` 个词。",
+    "predict": {
+      "language": "python",
+      "code": "extra_heads = 4\nprint(1 + extra_heads)",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "主头预测 t+1，4 个 Medusa 头并行预测 t+2..t+5。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "还要算上主语言头本身。"
+        }
+      ]
+    },
+    "pitfall": "Medusa 头必须针对对应基座模型权重单独微调训练，不能直接混插到其他模型上使用。",
+    "drill": {
+      "language": "python",
+      "prompt": "若基座内存 `2400` MB，挂载 4 个小头仅增 `40` MB，占比百分比取整是多少（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "int(40 / 2400 * 100) = 1。"
+      ],
+      "solutionCode": "print(int(40 / 2400 * 100))"
+    },
+    "review": {
+      "question": "Medusa 相比经典双模型投机采样在手机端最突出的部署优势是什么？",
+      "answer": "无需额外加载与调度独立的草稿模型，极大简化内存预算与 KV 同步。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-medusa-heads.tree-attention",
+    "title": "树状注意力掩码一次验证多条候选分支",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-speculative-medusa-heads.multi-heads"
+    ],
+    "terms": [
+      "Tree Attention",
+      "注意力掩码",
+      "并行验证"
+    ],
+    "hook": "各 Medusa 头分别取 Top-K 候选词会组成一棵候选树。通过定制**树状因果掩码**，一次前向即可同时验证整棵树的所有路径分支而不互相串味。",
+    "predict": {
+      "language": "python",
+      "code": "branch_a = [0, 1, 2]\nbranch_b = [0, 1, 3]\nprint(branch_b[2] not in branch_a)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "同一父节点的兄弟候选 2 和 3 在掩码中必须互相不可见。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "树状注意力只允许子节点看到自身祖先。"
+        }
+      ]
+    },
+    "pitfall": "构造树状掩码时不小心让兄弟分支彼此可见，验证结果会严重失真偏离真实因果分布。",
+    "drill": {
+      "language": "python",
+      "prompt": "一棵由 `1` 个根、`2` 个第 1 层、`4` 个第 2 层组成的候选树共含多少节点（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 + 2 + 4 = 7。"
+      ],
+      "solutionCode": "print(1 + 2 + 4)"
+    },
+    "review": {
+      "question": "Medusa 树状注意力掩码中，任意子节点被允许关注哪些节点？",
+      "answer": "只允许关注历史上下文以及自身在候选树中的祖先节点，严禁看到兄弟节点。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-medusa-heads.typical-accept",
+    "title": "挑选最长通过分支并紧凑重排 KV",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-speculative-medusa-heads.tree-attention"
+    ],
+    "terms": [
+      "最长匹配",
+      "KV 压实",
+      "端侧吞吐"
+    ],
+    "hook": "树状验证完成后，在所有通过校验的候选路径中选择**最长的一条**提交输出，并把该路径对应的 KV 槽位紧凑拷回主缓存尾部。",
+    "predict": {
+      "language": "python",
+      "code": "paths_len = [1, 3, 2]\nprint(max(paths_len))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "贪心选择最长合法路径以最大化单步吞吐加速。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "max([1, 3, 2]) = 3。"
+        }
+      ]
+    },
+    "pitfall": "候选树节点总数设得太大（如 128）会让移动端 Prefill 算力吃紧，端侧通常控制在 16–32 个精选节点。",
+    "drill": {
+      "language": "python",
+      "prompt": "若候选树包含 `24` 个节点，选中长度 `4` 的最佳路径后需丢弃几个未选节点（`20`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "24 - 4 = 20。"
+      ],
+      "solutionCode": "print(24 - 4)"
+    },
+    "review": {
+      "question": "为什么端侧 Medusa 的候选树节点数通常要远小于服务器 GPU？",
+      "answer": "手机算力相对有限，过大的候选树会让验证阶段从 Memory-bound 变成 Compute-bound 拖慢延迟。"
+    }
+  }
+]

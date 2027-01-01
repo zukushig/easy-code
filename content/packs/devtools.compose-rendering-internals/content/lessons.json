@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.compose-rendering-internals.three-phases",
+    "title": "组合、布局、绘制三阶段与状态读取定位",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Compose",
+      "Composition",
+      "Layout/Draw"
+    ],
+    "hook": "Jetpack Compose 每帧分三阶段：**组合（Composition）→ 布局（Layout）→ 绘制（Draw）**。动画滚动偏移等高频变化状态如果放到 `graphicsLayer {}` 或 `drawBehind {}` 的 Lambda 里读取，就能直接跳过前两阶段重组，丝滑不掉帧。",
+    "predict": {
+      "language": "python",
+      "code": "phases = ['composition', 'layout', 'draw']\nprint(phases[2])",
+      "options": [
+        {
+          "label": "draw",
+          "isCorrect": true,
+          "feedback": "只修改透明度或偏移量时，尽量把状态读取推迟到 Draw 阶段。"
+        },
+        {
+          "label": "composition",
+          "isCorrect": false,
+          "feedback": "在组合阶段读取动画值会导致每帧全量重组。"
+        }
+      ]
+    },
+    "pitfall": "把滚动偏移 `scrollState.value` 直接塞进 `Modifier.offset(y = ...)` 而不是 Lambda 版本 `Modifier.offset { IntOffset(...) }`，会每帧强行触发重组。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果把高频动画状态读取从组合阶段延迟到 Draw 阶段，可以跳过几个前置阶段（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "跳过 Composition 和 Layout 共 2 个阶段。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "为什么 Compose 推荐使用 Lambda 版本的 `Modifier.graphicsLayer { alpha = ... }` 做动画？",
+      "answer": "把状态读取推迟到绘制/图层阶段，跳过昂贵的组合与布局阶段。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.compose-rendering-internals.stability-skip",
+    "title": "参数稳定性（Stable / Immutable）触发智能跳过",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.compose-rendering-internals.three-phases"
+    ],
+    "terms": [
+      "Skippable",
+      "@Immutable",
+      "equals"
+    ],
+    "hook": "当父组件重组时，只有子 `@Composable` 的所有参数都被编译器判定为**稳定（Stable/Immutable）**且 `equals` 未变，Compose 才会智能跳过（Skip）该函数。普通可变 `List<T>` 默认不稳定，常被视为潜在变动而强行重组。",
+    "predict": {
+      "language": "python",
+      "code": "all_stable = True\neq_same = True\nskip = all_stable and eq_same\nprint(skip)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "全部参数稳定且值未变，Compose 安全跳过该子组件重组。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个条件均成立。"
+        }
+      ]
+    },
+    "pitfall": "给实际内部含可变 `var` 或可变 `MutableList` 的类强贴 `@Immutable` 标签，会让 UI 永远「卡住」不刷新。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个组件有 `4` 个参数，其中 `3` 个是基本类型、`1` 个是普通 `List<Item>`（不稳定），它在未开启强跳过模式时能自动跳过吗（`0` 否，`1` 是）（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "只要有 1 个不稳定参数就会导致无法跳过。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "在 Compose 中为什么不要随意给内部可变的数据类加上 `@Immutable`？",
+      "answer": "这会欺骗编译器跳过必要的重组，导致界面显示过期数据。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.compose-rendering-internals.derived-state",
+    "title": "用 derivedStateOf 过滤高频无意义状态跳变",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.compose-rendering-internals.stability-skip"
+    ],
+    "terms": [
+      "derivedStateOf",
+      "状态去抖",
+      "重组优化"
+    ],
+    "hook": "「回到顶部」按钮只关心 `firstVisibleItemIndex > 0`（布尔值），但列表滑动时下标每秒变化 60 次。用 `remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }` 包一层，只有布尔值真翻转时才触发一次重组。",
+    "predict": {
+      "language": "python",
+      "code": "indices = [1, 2, 3, 4, 5]\nbools = [i > 0 for i in indices]\nchanges = sum(1 for a, b in zip(bools, bools[1:]) if a != b)\nprint(changes)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "从 1 滑到 5，布尔状态始终为 True，零次无效重组。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "derivedStateOf 仅在派生结果真正变化时才通知订阅者。"
+        }
+      ]
+    },
+    "pitfall": "如果派生计算和源状态变化频率完全一样（如 `a + b`），套 `derivedStateOf` 反而多了额外对象与监听开销。",
+    "drill": {
+      "language": "python",
+      "prompt": "列表快速滚动 `100` 帧均在顶部下方（`>0`），不用 `derivedStateOf` 可能重组 `100` 次，用后仅需几次（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "派生布尔值未发生翻转。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "`derivedStateOf` 适合在什么场景下使用？",
+      "answer": "输入状态变化频率远高于输出派生结果变化频率时（如判断滚动列表是否离开顶部）。"
+    }
+  }
+]

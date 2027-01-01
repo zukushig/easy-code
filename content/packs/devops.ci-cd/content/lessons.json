@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devops.ci-cd.build-once",
+    "title": "一次构建、多环境晋级（Build Once）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "CI/CD",
+      "制品库",
+      "Immutable"
+    ],
+    "hook": "在测试环境构建一套包、生产环境又重新编译一次，依赖升级或构建参数漂移会把未测试的代码发上线。正确做法是**只构建一次不可变制品**，按 SHA 标签逐级晋级。",
+    "predict": {
+      "language": "python",
+      "code": "staging_sha, prod_sha = 'a1b2c3', 'a1b2c3'\nprint(staging_sha == prod_sha)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "同一制品摘要在预发与生产完全一致。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个环境引用的是同一个构建产物。"
+        }
+      ]
+    },
+    "pitfall": "直接用可变标签 `latest` 部署会导致不同节点拉到不同版本镜像，且回滚时根本不知道上一版对应哪个镜像。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查镜像标签列表 `['app:1.2.3', 'app:sha-9f']` 是否都避开了 `'latest'`（打印 `True`）。",
+      "starterCode": "tags = ['app:1.2.3', 'app:sha-9f']\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "检查每个标签都不以 `':latest'` 结尾。"
+      ],
+      "solutionCode": "tags = ['app:1.2.3', 'app:sha-9f']\nprint(all(not t.endswith(':latest') for t in tags))"
+    },
+    "review": {
+      "question": "为什么生产发布不推荐使用 `:latest` 镜像标签？",
+      "answer": "因为 `:latest` 是可变指针，无法追踪当前运行的确切版本，也会破坏可重现构建与秒级回滚。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devops.ci-cd.blue-green",
+    "title": "蓝绿发布实现秒级回滚",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devops.ci-cd.build-once"
+    ],
+    "terms": [
+      "蓝绿发布",
+      "流量切换",
+      "回滚"
+    ],
+    "hook": "同时保持 Blue（当前线上）和 Green（新版本）两套完整环境。验证 Green 健康后网关瞬间切换流量，出问题只需把流量拨回 Blue。",
+    "predict": {
+      "language": "python",
+      "code": "active = 'blue'\nactive = 'green'\nprint(active)",
+      "options": [
+        {
+          "label": "green",
+          "isCorrect": true,
+          "feedback": "流量原子切换至新环境 green。"
+        },
+        {
+          "label": "blue",
+          "isCorrect": false,
+          "feedback": "切换动作已完成。"
+        }
+      ]
+    },
+    "pitfall": "蓝绿发布期间新旧版本共享同一个数据库 Schema，若 Green 直接执行删列迁移会让回滚后的 Blue 瞬间报错崩溃（需 Expand-Contract 兼容迁移）。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟 `active='green'` 发现告警后回滚回 `'blue'` 并打印（`blue`）。",
+      "starterCode": "active, healthy = 'green', False\nprint(active)",
+      "expectedOutput": "blue\n",
+      "validationMode": "exact",
+      "hints": [
+        "若 `not healthy` 则切回 `'blue'`。"
+      ],
+      "solutionCode": "active, healthy = 'green', False\nif not healthy:\n    active = 'blue'\nprint(active)"
+    },
+    "review": {
+      "question": "蓝绿发布和金丝雀发布在数据库迁移上有什么共同要求？",
+      "answer": "都必须保证新旧版本同时兼容同一个数据库 Schema（先加字段兼容读写，确认稳定后再删旧字段）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devops.ci-cd.cache-pipeline",
+    "title": "依赖缓存缩短 CI 反馈环",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devops.ci-cd.blue-green"
+    ],
+    "terms": [
+      "CI 缓存",
+      "Lockfile",
+      "哈希键"
+    ],
+    "hook": "每次 PR 都重新拉取几百 MB 依赖包既慢又浪费带宽。用 lockfile 内容的 SHA 哈希做缓存键，只有依赖变更时才真正联网下载。",
+    "predict": {
+      "language": "python",
+      "code": "old_key, new_key = 'deps-v1', 'deps-v1'\nprint('hit' if old_key == new_key else 'miss')",
+      "options": [
+        {
+          "label": "hit",
+          "isCorrect": true,
+          "feedback": "锁文件未改动，直接命中缓存跳过下载。"
+        },
+        {
+          "label": "miss",
+          "isCorrect": false,
+          "feedback": "键值完全匹配。"
+        }
+      ]
+    },
+    "pitfall": "缓存键忘记纳入 lockfile 哈希而只写固定名字，会导致依赖升级后 CI 仍偷偷使用过期旧缓存。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `old_key='lock-ab12', new_key='lock-cd34'` 时缓存状态（打印 `miss`）。",
+      "starterCode": "old_key, new_key = 'lock-ab12', 'lock-cd34'\nprint('hit')",
+      "expectedOutput": "miss\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `old_key == new_key`。"
+      ],
+      "solutionCode": "old_key, new_key = 'lock-ab12', 'lock-cd34'\nprint('hit' if old_key == new_key else 'miss')"
+    },
+    "review": {
+      "question": "CI 缓存键为什么最好包含 lockfile 的哈希值？",
+      "answer": "既能保证依赖不变时 100% 命中加速，也能保证依赖一旦更新就立即失效拉取正确版本。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "android.compose-anim.recompose-phase",
+    "title": "三阶段管线避免无谓重组",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Compose",
+      "重组",
+      "Draw"
+    ],
+    "hook": "Compose 渲染分 Composition -> Layout -> Draw 三阶段。在动画每一帧改变颜色或位移时，改用 `graphicsLayer { translationX = ... }` 可以跳过 Composition 与 Layout，直奔 Draw 阶段。",
+    "predict": {
+      "language": "python",
+      "code": "phases = ['Composition', 'Layout', 'Draw']\nprint(phases[-1])",
+      "options": [
+        {
+          "label": "Draw",
+          "isCorrect": true,
+          "feedback": "`graphicsLayer` 只触发最后的 Draw 阶段，保持 120fps 丝滑。"
+        },
+        {
+          "label": "Composition",
+          "isCorrect": false,
+          "feedback": "跳过前两阶段正是 lambda 修饰符的价值。"
+        }
+      ]
+    },
+    "pitfall": "把每帧变化的动画 `State.value` 直接读在 Composable 函数体顶层，会导致整个子树每 8ms 全量重组掉帧。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出跳过前两阶段后动画仅需执行的阶段名（`Draw`）。",
+      "starterCode": "phases = ['Composition', 'Layout', 'Draw']\nprint('')",
+      "expectedOutput": "Draw\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `phases[-1]`。"
+      ],
+      "solutionCode": "phases = ['Composition', 'Layout', 'Draw']\nprint(phases[-1])"
+    },
+    "review": {
+      "question": "为什么 `Modifier.offset { IntOffset(...) }` 比 `Modifier.offset(x.dp)` 更适合动画？",
+      "answer": "Lambda 版本延迟到 Layout/Placement 阶段才读取状态，避免动画每帧触发昂贵的 Composition 重组。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.compose-anim.spring-physics",
+    "title": "Spring 弹簧物理动画可中断",
+    "difficulty": "intermediate",
+    "prereq": [
+      "android.compose-anim.recompose-phase"
+    ],
+    "terms": [
+      "Spring",
+      "阻尼比",
+      "手势"
+    ],
+    "hook": "传统固定时长 Tween 动画在手势中途打断时速度会突变生硬。Spring 动画基于物理阻尼与刚度计算，天然保留当前速度实现丝滑重定向。",
+    "predict": {
+      "language": "python",
+      "code": "damping = 1.0\nprint('critically_damped' if damping == 1.0 else 'bouncy')",
+      "options": [
+        {
+          "label": "critically_damped",
+          "isCorrect": true,
+          "feedback": "阻尼比 1.0 表示临界阻尼，最快收敛且不回弹抖动。"
+        },
+        {
+          "label": "bouncy",
+          "isCorrect": false,
+          "feedback": "小于 1.0 才会产生弹性过冲回弹。"
+        }
+      ]
+    },
+    "pitfall": "给列表频繁切换卡片使用过低阻尼（高弹性）会让人觉得界面浮躁拖沓；日常 UI 过渡首选 `NoBouncy` 或 `LowBouncy`。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `damping=0.5` 是否属于弹性回弹动画（打印 `bouncy`）。",
+      "starterCode": "damping = 0.5\nprint('critically_damped')",
+      "expectedOutput": "bouncy\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `damping >= 1.0`。"
+      ],
+      "solutionCode": "damping = 0.5\nprint('critically_damped' if damping >= 1.0 else 'bouncy')"
+    },
+    "review": {
+      "question": "Spring 动画相比 Tween 在手势交互中的最大优势是什么？",
+      "answer": "可随时平滑打断并继承当前瞬时速度，不会出现生硬的停顿或跳变。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.compose-anim.gesture-velocity",
+    "title": "VelocityTracker 计算甩动松手速度",
+    "difficulty": "intermediate",
+    "prereq": [
+      "android.compose-anim.spring-physics"
+    ],
+    "terms": [
+      "手势",
+      "Fling",
+      "速度阈值"
+    ],
+    "hook": "抽屉或卡片侧滑不能只看拖拽距离：即使用户只划了 15% 屏幕宽，只要松手速度（velocity）够快，也应判定为甩动切换。",
+    "predict": {
+      "language": "python",
+      "code": "dist, vel = 0.15, 1800\nprint('dismiss' if dist > 0.5 or vel > 1200 else 'snap_back')",
+      "options": [
+        {
+          "label": "dismiss",
+          "isCorrect": true,
+          "feedback": "虽然距离仅 15%，但甩动速度 1800 超过阈值 1200。"
+        },
+        {
+          "label": "snap_back",
+          "isCorrect": false,
+          "feedback": "条件是 `or` 满足其一即可。"
+        }
+      ]
+    },
+    "pitfall": "忘记在拖拽取消（Cancel）事件里恢复 `Animatable.animateTo(0f)`，会导致卡片悬停卡死在屏幕半中央。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `dist=0.3, vel=500`（阈值 `dist>0.5 or vel>1200`）的结果（打印 `snap_back`）。",
+      "starterCode": "dist, vel = 0.3, 500\nprint('dismiss')",
+      "expectedOutput": "snap_back\n",
+      "validationMode": "exact",
+      "hints": [
+        "两条件均未达到阈值。"
+      ],
+      "solutionCode": "dist, vel = 0.3, 500\nprint('dismiss' if dist > 0.5 or vel > 1200 else 'snap_back')"
+    },
+    "review": {
+      "question": "为什么侧滑关闭交互要同时判断位移和松手速度？",
+      "answer": "兼顾慢速精确拖过半屏与快速轻拂（Fling）两种符合直觉的自然手势。"
+    }
+  }
+]

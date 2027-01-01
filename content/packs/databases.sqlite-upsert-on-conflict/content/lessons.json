@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-upsert-on-conflict.upsert-vs-replace",
+    "title": "INSERT ... ON CONFLICT 优于 INSERT OR REPLACE",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Upsert",
+      "ON CONFLICT",
+      "excluded"
+    ],
+    "hook": "`INSERT OR REPLACE` 遇到主键冲突时会**先 DELETE 旧行再 INSERT 新行**——不仅自增 ID 会变、未指定列会被重置，还会误触发级联删除！改用 `ON CONFLICT(id) DO UPDATE SET ... = excluded.col` 才是真正原地原子更新。",
+    "predict": {
+      "language": "python",
+      "code": "old_id = 7\nnew_id_upsert = old_id\nprint(new_id_upsert)",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "DO UPDATE 原地更新，保留原 rowid 和未提及的字段。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "只有 INSERT OR REPLACE 才会删旧插新生成新 rowid。"
+        }
+      ]
+    },
+    "pitfall": "在带 `ON DELETE CASCADE` 外键的父表上用 `INSERT OR REPLACE`，一次更新会悄无声息删光所有子表数据。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果父表有 `1` 条记录关联了 `5` 条子表记录，误用 `INSERT OR REPLACE` 触发级联删除会误删几条子记录（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "REPLACE 先 DELETE 父行，级联删掉全部 5 条子记录。"
+      ],
+      "solutionCode": "print(5)"
+    },
+    "review": {
+      "question": "SQLite 中 `INSERT ... ON CONFLICT DO UPDATE` 相比 `INSERT OR REPLACE` 最大的安全优势是什么？",
+      "answer": "冲突时原地更新而不先删后插，避免重置未指定列、改变 rowid 或误触发 `ON DELETE CASCADE`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-upsert-on-conflict.conditional-update",
+    "title": "带 WHERE 条件的乐观并发 Upsert",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-upsert-on-conflict.upsert-vs-replace"
+    ],
+    "terms": [
+      "乐观锁",
+      "WHERE",
+      "乱序防覆盖"
+    ],
+    "hook": "多端同步收到乱序数据包时，可在 Upsert 末尾加守卫：`WHERE excluded.version > items.version`。只有版本号更新的数据才会覆盖本地，旧包自动静默丢弃。",
+    "predict": {
+      "language": "python",
+      "code": "local_ver, incoming_ver = 5, 3\nupdated = incoming_ver > local_ver\nprint(updated)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "incoming_ver(3) 不大于 local_ver(5)，拒绝旧数据回退覆盖。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "守卫条件阻止旧版本覆盖新版本。"
+        }
+      ]
+    },
+    "pitfall": "省略 `WHERE excluded.updated_at > table.updated_at`，网络延迟重传的旧消息会把用户刚保存的最新进度冲掉。",
+    "drill": {
+      "language": "python",
+      "prompt": "本地记录 `version=10`，依次收到乱序包版本 `[8, 10, 12, 9]`，真正触发更新的只有几个（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "只有 12 > 10 会触发更新。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "在 `ON CONFLICT DO UPDATE` 后追加 `WHERE excluded.version > items.version` 有什么作用？",
+      "answer": "防止乱序到达的旧版本数据覆盖本地已经写入的新版本记录。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-upsert-on-conflict.do-nothing-idempotent",
+    "title": "DO NOTHING 实现幂等写入与 RETURNING",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-upsert-on-conflict.conditional-update"
+    ],
+    "terms": [
+      "DO NOTHING",
+      "幂等性",
+      "RETURNING"
+    ],
+    "hook": "只关心「存在就跳过、不存在才插入」时写 `ON CONFLICT DO NOTHING`，配合 SQLite 3.35+ 的 `RETURNING id` 可在一条往返里知道是否真正插入了新行。",
+    "predict": {
+      "language": "python",
+      "code": "existing = {'a', 'b'}\nincoming = ['b', 'c']\ninserted = [x for x in incoming if x not in existing]\nprint(inserted)",
+      "options": [
+        {
+          "label": "['c']",
+          "isCorrect": true,
+          "feedback": "重复项 'b' 被 DO NOTHING 跳过，仅插入 'c'。"
+        },
+        {
+          "label": "['b', 'c']",
+          "isCorrect": false,
+          "feedback": "DO NOTHING 忽略冲突行。"
+        }
+      ]
+    },
+    "pitfall": "多列联合唯一约束写 `ON CONFLICT(a, b)` 时，顺序与索引列必须完全匹配且索引不能带不兼容的 `WHERE` 子句。",
+    "drill": {
+      "language": "python",
+      "prompt": "一批 `10` 条记录执行 `ON CONFLICT DO NOTHING`，其中 `3` 条已存在，新插入几条（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 - 3 = 7。"
+      ],
+      "solutionCode": "print(10 - 3)"
+    },
+    "review": {
+      "question": "SQLite 3.35+ 中 `ON CONFLICT DO NOTHING RETURNING id` 遇到冲突行时会返回什么？",
+      "answer": "不返回任何行（结果集为空），因此可直接判断是否真的插入了新记录。"
+    }
+  }
+]

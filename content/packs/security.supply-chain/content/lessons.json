@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.supply-chain.sbom-cyclonedx-spdx",
+    "title": "SBOM 软件物料清单让 0-day 漏洞排查从几天缩到几秒",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "SBOM",
+      "CycloneDX",
+      "SPDX"
+    ],
+    "hook": "像 Log4j 这种核弹级漏洞爆出时，老板问“我们哪些服务中招了？”。提前在 CI 生成标准 **SBOM（CycloneDX / SPDX JSON）**——完整记录所有**直接依赖 + 传递依赖版本与哈希**，一条查询秒出影响面！",
+    "predict": {
+      "language": "python",
+      "code": "formats = ['CycloneDX', 'SPDX']\nprint(len(formats))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "业界两大主流机器可读 SBOM 开放标准是 CycloneDX 与 SPDX。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "两者都是广泛采纳的标准。"
+        }
+      ]
+    },
+    "pitfall": "只扫 `package.json` 或 `pubspec.yaml` 里直接声明的几十个包会漏掉 **80% 以上的传递依赖**；必须基于锁文件或最终构建产物生成 SBOM。",
+    "drill": {
+      "language": "python",
+      "prompt": "若某项目有 `12` 个直接依赖，每个平均拉入 `9` 个传递依赖（去重后共 `108` 个），完整 SBOM 应记录多少个组件（`120`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "120\n",
+      "validationMode": "exact",
+      "hints": [
+        "直接依赖 12 + 传递依赖 108 = 120。"
+      ],
+      "solutionCode": "print(12 + 108)"
+    },
+    "review": {
+      "question": "软件物料清单（SBOM）为什么必须包含传递依赖（Transitive Dependencies）而不仅是直接依赖？",
+      "answer": "大多数开源漏洞（如 Log4Shell）隐藏在多层间接依赖里，只看顶层清单会严重漏报风险。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.supply-chain.slsa-provenance-sigstore",
+    "title": "SLSA 溯源证明 + Sigstore Cosign 给构件签发“出生证”",
+    "difficulty": "advanced",
+    "prereq": [
+      "security.supply-chain.sbom-cyclonedx-spdx"
+    ],
+    "terms": [
+      "SLSA",
+      "Sigstore",
+      "Provenance"
+    ],
+    "hook": "就算源码没被改，黑客侵入打包机也能往 APK/Docker 镜像里塞后门。**SLSA** 要求由受信任 CI 自动签发 **Provenance（构建溯源证明）**，搭配 **Sigstore / Cosign** 签名并写入透明日志 Rekor，部署前验签防篡改。",
+    "predict": {
+      "language": "python",
+      "code": "sig_valid, hash_match = True, False\nprint('REJECT' if not (sig_valid and hash_match) else 'DEPLOY')",
+      "options": [
+        {
+          "label": "REJECT",
+          "isCorrect": true,
+          "feedback": "产物 SHA-256 摘要不匹配，说明在传输或存储中被篡改，直接拒绝部署。"
+        },
+        {
+          "label": "DEPLOY",
+          "isCorrect": false,
+          "feedback": "必须签名有效且哈希一致才允许部署。"
+        }
+      ]
+    },
+    "pitfall": "在 GitHub Actions 中引用第三方 Action 时，**应锁定完整 Commit SHA**（如 `@a1b2c3...`）而非可变标签 `@v4`。",
+    "drill": {
+      "language": "python",
+      "prompt": "某 Docker 镜像在 CI 里被固定为 `sha256:...` 摘要引用而不是可变 `:latest` 标签，如果上游仓库被劫持覆盖了 `:latest`，本服务部署会受影响吗（输出 `0` 表示不受影响）（`0`）。",
+      "starterCode": "print(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "SHA-256 内容寻址不可篡改，返回 0。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "在 GitHub Actions 工作流中，为什么推荐用完整 Commit SHA 而不是 `@v3` 浮动标签锁定第三方 Action？",
+      "answer": "浮动标签可能被上游账号被盗后强推覆盖指向恶意代码，完整 SHA 在密码学上保证代码内容不可变。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.supply-chain.dependency-confusion-lockfile",
+    "title": "锁定哈希与私有源命名空间防御依赖混淆攻击",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.supply-chain.slsa-provenance-sigstore"
+    ],
+    "terms": [
+      "依赖混淆",
+      "Typosquatting",
+      "锁文件哈希"
+    ],
+    "hook": "攻击者在公网 npm/PyPI 注册一个与你公司内部私有包**同名但版本号更高**的包，构建机一拉就中招——这就是**依赖混淆（Dependency Confusion）**。防御三板斧：**私有作用域前缀、显式指定 Registry 源、CI 强制校验锁文件哈希**。",
+    "predict": {
+      "language": "python",
+      "code": "priv_ver, pub_ver = '1.2.0', '99.0.0'\nprint('hijack_risk' if pub_ver > priv_ver else 'ok')",
+      "options": [
+        {
+          "label": "hijack_risk",
+          "isCorrect": true,
+          "feedback": "公网恶意高版本号会诱骗未配置源隔离的包管理器错误拉取。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "必须通过源优先级或命名空间锁定阻断公网覆盖。"
+        }
+      ]
+    },
+    "pitfall": "在 CI 安装依赖时优先使用严格锁文件命令（如 `npm ci`、`uv sync --locked`、`flutter pub get --enforce-lockfile`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某项目依赖了 `1` 个内部私有包并错误允许同时搜索公网源，公网出现同名 `99.9.9` 时需要配置的源隔离规则数至少几个（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "至少为该私有命名空间配置 1 条源隔离映射规则。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "什么是供应链安全中的“依赖混淆（Dependency Confusion）”攻击？",
+      "answer": "攻击者在公有包仓库抢注与企业内部私有包同名但版本号更高的恶意包，利用包管理器默认优先高版本的行为注入代码。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.geometry.cross-product",
+    "title": "二维叉积与转向判定",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "叉积",
+      "左转判定",
+      "共线"
+    ],
+    "hook": "二维向量叉积 `a × b = x1*y2 - y1*x2` 用一次乘法差即可判断转向：大于 0 表示逆时针左转，小于 0 表示顺时针右转，等于 0 表示共线，避免三角函数误差。",
+    "predict": {
+      "language": "python",
+      "code": "def cross(o, a, b):\n    return (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0])\nprint(cross((0,0), (1,0), (1,2)))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "向量 (1,0) 到 (1,2) 为逆时针左转，叉积 1*2 - 0*1 = 2。"
+        },
+        {
+          "label": "-2",
+          "isCorrect": false,
+          "feedback": "右转才会得到负数。"
+        }
+      ]
+    },
+    "pitfall": "在整数坐标达 `10^9` 时直接做 `dx*dy` 会导致 `10^18` 接近 64 位上限甚至溢出 32 位 int；浮点坐标则需配合 `eps = 1e-9` 判零。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算向量 `(2, 1)` 与 `(1, 3)` 的二维叉积（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "2*3 - 1*1 = 5。"
+      ],
+      "solutionCode": "a, b = (2, 1), (1, 3)\nprint(a[0]*b[1] - a[1]*b[0])"
+    },
+    "review": {
+      "question": "为什么计算几何中优先使用叉积而不是 `atan2` 判断转向？",
+      "answer": "叉积仅需整数加减乘，无浮点舍入误差且速度远快于三角函数。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.geometry.bounding-box",
+    "title": "AABB 包围盒快速排斥",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.geometry.cross-product"
+    ],
+    "terms": [
+      "AABB",
+      "快速排斥",
+      "空间剪枝"
+    ],
+    "hook": "检测大量线段或图形相交前，先用轴对齐包围盒（AABB）做投影重叠检查。只要 X 或 Y 轴任意一维分离，即可在 `O(1)` 内直接排除相交。",
+    "predict": {
+      "language": "python",
+      "code": "a = (0, 0, 2, 2)\nb = (3, 1, 5, 3)\noverlap = not (a[2] < b[0] or b[2] < a[0] or a[3] < b[1] or b[3] < a[1])\nprint(overlap)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "a 的最大 X 为 2，小于 b 的最小 X（3），X 轴已分离。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "虽然 Y 轴重叠，但两个轴都重叠才算包围盒相交。"
+        }
+      ]
+    },
+    "pitfall": "共线且部分重叠的两条线段跨立实验可能全为 0，若遗漏 AABB 快速排斥检查，共线不相交的线段也会被误判为相交。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断区间 `[1, 4]` 与 `[3, 7]` 的重叠长度（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "min(4, 7) - max(1, 3) = 4 - 3 = 1。"
+      ],
+      "solutionCode": "print(max(0, min(4, 7) - max(1, 3)))"
+    },
+    "review": {
+      "question": "线段相交判定中快速排斥实验能拦截哪类特殊误判？",
+      "answer": "能拦截两条共线但端点互不重叠的线段，避免跨立实验返回 0 后误判为相交。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.geometry.spatial-grid",
+    "title": "网格哈希与空间邻近查询",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.geometry.bounding-box"
+    ],
+    "terms": [
+      "网格哈希",
+      "桶大小",
+      "邻域搜索"
+    ],
+    "hook": "当查询半径 `R` 固定时，将二维平面按边长 `R` 划分为均匀网格桶。每个点的近邻只可能落在自身及周围 8 个相邻桶内，平均复杂度从 `O(N^2)` 降至 `O(N)`。",
+    "predict": {
+      "language": "python",
+      "code": "cell = 10\npts = [(3, 4), (9, 9), (12, 15)]\nbuckets = {(p[0]//cell, p[1]//cell) for p in pts}\nprint(len(buckets))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "(3,4) 与 (9,9) 均在桶 (0,0)，(12,15) 在桶 (1,1)，共 2 个桶。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "整除 10 后 (3,4) 与 (9,9) 落在同一桶。"
+        }
+      ]
+    },
+    "pitfall": "若点分布极度倾斜（如全部挤在同一像素），网格桶退化为全量扫描；此时应改用四叉树、KD-Tree 或 R-Tree 做自适应切分。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算边长为 `5` 的网格中点 `(14, 7)` 所在的桶 X 坐标（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "14 整除 5 得到 2。"
+      ],
+      "solutionCode": "print(14 // 5)"
+    },
+    "review": {
+      "question": "均匀网格索引在半径 R 固定时最多需要检查几个桶？",
+      "answer": "自身所在桶加上周围 8 个相邻桶，共 9 个桶。"
+    }
+  }
+]

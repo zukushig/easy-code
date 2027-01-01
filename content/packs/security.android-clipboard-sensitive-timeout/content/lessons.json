@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-clipboard-sensitive-timeout.clip-mask-api",
+    "title": "低版本兼容封装 ClipDescription 标记",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "剪贴板",
+      "API 33",
+      "安全"
+    ],
+    "hook": "在 Android 13（API 33）及以上使用 `ClipDescription.EXTRA_IS_SENSITIVE`，在旧版本平滑退回普通复制逻辑并缩短应用内自动清空倒计时。",
+    "predict": {
+      "language": "python",
+      "code": "sdk = 33\nprint('flag' if sdk >= 33 else 'timer_only')",
+      "options": [
+        {
+          "label": "flag",
+          "isCorrect": true,
+          "feedback": "API 33+ 原生支持剪贴板预览打码。"
+        },
+        {
+          "label": "timer_only",
+          "isCorrect": false,
+          "feedback": "低于 33 才只靠定时清理。"
+        }
+      ]
+    },
+    "pitfall": "未加 `Build.VERSION.SDK_INT >= 33` 保护而在老机器上直接引用新常量，可能触发兼容性异常。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `sdk = 31` 时走哪个兼容策略（打印 `timer_only`）。",
+      "starterCode": "sdk = 31\nprint('flag')",
+      "expectedOutput": "timer_only\n",
+      "validationMode": "exact",
+      "hints": [
+        "低于 API 33 走 `'timer_only'`。"
+      ],
+      "solutionCode": "sdk = 31\nprint('flag' if sdk >= 33 else 'timer_only')"
+    },
+    "review": {
+      "question": "给 Android 13 以下旧设备复制密码时怎么补足风险控制？",
+      "answer": "通过前端提示提醒用户注意隐私，并在应用侧启动更短的自动清理定时器。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-clipboard-sensitive-timeout.clear-check",
+    "title": "清理前比对内容避免误删用户新复制文本",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-clipboard-sensitive-timeout.clip-mask-api"
+    ],
+    "terms": [
+      "剪贴板",
+      "UX",
+      "安全"
+    ],
+    "hook": "60 秒定时器到期执行清空时，先比对当前剪贴板内容是否**还是**你刚才放进去的密码；如果用户已经复制了新地址，就绝不要误删掉！",
+    "predict": {
+      "language": "python",
+      "code": "written, current = 'pw123', 'addr_xyz'\nprint('skip' if written != current else 'clear')",
+      "options": [
+        {
+          "label": "skip",
+          "isCorrect": true,
+          "feedback": "用户已覆盖剪贴板内容，跳过清空保护体验。"
+        },
+        {
+          "label": "clear",
+          "isCorrect": false,
+          "feedback": "内容已变化不可误删。"
+        }
+      ]
+    },
+    "pitfall": "无脑执行 `clearPrimaryClip()` 会惹恼用户（刚复制好的快递单号突然莫名其妙消失）。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `written='tok9', current='tok9'` 时执行动作（打印 `clear`）。",
+      "starterCode": "w, c = 'tok9', 'tok9'\nprint('skip')",
+      "expectedOutput": "clear\n",
+      "validationMode": "exact",
+      "hints": [
+        "一致才执行清空。"
+      ],
+      "solutionCode": "w, c = 'tok9', 'tok9'\nprint('clear' if w == c else 'skip')"
+    },
+    "review": {
+      "question": "定时自动清空敏感剪贴板前为什么应该先做哈希/值比对？",
+      "answer": "防止误删用户在这 60 秒内新复制的其他无关内容。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-clipboard-sensitive-timeout.one-time-otp",
+    "title": "优先用 Autofill 框架代替让用户复制密码",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-clipboard-sensitive-timeout.clear-check"
+    ],
+    "terms": [
+      "Autofill",
+      "Passkey",
+      "隐私"
+    ],
+    "hook": "最安全的剪贴板策略是不碰剪贴板：密码与验证码优先走系统 `Autofill` / `SMS Retriever` / `Passkey` 通道直接填充。",
+    "predict": {
+      "language": "python",
+      "code": "via_autofill = True\nprint('zero_clip' if via_autofill else 'uses_clip')",
+      "options": [
+        {
+          "label": "zero_clip",
+          "isCorrect": true,
+          "feedback": "自动填充完全绕开全局剪贴板暴露面。"
+        },
+        {
+          "label": "uses_clip",
+          "isCorrect": false,
+          "feedback": "不经过剪贴板。"
+        }
+      ]
+    },
+    "pitfall": "把明文助记词或 API Key 设计成「默认点击自动复制」却无任何遮罩与清理提醒，属于高危交互。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `via_autofill = False` 时的暴露状态（打印 `uses_clip`）。",
+      "starterCode": "via_autofill = False\nprint('zero_clip')",
+      "expectedOutput": "uses_clip\n",
+      "validationMode": "exact",
+      "hints": [
+        "未走 Autofill 会暴露到剪贴板。"
+      ],
+      "solutionCode": "via_autofill = False\nprint('zero_clip' if via_autofill else 'uses_clip')"
+    },
+    "review": {
+      "question": "减少剪贴板密码泄露风险的治本交互方式是什么？",
+      "answer": "尽量接入系统 Autofill / Passkey / 一次性令牌直填，避免把高敏凭证放进全局剪贴板。"
+    }
+  }
+]

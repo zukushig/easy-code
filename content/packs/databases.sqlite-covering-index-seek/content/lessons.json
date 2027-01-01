@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-covering-index-seek.explain-query-plan",
+    "title": "EXPLAIN QUERY PLAN 识别覆盖索引",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "EXPLAIN QUERY PLAN",
+      "COVERING INDEX",
+      "回表"
+    ],
+    "hook": "执行 `EXPLAIN QUERY PLAN SELECT ...` 时，如果输出包含 `USING COVERING INDEX`，表示所需全部列都已存在于索引 B-Tree 中，SQLite 无需回查主表数据页。",
+    "predict": {
+      "language": "python",
+      "code": "plan = 'SEARCH notes USING COVERING INDEX idx_tag_title (tag=?)'\nprint('COVERING INDEX' in plan)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "查询计划明确命中了覆盖索引。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "输出字符串中包含 COVERING INDEX。"
+        }
+      ]
+    },
+    "pitfall": "随手写 `SELECT *` 会把不在索引里的正文或大字段也拉进来，瞬间破坏覆盖索引并退化为大量随机回表 IO。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `SELECT id, title FROM notes WHERE tag = 'ai'` 对索引 `(tag, title)` 是否需要回表（输出 `False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "SQLite 二级索引天然附带 rowid(id)，加上 tag 和 title 全部被覆盖。"
+      ],
+      "solutionCode": "print(False)"
+    },
+    "review": {
+      "question": "在 SQLite 中为什么 SELECT * 通常无法触发覆盖索引？",
+      "answer": "因为它请求了表的全部列，几乎总包含未放入索引的字段，迫使引擎回表读取。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-covering-index-seek.leftmost-prefix",
+    "title": "复合索引最左前缀与排序消除",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-covering-index-seek.explain-query-plan"
+    ],
+    "terms": [
+      "最左前缀",
+      "复合索引",
+      "ORDER BY"
+    ],
+    "hook": "复合索引 `(user_id, created_at DESC)` 既能按 `user_id` 精确定位，又能直接按时间倒序输出，消除 `USE TEMP B-TREE FOR ORDER BY` 临时排序。",
+    "predict": {
+      "language": "python",
+      "code": "idx = ('user_id', 'created_at')\nquery_cols = ('user_id',)\nprint(idx[:len(query_cols)] == query_cols)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "查询条件命中了复合索引的最左前缀。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "('user_id',) 正是 idx 的前 1 列。"
+        }
+      ]
+    },
+    "pitfall": "把范围查询列（如 `age > 20`）放在等值查询列（如 `city = 'Nanning'`）前面，会导致第二列无法继续高效二分定位。",
+    "drill": {
+      "language": "python",
+      "prompt": "对于复合索引 `(a, b, c)`，条件 `b = 1 AND c = 2` 命中前缀几列（`0`）。",
+      "starterCode": "print(99)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "缺少最左列 a，无法利用前缀有序性。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "设计等值+范围查询的复合索引时，列顺序应该怎么排？",
+      "answer": "等值过滤列放前面，范围过滤列或排序列放后面。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-covering-index-seek.index-write-cost",
+    "title": "覆盖索引的写放大与体积权衡",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-covering-index-seek.leftmost-prefix"
+    ],
+    "terms": [
+      "写放大",
+      "索引体积",
+      "冗余"
+    ],
+    "hook": "每多加一个大字段进索引，每次 `INSERT/UPDATE/DELETE` 都要同步维护该索引页。高频写入表应仅把最核心的短字段纳入覆盖索引。",
+    "predict": {
+      "language": "python",
+      "code": "base_write = 1\nindexes = 4\nprint(base_write + indexes)",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "主表 1 次写入 + 4 个索引同步更新 = 5 次逻辑写操作。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "不要忘记主表本身也需要写入。"
+        }
+      ]
+    },
+    "pitfall": "把超长 Markdown 正文放进覆盖索引会导致索引页容量急剧膨胀、缓存命中率下降，反而拖慢正常查询。",
+    "drill": {
+      "language": "python",
+      "prompt": "主表 10 MB，新建 2 个各 3 MB 的索引后总占用多少 MB（`16`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 + 6 = 16。"
+      ],
+      "solutionCode": "print(10 + 2 * 3)"
+    },
+    "review": {
+      "question": "哪些字段不适合加入覆盖索引？",
+      "answer": "更新极其频繁的计数器字段以及体积很大的长文本/BLOB 字段。"
+    }
+  }
+]

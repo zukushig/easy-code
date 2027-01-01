@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.disjoint-set-union-rollback.no-path-compression",
+    "title": "为什么可撤销 DSU 不能做路径压缩",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "可撤销并查集",
+      "按秩合并",
+      "回滚栈"
+    ],
+    "hook": "普通并查集靠「路径压缩 + 按秩合并」做到均摊 $O(\\alpha(n))$；但可撤销 DSU 需要把每次 `union` 精确撤回，**路径压缩会一次性改写大量父指针**，所以必须禁用路径压缩、只保留按秩/按大小合并（单次查询 $O(\\log n)$）。",
+    "predict": {
+      "language": "text",
+      "code": "可撤销并查集（DSU with Rollback）通常保留哪项优化？",
+      "options": [
+        {
+          "label": "按大小/按秩合并（Union by Size/Rank）",
+          "isCorrect": true,
+          "feedback": "每次合并只修改 1 个父指针和 1 个大小字段，极易入栈回滚。"
+        },
+        {
+          "label": "路径压缩（Path Compression）",
+          "isCorrect": false,
+          "feedback": "会破坏历史树结构并放大撤销记录。"
+        },
+        {
+          "label": "两者全部禁用",
+          "isCorrect": false,
+          "feedback": "完全不平衡可能退化到 O(n)。"
+        }
+      ]
+    },
+    "pitfall": "如果在回滚栈里漏记「`x == y` 无需合并的空操作」，回滚次数与合并次数就会错位。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出可撤销并查集中 `find(x)` 的非压缩循环实现结果（找出节点 `3` 的根 `0`）。",
+      "starterCode": "parent = [0, 0, 1, 2]\ndef find(x):\n    while parent[x] != x:\n        x = parent[x]\n    return 0\nprint(find(3))",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `return 0` 改为 `return x`（不修改 `parent` 数组）。"
+      ],
+      "solutionCode": "parent = [0, 0, 1, 2]\ndef find(x):\n    while parent[x] != x:\n        x = parent[x]\n    return x\nprint(find(3))"
+    },
+    "review": {
+      "question": "可撤销并查集为什么要禁用路径压缩？",
+      "answer": "路径压缩会在 `find` 时改写多条父指针，不利于按栈 O(1) 撤销一次 `union`；仅保留按秩/按大小合并仍能保证 $O(\\log n)$ 高度。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.disjoint-set-union-rollback.undo-stack",
+    "title": "记录快照栈实现 O(1) 回滚",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.disjoint-set-union-rollback.no-path-compression"
+    ],
+    "terms": [
+      "回滚栈",
+      "快照",
+      "线段树分治"
+    ],
+    "hook": "合并 `ra`（小）到 `rb`（大）时，只需往栈里压入 `(ra, rb, old_size_rb)`；回滚到先前版本 `snap = len(history)` 时，不断 `pop` 并还原 `parent[ra] = ra` 与 `size[rb] = old_size_rb` 即可。",
+    "predict": {
+      "language": "python",
+      "code": "parent = [0, 1, 2]\nsize = [1, 1, 1]\nhistory = []\n# 合并 1 到 0\nhistory.append((1, 0, size[0]))\nparent[1] = 0\nsize[0] += size[1]\n# 回滚\nra, rb, old_sz = history.pop()\nparent[ra] = ra\nsize[rb] = old_sz\nprint(parent[1], size[0])",
+      "options": [
+        {
+          "label": "1 1",
+          "isCorrect": true,
+          "feedback": "父指针与子树大小均精确恢复到合并前状态。"
+        },
+        {
+          "label": "0 2",
+          "isCorrect": false,
+          "feedback": "已经执行了 pop 回滚。"
+        },
+        {
+          "label": "1 2",
+          "isCorrect": false,
+          "feedback": "size[rb] 也必须还原为 old_sz。"
+        }
+      ]
+    },
+    "pitfall": "注意回滚顺序必须是 **LIFO（后进先出）**，绝不能从栈底开始撤销，否则会破坏嵌套合并的树形态。",
+    "drill": {
+      "language": "python",
+      "prompt": "按 LIFO 顺序将 `history` 回滚到快照点 `snap = 0`，输出 `parent[1]`（预期 `1`）。",
+      "starterCode": "parent = [0, 0]\nsize = [2, 1]\nhistory = [(1, 0, 1)]\nsnap = 0\nwhile len(history) > snap:\n    ra, rb, old_sz = history.pop()\n    size[rb] = old_sz\nprint(parent[1])",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "在循环里补上 `parent[ra] = ra`。"
+      ],
+      "solutionCode": "parent = [0, 0]\nsize = [2, 1]\nhistory = [(1, 0, 1)]\nsnap = 0\nwhile len(history) > snap:\n    ra, rb, old_sz = history.pop()\n    parent[ra] = ra\n    size[rb] = old_sz\nprint(parent[1])"
+    },
+    "review": {
+      "question": "每次 `union` 成功时，回滚栈最少需要保存哪三个信息？",
+      "answer": "被挂接的小树根 `ra`、大树根 `rb` 以及合并前 `rb` 的旧大小（或旧秩）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.disjoint-set-union-rollback.offline-segtree",
+    "title": "配合时间线段树分治处理删边",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.disjoint-set-union-rollback.undo-stack"
+    ],
+    "terms": [
+      "线段树分治",
+      "动态图连通性",
+      "离线算法"
+    ],
+    "hook": "离线知道每条边的存在时间区间 `[L, R]` 后，把边挂到时间轴线段树的 $O(\\log T)$ 个区间节点上，再做一次 DFS：**进节点加边、出节点回滚**，就能优雅解决「加边 + 删边」连通性查询。",
+    "predict": {
+      "language": "text",
+      "code": "时间线段树分治 DFS 中，从子节点返回父节点时必须执行什么动作？",
+      "options": [
+        {
+          "label": "把 DSU 回滚到进入该节点前记录的快照位置",
+          "isCorrect": true,
+          "feedback": "确保兄弟时间区间不会污染彼此的边集。"
+        },
+        {
+          "label": "清空整个图重建",
+          "isCorrect": false,
+          "feedback": "重建代价太高，失去分治优势。"
+        },
+        {
+          "label": "什么都不做",
+          "isCorrect": false,
+          "feedback": "子节点的边会泄漏到不该存在的时刻。"
+        }
+      ]
+    },
+    "pitfall": "DFS 叶子节点处回答询问时，不要忘记某些边可能在「整个时间段」都存在（挂在根节点上），要一路累加下来。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出解决离线动态删边连通性问题的经典组合名称关键词（`rollback`）。",
+      "starterCode": "print(\"dsu-compress-only\")",
+      "expectedOutput": "rollback\n",
+      "validationMode": "contains",
+      "hints": [
+        "把输出改为 `\"dsu-with-rollback\"`。"
+      ],
+      "solutionCode": "print(\"dsu-with-rollback\")"
+    },
+    "review": {
+      "question": "为什么时间线段树分治能把「动态删边」变成「只有加边 + 回滚」？",
+      "answer": "每条边的存活时间被拆分到线段树区间，DFS 进入时统一加边，退出时按栈回滚撤销即可。"
+    }
+  }
+]

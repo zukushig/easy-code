@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "git.internals.objects",
+    "title": "Git 的核心对象：blob / tree / commit",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "blob",
+      "tree",
+      "commit",
+      "DAG"
+    ],
+    "hook": "Git 本质上是一个内容寻址的文件系统：`blob` 存文件内容，`tree` 存目录和文件名，`commit` 指向快照树与父提交。",
+    "predict": {
+      "language": "bash",
+      "code": "git cat-file -t HEAD",
+      "options": [
+        {
+          "label": "commit",
+          "isCorrect": true,
+          "feedback": "HEAD 指向当前分支的最新 commit 对象。"
+        },
+        {
+          "label": "blob",
+          "isCorrect": false,
+          "feedback": "blob 只存储单个文件内容。"
+        }
+      ]
+    },
+    "pitfall": "`blob` 本身不包含文件名；同一个文件重命名后内容不变，底层仍然复用同一个 `blob` 哈希。",
+    "drill": {
+      "language": "bash",
+      "prompt": "写出存储目录结构与文件名的 Git 对象类型。",
+      "starterCode": "tree",
+      "expectedOutput": "tree\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `tree`。"
+      ]
+    },
+    "review": {
+      "question": "Git 的 `blob` 对象里保存了文件名吗？",
+      "answer": "没有，文件名保存在指向它的 `tree` 对象中。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "git.internals.head",
+    "title": "分支本质是一个 41 字节的提交哈希指针",
+    "difficulty": "beginner",
+    "prereq": [
+      "git.internals.objects"
+    ],
+    "terms": [
+      "HEAD",
+      "branch",
+      "detached HEAD"
+    ],
+    "hook": "Git 创建新分支之所以只需几毫秒，是因为它只是在 `.git/refs/heads/` 下写了一个记录 commit SHA-1 哈希的小文本文件。",
+    "predict": {
+      "language": "bash",
+      "code": "# 直接 checkout 某个 commit 哈希而不是分支名\ngit checkout <commit-hash>",
+      "options": [
+        {
+          "label": "进入 detached HEAD 状态",
+          "isCorrect": true,
+          "feedback": "此时 HEAD 直接指向 commit 哈希而非分支引用。"
+        },
+        {
+          "label": "自动新建一个 main 分支",
+          "isCorrect": false,
+          "feedback": "Git 不会自动创建分支。"
+        }
+      ]
+    },
+    "pitfall": "在 `detached HEAD` 下提交新改动后如果直接切回 `main`，这些游离提交没有分支引用指向，容易被误认为「丢失」（可用 `git reflog` 找回）。",
+    "drill": {
+      "language": "bash",
+      "prompt": "写出可以找回误删或游离 HEAD 提交的 Git 命令。",
+      "starterCode": "git status",
+      "expectedOutput": "git reflog\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `git reflog`。"
+      ],
+      "solutionCode": "git reflog"
+    },
+    "review": {
+      "question": "在 Git 中什么是 `detached HEAD` 状态？",
+      "answer": "`HEAD` 直接指向某一个具体的 commit 哈希，而不是指向分支引用。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "git.internals.merge",
+    "title": "三方合并（3-way merge）与共同祖先",
+    "difficulty": "intermediate",
+    "prereq": [
+      "git.internals.head"
+    ],
+    "terms": [
+      "三方合并",
+      "merge base",
+      "DAG"
+    ],
+    "hook": "Git 合并两条分支并不是只对比两个最新快照，而是先找它们的**最近共同祖先（merge base）**，分别算出各自相对祖先的变化再合并。",
+    "predict": {
+      "language": "bash",
+      "code": "git merge-base main feature",
+      "options": [
+        {
+          "label": "输出两条分支的最近共同祖先提交哈希",
+          "isCorrect": true,
+          "feedback": "三方合并以该祖先快照为基准计算差异。"
+        },
+        {
+          "label": "直接执行合并操作",
+          "isCorrect": false,
+          "feedback": "merge-base 是只读查询命令。"
+        }
+      ]
+    },
+    "pitfall": "如果只有一条分支往前走、另一条没动，Git 会直接快进（Fast-forward）移动分支指针，不会生成多余的 merge commit。",
+    "drill": {
+      "language": "bash",
+      "prompt": "写出查询两条分支共同祖先的 Git 子命令。",
+      "starterCode": "git diff",
+      "expectedOutput": "git merge-base\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `git merge-base`。"
+      ],
+      "solutionCode": "git merge-base"
+    },
+    "review": {
+      "question": "Git 的三方合并中「三方」分别指哪三个提交？",
+      "answer": "当前分支 HEAD、待合并分支 HEAD，以及两者的最近共同祖先（merge base）。"
+    }
+  }
+]

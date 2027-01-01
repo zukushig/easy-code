@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.cdc-debezium.log-based",
+    "title": "基于事务日志 CDC vs 轮询查询",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "CDC",
+      "Debezium",
+      "WAL / Binlog"
+    ],
+    "hook": "定时 `SELECT * WHERE updated_at > ?` 会漏掉物理 `DELETE` 还会打垮主库；Debezium 直接订阅数据库事务日志（MySQL Binlog / PostgreSQL WAL），低开销实时捕获每一条增删改。",
+    "predict": {
+      "language": "text",
+      "code": "基于事务日志的 CDC 相比定时轮询 updated_at 的最大优势是？",
+      "options": [
+        {
+          "label": "能捕获物理 DELETE，且不给业务表加高频扫库压力",
+          "isCorrect": true,
+          "feedback": "直接顺序读取已产生的复制日志。"
+        },
+        {
+          "label": "不需要任何数据库权限",
+          "isCorrect": false,
+          "feedback": "仍需要只读复制/逻辑解码权限。"
+        },
+        {
+          "label": "自动修复业务 SQL 漏洞",
+          "isCorrect": false,
+          "feedback": "CDC 只忠实传递变更事件。"
+        }
+      ]
+    },
+    "pitfall": "启用 PostgreSQL 逻辑复制槽后，如果下游 Debezium 长期挂起且不清理槽位，WAL 日志会被一直钉在磁盘上直到打满硬盘。",
+    "drill": {
+      "language": "sql",
+      "prompt": "输出 PostgreSQL 中 Debezium 监听变更所依赖的日志简称（`WAL`）。",
+      "starterCode": "SELECT 'CSV';",
+      "expectedOutput": "WAL\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `'CSV'` 改为 `'WAL'`。"
+      ],
+      "solutionCode": "SELECT 'WAL';"
+    },
+    "review": {
+      "question": "为什么生产同步链路通常优先选用基于日志的 CDC 而不是 `SELECT ... WHERE updated_at > ?`？",
+      "answer": "基于日志能捕获物理删除、毫秒级延迟且对业务查询负载影响极小。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.cdc-debezium.outbox",
+    "title": "Transactional Outbox 模式避免双写不一致",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.cdc-debezium.log-based"
+    ],
+    "terms": [
+      "Outbox Pattern",
+      "双写问题",
+      "本地事务"
+    ],
+    "hook": "业务代码里「先写 MySQL、再发 Kafka」必然存在双写不一致窗口；把待发事件写进同库的 `outbox` 表，由 Debezium 捕获 `outbox` 日志再投递消息队列，就能靠本地事务拿到强一致性。",
+    "predict": {
+      "language": "text",
+      "code": "Transactional Outbox 模式下，业务表和 outbox 表的写入必须放在？",
+      "options": [
+        {
+          "label": "同一个数据库本地事务中",
+          "isCorrect": true,
+          "feedback": "要么一起提交，要么一起回滚。"
+        },
+        {
+          "label": "两个独立线程中",
+          "isCorrect": false,
+          "feedback": "并发拆分仍会产生双写窗口。"
+        },
+        {
+          "label": "缓存层 Redis 中",
+          "isCorrect": false,
+          "feedback": "Redis 不是关系库事务日志源。"
+        }
+      ]
+    },
+    "pitfall": "Outbox 表只是事件中转站，记得定期按时间或状态归档清理，避免这张表无限膨胀。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出解决「数据库 + 消息队列双写不一致」的经典设计模式名（`Outbox`）。",
+      "starterCode": "pattern = \"TwoPhaseCache\"\nprint(pattern)",
+      "expectedOutput": "Outbox\n",
+      "validationMode": "contains",
+      "hints": [
+        "把名称改为 `\"Transactional Outbox\"`。"
+      ],
+      "solutionCode": "pattern = \"Transactional Outbox\"\nprint(pattern)"
+    },
+    "review": {
+      "question": "Outbox 模式如何消除业务同时写 DB 和 MQ 的不一致风险？",
+      "answer": "把事件写入同库 `outbox` 表，与业务数据共享一个本地事务，再由 CDC 异步投递至 MQ。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.cdc-debezium.idempotency",
+    "title": "At-Least-Once 投递与消费端幂等",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.cdc-debezium.outbox"
+    ],
+    "terms": [
+      "At-Least-Once",
+      "幂等消费",
+      "event_id"
+    ],
+    "hook": "Debezium 故障重启或位点重放时，保证的是至少一次（At-Least-Once）投递；消费端必须基于事件唯一键或源表版本号（LSN/offset）做幂等去重。",
+    "predict": {
+      "language": "python",
+      "code": "seen = set()\napplied = 0\nfor event_id in [\"e1\", \"e2\", \"e1\"]:\n    if event_id in seen:\n        continue\n    seen.add(event_id)\n    applied += 1\nprint(applied)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "重复投递的 e1 被消费端幂等拦截，只生效一次。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "若不去重才会应用 3 次。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "e1 和 e2 是两个不同事件。"
+        }
+      ]
+    },
+    "pitfall": "如果消费端用内存 `set()` 去重，进程一重启就会失效；生产上应把去重键落入目标库唯一约束或事务表。",
+    "drill": {
+      "language": "python",
+      "prompt": "修复消费函数，对重复 `event_id` 直接跳过，最终输出 `2`。",
+      "starterCode": "events = [\"a\", \"b\", \"a\"]\nseen = set()\ncnt = 0\nfor e in events:\n    seen.add(e)\n    cnt += 1\nprint(cnt)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "在 `seen.add(e)` 前加上 `if e in seen: continue`。"
+      ],
+      "solutionCode": "events = [\"a\", \"b\", \"a\"]\nseen = set()\ncnt = 0\nfor e in events:\n    if e in seen:\n        continue\n    seen.add(e)\n    cnt += 1\nprint(cnt)"
+    },
+    "review": {
+      "question": "为什么 Debezium 下游消费者必须实现幂等？",
+      "answer": "因为 CDC 在重启或重放阶段提供的是至少一次（At-Least-Once）语义，同一事件可能被投递多次。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-testing-roborazzi.jvm-screenshot",
+    "title": "Robolectric + Roborazzi 在 JVM 上秒跑截图测试",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Roborazzi",
+      "Robolectric",
+      "截图回归"
+    ],
+    "hook": "传统 Android 截图测试必须启动慢吞吞的模拟器。**Roborazzi** 基于 Robolectric 在纯 JVM 上直接渲染 Compose/View 组件并对比基准图（Golden Image），几秒内就能在 CI 抓出边距错位、文字截断与暗色模式色差。",
+    "predict": {
+      "language": "python",
+      "code": "emu_sec, jvm_sec = 180, 12\nprint(emu_sec // jvm_sec)",
+      "options": [
+        {
+          "label": "15",
+          "isCorrect": true,
+          "feedback": "JVM 截图测试比启动模拟器快约 15 倍。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "12 秒是 JVM 耗时。"
+        }
+      ]
+    },
+    "pitfall": "基准图里包含动态当前时间或随机头像，每次 CI 都会因为 1 个像素变化产生误报失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果有 `20` 个核心页面，每页测亮色/暗色/大字体共 `3` 种变体，一共需要生成多少张基准截图（`60`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 * 3 = 60。"
+      ],
+      "solutionCode": "print(20 * 3)"
+    },
+    "review": {
+      "question": "做自动化 UI 截图回归测试时，为什么要把页面里的系统时间、随机 ID 等数据固定为 Mock 常量？",
+      "answer": "保证每次渲染确定性可复现，避免无关动态变化导致像素比对误报。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-testing-roborazzi.diff-threshold",
+    "title": "设置合理像素差异阈值防抗锯齿抖动",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-testing-roborazzi.jvm-screenshot"
+    ],
+    "terms": [
+      "Diff 阈值",
+      "抗锯齿",
+      "基准更新"
+    ],
+    "hook": "跨操作系统（macOS 开发机 vs Linux CI）渲染字体抗锯齿可能有极细微差异。统一在 Docker/Linux CI 生成基准图并设置极小容忍阈值（如 0.1%），才能兼顾精准度与稳定性。",
+    "predict": {
+      "language": "python",
+      "code": "total_px = 10000\ndiff_px = 5\nratio_pct = diff_px / total_px * 100\nprint(ratio_pct <= 0.1)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "0.05% 低于 0.1% 阈值，视为可接受的细微渲染差异。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "5 / 10000 = 0.05% <= 0.1%。"
+        }
+      ]
+    },
+    "pitfall": "把容忍阈值设得太高（如 5%），即使整个小图标消失了测试依然绿灯放行。",
+    "drill": {
+      "language": "python",
+      "prompt": "一张 `1000 x 1000`（百万像素）的截图，如果容忍阈值是 `0.01%`，最多允许多少个像素不同（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "1,000,000 * 0.0001 = 100。"
+      ],
+      "solutionCode": "print(1000000 // 10000)"
+    },
+    "review": {
+      "question": "为什么建议团队统一由 Linux CI 生成并更新截图回归的基准图？",
+      "answer": "消除开发者 macOS/Windows 本地字体栅格化与 Linux CI 环境的细微渲染差异。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-testing-roborazzi.matrix-a11y",
+    "title": "在截图矩阵中顺便覆盖 1.5x 大字体与 RTL",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-testing-roborazzi.diff-threshold"
+    ],
+    "terms": [
+      "fontScale",
+      "RTL",
+      "无障碍"
+    ],
+    "hook": "人工测试极少把手机字体调到 1.5 倍大去点遍所有页面。利用截图测试参数化矩阵，自动覆盖 `fontScale = 1.5f`、深色主题和窄屏宽度，能提前抓出 80% 的文字重叠与溢出 Bug。",
+    "predict": {
+      "language": "python",
+      "code": "locales, themes, scales = 2, 2, 2\nprint(locales * themes * scales)",
+      "options": [
+        {
+          "label": "8",
+          "isCorrect": true,
+          "feedback": "3 个二值维度组合共有 2 * 2 * 2 = 8 种渲染状态。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "维度组合是相乘关系。"
+        }
+      ]
+    },
+    "pitfall": "矩阵组合笛卡尔积过大（如 5x4x3=60）会让单组件 CI 耗时暴涨，建议仅在核心页面跑全矩阵。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个组件组合 `2` 种主题（亮/暗）和 `3` 种字号（0.85/1.0/1.5），需要渲染几张图（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 * 3 = 6。"
+      ],
+      "solutionCode": "print(2 * 3)"
+    },
+    "review": {
+      "question": "在截图测试里增加 `fontScale = 1.5f` 配置主要用来提前发现什么问题？",
+      "answer": "大字体无障碍场景下的文字截断、按钮重叠与容器溢出问题。"
+    }
+  }
+]

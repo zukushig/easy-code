@@ -1,192 +1,71 @@
 [
   {
-    "id": "databases.sqlite-covering-index-seek.covering-def",
-    "domain": "databases",
+    "id": "databases.sqlite-covering-index-seek.explain-query-plan",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "覆盖索引定义",
-      "en": "Covering Index Definition"
+      "zh-CN": "EXPLAIN QUERY PLAN 识别覆盖索引"
     },
     "summary": {
-      "zh-CN": "索引键已包含查询所需全部列时无需回主表读取行。",
-      "en": "Include all queried columns in index to skip table lookups."
+      "zh-CN": "执行 `EXPLAIN QUERY PLAN SELECT ...` 时，如果输出包含 `USING COVERING INDEX`，表示所需全部列都已存在于索引 B-Tree 中，SQLite 无需回查主表数据页。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证覆盖索引定义",
-        "en": "Understand and verify Covering Index Definition"
+        "zh-CN": "在 SQLite 中为什么 SELECT * 通常无法触发覆盖索引？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-covering-index-seek.covering-def"
+      "term.EXPLAIN QUERY PLAN",
+      "term.COVERING INDEX",
+      "term.回表"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-covering-index-seek.covering-def.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-covering-index-seek.covering-def.exercise"
+      "ex.databases.sqlite-covering-index-seek.explain-query-plan.drill"
     ]
   },
   {
-    "id": "databases.sqlite-covering-index-seek.explain-flag",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "EXPLAIN COVERING 识别",
-      "en": "EXPLAIN Covering Check"
-    },
-    "summary": {
-      "zh-CN": "在执行计划中出现 USING COVERING INDEX 即代表免回表。",
-      "en": "Confirm USING COVERING INDEX appears in query plan output."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证EXPLAIN COVERING 识别",
-        "en": "Understand and verify EXPLAIN Covering Check"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-covering-index-seek.explain-flag"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-covering-index-seek.explain-flag.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-covering-index-seek.covering-def"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-covering-index-seek.explain-flag.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-covering-index-seek.col-order",
-    "domain": "databases",
+    "id": "databases.sqlite-covering-index-seek.leftmost-prefix",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "最左前缀列序",
-      "en": "Leftmost Prefix Order"
+      "zh-CN": "复合索引最左前缀与排序消除"
     },
     "summary": {
-      "zh-CN": "等值过滤列前置，范围列与仅返回列置后最大化复用。",
-      "en": "Place equality columns first, range and payload columns last."
+      "zh-CN": "复合索引 `(user_id, created_at DESC)` 既能按 `user_id` 精确定位，又能直接按时间倒序输出，消除 `USE TEMP B-TREE FOR ORDER BY` 临时排序。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证最左前缀列序",
-        "en": "Understand and verify Leftmost Prefix Order"
+        "zh-CN": "设计等值+范围查询的复合索引时，列顺序应该怎么排？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-covering-index-seek.col-order"
+      "term.最左前缀",
+      "term.复合索引",
+      "term.ORDER BY"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-covering-index-seek.col-order.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-covering-index-seek.explain-flag"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-covering-index-seek.col-order.exercise"
+      "ex.databases.sqlite-covering-index-seek.leftmost-prefix.drill"
     ]
   },
   {
-    "id": "databases.sqlite-covering-index-seek.io-reduction",
-    "domain": "databases",
+    "id": "databases.sqlite-covering-index-seek.index-write-cost",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "随机 IO 削减估算",
-      "en": "Random IO Reduction"
+      "zh-CN": "覆盖索引的写放大与体积权衡"
     },
     "summary": {
-      "zh-CN": "消除 N 次主表 B-Tree 回表可显著降低移动端闪存读放大。",
-      "en": "Eliminating N table probes cuts random flash reads sharply."
+      "zh-CN": "每多加一个大字段进索引，每次 `INSERT/UPDATE/DELETE` 都要同步维护该索引页。高频写入表应仅把最核心的短字段纳入覆盖索引。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证随机 IO 削减估算",
-        "en": "Understand and verify Random IO Reduction"
+        "zh-CN": "哪些字段不适合加入覆盖索引？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-covering-index-seek.io-reduction"
+      "term.写放大",
+      "term.索引体积",
+      "term.冗余"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-covering-index-seek.io-reduction.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-covering-index-seek.col-order"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-covering-index-seek.io-reduction.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-covering-index-seek.index-bloat",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "索引宽度权衡",
-      "en": "Index Width Tradeoff"
-    },
-    "summary": {
-      "zh-CN": "避免把大段正文放进索引，防止写入与页面缓存开销膨胀。",
-      "en": "Keep large text blobs out of indexes to curb write bloat."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证索引宽度权衡",
-        "en": "Understand and verify Index Width Tradeoff"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-covering-index-seek.index-bloat"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-covering-index-seek.index-bloat.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-covering-index-seek.io-reduction"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-covering-index-seek.index-bloat.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-covering-index-seek.verify-hot-path",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "热路径计划回归",
-      "en": "Hot-Path Plan Audit"
-    },
-    "summary": {
-      "zh-CN": "版本迭代时自动断言高频查询仍保持覆盖索引路径。",
-      "en": "Assert critical queries stay index-only across schema changes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证热路径计划回归",
-        "en": "Understand and verify Hot-Path Plan Audit"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-covering-index-seek.verify-hot-path"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-covering-index-seek.verify-hot-path.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-covering-index-seek.index-bloat"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-covering-index-seek.verify-hot-path.exercise"
+      "ex.databases.sqlite-covering-index-seek.index-write-cost.drill"
     ]
   }
 ]

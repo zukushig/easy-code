@@ -1,176 +1,71 @@
 [
   {
-    "id": "crdt.g-counter",
-    "domain": "databases",
+    "id": "databases.crdt-offline-sync.g-counter",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "G-Counter 只增分布式计数器",
-      "en": "G-Counter Grow-Only Merge"
+      "zh-CN": "G-Counter 与逐节点取最大值合并"
     },
     "summary": {
-      "zh-CN": "每台设备维护各自槽位计数，合并时对每个槽位取 `max()`，满足交换律、结合律与幂等律。",
-      "en": "Each device increments its own slot; merging takes elementwise max() for idempotence."
+      "zh-CN": "离线两台手机各自把计数 `+1`，联网后如果直接相加会重复计算历史增量；CRDT 的 `G-Counter` 为每个节点单独记一格，合并时逐格取 `max`，天然满足交换律、结合律与幂等律。"
     },
     "objectives": [
       {
-        "zh-CN": "合并手机与平板两端的学习完成计数向量并求总和",
-        "en": "Merge phone and tablet G-Counter states and compute total"
+        "zh-CN": "状态型 CRDT 的 `merge` 函数必须满足哪三条数学性质？"
       }
     ],
     "termIds": [
-      "term.g-counter"
+      "term.CRDT",
+      "term.G-Counter",
+      "term.最终一致性"
     ],
     "exampleIds": [
-      "ex.crdt.g-counter.demo"
-    ],
-    "exerciseIds": [
-      "ex.crdt.g-counter.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.crdt-offline-sync.g-counter.drill"
+    ]
   },
   {
-    "id": "crdt.lww-register",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "LWW-Register 最后写入胜出与节点破局",
-      "en": "LWW-Register Timestamp Tie-Break"
-    },
-    "summary": {
-      "zh-CN": "每个值携带 `(timestamp, node_id)`，合并取最大时间戳，时间戳相同时按 `node_id` 字典序确定性破局。",
-      "en": "LWW-Register picks highest (timestamp, node_id) so concurrent writes converge identically."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对两个同时间戳并发修改按节点 ID 破局合并",
-        "en": "Resolve equal-timestamp concurrent writes deterministically"
-      }
-    ],
-    "termIds": [
-      "term.lww-register"
-    ],
-    "exampleIds": [
-      "ex.crdt.lww-register.demo"
-    ],
-    "exerciseIds": [
-      "ex.crdt.lww-register.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "crdt.or-set",
-    "domain": "databases",
+    "id": "databases.crdt-offline-sync.lww-register",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "OR-Set（Observed-Remove Set）增删无冲突",
-      "en": "OR-Set Add-Wins Semantics"
+      "zh-CN": "LWW-Register 与时钟偏斜风险"
     },
     "summary": {
-      "zh-CN": "每次添加赋予唯一标签 `(elem, tag)`，删除仅移除当时已观测到的标签，保证并发添加不会被旧删除误杀。",
-      "en": "Each add tags elements uniquely; remove deletes only observed tags so concurrent adds survive."
+      "zh-CN": "`LWW-Register`（Last-Write-Wins 寄存器）用时间戳决定谁覆盖谁；但手机本地墙钟可能快 5 分钟或被用户手动改动，直接用 `Date.now()` 会导致旧写入永久覆盖新写入。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟并发添加与旧删除合并时 OR-Set 保留新标签元素",
-        "en": "Verify OR-Set preserves concurrently added tag on merge"
+        "zh-CN": "为什么移动端 LWW-Register 常用 HLC（混合逻辑时钟）而不是纯墙钟？"
       }
     ],
     "termIds": [
-      "term.or-set"
+      "term.LWW-Register",
+      "term.HLC",
+      "term.时钟偏斜"
     ],
     "exampleIds": [
-      "ex.crdt.or-set.demo"
-    ],
-    "exerciseIds": [
-      "ex.crdt.or-set.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.crdt-offline-sync.lww-register.drill"
+    ]
   },
   {
-    "id": "crdt.vector-clock",
-    "domain": "databases",
+    "id": "databases.crdt-offline-sync.tombstone",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Vector Clock 因果先后与并发冲突判定",
-      "en": "Vector Clock Causal Ordering"
+      "zh-CN": "OR-Set 删除语义与墓碑回收"
     },
     "summary": {
-      "zh-CN": "若 `V1 <= V2` 则 V1 因果早于 V2；若互不包含则说明两设备在离线期间产生了并发分支。",
-      "en": "V1 precedes V2 iff V1[i] <= V2[i] for all i; incomparable vectors signal concurrency."
+      "zh-CN": "在离线集合同步里，直接 `delete` 一个元素会让另一台离线设备在重连时把它「复活」；通常做法是写入带唯一 tag 的墓碑（Tombstone），确认所有节点同步后再安全 GC。"
     },
     "objectives": [
       {
-        "zh-CN": "判定两组向量时钟是因果先后还是离线并发冲突",
-        "en": "Determine whether two vector clocks are ordered or concurrent"
+        "zh-CN": "为什么离线 CRDT 删除元素时通常先打「墓碑」而不是立刻物理删除？"
       }
     ],
     "termIds": [
-      "term.vector-clock"
+      "term.OR-Set",
+      "term.Tombstone",
+      "term.墓碑"
     ],
     "exampleIds": [
-      "ex.crdt.vector-clock.demo"
-    ],
-    "exerciseIds": [
-      "ex.crdt.vector-clock.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "crdt.lamport-clock",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Lamport 逻辑时钟单调递增规则",
-      "en": "Lamport Logical Clock"
-    },
-    "summary": {
-      "zh-CN": "本地事件加 1，收到消息时更新为 `max(local, msg_ts) + 1`，确保因果传递方向时间戳严格递增。",
-      "en": "Increment on local events and take max(local, msg_ts) + 1 on receive."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟节点 A 发送时间戳 4 后节点 B（本地 2）的时钟更新",
-        "en": "Update node B Lamport clock upon receiving timestamp 4"
-      }
-    ],
-    "termIds": [
-      "term.lamport-clock"
-    ],
-    "exampleIds": [
-      "ex.crdt.lamport-clock.demo"
-    ],
-    "exerciseIds": [
-      "ex.crdt.lamport-clock.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "crdt.delta-state",
-    "domain": "databases",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "Delta-State CRDT 增量状态同步",
-      "en": "Delta-State CRDT Sync"
-    },
-    "summary": {
-      "zh-CN": "不必每次全量发送整个状态表，仅发送自上次确认以来变更的 Delta 增量切片，大幅省电省流量。",
-      "en": "Ship only changed state deltas since last sync instead of full CRDT payloads."
-    },
-    "objectives": [
-      {
-        "zh-CN": "提取本地相对远端已同步水位的增量更新键集合",
-        "en": "Extract only changed delta keys since last synced version"
-      }
-    ],
-    "termIds": [
-      "term.delta-crdt"
-    ],
-    "exampleIds": [
-      "ex.crdt.delta-state.demo"
-    ],
-    "exerciseIds": [
-      "ex.crdt.delta-state.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.crdt-offline-sync.tombstone.drill"
+    ]
   }
 ]

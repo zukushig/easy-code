@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.suffix-array-lcp.sa-sorted-suffixes",
+    "title": "后缀数组 sa[i] 只存下标就能表示全部排序后缀",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Suffix Array",
+      "后缀排序",
+      "二分检索"
+    ],
+    "hook": "把长度 `N` 的字符串的所有后缀显式存下来要 `O(N^2)` 空间。**后缀数组 `sa`** 只保存按字典序排好序的**后缀起始下标**（仅 `O(N)` 空间），配合倍增排序 `O(N log N)` 建成后，查任意子串是否出现只需二分 `O(M log N)`。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'banana'\nsa = sorted(range(len(s)), key=lambda i: s[i:])\nprint(sa[0], sa[-1])",
+      "options": [
+        {
+          "label": "5 0",
+          "isCorrect": true,
+          "feedback": "最小后缀是 'a'(下标 5)，最大后缀是 'banana'(下标 0)。"
+        },
+        {
+          "label": "5 1",
+          "isCorrect": false,
+          "feedback": "按字典序 'banana'(0) > 'anana'(1)，sa[-1] 应为 0。"
+        }
+      ]
+    },
+    "pitfall": "在 `sa` 数组中，排名第 `0` 的一定是字典序最小的后缀，而 `rank[i]` 是 `sa` 的逆数组，满足 **`rank[sa[i]] = i`**。",
+    "drill": {
+      "language": "python",
+      "prompt": "对字符串 `'abac'` 构造后缀数组 `sa`，输出字典序第 2 小后缀（`sa[1]`）的起始下标（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "后缀排序为 'abac'(0), 'ac'(2), 'bac'(1), 'c'(3)，所以 sa[1] = 2。"
+      ],
+      "solutionCode": "s = 'abac'\nsa = sorted(range(len(s)), key=lambda i: s[i:])\nprint(sa[1])"
+    },
+    "review": {
+      "question": "后缀数组 `sa` 与名次数组 `rank` 之间满足什么互逆关系？",
+      "answer": "`rank[sa[i]] == i` 且 `sa[rank[j]] == j`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.suffix-array-lcp.kasai-lcp-linear",
+    "title": "Kasai 算法 O(N) 计算相邻排名后缀的 LCP",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.suffix-array-lcp.sa-sorted-suffixes"
+    ],
+    "terms": [
+      "Kasai",
+      "height 数组",
+      "LCP"
+    ],
+    "hook": "`height[i] = lcp(sa[i], sa[i-1])` 表示相邻两个排名后缀的最长公共前缀。Kasai 利用关键引理 **`h[i] >= h[i-1] - 1`**，按原串下标 `i` 顺次计算，字符指针回退不超过 `N` 次，总耗时严格 **`O(N)`**。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'banana'\nsa = sorted(range(len(s)), key=lambda i: s[i:])\n# 相邻 'ana'(3) 与 'anana'(1)\na, b = s[3:], s[1:]\nk = 0\nwhile k < min(len(a), len(b)) and a[k] == b[k]: k += 1\nprint(k)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "'ana' 与 'anana' 的最长公共前缀长度是 3。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "前 3 个字符 'ana' 完全重合。"
+        }
+      ]
+    },
+    "pitfall": "若想查**不相邻**的两个后缀 `lcp(sa[l], sa[r])`，它等于 `min(height[l+1 .. r])`，可直接套 ST 表 `O(1)` 回答。",
+    "drill": {
+      "language": "python",
+      "prompt": "对字符串 `'aaaa'`（长 4），其不同非空子串总数等于 `n*(n+1)//2 - sum(height)`，输出结果（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "'aaaa' 只有 'a', 'aa', 'aaa', 'aaaa' 共 4 个不同子串。"
+      ],
+      "solutionCode": "s = 'aaaa'\nn = len(s)\nsa = sorted(range(n), key=lambda i: s[i:])\nh = 0\nfor i in range(1, n):\n    a, b = s[sa[i]:], s[sa[i-1]:]\n    k = 0\n    while k < min(len(a), len(b)) and a[k] == b[k]: k += 1\n    h += k\nprint(n * (n + 1) // 2 - h)"
+    },
+    "review": {
+      "question": "利用后缀数组和 `height` 数组求字符串中不同非空子串总数的公式是什么？",
+      "answer": "`N * (N + 1) / 2 - sum(height[i])`（总子串数减去相邻后缀重叠的公共前缀数）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.suffix-array-lcp.doubling-sort-complexity",
+    "title": "倍增 + 基数排序把建表复杂度压到 O(N log N)",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.suffix-array-lcp.kasai-lcp-linear"
+    ],
+    "terms": [
+      "倍增排序",
+      "基数排序",
+      "二元组"
+    ],
+    "hook": "每次把比较前缀长度翻倍（`1, 2, 4, 8...`），每个后缀都能用一对整数 `(rank[i], rank[i + len])` 唯一代表。用两趟**线性计数/基数排序**代替 `O(N log N)` 快排，整张后缀数组仅需 **`O(N log N)`**。",
+    "predict": {
+      "language": "python",
+      "code": "n = 1024\nprint(n.bit_length() - 1)",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "倍增到长度 1024 只需要 log2(1024) = 10 轮。"
+        },
+        {
+          "label": "11",
+          "isCorrect": false,
+          "feedback": "2^10 = 1024，只需 10 轮倍增。"
+        }
+      ]
+    },
+    "pitfall": "若在倍增过程中发现 `distinct_ranks == N`（所有后缀排名已互不相同），应当立刻 `break` 提前结束。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某字符串长度为 `64`，且所有后缀在前 `6` 轮倍增内恰好排完（每轮 `O(N)`），总计约执行 `6 * 64` 次工作量，输出该值（`384`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "384\n",
+      "validationMode": "exact",
+      "hints": [
+        "6 * 64 = 384。"
+      ],
+      "solutionCode": "print(6 * 64)"
+    },
+    "review": {
+      "question": "倍增法构造后缀数组时，每一轮为什么可以用基数排序做到 `O(N)`？",
+      "answer": "因为每个关键字都是 `0..N` 范围内的双整数二元组 `(rank[i], rank[i+k])`，非常适合计数/桶排序。"
+    }
+  }
+]

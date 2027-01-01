@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-gguf-quant-formats.gguf-layout",
+    "title": "GGUF 自包含单文件与 mmap 零拷贝",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "GGUF",
+      "mmap",
+      "字节对齐"
+    ],
+    "hook": "GGUF 将魔数、版本、模型元信息（KV 对）、张量索引与对齐后的权重数据打包进单个文件，支持 `mmap` 按需映射加载，极大缩短端侧冷启动时间并减少双倍内存拷贝。",
+    "predict": {
+      "language": "python",
+      "code": "magic = b'GGUF'\nprint(magic.decode())",
+      "options": [
+        {
+          "label": "GGUF",
+          "isCorrect": true,
+          "feedback": "GGUF 文件头以 4 字节 ASCII 魔数 GGUF 开头。"
+        },
+        {
+          "label": "GGML",
+          "isCorrect": false,
+          "feedback": "GGUF 是 GGML 的新一代自描述格式。"
+        }
+      ]
+    },
+    "pitfall": "在 Android 上直接从压缩的 APK assets 中读取大模型无法直接 `mmap`，需先释放到应用私有目录或使用不压缩的存储方式。",
+    "drill": {
+      "language": "python",
+      "prompt": "32 字节对齐下，偏置 `37` 字节向上对齐到哪个位置（`64`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "64\n",
+      "validationMode": "exact",
+      "hints": [
+        "向上取整到 32 的倍数。"
+      ],
+      "solutionCode": "x, align = 37, 32\nprint(((x + align - 1) // align) * align)"
+    },
+    "review": {
+      "question": "GGUF 张量数据区做 32 字节对齐的主要原因是什么？",
+      "answer": "便于 mmap 后直接对齐到 CPU SIMD（如 NEON/AVX）指令边界，避免非对齐访存惩罚。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-gguf-quant-formats.group-quant",
+    "title": "分组量化 Q4_0 的 scale 与还原公式",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-gguf-quant-formats.gguf-layout"
+    ],
+    "terms": [
+      "Q4_0",
+      "分组量化",
+      "scale"
+    ],
+    "hook": "Q4_0 将每 32 个权重分为一组，共享一个 FP16 缩放因子 `d`，每个权重仅用 4 位有符号整数 `q ∈ [-8, 7]` 存储，解码时按 `w ≈ d * q` 还原，兼顾体积压缩与局部动态范围。",
+    "predict": {
+      "language": "python",
+      "code": "group_size = 32\nbytes_per_block = 2 + group_size // 2\nprint(bytes_per_block)",
+      "options": [
+        {
+          "label": "18",
+          "isCorrect": true,
+          "feedback": "2 字节 FP16 scale + 16 字节（32 个 4-bit 权重）= 18 字节。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "不要忘记每组头部 2 字节的缩放因子 d。"
+        }
+      ]
+    },
+    "pitfall": "忽略分组头部 metadata 的开销，直接按 4 bit 估算 7B 模型大小会偏低约 12.5%（4.5 bpw 而非 4.0 bpw）。",
+    "drill": {
+      "language": "python",
+      "prompt": "Q4_0 每 32 个权重占 18 字节，计算等效每权重字节数乘 100 取整（`56`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "56\n",
+      "validationMode": "exact",
+      "hints": [
+        "18 / 32 = 0.5625，乘 100 取整为 56。"
+      ],
+      "solutionCode": "print(int((18 / 32) * 100))"
+    },
+    "review": {
+      "question": "分组量化比整张量统一量化精度更高的原因是什么？",
+      "answer": "离群大权重仅影响所在的小组 scale，不会拉大整张量的量化步长。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-gguf-quant-formats.k-quants",
+    "title": "K-Quants 混合精度分层分配",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-gguf-quant-formats.group-quant"
+    ],
+    "terms": [
+      "Q4_K_M",
+      "混合精度",
+      "敏感层"
+    ],
+    "hook": "并非所有层对量化误差同样敏感：`Q4_K_M` 采用超块双层缩放，并将关键的 attention `v_proj`、输出头或部分 FFN 保留为更高精度（如 Q6_K），在接近 4-bit 体积下显著降低困惑度。",
+    "predict": {
+      "language": "python",
+      "code": "params_b = 4\ngb_est = params_b * 0.6\nprint(round(gb_est, 1))",
+      "options": [
+        {
+          "label": "2.4",
+          "isCorrect": true,
+          "feedback": "4B 模型在 Q4_K_M 约 4.8 bpw 下大约占 2.4 GB。"
+        },
+        {
+          "label": "4.0",
+          "isCorrect": false,
+          "feedback": "4.0 GB 接近 FP8 级别，高于 Q4_K_M。"
+        }
+      ]
+    },
+    "pitfall": "把端侧可用的内存上限等同于权重文件大小：运行时还需为 KV Cache、计算缓冲区与 Android 系统本身预留 1–2 GB 余量。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 6 GB 手机最多给 AI 进程 3.5 GB，且 KV Cache 占 0.7 GB，权重预算最大多少 GB（保留 1 位小数，`2.8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2.8\n",
+      "validationMode": "exact",
+      "hints": [
+        "3.5 - 0.7 = 2.8。"
+      ],
+      "solutionCode": "print(round(3.5 - 0.7, 1))"
+    },
+    "review": {
+      "question": "为什么 Q4_K_M 通常比同大小的纯 Q4_0 生成质量更好？",
+      "answer": "它使用超块细粒度缩放并对敏感张量（如部分注意力投影和输出层）分配更高比特宽度。"
+    }
+  }
+]

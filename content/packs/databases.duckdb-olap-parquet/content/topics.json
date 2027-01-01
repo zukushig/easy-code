@@ -1,176 +1,71 @@
 [
   {
-    "id": "olap.vectorized-batch",
-    "domain": "databases",
+    "id": "databases.duckdb-olap-parquet.column-pruning",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "向量化执行引擎（Vectorized Engine）",
-      "en": "Vectorized Execution Engine"
+      "zh-CN": "列裁剪：只读查询真正用到的列"
     },
     "summary": {
-      "zh-CN": "按固定大小（如 2048 行）列向量批处理，提升 CPU L1/L2 缓存命中率并触发 SIMD。",
-      "en": "Processing fixed-size column vectors improves CPU cache locality and SIMD utilization."
+      "zh-CN": "一张 100 列的日志表，分析查询往往只看 `user_id` 和 `latency_ms`；行存必须把 100 列整行读出，而 Parquet 列存直接跳过其余 98 列，I/O 骤降一个数量级。"
     },
     "objectives": [
       {
-        "zh-CN": "以批大小 3 分块累加列向量数据",
-        "en": "Process a column in fixed-size batches of 3"
+        "zh-CN": "为什么 Parquet 等列存格式在分析型宽表查询中明显快于行存？"
       }
     ],
     "termIds": [
-      "term.vectorized-exec"
+      "term.Parquet",
+      "term.DuckDB",
+      "term.列裁剪"
     ],
     "exampleIds": [
-      "ex.olap.vectorized-batch.demo"
-    ],
-    "exerciseIds": [
-      "ex.olap.vectorized-batch.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.duckdb-olap-parquet.column-pruning.drill"
+    ]
   },
   {
-    "id": "olap.zone-map-pruning",
-    "domain": "databases",
+    "id": "databases.duckdb-olap-parquet.predicate-pushdown",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Parquet Row Group Zone Map 裁剪",
-      "en": "Parquet Row Group Zone Maps"
+      "zh-CN": "Row Group 统计信息与谓词下推"
     },
     "summary": {
-      "zh-CN": "利用每个 Row Group 的最小/最大值统计信息，在读盘前直接跳过不满足过滤条件的块。",
-      "en": "Skip entire Parquet row groups before reading using per-group min/max statistics."
+      "zh-CN": "Parquet 文件按 Row Group 分块，并在元数据里记下每列的 `min` / `max`；查询带 `WHERE event_date >= '2026-12-01'` 时，DuckDB 可以直接整块跳过 `max < '2026-12-01'` 的历史数据块。"
     },
     "objectives": [
       {
-        "zh-CN": "根据条件 `ts >= 500` 过滤可裁剪的 Row Group",
-        "en": "Prune row groups against predicate ts >= 500"
+        "zh-CN": "Parquet 的 Row Group `min/max` 统计信息在什么情况下裁剪效果最好？"
       }
     ],
     "termIds": [
-      "term.zone-map"
+      "term.谓词下推",
+      "term.Row Group",
+      "term.min/max 统计"
     ],
     "exampleIds": [
-      "ex.olap.zone-map-pruning.demo"
-    ],
-    "exerciseIds": [
-      "ex.olap.zone-map-pruning.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.duckdb-olap-parquet.predicate-pushdown.drill"
+    ]
   },
   {
-    "id": "olap.dict-rle-encoding",
-    "domain": "databases",
+    "id": "databases.duckdb-olap-parquet.vectorized-exec",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "字典编码与 RLE 游程压缩",
-      "en": "Dictionary + RLE Encoding"
+      "zh-CN": "向量化批处理执行（Vectorized Execution）"
     },
     "summary": {
-      "zh-CN": "低基数字符串列先映射为整数字典 ID，再对连续重复 ID 做游程编码大幅压缩体积。",
-      "en": "Map low-cardinality strings to dictionary IDs and compress runs with RLE."
+      "zh-CN": "传统数据库一次只往上递 1 行，虚函数调用和分支预测开销巨大；DuckDB 一次处理一小批列向量（默认约 `2048` 行），正好塞进 CPU L1/L2 缓存并充分利用 SIMD 并行指令。"
     },
     "objectives": [
       {
-        "zh-CN": "对状态列执行字典映射与游程计数编码",
-        "en": "Encode a status column with dictionary IDs and RLE"
+        "zh-CN": "为什么 DuckDB 默认按批向量（约 2048 行）而不是逐行推进查询执行？"
       }
     ],
     "termIds": [
-      "term.dict-rle"
+      "term.向量化执行",
+      "term.SIMD",
+      "term.CPU 缓存"
     ],
     "exampleIds": [
-      "ex.olap.dict-rle-encoding.demo"
-    ],
-    "exerciseIds": [
-      "ex.olap.dict-rle-encoding.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "olap.late-materialization",
-    "domain": "databases",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "延迟物化（Late Materialization）",
-      "en": "Late Materialization"
-    },
-    "summary": {
-      "zh-CN": "先仅读取过滤列定位行号 Selection Vector，命中极少行后再按行号回表读取其他宽列。",
-      "en": "Evaluate filters on narrow columns first and fetch payload columns only for matching row IDs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "根据过滤列生成 Selection Vector 并按需物化姓名列",
-        "en": "Build selection vector first and materialize matching names"
-      }
-    ],
-    "termIds": [
-      "term.late-materialization"
-    ],
-    "exampleIds": [
-      "ex.olap.late-materialization.demo"
-    ],
-    "exerciseIds": [
-      "ex.olap.late-materialization.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "olap.morsel-parallelism",
-    "domain": "databases",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "Morsel-Driven 并行调度",
-      "en": "Morsel-Driven Parallelism"
-    },
-    "summary": {
-      "zh-CN": "将扫描任务切分为约 10 万行的小 Morsel，工作线程通过工作窃取动态负载均衡。",
-      "en": "Splitting tables into small morsels lets worker threads balance skew via work stealing."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟两个线程从共享 Morsel 队列动态认领任务",
-        "en": "Simulate two workers claiming morsels from a shared queue"
-      }
-    ],
-    "termIds": [
-      "term.morsel-driven"
-    ],
-    "exampleIds": [
-      "ex.olap.morsel-parallelism.demo"
-    ],
-    "exerciseIds": [
-      "ex.olap.morsel-parallelism.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "olap.parquet-bloom-filter",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Parquet 列级布隆过滤器",
-      "en": "Parquet Column Bloom Filter"
-    },
-    "summary": {
-      "zh-CN": "对高基数等值查询列（如 `user_id`），在 Min-Max 失效时用布隆过滤器快速判定绝对不存在。",
-      "en": "For high-cardinality point lookups, column bloom filters rule out absent values."
-    },
-    "objectives": [
-      {
-        "zh-CN": "用双哈希位数组检测某 ID 是否肯定不在 Row Group 中",
-        "en": "Check membership with a tiny 2-hash bitset"
-      }
-    ],
-    "termIds": [
-      "term.parquet-bloom"
-    ],
-    "exampleIds": [
-      "ex.olap.parquet-bloom-filter.demo"
-    ],
-    "exerciseIds": [
-      "ex.olap.parquet-bloom-filter.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.duckdb-olap-parquet.vectorized-exec.drill"
+    ]
   }
 ]

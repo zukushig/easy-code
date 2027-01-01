@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-n-gram.prompt-lookup",
+    "title": "免草稿模型：从上下文直接查 N-Gram",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Prompt Lookup",
+      "N-Gram",
+      "零草稿"
+    ],
+    "hook": "端侧内存紧张时，不必再额外加载一个小草稿模型。Prompt-Lookup Decoding 直接拿当前末尾的 `n` 个 token 去历史提示词里匹配，把匹配位置后面的 `k` 个 token 当成候选草稿交给主模型一次验证。",
+    "predict": {
+      "language": "python",
+      "code": "prompt = [1, 2, 3, 4, 5, 6]\nquery = [2, 3]\nidx = 1\ndraft = prompt[idx + len(query): idx + len(query) + 2]\nprint(draft)",
+      "options": [
+        {
+          "label": "[4, 5]",
+          "isCorrect": true,
+          "feedback": "在 prompt 中找到 [2, 3] 后，直接取后续 2 个 token [4, 5] 作为草稿。"
+        },
+        {
+          "label": "[3, 4]",
+          "isCorrect": false,
+          "feedback": "需要从匹配片段末尾 idx+len(query) 开始取。"
+        }
+      ]
+    },
+    "pitfall": "在完全自由创作场景下 N-Gram 命中率很低，反而增加验证开销；它最擅长代码编辑、摘要和 RAG 引用场景。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某次验证一次接收了 `3` 个草稿 token 且全部命中，加上主模型自身产出的 `1` 个新 token，本步一共前进了几个 token（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 + 1 = 4。"
+      ],
+      "solutionCode": "print(3 + 1)"
+    },
+    "review": {
+      "question": "N-Gram 投机解码在哪些任务上加速效果最明显？",
+      "answer": "代码修改、长文摘要、文档问答（RAG）等输出大量复用上下文片段的任务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-n-gram.acceptance-speedup",
+    "title": "命中率与端侧解码加速比估算",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-speculative-n-gram.prompt-lookup"
+    ],
+    "terms": [
+      "平均接受长度",
+      "加速比",
+      "访存瓶颈"
+    ],
+    "hook": "端侧自回归解码主要受内存带宽限制。主模型一次前向验证 4 个草稿 token 的耗时几乎和生成 1 个差不多，因此只要平均每步接受长度 `L > 1`，就能显著降低出字延迟。",
+    "predict": {
+      "language": "python",
+      "code": "base_steps = 100\navg_accepted = 2.5\nprint(int(base_steps / avg_accepted))",
+      "options": [
+        {
+          "label": "40",
+          "isCorrect": true,
+          "feedback": "生成 100 个 token 只需要约 40 次主模型前向。"
+        },
+        {
+          "label": "250",
+          "isCorrect": false,
+          "feedback": "平均每步推进多个 token，总步数是相除。"
+        }
+      ]
+    },
+    "pitfall": "草稿长度 `k` 设得过大时，如果端侧算力不足，多出来的验证计算会把访存节省抵消掉。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 N-Gram 命中使平均每步推进 `2.0` 个 token，生成 `80` 个 token 需要多少次主模型前向（`40`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "80 // 2 = 40。"
+      ],
+      "solutionCode": "print(80 // 2)"
+    },
+    "review": {
+      "question": "为什么 N-Gram 投机解码几乎不增加端侧常驻内存？",
+      "answer": "不需要加载额外的草稿模型权重，只需在现有 token 序列上做轻量索引查找。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-n-gram.kv-rollback",
+    "title": "未命中草稿后的 KV Cache 游标回退",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-speculative-n-gram.acceptance-speedup"
+    ],
+    "terms": [
+      "KV Cache",
+      "回退",
+      "无损输出"
+    ],
+    "hook": "主模型并行验证 `[d1, d2, d3]` 后，若在 `d2` 处与贪婪输出不一致，则保留 `d1` 并直接替换 `d2` 为主模型输出，同时把 KV Cache 的有效长度游标截断回退到正确位置，保证输出分布与逐字解码完全一致。",
+    "predict": {
+      "language": "python",
+      "code": "kv_len_before = 20\ndraft_len = 4\naccepted = 1\nnew_kv_len = kv_len_before + accepted\nprint(new_kv_len)",
+      "options": [
+        {
+          "label": "21",
+          "isCorrect": true,
+          "feedback": "只有 1 个草稿 token 被接受，其余 3 个的 KV 槽位被丢弃覆盖。"
+        },
+        {
+          "label": "24",
+          "isCorrect": false,
+          "feedback": "未接受的草稿不能留在 KV Cache 中。"
+        }
+      ]
+    },
+    "pitfall": "忘记回退 KV 游标会把错误草稿的注意力键值留在上下文里，导致后续生成语义崩坏。",
+    "drill": {
+      "language": "python",
+      "prompt": "验证前 KV 长度为 `50`，送入 `5` 个草稿 token 并验证，前 `3` 个命中、第 `4` 个失败，回退后的有效 KV 长度（不含新纠正 token）是多少（`53`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "53\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 + 3 = 53。"
+      ],
+      "solutionCode": "print(50 + 3)"
+    },
+    "review": {
+      "question": "当部分草稿 token 验证失败时，N-Gram 投机解码如何保证结果无损？",
+      "answer": "在首个不一致处截断，用主模型输出的 token 替代，并回退 KV Cache 游标丢弃后续草稿状态。"
+    }
+  }
+]

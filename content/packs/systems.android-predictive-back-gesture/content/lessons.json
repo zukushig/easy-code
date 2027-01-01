@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-predictive-back-gesture.on-back-invoked",
+    "title": "从 onBackPressed 迁移到 OnBackInvokedCallback",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "OnBackInvokedCallback",
+      "Predictive Back",
+      "enableOnBackInvokedCallback"
+    ],
+    "hook": "Android 13/14+ 推行预测性返回手势，系统需要提前知道返回动作会不会退出 App 才能播放缩放回桌面动画。旧的 `onBackPressed()` 无法提前通知系统，必须迁移到 `OnBackInvokedCallback` 或 AndroidX `OnBackPressedCallback`。",
+    "predict": {
+      "language": "python",
+      "code": "sdk = 34\nuses_legacy = False\nanim_ok = (sdk >= 34) and (not uses_legacy)\nprint(anim_ok)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "迁移到新回调后系统才能提前驱动预测性返回动画。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "仅当仍拦截旧 onBackPressed 时动画才会退化。"
+        }
+      ]
+    },
+    "pitfall": "在 `Manifest` 开启 `enableOnBackInvokedCallback=\"true\"` 却遗留了重写的 `onBackPressed()` 弹窗确认逻辑，会导致用户侧滑直接退回桌面而弹窗失效。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `has_unsaved_draft=True` 且 `callback_enabled=True`，返回手势是否会被当前页拦截（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "两个条件同时为 True。"
+      ],
+      "solutionCode": "print(True and True)"
+    },
+    "review": {
+      "question": "为什么 Android 废弃了传统的 Activity.onBackPressed() 拦截？",
+      "answer": "因为它只在手指松开后才执行，系统无法在滑动过程中提前获知目标页面并渲染预测动画。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-predictive-back-gesture.dynamic-enable",
+    "title": "按状态动态开关返回回调",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-predictive-back-gesture.on-back-invoked"
+    ],
+    "terms": [
+      "isEnabled",
+      "BackHandler",
+      "状态驱动"
+    ],
+    "hook": "在 Compose 中使用 `BackHandler(enabled = hasUnsavedChanges)`，仅当确实需要拦截（如编辑态、弹窗打开）时才注册回调，平时保持关闭让系统接管流畅返回。",
+    "predict": {
+      "language": "python",
+      "code": "unsaved = False\nprint('intercept' if unsaved else 'system_back')",
+      "options": [
+        {
+          "label": "system_back",
+          "isCorrect": true,
+          "feedback": "无未保存修改时交还给系统执行预测性返回动画。"
+        },
+        {
+          "label": "intercept",
+          "isCorrect": false,
+          "feedback": "unsaved 为 False。"
+        }
+      ]
+    },
+    "pitfall": "常驻注册一个 `enabled = true` 的回调再在内部做 `if (!need) super` 的做法，会永久剥夺该页面的预测性返回缩放预览。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 Compose 中编辑框非空时启用拦截，判断 `'hello'` 非空时 `enabled` 值（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "len('hello') > 0。"
+      ],
+      "solutionCode": "print(len('hello') > 0)"
+    },
+    "review": {
+      "question": "为什么不应该常驻开启 BackHandler 然后在回调里什么都不做或手动退出？",
+      "answer": "只要回调处于 enabled 状态，系统就会认为应用要自行处理返回并禁用原生跨页/回桌面预测动画。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-predictive-back-gesture.progress-events",
+    "title": "handleOnBackProgressed 实时手势进度",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-predictive-back-gesture.dynamic-enable"
+    ],
+    "terms": [
+      "BackEvent",
+      "progress",
+      "0..1"
+    ],
+    "hook": "通过 `handleOnBackProgressed(backEvent)` 可读取 `progress ∈ [0.0, 1.0]` 与滑动边缘（左/右），驱动自定义抽屉缩回、卡片圆角缩放或微交互动效。",
+    "predict": {
+      "language": "python",
+      "code": "progress = 0.5\nscale = 1.0 - 0.1 * progress\nprint(round(scale, 2))",
+      "options": [
+        {
+          "label": "0.95",
+          "isCorrect": true,
+          "feedback": "进度 0.5 时卡片平滑缩小到 95%。"
+        },
+        {
+          "label": "0.9",
+          "isCorrect": false,
+          "feedback": "0.1 * 0.5 = 0.05，1 - 0.05 = 0.95。"
+        }
+      ]
+    },
+    "pitfall": "忘记在 `handleOnBackCancelled()` 里把缩放/位移状态复位到 1.0，用户滑到一半取消后页面会卡在缩小的畸形状态。",
+    "drill": {
+      "language": "python",
+      "prompt": "进度 `progress=1.0` 时，按公式 `1.0 - 0.1 * progress` 算出的缩放比是多少（`0.9`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0.9\n",
+      "validationMode": "exact",
+      "hints": [
+        "1.0 - 0.1 = 0.9。"
+      ],
+      "solutionCode": "print(round(1.0 - 0.1 * 1.0, 1))"
+    },
+    "review": {
+      "question": "监听预测性返回手势进度时为什么必须同时实现 onBackCancelled 回调？",
+      "answer": "当用户中途松手取消返回时，需要将已缩放或平移的 UI 动画平滑复位。"
+    }
+  }
+]

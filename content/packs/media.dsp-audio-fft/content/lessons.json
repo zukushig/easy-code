@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "media.dsp-audio-fft.nyquist",
+    "title": "奈奎斯特采样定理",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "采样率",
+      "奈奎斯特",
+      "混叠"
+    ],
+    "hook": "无失真还原最高频率为 `f` 的信号，采样率必须至少大于 `2f`（人耳上限约 `20kHz`，所以 CD 采样率选 `44.1kHz`）。",
+    "predict": {
+      "language": "python",
+      "code": "sr = 44100\nprint(sr // 2)",
+      "options": [
+        {
+          "label": "22050",
+          "isCorrect": true,
+          "feedback": "最高可无混叠还原 22.05kHz 的频率成分。"
+        },
+        {
+          "label": "44100",
+          "isCorrect": false,
+          "feedback": "上限是采样率的一半。"
+        }
+      ]
+    },
+    "pitfall": "采样前不做低通抗混叠滤波，高于 `sr/2` 的高频成分会「折叠」成幽灵低频杂音混进录音里。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定语音采样率 `16000Hz`，计算理论可表示的最高频率（`8000`）。",
+      "starterCode": "sr = 16000\nprint(0)",
+      "expectedOutput": "8000\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `sr // 2`。"
+      ],
+      "solutionCode": "sr = 16000\nprint(sr // 2)"
+    },
+    "review": {
+      "question": "为什么 CD 音频采样率定为 44.1kHz？",
+      "answer": "根据奈奎斯特采样定理，覆盖人耳 20kHz 上限需要 >40kHz，并留出约 4.1kHz 给模拟抗混叠滤波器的过渡带。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "media.dsp-audio-fft.fft-complexity",
+    "title": "FFT 将 DFT 从 O(N^2) 降至 O(N log N)",
+    "difficulty": "intermediate",
+    "prereq": [
+      "media.dsp-audio-fft.nyquist"
+    ],
+    "terms": [
+      "FFT",
+      "DFT",
+      "频谱"
+    ],
+    "hook": "朴素 DFT 算 1024 点需要一百万次运算；快速傅里叶变换（FFT）利用分治对称性把计算量压到约一万次，才让实时频谱分析成为可能。",
+    "predict": {
+      "language": "python",
+      "code": "import math\nn = 1024\nprint(n * n, n * int(math.log2(n)))",
+      "options": [
+        {
+          "label": "1048576 10240",
+          "isCorrect": true,
+          "feedback": "FFT 将 1024 点计算量缩短了约 100 倍。"
+        },
+        {
+          "label": "10240 1048576",
+          "isCorrect": false,
+          "feedback": "顺序相反。"
+        }
+      ]
+    },
+    "pitfall": "对任意长度切片直接喂给基 2 FFT 效率会下降；工程中通常补零（Zero-Padding）到 `2` 的整数次幂。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `n = 256` 时 FFT 估算量级 `n * log2(n)` 整数值（`2048`）。",
+      "starterCode": "import math\nn = 256\nprint(0)",
+      "expectedOutput": "2048\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `n * int(math.log2(n))`。"
+      ],
+      "solutionCode": "import math\nn = 256\nprint(n * int(math.log2(n)))"
+    },
+    "review": {
+      "question": "为什么做 FFT 前通常要给信号乘以汉宁窗（Hann Window）？",
+      "answer": "让切片两端平滑衰减到零，减轻直接截断产生的频谱泄漏（Spectral Leakage）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "media.dsp-audio-fft.snr-db",
+    "title": "分贝（dB）刻度表达动态范围",
+    "difficulty": "intermediate",
+    "prereq": [
+      "media.dsp-audio-fft.fft-complexity"
+    ],
+    "terms": [
+      "分贝",
+      "dB",
+      "信噪比"
+    ],
+    "hook": "人耳对响度感知呈对数曲线，用分贝表示信号/噪声比：`20 * log10(A)` 意味着幅值增大 10 倍仅增加 `+20dB`。",
+    "predict": {
+      "language": "python",
+      "code": "import math\nprint(int(20 * math.log10(10)))",
+      "options": [
+        {
+          "label": "20",
+          "isCorrect": true,
+          "feedback": "振幅放大 10 倍对应 +20dB。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "幅值用系数 20（功率才用 10）。"
+        }
+      ]
+    },
+    "pitfall": "混淆幅值比（`20*log10`）与功率比（`10*log10`）会让滤波器增益直接算差一倍。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算振幅比例 `100` 对应的分贝整数值（`40`）。",
+      "starterCode": "import math\nratio = 100\nprint(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(20 * math.log10(ratio))`。"
+      ],
+      "solutionCode": "import math\nratio = 100\nprint(int(20 * math.log10(ratio)))"
+    },
+    "review": {
+      "question": "为什么音频音量滑块普遍采用对数分贝（dB）而不是线性比例？",
+      "answer": "符合人耳对声压级变化的对数听觉感知（韦伯-费希纳定律），调节手感更均匀。"
+    }
+  }
+]

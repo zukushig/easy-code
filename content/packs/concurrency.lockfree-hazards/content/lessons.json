@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "concurrency.lockfree-hazards.uaf-hazard",
+    "title": "无锁节点删除时的 Use-After-Free",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "UAF",
+      "无锁回收",
+      "Hazard Pointer"
+    ],
+    "hook": "线程 A 刚读完无锁链表节点指针准备解引用，线程 B 就把该节点摘下并立刻 `free()` 掉了——线程 A 瞬间触发野指针崩溃（Use-After-Free）。",
+    "predict": {
+      "language": "python",
+      "code": "protected = {'node1'}\nprint('defer' if 'node1' in protected else 'free')",
+      "options": [
+        {
+          "label": "defer",
+          "isCorrect": true,
+          "feedback": "仍有线程正在读取 node1，必须延迟回收内存。"
+        },
+        {
+          "label": "free",
+          "isCorrect": false,
+          "feedback": "立即释放会造成悬垂指针崩溃。"
+        }
+      ]
+    },
+    "pitfall": "无 GC 语言（C++/Rust）写无锁数据结构最难的不是 CAS 算法本身，而是安全判断「此刻绝对没有任何线程还握着这个旧节点的指针」。",
+    "drill": {
+      "language": "python",
+      "prompt": "待回收节点 `'n2'`，当前保护集合 `{'n1', 'n3'}`，打印动作（`free`）。",
+      "starterCode": "protected = {'n1', 'n3'}\ntarget = 'n2'\nprint('defer')",
+      "expectedOutput": "free\n",
+      "validationMode": "exact",
+      "hints": [
+        "判断 `target in protected`。"
+      ],
+      "solutionCode": "protected = {'n1', 'n3'}\ntarget = 'n2'\nprint('defer' if target in protected else 'free')"
+    },
+    "review": {
+      "question": "Hazard Pointer 的核心思想是什么？",
+      "answer": "每个读线程把正在访问的指针写进全局可见的「危险指针槽」，回收线程释放前必须确认该指针不在任何活跃槽中。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "concurrency.lockfree-hazards.epoch-reclaim",
+    "title": "Epoch 纪元回收（EBR）批量释放",
+    "difficulty": "intermediate",
+    "prereq": [
+      "concurrency.lockfree-hazards.uaf-hazard"
+    ],
+    "terms": [
+      "EBR",
+      "纪元",
+      "RCU"
+    ],
+    "hook": "相比逐个节点查 Hazard Pointer，基于纪元（Epoch）的回收让线程进入临界区时登记当前全局代数，等所有活跃线程都推进过 3 个纪元后一次性批量释放垃圾。",
+    "predict": {
+      "language": "python",
+      "code": "global_ep, retired_ep = 5, 2\nprint('safe' if global_ep - retired_ep >= 3 else 'wait')",
+      "options": [
+        {
+          "label": "safe",
+          "isCorrect": true,
+          "feedback": "已跨过 3 个纪元，所有旧读线程必定已退出。"
+        },
+        {
+          "label": "wait",
+          "isCorrect": false,
+          "feedback": "5 - 2 = 3 满足安全差值。"
+        }
+      ]
+    },
+    "pitfall": "只要有一个读线程卡死在临界区里不推进纪元，全局垃圾链表就会无限膨胀导致内存泄漏（OOM）。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `global_ep=4, retired_ep=3` 时是否可安全释放（打印 `wait`）。",
+      "starterCode": "global_ep, retired_ep = 4, 3\nprint('safe')",
+      "expectedOutput": "wait\n",
+      "validationMode": "exact",
+      "hints": [
+        "差值 `1 < 3`，尚需等待。"
+      ],
+      "solutionCode": "global_ep, retired_ep = 4, 3\nprint('safe' if global_ep - retired_ep >= 3 else 'wait')"
+    },
+    "review": {
+      "question": "EBR（Epoch-Based Reclamation）的最大隐患是什么？",
+      "answer": "单个慢/阻塞线程滞留在旧纪元会拖住所有线程的延迟释放内存，导致垃圾堆积。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "concurrency.lockfree-hazards.false-sharing",
+    "title": "伪共享（False Sharing）缓存行填充",
+    "difficulty": "intermediate",
+    "prereq": [
+      "concurrency.lockfree-hazards.epoch-reclaim"
+    ],
+    "terms": [
+      "伪共享",
+      "Cache Line",
+      "64 字节"
+    ],
+    "hook": "两个核各自修改完全不同的变量，但它们刚好挤在同一个 `64B` CPU 缓存行里，导致两核频繁互相作废对方缓存（Ping-Pong），性能骤降数倍。",
+    "predict": {
+      "language": "python",
+      "code": "line_size = 64\noff_a, off_b = 0, 8\nprint(off_a // line_size == off_b // line_size)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "偏移 0 和 8 落在同一 64B 缓存行，触发伪共享。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "同行整除结果均为 0。"
+        }
+      ]
+    },
+    "pitfall": "盲目给数组里每个元素都做 64B 对齐填充会把内存占用放大 8 倍，只应对高频并发写的热点原子计数器加填充。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查偏移 `0` 和 `64` 是否还处在同一个 `64B` 缓存行内（打印 `False`）。",
+      "starterCode": "off_a, off_b = 0, 64\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `off_a // 64 == off_b // 64`。"
+      ],
+      "solutionCode": "off_a, off_b = 0, 64\nprint(off_a // 64 == off_b // 64)"
+    },
+    "review": {
+      "question": "解决多线程热点计数器伪共享最直接的办法是什么？",
+      "answer": "使用对齐/填充（如 `alignas(64)` / `@Contended`）让不同线程写的热点变量独占各自的 64B 缓存行。"
+    }
+  }
+]

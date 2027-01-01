@@ -1,192 +1,71 @@
 [
   {
-    "id": "databases.sqlite-partial-index-planner.where-predicate",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "部分索引 WHERE 谓词",
-      "en": "Partial Index Predicate"
-    },
-    "summary": {
-      "zh-CN": "仅对满足热条件的行建立索引项，显著缩减索引页数。",
-      "en": "Index only rows matching a predicate to shrink index size."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证部分索引 WHERE 谓词",
-        "en": "Understand and verify Partial Index Predicate"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-partial-index-planner.where-predicate"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-partial-index-planner.where-predicate.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-partial-index-planner.where-predicate.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-partial-index-planner.size-savings",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "索引体积缩减估算",
-      "en": "Index Size Savings"
-    },
-    "summary": {
-      "zh-CN": "当活跃/未完成记录仅占小比例时节省大量磁盘与缓存。",
-      "en": "Save disk and page cache when active rows are a small subset."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证索引体积缩减估算",
-        "en": "Understand and verify Index Size Savings"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-partial-index-planner.size-savings"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-partial-index-planner.size-savings.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-partial-index-planner.where-predicate"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-partial-index-planner.size-savings.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-partial-index-planner.planner-imply",
-    "domain": "databases",
+    "id": "databases.sqlite-partial-index-planner.partial-index-where",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "谓词蕴含匹配判定",
-      "en": "Predicate Implication"
+      "zh-CN": "用 WHERE 子句建立部分索引（Partial Index）"
     },
     "summary": {
-      "zh-CN": "查询 WHERE 需精确蕴含索引条件，规划器才会选用。",
-      "en": "Query WHERE must imply the index predicate to match."
+      "zh-CN": "一张 10 万行的任务表里，99% 都是 `status = 'done'`，你每天只查 `status = 'pending'`。给全表建索引纯属浪费空间和写入开销；**部分索引**只给满足 `WHERE` 谓词的行建树。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证谓词蕴含匹配判定",
-        "en": "Understand and verify Predicate Implication"
+        "zh-CN": "在端侧 SQLite 中，哪种业务数据分布最适合使用部分索引（Partial Index）？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-partial-index-planner.planner-imply"
+      "term.部分索引",
+      "term.WHERE 谓词",
+      "term.索引体积"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-partial-index-planner.planner-imply.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-partial-index-planner.size-savings"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-partial-index-planner.planner-imply.exercise"
+      "ex.databases.sqlite-partial-index-planner.partial-index-where.drill"
     ]
   },
   {
-    "id": "databases.sqlite-partial-index-planner.unique-partial",
-    "domain": "databases",
+    "id": "databases.sqlite-partial-index-planner.planner-predicate-matching",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "部分唯一约束",
-      "en": "Partial Unique Constraint"
+      "zh-CN": "查询规划器为何有时无法命中部分索引"
     },
     "summary": {
-      "zh-CN": "允许历史归档行重复，仅约束未删除记录键唯一。",
-      "en": "Enforce uniqueness only among non-deleted active rows."
+      "zh-CN": "SQLite 查询规划器必须能**静态证明**查询的 `WHERE` 蕴含索引的 `WHERE` 谓词。如果你用 `?` 绑定变量替代字面量 `'pending'`，规划器编译 SQL 时看不见值，就会**退回全表扫描**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证部分唯一约束",
-        "en": "Understand and verify Partial Unique Constraint"
+        "zh-CN": "为什么使用 `WHERE status = ?` 绑定参数时，SQLite 常常拒绝使用 `WHERE status = 'pending'` 的部分索引？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-partial-index-planner.unique-partial"
+      "term.EXPLAIN QUERY PLAN",
+      "term.谓词蕴含",
+      "term.参数绑定"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-partial-index-planner.unique-partial.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-partial-index-planner.planner-imply"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-partial-index-planner.unique-partial.exercise"
+      "ex.databases.sqlite-partial-index-planner.planner-predicate-matching.drill"
     ]
   },
   {
-    "id": "databases.sqlite-partial-index-planner.write-amp",
-    "domain": "databases",
-    "difficulty": "intermediate",
+    "id": "databases.sqlite-partial-index-planner.partial-unique-constraint",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "写入放大降低",
-      "en": "Reduced Write Amplification"
+      "zh-CN": "部分唯一索引实现软删除唯一约束"
     },
     "summary": {
-      "zh-CN": "插入不满足条件的行时无需更新部分索引 B-Tree。",
-      "en": "Rows outside the predicate skip partial index updates."
+      "zh-CN": "软删除表想允许用户删掉同名草稿后再新建一个？普通 `UNIQUE(name)` 会拦住你。用 `CREATE UNIQUE INDEX ... ON notes(name) WHERE deleted_at IS NULL`，只对未删除行保证唯一！"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证写入放大降低",
-        "en": "Understand and verify Reduced Write Amplification"
+        "zh-CN": "如何在支持软删除（`deleted_at`）的 SQLite 表上确保仅活跃记录的 `slug` 唯一？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-partial-index-planner.write-amp"
+      "term.部分唯一索引",
+      "term.软删除",
+      "term.幂等约束"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-partial-index-planner.write-amp.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-partial-index-planner.unique-partial"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-partial-index-planner.write-amp.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-partial-index-planner.explain-check",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "EXPLAIN QUERY PLAN 核对",
-      "en": "Explain Plan Check"
-    },
-    "summary": {
-      "zh-CN": "发布前确认热查询命中预期 USING INDEX 而非全表扫描。",
-      "en": "Verify hot queries report USING INDEX instead of SCAN."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证EXPLAIN QUERY PLAN 核对",
-        "en": "Understand and verify Explain Plan Check"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-partial-index-planner.explain-check"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-partial-index-planner.explain-check.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-partial-index-planner.write-amp"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-partial-index-planner.explain-check.exercise"
+      "ex.databases.sqlite-partial-index-planner.partial-unique-constraint.drill"
     ]
   }
 ]

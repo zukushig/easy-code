@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sharding-rep.read-replica",
+    "title": "主从读写分离释放主库压力",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "主从复制",
+      "读写分离",
+      "复制延迟"
+    ],
+    "hook": "互联网业务往往读多写少（9:1）。所有写入打给 Primary 主库，查询流量分摊到多个 Read Replica 从库。",
+    "predict": {
+      "language": "python",
+      "code": "total, write_r = 1000, 0.1\nprint(int(total * (1 - write_r)))",
+      "options": [
+        {
+          "label": "900",
+          "isCorrect": true,
+          "feedback": "900 个读请求可横向分摊给从库。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "100 是写入请求数。"
+        }
+      ]
+    },
+    "pitfall": "用户刚发完帖立刻刷新页面却被路由到尚未同步的从库，出现「刚写的东西不见了」——关键「写后立刻读」必须走主库。",
+    "drill": {
+      "language": "python",
+      "prompt": "总流量 `2000` QPS、读占比 `80%`，打印可分流到从库的 QPS（`1600`）。",
+      "starterCode": "total, read_r = 2000, 0.8\nprint(0)",
+      "expectedOutput": "1600\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(total * read_r)`。"
+      ],
+      "solutionCode": "total, read_r = 2000, 0.8\nprint(int(total * read_r))"
+    },
+    "review": {
+      "question": "主从读写分离最经典的「刚写读不到」问题怎么解决？",
+      "answer": "对用户刚刚执行写操作后的短窗口内读取（Read-Your-Writes）强制路由回主库，或比对复制位点。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sharding-rep.shard-key",
+    "title": "分片键（Shard Key）决定数据均衡",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sharding-rep.read-replica"
+    ],
+    "terms": [
+      "Sharding",
+      "热点分片",
+      "分布"
+    ],
+    "hook": "把亿级订单表按 `user_id` 哈希拆到 8 个分片可成倍提升写吞吐；但如果按 `created_date`（当天）分片，所有新写入都会扎堆打爆同一台机器。",
+    "predict": {
+      "language": "python",
+      "code": "user_id, shards = 105, 8\nprint(user_id % shards)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "105 % 8 == 1，落入 1 号分片。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "取模结果范围是 0..7。"
+        }
+      ]
+    },
+    "pitfall": "跨分片做大表 `JOIN` 或 `ORDER BY` 全局分页会演变成灾难性的扇出归并；设计业务模型前先定好分片键。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `order_id = 42` 在 `4` 个分片中的目标编号（`2`）。",
+      "starterCode": "oid, shards = 42, 4\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `oid % shards`。"
+      ],
+      "solutionCode": "oid, shards = 42, 4\nprint(oid % shards)"
+    },
+    "review": {
+      "question": "数据库分片为什么尽量避免用「单调递增时间/日期」做写分片键？",
+      "answer": "会导致所有最新实时写入集中压垮同一个当前分片，形成严重的热点写瓶颈。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sharding-rep.split-brain",
+    "title": "主从切换谨防双主脑裂",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sharding-rep.shard-key"
+    ],
+    "terms": [
+      "脑裂",
+      "Failover",
+      "复制"
+    ],
+    "hook": "旧主库仅仅是网络抖动失联，哨兵/集群立即提拔了新主库；网络恢复后两个节点都以为自己是主库同时接受写入，数据瞬间分叉损坏。",
+    "predict": {
+      "language": "python",
+      "code": "primaries = 2\nprint('split_brain' if primaries > 1 else 'ok')",
+      "options": [
+        {
+          "label": "split_brain",
+          "isCorrect": true,
+          "feedback": "出现超过 1 个可写主库即发生脑裂危机。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "集群任何时刻只允许 1 个主库。"
+        }
+      ]
+    },
+    "pitfall": "只靠「单次心跳丢包」就盲目自动切主极易引发误切换与脑裂；必须要求多数派（Quorum）达成一致并配合 STONITH/Fencing。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `primaries = 1` 时集群状态（打印 `ok`）。",
+      "starterCode": "primaries = 1\nprint('split_brain')",
+      "expectedOutput": "ok\n",
+      "validationMode": "exact",
+      "hints": [
+        "单主状态健康。"
+      ],
+      "solutionCode": "primaries = 1\nprint('split_brain' if primaries > 1 else 'ok')"
+    },
+    "review": {
+      "question": "防止数据库主从自动故障转移出现「双主脑裂」的核心原则是什么？",
+      "answer": "引入多数派仲裁（Quorum）决策新主，并通过隔离机制（Fencing）确保旧主立刻丧失写入能力。"
+    }
+  }
+]

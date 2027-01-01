@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-root-emulator.multi-signal-score",
+    "title": "多信号加权风险评分而非单一硬判",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "风险评分",
+      "多信号",
+      "误报率"
+    ],
+    "hook": "单一检测（如只查 `Build.TAGS` 含 `test-keys`）既容易被 Hook 绕过也容易误伤开发版 ROM。工程上应组合多种弱信号加权打分，配合服务端策略分层处置。",
+    "predict": {
+      "language": "python",
+      "code": "score = 20 + 30 + 15\nthreshold = 60\nprint(score >= threshold)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "多项异常信号叠加达 65 分，超过阈值 60 触发风控。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "20 + 30 + 15 = 65 >= 60。"
+        }
+      ]
+    },
+    "pitfall": "本地弹出「检测到 Root」并直接 `exit(0)` 会立刻暴露检测点，逆向者只需反编译搜索该字符串就能精准定位并 patch。",
+    "drill": {
+      "language": "python",
+      "prompt": "信号分值 `{'test_keys': 15, 'su_bin': 35, 'emulator': 25}`，命中前两项的总分是多少（`50`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "15 + 35 = 50。"
+      ],
+      "solutionCode": "print(15 + 35)"
+    },
+    "review": {
+      "question": "为何环境风控推荐使用多信号加权评分而不是单一布尔判断？",
+      "answer": "降低单一弱信号误杀正常设备的概率，并提高攻击者逐一伪造绕过的成本。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-root-emulator.emulator-props",
+    "title": "模拟器特征交叉校验（属性与硬件）",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-root-emulator.multi-signal-score"
+    ],
+    "terms": [
+      "Build.FINGERPRINT",
+      "goldfish",
+      "ranchu"
+    ],
+    "hook": "常见模拟器会在 `Build.FINGERPRINT`、`Build.HARDWARE` 或 `Build.MODEL` 暴露 `generic`、`goldfish`、`ranchu`、`sdk_gphone` 等特征，但应只在非 Debug 包或风控日志中使用。",
+    "predict": {
+      "language": "python",
+      "code": "hw = 'ranchu'\nprint(hw in {'goldfish', 'ranchu'})",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "ranchu 是 Android 官方模拟器常见虚拟硬件代号。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "集合包含 ranchu。"
+        }
+      ]
+    },
+    "pitfall": "忘记在 `debug` 构建豁免模拟器限制，会导致研发和测试同学自己都无法在 Android Studio 模拟器上跑通 App。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计特征列表 `['ranchu', 'snapdragon', 'goldfish']` 中的模拟器特征数（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "ranchu 与 goldfish 共 2 个。"
+      ],
+      "solutionCode": "print(sum(1 for x in ['ranchu', 'snapdragon', 'goldfish'] if x in {'ranchu', 'goldfish'}))"
+    },
+    "review": {
+      "question": "对模拟器检测逻辑，在研发调试与自动化 UI 测试阶段应如何处理？",
+      "answer": "在 debug 构建或特定测试变体中豁免拦截，仅保留日志上报。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-root-emulator.server-policy",
+    "title": "环境信号与硬件证明联合裁决",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-root-emulator.emulator-props"
+    ],
+    "terms": [
+      "纵深防御",
+      "Play Integrity",
+      "风控分级"
+    ],
+    "hook": "客户端采集的本地信号仅作辅助参考，真正的强安全决策（如密钥签发、金融动作）必须与 Play Integrity 或 Keystore 硬件证明联合评估。",
+    "predict": {
+      "language": "python",
+      "code": "local_risk = 'low'\nhardware_ok = False\nprint('allow' if (local_risk == 'low' and hardware_ok) else 'verify')",
+      "options": [
+        {
+          "label": "verify",
+          "isCorrect": true,
+          "feedback": "即使本地上报低风险，硬件证明失败仍需升级验证。"
+        },
+        {
+          "label": "allow",
+          "isCorrect": false,
+          "feedback": "本地信号可被篡改，不能覆盖硬件证明失败。"
+        }
+      ]
+    },
+    "pitfall": "过度信任客户端自报的 `riskScore=0` 而忽略服务端可验证的硬件证明结果，等于把门锁钥匙放在门外。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `local_risk='low'` 且 `hardware_ok=True` 时，策略返回什么（`allow`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "allow\n",
+      "validationMode": "exact",
+      "hints": [
+        "两者都可信则返回 allow。"
+      ],
+      "solutionCode": "print('allow' if ('low' == 'low' and True) else 'verify')"
+    },
+    "review": {
+      "question": "客户端本地风险信号与服务端硬件证明的关系应该如何定位？",
+      "answer": "本地信号作为低成本辅助输入，服务端可验证的硬件证明才是强安全决策依据。"
+    }
+  }
+]

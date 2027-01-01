@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dp-knapsack-paths.knapsack-01",
+    "title": "0/1 背包一维压缩必须倒序遍历",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "0/1 背包",
+      "DP",
+      "空间压缩"
+    ],
+    "hook": "每个物品最多选一次。把二维背包压成一维 `dp[c]` 时，容量循环**必须从大到小倒序**，否则同一件物品会在同一轮被重复选中（变成完全背包）。",
+    "predict": {
+      "language": "python",
+      "code": "w, v, cap = [2, 3], [3, 4], 5\ndp = [0] * (cap + 1)\nfor wi, vi in zip(w, v):\n    for c in range(cap, wi - 1, -1):\n        dp[c] = max(dp[c], dp[c - wi] + vi)\nprint(dp[cap])",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "容量 5 正好同时装下两件物品 3+4=7。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "倒序保证每件物品最多选一次。"
+        }
+      ]
+    },
+    "pitfall": "把 0/1 背包内层容量循环顺手写成 `range(wi, cap + 1)` 正序，就会变成每件物品无限次拿取的完全背包。",
+    "drill": {
+      "language": "python",
+      "prompt": "容量 `cap=4`，物品重量 `[2, 3]`、价值 `[5, 6]`，求 0/1 背包最大价值（`6`）。",
+      "starterCode": "w, v, cap = [2, 3], [5, 6], 4\nprint(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "内层容量从 `cap` 倒序遍历到 `wi`。"
+      ],
+      "solutionCode": "w, v, cap = [2, 3], [5, 6], 4\ndp = [0] * (cap + 1)\nfor wi, vi in zip(w, v):\n    for c in range(cap, wi - 1, -1):\n        dp[c] = max(dp[c], dp[c - wi] + vi)\nprint(dp[cap])"
+    },
+    "review": {
+      "question": "0/1 背包和完全背包压缩为一维数组后循环方向有什么区别？",
+      "answer": "0/1 背包内层容量**倒序**（防重复选同一物品）；完全背包内层容量**正序**（允许重复选取）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dp-knapsack-paths.grid-paths",
+    "title": "网格只能向右/向下移动的路径数",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.dp-knapsack-paths.knapsack-01"
+    ],
+    "terms": [
+      "网格 DP",
+      "组合数学",
+      "动态规划"
+    ],
+    "hook": "从左上角走到 `(r, c)` 只能来自上方 `(r-1, c)` 或左方 `(r, c-1)`，因此 `dp[r][c] = dp[r-1][c] + dp[r][c-1]`。",
+    "predict": {
+      "language": "python",
+      "code": "# 2x3 网格从左上到右下\nprint(3)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "共 3 条不同路径：RRD, RDR, DRR。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "6 是总格子数。"
+        }
+      ]
+    },
+    "pitfall": "网格中出现障碍物时忘了把障碍格子路径数清零，会让路径非法穿过墙壁。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `3x3` 无障碍网格从左上角走到右下角的路径总数（`6`）。",
+      "starterCode": "m, n = 3, 3\nprint(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "首行首列均为 1，内部按上+左递推。"
+      ],
+      "solutionCode": "m, n = 3, 3\ndp = [[1] * n for _ in range(m)]\nfor i in range(1, m):\n    for j in range(1, n):\n        dp[i][j] = dp[i - 1][j] + dp[i][j - 1]\nprint(dp[m - 1][n - 1])"
+    },
+    "review": {
+      "question": "网格路径 DP 遇到障碍物格子 `(i, j)` 时 `dp[i][j]` 应设为多少？",
+      "answer": "直接设为 `0`，表示无法经由该格子到达任何后续位置。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dp-knapsack-paths.min-path-sum",
+    "title": "最小路径和初始化边界累积",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.dp-knapsack-paths.grid-paths"
+    ],
+    "terms": [
+      "最小路径和",
+      "DP",
+      "边界"
+    ],
+    "hook": "网格带权求最小路径和时，首行只能一直向右累积、首列只能一直向下累积，内部再取 `min(上, 左) + grid[i][j]`。",
+    "predict": {
+      "language": "python",
+      "code": "g = [[1, 3], [2, 1]]\nprint(1 + min(3, 2) + 1)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "路径 1 -> 2 -> 1 总代价最小为 4。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "1 -> 3 -> 1 代价为 5。"
+        }
+      ]
+    },
+    "pitfall": "忽略首行/首列累加直接用默认值 `0` 参与 `min`，会让最小路径和凭空少算起止格子。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `grid = [[1, 2], [4, 1]]` 从左上到右下的最小路径和（`4`）。",
+      "starterCode": "g = [[1, 2], [4, 1]]\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "走 `1 -> 2 -> 1`。"
+      ],
+      "solutionCode": "g = [[1, 2], [4, 1]]\nprint(g[0][0] + min(g[0][1], g[1][0]) + g[1][1])"
+    },
+    "review": {
+      "question": "求最小路径和的 2×2 网格中 `g[0][0]` 和 `g[1][1]` 是否一定被计入？",
+      "answer": "一定，它们分别对应唯一合法起点与终点。"
+    }
+  }
+]

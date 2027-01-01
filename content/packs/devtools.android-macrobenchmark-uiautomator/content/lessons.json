@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-macrobenchmark-uiautomator.uiautomator-scroll",
+    "title": "UIAutomator 驱动真实跨进程滑动压测",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "UIAutomator",
+      "fling",
+      "FrameTimingMetric"
+    ],
+    "hook": "Macrobenchmark 运行在独立测试进程中，借助 `UIAutomator` 模拟真实用户点击与列表快速滑动（`fling`），无侵入地采集被测 App 的 `FrameTimingMetric` 帧率报告。",
+    "predict": {
+      "language": "python",
+      "code": "metric = 'FrameTimingMetric'\nprint('Frame' in metric)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "FrameTimingMetric 精确采集滑动过程中的帧耗时分位数。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "包含 Frame 关键字。"
+        }
+      ]
+    },
+    "pitfall": "在查找控件时写死依赖某语言中文文案（如 `By.text(\"首页\")`），切换英文环境测试就立刻超时失败；应优先用 `resourceName` / `testTag`。",
+    "drill": {
+      "language": "python",
+      "prompt": "连续执行 `5` 次 `fling` 滑动压测、每次 `20` 帧，共采样多少帧（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 * 20 = 100。"
+      ],
+      "solutionCode": "print(5 * 20)"
+    },
+    "review": {
+      "question": "UIAutomator 定位 Compose 控件时如何避免因文案或语言变更导致脚本脆弱失效？",
+      "answer": "给目标组件设置语义标识（`Modifier.testTag` + `testTagsAsResourceId = true`）并用 `By.res(...)` 定位。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-macrobenchmark-uiautomator.wait-for-idle",
+    "title": "显式 wait(Until.hasObject) 告别 sleep",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-macrobenchmark-uiautomator.uiautomator-scroll"
+    ],
+    "terms": [
+      "Until.hasObject",
+      "反 flaky",
+      "显式等待"
+    ],
+    "hook": "测试脚本里硬写 `Thread.sleep(3000)` 既慢又不稳定。改用 `device.wait(Until.hasObject(selector), 5_000)` 既能控件一出现就立刻继续，又能吸收低端机偶发抖动。",
+    "predict": {
+      "language": "python",
+      "code": "ready_at_ms = 400\ntimeout_ms = 5000\nprint(timeout_ms - ready_at_ms)",
+      "options": [
+        {
+          "label": "4600",
+          "isCorrect": true,
+          "feedback": "显式等待在 400ms 就绪时即刻返回，省下 4.6 秒空等。"
+        },
+        {
+          "label": "400",
+          "isCorrect": false,
+          "feedback": "节省时间为 5000 - 400 = 4600 ms。"
+        }
+      ]
+    },
+    "pitfall": "在循环里使用超长 sleep 会让整套 Macrobenchmark 套件跑满 30 分钟，最终无人愿意在 PR 里运行。",
+    "drill": {
+      "language": "python",
+      "prompt": "10 步操作若每步显式等待比 sleep 省 `1.5s`，共节省多少秒（`15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 * 1.5 = 15。"
+      ],
+      "solutionCode": "print(int(10 * 1.5))"
+    },
+    "review": {
+      "question": "UI 自动化压测中为什么推荐 `device.wait(Until.hasObject(...))` 替代 `Thread.sleep()`？",
+      "answer": "就绪即返回大幅缩短耗时，且在慢设备上可等待至超时上限降低 flaky 率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-macrobenchmark-uiautomator.baseline-json-diff",
+    "title": "归档 benchmarkData.json 做跨版本回归对比",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-macrobenchmark-uiautomator.wait-for-idle"
+    ],
+    "terms": [
+      "benchmarkData.json",
+      "性能门禁",
+      "回归"
+    ],
+    "hook": "Macrobenchmark 每次运行都会产出结构化 `benchmarkData.json`。在 CI 固定机型上对比新旧版本 P90 帧耗时，超出 `10%` 回归阈值即发出告警。",
+    "predict": {
+      "language": "python",
+      "code": "base, curr = 12.0, 14.4\nreg_pct = (curr - base) / base * 100\nprint(round(reg_pct) > 10)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "P90 恶化 20% 超过 10% 门禁阈值，触发性能回归告警。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "(14.4 - 12.0) / 12.0 = 20%。"
+        }
+      ]
+    },
+    "pitfall": "跨不同手机型号对比启动耗时毫无意义；性能回归门禁必须在同一台固定基准真机或稳定规格测试池上纵向对比。",
+    "drill": {
+      "language": "python",
+      "prompt": "基准 `20.0ms`，新版 `21.0ms`，计算退化百分比整数是多少（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 / 20 * 100 = 5。"
+      ],
+      "solutionCode": "print(int((21.0 - 20.0) / 20.0 * 100))"
+    },
+    "review": {
+      "question": "为什么 Macrobenchmark 的性能回归门禁必须在固定硬件机型上纵向对比？",
+      "answer": "不同机型的 SoC、存储和屏幕刷新率差异极大，跨机型绝对耗时没有可比性。"
+    }
+  }
+]

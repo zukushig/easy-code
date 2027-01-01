@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "android.compose.remember",
+    "title": "remember 与 mutableStateOf",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "重组",
+      "remember",
+      "mutableStateOf"
+    ],
+    "hook": "Composable 函数在每次重组时都会重新执行；`remember` 就像给局部变量配了一个跨越重组的记忆抽屉。",
+    "predict": {
+      "language": "kotlin",
+      "code": "var count by remember { mutableStateOf(0) }\ncount += 1\nprintln(count)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "状态更新后触发重组，remember 保留更新后的值 1。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "若没有 remember，每次重组才会重置回 0。"
+        }
+      ]
+    },
+    "pitfall": "`remember` 只能跨越重组，不能跨越屏幕旋转等配置变更；需要持久化 UI 临时状态时请使用 `rememberSaveable`。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "写出能跨越屏幕旋转保留状态的 Compose API 名。",
+      "starterCode": "rememberSaveable",
+      "expectedOutput": "rememberSaveable\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `rememberSaveable`。"
+      ]
+    },
+    "review": {
+      "question": "`remember` 能跨越屏幕旋转保留状态吗？",
+      "answer": "不能，跨越配置变更或进程重建需使用 `rememberSaveable`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.compose.hoisting",
+    "title": "状态提升：让组件无状态且可复用",
+    "difficulty": "beginner",
+    "prereq": [
+      "android.compose.remember"
+    ],
+    "terms": [
+      "状态提升",
+      "无状态组件",
+      "单向数据流"
+    ],
+    "hook": "把组件内部的 `remember { mutableStateOf(...) }` 挪到调用方，改成传入 `(value, onValueChange)`，组件就能轻松预览、测试和复用。",
+    "predict": {
+      "language": "kotlin",
+      "code": "fun nextCount(current: Int, onDelta: (Int) -> Int) = onDelta(current)\nprintln(nextCount(2) { it + 1 })",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "回调把 2 加 1 后返回 3。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "lambda 表达式返回 it + 1。"
+        }
+      ]
+    },
+    "pitfall": "状态只需提升到**所有读写该状态的组件共同的最近父节点**（LCA），不必无脑全部塞进顶层 Screen。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "把 `current` 的初值改为 `5`，输出 `6`。",
+      "starterCode": "fun main() {\n    val current = 2\n    println(current + 1)\n}",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `2` 改为 `5`。"
+      ],
+      "solutionCode": "fun main() {\n    val current = 5\n    println(current + 1)\n}"
+    },
+    "review": {
+      "question": "Compose 中状态提升的两个经典参数是什么？",
+      "answer": "当前只读状态值 `value: T` 和状态变更事件回调 `onValueChange: (T) -> Unit`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.compose.effect",
+    "title": "LaunchedEffect 的 key 决定副作用重启时机",
+    "difficulty": "intermediate",
+    "prereq": [
+      "android.compose.hoisting"
+    ],
+    "terms": [
+      "LaunchedEffect",
+      "副作用",
+      "协程作用域"
+    ],
+    "hook": "`LaunchedEffect(key)` 会在进入组合时启动协程；每当 `key` 发生变化，Compose 会自动取消旧协程并启动新协程。",
+    "predict": {
+      "language": "kotlin",
+      "code": "// LaunchedEffect(userId) { loadProfile(userId) }\nprintln(\"restart on key change\")",
+      "options": [
+        {
+          "label": "restart on key change",
+          "isCorrect": true,
+          "feedback": "userId 改变时取消旧请求并重新触发加载。"
+        },
+        {
+          "label": "never restart",
+          "isCorrect": false,
+          "feedback": "只有传 Unit 或 true 常量 key 才只执行一次。"
+        }
+      ]
+    },
+    "pitfall": "不要直接在 Composable 函数体里裸发网络请求或启动线程——每次重组都会重复执行！",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "写出只在首次进入组合时运行一次的 `LaunchedEffect` 常用常量 key。",
+      "starterCode": "userId",
+      "expectedOutput": "Unit\n",
+      "validationMode": "exact",
+      "hints": [
+        "常见写法是 `LaunchedEffect(Unit)`。"
+      ],
+      "solutionCode": "Unit"
+    },
+    "review": {
+      "question": "当 `LaunchedEffect(key)` 的 `key` 发生变化时会发生什么？",
+      "answer": "旧的协程会被取消，随后用新 `key` 启动新的协程。"
+    }
+  }
+]

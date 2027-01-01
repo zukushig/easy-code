@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "fe.eventloop.microtask",
+    "title": "微任务与宏任务的执行顺序",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "事件循环",
+      "微任务",
+      "宏任务"
+    ],
+    "hook": "每一轮宏任务（如 `setTimeout`）结束后，JS 引擎都会先清空所有微任务队列（如 `Promise.then`），再开始下一轮。",
+    "predict": {
+      "language": "javascript",
+      "code": "setTimeout(() => console.log('timeout'), 0);\nPromise.resolve().then(() => console.log('promise'));\nconsole.log('sync');",
+      "options": [
+        {
+          "label": "sync -> promise -> timeout",
+          "isCorrect": true,
+          "feedback": "先同步代码，再微任务队列，最后下一轮宏任务。"
+        },
+        {
+          "label": "sync -> timeout -> promise",
+          "isCorrect": false,
+          "feedback": "Promise.then 优先级高于 setTimeout。"
+        }
+      ]
+    },
+    "pitfall": "在微任务里不断递归排入新微任务会饿死渲染帧和宏任务，导致页面假死。",
+    "drill": {
+      "language": "javascript",
+      "prompt": "写出以上代码最先打印的词。",
+      "starterCode": "console.log('sync')",
+      "expectedOutput": "sync\n",
+      "validationMode": "exact",
+      "hints": [
+        "同步代码总是最先执行。"
+      ]
+    },
+    "review": {
+      "question": "`Promise.then` 和 `setTimeout(fn, 0)` 哪个先执行？",
+      "answer": "`Promise.then` 先执行，因为它属于微任务，会在当前宏任务结束后立即清空。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "fe.eventloop.raf",
+    "title": "requestAnimationFrame 对齐屏幕刷新率",
+    "difficulty": "intermediate",
+    "prereq": [
+      "fe.eventloop.microtask"
+    ],
+    "terms": [
+      "rAF",
+      "刷新率",
+      "掉帧"
+    ],
+    "hook": "`setTimeout(fn, 16)` 只保证「至少等 16ms」，并不对齐显示器 VSync；动画回调应交给 `requestAnimationFrame` 在绘制前统一执行。",
+    "predict": {
+      "language": "javascript",
+      "code": "const hz = 60;\nconsole.log(Math.round(1000 / hz));",
+      "options": [
+        {
+          "label": "17",
+          "isCorrect": true,
+          "feedback": "1000 / 60 = 16.666...，Math.round 四舍五入为 17ms。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "Math.floor 才是 16，Math.round 是 17。"
+        }
+      ]
+    },
+    "pitfall": "切到后台标签页时浏览器会自动暂停 `rAF` 省电，动画位置计算应基于时间差 `deltaMs`，而不是假定每帧固定前进 1px。",
+    "drill": {
+      "language": "javascript",
+      "prompt": "打印 120Hz 屏幕上单帧预算向下取整的毫秒数 `8`。",
+      "starterCode": "console.log(Math.floor(1000 / 60));",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `60` 改为 `120`。"
+      ],
+      "solutionCode": "console.log(Math.floor(1000 / 120));"
+    },
+    "review": {
+      "question": "做网页动画为什么优先用 `requestAnimationFrame` 而不是 `setInterval`？",
+      "answer": "rAF 对齐显示器 VSync 绘制时机，并在后台标签页自动暂停以节省电量和 CPU。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "fe.eventloop.reflow",
+    "title": "减少重排：优先用 transform 做动画",
+    "difficulty": "intermediate",
+    "prereq": [
+      "fe.eventloop.raf"
+    ],
+    "terms": [
+      "重排",
+      "重绘",
+      "合成层"
+    ],
+    "hook": "修改 `top/left/width` 会触发布局重排（Layout），而修改 `transform` 或 `opacity` 可直接交给 GPU 合成层处理，开销小得多。",
+    "predict": {
+      "language": "javascript",
+      "code": "const cheap = ['transform', 'opacity'];\nconsole.log(cheap.includes('transform'));",
+      "options": [
+        {
+          "label": "true",
+          "isCorrect": true,
+          "feedback": "transform 与 opacity 可走合成层，避免重排。"
+        },
+        {
+          "label": "false",
+          "isCorrect": false,
+          "feedback": "数组中明确包含 'transform'。"
+        }
+      ]
+    },
+    "pitfall": "在循环里交替读写 `el.style.width = ...` 与 `el.offsetWidth` 会触发「强制同步布局（Layout Thrashing）」。",
+    "drill": {
+      "language": "javascript",
+      "prompt": "写出动画中最推荐替代 `left/top` 的 CSS 属性名。",
+      "starterCode": "left",
+      "expectedOutput": "transform\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `transform`。"
+      ],
+      "solutionCode": "transform"
+    },
+    "review": {
+      "question": "动画修改 `transform` 相比修改 `left` 有什么优势？",
+      "answer": "通常可以跳过 Layout 重排与 Paint 重绘，直接由合成线程/GPU 处理。"
+    }
+  }
+]

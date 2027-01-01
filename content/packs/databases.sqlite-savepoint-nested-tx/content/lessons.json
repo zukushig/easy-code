@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-savepoint-nested-tx.no-nested-begin",
+    "title": "普通 BEGIN 不能嵌套，SAVEPOINT 才支持事务内局部回滚",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "SAVEPOINT",
+      "ROLLBACK TO",
+      "嵌套事务"
+    ],
+    "hook": "SQLite 里连续写两次 `BEGIN` 会直接报错 `cannot start a transaction within a transaction`。想在大事务里尝试一个可能失败的子步骤（失败只回退该步不牵连前面已成功的写入），必须用 **`SAVEPOINT sp1`**。",
+    "predict": {
+      "language": "python",
+      "code": "committed = ['step1']\n# step2 触发 ROLLBACK TO sp2\nprint(committed)",
+      "options": [
+        {
+          "label": "['step1']",
+          "isCorrect": true,
+          "feedback": "回滚到 sp2 只撤销 step2，外层已完成的 step1 完好保留。"
+        },
+        {
+          "label": "[]",
+          "isCorrect": false,
+          "feedback": "只有不带 TO 的完整 ROLLBACK 才会清空整个外层事务。"
+        }
+      ]
+    },
+    "pitfall": "执行 `ROLLBACK TO sp1` 会撤销 `sp1` 之后的修改，但 **`sp1` 本身依然存活在栈上**，别忘了最后 `RELEASE sp1` 结束它！",
+    "drill": {
+      "language": "python",
+      "prompt": "依次执行 `SAVEPOINT a` -> 插 `1` -> `SAVEPOINT b` -> 插 `2` -> `ROLLBACK TO b` -> 插 `3` -> `RELEASE a`，最终库里有几条插入数据（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 被回滚了，只保留 1 和 3，共 2 条。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "SQLite 中执行 `ROLLBACK TO sp1` 与执行 `ROLLBACK` 有什么本质区别？",
+      "answer": "`ROLLBACK TO sp1` 仅撤销该保存点之后的局部操作并保留外层事务；`ROLLBACK` 会彻底撤销整个最外层事务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-savepoint-nested-tx.release-vs-commit",
+    "title": "RELEASE 只把内层改动合并到外层，不直接落盘提交",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-savepoint-nested-tx.no-nested-begin"
+    ],
+    "terms": [
+      "RELEASE SAVEPOINT",
+      "原子合并",
+      "外层回滚"
+    ],
+    "hook": "`RELEASE sp_inner` **并不是立刻 fsync 提交到磁盘**——它只是“把内层保存点弹栈合并进外层事务”。如果外层事务随后出错执行 `ROLLBACK`，刚刚 `RELEASE` 掉的内层改动一样会被**一并回滚**！",
+    "predict": {
+      "language": "python",
+      "code": "outer_ok = False\ninner_released = True\nfinal_persisted = inner_released and outer_ok\nprint(final_persisted)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "外层事务最终回滚时，已 RELEASE 的内层修改也会一起被撤销。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "只有最外层事务提交（或最外层 SAVEPOINT 被 RELEASE）才会真正持久化。"
+        }
+      ]
+    },
+    "pitfall": "在 ORM 或通用 Repository 层封装事务助手时，优先用 `SAVEPOINT` 而不是裸 `BEGIN`，这样任意函数互相调用嵌套都不会炸。",
+    "drill": {
+      "language": "python",
+      "prompt": "在没有外层 `BEGIN` 的情况下直接执行 `SAVEPOINT top` -> 写入 -> `RELEASE top`，这次操作是否真正持久化落盘（输出 `1` 表示是）（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "最外层 SAVEPOINT 的 RELEASE 等价于 COMMIT。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "在 SQLite 中，当内层 `SAVEPOINT` 被 `RELEASE` 后，如果外层事务随后发生 `ROLLBACK`，内层数据会保留吗？",
+      "answer": "不会；内层 `RELEASE` 只是将变更合并入外层事务，外层回滚会连带撤销所有已合并的内层变更。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-savepoint-nested-tx.partial-batch-import",
+    "title": "用逐条 SAVEPOINT 实现批量导入时“坏一行不影响其他好行”",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-savepoint-nested-tx.release-vs-commit"
+    ],
+    "terms": [
+      "批量导入",
+      "容错回滚",
+      "CHECK 约束"
+    ],
+    "hook": "一次导入 1,000 条外部知识卡片放进 1 个外层大事务（速度极快）；给每条记录包一个极轻量的 `SAVEPOINT item`，遇到单条违反唯一约束/JSON 错误时只回滚那 1 条并记日志，其余 999 条秒速成功入库！",
+    "predict": {
+      "language": "python",
+      "code": "total, bad = 1000, 3\nprint(total - bad)",
+      "options": [
+        {
+          "label": "997",
+          "isCorrect": true,
+          "feedback": "坏数据单条回滚隔离，其余 997 条健康记录在同一事务中高速提交。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "不会因为 3 条脏数据导致整个批次全部作废。"
+        }
+      ]
+    },
+    "pitfall": "保存点名称若是动态拼接必须用固定合法标识符（如 `sp_row`），严禁把用户输入直接拼进 `SAVEPOINT` 语句。",
+    "drill": {
+      "language": "python",
+      "prompt": "批量导入 `500` 条记录，若单事务内第 `12` 条和第 `88` 条触发 `UNIQUE` 冲突被局部回滚，最终成功入库多少条（`498`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "498\n",
+      "validationMode": "exact",
+      "hints": [
+        "500 - 2 = 498。"
+      ],
+      "solutionCode": "print(500 - 2)"
+    },
+    "review": {
+      "question": "在批量导入数据时，为什么推荐“外层单一事务 + 单条 SAVEPOINT”而不是“每条独立 BEGIN/COMMIT”？",
+      "answer": "避免了每条记录都触发一次昂贵的磁盘 `fsync` 刷盘，同时仍保留单条失败互不连坐的容错能力。"
+    }
+  }
+]

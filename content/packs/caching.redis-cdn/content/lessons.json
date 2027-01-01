@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "caching.redis-cdn.hit-ratio",
+    "title": "缓存命中率决定回源压力",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "缓存命中率",
+      "回源",
+      "Redis"
+    ],
+    "hook": "命中率从 `90%` 提升到 `99%` 看似只多了 9 个百分点，但**回源数据库的流量直接骤降 10 倍**（10% -> 1%）。",
+    "predict": {
+      "language": "python",
+      "code": "total = 1000\nprint(int(total * (1 - 0.99)), int(total * (1 - 0.90)))",
+      "options": [
+        {
+          "label": "10 100",
+          "isCorrect": true,
+          "feedback": "回源量从 100 直接降为 10。"
+        },
+        {
+          "label": "990 900",
+          "isCorrect": false,
+          "feedback": "那是命中数而非回源未命中数。"
+        }
+      ]
+    },
+    "pitfall": "把大量一次性随机 key（如搜索长尾词）也全塞进有上限的内存缓存里，会把真正的高频热点挤出去拉低命中率。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算总请求 `5000` 次、命中率 `96%` 时的实际回源请求数（`200`）。",
+      "starterCode": "total, hit = 5000, 0.96\nprint(0)",
+      "expectedOutput": "200\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(total * (1 - hit))`。"
+      ],
+      "solutionCode": "total, hit = 5000, 0.96\nprint(int(total * (1 - hit)))"
+    },
+    "review": {
+      "question": "为什么缓存命中率从 95% 升到 99% 对后端数据库是巨大减负？",
+      "answer": "回源率从 5% 降到了 1%，数据库承受的读压力直接缩小为原来的五分之一。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "caching.redis-cdn.cdn-cache-control",
+    "title": "Cache-Control 与内容哈希强缓存",
+    "difficulty": "intermediate",
+    "prereq": [
+      "caching.redis-cdn.hit-ratio"
+    ],
+    "terms": [
+      "CDN",
+      "Cache-Control",
+      "immutable"
+    ],
+    "hook": "给带内容哈希的静态资源（如 `app.a1b2c3.js`）设 `max-age=31536000, immutable` 让浏览器与 CDN 缓存一年零回源；HTML 入口则设短缓存或 `no-cache`。",
+    "predict": {
+      "language": "python",
+      "code": "asset = 'bundle.9f2a.js'\nprint('immutable' if '.' in asset else 'short')",
+      "options": [
+        {
+          "label": "immutable",
+          "isCorrect": true,
+          "feedback": "文件名含内容哈希，发版会变新文件名，可放心强缓存。"
+        },
+        {
+          "label": "short",
+          "isCorrect": false,
+          "feedback": "只有无哈希入口 HTML 才需短缓存。"
+        }
+      ]
+    },
+    "pitfall": "给包含用户隐私数据的 API 响应误设 `Cache-Control: public` 会被共享 CDN 缓存并展示给其他登录用户（严重越权）。",
+    "drill": {
+      "language": "python",
+      "prompt": "若私有接口响应含用户令牌，应输出 `'private'` 还是 `'public'`（打印 `private`）。",
+      "starterCode": "contains_user_data = True\nprint('public')",
+      "expectedOutput": "private\n",
+      "validationMode": "exact",
+      "hints": [
+        "含用户私有数据必须设 `private`。"
+      ],
+      "solutionCode": "contains_user_data = True\nprint('private' if contains_user_data else 'public')"
+    },
+    "review": {
+      "question": "静态 JS/CSS 文件名带上内容哈希后有什么好处？",
+      "answer": "可以安全设置超长强缓存，既让老用户秒开又能在发新版本时靠新 URL 立即生效。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "caching.redis-cdn.redis-hotkey",
+    "title": "Redis 单线程大 Key 与热 Key 风险",
+    "difficulty": "intermediate",
+    "prereq": [
+      "caching.redis-cdn.cdn-cache-control"
+    ],
+    "terms": [
+      "Redis",
+      "大 Key",
+      "热 Key"
+    ],
+    "hook": "Redis 主命令循环是单线程的：一条 `HGETALL` 读取百万元素的大 Hash 会阻塞后面所有客户端几十毫秒，瞬间引起全站超时。",
+    "predict": {
+      "language": "python",
+      "code": "hash_len = 500000\nprint('scan' if hash_len > 10000 else 'hgetall')",
+      "options": [
+        {
+          "label": "scan",
+          "isCorrect": true,
+          "feedback": "大集合必须用 HSCAN 分批迭代避免阻塞主线程。"
+        },
+        {
+          "label": "hgetall",
+          "isCorrect": false,
+          "feedback": "全量读取会直接堵死 Redis。"
+        }
+      ]
+    },
+    "pitfall": "在生产高峰直接对大 Set/ZSet 执行 `DEL` 也会阻塞主线程，应改用异步释放内存的 `UNLINK`。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 key 元素数 `[200, 50000, 800]` 中需要拆分的超标大 Key（`> 10000`）数量（`1`）。",
+      "starterCode": "sizes = [200, 50000, 800]\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `s > 10000` 的数量。"
+      ],
+      "solutionCode": "sizes = [200, 50000, 800]\nprint(sum(1 for s in sizes if s > 10000))"
+    },
+    "review": {
+      "question": "删除 Redis 里的超大 key 应该用什么命令替代 `DEL`？",
+      "answer": "`UNLINK`，它只先在主线程摘除键名，把耗时内存释放交给后台线程异步完成。"
+    }
+  }
+]

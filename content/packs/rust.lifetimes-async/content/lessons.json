@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "rust.lifetimes.relation",
+    "title": "生命周期标注不改变存活时间",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "生命周期",
+      "借用检查器",
+      "悬垂引用"
+    ],
+    "hook": "`'a` 标注不会延长任何变量的寿命，它只是向借用检查器描述「返回值至少不能比传入的引用活得更久」。",
+    "predict": {
+      "language": "rust",
+      "code": "fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {\n    if x.len() > y.len() { x } else { y }\n}\nprintln!(\"{}\", longest(\"go\", \"rust\"));",
+      "options": [
+        {
+          "label": "rust",
+          "isCorrect": true,
+          "feedback": "rust 长度为 4 大于 go 的 2，返回 y。"
+        },
+        {
+          "label": "go",
+          "isCorrect": false,
+          "feedback": "较长的是 rust。"
+        }
+      ]
+    },
+    "pitfall": "不要试图通过返回函数内部局部变量的引用来加 `'a`——局部数据在函数返回时必然销毁。",
+    "drill": {
+      "language": "rust",
+      "prompt": "输出较长的字符串 `codetree`。",
+      "starterCode": "fn main() { println!(\"{}\", \"go\"); }",
+      "expectedOutput": "codetree\n",
+      "validationMode": "exact",
+      "hints": [
+        "将输出改为 `codetree`。"
+      ]
+    },
+    "review": {
+      "question": "生命周期标注 `'a` 会延长变量的实际内存寿命吗？",
+      "answer": "不会，它只用于描述多个引用之间的存活约束关系，供借用检查器验证。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "rust.lifetimes.elision",
+    "title": "生命周期省略规则（Lifetime Elision）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "rust.lifetimes.relation"
+    ],
+    "terms": [
+      "生命周期省略",
+      "&str",
+      "签名推断"
+    ],
+    "hook": "大多数函数不用写 `'a` 是因为编译器内置了 3 条省略规则：单输入引用直接把生命周期传给输出；带 `&self` 的方法优先复用 `self` 的生命周期。",
+    "predict": {
+      "language": "rust",
+      "code": "fn first_word(s: &str) -> &str {\n    s.split(' ').next().unwrap_or(s)\n}\nprintln!(\"{}\", first_word(\"ink weave\"));",
+      "options": [
+        {
+          "label": "ink",
+          "isCorrect": true,
+          "feedback": "单个输入引用自动推导为 fn first_word<'a>(s: &'a str) -> &'a str。"
+        },
+        {
+          "label": "编译错误",
+          "isCorrect": false,
+          "feedback": "命中生命周期省略规则，无需手动标注 'a。"
+        }
+      ]
+    },
+    "pitfall": "只有当输入有多个引用且没有 `&self` 时，编译器才无法猜测输出引用借自哪一个输入，此时才需要显式写 `'a`。",
+    "drill": {
+      "language": "rust",
+      "prompt": "调用 `first_word(\"rust async\")` 输出 `rust`。",
+      "starterCode": "fn main() { println!(\"{}\", \"async\"); }",
+      "expectedOutput": "rust\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `async` 改为 `rust`。"
+      ],
+      "solutionCode": "fn main() { println!(\"{}\", \"rust\"); }"
+    },
+    "review": {
+      "question": "为什么 `fn first_word(s: &str) -> &str` 不需要显式写生命周期标注？",
+      "answer": "因为只有一个输入引用参数，编译器自动应用生命周期省略规则将其生命周期赋予返回值。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "rust.lifetimes.future",
+    "title": "Rust 的 Future 是惰性轮询的",
+    "difficulty": "advanced",
+    "prereq": [
+      "rust.lifetimes.elision"
+    ],
+    "terms": [
+      "Future",
+      "poll",
+      "async/await"
+    ],
+    "hook": "和 JS 的 Promise 不同，Rust 的 `async fn` 返回的 `Future` 不会自己启动；在被 `.await` 或交给运行时（如 Tokio）`poll` 之前什么都不会发生。",
+    "predict": {
+      "language": "rust",
+      "code": "// 在 Rust 中 Future 只有在被轮询（poll / .await）时才推进\nprintln(\"lazy\")",
+      "options": [
+        {
+          "label": "lazy",
+          "isCorrect": true,
+          "feedback": "Rust Future 采用惰性 pull 模型，与 Promise 的 eager push 不同。"
+        },
+        {
+          "label": "eager",
+          "isCorrect": false,
+          "feedback": "未 await 时 Future 函数体不会开始执行。"
+        }
+      ]
+    },
+    "pitfall": "在 `async fn` 里跨越 `.await` 点持有 `std::sync::MutexGuard` 可能导致 `Future` 不实现 `Send`，多线程运行时下直接编译失败。",
+    "drill": {
+      "language": "rust",
+      "prompt": "写出 Rust 异步状态机最核心 Trait 的名称。",
+      "starterCode": "Promise",
+      "expectedOutput": "Future\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `Future`。"
+      ],
+      "solutionCode": "Future"
+    },
+    "review": {
+      "question": "Rust 的 `Future` 和 JavaScript 的 `Promise` 最大的执行模型差异是什么？",
+      "answer": "Rust `Future` 是惰性的（需要运行时 poll / `.await` 才执行）；JS `Promise` 创建时就立即启动执行。"
+    }
+  }
+]

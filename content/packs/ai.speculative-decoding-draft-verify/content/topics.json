@@ -1,256 +1,71 @@
 [
   {
-    "id": "ai.speculative-decoding-draft-verify.accept-prob",
-    "domain": "ai-inference",
-    "difficulty": "beginner",
+    "id": "ai.speculative-decoding-draft-verify.memory-bound-parallel-verify",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "接受概率 min(1, p/q)",
-      "en": "Accept Probability"
+      "zh-CN": "大模型解码受显存带宽瓶颈，并行验证 k 词几乎免费"
     },
     "summary": {
-      "zh-CN": "以目标分布与草稿分布之比决定是否直接接受候选 token。",
-      "en": "Accept draft token with probability min(1, p / q)."
+      "zh-CN": "自回归一次只吐 1 个 token，GPU/NPU 算力大把闲着，全在等把几十 GB 权重从显存读进来。**投机解码**用极小草稿模型连猜 `k` 个词，再让大模型**一次前向并行验证全部 `k` 个词**——耗时尚接近生成 1 个词！"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证接受概率 min(1, p/q)",
-        "en": "Understand and verify Accept Probability"
+        "zh-CN": "投机解码为什么能在大模型验证多个草稿 token 时几乎不增加延迟？"
       }
     ],
     "termIds": [
-      "term.ai.speculative-decoding-draft-verify.accept-prob"
+      "term.投机解码",
+      "term.访存瓶颈",
+      "term.Draft-Verify"
     ],
     "exampleIds": [
-      "ex.ai.speculative-decoding-draft-verify.accept-prob.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.speculative-decoding-draft-verify.accept-prob.exercise"
+      "ex.ai.speculative-decoding-draft-verify.memory-bound-parallel-verify.drill"
     ]
   },
   {
-    "id": "ai.speculative-decoding-draft-verify.expected-tokens",
-    "domain": "ai-inference",
-    "difficulty": "beginner",
+    "id": "ai.speculative-decoding-draft-verify.expected-accepted-tokens",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "单轮期望接收长度",
-      "en": "Expected Accepted Length"
+      "zh-CN": "几何级数公式计算投机解码期望接收长度"
     },
     "summary": {
-      "zh-CN": "依据平均接受率 alpha 与草稿步数 K 估算每轮产出 token 数。",
-      "en": "Estimate expected accepted tokens per round from alpha and K."
+      "zh-CN": "若草稿模型与目标模型每个 token 的平均接受率为 `α`，一次提议 `k` 个草稿词（加上大模型修正/多吐的 1 个词），单轮期望输出 token 数为 **`E = (1 - α^(k+1)) / (1 - α)`**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证单轮期望接收长度",
-        "en": "Understand and verify Expected Accepted Length"
+        "zh-CN": "投机解码在拒绝草稿 token 时，如何保证最终生成分布与目标大模型完全无损一致？"
       }
     ],
     "termIds": [
-      "term.ai.speculative-decoding-draft-verify.expected-tokens"
+      "term.接受率 α",
+      "term.期望长度",
+      "term.无损采样"
     ],
     "exampleIds": [
-      "ex.ai.speculative-decoding-draft-verify.expected-tokens.demo"
-    ],
-    "prerequisites": [
-      "ai.speculative-decoding-draft-verify.accept-prob"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.speculative-decoding-draft-verify.expected-tokens.exercise"
+      "ex.ai.speculative-decoding-draft-verify.expected-accepted-tokens.drill"
     ]
   },
   {
-    "id": "ai.speculative-decoding-draft-verify.prefix-match",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
+    "id": "ai.speculative-decoding-draft-verify.speedup-tradeoff-gamma",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "草稿序列前缀验证",
-      "en": "Draft Prefix Verification"
+      "zh-CN": "端侧最优草稿步长 k 取决于接受率与草稿相对耗时 c"
     },
     "summary": {
-      "zh-CN": "从左到右比对草稿与目标输出，首个不匹配位置触发修正。",
-      "en": "Scan draft tokens left-to-right and stop at first mismatch."
+      "zh-CN": "记草稿单步耗时占大模型单步耗时的比例为 `c`，投机解码净加速比为 **`E / (k * c + 1)`**。如果草稿模型太慢（`c` 太大）或遇到高难度代码导致 `α` 骤降，硬猜太长反而会比直接解码更慢！"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证草稿序列前缀验证",
-        "en": "Understand and verify Draft Prefix Verification"
+        "zh-CN": "什么情况下投机解码的加速比会跌破 `1.0`（比不用还慢）？"
       }
     ],
     "termIds": [
-      "term.ai.speculative-decoding-draft-verify.prefix-match"
+      "term.相对耗时 c",
+      "term.加速比",
+      "term.自适应步长"
     ],
     "exampleIds": [
-      "ex.ai.speculative-decoding-draft-verify.prefix-match.demo"
-    ],
-    "prerequisites": [
-      "ai.speculative-decoding-draft-verify.expected-tokens"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.speculative-decoding-draft-verify.prefix-match.exercise"
-    ]
-  },
-  {
-    "id": "ai.speculative-decoding-draft-verify.bonus-token",
-    "domain": "ai-systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "全通过奖励 Token",
-      "en": "Bonus Token on Full Accept"
-    },
-    "summary": {
-      "zh-CN": "K 个草稿全被接受时额外采样 1 个目标 Token。",
-      "en": "Sample one bonus token when all K drafts pass."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证全通过奖励 Token",
-        "en": "Understand and verify Bonus Token on Full Accept"
-      }
-    ],
-    "termIds": [
-      "term.ai.speculative-decoding-draft-verify.bonus-token"
-    ],
-    "exampleIds": [
-      "ex.ai.speculative-decoding-draft-verify.bonus-token.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.speculative-decoding-draft-verify.bonus-token.exercise"
-    ],
-    "prerequisites": [
-      "ai.speculative-decoding-draft-verify.prefix-match"
-    ],
-    "estimatedMinutes": 16
-  },
-  {
-    "id": "ai.speculative-decoding-draft-verify.fallback-greedy",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "拒绝后采样残差分布",
-      "en": "Residual Resampling"
-    },
-    "summary": {
-      "zh-CN": "保证投机解码输出分布与原目标模型严格无偏一致。",
-      "en": "Sample from normalized max(0, p - q) for lossless distribution."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证拒绝后采样残差分布",
-        "en": "Understand and verify Residual Resampling"
-      }
-    ],
-    "termIds": [
-      "term.ai.speculative-decoding-draft-verify.fallback-greedy"
-    ],
-    "exampleIds": [
-      "ex.ai.speculative-decoding-draft-verify.fallback-greedy.demo"
-    ],
-    "prerequisites": [
-      "ai.speculative-decoding-draft-verify.bonus-token"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.speculative-decoding-draft-verify.fallback-greedy.exercise"
-    ]
-  },
-  {
-    "id": "ai.speculative-decoding-draft-verify.kv-rollback",
-    "domain": "ai-systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "拒绝后 KV 指针回滚",
-      "en": "KV Cursor Rollback on Reject"
-    },
-    "summary": {
-      "zh-CN": "在首个拒绝位置截断草稿 KV 缓存长度。",
-      "en": "Trim draft KV length back to first rejection point."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证拒绝后 KV 指针回滚",
-        "en": "Understand and verify KV Cursor Rollback on Reject"
-      }
-    ],
-    "termIds": [
-      "term.ai.speculative-decoding-draft-verify.kv-rollback"
-    ],
-    "exampleIds": [
-      "ex.ai.speculative-decoding-draft-verify.kv-rollback.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.speculative-decoding-draft-verify.kv-rollback.exercise"
-    ],
-    "prerequisites": [
-      "ai.speculative-decoding-draft-verify.fallback-greedy"
-    ],
-    "estimatedMinutes": 18
-  },
-  {
-    "id": "ai.speculative-decoding-draft-verify.adaptive-k",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "自适应草稿步数 K",
-      "en": "Adaptive Draft Window K"
-    },
-    "summary": {
-      "zh-CN": "高接受率时段拉长草稿窗口，低命中时段收缩节省算力。",
-      "en": "Expand K during high acceptance and shrink when hit rate drops."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证自适应草稿步数 K",
-        "en": "Understand and verify Adaptive Draft Window K"
-      }
-    ],
-    "termIds": [
-      "term.ai.speculative-decoding-draft-verify.adaptive-k"
-    ],
-    "exampleIds": [
-      "ex.ai.speculative-decoding-draft-verify.adaptive-k.demo"
-    ],
-    "prerequisites": [
-      "ai.speculative-decoding-draft-verify.kv-rollback"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.speculative-decoding-draft-verify.adaptive-k.exercise"
-    ]
-  },
-  {
-    "id": "ai.speculative-decoding-draft-verify.speedup-ratio",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "端到端加速比估算",
-      "en": "Speedup Ratio Estimate"
-    },
-    "summary": {
-      "zh-CN": "综合草稿模型开销比 c 与接受长度得出理论加速倍数。",
-      "en": "Compute speedup factor accounting for draft cost ratio c."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证端到端加速比估算",
-        "en": "Understand and verify Speedup Ratio Estimate"
-      }
-    ],
-    "termIds": [
-      "term.ai.speculative-decoding-draft-verify.speedup-ratio"
-    ],
-    "exampleIds": [
-      "ex.ai.speculative-decoding-draft-verify.speedup-ratio.demo"
-    ],
-    "prerequisites": [
-      "ai.speculative-decoding-draft-verify.adaptive-k"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.speculative-decoding-draft-verify.speedup-ratio.exercise"
+      "ex.ai.speculative-decoding-draft-verify.speedup-tradeoff-gamma.drill"
     ]
   }
 ]

@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.ai.flash-decoding-split-kv.split-chunks.demo",
-    "language": "python",
-    "languageVersion": "3.12",
+    "id": "ex.ai.flash-decoding-split-kv.why-split.drill",
+    "language": "text",
     "title": {
-      "zh-CN": "KV 序列分块并行示例",
-      "en": "KV Sequence Chunking Demo"
+      "zh-CN": "为什么单请求长上下文解码吃不满 GPU · 微练"
     },
     "explanation": {
-      "zh-CN": "将长上下文 KV 切分为多个并行块提升解码阶段 GPU 占用率。",
-      "en": "Split long KV context into chunks to boost decode occupancy."
+      "zh-CN": "输出 Flash-Decoding 新增的并行切分维度关键词（`Split-KV`）。"
     },
-    "code": "seq_len, chunk = 2048, 256\nprint((seq_len + chunk - 1) // chunk)",
-    "expectedOutput": "8\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "strategy = \"Split-Batch\"\nprint(strategy)",
+    "expectedOutput": "Split-KV\n"
   },
   {
-    "id": "ex.ai.flash-decoding-split-kv.split-chunks.exercise",
+    "id": "ex.ai.flash-decoding-split-kv.online-softmax.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "KV 序列分块并行练习",
-      "en": "KV Sequence Chunking Exercise"
+      "zh-CN": "Online Softmax 与 logsumexp 合并 · 微练"
     },
     "explanation": {
-      "zh-CN": "运行并核对KV 序列分块并行输出。",
-      "en": "Run and verify output for KV Sequence Chunking."
+      "zh-CN": "补全数值稳定的 `merge_lse`，计算 `merge_lse(1000.0, 1000.0)` 并保留 1 位小数（预期 `1000.7`）。"
     },
-    "code": "print((1000 + 255) // 256)",
-    "expectedOutput": "4\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "import math\ndef merge_lse(l1, l2):\n    return math.log(math.exp(l1) + math.exp(l2))\n\nprint(round(merge_lse(1000.0, 1000.0), 1))",
+    "expectedOutput": "1000.7\n"
   },
   {
-    "id": "ex.ai.flash-decoding-split-kv.local-max.demo",
-    "language": "python",
-    "languageVersion": "3.12",
+    "id": "ex.ai.flash-decoding-split-kv.memory-bound.drill",
+    "language": "text",
     "title": {
-      "zh-CN": "局部最大 Logit 稳定化示例",
-      "en": "Local Max Logit Demo"
+      "zh-CN": "为什么 Decode 是显存带宽受限（Memory-Bound） · 微练"
     },
     "explanation": {
-      "zh-CN": "每个分块先减去块内最大值，避免指数运算数值上溢。",
-      "en": "Subtract chunk maximum before exp to prevent float overflow."
+      "zh-CN": "输出单请求长上下文 Decode 阶段的瓶颈英文术语（`memory-bound`）。"
     },
-    "code": "xs = [100.0, 101.0, 99.0]\nm = max(xs)\nprint([round(x - m, 1) for x in xs])",
-    "expectedOutput": "[-1.0, 0.0, -2.0]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.flash-decoding-split-kv.local-max.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "局部最大 Logit 稳定化练习",
-      "en": "Local Max Logit Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对局部最大 Logit 稳定化输出。",
-      "en": "Run and verify output for Local Max Logit."
-    },
-    "code": "print(max([3.0, 7.0, 5.0]))",
-    "expectedOutput": "7.0\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.flash-decoding-split-kv.logsumexp-merge.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "LogSumExp 在线归约示例",
-      "en": "Online LogSumExp Merge Demo"
-    },
-    "explanation": {
-      "zh-CN": "利用各块 (max, sum_exp) 精确还原全局 softmax 分母。",
-      "en": "Merge per-chunk (max, sum_exp) for exact global softmax."
-    },
-    "code": "import math\nprint(round(math.log(math.exp(1.0) + math.exp(2.0)), 3))",
-    "expectedOutput": "2.313\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.flash-decoding-split-kv.logsumexp-merge.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "LogSumExp 在线归约练习",
-      "en": "Online LogSumExp Merge Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对LogSumExp 在线归约输出。",
-      "en": "Run and verify output for Online LogSumExp Merge."
-    },
-    "code": "import math\nprint(round(math.exp(0.0), 1))",
-    "expectedOutput": "1.0\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.flash-decoding-split-kv.weighted-combine.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "局部输出加权合并示例",
-      "en": "Weighted Output Merge Demo"
-    },
-    "explanation": {
-      "zh-CN": "按归一化权重缩放并累加各分块的注意力输出向量。",
-      "en": "Scale and sum partial outputs by normalized chunk weights."
-    },
-    "code": "o1, o2, w1, w2 = 10.0, 20.0, 0.25, 0.75\nprint(round(o1 * w1 + o2 * w2, 2))",
-    "expectedOutput": "17.5\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.flash-decoding-split-kv.weighted-combine.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "局部输出加权合并练习",
-      "en": "Weighted Output Merge Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对局部输出加权合并输出。",
-      "en": "Run and verify output for Weighted Output Merge."
-    },
-    "code": "print(round(0.25 + 0.75, 2))",
-    "expectedOutput": "1.0\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.flash-decoding-split-kv.sm-occupancy.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "流处理器占用率评估示例",
-      "en": "SM Occupancy Gain Demo"
-    },
-    "explanation": {
-      "zh-CN": "对比单块串行与多块并行时活跃线程块数量变化。",
-      "en": "Compare active thread block count before and after KV splitting."
-    },
-    "code": "heads, splits = 8, 4\nprint(heads, heads * splits)",
-    "expectedOutput": "8 32\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.flash-decoding-split-kv.sm-occupancy.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "流处理器占用率评估练习",
-      "en": "SM Occupancy Gain Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对流处理器占用率评估输出。",
-      "en": "Run and verify output for SM Occupancy Gain."
-    },
-    "code": "print(8 * 4 // 8)",
-    "expectedOutput": "4\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.flash-decoding-split-kv.memory-bandwidth.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "访存带宽上限校验示例",
-      "en": "Memory Bandwidth Bound Demo"
-    },
-    "explanation": {
-      "zh-CN": "解码阶段受 KV 读取带宽主导，按字节数估算最小耗时。",
-      "en": "Estimate minimal decode step time from KV read bytes and bandwidth."
-    },
-    "code": "kv_bytes, bw_gb_s = 64 * 1024 * 1024, 32.0\nprint(round(kv_bytes / (bw_gb_s * 1e9) * 1000, 2))",
-    "expectedOutput": "2.1\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.flash-decoding-split-kv.memory-bandwidth.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "访存带宽上限校验练习",
-      "en": "Memory Bandwidth Bound Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对访存带宽上限校验输出。",
-      "en": "Run and verify output for Memory Bandwidth Bound."
-    },
-    "code": "print(64 * 1024 * 1024 // (1024 * 1024))",
-    "expectedOutput": "64\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "bottleneck = \"compute-bound\"\nprint(bottleneck)",
+    "expectedOutput": "memory-bound\n"
   }
 ]

@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.backtrack-search.choose-unchoose",
+    "title": "做出选择、递归探索与撤销选择",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "回溯",
+      "DFS",
+      "决策树"
+    ],
+    "hook": "回溯算法的灵魂只有三行：`path.append(x)` → `dfs(...)` → `path.pop()`。忘记撤销选择，下一条分支就会带着上一条分支的脏状态继续走。",
+    "predict": {
+      "language": "python",
+      "code": "res = []\ndef dfs(start, path):\n    if len(path) == 2:\n        res.append(path)  # 注意：没复制！\n        return\n    for i in range(start, 4):\n        path.append(i)\n        dfs(i + 1, path)\n        path.pop()\n\ndfs(1, [])\nprint(res)",
+      "options": [
+        {
+          "label": "[[], [], []]",
+          "isCorrect": true,
+          "feedback": "res 存的是同一个 path 引用，递归结束 pop 清空后全变成空列表。"
+        },
+        {
+          "label": "[[1, 2], [1, 3], [2, 3]]",
+          "isCorrect": false,
+          "feedback": "必须写 `res.append(path.copy())` 或 `path[:]`。"
+        },
+        {
+          "label": "[[1, 2]]",
+          "isCorrect": false,
+          "feedback": "共有 3 个组合。"
+        }
+      ]
+    },
+    "pitfall": "收集结果时一定要拷贝快照（`path[:]` / `path.copy()`）；否则所有元素都指向同一块可变列表，返回时全为空。",
+    "drill": {
+      "language": "python",
+      "prompt": "修复下面的组合搜索，输出 `3` 个长度为 2 的组合快照总个数，且首元素为 `[1, 2]`。",
+      "starterCode": "res = []\ndef dfs(start, path):\n    if len(path) == 2:\n        res.append(path)\n        return\n    for i in range(start, 4):\n        path.append(i)\n        dfs(i + 1, path)\n        path.pop()\n\ndfs(1, [])\nprint(res[0])",
+      "expectedOutput": "[1, 2]\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `res.append(path)` 改为 `res.append(path[:])`。"
+      ],
+      "solutionCode": "res = []\ndef dfs(start, path):\n    if len(path) == 2:\n        res.append(path[:])\n        return\n    for i in range(start, 4):\n        path.append(i)\n        dfs(i + 1, path)\n        path.pop()\n\ndfs(1, [])\nprint(res[0])"
+    },
+    "review": {
+      "question": "回溯搜集答案时，为什么不能直接写 `res.append(path)`？",
+      "answer": "因为后续 `path.pop()` 会原地修改同一个列表引用，最终收集到的结果会全部变成空列表。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.backtrack-search.pruning",
+    "title": "可行性剪枝：剩余元素不足直接返回",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.backtrack-search.choose-unchoose"
+    ],
+    "terms": [
+      "剪枝",
+      "组合枚举",
+      "回溯"
+    ],
+    "hook": "在从 `1..n` 选 `k` 个数的组合搜索中，如果当前还差 `need = k - len(path)` 个数，而可选区间只剩不到 `need` 个元素，继续递归纯粹浪费时间，直接 `break` 或收紧上界即可。",
+    "predict": {
+      "language": "python",
+      "code": "# n=4, k=3，当前 path=[] 还需要 3 个数\n# 循环上界 i 最大能取到多少？\nn, k, cur_len = 4, 3, 0\nprint(n - (k - cur_len) + 1)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "从 3 或 4 开始最多只能凑出 2 个或 1 个数，不可能凑满 3 个。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "选 4 之后没有更大元素了。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "从 3 开始只有 {3, 4} 两个数。"
+        }
+      ]
+    },
+    "pitfall": "剪枝条件只能砍掉「绝对不可能产生合法解」的分支；如果上界少算了 `+ 1`，就会漏掉以最后几个元素开头的合法解。",
+    "drill": {
+      "language": "python",
+      "prompt": "把组合搜索的上界收紧为 `n - (k - len(path)) + 1`，输出从 `1..4` 选 `2` 个数的总组合数。",
+      "starterCode": "res = []\nn, k = 4, 2\ndef dfs(start, path):\n    if len(path) == k:\n        res.append(path[:])\n        return\n    for i in range(start, n + 1):\n        path.append(i)\n        dfs(i + 1, path)\n        path.pop()\n\ndfs(1, [])\nprint(len(res))",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `limit = n - (k - len(path)) + 1`，循环改为 `range(start, limit + 1)`。"
+      ],
+      "solutionCode": "res = []\nn, k = 4, 2\ndef dfs(start, path):\n    if len(path) == k:\n        res.append(path[:])\n        return\n    limit = n - (k - len(path)) + 1\n    for i in range(start, limit + 1):\n        path.append(i)\n        dfs(i + 1, path)\n        path.pop()\n\ndfs(1, [])\nprint(len(res))"
+    },
+    "review": {
+      "question": "从 `1..n` 选 `k` 个数的组合回溯中，安全的循环上界是什么？",
+      "answer": "`n - (k - len(path)) + 1`（含该值）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.backtrack-search.dedup",
+    "title": "含重复元素的同层去重",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.backtrack-search.pruning"
+    ],
+    "terms": [
+      "去重剪枝",
+      "排序",
+      "回溯"
+    ],
+    "hook": "数组里有重复值（如 `[1, 1, 2]`）时，先排序再用 `if i > start and nums[i] == nums[i - 1]: continue` 跳过**同一层**的重复起点，既避免重复组合，又保留同一条路径里合法选用两个 `1`（树枝不去重、树层去重）。",
+    "predict": {
+      "language": "python",
+      "code": "# nums = [1, 1, 2]，在 i == start 时若误写 nums[i] == nums[i-1] 会怎样？\nnums = [1, 1, 2]\nprint(nums[1] == nums[0])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "若写成 i > 0 而非 i > start，会误删 [1, 1] 这种合法同路径选择。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "nums[0] 和 nums[1] 都是 1。"
+        },
+        {
+          "label": "报错",
+          "isCorrect": false,
+          "feedback": "索引 1 和 0 均合法。"
+        }
+      ]
+    },
+    "pitfall": "同层去重之前必须先对 `nums` 排序；不排序的话相同元素不相邻，判重条件会彻底失效。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出对 `[1, 2, 1]` 去重后选出和为 `2` 的合法子集数量（`[1, 1]` 与 `[2]` 共 2 个）。",
+      "starterCode": "nums = sorted([1, 2, 1])\nres = []\ndef dfs(start, path, s):\n    if s == 2:\n        res.append(path[:])\n        return\n    if s > 2:\n        return\n    for i in range(start, len(nums)):\n        path.append(nums[i])\n        dfs(i + 1, path, s + nums[i])\n        path.pop()\ndfs(0, [], 0)\nprint(len(res))",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "在循环开头加入 `if i > start and nums[i] == nums[i - 1]: continue`。"
+      ],
+      "solutionCode": "nums = sorted([1, 2, 1])\nres = []\ndef dfs(start, path, s):\n    if s == 2:\n        res.append(path[:])\n        return\n    if s > 2:\n        return\n    for i in range(start, len(nums)):\n        if i > start and nums[i] == nums[i - 1]:\n            continue\n        path.append(nums[i])\n        dfs(i + 1, path, s + nums[i])\n        path.pop()\ndfs(0, [], 0)\nprint(len(res))"
+    },
+    "review": {
+      "question": "为什么回溯同层去重要用 `i > start` 而不是 `i > 0`？",
+      "answer": "`i > start` 只跳过同一递归层的重复分支，允许不同层（同一条路径）继续选用值相同的不同下标元素。"
+    }
+  }
+]

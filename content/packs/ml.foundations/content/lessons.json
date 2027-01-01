@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ml.foundations.train-val-split",
+    "title": "训练集/验证集隔离防数据泄漏",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "过拟合",
+      "数据泄漏",
+      "泛化"
+    ],
+    "hook": "模型如果在同一批数据上既训练又考试，死记硬背就能拿 100 分（过拟合）。必须切出完全不可见的测试集评估真实泛化能力。",
+    "predict": {
+      "language": "python",
+      "code": "train = {1, 2, 3}\ntest = {4, 5}\nprint(len(train & test) == 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "训练集与测试集零交集，杜绝数据泄漏。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个集合互斥。"
+        }
+      ]
+    },
+    "pitfall": "做特征标准化（如求全局均值/方差）时如果把测试集一起算进去，也会造成隐蔽的数据泄漏。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `train={1,2,3}` 和 `test={3,4}` 重叠泄漏的样本数（`1`）。",
+      "starterCode": "train, test = {1, 2, 3}, {3, 4}\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `len(train & test)`。"
+      ],
+      "solutionCode": "train, test = {1, 2, 3}, {3, 4}\nprint(len(train & test))"
+    },
+    "review": {
+      "question": "什么是机器学习里的「数据泄漏」（Data Leakage）？",
+      "answer": "本应只有在预测/考试时才不可见的测试信息提前混入了训练或预处理流程，导致离线指标虚高。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ml.foundations.embedding-topk",
+    "title": "Embedding 向量检索 Top-K 召回",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ml.foundations.train-val-split"
+    ],
+    "terms": [
+      "Embedding",
+      "ANN",
+      "召回"
+    ],
+    "hook": "语义检索把文本编码成高维向量，通过比较向量相似度找出最相关的 Top-K 文档；数据达百万级时使用 HNSW/IVF 近似近邻（ANN）加速。",
+    "predict": {
+      "language": "python",
+      "code": "scores = [('d1', 0.3), ('d2', 0.9), ('d3', 0.7)]\nprint(sorted(scores, key=lambda x: -x[1])[0][0])",
+      "options": [
+        {
+          "label": "d2",
+          "isCorrect": true,
+          "feedback": "d2 相似度 0.9 最高，排在 Top-1。"
+        },
+        {
+          "label": "d1",
+          "isCorrect": false,
+          "feedback": "0.3 最低。"
+        }
+      ]
+    },
+    "pitfall": "直接把原始全文切太长（如整本书塞进一个 Embedding）会稀释局部关键细节，导致检索召回不准。",
+    "drill": {
+      "language": "python",
+      "prompt": "从 `scores = [('a', 0.2), ('b', 0.8), ('c', 0.6)]` 中取 Top-2 文档 ID 用逗号拼接（`b,c`）。",
+      "starterCode": "scores = [('a', 0.2), ('b', 0.8), ('c', 0.6)]\nprint('')",
+      "expectedOutput": "b,c\n",
+      "validationMode": "exact",
+      "hints": [
+        "按得分降序切片 `[:2]`。"
+      ],
+      "solutionCode": "scores = [('a', 0.2), ('b', 0.8), ('c', 0.6)]\ntop2 = [k for k, _ in sorted(scores, key=lambda x: -x[1])[:2]]\nprint(','.join(top2))"
+    },
+    "review": {
+      "question": "为什么百万级向量库通常用 HNSW 等 ANN 算法而不是暴力精确扫描？",
+      "answer": "以极小的召回率折损换取数十到数百倍的查询吞吐提升和毫秒级响应。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ml.foundations.precision-recall",
+    "title": "精确率 Precision vs 召回率 Recall",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ml.foundations.embedding-topk"
+    ],
+    "terms": [
+      "Precision",
+      "Recall",
+      "F1"
+    ],
+    "hook": "垃圾邮件过滤更重 **Precision**（宁可漏掉几封广告也别把正常合同扔垃圾箱）；癌症筛查更重 **Recall**（宁可多复查也别漏诊病人）。",
+    "predict": {
+      "language": "python",
+      "code": "tp, fp, fn = 8, 2, 0\nprint(round(tp / (tp + fp), 1))",
+      "options": [
+        {
+          "label": "0.8",
+          "isCorrect": true,
+          "feedback": "标出的 10 个正例里有 8 个真阳性，精确率 0.8。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "1.0 是召回率 tp/(tp+fn)。"
+        }
+      ]
+    },
+    "pitfall": "在 99% 都是负样本的极度不平衡数据里只看「准确率 Accuracy」毫无意义——全猜负样本也能拿 99%。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `tp=6, fn=4`，计算召回率 `tp / (tp + fn)`（打印 `0.6`）。",
+      "starterCode": "tp, fn = 6, 4\nprint(0.0)",
+      "expectedOutput": "0.6\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `round(tp / (tp + fn), 1)`。"
+      ],
+      "solutionCode": "tp, fn = 6, 4\nprint(round(tp / (tp + fn), 1))"
+    },
+    "review": {
+      "question": "类别极度不平衡时为什么不能只看 Accuracy？",
+      "answer": "模型只需盲目预测多数类就能获得极高准确率，实际对少数关键正例召回率为 0。"
+    }
+  }
+]

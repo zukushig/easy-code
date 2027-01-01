@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-attestation-keys.migrate-play-integrity",
+    "title": "从已弃用 SafetyNet 迁移到 Play Integrity API",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Play Integrity",
+      "SafetyNet 弃用",
+      "完整性判定"
+    ],
+    "hook": "老式 SafetyNet Attestation API 已正式停服。**Play Integrity** 把设备真伪（`MEETS_DEVICE_INTEGRITY`）、安装包正版来源（`PLAY_RECOGNIZED`）与账号许可整合成一个签名的 **Integrity Token**，由服务端解密验签。",
+    "predict": {
+      "language": "python",
+      "code": "verdict = {'app': 'PLAY_RECOGNIZED', 'device': 'MEETS_DEVICE_INTEGRITY'}\nprint(verdict['device'] == 'MEETS_DEVICE_INTEGRITY')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "设备通过了标准系统完整性校验。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "该判定字段明确匹配 MEETS_DEVICE_INTEGRITY。"
+        }
+      ]
+    },
+    "pitfall": "在没有 Google Play 服务的设备（或部分模拟器）上调用 Play Integrity 会报错；务必为非核心浏览功能设计**优雅降级**，只在敏感交易时强拦截。",
+    "drill": {
+      "language": "python",
+      "prompt": "Play Integrity 标准三大核心判定字段包括 `appIntegrity`、`deviceIntegrity` 和 `accountDetails`，共几个（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "appIntegrity、deviceIntegrity、accountDetails 共 3 个。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "Play Integrity 相比已弃用的 SafetyNet 在密钥与请求绑定上有什么最佳实践？",
+      "answer": "客户端请求令牌时必须传入服务端生成的随机 `nonce`（或请求哈希），并由后端完成令牌解密与判定。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-attestation-keys.key-attestation-chain",
+    "title": "硬件密钥证明（Key Attestation）验证 X.509 证书链",
+    "difficulty": "advanced",
+    "prereq": [
+      "security.android-safetynet-attestation-keys.migrate-play-integrity"
+    ],
+    "terms": [
+      "Key Attestation",
+      "X.509 证书链",
+      "Google 根证书"
+    ],
+    "hook": "想知道某把私钥是不是真的锁在手机 TEE/StrongBox 里？生成密钥时传入 `setAttestationChallenge(nonce)`，Android 会吐出一串 **X.509 证书链**，服务端验证它一路签名溯源到 **Google 硬件证明根证书**，且 `securityLevel` 不是 `Software`。",
+    "predict": {
+      "language": "python",
+      "code": "levels = ['Software', 'TrustedEnvironment', 'StrongBox']\nprint(levels[1] != 'Software')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "TrustedEnvironment（TEE）与 StrongBox 均属于硬件级保护。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "只有 Software 级证明无法证明私钥受硬件隔离。"
+        }
+      ]
+    },
+    "pitfall": "服务端校验硬件证明证书链时必须同时检查 **Google 官方发布的吊销列表（CRL）**，排除已被泄漏的工厂设备密钥。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条典型硬件密钥证明链包含叶证书（业务密钥）、中间 CA 和 Google 根证书，至少有几级证书（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "叶证书 -> 中间证书 -> 根证书，至少 3 级。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "服务端验证 Android 硬件密钥证明（Key Attestation）扩展字段时，最关键要检查哪两点？",
+      "answer": "证书链必须锚定至受信任的 Google 硬件根证书（且未吊销），同时 `challenge` 匹配当次随机值且 `securityLevel` 为硬件级（TEE/StrongBox）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-attestation-keys.bootloader-locked-state",
+    "title": "校验 Bootloader 锁定状态与 Verified Boot GREEN",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-safetynet-attestation-keys.key-attestation-chain"
+    ],
+    "terms": [
+      "Verified Boot",
+      "deviceLocked",
+      "Bootloader"
+    ],
+    "hook": "证明扩展里的 `RootOfTrust` 会如实报告手机的 **`deviceLocked`**（Bootloader 是否上锁）与 **`verifiedBootState`**（`Verified` / `SelfSigned` / `Unverified` / `Failed`）。一旦系统被刷机解锁，硬件芯片会第一时间如实反映。",
+    "predict": {
+      "language": "python",
+      "code": "rot = {'deviceLocked': True, 'verifiedBootState': 'Verified'}\nprint(rot['deviceLocked'] and rot['verifiedBootState'] == 'Verified')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "Bootloader 已锁定且系统镜像经官方签名校验完好（GREEN 状态）。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两项均满足最严格的可信启动标准。"
+        }
+      ]
+    },
+    "pitfall": "开发者自己的测试机可能经常解锁刷机，但**绝不要把跳过证明校验的开关编进 Release 正式包**。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `deviceLocked = False`、`verifiedBootState = 'Unverified'`，高安全金融风控接口应返回放行 `1` 还是拦截 `0`（`0`）。",
+      "starterCode": "print(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "未锁 Bootloader 且系统未验证，应拦截返回 0。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "Android Key Attestation 扩展中的 `RootOfTrust` 字段能向后端证明什么？",
+      "answer": "证明当前设备 Bootloader 是否处于锁定状态，以及操作系统镜像是否通过了官方 Verified Boot 完整性校验。"
+    }
+  }
+]

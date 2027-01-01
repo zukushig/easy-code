@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.postgres-internals.mvcc-tuples",
+    "title": "MVCC 多版本：UPDATE 其实是插入新元组",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "MVCC",
+      "xmin / xmax",
+      "Dead Tuple"
+    ],
+    "hook": "PostgreSQL 里的 `UPDATE` 不是原地覆盖旧行，而是把旧版本标上过期事务号 `xmax`、再插入一条新版本元组；这样并发长查询还能安心看到事务开始那一刻的快照（读不阻塞写、写不阻塞读）。",
+    "predict": {
+      "language": "text",
+      "code": "在 PostgreSQL 中执行一次 UPDATE 后，旧行元组会立刻从数据页物理消失吗？",
+      "options": [
+        {
+          "label": "不会，旧元组保留至不再被任何活跃快照可见，再由 VACUUM 回收",
+          "isCorrect": true,
+          "feedback": "这是 MVCC 读不阻塞写的基础。"
+        },
+        {
+          "label": "会立即被操作系统 truncate 掉",
+          "isCorrect": false,
+          "feedback": "那会破坏并发读事务的一致性快照。"
+        },
+        {
+          "label": "只会保留 1 毫秒",
+          "isCorrect": false,
+          "feedback": "取决于活跃事务是否仍需看到它。"
+        }
+      ]
+    },
+    "pitfall": "一个忘关的 `idle in transaction` 长事务会把旧快照钉住，导致 `VACUUM` 无法回收后面产生的所有死元组，表体积迅速膨胀。",
+    "drill": {
+      "language": "sql",
+      "prompt": "输出 PostgreSQL 中用来回收 MVCC 死元组空间的维护命令名（`VACUUM`）。",
+      "starterCode": "TRUNCATE users;",
+      "expectedOutput": "VACUUM\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `VACUUM users;`。"
+      ],
+      "solutionCode": "VACUUM users;"
+    },
+    "review": {
+      "question": "为什么 PostgreSQL 中一条 `idle in transaction` 的长事务会导致整库表膨胀？",
+      "answer": "它持有旧事务快照，使 `VACUUM` 无法安全清理该时间点之后产生的死元组。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.postgres-internals.hot-update",
+    "title": "HOT 更新如何避免重写所有索引",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.postgres-internals.mvcc-tuples"
+    ],
+    "terms": [
+      "HOT",
+      "fillfactor",
+      "索引放大"
+    ],
+    "hook": "如果表上有 5 个索引，一次普通 `UPDATE` 就要往 5 棵索引树里都插新指针；**HOT（Heap-Only Tuple）**在满足「没改任何索引列」且「同一数据页还有空位」时，只在页内挂一条短链表，**所有索引完全不用动**。",
+    "predict": {
+      "language": "text",
+      "code": "触发 PostgreSQL HOT 更新必须同时满足哪两个条件？",
+      "options": [
+        {
+          "label": "未修改任何索引列，且当前 Heap 数据页有足够空闲空间",
+          "isCorrect": true,
+          "feedback": "此时无需新增任何索引项。"
+        },
+        {
+          "label": "表上必须没有任何主键",
+          "isCorrect": false,
+          "feedback": "有主键也可以触发 HOT。"
+        },
+        {
+          "label": "必须是跨页的大字段更新",
+          "isCorrect": false,
+          "feedback": "新旧元组必须在同一数据页内。"
+        }
+      ]
+    },
+    "pitfall": "默认 `fillfactor = 100` 会把数据页塞得满满当当，导致高频 `UPDATE` 的状态表几乎无法触发 HOT；适度降到 `80~90` 往往能显著降写放大。",
+    "drill": {
+      "language": "sql",
+      "prompt": "输出为高频更新表预留页内空间以提升 HOT 命中率的表参数名（`fillfactor`）。",
+      "starterCode": "ALTER TABLE orders SET (autovacuum_enabled = false);",
+      "expectedOutput": "fillfactor\n",
+      "validationMode": "contains",
+      "hints": [
+        "使用 `SET (fillfactor = 85)`。"
+      ],
+      "solutionCode": "ALTER TABLE orders SET (fillfactor = 85);"
+    },
+    "review": {
+      "question": "为什么给高频更新但不改索引列的表适当调低 `fillfactor` 有助于性能？",
+      "answer": "为数据页预留空间，提高页内 HOT 更新命中率，大幅减少索引写放大。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.postgres-internals.txid-wraparound",
+    "title": "事务 ID 回绕（Wraparound）与 Freeze",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.postgres-internals.hot-update"
+    ],
+    "terms": [
+      "XID",
+      "Freeze",
+      "Autovacuum"
+    ],
+    "hook": "PostgreSQL 内部事务 ID 是 32 位循环整数（约 40 亿）；如果老行长期不被 `VACUUM FREEZE` 标记为「永久可见的 Frozen 元组」，快满 20 亿步时数据库会强制进入只读保护模式防止数据神秘消失！",
+    "predict": {
+      "language": "text",
+      "code": "切勿长期全局关闭 PostgreSQL autovacuum 的最致命风险是什么？",
+      "options": [
+        {
+          "label": "死元组无限膨胀并可能触发事务 ID 回绕强制停写",
+          "isCorrect": true,
+          "feedback": "必须保持 autovacuum 健康运行。"
+        },
+        {
+          "label": "所有 SQL 语法报错",
+          "isCorrect": false,
+          "feedback": "SQL 语法本身不受影响。"
+        },
+        {
+          "label": "自动把表转成 CSV",
+          "isCorrect": false,
+          "feedback": "不会发生这种事。"
+        }
+      ]
+    },
+    "pitfall": "大表遇到 `autovacuum` 跑得慢时，正确做法是调优 `autovacuum_vacuum_scale_factor` 或成本限制，**绝不是**直接关闭它。",
+    "drill": {
+      "language": "sql",
+      "prompt": "输出 PostgreSQL 把远古元组永久标记为对所有事务可见的关键词（`FREEZE`）。",
+      "starterCode": "VACUUM ANALYZE events;",
+      "expectedOutput": "FREEZE\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `ANALYZE` 改为 `FREEZE`。"
+      ],
+      "solutionCode": "VACUUM FREEZE events;"
+    },
+    "review": {
+      "question": "PostgreSQL 的 `VACUUM FREEZE` 预防什么灾难性故障？",
+      "answer": "预防 32 位事务 ID（XID）回绕导致历史已提交数据被误判为「未来未提交」而不可见。"
+    }
+  }
+]

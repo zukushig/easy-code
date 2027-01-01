@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "functional.types-monads.option-maybe",
+    "title": "Option / Maybe 用类型消灭空指针",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Option",
+      "Maybe",
+      "空安全"
+    ],
+    "hook": "传统函数返回 `None/null` 容易忘记判空引爆运行期空指针。`Option(T)` 把「可能没有值」显式写进类型签名，强制调用方处理空分支。",
+    "predict": {
+      "language": "python",
+      "code": "def safe_div(a, b): return None if b == 0 else a // b\nprint(safe_div(10, 0) is None)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "除数为 0 时安全返回空值而非抛异常中断。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "`safe_div(10, 0)` 返回 None。"
+        }
+      ]
+    },
+    "pitfall": "滥用 `.unwrap()` / `!!` 强行解包 Option 会把编译期安全保护废掉，退回运行期崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "实现安全字典取值：从 `{'a': 5}` 查 `'b'` 若不存在返回默认值 `0`（打印 `0`）。",
+      "starterCode": "d = {'a': 5}\nprint(-1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `d.get('b', 0)`。"
+      ],
+      "solutionCode": "d = {'a': 5}\nprint(d.get('b', 0))"
+    },
+    "review": {
+      "question": "Option/Maybe 类型解决了什么著名工程痛点？",
+      "answer": "被称为「十亿美元错误」的隐式 `null` 空指针异常，把缺失可能性显式暴露给类型检查器。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "functional.types-monads.functor-map",
+    "title": "函子（Functor）在盒子内做映射",
+    "difficulty": "intermediate",
+    "prereq": [
+      "functional.types-monads.option-maybe"
+    ],
+    "terms": [
+      "Functor",
+      "map",
+      "不可变"
+    ],
+    "hook": "函子是一个带 `map` 操作的容器：如果有值，就用函数转换里面的值再重新包回盒子；如果是空（None/Err），直接原样跳过。",
+    "predict": {
+      "language": "python",
+      "code": "def fmap(val, fn): return None if val is None else fn(val)\nprint(fmap(3, lambda x: x + 1), fmap(None, lambda x: x + 1))",
+      "options": [
+        {
+          "label": "4 None",
+          "isCorrect": true,
+          "feedback": "有值时安全映射，空值时自动短路跳过。"
+        },
+        {
+          "label": "4 0",
+          "isCorrect": false,
+          "feedback": "空值不会执行 fn。"
+        }
+      ]
+    },
+    "pitfall": "在 `map` 里塞入抛异常或改外部状态的操作会破坏函子组合律，让链式管道变得难以预测。",
+    "drill": {
+      "language": "python",
+      "prompt": "对列表 `[1, None, 3]` 应用 `fmap(x, lambda v: v * 10)`，打印非空结果之和（`40`）。",
+      "starterCode": "xs = [1, None, 3]\nprint(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "跳过 `None` 后计算 `10 + 30 = 40`。"
+      ],
+      "solutionCode": "xs = [1, None, 3]\nprint(sum(x * 10 for x in xs if x is not None))"
+    },
+    "review": {
+      "question": "用一句话概括 Functor 的 `map` 在空值上的行为？",
+      "answer": "自动短路跳过空值并原样返回空容器，调用方无需反复手写 `if x is not None:`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "functional.types-monads.result-chain",
+    "title": "Result 铁路导向串联错误路径",
+    "difficulty": "intermediate",
+    "prereq": [
+      "functional.types-monads.functor-map"
+    ],
+    "terms": [
+      "Result",
+      "Either",
+      "flatMap"
+    ],
+    "hook": "把多步可能失败的校验串成两条轨道：成功轨一路往右推进，任何一步返回 `Err` 立即切到失败轨直通终点，消灭层层嵌套 `if err`。",
+    "predict": {
+      "language": "python",
+      "code": "def bind(res, fn):\n    ok, v = res\n    return fn(v) if ok else res\nprint(bind((False, 'bad'), lambda x: (True, x + 1)))",
+      "options": [
+        {
+          "label": "(False, 'bad')",
+          "isCorrect": true,
+          "feedback": "已在失败轨道，后续步骤自动跳过。"
+        },
+        {
+          "label": "(True, 'bad1')",
+          "isCorrect": false,
+          "feedback": "失败态不会继续执行 fn。"
+        }
+      ]
+    },
+    "pitfall": "把所有可预期的业务校验失败（如余额不足、格式错）全做成抛异常，会隐藏正常控制流并带来性能与维护成本。",
+    "drill": {
+      "language": "python",
+      "prompt": "从 `(True, 5)` 开始用 `bind` 乘 `2` 再加 `3`，打印最终数值（`13`）。",
+      "starterCode": "def bind(res, fn):\n    ok, v = res\n    return fn(v) if ok else res\nres = (True, 5)\nprint(0)",
+      "expectedOutput": "13\n",
+      "validationMode": "exact",
+      "hints": [
+        "连续两次 `bind` 后打印 `res[1]`。"
+      ],
+      "solutionCode": "def bind(res, fn):\n    ok, v = res\n    return fn(v) if ok else res\nres = bind(bind((True, 5), lambda x: (True, x * 2)), lambda x: (True, x + 3))\nprint(res[1])"
+    },
+    "review": {
+      "question": "Result 的 `flatMap`/`bind` 与普通 `map` 有什么关键区别？",
+      "answer": "`flatMap` 接收本身也返回 `Result` 的函数，会自动拍平避免出现嵌套的 `Result(Result(T))`。"
+    }
+  }
+]

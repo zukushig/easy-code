@@ -1,192 +1,71 @@
 [
   {
-    "id": "devtools.android-offline-crash-ringbuffer.ring-overwrite",
-    "domain": "android-devtools",
+    "id": "devtools.android-offline-crash-ringbuffer.ring-buffer",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "定长环形缓冲覆写",
-      "en": "Fixed Ring Overwrite"
+      "zh-CN": "定长环形缓冲保留崩溃前最后 N 条面包屑"
     },
     "summary": {
-      "zh-CN": "使用固定容量槽位循环覆写最旧日志避免存储膨胀。",
-      "en": "Overwrite oldest log slots in a fixed-size ring buffer."
+      "zh-CN": "离线应用无需无限追加日志文件吃满用户存储。维护一个定长环形缓冲（如 `deque(maxlen=200)`）记录页面跳转与关键状态，崩溃瞬间一并 dump 落盘供复现。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证定长环形缓冲覆写",
-        "en": "Understand and verify Fixed Ring Overwrite"
+        "zh-CN": "离线崩溃诊断为何使用定长环形缓冲区存储面包屑日志？"
       }
     ],
     "termIds": [
-      "term.devtools.android-offline-crash-ringbuffer.ring-overwrite"
+      "term.Ring Buffer",
+      "term.Breadcrumbs",
+      "term.固定内存"
     ],
     "exampleIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.ring-overwrite.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.ring-overwrite.exercise"
+      "ex.devtools.android-offline-crash-ringbuffer.ring-buffer.drill"
     ]
   },
   {
-    "id": "devtools.android-offline-crash-ringbuffer.pii-redact",
-    "domain": "android-devtools",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "敏感信息正则脱敏",
-      "en": "PII Regex Redaction"
-    },
-    "summary": {
-      "zh-CN": "落盘前自动掩码 API Key、令牌与邮箱等敏感字段。",
-      "en": "Redact API keys, tokens, and emails before persisting logs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证敏感信息正则脱敏",
-        "en": "Understand and verify PII Regex Redaction"
-      }
-    ],
-    "termIds": [
-      "term.devtools.android-offline-crash-ringbuffer.pii-redact"
-    ],
-    "exampleIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.pii-redact.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-offline-crash-ringbuffer.ring-overwrite"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.pii-redact.exercise"
-    ]
-  },
-  {
-    "id": "devtools.android-offline-crash-ringbuffer.size-budget",
-    "domain": "android-devtools",
+    "id": "devtools.android-offline-crash-ringbuffer.pii-redaction",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "单文件与总容量上限",
-      "en": "Log Size Budget Cap"
+      "zh-CN": "落盘前正则脱敏拦截 Token 与密钥"
     },
     "summary": {
-      "zh-CN": "限制离线诊断缓冲上限保护低存储设备可用空间。",
-      "en": "Cap total crash ring buffer bytes to protect low-storage devices."
+      "zh-CN": "所有本地日志与崩溃面包屑在写入前必须经过脱敏过滤器，将 `Bearer <token>`、`sk-...`、`password=...` 等敏感凭据统一替换为 `[REDACTED]`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证单文件与总容量上限",
-        "en": "Understand and verify Log Size Budget Cap"
+        "zh-CN": "离线崩溃日志脱敏过滤应该在「导出上传前」还是「写入缓冲区前」执行？"
       }
     ],
     "termIds": [
-      "term.devtools.android-offline-crash-ringbuffer.size-budget"
+      "term.脱敏",
+      "term.Redaction",
+      "term.API Key"
     ],
     "exampleIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.size-budget.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-offline-crash-ringbuffer.pii-redact"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.size-budget.exercise"
+      "ex.devtools.android-offline-crash-ringbuffer.pii-redaction.drill"
     ]
   },
   {
-    "id": "devtools.android-offline-crash-ringbuffer.stack-truncate",
-    "domain": "android-devtools",
+    "id": "devtools.android-offline-crash-ringbuffer.crash-handler",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "堆栈深度裁剪",
-      "en": "Stack Trace Truncation"
+      "zh-CN": "链式保留默认 UncaughtExceptionHandler"
     },
     "summary": {
-      "zh-CN": "仅保留关键顶部帧与根因异常链控制单条体积。",
-      "en": "Keep top frames and root cause chain to bound entry size."
+      "zh-CN": "注册自定义崩溃拦截器落盘环形日志时，必须先保存系统原有的 `defaultHandler`，写完文件后再把异常交还给它处理，避免吞掉异常导致进程僵死。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证堆栈深度裁剪",
-        "en": "Understand and verify Stack Trace Truncation"
+        "zh-CN": "自定义 Android `UncaughtExceptionHandler` 写完崩溃日志后必须做什么？"
       }
     ],
     "termIds": [
-      "term.devtools.android-offline-crash-ringbuffer.stack-truncate"
+      "term.UncaughtExceptionHandler",
+      "term.链式调用",
+      "term.现场保存"
     ],
     "exampleIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.stack-truncate.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-offline-crash-ringbuffer.size-budget"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.stack-truncate.exercise"
-    ]
-  },
-  {
-    "id": "devtools.android-offline-crash-ringbuffer.export-bundle",
-    "domain": "android-devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "本地导出无上传",
-      "en": "Local-Only Export"
-    },
-    "summary": {
-      "zh-CN": "仅在用户主动触发时打包导出，严禁后台静默上报。",
-      "en": "Export diagnostics only on explicit user action without upload."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证本地导出无上传",
-        "en": "Understand and verify Local-Only Export"
-      }
-    ],
-    "termIds": [
-      "term.devtools.android-offline-crash-ringbuffer.export-bundle"
-    ],
-    "exampleIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.export-bundle.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-offline-crash-ringbuffer.stack-truncate"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.export-bundle.exercise"
-    ]
-  },
-  {
-    "id": "devtools.android-offline-crash-ringbuffer.policy-gate",
-    "domain": "android-devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "环形日志门禁检查",
-      "en": "Ring Buffer Gate Policy"
-    },
-    "summary": {
-      "zh-CN": "发布前校验容量上限、脱敏开关与静默上报禁用状态。",
-      "en": "Enforce buffer cap, redaction flag, and zero silent uploads."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证环形日志门禁检查",
-        "en": "Understand and verify Ring Buffer Gate Policy"
-      }
-    ],
-    "termIds": [
-      "term.devtools.android-offline-crash-ringbuffer.policy-gate"
-    ],
-    "exampleIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.policy-gate.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-offline-crash-ringbuffer.export-bundle"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-offline-crash-ringbuffer.policy-gate.exercise"
+      "ex.devtools.android-offline-crash-ringbuffer.crash-handler.drill"
     ]
   }
 ]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "sys.lru-cache",
-    "domain": "system-design",
-    "difficulty": "intermediate",
+    "id": "system.design.qps-estimate",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "缓存淘汰与 LRU 策略",
-      "en": "Caching & LRU Eviction"
+      "zh-CN": "日活 DAU 快速估算峰值 QPS"
     },
     "summary": {
-      "zh-CN": "缓存像书桌上的常用笔筒：放满时把最久没用过的那支（LRU）收进抽屉，让高频访问保持 O(1) 命中。",
-      "en": "An LRU cache keeps frequently used items on your desk and evicts the least recently used when full."
+      "zh-CN": "粗估法则：1 天约 `86400s`（简记 `10^5s`）。若 `DAU=100万`、人均 `10` 次请求，日均 QPS ≈ `100`，峰值按 3-5 倍估算约 `500 QPS`。"
     },
     "objectives": [
       {
-        "zh-CN": "能用 OrderedDict 实现容量受限 LRU 缓存",
-        "en": "Implement bounded LRU cache using OrderedDict"
+        "zh-CN": "系统设计估算里为什么常把一天 86400 秒近似成 `10^5` 秒？"
       }
     ],
     "termIds": [
-      "term.sys-lru"
+      "term.系统设计",
+      "term.容量估算",
+      "term.QPS"
     ],
     "exampleIds": [
-      "ex.sd.lru.demo"
-    ],
-    "exerciseIds": [
-      "ex.sd.lru.exercise"
-    ],
-    "estimatedMinutes": 18
+      "ex.system.design.qps-estimate.drill"
+    ]
   },
   {
-    "id": "sys.rate-limiter",
-    "domain": "system-design",
+    "id": "system.design.availability-nines",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "限流算法：令牌桶",
-      "en": "Rate Limiting: Token Bucket"
+      "zh-CN": "串联组件拉低整体可用性 SLA"
     },
     "summary": {
-      "zh-CN": "令牌桶像地铁站匀速发放的闸机币：桶满不再多放，突发流量只要桶里还有币就能通过，否则触发 429 限流。",
-      "en": "A token bucket refills at a steady rate up to capacity, allowing controlled bursts while capping sustained load."
+      "zh-CN": "两个 `99%` 可用性的服务**串联**起来，整体可用性降为 `0.99 * 0.99 = 98.01%`；反之双活**并联**冗余可将不可用率降至 `0.01 * 0.01 = 0.01%`。"
     },
     "objectives": [
       {
-        "zh-CN": "能实现轻量令牌桶消费判断",
-        "en": "Implement a lightweight token bucket check"
+        "zh-CN": "核心交易链路为什么要把非核心下游（如发券、埋点）改为异步解耦？"
       }
     ],
     "termIds": [
-      "term.sys-limit"
+      "term.高可用",
+      "term.SLA",
+      "term.串联"
     ],
     "exampleIds": [
-      "ex.sd.rate.demo"
-    ],
-    "exerciseIds": [
-      "ex.sd.rate.exercise"
-    ],
-    "estimatedMinutes": 18
+      "ex.system.design.availability-nines.drill"
+    ]
   },
   {
-    "id": "sys.idempotency",
-    "domain": "system-design",
+    "id": "system.design.stateless-scale",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "幂等性与去重键",
-      "en": "Idempotency & Dedup Keys"
+      "zh-CN": "无状态服务水平扩展"
     },
     "summary": {
-      "zh-CN": "幂等性像电梯按钮：按一下和连按十下，电梯都只会在目标楼层停一次——网络重试绝不重复扣款或重复写入。",
-      "en": "Idempotency works like an elevator button: pressing ten times produces the same result as pressing once."
+      "zh-CN": "把用户 Session 存进本机内存会让扩容失效（用户下次落到另一台机器直接掉登录）。把状态外置到 Redis/JWT 后，任意增减应用副本都能无缝水平扩展。"
     },
     "objectives": [
       {
-        "zh-CN": "能用幂等键集合防止重复请求副作用",
-        "en": "Guard against duplicate requests using an idempotency key"
+        "zh-CN": "无状态服务在云原生部署中有什么核心优势？"
       }
     ],
     "termIds": [
-      "term.sys-idem"
+      "term.无状态",
+      "term.水平扩展",
+      "term.Session"
     ],
     "exampleIds": [
-      "ex.sd.idem.demo"
-    ],
-    "exerciseIds": [
-      "ex.sd.idem.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "sys.circuit-breaker",
-    "domain": "system-design",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "断路器与快速失败",
-      "en": "Circuit Breaker Pattern"
-    },
-    "summary": {
-      "zh-CN": "断路器像家里的空气开关：下游连续报错跳闸后，直接快速失败并降级到离线缓存，避免雪崩拖垮全站。",
-      "en": "A circuit breaker trips after repeated failures, failing fast to offline fallback instead of cascading timeouts."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能实现 Closed / Open 状态切换阈值",
-        "en": "Implement failure-threshold tripping to Open state"
-      }
-    ],
-    "termIds": [
-      "term.sys-cb"
-    ],
-    "exampleIds": [
-      "ex.sd.cb.demo"
-    ],
-    "exerciseIds": [
-      "ex.sd.cb.exercise"
-    ],
-    "estimatedMinutes": 18
-  },
-  {
-    "id": "sys.backpressure",
-    "domain": "system-design",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "背压与有界队列",
-      "en": "Backpressure & Bounded Queues"
-    },
-    "summary": {
-      "zh-CN": "生产者太快、消费者太慢时，无限队列会撑爆内存；有界队列配合丢弃或阻塞把压力传回上游（背压）。",
-      "en": "Unbounded queues OOM under slow consumers; bounded queues apply backpressure by blocking or dropping."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能用有界队列限制内存峰值",
-        "en": "Bound queue capacity to cap memory usage"
-      }
-    ],
-    "termIds": [
-      "term.sys-bp"
-    ],
-    "exampleIds": [
-      "ex.sd.bp.demo"
-    ],
-    "exerciseIds": [
-      "ex.sd.bp.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "sys.consistent-hash",
-    "domain": "system-design",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "一致性哈希环",
-      "en": "Consistent Hashing"
-    },
-    "summary": {
-      "zh-CN": "普通取模哈希在增减节点时几乎全盘洗牌；一致性哈希把节点映射到圆环上，只影响相邻一小段数据。",
-      "en": "Modulo hashing reshuffles nearly all keys on resize; consistent hashing on a ring moves only neighbors."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能用 bisect 在哈希环上顺时针定位节点",
-        "en": "Locate target node clockwise on a ring with bisect"
-      }
-    ],
-    "termIds": [
-      "term.sys-chash"
-    ],
-    "exampleIds": [
-      "ex.sd.ch.demo"
-    ],
-    "exerciseIds": [
-      "ex.sd.ch.exercise"
-    ],
-    "estimatedMinutes": 18
+      "ex.system.design.stateless-scale.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.ebpf-net-cilium.bypass-iptables",
+    "title": "eBPF 哈希表替代 iptables O(N) 线性链",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Cilium",
+      "kube-proxy",
+      "iptables"
+    ],
+    "hook": "传统 Kubernetes `kube-proxy` 用 `iptables` 维护 Service 规则，上万个服务时每次包转发都要线性遍历规则链（`O(N)`），且增删规则要全量锁表刷新。Cilium 直接在内核 `tc`/XDP 挂载 eBPF 程序，查 **eBPF Hash Map** 仅 **`O(1)`**。",
+    "predict": {
+      "language": "python",
+      "code": "services = 10000\nprint('iptables' if services < 50 else 'ebpf-map')",
+      "options": [
+        {
+          "label": "ebpf-map",
+          "isCorrect": true,
+          "feedback": "大规模 Service 场景下 eBPF Map 查表为 O(1)，远快于 iptables 线性扫描。"
+        },
+        {
+          "label": "iptables",
+          "isCorrect": false,
+          "feedback": "上万服务时 iptables 链长度会导致严重转发延迟和更新毛刺。"
+        }
+      ]
+    },
+    "pitfall": "在 Cilium kube-proxy replacement 模式下，若宿主机残留旧的 `iptables` NAT 规则冲突，排查时应先确认 `cilium status`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果集群有 `5000` 个 Service，每次包转发平均要遍历一半的 iptables 线性规则（`2500` 次），而 eBPF Map 查表只需 `1` 次，两者差距多少倍（`2500`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2500\n",
+      "validationMode": "exact",
+      "hints": [
+        "2500 / 1 = 2500。"
+      ],
+      "solutionCode": "print((5000 // 2) // 1)"
+    },
+    "review": {
+      "question": "Cilium 替代 `kube-proxy` 后，为什么在大规模集群下 Service 转发延迟大幅降低？",
+      "answer": "将 `O(N)` 的线性 iptables 规则链匹配替换为内核 eBPF Hash Map 的 `O(1)` 精确查找。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.ebpf-net-cilium.socket-lb-short-circuit",
+    "title": "Socket-Level LB 在 connect() 阶段直达后端 Pod",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.ebpf-net-cilium.bypass-iptables"
+    ],
+    "terms": [
+      "Socket LB",
+      "cgroup",
+      "DNAT"
+    ],
+    "hook": "普通负载均衡在**每个数据包**上都做一次 ClusterIP -> PodIP 的 DNAT 与 conntrack。Cilium 的 eBPF Socket-Level LB 直接挂载到 `cgroup/connect4`，在建立连接时就把目标地址改写为后端 Pod IP，后续所有数据包**零额外转发开销**。",
+    "predict": {
+      "language": "python",
+      "code": "packets = 1000\nper_pkt_dnat = packets\nsocket_lb_dnat = 1\nprint(per_pkt_dnat - socket_lb_dnat)",
+      "options": [
+        {
+          "label": "999",
+          "isCorrect": true,
+          "feedback": "只需在 connect 时做 1 次地址改写，省去后续 999 个包的逐包 DNAT。"
+        },
+        {
+          "label": "1000",
+          "isCorrect": false,
+          "feedback": "connect 阶段本身仍需执行 1 次地址转换。"
+        }
+      ]
+    },
+    "pitfall": "长连接建立后再增删后端 Pod，Socket-Level LB 不会强拆已有 TCP 连接，但需要依靠健康检查与应用层优雅关闭配合。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条 TCP 长连接发送 `200` 个数据包，若采用 Socket-Level LB，地址改写发生多少次（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "仅在连接建立（connect）时改写 1 次。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "Cilium 的 Socket-Level LB 相比传统包级 DNAT 省去了哪部分核心开销？",
+      "answer": "省去了同一个连接内后续每个数据包的地址转换（DNAT）和连接跟踪表（conntrack）查找。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.ebpf-net-cilium.identity-network-policy",
+    "title": "基于标签 Identity 而非 IP 的零信任网络策略",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.ebpf-net-cilium.socket-lb-short-circuit"
+    ],
+    "terms": [
+      "Identity",
+      "CiliumNetworkPolicy",
+      "L7 Hubble"
+    ],
+    "hook": "K8s Pod IP 随时重建变化。Cilium 为每组相同安全标签的 Pod 分配全局唯一整数 **Security Identity**，直接携带在包头或通过内核映射查询。策略规则只需校验 `src_identity -> dst_identity`，实现与 IP 无关的微隔离。",
+    "predict": {
+      "language": "python",
+      "code": "policy_allow = {(101, 202), (101, 203)}\nprint((101, 202) in policy_allow, (105, 202) in policy_allow)",
+      "options": [
+        {
+          "label": "True False",
+          "isCorrect": true,
+          "feedback": "仅放行白名单内的 (src_id, dst_id) 组合，其余默认拒绝。"
+        },
+        {
+          "label": "True True",
+          "isCorrect": false,
+          "feedback": "105 不在允许列表中，会被 eBPF 策略直接丢弃。"
+        }
+      ]
+    },
+    "pitfall": "一旦为命名空间内的某个 Pod 选中了 ingress `NetworkPolicy`，该方向就进入**默认拒绝**语义，别忘了放行 DNS（UDP 53）等基础流量。",
+    "drill": {
+      "language": "python",
+      "prompt": "某集群有 `3` 个前端 Identity 和 `4` 个后端 Identity，若全两两互联共需多少条 `(src, dst)` 身份策略元组（`12`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 * 4 = 12。"
+      ],
+      "solutionCode": "print(3 * 4)"
+    },
+    "review": {
+      "question": "为什么 Cilium 网络策略使用 Security Identity 而不是 Pod IP 作为核心匹配键？",
+      "answer": "Pod 扩缩容和重启会导致 IP 频繁变化，而基于标签生成的整数 Identity 稳定且查表高效。"
+    }
+  }
+]

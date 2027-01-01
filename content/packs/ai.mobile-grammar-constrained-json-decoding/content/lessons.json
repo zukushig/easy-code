@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-grammar-constrained-json-decoding.logit-masking",
+    "title": "Token Logits 掩码与非法字符屏蔽",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Logit Masking",
+      "负无穷",
+      "文法状态机"
+    ],
+    "hook": "在采样前，根据当前 JSON 文法状态机计算合法的下一个 token 集合，将其余非法 token 的 logit 设为 `-inf`，从而在数学上确保输出 100% 符合语法。",
+    "predict": {
+      "language": "python",
+      "code": "logits = {'{': 1.2, 'a': 5.0, '[': 0.8}\nallowed = {'{', '['}\nmasked = {k: v for k, v in logits.items() if k in allowed}\nprint(max(masked, key=masked.get))",
+      "options": [
+        {
+          "label": "{",
+          "isCorrect": true,
+          "feedback": "'a' 被屏蔽，剩余合法 token 中 '{' 分数最高。"
+        },
+        {
+          "label": "a",
+          "isCorrect": false,
+          "feedback": "虽然原始分数最高，但不在合法集合内。"
+        }
+      ]
+    },
+    "pitfall": "若词表遍历每步都在 CPU 上用纯 Python 正则逐个测试 32k–128k 个 token，解码延迟会暴增；应预计算 token 前缀树（Trie）或位掩码表。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `{'true': 2.0, 'false': 3.5, 'maybe': 9.9}`，允许 `{'true', 'false'}`，输出最高分合法 token（`false`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "false\n",
+      "validationMode": "exact",
+      "hints": [
+        "屏蔽 maybe 后 false 得分 3.5 最高。"
+      ],
+      "solutionCode": "l = {'true': 2.0, 'false': 3.5, 'maybe': 9.9}\na = {'true', 'false'}\nprint(max((k for k in l if k in a), key=lambda k: l[k]))"
+    },
+    "review": {
+      "question": "将非法 token 的 logit 设为 `-inf` 后 Softmax 输出概率是多少？",
+      "answer": "严格为 0，不会被采样选中。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-grammar-constrained-json-decoding.schema-to-gbnf",
+    "title": "JSON Schema 编译为 GBNF/FSM",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-grammar-constrained-json-decoding.logit-masking"
+    ],
+    "terms": [
+      "JSON Schema",
+      "GBNF",
+      "枚举约束"
+    ],
+    "hook": "将 `type`、`required`、`enum` 和数组长度等 JSON Schema 字段编译为上下文无关文法（如 llama.cpp 的 GBNF），即可约束端侧小模型严格按字段顺序吐出结构化结果。",
+    "predict": {
+      "language": "python",
+      "code": "enum = ['low', 'mid', 'high']\nprint('high' in enum)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "枚举值 'high' 在允许列表内。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "'high' 是合法枚举值之一。"
+        }
+      ]
+    },
+    "pitfall": "语法约束能保证「格式合法」，但不能保证「事实正确」——模型仍可能在合法的字符串字段里编造内容，因此仍需结合上游检索或业务校验。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断字符串 `'{\"score\": 95}'` 中的键名是不是 `'score'`，输出 `True`。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "用 json.loads 解析后检查键名。"
+      ],
+      "solutionCode": "import json\nprint('score' in json.loads('{\"score\": 95}'))"
+    },
+    "review": {
+      "question": "文法受限解码能保证模型输出的哪些属性、不能保证哪些？",
+      "answer": "能严格保证输出符合语法结构与字段枚举，不能保证语义事实真实无幻觉。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-grammar-constrained-json-decoding.max-tokens-guard",
+    "title": "截断防护与长度熔断策略",
+    "difficulty": "beginner",
+    "prereq": [
+      "ai.mobile-grammar-constrained-json-decoding.schema-to-gbnf"
+    ],
+    "terms": [
+      "截断",
+      "JSON修复",
+      "max_tokens"
+    ],
+    "hook": "即使有文法约束，如果 `max_tokens` 设置过小，模型仍会在闭合 `}` 之前停机，产生半截 JSON。工程上应对字符串字段设长度上限并预留闭合预算。",
+    "predict": {
+      "language": "python",
+      "code": "s = '{\"a\": 1'\nprint(s.endswith('}'))",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "缺少右花括号，JSON 已被截断。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "末尾是数字 1，不是 '}'。"
+        }
+      ]
+    },
+    "pitfall": "遇到截断 JSON 时直接 `json.loads()` 会抛异常崩掉工具调用链；必须结合状态检查或重试降级。",
+    "drill": {
+      "language": "python",
+      "prompt": "预算 `256` token，预留 `32` token 闭合，正文最大可用多少 token（`224`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "224\n",
+      "validationMode": "exact",
+      "hints": [
+        "256 - 32 = 224。"
+      ],
+      "solutionCode": "print(256 - 32)"
+    },
+    "review": {
+      "question": "文法约束下为什么仍可能解析出不完整的 JSON？",
+      "answer": "当生成触达 max_tokens 或超时强停时，解码器来不及输出闭合括号就提前终止了。"
+    }
+  }
+]

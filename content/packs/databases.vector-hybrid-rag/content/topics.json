@@ -1,176 +1,71 @@
 [
   {
-    "id": "rag.tfidf.weight",
-    "domain": "databases",
+    "id": "databases.vector-hybrid-rag.why-hybrid-bm25-vector",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "TF-IDF 词频与逆文档频率计算",
-      "en": "TF-IDF Term Weighting"
+      "zh-CN": "BM25 抓精确专有名词，向量抓同义语义"
     },
     "summary": {
-      "zh-CN": "高频出现在单篇文档但全局罕见的词获得更高的区分度权重。",
-      "en": "Words frequent in one doc but rare across corpus get higher weight."
+      "zh-CN": "纯向量搜索遇到错误码 `ERR_404_QUOTA`、人名或函数签名经常飘掉；纯关键词 BM25 遇到“手机发烫怎么降频”匹配不上“温控 Thermal 限频”。**双路召回取长补短**才是生产级 RAG 标配。"
     },
     "objectives": [
       {
-        "zh-CN": "计算目标词在 10 篇文档中的平滑 IDF 与 TF-IDF",
-        "en": "Compute smoothed IDF and TF-IDF across 10 documents"
+        "zh-CN": "在混合检索中，为什么不推荐直接把 BM25 原始得分与向量余弦相似度相加？"
       }
     ],
     "termIds": [
-      "term.rag-tfidf"
+      "term.混合检索",
+      "term.BM25",
+      "term.语义召回"
     ],
     "exampleIds": [
-      "ex.rag.tfidf.weight.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.tfidf.weight.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.vector-hybrid-rag.why-hybrid-bm25-vector.drill"
+    ]
   },
   {
-    "id": "rag.bm25.sat",
-    "domain": "databases",
+    "id": "databases.vector-hybrid-rag.rrf-reciprocal-rank",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "BM25 词频饱和与文档长度归一化",
-      "en": "BM25 Saturation & Length Norm"
+      "zh-CN": "RRF 倒数排名融合：只看名次不看量纲，稳如磐石"
     },
     "summary": {
-      "zh-CN": "BM25 用参数 k1 抑制同一词无限重复堆砌，用 b 惩罚过长文档。",
-      "en": "BM25 dampens term repetition via k1 and normalizes length via b."
+      "zh-CN": "**RRF（Reciprocal Rank Fusion）**彻底扔掉不可比的原始分数，只用名次计算： **`score(d) = Σ 1 / (k + rank_i(d))`**（经典平滑常数 `k = 60`）。同时在两路都排靠前的文档得分叠加，自动冲上榜首。"
     },
     "objectives": [
       {
-        "zh-CN": "计算给定 k1=1.5, b=0.75 下的 BM25 词项得分",
-        "en": "Compute BM25 term score with k1=1.5 and b=0.75"
+        "zh-CN": "RRF（倒数排名融合）中常数 `k`（通常取 60）起到什么平滑作用？"
       }
     ],
     "termIds": [
-      "term.rag-bm25"
+      "term.RRF",
+      "term.k=60",
+      "term.无量纲融合"
     ],
     "exampleIds": [
-      "ex.rag.bm25.sat.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.bm25.sat.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.vector-hybrid-rag.rrf-reciprocal-rank.drill"
+    ]
   },
   {
-    "id": "rag.rrf.fusion",
-    "domain": "databases",
+    "id": "databases.vector-hybrid-rag.reranker-cross-encoder",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "RRF 倒数排名融合多路召回结果",
-      "en": "Reciprocal Rank Fusion (RRF)"
+      "zh-CN": "漏斗精排：双塔召回 Top-50 -> Cross-Encoder 重排 Top-5"
     },
     "summary": {
-      "zh-CN": "RRF 按 1 / (k + rank) 融合稀疏检索与向量检索排名，无需对齐不同分数尺度。",
-      "en": "Combine sparse and dense rankings via sum(1/(k + rank)) without score scaling."
+      "zh-CN": "Embedding 双塔各自独立编码，看不到 query 与文档的逐词交叉注意力。用 RRF 粗捞出 Top-50 后，再交由 **Cross-Encoder Reranker** 拼接 `(query, doc)` 逐词深度交互打分，选出最终最准的 **Top-5** 喂给 LLM。"
     },
     "objectives": [
       {
-        "zh-CN": "用 k=60 融合 BM25 与向量 Top-3 排序结果",
-        "en": "Fuse BM25 and Vector rankings using RRF with k=60"
+        "zh-CN": "为什么 RAG 系统中不直接用 Cross-Encoder 对全库十万篇文档打分？"
       }
     ],
     "termIds": [
-      "term.rag-rrf"
+      "term.Reranker",
+      "term.Cross-Encoder",
+      "term.漏斗架构"
     ],
     "exampleIds": [
-      "ex.rag.rrf.fusion.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.rrf.fusion.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rag.filter.prepost",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "元数据预过滤与后过滤召回率对比",
-      "en": "Pre-Filtering vs Post-Filtering Recall"
-    },
-    "summary": {
-      "zh-CN": "后过滤在过滤条件极窄时可能把 Top-K 全部筛空；预过滤先缩候选集再检索。",
-      "en": "Post-filtering risks empty results on selective predicates; pre-filtering narrows first."
-    },
-    "objectives": [
-      {
-        "zh-CN": "演示高选择性过滤下后过滤导致空结果而预过滤保留结果",
-        "en": "Compare post-filter empty set vs pre-filter recall"
-      }
-    ],
-    "termIds": [
-      "term.rag-filtering"
-    ],
-    "exampleIds": [
-      "ex.rag.filter.prepost.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.filter.prepost.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rag.chunk.overlap",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "滑动窗口重叠分块保留上下文边界",
-      "en": "Sliding Window Overlap Chunking"
-    },
-    "summary": {
-      "zh-CN": "分块之间保留固定字符或词元重叠，防止关键句子在边界处被硬生生截断。",
-      "en": "Overlap adjacent chunks to preserve context across split boundaries."
-    },
-    "objectives": [
-      {
-        "zh-CN": "按步长 4、块长 6 切分 10 个词元列表",
-        "en": "Chunk 10 tokens with window=6 and stride=4"
-      }
-    ],
-    "termIds": [
-      "term.rag-chunk"
-    ],
-    "exampleIds": [
-      "ex.rag.chunk.overlap.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.chunk.overlap.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rag.rerank.sigmoid",
-    "domain": "databases",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "交叉编码器 Logits Sigmoid 概率归一化",
-      "en": "Cross-Encoder Sigmoid Rerank Score"
-    },
-    "summary": {
-      "zh-CN": "将重排器输出的无界实数 Logits 通过 Sigmoid 映射到 (0, 1) 置信区间用于阈值拒答。",
-      "en": "Map unbounded cross-encoder logits to (0, 1) via sigmoid for thresholding."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算 logits=[2.5, -1.0] 经 Sigmoid 归一化后的重排分",
-        "en": "Apply sigmoid normalization to cross-encoder logits"
-      }
-    ],
-    "termIds": [
-      "term.rag-rerank"
-    ],
-    "exampleIds": [
-      "ex.rag.rerank.sigmoid.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.rerank.sigmoid.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.vector-hybrid-rag.reranker-cross-encoder.drill"
+    ]
   }
 ]

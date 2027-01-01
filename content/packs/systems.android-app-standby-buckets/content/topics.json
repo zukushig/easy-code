@@ -1,176 +1,71 @@
 [
   {
-    "id": "stby.five-standby-buckets",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.android-app-standby-buckets.buckets",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "五级 App Standby 待机桶划分",
-      "en": "Five App Standby Buckets"
+      "zh-CN": "五档待机桶与配额分层"
     },
     "summary": {
-      "zh-CN": "系统根据用户近期使用频率将应用归入 Active 到 Restricted 五个等级，动态限制后台作业窗口。",
-      "en": "Android classifies apps into five standby buckets from Active to Restricted based on usage."
+      "zh-CN": "Android 9 起系统按用户使用频率把 App 动态放入 `Active`、`Working Set`、`Frequent`、`Rare`（及 Android 12+ 的 `Restricted`）桶中，桶越靠后，JobScheduler/AlarmManager 与网络配额越紧。"
     },
     "objectives": [
       {
-        "zh-CN": "理解五级 App Standby 待机桶划分的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Five App Standby Buckets"
+        "zh-CN": "为什么插着电源线做本地回归时不容易发现待机桶导致的后台延迟？"
       }
     ],
     "termIds": [
-      "term.stby.standby-bucket"
+      "term.Standby Buckets",
+      "term.Doze",
+      "term.后台配额"
     ],
     "exampleIds": [
-      "ex.stby.five-standby-buckets.demo"
-    ],
-    "exerciseIds": [
-      "ex.stby.five-standby-buckets.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-app-standby-buckets.buckets.drill"
+    ]
   },
   {
-    "id": "stby.job-deferral-windows",
-    "domain": "systems",
+    "id": "systems.android-app-standby-buckets.workmanager",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "各待机桶对应的作业最小延迟窗口",
-      "en": "Job Deferral Windows per Bucket"
+      "zh-CN": "WorkManager 弹性调度与配额友好"
     },
     "summary": {
-      "zh-CN": "在 Rare 桶中后台 Job 可被推迟数小时执行，而 Hotspot 周期同步设为 6 小时间隔正契合该节流节奏。",
-      "en": "Rare-bucket jobs may be deferred for hours, aligning well with 6-hour hotspot sync intervals."
+      "zh-CN": "把非实时同步任务交给 `WorkManager` 并声明充电/Wi-Fi 等约束，既能让系统批量合并唤醒省电，也能在桶配额恢复时自动补跑。"
     },
     "objectives": [
       {
-        "zh-CN": "理解各待机桶对应的作业最小延迟窗口的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Job Deferral Windows per Bucket"
+        "zh-CN": "App 被降到 `Rare` 桶后，周期性同步任务设计上最该注意什么？"
       }
     ],
     "termIds": [
-      "term.stby.job-deferral"
+      "term.WorkManager",
+      "term.JobScheduler",
+      "term.退避策略"
     ],
     "exampleIds": [
-      "ex.stby.job-deferral-windows.demo"
-    ],
-    "exerciseIds": [
-      "ex.stby.job-deferral-windows.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-app-standby-buckets.workmanager.drill"
+    ]
   },
   {
-    "id": "stby.user-launch-promotion",
-    "domain": "systems",
+    "id": "systems.android-app-standby-buckets.restricted-diag",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "用户主动打开立即提升至 Active 桶",
-      "en": "Promotion to Active on Launch"
+      "zh-CN": "Restricted 桶触发与排查命令"
     },
     "summary": {
-      "zh-CN": "一旦用户点击桌面图标或通知进入应用，系统立即将其提升至 Active 桶并解除后台作业延迟。",
-      "en": "Launching the app immediately promotes it to the Active bucket with unrestricted quotas."
+      "zh-CN": "Android 12+ 的 `Restricted` 桶是最严格档位：除用户手动设置限制外，后台过度耗电、异常唤醒也会触发系统降档。"
     },
     "objectives": [
       {
-        "zh-CN": "理解用户主动打开立即提升至 Active 桶的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Promotion to Active on Launch"
+        "zh-CN": "线上排查「后台同步突然变慢」时，先用什么命令确认是不是待机桶限流？"
       }
     ],
     "termIds": [
-      "term.stby.active-promotion"
+      "term.Restricted",
+      "term.dumpsys usagestats",
+      "term.耗电诊断"
     ],
     "exampleIds": [
-      "ex.stby.user-launch-promotion.demo"
-    ],
-    "exerciseIds": [
-      "ex.stby.user-launch-promotion.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "stby.expedited-work-quota",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "加急作业 ExpeditedWork 的配额约束",
-      "en": "Expedited Work Quota Limits"
-    },
-    "summary": {
-      "zh-CN": "WorkManager setExpedited 可借用有限加急配额，适合用户触发的即时知识包校验，不宜滥用于定时抓取。",
-      "en": "Reserve setExpedited for user-initiated checks rather than periodic background polling."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解加急作业 ExpeditedWork 的配额约束的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Expedited Work Quota Limits"
-      }
-    ],
-    "termIds": [
-      "term.stby.expedited-quota"
-    ],
-    "exampleIds": [
-      "ex.stby.expedited-work-quota.demo"
-    ],
-    "exerciseIds": [
-      "ex.stby.expedited-work-quota.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "stby.adb-am-set-standby",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "使用 adb am set-standby-bucket 模拟测试",
-      "en": "Simulating Buckets via adb am"
-    },
-    "summary": {
-      "zh-CN": "测试期可通过 adb shell am set-standby-bucket 将应用强制设为 rare 或 restricted 验证降级表现。",
-      "en": "Force rare or restricted buckets via adb shell am set-standby-bucket during QA."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解使用 adb am set-standby-bucket 模拟测试的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Simulating Buckets via adb am"
-      }
-    ],
-    "termIds": [
-      "term.stby.adb-standby"
-    ],
-    "exampleIds": [
-      "ex.stby.adb-am-set-standby.demo"
-    ],
-    "exerciseIds": [
-      "ex.stby.adb-am-set-standby.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "stby.battery-saver-stacking",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "省电模式与 Doze 叠加时的优雅降级",
-      "en": "Graceful Fallback Under Battery Saver"
-    },
-    "summary": {
-      "zh-CN": "当省电模式开启时直接读取本地内置 tech-hotspots-feed.json 离线兜底，保证零等待体验。",
-      "en": "When Battery Saver defers sync, serve bundled tech-hotspots-feed.json immediately."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解省电模式与 Doze 叠加时的优雅降级的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Graceful Fallback Under Battery Saver"
-      }
-    ],
-    "termIds": [
-      "term.stby.offline-fallback"
-    ],
-    "exampleIds": [
-      "ex.stby.battery-saver-stacking.demo"
-    ],
-    "exerciseIds": [
-      "ex.stby.battery-saver-stacking.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-app-standby-buckets.restricted-diag.drill"
+    ]
   }
 ]

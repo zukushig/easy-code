@@ -1,176 +1,71 @@
 [
   {
-    "id": "geo.cross-product",
-    "domain": "algorithms",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "二维叉积与三点转向判定",
-      "en": "2D Cross Product Orientation"
-    },
-    "summary": {
-      "zh-CN": "向量 `(B-A) x (C-A)` 的符号直接判定 C 在有向线段 AB 的左侧（逆时针）、右侧还是共线。",
-      "en": "Sign of (B-A)x(C-A) tells whether turn A->B->C is counter-clockwise, clockwise, or collinear."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算三点转向叉积并输出 CCW / CW / COLLINEAR",
-        "en": "Classify 2D orientation of three points via cross product"
-      }
-    ],
-    "termIds": [
-      "term.cross-product-2d"
-    ],
-    "exampleIds": [
-      "ex.geo.cross-product.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.cross-product.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "geo.monotone-chain",
-    "domain": "algorithms",
+    "id": "algorithms.geometry-convex-hull.monotone-chain",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Andrew 单调链二维凸包",
-      "en": "Andrew's Monotone Chain Convex Hull"
+      "zh-CN": "Andrew 单调链构造下凸壳"
     },
     "summary": {
-      "zh-CN": "按 `(x, y)` 排序后分别从左到右、从右到左维护下凸壳与上凸壳，O(n log n) 求出全部顶点。",
-      "en": "Sort points lexicographically and build lower and upper hulls in O(n log n)."
+      "zh-CN": "将点按 `(x, y)` 字典序排序后从左到右扫描：若栈顶形成右转或共线（`cross <= 0`），不断弹出栈顶，即可用 `O(N log N)` 得到下凸壳。"
     },
     "objectives": [
       {
-        "zh-CN": "求解 5 个平面点的二维凸包逆时针顶点列表",
-        "en": "Compute 2D convex hull vertices for 5 points"
+        "zh-CN": "Andrew 单调链算法相比 Graham 扫描的优势是什么？"
       }
     ],
     "termIds": [
-      "term.monotone-chain"
+      "term.单调链",
+      "term.下凸壳",
+      "term.叉积退栈"
     ],
     "exampleIds": [
-      "ex.geo.monotone-chain.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.monotone-chain.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.geometry-convex-hull.monotone-chain.drill"
+    ]
   },
   {
-    "id": "geo.segment-intersect",
-    "domain": "algorithms",
+    "id": "algorithms.geometry-convex-hull.upper-hull",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "快速排斥与跨立实验（线段相交）",
-      "en": "Bounding-Box & Straddle Test"
+      "zh-CN": "合并上下凸壳与闭合去重"
     },
     "summary": {
-      "zh-CN": "先用轴对齐包围盒快速排除不相交情况，再通过双侧叉积异号（跨立）判定两线段是否相交。",
-      "en": "Combine AABB overlap check with two-sided cross-product straddle tests for intersection."
+      "zh-CN": "反向扫描点集构造上凸壳后，将 `lower[:-1] + upper[:-1]` 拼接即可去掉两端重复的最左、最右顶点，形成逆时针排列的完整凸包。"
     },
     "objectives": [
       {
-        "zh-CN": "判断线段 `(0,0)-(2,2)` 与 `(0,2)-(2,0)` 是否严格相交",
-        "en": "Test intersection of two crossing diagonal segments"
+        "zh-CN": "单调链合并上下凸壳时为何各自切片 `[:-1]`？"
       }
     ],
     "termIds": [
-      "term.straddle-test"
+      "term.上凸壳",
+      "term.首尾去重",
+      "term.凸包闭合"
     ],
     "exampleIds": [
-      "ex.geo.segment-intersect.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.segment-intersect.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.geometry-convex-hull.upper-hull.drill"
+    ]
   },
   {
-    "id": "geo.shoelace-area",
-    "domain": "algorithms",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "鞋带公式（Shoelace）求多边形面积",
-      "en": "Polygon Shoelace Area Formula"
-    },
-    "summary": {
-      "zh-CN": "将多边形按顶点顺序取相邻边与原点叉积求和再取绝对值一半，适用于任意简单多边形。",
-      "en": "Sum sequential 2D cross products around polygon vertices and halve absolute total."
-    },
-    "objectives": [
-      {
-        "zh-CN": "用鞋带公式计算三角形 `(0,0), (4,0), (0,3)` 面积",
-        "en": "Compute area of triangle (0,0), (4,0), (0,3) via shoelace"
-      }
-    ],
-    "termIds": [
-      "term.shoelace"
-    ],
-    "exampleIds": [
-      "ex.geo.shoelace-area.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.shoelace-area.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "geo.ray-casting",
-    "domain": "algorithms",
+    "id": "algorithms.geometry-convex-hull.hull-perimeter",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "射线法（Ray Casting）判点在多边形内",
-      "en": "Point-in-Polygon Ray Casting"
+      "zh-CN": "凸包周长与多边形面积"
     },
     "summary": {
-      "zh-CN": "从测试点向右发射水平射线，统计与多边形边相交次数：奇数次在内部，偶数次在外部。",
-      "en": "Cast a horizontal ray from the query point; odd edge crossings mean inside."
+      "zh-CN": "得到逆时针凸包后，遍历相邻边累加欧氏距离即为周长；使用鞋带公式累加 `x_i*y_{i+1} - x_{i+1}*y_i` 再取绝对值除以 2 即为面积。"
     },
     "objectives": [
       {
-        "zh-CN": "判定 `(1,1)` 与 `(5,1)` 是否在正方形 `(0,0)-(2,2)` 内",
-        "en": "Test whether (1,1) and (5,1) lie inside square (0,0)-(2,2)"
+        "zh-CN": "鞋带公式返回负值通常意味着什么？"
       }
     ],
     "termIds": [
-      "term.ray-casting"
+      "term.鞋带公式",
+      "term.凸包周长",
+      "term.面积计算"
     ],
     "exampleIds": [
-      "ex.geo.ray-casting.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.ray-casting.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "geo.rotating-calipers",
-    "domain": "algorithms",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "旋转卡壳求凸包最远点对（直径）",
-      "en": "Rotating Calipers Convex Diameter"
-    },
-    "summary": {
-      "zh-CN": "沿凸包逆时针推进底边并用单调指针追踪对踵点，O(n) 求凸多边形最远两点距离平方。",
-      "en": "Advance antipodal pointers monotonically around convex hull edges in O(n)."
-    },
-    "objectives": [
-      {
-        "zh-CN": "求正方形凸包 `[(0,0),(2,0),(2,2),(0,2)]` 直径平方",
-        "en": "Compute squared diameter of unit-scaled square hull"
-      }
-    ],
-    "termIds": [
-      "term.rotating-calipers"
-    ],
-    "exampleIds": [
-      "ex.geo.rotating-calipers.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo.rotating-calipers.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.geometry-convex-hull.hull-perimeter.drill"
+    ]
   }
 ]

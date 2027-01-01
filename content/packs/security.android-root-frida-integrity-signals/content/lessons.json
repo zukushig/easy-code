@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-root-frida-integrity-signals.hook-signals",
+    "title": "常见运行时 Hook 与异常端口信号",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Frida",
+      "maps",
+      "完整性信号"
+    ],
+    "hook": "除 Root 文件外，运行时安全风控常采集进程异常库映射、调试器挂载状态（`TracerPid != 0`）等信号作为弱特征上传服务端综合评估。",
+    "predict": {
+      "language": "python",
+      "code": "tracer_pid = 4321\nprint(tracer_pid != 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "TracerPid 非零通常表示当前进程正在被 ptrace 调试器附加。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "正常运行进程 TracerPid 为 0。"
+        }
+      ]
+    },
+    "pitfall": "只靠检测默认端口 `27042` 判断 Frida，攻击者只需启动时加个参数换个端口就能瞬间绕过。",
+    "drill": {
+      "language": "python",
+      "prompt": "解析 `'TracerPid:\\t0'` 中的数字值（`0`）。",
+      "starterCode": "print(-1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "按空白分割后取第 2 项转整数。"
+      ],
+      "solutionCode": "print(int('TracerPid:\\t0'.split()[1]))"
+    },
+    "review": {
+      "question": "Android 进程 `/proc/self/status` 中的 `TracerPid` 非 0 代表什么？",
+      "answer": "表示当前进程可能正被调试器或动态注入工具通过 ptrace 附加跟踪。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-root-frida-integrity-signals.risk-tiers",
+    "title": "低/中/高三档风控处置矩阵",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-root-frida-integrity-signals.hook-signals"
+    ],
+    "terms": [
+      "风控分级",
+      "降级体验",
+      "人工复核"
+    ],
+    "hook": "将环境风险分为低（正常放行）、中（增加二次校验/限频）、高（拦截高敏操作并留痕审计），既能遏制黑产又避免误伤发烧友。",
+    "predict": {
+      "language": "python",
+      "code": "def action(score):\n    return 'low' if score < 30 else ('mid' if score < 70 else 'high')\nprint(action(45))",
+      "options": [
+        {
+          "label": "mid",
+          "isCorrect": true,
+          "feedback": "45 分处于 30..69 的中风险档位。"
+        },
+        {
+          "label": "high",
+          "isCorrect": false,
+          "feedback": "高风险阈值设定为 >= 70。"
+        }
+      ]
+    },
+    "pitfall": "在低风控业务（如查看公开教程文档）上硬拦 Root 用户只会白白损失正常用户，应仅保护关键资产动作。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用上述分级阈值，输入 `85` 分应归为哪一档（`high`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "high\n",
+      "validationMode": "exact",
+      "hints": [
+        "85 >= 70。"
+      ],
+      "solutionCode": "s = 85\nprint('low' if s < 30 else ('mid' if s < 70 else 'high'))"
+    },
+    "review": {
+      "question": "为什么不建议在纯公开浏览功能上拦截 Root 或解锁 Bootloader 的设备？",
+      "answer": "增加误杀正常开发/极客用户的成本，安全拦截应聚焦在高价值敏感动作上。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-root-frida-integrity-signals.no-sensitive-leak",
+    "title": "不在风控上报中夹带敏感个人数据",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-root-frida-integrity-signals.risk-tiers"
+    ],
+    "terms": [
+      "数据最小化",
+      "合规",
+      "脱敏"
+    ],
+    "hook": "采集完整性信号必须遵守最小化原则：仅上报布尔/枚举特征与签名哈希，绝不扫描或上传用户的通讯录、已安装全量私人应用列表等无关隐私。",
+    "predict": {
+      "language": "python",
+      "code": "payload = {'dbg': False, 'score': 10}\nprint('contacts' in payload)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "合规的安全遥测不应收集与安全无关的用户隐私数据。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "payload 仅包含最小安全特征。"
+        }
+      ]
+    },
+    "pitfall": "为了防作弊暴力读取用户剪贴板或完整应用列表，极易直接违反应用商店隐私政策导致下架。",
+    "drill": {
+      "language": "python",
+      "prompt": "安全遥测只保留白名单键 `{'dbg', 'score'}`，从 `{'dbg': 0, 'score': 5, 'gps': 1}` 过滤后剩几个键（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "过滤掉无关的 gps。"
+      ],
+      "solutionCode": "d = {'dbg': 0, 'score': 5, 'gps': 1}\nprint(len({k: v for k, v in d.items() if k in {'dbg', 'score'}}))"
+    },
+    "review": {
+      "question": "设计客户端安全风控上报字段时必须遵循哪项隐私原则？",
+      "answer": "数据最小化原则，仅采集必要的技术完整性特征，不采集无关个人隐私。"
+    }
+  }
+]

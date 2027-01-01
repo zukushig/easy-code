@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-intent-redirection-guard.sanitize-extra",
+    "title": "清理不可信 Intent 内的敏感 Extra",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Intent 安全",
+      "沙盒",
+      "Android"
+    ],
+    "hook": "外部传入的 Intent 可能塞入你内部协议才用的特权参数（如 `is_admin=true`）。解析入口处必须只按明确白名单字段提取并重建干净参数。",
+    "predict": {
+      "language": "python",
+      "code": "raw = {'id': '42', 'is_admin': True}\nclean = {'id': raw['id']}\nprint('is_admin' in clean)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "剥离了外部伪造的非预期特权字段。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "白名单重建后不包含 is_admin。"
+        }
+      ]
+    },
+    "pitfall": "直接把外部 Bundle 原封不动 `putExtras(intent.extras)` 透传给下一个内部 Activity 会把恶意伪造字段一路放进去。",
+    "drill": {
+      "language": "python",
+      "prompt": "从 `raw = {'tab': 'home', 'debug': 1}` 中仅保留白名单键 `'tab'` 并打印其值（`home`）。",
+      "starterCode": "raw = {'tab': 'home', 'debug': 1}\nprint('')",
+      "expectedOutput": "home\n",
+      "validationMode": "exact",
+      "hints": [
+        "仅拷贝白名单键。"
+      ],
+      "solutionCode": "raw = {'tab': 'home', 'debug': 1}\nclean = {k: raw[k] for k in ('tab',) if k in raw}\nprint(clean['tab'])"
+    },
+    "review": {
+      "question": "处理外部传入 Intent Extra 最安全的心法是什么？",
+      "answer": "零信任：仅按显式白名单读取必需字段并重新校验类型与取值范围，严禁全量 `putExtras` 盲目透传。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-intent-redirection-guard.explicit-intent",
+    "title": "敏感隐式 PendingIntent 必须转为显式",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-intent-redirection-guard.sanitize-extra"
+    ],
+    "terms": [
+      "PendingIntent",
+      "显式 Intent",
+      "安全"
+    ],
+    "hook": "如果必须创建 `FLAG_MUTABLE` 的 `PendingIntent`，绝对不能搭配空动作的隐式 Intent（否则恶意 App 可劫持接收该回调）。必须写死 `setPackage` 或 `ComponentName`。",
+    "predict": {
+      "language": "python",
+      "code": "has_component = True\nprint('safe' if has_component else 'hijack_risk')",
+      "options": [
+        {
+          "label": "safe",
+          "isCorrect": true,
+          "feedback": "已显式指定目标组件，外部应用无法劫持。"
+        },
+        {
+          "label": "hijack_risk",
+          "isCorrect": false,
+          "feedback": "未指定包名/组件才会被劫持。"
+        }
+      ]
+    },
+    "pitfall": "Android 14 直接会在运行时抛异常禁止把「可变 + 隐式」的 PendingIntent 组合发出去。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `is_mutable=True, is_implicit=True` 在 Android 14 上的结果（打印 `blocked`）。",
+      "starterCode": "mut, imp = True, True\nprint('ok')",
+      "expectedOutput": "blocked\n",
+      "validationMode": "exact",
+      "hints": [
+        "可变且隐式会被系统直接拦截。"
+      ],
+      "solutionCode": "mut, imp = True, True\nprint('blocked' if mut and imp else 'ok')"
+    },
+    "review": {
+      "question": "Android 14 对 `PendingIntent` 禁用了哪种危险组合？",
+      "answer": "`FLAG_MUTABLE` 搭配未指定包名/组件的隐式 `Intent`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-intent-redirection-guard.verify-caller",
+    "title": "高危导出服务校验调用方包签名",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-intent-redirection-guard.explicit-intent"
+    ],
+    "terms": [
+      "签名校验",
+      "exported",
+      "Android"
+    ],
+    "hook": "需要向自家兄弟 App 开放导出接口时，用 `signature` 级别自定义权限或校验调用方 UID 的签名指纹，而不是仅比对包名字符串。",
+    "predict": {
+      "language": "python",
+      "code": "same_sig = False\nprint('deny' if not same_sig else 'allow')",
+      "options": [
+        {
+          "label": "deny",
+          "isCorrect": true,
+          "feedback": "调用方签名指纹不匹配，拒绝访问。"
+        },
+        {
+          "label": "allow",
+          "isCorrect": false,
+          "feedback": "仅签名一致才放行。"
+        }
+      ]
+    },
+    "pitfall": "仅用 `getCallingPackage() == \"com.partner.app\"` 容易被卸载重装冒名包名绕过；务必校验证书 SHA-256 指纹。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `same_sig = True` 时的授权决策（打印 `allow`）。",
+      "starterCode": "same_sig = True\nprint('deny')",
+      "expectedOutput": "allow\n",
+      "validationMode": "exact",
+      "hints": [
+        "签名校验通过才放行。"
+      ],
+      "solutionCode": "same_sig = True\nprint('allow' if same_sig else 'deny')"
+    },
+    "review": {
+      "question": "Android 跨应用鉴权为什么推荐使用 `signature` 权限或签名指纹而非单纯比对包名？",
+      "answer": "攻击者可在无官方包占用的设备上抢注同名包，但绝无法伪造你的私钥签名。"
+    }
+  }
+]

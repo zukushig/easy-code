@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "frontend.css-layout-wasm.flex-grid",
+    "title": "一维用 Flexbox，二维用 Grid",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Flexbox",
+      "CSS Grid",
+      "布局"
+    ],
+    "hook": "导航栏、按钮组这种单行/单列排布用 **Flexbox** 最灵活；卡片瀑布矩阵、仪表盘整页骨架这种同时控制行列的二维排版用 **CSS Grid**。",
+    "predict": {
+      "language": "python",
+      "code": "dim = 2\nprint('grid' if dim == 2 else 'flex')",
+      "options": [
+        {
+          "label": "grid",
+          "isCorrect": true,
+          "feedback": "二维行列同时对齐优先选 CSS Grid。"
+        },
+        {
+          "label": "flex",
+          "isCorrect": false,
+          "feedback": "Flexbox 擅长一维主轴排列。"
+        }
+      ]
+    },
+    "pitfall": "用多层套娃 `div + flex` 拼凑二维响应式网格既冗余又容易在不同屏幕宽度下错位。",
+    "drill": {
+      "language": "python",
+      "prompt": "对于 `dim = 1` 的水平工具栏，打印推荐布局方式（`flex`）。",
+      "starterCode": "dim = 1\nprint('grid')",
+      "expectedOutput": "flex\n",
+      "validationMode": "exact",
+      "hints": [
+        "一维布局返回 `'flex'`。"
+      ],
+      "solutionCode": "dim = 1\nprint('grid' if dim == 2 else 'flex')"
+    },
+    "review": {
+      "question": "什么时候优先用 CSS Grid 而不是 Flexbox？",
+      "answer": "当你需要同时精确控制行和列两个维度的对齐与轨道尺寸时。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "frontend.css-layout-wasm.cls-reserve",
+    "title": "预留宽高比防止 CLS 布局抖动",
+    "difficulty": "intermediate",
+    "prereq": [
+      "frontend.css-layout-wasm.flex-grid"
+    ],
+    "terms": [
+      "CLS",
+      "Core Web Vitals",
+      "体验"
+    ],
+    "hook": "图片加载前高度为 0，加载完突然撑开把用户正在点的按钮顶跑（Cumulative Layout Shift）。提前声明 `aspect-ratio` 预留占位即可彻底根除。",
+    "predict": {
+      "language": "python",
+      "code": "img_h_before, img_h_after = 300, 300\nprint(abs(img_h_after - img_h_before))",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "提前锁定占位高度，加载前后零跳动。"
+        },
+        {
+          "label": "300",
+          "isCorrect": false,
+          "feedback": "未预留高度才会发生 300px 位移。"
+        }
+      ]
+    },
+    "pitfall": "在页面顶部异步插入广告横幅而未预留槽位，会导致极差的用户误点击与 SEO 排名惩罚。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算按 `16:9` 比例、宽度 `320px` 图片应预留的整数高度（`180`）。",
+      "starterCode": "w = 320\nprint(0)",
+      "expectedOutput": "180\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `w * 9 // 16`。"
+      ],
+      "solutionCode": "w = 320\nprint(w * 9 // 16)"
+    },
+    "review": {
+      "question": "什么是 Core Web Vitals 中的 CLS 指标？",
+      "answer": "累积布局偏移（Cumulative Layout Shift），衡量页面加载期间视觉元素意外跳动的严重程度。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "frontend.css-layout-wasm.wasm-boundary",
+    "title": "WebAssembly 计算密集与 JS 边界开销",
+    "difficulty": "intermediate",
+    "prereq": [
+      "frontend.css-layout-wasm.cls-reserve"
+    ],
+    "terms": [
+      "WebAssembly",
+      "Wasm",
+      "性能"
+    ],
+    "hook": "Wasm 以接近原生的速度在浏览器沙箱跑音视频解码、PDF 渲染、物理仿真；但每次 JS <-> Wasm 跨边界拷贝大数组都有开销，应减少频繁小调用。",
+    "predict": {
+      "language": "python",
+      "code": "js_ms, wasm_ms = 120, 18\nprint(round(js_ms / wasm_ms, 1))",
+      "options": [
+        {
+          "label": "6.7",
+          "isCorrect": true,
+          "feedback": "重计算场景下 Wasm 提速约 6.7 倍。"
+        },
+        {
+          "label": "18",
+          "isCorrect": false,
+          "feedback": "18ms 是 Wasm 耗时。"
+        }
+      ]
+    },
+    "pitfall": "把简单的 DOM 节点增删改搬进 Wasm 反而比直接写 JS 更慢——因为 Wasm 仍需经由 JS 桥接层操作 DOM。",
+    "drill": {
+      "language": "python",
+      "prompt": "若某图像处理 JS 耗时 `200ms`、Wasm 耗时 `40ms`，打印加速倍数整数（`5`）。",
+      "starterCode": "js_ms, wasm_ms = 200, 40\nprint(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `js_ms // wasm_ms`。"
+      ],
+      "solutionCode": "js_ms, wasm_ms = 200, 40\nprint(js_ms // wasm_ms)"
+    },
+    "review": {
+      "question": "哪些前端任务适合用 WebAssembly，哪些不适合？",
+      "answer": "编解码、图像滤镜、加密、3D/物理引擎等重 CPU 计算极适合；高频细碎 DOM 操作仍应直接用 JS。"
+    }
+  }
+]

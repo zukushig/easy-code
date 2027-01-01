@@ -1,176 +1,71 @@
 [
   {
-    "id": "intg.intent-redirection-flaw",
-    "domain": "security",
-    "difficulty": "intermediate",
+    "id": "security.android-intent-redirection-guard.sanitize-extra",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "什么是 Intent 重定向（Nested Intent）漏洞",
-      "en": "Understanding Intent Redirection Flaws"
+      "zh-CN": "清理不可信 Intent 内的敏感 Extra"
     },
     "summary": {
-      "zh-CN": "导出的组件若直接从外部 Intent 取出 EXTRA_INTENT 并调用 startActivity，可能被诱导访问私有组件。",
-      "en": "Exported components forwarding untrusted nested EXTRA_INTENT risk exposing private components."
+      "zh-CN": "外部传入的 Intent 可能塞入你内部协议才用的特权参数（如 `is_admin=true`）。解析入口处必须只按明确白名单字段提取并重建干净参数。"
     },
     "objectives": [
       {
-        "zh-CN": "理解什么是 Intent 重定向（Nested Intent）漏洞的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Understanding Intent Redirection Flaws"
+        "zh-CN": "处理外部传入 Intent Extra 最安全的心法是什么？"
       }
     ],
     "termIds": [
-      "term.intg.intent-redirection"
+      "term.Intent 安全",
+      "term.沙盒",
+      "term.Android"
     ],
     "exampleIds": [
-      "ex.intg.intent-redirection-flaw.demo"
-    ],
-    "exerciseIds": [
-      "ex.intg.intent-redirection-flaw.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.security.android-intent-redirection-guard.sanitize-extra.drill"
+    ]
   },
   {
-    "id": "intg.component-package-allowlist",
-    "domain": "security",
+    "id": "security.android-intent-redirection-guard.explicit-intent",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "校验嵌套 Intent 的 Component 与包名白名单",
-      "en": "Validating Nested Intent Package & Component"
+      "zh-CN": "敏感隐式 PendingIntent 必须转为显式"
     },
     "summary": {
-      "zh-CN": "转发任何嵌套 Intent 前，必须验证 getCallingActivity()?.packageName 与目标组件均属于自身可信包。",
-      "en": "Verify both calling package and target component belong to trusted packages before forwarding."
+      "zh-CN": "如果必须创建 `FLAG_MUTABLE` 的 `PendingIntent`，绝对不能搭配空动作的隐式 Intent（否则恶意 App 可劫持接收该回调）。必须写死 `setPackage` 或 `ComponentName`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解校验嵌套 Intent 的 Component 与包名白名单的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Validating Nested Intent Package & Component"
+        "zh-CN": "Android 14 对 `PendingIntent` 禁用了哪种危险组合？"
       }
     ],
     "termIds": [
-      "term.intg.calling-package"
+      "term.PendingIntent",
+      "term.显式 Intent",
+      "term.安全"
     ],
     "exampleIds": [
-      "ex.intg.component-package-allowlist.demo"
-    ],
-    "exerciseIds": [
-      "ex.intg.component-package-allowlist.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.security.android-intent-redirection-guard.explicit-intent.drill"
+    ]
   },
   {
-    "id": "intg.strip-grant-uri-flags",
-    "domain": "security",
+    "id": "security.android-intent-redirection-guard.verify-caller",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "剥离 FLAG_GRANT_READ/WRITE_URI_PERMISSION",
-      "en": "Stripping URI Grant Permission Flags"
+      "zh-CN": "高危导出服务校验调用方包签名"
     },
     "summary": {
-      "zh-CN": "转发外部 Intent 时必须清除 FLAG_GRANT_READ_URI_PERMISSION，防止攻击者窃取私有 FileProvider 文件。",
-      "en": "Clear URI grant flags on untrusted Intents to stop attackers reading private FileProvider paths."
+      "zh-CN": "需要向自家兄弟 App 开放导出接口时，用 `signature` 级别自定义权限或校验调用方 UID 的签名指纹，而不是仅比对包名字符串。"
     },
     "objectives": [
       {
-        "zh-CN": "理解剥离 FLAG_GRANT_READ/WRITE_URI_PERMISSION的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Stripping URI Grant Permission Flags"
+        "zh-CN": "Android 跨应用鉴权为什么推荐使用 `signature` 权限或签名指纹而非单纯比对包名？"
       }
     ],
     "termIds": [
-      "term.intg.uri-grant-strip"
+      "term.签名校验",
+      "term.exported",
+      "term.Android"
     ],
     "exampleIds": [
-      "ex.intg.strip-grant-uri-flags.demo"
-    ],
-    "exerciseIds": [
-      "ex.intg.strip-grant-uri-flags.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "intg.pending-intent-immutable",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Android 12+ 强制使用 FLAG_IMMUTABLE",
-      "en": "Enforcing PendingIntent.FLAG_IMMUTABLE"
-    },
-    "summary": {
-      "zh-CN": "通知与快捷方式构造 PendingIntent 时默认使用 FLAG_IMMUTABLE，防止第三方接收者篡改 Action 或 Extras。",
-      "en": "Use FLAG_IMMUTABLE on PendingIntents so recipients cannot mutate action, data, or extras."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Android 12+ 强制使用 FLAG_IMMUTABLE的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Enforcing PendingIntent.FLAG_IMMUTABLE"
-      }
-    ],
-    "termIds": [
-      "term.intg.flag-immutable"
-    ],
-    "exampleIds": [
-      "ex.intg.pending-intent-immutable.demo"
-    ],
-    "exerciseIds": [
-      "ex.intg.pending-intent-immutable.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "intg.explicit-intent-for-mutable",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "仅在 Inline Reply 等场景使用显式可变 PendingIntent",
-      "en": "Explicit Intents for Rare Mutable Cases"
-    },
-    "summary": {
-      "zh-CN": "若业务确需 FLAG_MUTABLE（如通知直接回复），必须为内部 Intent 显式指定 setPackage 与具体类。",
-      "en": "When FLAG_MUTABLE is strictly needed (e.g. inline reply), make the base Intent explicit."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解仅在 Inline Reply 等场景使用显式可变 PendingIntent的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Explicit Intents for Rare Mutable Cases"
-      }
-    ],
-    "termIds": [
-      "term.intg.explicit-intent"
-    ],
-    "exampleIds": [
-      "ex.intg.explicit-intent-for-mutable.demo"
-    ],
-    "exerciseIds": [
-      "ex.intg.explicit-intent-for-mutable.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "intg.sanitize-intent-extras",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "不直接透传原始 Bundle，仅提取白名单标量",
-      "en": "Extracting Allowlisted Scalar Extras Only"
-    },
-    "summary": {
-      "zh-CN": "解析外部深层链接或分享 Intent 时，只读取声明白名单的 String/Int 参数，避免反序列化攻击。",
-      "en": "Extract only allowlisted primitive extras from external Intents rather than forwarding raw Bundles."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解不直接透传原始 Bundle，仅提取白名单标量的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Extracting Allowlisted Scalar Extras Only"
-      }
-    ],
-    "termIds": [
-      "term.intg.extra-allowlist"
-    ],
-    "exampleIds": [
-      "ex.intg.sanitize-intent-extras.demo"
-    ],
-    "exerciseIds": [
-      "ex.intg.sanitize-intent-extras.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.security.android-intent-redirection-guard.verify-caller.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-tts-cache.content-key-cache",
+    "title": "按文本哈希 + 音色 + 语速生成确定性缓存键",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "缓存键",
+      "SHA-256",
+      "TTS 缓存"
+    ],
+    "hook": "离线朗读同一段课文时没必要每次都重跑神经 TTS 推理。用 **`hash(text + voice_id + rate)`** 作为缓存文件名，参数一变自动失效重算，避免播错声音或旧语速。",
+    "predict": {
+      "language": "python",
+      "code": "k1 = ('hi', 'zh_f1', 1.0)\nk2 = ('hi', 'zh_f1', 1.2)\nprint(k1 == k2)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "语速从 1.0 变为 1.2，必须生成不同的缓存键。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "cache key 必须包含影响音频输出的所有参数。"
+        }
+      ]
+    },
+    "pitfall": "只用文本本身做缓存键，用户切换朗读音色后听到的还是上一位播音员的旧录音。",
+    "drill": {
+      "language": "python",
+      "prompt": "完整 TTS 缓存键至少包含 `文本`、`音色 ID`、`语速`、`采样率` 共几个维度（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "上述共 4 个参数维度。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "离线 TTS 音频缓存键除了文本哈希外，还必须包含哪些参数？",
+      "answer": "音色 ID、语速、引擎版本号等所有会影响合成音频结果的参数。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-tts-cache.lru-storage-cap",
+    "title": "cacheDir 存放与 LRU 容量上限自动淘汰",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-offline-tts-cache.content-key-cache"
+    ],
+    "terms": [
+      "cacheDir",
+      "LRU",
+      "容量预算"
+    ],
+    "hook": "可再生语音缓存应当放进 `context.cacheDir`（系统空间紧张时可安全回收），并设置应用级 **LRU 总容量上限**（如 100MB），写入超限时自动淘汰最久未播的旧音频。",
+    "predict": {
+      "language": "python",
+      "code": "cap_mb, used_mb, new_mb = 100, 96, 8\nneed_evict = used_mb + new_mb - cap_mb\nprint(need_evict)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "至少需要淘汰 4MB 最旧缓存才能守住 100MB 容量门禁。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "96 + 8 - 100 = 4MB。"
+        }
+      ]
+    },
+    "pitfall": "把可再生音频缓存塞进 `filesDir` 且从不清理，几个月后 App 缓存轻松飙到数 GB 遭用户卸载。",
+    "drill": {
+      "language": "python",
+      "prompt": "缓存上限 `80` MB，当前已用 `75` MB，新写入 `12` MB 音频后至少应淘汰多少 MB 旧文件（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "87 - 80 = 7。"
+      ],
+      "solutionCode": "print(75 + 12 - 80)"
+    },
+    "review": {
+      "question": "为什么可再生的离线 TTS 语音缓存应存放在 `context.cacheDir` 而不是 `filesDir`？",
+      "answer": "`cacheDir` 语义上是可安全重建的缓存，系统存储告急时可自动清理且符合用户预期。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-tts-cache.atomic-write-temp",
+    "title": "临时文件写入完成后再 rename 防半截音频",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-offline-tts-cache.lru-storage-cap"
+    ],
+    "terms": [
+      "原子重命名",
+      ".tmp",
+      "损坏防护"
+    ],
+    "hook": "合成中途 App 被切后台杀掉时，直接写目标文件会留下 0 字节或半截破音 WAV。先写 `.tmp` 文件，确认完整写盘 `flush` 后再原子 `renameTo` 正式文件名，彻底杜绝损坏缓存。",
+    "predict": {
+      "language": "python",
+      "code": "crashed_mid_write = True\nfinal_exists = not crashed_mid_write\nprint(final_exists)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "中途崩溃只会留下未完成的 .tmp，不会污染正式缓存文件。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "未完成重命名之前正式文件名不存在。"
+        }
+      ]
+    },
+    "pitfall": "忘记在启动或清理周期顺手删掉超过 1 小时的陈旧 `.tmp` 垃圾文件。",
+    "drill": {
+      "language": "python",
+      "prompt": "合成 `20` 句语音时第 `17` 句被杀进程中断，正式缓存目录里新增的损坏音频有几句（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "原子重命名保证正式目录零半截文件。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "写入离线 TTS 缓存文件时为什么要采用「先写 `.tmp` 再 `rename`」策略？",
+      "answer": "确保写入中途进程被杀或断电时不会留下半截损坏音频污染正式缓存。"
+    }
+  }
+]

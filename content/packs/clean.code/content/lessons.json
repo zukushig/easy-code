@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "clean.code.guard-clause",
+    "title": "卫语句早返回拍平深层嵌套",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "重构",
+      "卫语句",
+      "可读性"
+    ],
+    "hook": "四五层 `if/else` 嵌套（箭头型代码）让人读到头晕。把异常与边界条件放在函数开头用 `if ...: return` 提前退出，主干逻辑立刻一目了然。",
+    "predict": {
+      "language": "python",
+      "code": "def discount(price):\n    if price <= 0: return 0\n    return price * 0.9\nprint(int(discount(100)))",
+      "options": [
+        {
+          "label": "90",
+          "isCorrect": true,
+          "feedback": "先用卫语句拦截非正价格，主路径直接计算 9 折。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "100 > 0 走主干。"
+        }
+      ]
+    },
+    "pitfall": "卫语句里漏掉必要的清理逻辑（如关闭文件句柄）会泄露资源；配合 `with` / `try-finally` 最稳妥。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟卫语句：若 `user is None` 返回 `'guest'`，否则返回 `user`（输入 `None` 打印 `guest`）。",
+      "starterCode": "user = None\nprint('')",
+      "expectedOutput": "guest\n",
+      "validationMode": "exact",
+      "hints": [
+        "提前判断 `if u is None: return 'guest'`。"
+      ],
+      "solutionCode": "user = None\ndef role(u):\n    if u is None:\n        return 'guest'\n    return u\nprint(role(user))"
+    },
+    "review": {
+      "question": "卫语句（Guard Clause）能带来什么直接好处？",
+      "answer": "消除深层 `if/else` 嵌套，降低阅读时的心智负担，让核心业务主干路径贴齐左边界。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "clean.code.magic-number",
+    "title": "具名常量消除魔法数字",
+    "difficulty": "intermediate",
+    "prereq": [
+      "clean.code.guard-clause"
+    ],
+    "terms": [
+      "魔法数字",
+      "常量",
+      "可维护性"
+    ],
+    "hook": "代码里突然蹦出 `if status == 3:` 或 `ttl = 86400`，三个月后没人记得 `3` 是什么含义。抽成具名常量 `STATUS_SHIPPED`、`SECONDS_PER_DAY` 自带文档属性。",
+    "predict": {
+      "language": "python",
+      "code": "SECONDS_PER_DAY = 24 * 60 * 60\nprint(SECONDS_PER_DAY)",
+      "options": [
+        {
+          "label": "86400",
+          "isCorrect": true,
+          "feedback": "具名常量一眼看懂代表一天的秒数。"
+        },
+        {
+          "label": "3600",
+          "isCorrect": false,
+          "feedback": "3600 是一小时。"
+        }
+      ]
+    },
+    "pitfall": "把同一个魔法数字复制粘贴在 10 个文件里，需求改动时只要漏改 1 处就会造成前后口径打架。",
+    "drill": {
+      "language": "python",
+      "prompt": "定义常量 `SECONDS_PER_HOUR = 3600`，计算 `3` 小时对应的秒数（`10800`）。",
+      "starterCode": "SECONDS_PER_HOUR = 3600\nprint(0)",
+      "expectedOutput": "10800\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `3 * SECONDS_PER_HOUR`。"
+      ],
+      "solutionCode": "SECONDS_PER_HOUR = 3600\nprint(3 * SECONDS_PER_HOUR)"
+    },
+    "review": {
+      "question": "抽成具名常量相比在魔法数字旁边写注释有什么更好之处？",
+      "answer": "常量可以跨文件复用、保证单一事实来源，且修改一处全局生效。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "clean.code.small-fn",
+    "title": "单一职责拆解长函数",
+    "difficulty": "intermediate",
+    "prereq": [
+      "clean.code.magic-number"
+    ],
+    "terms": [
+      "SRP",
+      "函数拆分",
+      "重构"
+    ],
+    "hook": "同时负责「参数校验 + 查数据库 + 算折扣 + 发邮件」的 200 行函数极难复测。按职责拆成几个短函数后，每个都能单独命名和单元测试。",
+    "predict": {
+      "language": "python",
+      "code": "steps = ['validate', 'calc', 'save']\nprint(len(steps))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "三个独立职责拆解清晰，可分别单测。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "塞进一个大函数难以复用。"
+        }
+      ]
+    },
+    "pitfall": "过度碎化把一行简单赋值也拆成独立函数，反而让人要在 10 个跳转之间来回找逻辑。",
+    "drill": {
+      "language": "python",
+      "prompt": "把计算含税总价拆分为 `subtotal` 与 `add_tax`，打印 `[10, 20]` 加 `10%` 税后的整数总价（`33`）。",
+      "starterCode": "items = [10, 20]\nprint(0)",
+      "expectedOutput": "33\n",
+      "validationMode": "exact",
+      "hints": [
+        "先求和 `30`，再乘 `1.1` 得 `33`。"
+      ],
+      "solutionCode": "items = [10, 20]\nsub = sum(items)\nprint(int(sub * 1.1))"
+    },
+    "review": {
+      "question": "判断一个函数是否该拆分的实用经验信号是什么？",
+      "answer": "当你需要给函数内不同代码块写小标题注释、或者写单元测试不得不 mock 无关外部依赖时。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-index-planner.partial-index-where",
+    "title": "用 WHERE 子句建立部分索引（Partial Index）",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "部分索引",
+      "WHERE 谓词",
+      "索引体积"
+    ],
+    "hook": "一张 10 万行的任务表里，99% 都是 `status = 'done'`，你每天只查 `status = 'pending'`。给全表建索引纯属浪费空间和写入开销；**部分索引**只给满足 `WHERE` 谓词的行建树。",
+    "predict": {
+      "language": "python",
+      "code": "total_rows = 100000\npending_rows = 1000\nratio = pending_rows / total_rows\nprint(ratio)",
+      "options": [
+        {
+          "label": "0.01",
+          "isCorrect": true,
+          "feedback": "只索引 1% 的活跃行，索引体积与写入维护成本锐减约 99%。"
+        },
+        {
+          "label": "0.1",
+          "isCorrect": false,
+          "feedback": "1000 / 100000 = 0.01。"
+        }
+      ]
+    },
+    "pitfall": "部分索引不能包含非确定性函数（如 `datetime('now')`），也不能引用其他表列；SQLite 会在 `CREATE INDEX` 时直接拒绝。",
+    "drill": {
+      "language": "python",
+      "prompt": "一张表有 `20000` 行，只有 `500` 行满足 `is_dirty = 1`，计算部分索引只覆盖百分之多少（打印整数如 `5`）。",
+      "starterCode": "total, dirty = 20000, 500\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "500 * 100 // 20000 = 2。"
+      ],
+      "solutionCode": "total, dirty = 20000, 500\nprint(int(dirty * 100 / total))"
+    },
+    "review": {
+      "question": "在端侧 SQLite 中，哪种业务数据分布最适合使用部分索引（Partial Index）？",
+      "answer": "热数据或异常状态占比极小（高度偏斜），且绝大多数查询都固定带上该状态筛选条件。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-index-planner.planner-predicate-matching",
+    "title": "查询规划器为何有时无法命中部分索引",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-partial-index-planner.partial-index-where"
+    ],
+    "terms": [
+      "EXPLAIN QUERY PLAN",
+      "谓词蕴含",
+      "参数绑定"
+    ],
+    "hook": "SQLite 查询规划器必须能**静态证明**查询的 `WHERE` 蕴含索引的 `WHERE` 谓词。如果你用 `?` 绑定变量替代字面量 `'pending'`，规划器编译 SQL 时看不见值，就会**退回全表扫描**。",
+    "predict": {
+      "language": "python",
+      "code": "idx_where = \"status = 'pending'\"\nquery_where = \"status = 'pending' AND due < 100\"\nprint(idx_where in query_where)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "查询条件明确包含相同的字面量谓词，规划器可证明蕴含关系。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "只要查询用 AND 附加额外过滤条件且仍蕴含索引谓词，即可命中。"
+        }
+      ]
+    },
+    "pitfall": "哪怕只把 `status = 'pending'` 改成 `OR` 分支或大小写不同的表达式，都可能破坏蕴含证明；务必用 **`EXPLAIN QUERY PLAN`** 验证出现 `USING INDEX`。",
+    "drill": {
+      "language": "python",
+      "prompt": "索引条件为 `deleted = 0`，若某查询只写了 `WHERE user_id = 7` 而漏掉 `deleted = 0`，规划器能否命中该部分索引（打印 `True`/`False`）。",
+      "starterCode": "has_deleted_zero = False\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "查询未蕴含 deleted = 0，规划器不能漏掉已删除行。"
+      ],
+      "solutionCode": "has_deleted_zero = False\nprint(has_deleted_zero)"
+    },
+    "review": {
+      "question": "为什么使用 `WHERE status = ?` 绑定参数时，SQLite 常常拒绝使用 `WHERE status = 'pending'` 的部分索引？",
+      "answer": "因为预编译阶段规划器不知道绑定参数运行时会传入什么值，无法静态证明查询结果一定是该索引的子集。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-index-planner.partial-unique-constraint",
+    "title": "部分唯一索引实现软删除唯一约束",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.sqlite-partial-index-planner.planner-predicate-matching"
+    ],
+    "terms": [
+      "部分唯一索引",
+      "软删除",
+      "幂等约束"
+    ],
+    "hook": "软删除表想允许用户删掉同名草稿后再新建一个？普通 `UNIQUE(name)` 会拦住你。用 `CREATE UNIQUE INDEX ... ON notes(name) WHERE deleted_at IS NULL`，只对未删除行保证唯一！",
+    "predict": {
+      "language": "python",
+      "code": "active = ['todo', 'ideas']\nprint('todo' in active)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "活跃集合中已存在 'todo'，再次插入未删除的 'todo' 会触发唯一冲突。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "未删除记录仍受部分唯一索引约束。"
+        }
+      ]
+    },
+    "pitfall": "`INSERT OR IGNORE` / `ON CONFLICT(name) DO UPDATE` 在匹配部分唯一索引时，**必须把相同的 `WHERE deleted_at IS NULL` 写在冲突目标里**，否则 SQLite 报语法或约束不匹配错误。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设软删除表有 3 条同名记录，其中 2 条 `deleted_at` 非空、1 条为 `NULL`，此时满足唯一索引约束的活跃记录有几条。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "只有 deleted_at IS NULL 的 1 条进入部分唯一索引。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "如何在支持软删除（`deleted_at`）的 SQLite 表上确保仅活跃记录的 `slug` 唯一？",
+      "answer": "创建部分唯一索引：`CREATE UNIQUE INDEX idx_slug_active ON items(slug) WHERE deleted_at IS NULL;`。"
+    }
+  }
+]

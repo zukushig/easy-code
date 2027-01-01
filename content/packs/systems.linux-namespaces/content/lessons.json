@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-namespaces.pid-net-mnt-isolation",
+    "title": "PID、Net、Mnt Namespace 造出“独立虚拟机错觉”",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Namespace",
+      "PID 隔离",
+      "chroot vs mnt"
+    ],
+    "hook": "Linux 根本没有叫做“容器”的内核对象。所谓容器，只是给普通进程套上了一组 **Namespace**（视图隔离：看不见别人进程、网卡、挂载点）再配上 **cgroups**（资源配额限制）。",
+    "predict": {
+      "language": "python",
+      "code": "host_pid = 24891\ncontainer_pid = 1\nprint(container_pid == 1)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "在新的 PID Namespace 内，第一个启动的进程看到自己是 PID 1。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "宿主机上它是 24891，容器内视图是 PID 1。"
+        }
+      ]
+    },
+    "pitfall": "在 PID Namespace 里作为 PID 1 的应用进程不会默认转发 `SIGTERM` 或回收孤儿僵尸进程，因此生产容器常需要 `tini` 或 `dumb-init` 充当极简 1 号进程。",
+    "drill": {
+      "language": "python",
+      "prompt": "Linux 常见基础容器隔离维度包含 `mnt, uts, ipc, pid, net, user, cgroup` 共几个核心命名空间。",
+      "starterCode": "ns = ['mnt', 'uts', 'ipc', 'pid', 'net', 'user', 'cgroup']\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "直接统计列表长度。"
+      ],
+      "solutionCode": "ns = ['mnt', 'uts', 'ipc', 'pid', 'net', 'user', 'cgroup']\nprint(len(ns))"
+    },
+    "review": {
+      "question": "容器内与宿主机共享同一个什么核心组件，导致它不同于 KVM 完整虚拟机？",
+      "answer": "共享同一个宿主机 Linux 内核（Kernel），因此隔离边界比硬件虚拟化更轻但也更薄。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-namespaces.overlayfs-layers",
+    "title": "OverlayFS 分层只读镜像与写时复制（CoW）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.linux-namespaces.pid-net-mnt-isolation"
+    ],
+    "terms": [
+      "OverlayFS",
+      "lowerdir",
+      "upperdir"
+    ],
+    "hook": "启动 10 个 Nginx 容器不用拷贝 10 份镜像。**OverlayFS** 把只读镜像叠成 **`lowerdir`**，给每个容器只挂一个可写薄层 **`upperdir`**；只有修改文件时才触发写时复制（Copy-up）。",
+    "predict": {
+      "language": "python",
+      "code": "lower = {'nginx.conf': 'v1', 'index.html': 'hi'}\nupper = {'nginx.conf': 'v2'}\nmerged = {**lower, **upper}\nprint(merged['nginx.conf'])",
+      "options": [
+        {
+          "label": "v2",
+          "isCorrect": true,
+          "feedback": "upperdir 层的文件会覆盖同名 lowerdir 文件。"
+        },
+        {
+          "label": "v1",
+          "isCorrect": false,
+          "feedback": "lowerdir 是只读底层，合并视图优先读取 upperdir。"
+        }
+      ]
+    },
+    "pitfall": "在 OverlayFS 里对**大数据库文件**哪怕只改 1 个字节，也会触发整文件 Copy-up 到 `upperdir`，带来严重写放大；数据库目录应挂载 **Volume** 绕过 OverlayFS。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设一个只读 `lowerdir` 镜像占 `200` MB，同时启动 `5` 个容器且每个容器各自写入 `10` MB 数据，总磁盘占用约多少 MB。",
+      "starterCode": "base, n, diff = 200, 5, 10\nprint(0)",
+      "expectedOutput": "250\n",
+      "validationMode": "exact",
+      "hints": [
+        "基础镜像只存 1 份，加上 5 × 10 MB 的各自可写层。"
+      ],
+      "solutionCode": "base, n, diff = 200, 5, 10\nprint(base + n * diff)"
+    },
+    "review": {
+      "question": "在 OverlayFS 中删除一个原本位于只读 `lowerdir` 里的文件，内核是如何记录这次删除的？",
+      "answer": "在可写层 `upperdir` 创建一个同名的 **whiteout 文件**（特殊字符设备 0/0），在合并视图中遮蔽底层文件。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-namespaces.cgroups-v2-throttle",
+    "title": "cgroups v2 统一层级与内存 OOM 边界",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.linux-namespaces.overlayfs-layers"
+    ],
+    "terms": [
+      "cgroups v2",
+      "memory.max",
+      "OOM Kill"
+    ],
+    "hook": "Namespace 管“看得见什么”，**cgroups v2** 管“能吃多少”。给容器设置 `memory.max` 和 `cpu.max` 后，一旦进程内存越界就会触发精准的容器内 OOM Kill，防止拖垮整台宿主机。",
+    "predict": {
+      "language": "python",
+      "code": "limit_mb = 512\nused_mb = 600\nprint(used_mb > limit_mb)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "超出 memory.max 后会触发内核回收或容器级 OOM Kill。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "600MB 已突破 512MB 上限。"
+        }
+      ]
+    },
+    "pitfall": "很多老版本 Java/Node 运行时会误读宿主机的 `/proc/meminfo` 而不是 cgroup 配额，导致容器刚启动就猛开堆内存被 OOM Kill；务必使用支持 cgroups v2 的现代运行时。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `cpu.max` 设为 `50000 100000`（每 100ms 周期最多用 50ms），相当于限制了百分之多少的单核 CPU（打印整数）。",
+      "starterCode": "quota, period = 50000, 100000\nprint(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "50000 / 100000 = 50%。"
+      ],
+      "solutionCode": "quota, period = 50000, 100000\nprint(int(quota * 100 / period))"
+    },
+    "review": {
+      "question": "Linux 容器体系中 Namespace 与 cgroups 的职责分工是什么？",
+      "answer": "Namespace 负责视图与环境隔离（PID、网络、挂载点），cgroups 负责资源计量与配额限制（CPU、内存、IO）。"
+    }
+  }
+]

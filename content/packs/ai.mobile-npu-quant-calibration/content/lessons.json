@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-npu-quant-calibration.ptq-calibration",
+    "title": "训练后量化（PTQ）与校准集选择",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "PTQ",
+      "Calibration",
+      "动态范围"
+    ],
+    "hook": "NPU 通常要求静态 INT8/INT16 激活值量化，需要传入 100–500 条**贴近真实分布**的校准样本统计每层激活的 min/max 范围。",
+    "predict": {
+      "language": "python",
+      "code": "samples = 200\nprint(100 <= samples <= 500)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "200 条代表性样本通常足以稳定估计激活分布。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "200 处于 100..500 典型区间内。"
+        }
+      ]
+    },
+    "pitfall": "拿全零张量或纯随机高斯噪声做 PTQ 校准，统计出的激活尺度严重失真，NPU 部署后准确率可能直接掉成瞎猜。",
+    "drill": {
+      "language": "python",
+      "prompt": "若验证集有 `2000` 条样本，抽取 `10%` 作为校准集共多少条（`200`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "200\n",
+      "validationMode": "exact",
+      "hints": [
+        "2000 * 0.1 = 200。"
+      ],
+      "solutionCode": "print(int(2000 * 0.1))"
+    },
+    "review": {
+      "question": "PTQ 量化校准集最重要的质量要求是什么？",
+      "answer": "必须能代表真实推理输入的数据分布和边界情况，而非随机噪声。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-npu-quant-calibration.conv-bn-relu-fusion",
+    "title": "Conv + BN + ReLU 算子融合加速",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-npu-quant-calibration.ptq-calibration"
+    ],
+    "terms": [
+      "Op Fusion",
+      "BatchNorm 折叠",
+      "NPU"
+    ],
+    "hook": "推理阶段 BatchNorm 的均值方差已固定，可将它数学折叠进前一层 Conv 权重与偏置中，并把 ReLU 融合进同一核，消除 2 次中间特征图读写。",
+    "predict": {
+      "language": "python",
+      "code": "ops_before, ops_after = 3, 1\nprint(ops_before - ops_after)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "3 个独立算子融合为 1 个，省去 2 次中间内存落盘。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "3 - 1 = 2。"
+        }
+      ]
+    },
+    "pitfall": "若模型在 Conv 与 BN 之间插入了不支持融合的自定义诊断算子，图优化器会断开融合链，NPU 性能大幅回退。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个 20 层网络每层把 3 个算子融合为 1 个，共减少多少个算子调度（`40`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 * 2 = 40。"
+      ],
+      "solutionCode": "print(20 * (3 - 1))"
+    },
+    "review": {
+      "question": "为什么推理阶段可以将 BatchNorm 参数直接折叠进 Conv 层？",
+      "answer": "推理时 BN 的统计量已冻结，等价于对卷积输出做固定线性变换，可直接合入权重和偏置。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-npu-quant-calibration.cpu-fallback-check",
+    "title": "警惕 NPU 算子不支持导致的隐式回退",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-npu-quant-calibration.conv-bn-relu-fusion"
+    ],
+    "terms": [
+      "Fallback",
+      "图切分",
+      "数据拷贝"
+    ],
+    "hook": "当计算图中夹杂一个 NPU 不支持的算子时，运行时会把图切成 `NPU -> CPU -> NPU` 多段，来回搬运和重排张量格式的开销往往比全程跑 CPU 还慢。",
+    "predict": {
+      "language": "python",
+      "code": "segments = ['NPU', 'CPU', 'NPU']\ntransfers = len(segments) - 1\nprint(transfers)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "3 段异构子图会产生 2 次跨设备张量搬运边界。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "NPU->CPU 一次，CPU->NPU 再一次。"
+        }
+      ]
+    },
+    "pitfall": "上线前不打印 delegate 节点覆盖率日志，误以为 100% 跑在 NPU，实际 40% 算子静默回退到 CPU。",
+    "drill": {
+      "language": "python",
+      "prompt": "总算子 `50` 个，有 `45` 个命中 NPU Delegate，计算 NPU 覆盖率百分比整数（`90`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "90\n",
+      "validationMode": "exact",
+      "hints": [
+        "45 / 50 * 100 = 90。"
+      ],
+      "solutionCode": "print(int(45 / 50 * 100))"
+    },
+    "review": {
+      "question": "部署模型到手机 NPU 后为何反而比纯 CPU 慢？",
+      "answer": "常见原因是不支持算子导致频繁的图切分与 NPU/CPU 间往返数据拷贝。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.duckdb-parquet.row-group",
+    "title": "Parquet Row Group 与 min/max 裁剪",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Parquet",
+      "Row Group",
+      "过滤下推"
+    ],
+    "hook": "Parquet 把数据按几十万行切成 Row Group，每个组在 Footer 里存每列的 `min/max`。查 `year = 2027` 时连磁盘块都不用读直接跳过旧组。",
+    "predict": {
+      "language": "python",
+      "code": "groups = [(2024, 2025), (2026, 2027)]\nq = 2027\nprint(sum(1 for lo, hi in groups if lo <= q <= hi))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "只有第 2 个 Row Group 覆盖 2027，跳过第 1 组。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "无需全扫描。"
+        }
+      ]
+    },
+    "pitfall": "数据未按查询条件列排序写入时，每个 Row Group 的 min/max 区间都很宽，过滤下推几乎失效。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 Row Group 年份范围 `[(2020, 2022), (2023, 2024), (2025, 2027)]`，查 `2021` 只需读几组（`1`）？",
+      "starterCode": "groups = [(2020, 2022), (2023, 2024), (2025, 2027)]\nq = 2021\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计满足 `lo <= q <= hi` 的组数。"
+      ],
+      "solutionCode": "groups = [(2020, 2022), (2023, 2024), (2025, 2027)]\nq = 2021\nprint(sum(1 for lo, hi in groups if lo <= q <= hi))"
+    },
+    "review": {
+      "question": "Parquet 的 Footer 元数据放在文件末尾有什么好处？",
+      "answer": "允许一次性顺序追加写完所有 Row Group 数据后再汇总写入完整统计索引，无需回填文件头。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.duckdb-parquet.dict-encode",
+    "title": "字典编码大幅压缩枚举字符串",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.duckdb-parquet.row-group"
+    ],
+    "terms": [
+      "字典编码",
+      "Parquet",
+      "存储"
+    ],
+    "hook": "把重复出现百万次的 `'Guangxi'`、`'Beijing'` 映射成小整数 `0, 1`，查询过滤时甚至可以直接比较整数 ID 而无需解码长字符串。",
+    "predict": {
+      "language": "python",
+      "code": "dict_map = {'CN': 0, 'US': 1}\nprint([dict_map[x] for x in ['CN', 'US', 'CN']])",
+      "options": [
+        {
+          "label": "[0, 1, 0]",
+          "isCorrect": true,
+          "feedback": "字符串列转换为紧凑整数编码。"
+        },
+        {
+          "label": "['CN', 'US', 'CN']",
+          "isCorrect": false,
+          "feedback": "映射后得到整数索引。"
+        }
+      ]
+    },
+    "pitfall": "高唯一性列（如订单号、时间戳）强行开字典编码会快速溢出回退到 Plain 模式。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用字典 `{'ok': 0, 'err': 1}` 编码 `['ok', 'ok', 'err']` 后打印整数之和（`1`）。",
+      "starterCode": "d = {'ok': 0, 'err': 1}\nvals = ['ok', 'ok', 'err']\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "`0 + 0 + 1 = 1`。"
+      ],
+      "solutionCode": "d = {'ok': 0, 'err': 1}\nvals = ['ok', 'ok', 'err']\nprint(sum(d[v] for v in vals))"
+    },
+    "review": {
+      "question": "字典编码为什么还能加速 Parquet 的 `WHERE status = 'paid'` 查询？",
+      "answer": "引擎只需把 `'paid'` 查字典转成整数 ID，随后在内存中直接做高速整数比较。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.duckdb-parquet.zero-copy-inproc",
+    "title": "嵌入式 DuckDB 进程内零网络开销",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.duckdb-parquet.dict-encode"
+    ],
+    "terms": [
+      "DuckDB",
+      "嵌入式",
+      "OLAP"
+    ],
+    "hook": "DuckDB 像 SQLite 一样直接嵌入 Python/App 进程内，直扫本地 Parquet 文件做分析，免去了部署集群和跨网络序列化结果的开销。",
+    "predict": {
+      "language": "python",
+      "code": "print('in_process')",
+      "options": [
+        {
+          "label": "in_process",
+          "isCorrect": true,
+          "feedback": "无需独立数据库服务端，直接进程内向量化分析。"
+        },
+        {
+          "label": "cluster",
+          "isCorrect": false,
+          "feedback": "进程内嵌入式无集群运维负担。"
+        }
+      ]
+    },
+    "pitfall": "DuckDB 主打单机分析（OLAP），高并发多客户端同时写交易事务仍应交给 PostgreSQL 等 OLTP 数据库。",
+    "drill": {
+      "language": "python",
+      "prompt": "若数据文件在本地且为分析型聚合查询，打印 `'duckdb'` 还是 `'pg'`（打印 `duckdb`）。",
+      "starterCode": "olap_local = True\nprint('pg')",
+      "expectedOutput": "duckdb\n",
+      "validationMode": "exact",
+      "hints": [
+        "本地 OLAP 首选 `'duckdb'`。"
+      ],
+      "solutionCode": "olap_local = True\nprint('duckdb' if olap_local else 'pg')"
+    },
+    "review": {
+      "question": "DuckDB 和 SQLite 的核心定位分工是什么？",
+      "answer": "SQLite 是嵌入式 OLTP（行存，擅长高频点读写事务）；DuckDB 是嵌入式 OLAP（列存向量化，擅长批量分析聚合）。"
+    }
+  }
+]

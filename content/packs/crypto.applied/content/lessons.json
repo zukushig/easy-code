@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "crypto.applied.hash-vs-hmac",
+    "title": "SHA-256 校验完整性 vs HMAC 防篡改",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SHA-256",
+      "HMAC",
+      "Webhook"
+    ],
+    "hook": "纯 `SHA-256(msg)` 谁都能算，攻击者改完消息重算一遍哈希照样蒙混过关。`HMAC` 混入了双方共享密钥，没有密钥绝对伪造不出合法签名。",
+    "predict": {
+      "language": "python",
+      "code": "import hmac, hashlib\nsig = hmac.new(b'k', b'hi', hashlib.sha256).hexdigest()\nprint(len(sig))",
+      "options": [
+        {
+          "label": "64",
+          "isCorrect": true,
+          "feedback": "SHA-256 输出 32 字节即 64 位十六进制字符。"
+        },
+        {
+          "label": "32",
+          "isCorrect": false,
+          "feedback": "十六进制表示长度是字节数的 2 倍。"
+        }
+      ]
+    },
+    "pitfall": "验签时直接用 `sig == expected` 存在**时序侧信道风险**；必须使用常量时间比较函数 `hmac.compare_digest()`。",
+    "drill": {
+      "language": "python",
+      "prompt": "用 `hmac.compare_digest('abc', 'abc')` 完成常量时间验签（打印 `True`）。",
+      "starterCode": "import hmac\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "调用 `hmac.compare_digest('abc', 'abc')`。"
+      ],
+      "solutionCode": "import hmac\nprint(hmac.compare_digest('abc', 'abc'))"
+    },
+    "review": {
+      "question": "为什么 Webhook 验签必须使用 `hmac.compare_digest` 而不是普通 `==`？",
+      "answer": "防止攻击者通过微秒级比较耗时差异逐字节猜出合法签名（时序攻击）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "crypto.applied.password-kdf",
+    "title": "密码存储用慢哈希（Argon2/scrypt）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "crypto.applied.hash-vs-hmac"
+    ],
+    "terms": [
+      "Argon2",
+      "加盐",
+      "密码哈希"
+    ],
+    "hook": "GPU 每秒能暴力算出几百亿次 SHA-256！存用户密码必须用带随机盐（Salt）且消耗内存/时间的专用 KDF（Argon2id、scrypt、bcrypt）。",
+    "predict": {
+      "language": "python",
+      "code": "salt_a, salt_b = 's1', 's2'\nprint(salt_a != salt_b)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "每个用户独立随机盐，相同密码的哈希也完全不同，彻底废掉彩虹表。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "随机盐应各不相同。"
+        }
+      ]
+    },
+    "pitfall": "给全站所有用户共用同一个固定全局盐，依然会被批量碰撞破解。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查两位用户密码哈希是否各自带独立盐（`salts = ['r1', 'r2']`，打印 `True`）。",
+      "starterCode": "salts = ['r1', 'r2']\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "用集合去重检查长度是否相等。"
+      ],
+      "solutionCode": "salts = ['r1', 'r2']\nprint(len(set(salts)) == len(salts))"
+    },
+    "review": {
+      "question": "为什么 SHA-256 虽然抗碰撞很强，却绝不能直接用来存用户登录密码？",
+      "answer": "因为 SHA-256 计算太快，攻击者在现代 GPU 上可以以极低成本进行海量暴力枚举破解。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "crypto.applied.aead-nonce",
+    "title": "AEAD 对称加密严禁复用 Nonce",
+    "difficulty": "intermediate",
+    "prereq": [
+      "crypto.applied.password-kdf"
+    ],
+    "terms": [
+      "AES-GCM",
+      "Nonce",
+      "AEAD"
+    ],
+    "hook": "AES-GCM 等 AEAD 算法同时提供机密性与防篡改认证。但同一把密钥下**绝对不能重复使用同一个 Nonce/IV**，否则密文异或与认证密钥都会直接暴露。",
+    "predict": {
+      "language": "python",
+      "code": "used = {'n1', 'n2'}\nprint('danger' if 'n1' in used else 'ok')",
+      "options": [
+        {
+          "label": "danger",
+          "isCorrect": true,
+          "feedback": "Nonce n1 已被使用过，复用会摧毁 AES-GCM 安全性。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "必须每次生成唯一 Nonce。"
+        }
+      ]
+    },
+    "pitfall": "用自增 0/1 计数却在服务重启后归零，会在重启第一秒就发生灾难性的 Nonce 复用。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查新随机 nonce `'n3'` 是否与已用集 `{'n1', 'n2'}` 冲突（打印 `ok`）。",
+      "starterCode": "used, new_n = {'n1', 'n2'}, 'n3'\nprint('danger')",
+      "expectedOutput": "ok\n",
+      "validationMode": "exact",
+      "hints": [
+        "检查 `new_n in used`。"
+      ],
+      "solutionCode": "used, new_n = {'n1', 'n2'}, 'n3'\nprint('danger' if new_n in used else 'ok')"
+    },
+    "review": {
+      "question": "使用 AES-GCM 加密时最致命的使用禁忌是什么？",
+      "answer": "在同一密钥下重复使用相同的 Nonce/IV，这会直接泄露明文差异与伪造标签的能力。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.pki-mtls-acme.cert-chain",
+    "title": "根 CA -> 中间 CA -> 叶子证书三级信任链",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "PKI",
+      "证书链",
+      "Root CA"
+    ],
+    "hook": "根 CA 私钥极少直接签发网站证书，而是先签发**中间 CA**，再由中间 CA 签发站点叶子证书。服务端握手时必须把**叶子 + 中间证书**一起下发，客户端才能一路验证到系统预置的信任根。",
+    "predict": {
+      "language": "python",
+      "code": "chain = ['leaf', 'intermediate', 'root']\nprint(len(chain))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "标准三级 PKI 信任链由叶子、中间和根证书组成。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "缺失中间证书会导致部分移动客户端校验失败。"
+        }
+      ]
+    },
+    "pitfall": "服务器上漏配中间证书（只配了叶子证书），桌面浏览器可能靠缓存碰巧能开，但 Android / curl 直接报错 `unable to get local issuer certificate`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一条 `4` 层证书链包含 1 张根证书和 1 张叶子证书，中间 CA 证书有几张（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 - 2 = 2。"
+      ],
+      "solutionCode": "print(4 - 2)"
+    },
+    "review": {
+      "question": "为什么 HTTPS 服务端配置证书时必须附带中间 CA 证书（fullchain）？",
+      "answer": "客户端系统通常只内置根 CA 证书，缺乏中间证书将无法补全验证路径。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.pki-mtls-acme.acme-automation",
+    "title": "ACME 协议自动签发与 90 天短周期续期",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.pki-mtls-acme.cert-chain"
+    ],
+    "terms": [
+      "ACME",
+      "HTTP-01",
+      "DNS-01"
+    ],
+    "hook": "Let's Encrypt 等基于 **ACME** 协议的自动化 CA 把证书生命周期缩短到 90 天（未来还会更短）。通过 `HTTP-01` 或 `DNS-01` 自动完成域名所有权校验并在剩 30 天时无感续签，彻底告别人工忘续费宕机。",
+    "predict": {
+      "language": "python",
+      "code": "ttl_days = 90\nrenew_before = 30\nprint(ttl_days - renew_before)",
+      "options": [
+        {
+          "label": "60",
+          "isCorrect": true,
+          "feedback": "标准策略在证书签发第 60 天（剩 30 天）自动触发续期。"
+        },
+        {
+          "label": "30",
+          "isCorrect": false,
+          "feedback": "90 - 30 = 60。"
+        }
+      ]
+    },
+    "pitfall": "申请通配符证书（`*.example.com`）时误选 `HTTP-01` 验证——ACME 规定通配符证书**只能**使用 `DNS-01` 验证。",
+    "drill": {
+      "language": "python",
+      "prompt": "一年 360 天按每 `60` 天自动续期一次，全年共自动续签几次（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "360 // 60 = 6。"
+      ],
+      "solutionCode": "print(360 // 60)"
+    },
+    "review": {
+      "question": "使用 ACME 申请通配符域名证书（如 `*.example.com`）必须采用哪种验证方式？",
+      "answer": "`DNS-01` 验证。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.pki-mtls-acme.san-not-cn",
+    "title": "使用 SAN（主题备用名）而非过时的 CN 字段",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.pki-mtls-acme.acme-automation"
+    ],
+    "terms": [
+      "SAN",
+      "Common Name",
+      "主机名校验"
+    ],
+    "hook": "现代 TLS 客户端（Chrome、Go、Android）早已忽略证书里的 `CN`（Common Name），**严格只校验 SAN（Subject Alternative Name）扩展**里的域名或 IP 列表。",
+    "predict": {
+      "language": "python",
+      "code": "san = ['api.example.com', 'cdn.example.com']\nhost = 'api.example.com'\nprint(host in san)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "目标域名出现在 SAN 扩展列表中，主机名校验通过。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "api.example.com 在 SAN 列表内。"
+        }
+      ]
+    },
+    "pitfall": "自签测试证书只填了 `-subj /CN=localhost` 而没写 `subjectAltName`，新版客户端会直接拒绝握手。",
+    "drill": {
+      "language": "python",
+      "prompt": "一张多域名证书 SAN 里包含 `5` 个域名，加上通配符 `*.test.com` 共几项记录（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 + 1 = 6。"
+      ],
+      "solutionCode": "print(5 + 1)"
+    },
+    "review": {
+      "question": "现代 TLS 校验域名时应该依赖证书的 `CN` 还是 `SAN` 字段？",
+      "answer": "必须依赖 `SAN`（Subject Alternative Name），`CN` 已被弃用。"
+    }
+  }
+]

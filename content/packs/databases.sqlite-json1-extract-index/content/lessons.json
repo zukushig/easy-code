@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-json1-extract-index.extract-syntax",
+    "title": "json_extract 与 -> / ->> 语法糖",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "json_extract",
+      "->",
+      "->>"
+    ],
+    "hook": "`json_extract(col, '$.a.b')` 可提取嵌套属性，SQLite 3.38+ 还提供简洁操作符：`col -> '$.a.b'` 返回 JSON 文本，`col ->> '$.a.b'` 返回解引号后的 SQL 原生值。",
+    "predict": {
+      "language": "python",
+      "code": "doc = {'a': {'b': 'hi'}}\nprint(doc['a']['b'])",
+      "options": [
+        {
+          "label": "hi",
+          "isCorrect": true,
+          "feedback": "->> 直接取出字符串 'hi' 而非带引号的 '\"hi\"'。"
+        },
+        {
+          "label": "\"hi\"",
+          "isCorrect": false,
+          "feedback": "-> 才保留外层 JSON 双引号。"
+        }
+      ]
+    },
+    "pitfall": "在 `WHERE col -> '$.lang' = 'zh'` 里误用 `->`（返回 '\"zh\"'），永远匹配不上 `'zh'`。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟 `json_extract({'meta': {'ver': 2}}, '$.meta.ver')` 输出整数值（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "取出 nested ver 值。"
+      ],
+      "solutionCode": "print({'meta': {'ver': 2}}['meta']['ver'])"
+    },
+    "review": {
+      "question": "SQLite 中写 `WHERE doc -> '$.status' = 'ok'` 为何可能查不到任何行？",
+      "answer": "因为 `->` 返回的是带 JSON 双引号的 `'\"ok\"'`，应改用 `->>` 返回纯文本 `'ok'`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-json1-extract-index.expr-index",
+    "title": "为 json_extract 建表达式索引",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-json1-extract-index.extract-syntax"
+    ],
+    "terms": [
+      "表达式索引",
+      "SEARCH USING INDEX",
+      "EXPLAIN"
+    ],
+    "hook": "执行 `CREATE INDEX idx_lang ON items(json_extract(meta, '$.lang'))` 后，匹配完全相同表达式的 `WHERE` 查询即可走 B+Tree 快速定位而非全表扫描。",
+    "predict": {
+      "language": "python",
+      "code": "expr1 = \"json_extract(meta, '$.lang')\"\nexpr2 = \"json_extract(meta, '$.lang')\"\nprint(expr1 == expr2)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "查询表达式与索引表达式严格一致即可命中索引。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个字符串完全相同。"
+        }
+      ]
+    },
+    "pitfall": "对不存在的键路径返回 `NULL`，若索引里含大量 `NULL` 可加 `WHERE json_extract(...) IS NOT NULL` 做部分索引。",
+    "drill": {
+      "language": "python",
+      "prompt": "10,000 行中仅 100 行含 `$.pin = 1`，走表达式索引比全表扫描少查几行（`9900`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "9900\n",
+      "validationMode": "exact",
+      "hints": [
+        "10000 - 100 = 9900。"
+      ],
+      "solutionCode": "print(10000 - 100)"
+    },
+    "review": {
+      "question": "在 SQLite 中确认 JSON 表达式索引是否真的被查询计划命中的命令是什么？",
+      "answer": "`EXPLAIN QUERY PLAN SELECT ...`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-json1-extract-index.json-set-patch",
+    "title": "json_set 与 json_patch 原地局部更新",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-json1-extract-index.extract-syntax"
+    ],
+    "terms": [
+      "json_set",
+      "json_patch",
+      "RFC 7396"
+    ],
+    "hook": "更新 JSON 字段中的单个属性时，使用 `UPDATE t SET meta = json_set(meta, '$.done', 1)` 或 `json_patch()`（将某键设为 `null` 即删除），避免先读出再整包写回造成并发覆盖。",
+    "predict": {
+      "language": "python",
+      "code": "d = {'a': 1, 'b': 2}\nd.update({'b': 9})\nprint(d['b'])",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "json_set 仅替换目标路径键值，其余属性原样保留。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "b 已被更新为 9。"
+        }
+      ]
+    },
+    "pitfall": "误用 `json_replace` 去添加原本不存在的新键：它只替换已有路径，不会创建新键；新增/覆盖应使用 `json_set`。",
+    "drill": {
+      "language": "python",
+      "prompt": "若用 `json_patch` 合并 `{'a': 1, 'b': 2}` 与 `{'b': None}`，删除 `b` 后剩几个键（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "RFC 7396 中 null 表示删除该键。"
+      ],
+      "solutionCode": "print(len({'a': 1}))"
+    },
+    "review": {
+      "question": "SQLite `json_set()` 与 `json_replace()` 在路径不存在时的行为区别是什么？",
+      "answer": "`json_set` 会新建该路径并赋值；`json_replace` 会直接忽略不做任何插入。"
+    }
+  }
+]

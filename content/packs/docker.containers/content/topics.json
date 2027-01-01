@@ -1,176 +1,71 @@
 [
   {
-    "id": "docker.image-container",
-    "domain": "containers",
+    "id": "docker.containers.layer-cache",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "镜像与容器的关系",
-      "en": "Images vs Containers"
+      "zh-CN": "利用镜像层缓存加速构建"
     },
     "summary": {
-      "zh-CN": "镜像像蛋糕模具（只读模板），容器则是用模具烤出来正在运行的独立蛋糕实例。",
-      "en": "An image is a read-only cookie cutter; a container is a running instance stamped from it."
+      "zh-CN": "Dockerfile 每一条指令生成一层只读缓存。把**变动极少**的 `COPY requirements.txt` 与 `pip install` 放在**天天变**的 `COPY . .` 之前，改业务代码时秒级复用依赖层。"
     },
     "objectives": [
       {
-        "zh-CN": "能区分不可变镜像层与容器可写层",
-        "en": "Distinguish immutable image layers from container writable layers"
+        "zh-CN": "为什么 Dockerfile 建议先 `COPY package.json` 安装依赖，再 `COPY . .`？"
       }
     ],
     "termIds": [
-      "term.docker-image"
+      "term.Docker",
+      "term.分层缓存",
+      "term.Dockerfile"
     ],
     "exampleIds": [
-      "ex.dk.img.demo"
-    ],
-    "exerciseIds": [
-      "ex.dk.img.exercise"
-    ],
-    "estimatedMinutes": 12
+      "ex.docker.containers.layer-cache.drill"
+    ]
   },
   {
-    "id": "docker.dockerfile",
-    "domain": "containers",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Dockerfile 分层构建",
-      "en": "Dockerfile Layered Builds"
-    },
-    "summary": {
-      "zh-CN": "Dockerfile 像自动配餐单：把最少变动的底座放前面，常改的源码放最后，最大化命中缓存。",
-      "en": "A Dockerfile is a build recipe: put stable base layers first and fast-changing code last to maximize cache hits."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能写出多阶段构建或缓存友好的指令顺序",
-        "en": "Order Dockerfile instructions for optimal layer caching"
-      }
-    ],
-    "termIds": [
-      "term.docker-file"
-    ],
-    "exampleIds": [
-      "ex.dk.file.demo"
-    ],
-    "exerciseIds": [
-      "ex.dk.file.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "docker.volumes-mounts",
-    "domain": "containers",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "数据卷 Volume 与持久化",
-      "en": "Volumes and Persistence"
-    },
-    "summary": {
-      "zh-CN": "容器删掉数据就清空，Volume 像外接移动硬盘，把数据库和学习进度安全留在宿主机。",
-      "en": "Containers are ephemeral; Volumes act like external drives keeping data safe across container restarts."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能用 -v 挂载只读配置与持久化卷",
-        "en": "Mount read-only configs and persistent volumes"
-      }
-    ],
-    "termIds": [
-      "term.docker-vol"
-    ],
-    "exampleIds": [
-      "ex.dk.vol.demo"
-    ],
-    "exerciseIds": [
-      "ex.dk.vol.exercise"
-    ],
-    "estimatedMinutes": 12
-  },
-  {
-    "id": "docker.networking-ports",
-    "domain": "containers",
+    "id": "docker.containers.multistage-build",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "容器网络与端口映射",
-      "en": "Container Networking & Ports"
+      "zh-CN": "多阶段构建大幅瘦身生产镜像"
     },
     "summary": {
-      "zh-CN": "容器默认住进独立局域网，-p 127.0.0.1:8765:8080 像只在本地门卫开一扇受控窗口。",
-      "en": "Containers live in isolated networks; -p 127.0.0.1:8765:8080 opens a loopback-only window."
+      "zh-CN": "编译阶段需要 1GB 的 GCC/Go/Flutter SDK，但运行阶段只需要一个 20MB 的二进制文件。多阶段构建只把最终产物 `COPY --from=builder` 进精简运行镜像。"
     },
     "objectives": [
       {
-        "zh-CN": "能用 127.0.0.1 绑定避免意外暴露到公网",
-        "en": "Bind ports to 127.0.0.1 to avoid accidental public exposure"
+        "zh-CN": "多阶段构建除了减小镜像体积外还有什么安全收益？"
       }
     ],
     "termIds": [
-      "term.docker-port"
+      "term.多阶段构建",
+      "term.安全",
+      "term.镜像体积"
     ],
     "exampleIds": [
-      "ex.dk.net.demo"
-    ],
-    "exerciseIds": [
-      "ex.dk.net.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.docker.containers.multistage-build.drill"
+    ]
   },
   {
-    "id": "docker.nonroot-sandbox",
-    "domain": "containers",
+    "id": "docker.containers.non-root",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "非 Root 用户与沙箱隔离",
-      "en": "Non-Root Users & Least Privilege"
+      "zh-CN": "以非 root 用户运行容器"
     },
     "summary": {
-      "zh-CN": "永远别在容器里用 root 跑业务代码：用 USER 降权就像不把大楼总钥匙交给访客。",
-      "en": "Never run app code as root inside containers: switching via USER enforces least privilege."
+      "zh-CN": "容器默认以 `UID 0 (root)` 运行，一旦应用出现远程代码执行漏洞且遭遇内核逃逸，攻击者直接拿到宿主机最高权限。务必在 Dockerfile 中切换 `USER 1000`。"
     },
     "objectives": [
       {
-        "zh-CN": "能配置非特权 USER 与只读根文件系统",
-        "en": "Configure non-root USER and read-only root filesystem"
+        "zh-CN": "为什么生产容器镜像通常要显式配置非零 `USER`？"
       }
     ],
     "termIds": [
-      "term.docker-user"
+      "term.容器安全",
+      "term.非 root",
+      "term.最小权限"
     ],
     "exampleIds": [
-      "ex.dk.user.demo"
-    ],
-    "exerciseIds": [
-      "ex.dk.user.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "docker.compose-stacks",
-    "domain": "containers",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Compose 多服务编排",
-      "en": "Multi-Service Compose Stacks"
-    },
-    "summary": {
-      "zh-CN": "docker compose 像乐队总谱：一份 YAML 同时拉起 API、数据库与缓存并自动组网。",
-      "en": "Compose is a musical score: one YAML file starts and networks your API, DB, and cache together."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能看懂 services、volumes 与 healthcheck",
-        "en": "Read services, volumes, and healthcheck blocks"
-      }
-    ],
-    "termIds": [
-      "term.docker-compose"
-    ],
-    "exampleIds": [
-      "ex.dk.comp.demo"
-    ],
-    "exerciseIds": [
-      "ex.dk.comp.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.docker.containers.non-root.drill"
+    ]
   }
 ]

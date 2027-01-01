@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-ci-github-apk.secrets-signing",
+    "title": "Keystore Base64 Secrets 安全注入",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "GitHub Secrets",
+      "Base64",
+      "keystore"
+    ],
+    "hook": "绝不能把 `.jks` 签名文件或密码提交到 Git 仓库。标准做法是将 keystore Base64 编码后存入 GitHub Actions Secrets，在构建步骤临时解码到 runner 目录供签名使用。",
+    "predict": {
+      "language": "python",
+      "code": "import base64\nraw = b'demo-ks'\nenc = base64.b64encode(raw)\nprint(base64.b64decode(enc) == raw)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "Base64 可无损编解码二进制签名文件。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "解码后与原始字节完全一致。"
+        }
+      ]
+    },
+    "pitfall": "若把签名密码直接拼接进 `echo` 调试日志，即使放在 Secrets 里也可能被泄露；CI 步骤结束后应删除临时解码的 keystore 文件。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `['KEYSTORE_BASE64', 'KEY_ALIAS']` 共需几个 Secret 环境变量（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "返回列表长度。"
+      ],
+      "solutionCode": "print(len(['KEYSTORE_BASE64', 'KEY_ALIAS']))"
+    },
+    "review": {
+      "question": "为什么签名密钥不能提交到 Git 仓库历史中？",
+      "answer": "任何拥有仓库读取权限的人都能提取签名私钥并伪造官方更新包，且历史记录极难彻底清除。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-ci-github-apk.apksigner-verify",
+    "title": "apksigner verify 与 V2/V3 签名校验",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-ci-github-apk.secrets-signing"
+    ],
+    "terms": [
+      "apksigner",
+      "APK Signature Scheme v2",
+      "SHA-256"
+    ],
+    "hook": "使用纯 APK Signature Scheme v2/v3 签名的包在 `META-INF/` 目录下不会有传统的 `.RSA/.SF` 文件，因此 CI 门禁应运行 `apksigner verify --print-certs` 验证完整性而非只查 META-INF。",
+    "predict": {
+      "language": "python",
+      "code": "schemes = {'v1': False, 'v2': True, 'v3': True}\nprint(schemes['v2'] and schemes['v3'])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "现代 Android Release 包通常启用 v2 与 v3 整包签名。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "v2 和 v3 均为 True。"
+        }
+      ]
+    },
+    "pitfall": "误以为 `META-INF/` 下没有 `.RSA` 就是未签名包；实际上 Android 7.0+ 推荐的 v2/v3 签名块位于 ZIP 中央目录之前的专属区域。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计列表中启用的签名方案数：`{'v1': False, 'v2': True, 'v3': True}`（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计值为 True 的数量。"
+      ],
+      "solutionCode": "s = {'v1': False, 'v2': True, 'v3': True}\nprint(sum(1 for v in s.values() if v))"
+    },
+    "review": {
+      "question": "为什么纯 v2/v3 签名的 APK 在解压查看 META-INF 时可能看不到签名文件？",
+      "answer": "v2/v3 签名数据存放在 ZIP 文件结构中的 APK Signing Block，而非 META-INF 条目里。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-ci-github-apk.artifact-checksum",
+    "title": "产物 SHA-256 校验与缓存加速",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-ci-github-apk.apksigner-verify"
+    ],
+    "terms": [
+      "SHA-256",
+      "Gradle Cache",
+      "Artifact"
+    ],
+    "hook": "CI 上传 APK 产物时同步输出文件大小与 SHA-256 摘要，方便下载端验证未损坏；同时缓存 `~/.gradle/caches` 可显著缩短重复构建时间。",
+    "predict": {
+      "language": "python",
+      "code": "import hashlib\nh = hashlib.sha256(b'codetree').hexdigest()\nprint(len(h))",
+      "options": [
+        {
+          "label": "64",
+          "isCorrect": true,
+          "feedback": "SHA-256 摘要固定为 256 位，即 64 个十六进制字符。"
+        },
+        {
+          "label": "32",
+          "isCorrect": false,
+          "feedback": "32 个字符是 MD5 的长度。"
+        }
+      ]
+    },
+    "pitfall": "Gradle 缓存 key 若未包含 `build.gradle` 和 `gradle-wrapper.properties` 的哈希，依赖升级后仍会命中陈旧缓存。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用 Python 计算空字节 `b''` 的 SHA-256 前 8 位字符（`e3b0c442`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "e3b0c442\n",
+      "validationMode": "exact",
+      "hints": [
+        "hashlib.sha256(b'').hexdigest()[:8]。"
+      ],
+      "solutionCode": "import hashlib\nprint(hashlib.sha256(b'').hexdigest()[:8])"
+    },
+    "review": {
+      "question": "CI 产物上传时为何建议同时记录字节大小和 SHA-256？",
+      "answer": "用于在分发与下载后校验文件完整性，防止传输截断或篡改。"
+    }
+  }
+]

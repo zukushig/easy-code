@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.paged-kv-cache-serving.fragmentation",
+    "title": "连续预分配显存导致的内部与外部碎片",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "PagedAttention",
+      "KV 碎片",
+      "vLLM"
+    ],
+    "hook": "早期推理引擎按「最大生成长度（如 2048）」给每个请求**连续预分配** KV Cache，但实际回答可能只有 200 token，显存浪费率高达 60%～80%。PagedAttention 借鉴操作系统虚拟内存，把 KV 切成固定小块（Block，如 16 token）按需分页分配。",
+    "predict": {
+      "language": "python",
+      "code": "allocated, used = 2048, 256\nwaste_pct = round((allocated - used) / allocated * 100, 1)\nprint(waste_pct)",
+      "options": [
+        {
+          "label": "87.5",
+          "isCorrect": true,
+          "feedback": "连续预分配浪费了高达 87.5% 的宝贵显存。"
+        },
+        {
+          "label": "12.5",
+          "isCorrect": false,
+          "feedback": "12.5% 是实际有效利用率。"
+        }
+      ]
+    },
+    "pitfall": "把分页 Block 大小设得过大（如 512 token），依然会产生严重的块尾内部碎片。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果每块 Block 存 `16` 个 token，一段长度为 `50` 个 token 的序列需要分配几个物理 Block（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "ceil(50 / 16) = 4。"
+      ],
+      "solutionCode": "print((50 + 15) // 16)"
+    },
+    "review": {
+      "question": "PagedAttention 借鉴了操作系统中哪项经典机制来解决 KV Cache 显存碎片？",
+      "answer": "虚拟内存分页（Paging）机制，通过逻辑块到非连续物理块的页表映射实现按需分配。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.paged-kv-cache-serving.copy-on-write-share",
+    "title": "物理 Block 引用计数支持并行采样零拷贝共享",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.paged-kv-cache-serving.fragmentation"
+    ],
+    "terms": [
+      "Copy-on-Write",
+      "Beam Search",
+      "物理块共享"
+    ],
+    "hook": "同一提示词生成多条候选（`n=4` 或 Beam Search）时，Prompt 部分的物理 KV Block 只需存一份，所有候选通过各自页表共享引用（`ref_count=4`），只有各自新吐出分化 token 时才触发**写时复制（CoW）**。",
+    "predict": {
+      "language": "python",
+      "code": "n_samples = 4\nprompt_blocks = 10\nprint(prompt_blocks)",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "借助页表共享，4 条并行采样仅需 10 块 Prompt 物理显存而非 40 块。"
+        },
+        {
+          "label": "40",
+          "isCorrect": false,
+          "feedback": "40 块是未共享前的重复占用。"
+        }
+      ]
+    },
+    "pitfall": "两条分支共享同一个未满的尾 Block 并同时写入时，若未执行 CoW 拷贝就会互相踩坏彼此注意力。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 Prompt 占 `20` 个物理 Block，`n=5` 并行采样共享后共省下多少个重复 Block（`80`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 - 20 = 80。"
+      ],
+      "solutionCode": "print(20 * (5 - 1))"
+    },
+    "review": {
+      "question": "PagedAttention 中多条分支共享 Prompt 物理 KV Block 时如何避免写入冲突？",
+      "answer": "维护引用计数，当共享块需要写入分化 token 时执行写时复制（Copy-on-Write）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.paged-kv-cache-serving.preemption-swap",
+    "title": "显存打满时的抢占策略：Recompute vs Swap",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.paged-kv-cache-serving.copy-on-write-share"
+    ],
+    "terms": [
+      "抢占",
+      "Recompute",
+      "Swapping"
+    ],
+    "hook": "并发突增把 GPU KV Block Pool 彻底吃满时，调度器必须抢占低优先级/后到请求：要么释放块后续**重算（Recompute）**，要么换出到 CPU 内存（**Swap**），优先让在途请求顺利吐完释放显存。",
+    "predict": {
+      "language": "python",
+      "code": "free_blocks, needed = 2, 5\ncan_schedule = free_blocks >= needed\nprint(can_schedule)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "空闲块不足以容纳新请求，应排队等待或触发抢占。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "2 < 5，无法直接调度。"
+        }
+      ]
+    },
+    "pitfall": "对大并发无界接收请求不做排队背压，会引起频繁 Swap/Recompute 抖动，吞吐断崖下跌。",
+    "drill": {
+      "language": "python",
+      "prompt": "显存池共 `100` 个 Block，已分配 `92` 个，最多还能同时接纳几个需占 `4` 块的新请求（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "8 // 4 = 2。"
+      ],
+      "solutionCode": "print((100 - 92) // 4)"
+    },
+    "review": {
+      "question": "当 GPU 上 PagedAttention KV 块池耗尽时，调度器通常采用哪两种抢占恢复方式？",
+      "answer": "将块换出到 CPU 内存（Swapping），或直接释放块等恢复时重新计算（Recomputation）。"
+    }
+  }
+]

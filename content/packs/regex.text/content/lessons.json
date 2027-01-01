@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "regex.text.non-greedy",
+    "title": "贪婪 .* 与非贪婪 .*? 截取差异",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "正则",
+      "贪婪匹配",
+      "文本解析"
+    ],
+    "hook": "`.*` 默认会尽可能吞掉更多字符（贪婪）；加上 `?` 变成 `.*?` 后，遇到**第一个**匹配结束符就立刻收手。",
+    "predict": {
+      "language": "python",
+      "code": "import re\nprint(re.findall(r'\\[(.*?)\\]', '[a][b]'))",
+      "options": [
+        {
+          "label": "['a', 'b']",
+          "isCorrect": true,
+          "feedback": "非贪婪模式精准提取出两对独立方括号内容。"
+        },
+        {
+          "label": "['a][b']",
+          "isCorrect": false,
+          "feedback": "那是贪婪 `.*` 的错误结果。"
+        }
+      ]
+    },
+    "pitfall": "用正则强行解析任意嵌套 HTML/JSON 结构注定会翻车；正则只适合平铺简单的日志/字段提取。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用非贪婪正则提取 `'<p>hi</p><p>go</p>'` 中 `<p>` 标签文本数量（`2`）。",
+      "starterCode": "import re\ns = '<p>hi</p><p>go</p>'\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `re.findall(r'<p>(.*?)</p>', s)`。"
+      ],
+      "solutionCode": "import re\ns = '<p>hi</p><p>go</p>'\nprint(len(re.findall(r'<p>(.*?)</p>', s)))"
+    },
+    "review": {
+      "question": "正则表达式 `.*` 和 `.*?` 的区别是什么？",
+      "answer": "`.*` 是贪婪匹配（尽量吃最长），`.*?` 是非贪婪/懒惰匹配（遇到第一个结束标记即停）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "regex.text.anchors",
+    "title": "用 ^ 与 $ 锚定整行校验格式",
+    "difficulty": "intermediate",
+    "prereq": [
+      "regex.text.non-greedy"
+    ],
+    "terms": [
+      "锚点",
+      "校验",
+      "安全"
+    ],
+    "hook": "写手机号/数字校验正则忘了加 `^` 和 `$`，会导致 `'12345;DROP TABLE'` 因为开头命中了 `'12345'` 就被误放行。",
+    "predict": {
+      "language": "python",
+      "code": "import re\nprint(bool(re.fullmatch(r'\\d+', '123a')))",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "`fullmatch` 强制要求整串都由数字构成。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "结尾含有非法字符 `a`。"
+        }
+      ]
+    },
+    "pitfall": "Python 的 `re.match()` 只锚定开头不锚定结尾，做整串合法性校验必须用 `re.fullmatch()`。",
+    "drill": {
+      "language": "python",
+      "prompt": "用 `re.fullmatch` 校验 `'2027-01'` 是否符合 `r'\\d{4}-\\d{2}'`（打印 `True`）。",
+      "starterCode": "import re\ns = '2027-01'\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "调用 `bool(re.fullmatch(r'\\d{4}-\\d{2}', s))`。"
+      ],
+      "solutionCode": "import re\ns = '2027-01'\nprint(bool(re.fullmatch(r'\\d{4}-\\d{2}', s)))"
+    },
+    "review": {
+      "question": "Python 中 `re.match` 和 `re.fullmatch` 的核心区别是什么？",
+      "answer": "`match` 只要求从字符串开头匹配成功；`fullmatch` 要求整个字符串完整匹配模式。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "regex.text.named-group",
+    "title": "命名捕获组提升正则可维护性",
+    "difficulty": "intermediate",
+    "prereq": [
+      "regex.text.anchors"
+    ],
+    "terms": [
+      "命名组",
+      "正则",
+      "日志解析"
+    ],
+    "hook": "比起一串难读的 `m.group(1), m.group(2)`，使用 `(?P<name>...)` 命名捕获组可以直接 `m.group('name')` 或 `m.groupdict()`，一眼读懂字段含义。",
+    "predict": {
+      "language": "python",
+      "code": "import re\nm = re.match(r'(?P<k>\\w+)=(?P<v>\\d+)', 'age=18')\nprint(m.group('v'))",
+      "options": [
+        {
+          "label": "18",
+          "isCorrect": true,
+          "feedback": "通过语义化组名直接提取值 18。"
+        },
+        {
+          "label": "age",
+          "isCorrect": false,
+          "feedback": "age 对应组名 `k`。"
+        }
+      ]
+    },
+    "pitfall": "正则没判 `if m is not None:` 就直接调用 `m.group()`，遇到脏日志行瞬间抛出 `AttributeError`。",
+    "drill": {
+      "language": "python",
+      "prompt": "用命名组从 `'err=404'` 提取 `'code'` 字段整数值（`404`）。",
+      "starterCode": "import re\ns = 'err=404'\nprint(0)",
+      "expectedOutput": "404\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `(?P<code>\\d+)` 提取。"
+      ],
+      "solutionCode": "import re\ns = 'err=404'\nm = re.match(r'err=(?P<code>\\d+)', s)\nprint(int(m.group('code')))"
+    },
+    "review": {
+      "question": "调用 `re.search/match` 后直接访问 `.group()` 的隐患是什么？",
+      "answer": "匹配失败时会返回 `None`，未判空直接取 `.group()` 会触发 `AttributeError`。"
+    }
+  }
+]

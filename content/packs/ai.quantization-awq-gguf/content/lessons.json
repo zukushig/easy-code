@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.quantization-awq-gguf.fp16-to-int4-vram",
+    "title": "4-bit 量化把 7B 模型从 14 GB 压到约 4 GB 塞进手机",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "INT4 量化",
+      "显存压缩",
+      "Group Quant"
+    ],
+    "hook": "一个 `7B` 参数模型用 `FP16` 存储要占 **`14 GB`** 内存，普通手机根本装不下。把权重压到 **`INT4`**（每参数 0.5 字节，加上分组 scale/zero 元数据约 `4.2 GB`），不仅省了 3.5 倍内存，更让访存受限的解码**提速约 3 倍**！",
+    "predict": {
+      "language": "python",
+      "code": "params_b = 7\nfp16_gb = params_b * 2\nint4_gb = params_b * 0.5\nprint(fp16_gb, int4_gb)",
+      "options": [
+        {
+          "label": "14 3.5",
+          "isCorrect": true,
+          "feedback": "FP16 每参数 2 字节共 14 GB，纯 INT4 权重仅 3.5 GB（含分组缩放约 4.2 GB）。"
+        },
+        {
+          "label": "28 7",
+          "isCorrect": false,
+          "feedback": "28 GB 是 FP32（4 字节/参数）的体积。"
+        }
+      ]
+    },
+    "pitfall": "实际部署总显存不只是权重，还要加上 **KV Cache、激活值与运行时缓冲**，别刚好卡着手机剩余 RAM 极限。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个 `3B` 端侧小模型用纯 `INT4`（`0.5` 字节/参数）量化，权重本体占多少 `GB`（保留 1 位小数）（`1.5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1.5\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 * 0.5 = 1.5 GB。"
+      ],
+      "solutionCode": "print(3 * 0.5)"
+    },
+    "review": {
+      "question": "除了降低内存占用，4-bit 权重量化为什么还能显著加速单批次大模型解码速度？",
+      "answer": "单批次解码受显存/内存带宽瓶颈限制，将权重体积缩小近 4 倍直接成比例减少了每吐一个 token 的数据搬运时间。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.quantization-awq-gguf.awq-salient-weights",
+    "title": "AWQ 保护 1% 显著权重通道，比暴力 RTN 保精度得多",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.quantization-awq-gguf.fp16-to-int4-vram"
+    ],
+    "terms": [
+      "AWQ",
+      "GPTQ",
+      "激活感知"
+    ],
+    "hook": "粗暴四舍五入量化（RTN）会砸坏关键特征。**AWQ（Activation-aware Weight Quantization）**发现：只需观察校准集上的**激活幅值**，找出最重要的 **1% 显著权重通道**并提前等效放大缩放再量化，精度损失断崖式下降。",
+    "predict": {
+      "language": "python",
+      "code": "channels = 4096\nsalient = int(channels * 0.01)\nprint(salient)",
+      "options": [
+        {
+          "label": "40",
+          "isCorrect": true,
+          "feedback": "重点保护仅约 1%（40 个）高激活通道即可保住绝大部分模型智商。"
+        },
+        {
+          "label": "409",
+          "isCorrect": false,
+          "feedback": "1% 是 0.01，不是 10%。"
+        }
+      ]
+    },
+    "pitfall": "GPTQ/AWQ 都依赖**代表性校准数据集**；如果全用纯英文新闻去校准代码模型，量化后的中文和代码能力会明显掉点。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某层共有 `1024` 个权重，按 `group_size = 128` 分组量化，需要存多少组独立的缩放系数 `scale`（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "1024 // 128 = 8 组。"
+      ],
+      "solutionCode": "print(1024 // 128)"
+    },
+    "review": {
+      "question": "AWQ（激活感知量化）为什么通过看“激活值大小”而不是“权重本身绝对值”来挑选关键通道？",
+      "answer": "乘积 `W · x` 的量化误差由输入激活幅值放大决定，保护高激活通道能最小化输出层的真实误差。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.quantization-awq-gguf.gguf-k-quants",
+    "title": "GGUF 单文件元数据自描述与混合精度 Q4_K_M",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.quantization-awq-gguf.awq-salient-weights"
+    ],
+    "terms": [
+      "GGUF",
+      "Q4_K_M",
+      "混合精度"
+    ],
+    "hook": "llama.cpp 的 **GGUF** 把词表、RoPE 参数、聊天模板和量化权重全打包进**一个自包含二进制文件**，方便零配置 `mmap` 秒加载。其中最经典的 **`Q4_K_M`** 对敏感的 `v_proj` / `ffn_down` 层保留更高 `Q6_K` 精度，其余压 `Q4_K`，性价比封神。",
+    "predict": {
+      "language": "python",
+      "code": "bpw = 4.85\nparams_b = 7\nprint(round(params_b * bpw / 8, 2))",
+      "options": [
+        {
+          "label": "4.24",
+          "isCorrect": true,
+          "feedback": "Q4_K_M 平均每权重约 4.85 bit，7B 模型实测文件约 4.24 GB。"
+        },
+        {
+          "label": "3.5",
+          "isCorrect": false,
+          "feedback": "由于包含分组 scale 与敏感层 Q6_K 混合精度，平均 bit 大于 4.0。"
+        }
+      ]
+    },
+    "pitfall": "别把 GGUF 当作必须全模型一刀切：输出头（`lm_head`）与词嵌入通常保留 `Q6_K`/`Q8_0` 以防掉点。",
+    "drill": {
+      "language": "python",
+      "prompt": "某 `8B` 模型使用平均每参数 `4.8` bit 的混合量化格式，估算模型权重文件大小约多少 `GB`（保留 1 位小数）（`4.8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4.8\n",
+      "validationMode": "exact",
+      "hints": [
+        "8 * 4.8 / 8 = 4.8 GB。"
+      ],
+      "solutionCode": "print(round(8 * 4.8 / 8, 1))"
+    },
+    "review": {
+      "question": "GGUF 的 `Q4_K_M` 命名中的 `M`（Medium）代表什么设计思路？",
+      "answer": "混合精度策略：在主体使用 4-bit 量化的同时，给对精度最敏感的部分注意力与 FFN 下投影层分配更高的 6-bit 精度。"
+    }
+  }
+]

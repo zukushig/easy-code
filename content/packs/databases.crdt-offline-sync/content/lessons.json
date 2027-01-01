@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.crdt-offline-sync.g-counter",
+    "title": "G-Counter 与逐节点取最大值合并",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "CRDT",
+      "G-Counter",
+      "最终一致性"
+    ],
+    "hook": "离线两台手机各自把计数 `+1`，联网后如果直接相加会重复计算历史增量；CRDT 的 `G-Counter` 为每个节点单独记一格，合并时逐格取 `max`，天然满足交换律、结合律与幂等律。",
+    "predict": {
+      "language": "python",
+      "code": "a = {\"u1\": 3, \"u2\": 1}\nb = {\"u1\": 2, \"u2\": 4}\nmerged = {k: max(a.get(k, 0), b.get(k, 0)) for k in set(a) | set(b)}\nprint(sum(merged.values()))",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "u1 取 max(3,2)=3，u2 取 max(1,4)=4，合计 7。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "直接相加会把重复同步过的历史值算两次。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "取的是逐节点 max，而不是整张表的某一份快照。"
+        }
+      ]
+    },
+    "pitfall": "`merge(a, a)` 必须等于 `a`（幂等律）；只要网络重传同一个状态包不会让结果膨胀，离线同步就能大胆重试。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `a = {\"p\": 5, \"q\": 2}` 与 `b = {\"p\": 4, \"q\": 6}` 合并后的总计数。",
+      "starterCode": "a = {\"p\": 5, \"q\": 2}\nb = {\"p\": 4, \"q\": 6}\nmerged = {k: a.get(k, 0) + b.get(k, 0) for k in set(a) | set(b)}\nprint(sum(merged.values()))",
+      "expectedOutput": "11\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `+` 改成 `max(...)`。"
+      ],
+      "solutionCode": "a = {\"p\": 5, \"q\": 2}\nb = {\"p\": 4, \"q\": 6}\nmerged = {k: max(a.get(k, 0), b.get(k, 0)) for k in set(a) | set(b)}\nprint(sum(merged.values()))"
+    },
+    "review": {
+      "question": "状态型 CRDT 的 `merge` 函数必须满足哪三条数学性质？",
+      "answer": "交换律、结合律和幂等律。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.crdt-offline-sync.lww-register",
+    "title": "LWW-Register 与时钟偏斜风险",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.crdt-offline-sync.g-counter"
+    ],
+    "terms": [
+      "LWW-Register",
+      "HLC",
+      "时钟偏斜"
+    ],
+    "hook": "`LWW-Register`（Last-Write-Wins 寄存器）用时间戳决定谁覆盖谁；但手机本地墙钟可能快 5 分钟或被用户手动改动，直接用 `Date.now()` 会导致旧写入永久覆盖新写入。",
+    "predict": {
+      "language": "python",
+      "code": "def merge(a, b):\n    # (value, ts, node_id)\n    return a if (a[1], a[2]) >= (b[1], b[2]) else b\n\nprint(merge((\"old\", 10, \"A\"), (\"new\", 10, \"B\"))[0])",
+      "options": [
+        {
+          "label": "new",
+          "isCorrect": true,
+          "feedback": "时间戳相同时用 node_id 字典序打破平局，确保所有副本结果一致。"
+        },
+        {
+          "label": "old",
+          "isCorrect": false,
+          "feedback": "\"B\" > \"A\"，所以 (\"new\", 10, \"B\") 胜出。"
+        },
+        {
+          "label": "随机选一个",
+          "isCorrect": false,
+          "feedback": "CRDT 合并必须是确定性的。"
+        }
+      ]
+    },
+    "pitfall": "时间戳相等时若不做确定性 tie-breaker（如 `node_id`），两台设备可能各自保留不同值，永久分叉。",
+    "drill": {
+      "language": "python",
+      "prompt": "用 `(ts, node_id)` 元组比较两个写入并打印获胜的值。",
+      "starterCode": "a = (\"draft-1\", 100, \"devA\")\nb = (\"draft-2\", 100, \"devB\")\nwinner = a if a[1] >= b[1] else b\nprint(winner[0])",
+      "expectedOutput": "draft-2\n",
+      "validationMode": "exact",
+      "hints": [
+        "把比较条件改为 `(a[1], a[2]) >= (b[1], b[2])`。"
+      ],
+      "solutionCode": "a = (\"draft-1\", 100, \"devA\")\nb = (\"draft-2\", 100, \"devB\")\nwinner = a if (a[1], a[2]) >= (b[1], b[2]) else b\nprint(winner[0])"
+    },
+    "review": {
+      "question": "为什么移动端 LWW-Register 常用 HLC（混合逻辑时钟）而不是纯墙钟？",
+      "answer": "纯墙钟容易受设备时钟偏斜或手动改时间影响，HLC 结合物理时间与逻辑计数保证因果单调性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.crdt-offline-sync.tombstone",
+    "title": "OR-Set 删除语义与墓碑回收",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.crdt-offline-sync.lww-register"
+    ],
+    "terms": [
+      "OR-Set",
+      "Tombstone",
+      "墓碑"
+    ],
+    "hook": "在离线集合同步里，直接 `delete` 一个元素会让另一台离线设备在重连时把它「复活」；通常做法是写入带唯一 tag 的墓碑（Tombstone），确认所有节点同步后再安全 GC。",
+    "predict": {
+      "language": "python",
+      "code": "adds = {(\"milk\", \"t1\"), (\"milk\", \"t2\")}\nremoved_tags = {\"t1\"}\nalive = {item for item, tag in adds if tag not in removed_tags}\nprint(sorted(alive))",
+      "options": [
+        {
+          "label": "['milk']",
+          "isCorrect": true,
+          "feedback": "因为 t2 新增未被删除，并发新增优先于旧删除（Add-Wins）。"
+        },
+        {
+          "label": "[]",
+          "isCorrect": false,
+          "feedback": "删除只移除它观察到的 t1，不会误杀并发的 t2。"
+        },
+        {
+          "label": "['t2']",
+          "isCorrect": false,
+          "feedback": "集合最终投影出的是元素名 item。"
+        }
+      ]
+    },
+    "pitfall": "墓碑只增不减会让本地数据库无限膨胀；实际工程会配合版本向量水位线（因果稳定点）定期压缩历史墓碑。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出存活集合（只应剩 `\"bread\"`）。",
+      "starterCode": "adds = {(\"milk\", \"t1\"), (\"bread\", \"t2\")}\nremoved = set()\nalive = sorted(item for item, tag in adds if tag not in removed)\nprint(\",\".join(alive))",
+      "expectedOutput": "bread\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `removed` 设为 `{\"t1\"}`。"
+      ],
+      "solutionCode": "adds = {(\"milk\", \"t1\"), (\"bread\", \"t2\")}\nremoved = {\"t1\"}\nalive = sorted(item for item, tag in adds if tag not in removed)\nprint(\",\".join(alive))"
+    },
+    "review": {
+      "question": "为什么离线 CRDT 删除元素时通常先打「墓碑」而不是立刻物理删除？",
+      "answer": "防止尚未收到删除信号的离线副本重连后把已删元素重新同步回来（僵尸数据复活）。"
+    }
+  }
+]

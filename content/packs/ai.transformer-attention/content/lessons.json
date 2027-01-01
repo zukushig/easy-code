@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.transformer-attention.scaled-dot-product-sqrt-d",
+    "title": "注意力为什么要除以 sqrt(d_k) 防止 Softmax 梯度消失",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Scaled Dot-Product",
+      "Softmax 饱和",
+      "方差稳定"
+    ],
+    "hook": "若 `Q`、`K` 各分量独立同分布均值为 0、方差为 1，点积 `Q · K^T` 的方差会膨胀到 **`d_k`**。当 `d_k = 128` 时点积值动辄冲到 ±30，Softmax 会变成极端 one-hot 导致梯度接近 0！除以 **`sqrt(d_k)`** 把方差拉回 `1`。",
+    "predict": {
+      "language": "python",
+      "code": "import math\nd_k = 64\nprint(int(math.sqrt(d_k)))",
+      "options": [
+        {
+          "label": "8",
+          "isCorrect": true,
+          "feedback": "d_k = 64 时缩放因子 sqrt(64) = 8，可将点积方差拉回 1。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "除以的是 sqrt(d_k)，不是 d_k 本身。"
+        }
+      ]
+    },
+    "pitfall": "在混合精度（FP16）计算中，过大的未缩放点积还可能直接触发 Softmax `exp()` 上溢变成 `NaN`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果单头维度 `d_k = 144`，缩放点积注意力应该除以哪个整数（`12`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "sqrt(144) = 12。"
+      ],
+      "solutionCode": "import math\nprint(int(math.sqrt(144)))"
+    },
+    "review": {
+      "question": "Transformer 注意力公式中除以 `sqrt(d_k)` 的统计意义是什么？",
+      "answer": "抵消点积随维度增长的方差膨胀，保持输入 Softmax 前的方差稳定在 1 附近，避免进入饱和区梯度消失。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.transformer-attention.prefill-vs-decode",
+    "title": "Prefill（计算密集）与 Decode（访存密集）双阶段特性",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.transformer-attention.scaled-dot-product-sqrt-d"
+    ],
+    "terms": [
+      "Prefill",
+      "Decode",
+      "TTFT / TPOT"
+    ],
+    "hook": "LLM 推理分两幕：**Prefill（首字预填充）**一次并行吃进全部提示词，算力打满，决定 **TTFT（首字延迟）**；**Decode（逐词解码）**一次只吐 1 个 token，带宽打满，决定 **TPOT（生成流速）**。",
+    "predict": {
+      "language": "python",
+      "code": "ttft_ms, tpot_ms, out_tokens = 300, 20, 50\ntotal = ttft_ms + tpot_ms * out_tokens\nprint(total)",
+      "options": [
+        {
+          "label": "1300",
+          "isCorrect": true,
+          "feedback": "总耗时 = 首字 Prefill 300 ms + 50 * 20 ms = 1300 ms。"
+        },
+        {
+          "label": "1000",
+          "isCorrect": false,
+          "feedback": "别忘了加上首字延迟 TTFT 300 ms。"
+        }
+      ]
+    },
+    "pitfall": "在多租户服务里，一个超长 prompt 的 Prefill 会把算力抢光，卡住同批正在 Decode 的用户（**Chunked Prefill** 与 **PD 分离**就是为此而生）。",
+    "drill": {
+      "language": "python",
+      "prompt": "若某端侧模型 TTFT 为 `400 ms`，Decode 流速为 `25 tokens/s`（即每 token `40 ms`），生成 `100` 个 token 的总耗时是多少毫秒（`4400`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4400\n",
+      "validationMode": "exact",
+      "hints": [
+        "400 + 4000 = 4400 ms。"
+      ],
+      "solutionCode": "print(400 + 100 * 40)"
+    },
+    "review": {
+      "question": "LLM 推理的 Prefill 阶段和 Decode 阶段分别受限于什么硬件瓶颈？",
+      "answer": "Prefill 是计算密集型（Compute-Bound）；Decode 是显存/内存带宽密集型（Memory-Bound）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.transformer-attention.flash-attention-tiling",
+    "title": "FlashAttention 分块 IO 感知计算消除 O(N^2) 显存读写",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.transformer-attention.prefill-vs-decode"
+    ],
+    "terms": [
+      "FlashAttention",
+      "Tiling",
+      "Online Softmax"
+    ],
+    "hook": "朴素注意力把完整的 `N x N` 注意力矩阵写回慢速 HBM 显存，长序列瞬间 OOM。**FlashAttention** 把 `Q, K, V` 切成小块塞进超快片上 **SRAM**，用 **Online Softmax** 边算边归约，显存骤降为 **`O(N)`** 且数学结果**完全精确无损**。",
+    "predict": {
+      "language": "python",
+      "code": "n = 8192\nprint(n * n // n)",
+      "options": [
+        {
+          "label": "8192",
+          "isCorrect": true,
+          "feedback": "FlashAttention 把注意力中间显存从 O(N^2) 降至 O(N)，节省倍数达 N。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "节省规模是正比于序列长度 N 的。"
+        }
+      ]
+    },
+    "pitfall": "FlashAttention 并没有减少 FLOPs 浮点计算总量，它是通过**大幅减少慢速显存 HBM 读写次数（IO-Aware）**赢得数倍真实提速的。",
+    "drill": {
+      "language": "python",
+      "prompt": "序列长度 `N = 4096` 的单头注意力矩阵（FP16 每元素 `2` 字节）若显式落盘 HBM 需要多少 `MB`（`32`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "32\n",
+      "validationMode": "exact",
+      "hints": [
+        "33,554,432 / 1,048,576 = 32 MB。"
+      ],
+      "solutionCode": "print((4096 * 4096 * 2) // (1024 * 1024))"
+    },
+    "review": {
+      "question": "FlashAttention 的加速本质是近似削减了计算量，还是优化了硬件访存？",
+      "answer": "是精确无损的 IO 感知优化：通过 SRAM 分块与 Online Softmax 避免将庞大的 `N x N` 矩阵写回慢速 HBM 显存。"
+    }
+  }
+]

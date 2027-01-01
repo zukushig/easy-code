@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "compilers.basics.pipeline",
+    "title": "编译器前端、中端与后端三段式",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "编译器",
+      "前端",
+      "LLVM"
+    ],
+    "hook": "现代编译器拆成三段：前端（词法/语法/语义 -> IR）、中端（平台无关优化）、后端（指令选择与寄存器分配 -> 机器码）。这样 M 种语言 × N 种芯片只需 M+N 套组件。",
+    "predict": {
+      "language": "python",
+      "code": "m, n = 4, 3\nprint(m * n, m + n)",
+      "options": [
+        {
+          "label": "12 7",
+          "isCorrect": true,
+          "feedback": "引入统一 IR 把工作量从乘积 12 降为相加 7。"
+        },
+        {
+          "label": "7 12",
+          "isCorrect": false,
+          "feedback": "顺序写反了。"
+        }
+      ]
+    },
+    "pitfall": "跳过语义分析（类型检查、作用域解析）直接生成代码，会把本该在编译期报出的类型错误拖到运行时崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `5` 种语言适配 `4` 种 CPU 架构时，统一 IR 相比直译减少的组件数（`5*4 - (5+4)`，打印 `11`）。",
+      "starterCode": "m, n = 5, 4\nprint(0)",
+      "expectedOutput": "11\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `m * n - (m + n)`。"
+      ],
+      "solutionCode": "m, n = 5, 4\nprint(m * n - (m + n))"
+    },
+    "review": {
+      "question": "编译器与解释器最核心的执行差异是什么？",
+      "answer": "编译器提前把源码翻译成目标代码/字节码再运行；解释器边解析边直接执行 AST 或字节码。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compilers.basics.bytecode-vm",
+    "title": "栈式字节码虚拟机执行循环",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compilers.basics.pipeline"
+    ],
+    "terms": [
+      "字节码",
+      "栈机",
+      "VM"
+    ],
+    "hook": "CPython、JVM 等虚拟机把表达式编译成线性字节码，用操作数栈依次压入操作数、弹出执行运算，比直接递归遍历 AST 更紧凑高速。",
+    "predict": {
+      "language": "python",
+      "code": "stack = []\nstack.append(3); stack.append(4)\nb = stack.pop(); a = stack.pop()\nstack.append(a + b)\nprint(stack[-1])",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "依次压入 3 和 4，弹出相加后压回栈顶 7。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "指令执行的是加法而非乘法。"
+        }
+      ]
+    },
+    "pitfall": "对非交换运算（减法、除法）写错 `pop()` 顺序——先弹出来的是右操作数 `b`，后弹出来的才是左操作数 `a`。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟栈式 VM 执行 `[PUSH 10, PUSH 3, SUB]`，打印最终栈顶值（`7`）。",
+      "starterCode": "stack = [10, 3]\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "先弹 `b=3` 再弹 `a=10`，压入 `a - b`。"
+      ],
+      "solutionCode": "stack = [10, 3]\nb = stack.pop()\na = stack.pop()\nstack.append(a - b)\nprint(stack[-1])"
+    },
+    "review": {
+      "question": "栈式 VM 为什么常要特别注意 `pop()` 的左右顺序？",
+      "answer": "因为栈是后进先出，左操作数先入栈、右操作数先出栈，减法和除法弄反就会结果错误。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compilers.basics.symbol-table",
+    "title": "词法作用域链与符号表",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compilers.basics.bytecode-vm"
+    ],
+    "terms": [
+      "符号表",
+      "作用域",
+      "遮蔽"
+    ],
+    "hook": "编译器用嵌套字典栈表示块级作用域：查找变量时从内层向外层逐层搜索，内层同名变量会遮蔽（Shadow）外层变量。",
+    "predict": {
+      "language": "python",
+      "code": "scopes = [{'x': 1}, {'x': 2}]\nprint(scopes[-1]['x'])",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "从最内层作用域开始查找，优先命中 x=2。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "外层变量被内层同名变量遮蔽。"
+        }
+      ]
+    },
+    "pitfall": "变量未声明检查只查当前块而不回溯外层会误报未定义；相反若允许任意隐式创建全局变量则会造成难以追踪的拼写 Bug。",
+    "drill": {
+      "language": "python",
+      "prompt": "在作用域栈 `[{'a': 1, 'b': 2}, {'b': 9}]` 中按从内到外查找 `'a'`，打印结果（`1`）。",
+      "starterCode": "scopes = [{'a': 1, 'b': 2}, {'b': 9}]\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "倒序遍历 `scopes`，找到第一个包含 `'a'` 的作用域即返回。"
+      ],
+      "solutionCode": "scopes = [{'a': 1, 'b': 2}, {'b': 9}]\nval = None\nfor s in reversed(scopes):\n    if 'a' in s:\n        val = s['a']\n        break\nprint(val)"
+    },
+    "review": {
+      "question": "什么是变量遮蔽（Variable Shadowing）？",
+      "answer": "内层作用域定义了与外层同名的变量，导致在内层范围内访问该名称会优先解析到内层变量。"
+    }
+  }
+]

@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.mobile-sqlite-cipher.wal-mode",
+    "title": "WAL 模式提升并发读写性能",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SQLite",
+      "WAL",
+      "并发读写"
+    ],
+    "hook": "默认回滚日志模式下，SQLite 写入会锁住整个文件阻塞所有读；开启 `PRAGMA journal_mode=WAL;` 后，读和写互不阻塞，且顺序追加写对手机闪存更友好。",
+    "predict": {
+      "language": "sql",
+      "code": "PRAGMA journal_mode = WAL;",
+      "options": [
+        {
+          "label": "允许读操作与单个写操作并发执行",
+          "isCorrect": true,
+          "feedback": "新修改先追加到 -wal 文件，再异步 checkpoint。"
+        },
+        {
+          "label": "允许无限个写线程同时写同一行",
+          "isCorrect": false,
+          "feedback": "SQLite 依然是单写者串行事务。"
+        },
+        {
+          "label": "自动加密数据库文件",
+          "isCorrect": false,
+          "feedback": "WAL 解决并发与崩溃恢复，不负责加密。"
+        }
+      ]
+    },
+    "pitfall": "直接把 `.db` 主文件拷走做备份却漏掉了旁边的 `.db-wal` 与 `.db-shm` 文件，恢复后可能会丢失最新提交的事务！",
+    "drill": {
+      "language": "sql",
+      "prompt": "输出开启 SQLite 预写日志并发模式的 SQL 语句（包含 `journal_mode=WAL`）。",
+      "starterCode": "PRAGMA journal_mode=DELETE;",
+      "expectedOutput": "journal_mode=WAL\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `DELETE` 改为 `WAL`。"
+      ],
+      "solutionCode": "PRAGMA journal_mode=WAL;"
+    },
+    "review": {
+      "question": "SQLite 开启 WAL 模式后，直接只拷贝主 `.db` 文件做热备份有什么风险？",
+      "answer": "尚未 checkpoint 的最新事务仍在 `-wal` 文件中，单拷主文件会丢数据甚至损坏一致性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.mobile-sqlite-cipher.sqlcipher-key",
+    "title": "SQLCipher 主密钥不能硬编码在代码里",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.mobile-sqlite-cipher.wal-mode"
+    ],
+    "terms": [
+      "SQLCipher",
+      "Keystore",
+      "Keychain"
+    ],
+    "hook": "给 SQLite 挂上 SQLCipher 后，如果把密码写成 `const dbKey = \"my_secret_123\"`，反编译 APK 30 秒就能解开整库；正确做法是首次启动随机生成 256-bit 密钥，并用系统硬件 `Keystore / Keychain` 加密保存。",
+    "predict": {
+      "language": "text",
+      "code": "移动端 SQLCipher 数据库密钥的正确生成与存放方式是？",
+      "options": [
+        {
+          "label": "随机生成高熵密钥，保存在 Android Keystore / iOS Keychain",
+          "isCorrect": true,
+          "feedback": "每台设备独立密钥，防反编译一把钥匙开全网。"
+        },
+        {
+          "label": "硬编码在 Dart/Kotlin 源码常量中",
+          "isCorrect": false,
+          "feedback": "反编译字符串池即可直接提取。"
+        },
+        {
+          "label": "直接写死为 App 包名",
+          "isCorrect": false,
+          "feedback": "毫无保密性可言。"
+        }
+      ]
+    },
+    "pitfall": "记得在自动备份规则（`data_extraction_rules.xml`）里排除加密库及其 Keystore 绑定密钥，防止跨设备恢复后无法解密闪退。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出在 Android 上安全存放随机数据库密钥的硬件级机制名（`Keystore`）。",
+      "starterCode": "val vault = \"HardcodedString\"",
+      "expectedOutput": "Keystore\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `\"Android Keystore\"`。"
+      ],
+      "solutionCode": "val vault = \"Android Keystore\""
+    },
+    "review": {
+      "question": "为什么给 SQLCipher 写死一个固定字符串密钥几乎形同虚设？",
+      "answer": "任何用户或攻击者都能反编译 APK 提取常量，导致所有设备的数据同时失去加密保护。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.mobile-sqlite-cipher.vacuum-into",
+    "title": "用 VACUUM INTO 生成一致快照备份",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.mobile-sqlite-cipher.sqlcipher-key"
+    ],
+    "terms": [
+      "VACUUM INTO",
+      "一致性快照",
+      "备份"
+    ],
+    "hook": "比起手动同时拷贝 `.db`、`.db-wal` 和 `.db-shm` 冒着竞态损坏风险，SQLite 3.27+ 提供了原生 `VACUUM INTO 'backup.db';`，直接在单一事务快照下生成紧凑且完整的副本。",
+    "predict": {
+      "language": "text",
+      "code": "SQLite 在线运行且开启 WAL 时，生成单个干净备份文件的推荐 SQL 语句是？",
+      "options": [
+        {
+          "label": "VACUUM INTO 'backup.db';",
+          "isCorrect": true,
+          "feedback": "原子快照导出，顺带整理碎片体积更小。"
+        },
+        {
+          "label": "只执行 cp app.db backup.db",
+          "isCorrect": false,
+          "feedback": "可能漏掉 -wal 里的最新提交。"
+        },
+        {
+          "label": "DROP TABLE IF EXISTS ...",
+          "isCorrect": false,
+          "feedback": "会直接删光数据。"
+        }
+      ]
+    },
+    "pitfall": "`VACUUM INTO` 会占用与当前数据库近似等大的额外临时磁盘空间，执行前建议先检查设备剩余空间。",
+    "drill": {
+      "language": "sql",
+      "prompt": "输出生成单文件一致 SQLite 快照备份的 SQL 关键字（`VACUUM INTO`）。",
+      "starterCode": "SELECT * FROM sqlite_master;",
+      "expectedOutput": "VACUUM INTO\n",
+      "validationMode": "contains",
+      "hints": [
+        "使用 `VACUUM INTO 'backup.db';`。"
+      ],
+      "solutionCode": "VACUUM INTO 'backup.db';"
+    },
+    "review": {
+      "question": "为什么 `VACUUM INTO` 比直接 `cp` 正在使用的 SQLite 文件安全？",
+      "answer": "它在一个一致性事务快照下写出完整的单文件副本，不会漏掉 WAL 未落盘数据或产生半写文件。"
+    }
+  }
+]

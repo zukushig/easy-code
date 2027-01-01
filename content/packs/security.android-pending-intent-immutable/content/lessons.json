@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-pending-intent-immutable.immutable-default",
+    "title": "FLAG_IMMUTABLE 默认首选原则",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "FLAG_IMMUTABLE",
+      "PendingIntent",
+      "API 31"
+    ],
+    "hook": "从 Android 12（API 31）起，创建 `PendingIntent` 必须显式指定 `FLAG_IMMUTABLE` 或 `FLAG_MUTABLE`。默认应使用 `FLAG_IMMUTABLE`，防止外部接收方篡改其中的 Intent 目标或附加数据。",
+    "predict": {
+      "language": "python",
+      "code": "sdk = 31\nhas_flag = False\nwill_crash = (sdk >= 31) and (not has_flag)\nprint(will_crash)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "API 31+ 缺少可变性标志会直接抛出 IllegalArgumentException 崩溃。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "必须显式传入 IMMUTABLE 或 MUTABLE 之一。"
+        }
+      ]
+    },
+    "pitfall": "为了让旧代码编译通过无脑全部改成 `FLAG_MUTABLE`，会把原本只读的通知跳转暴露给 Intent 篡改与提权风险。",
+    "drill": {
+      "language": "python",
+      "prompt": "API 为 `34` 且未设置标志时，是否会抛出运行时异常（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "34 >= 31 且无标志。"
+      ],
+      "solutionCode": "print(34 >= 31 and not False)"
+    },
+    "review": {
+      "question": "Android 12+ 创建通知跳转的 PendingIntent 应默认使用哪个标志？",
+      "answer": "PendingIntent.FLAG_IMMUTABLE。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-pending-intent-immutable.implicit-mutable",
+    "title": "禁止隐式 Intent 搭配 FLAG_MUTABLE",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-pending-intent-immutable.immutable-default"
+    ],
+    "terms": [
+      "隐式 Intent",
+      "Intent 劫持",
+      "显式组件"
+    ],
+    "hook": "如果确实需要可变 PendingIntent（如通知内联回复），其内部 `Intent` 必须是**显式**指定包名/组件的，否则 Android 14+ 会直接拦截抛异常以防劫持。",
+    "predict": {
+      "language": "python",
+      "code": "is_mutable = True\nis_explicit = False\nsafe = (not is_mutable) or is_explicit\nprint(safe)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "可变且隐式的 PendingIntent 极易被恶意应用抢先拦截并篡改。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "必须至少满足不可变或显式组件之一。"
+        }
+      ]
+    },
+    "pitfall": "构造 `Intent(\"com.example.ACTION\")` 却忘了调用 `setPackage(packageName)` 或指定 `ComponentName`，任何安装了同 Action filter 的应用都能抢收该请求。",
+    "drill": {
+      "language": "python",
+      "prompt": "检测 `is_mutable=True` 且 `is_explicit=True` 时是否安全放行（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "显式组件满足安全约束。"
+      ],
+      "solutionCode": "print((not True) or True)"
+    },
+    "review": {
+      "question": "为什么 Android 14 严禁同时使用 FLAG_MUTABLE 与隐式 Intent？",
+      "answer": "外部恶意应用可拦截该隐式 Intent 并任意填充敏感字段或重定向到自身组件造成提权。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-pending-intent-immutable.update-flags",
+    "title": "位或组合 FLAG_UPDATE_CURRENT",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-pending-intent-immutable.immutable-default"
+    ],
+    "terms": [
+      "位或",
+      "FLAG_UPDATE_CURRENT",
+      "extras"
+    ],
+    "hook": "当通知需要刷新携带的 `extras` 数据时，使用位或操作符组合 `FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE`，避免复用旧数据时丢失最新参数。",
+    "predict": {
+      "language": "python",
+      "code": "FLAG_UPDATE = 1 << 27\nFLAG_IMMUTABLE = 1 << 26\ncombined = FLAG_UPDATE | FLAG_IMMUTABLE\nprint((combined & FLAG_IMMUTABLE) != 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "位或组合同时保留两个标志位。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "不要误用加法或覆盖变量。"
+        }
+      ]
+    },
+    "pitfall": "多个不同业务的通知误用了相同的 `requestCode`（如全写 0），后发通知会覆盖前一条的 PendingIntent。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算标志位 `4 | 8` 的整数结果（`12`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "二进制 0100 | 1000 = 1100。"
+      ],
+      "solutionCode": "print(4 | 8)"
+    },
+    "review": {
+      "question": "多条不同通知如果共用同一个 requestCode=0 且配 FLAG_UPDATE_CURRENT 会发生什么？",
+      "answer": "它们会命中同一个 PendingIntent，后创建的 extras 会覆盖前一条通知的参数。"
+    }
+  }
+]

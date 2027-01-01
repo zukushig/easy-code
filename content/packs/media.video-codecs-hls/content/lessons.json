@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "media.video-codecs-hls.i-p-b-frames",
+    "title": "I / P / B 帧与 GOP 结构",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "H.264",
+      "GOP",
+      "关键帧"
+    ],
+    "hook": "视频压缩靠时间冗余：I 帧是完整关键帧，P 帧只存相对前帧的差异，B 帧双向参考前后帧。拖动进度条必须从最近的 I 帧开始解码。",
+    "predict": {
+      "language": "python",
+      "code": "gop = ['I', 'B', 'P', 'B', 'P']\nprint(gop.count('I'))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "一个 GOP 组通常以 1 个完整 I 帧开头。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "B/P 帧都只存差分信息。"
+        }
+      ]
+    },
+    "pitfall": "把 GOP 间隔设得太长（如 10 秒）虽然省码率，但用户拖进度条和首屏秒开必须等上一个 I 帧，体验卡顿。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知视频 `30fps`、每 `2` 秒插入 1 个 I 帧，打印每个 GOP 的帧数（`60`）。",
+      "starterCode": "fps, sec = 30, 2\nprint(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `fps * sec`。"
+      ],
+      "solutionCode": "fps, sec = 30, 2\nprint(fps * sec)"
+    },
+    "review": {
+      "question": "为什么直播/点播播放器拖动进度条有时会有一瞬间延迟？",
+      "answer": "解码器必须先定位到目标时间点之前的最近 I 帧开始解码，不能直接从孤立的 P/B 帧起播。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "media.video-codecs-hls.hls-abr",
+    "title": "HLS 切片与自适应码率（ABR）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "media.video-codecs-hls.i-p-b-frames"
+    ],
+    "terms": [
+      "HLS",
+      "m3u8",
+      "ABR"
+    ],
+    "hook": "HLS 把整部影片切成几秒一段的 TS/fMP4 分片并用 `m3u8` 索引。播放器每下完一片就测一次网速，动态在 480p / 720p / 1080p 档位间无缝切换。",
+    "predict": {
+      "language": "python",
+      "code": "bw = 3.0\nlevels = [(1.0, '480p'), (2.5, '720p'), (5.0, '1080p')]\nprint([r for b, r in levels if b <= bw][-1])",
+      "options": [
+        {
+          "label": "720p",
+          "isCorrect": true,
+          "feedback": "当前带宽 3.0Mbps 最高能流畅承载 2.5Mbps 的 720p。"
+        },
+        {
+          "label": "1080p",
+          "isCorrect": false,
+          "feedback": "5.0Mbps 超出可用带宽会导致缓冲转圈。"
+        }
+      ]
+    },
+    "pitfall": "切片时长太长（如 10s）会导致直播延迟高、码率切换迟钝；低延迟直播通常改用 LL-HLS 分块传输。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定带宽 `bw=6.0`、档位 `[(1.5, '480p'), (3.0, '720p'), (5.5, '1080p')]`，打印选中分辨率（`1080p`）。",
+      "starterCode": "bw = 6.0\nlevels = [(1.5, '480p'), (3.0, '720p'), (5.5, '1080p')]\nprint('')",
+      "expectedOutput": "1080p\n",
+      "validationMode": "exact",
+      "hints": [
+        "选满足 `b <= bw` 的最高档位。"
+      ],
+      "solutionCode": "bw = 6.0\nlevels = [(1.5, '480p'), (3.0, '720p'), (5.5, '1080p')]\nprint([r for b, r in levels if b <= bw][-1])"
+    },
+    "review": {
+      "question": "ABR 自适应码率流媒体解决什么核心问题？",
+      "answer": "根据用户实时带宽与缓冲水位动态升降清晰度，在画质与「不卡顿」之间自动平衡。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "media.video-codecs-hls.moov-faststart",
+    "title": "MP4 faststart 把 moov 元数据前置",
+    "difficulty": "intermediate",
+    "prereq": [
+      "media.video-codecs-hls.hls-abr"
+    ],
+    "terms": [
+      "MP4",
+      "moov",
+      "首屏秒开"
+    ],
+    "hook": "默认导出的 MP4 把索引原子 `moov` 写在文件末尾，浏览器必须先拉到文件结尾才能开始播放；加 `-movflags +faststart` 前置后即可边下边播秒开。",
+    "predict": {
+      "language": "python",
+      "code": "atoms = ['ftyp', 'moov', 'mdat']\nprint(atoms.index('moov') < atoms.index('mdat'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "`moov` 排在媒体体 `mdat` 之前，支持流式秒开。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "索引已前置。"
+        }
+      ]
+    },
+    "pitfall": "视频转码流水线忘加 `+faststart` 会让网页端大视频必须等待数十秒才能出首帧画面。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查原子顺序 `['ftyp', 'mdat', 'moov']` 是否已优化秒开（打印 `False`）。",
+      "starterCode": "atoms = ['ftyp', 'mdat', 'moov']\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `atoms.index('moov') < atoms.index('mdat')`。"
+      ],
+      "solutionCode": "atoms = ['ftyp', 'mdat', 'moov']\nprint(atoms.index('moov') < atoms.index('mdat'))"
+    },
+    "review": {
+      "question": "FFmpeg 导出网页点播 MP4 时为什么要加 `-movflags +faststart`？",
+      "answer": "将 `moov` 索引表移至文件头部，播放器无需下载完整个文件即可解析元数据立即起播。"
+    }
+  }
+]

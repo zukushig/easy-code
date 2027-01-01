@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "storage.lsm-btree.btree-vs-lsm",
+    "title": "B+ 树原地更新 vs LSM 顺序追加",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "B+Tree",
+      "LSM-Tree",
+      "写放大"
+    ],
+    "hook": "B+ 树（InnoDB/PG）读快稳健但随机写放大明显；LSM-Tree（RocksDB/Cassandra）把随机写变成顺序写 MemTable + WAL，写入吞吐极高。",
+    "predict": {
+      "language": "python",
+      "code": "mode = 'write_heavy'\nprint('LSM' if mode == 'write_heavy' else 'B+Tree')",
+      "options": [
+        {
+          "label": "LSM",
+          "isCorrect": true,
+          "feedback": "高并发写入场景首选顺序追加的 LSM-Tree。"
+        },
+        {
+          "label": "B+Tree",
+          "isCorrect": false,
+          "feedback": "点查和范围读稳定更偏向 B+Tree。"
+        }
+      ]
+    },
+    "pitfall": "LSM-Tree 不开布隆过滤器时，查询一个不存在的 key 需要逐层翻遍所有 SSTable 文件，读放大极其严重。",
+    "drill": {
+      "language": "python",
+      "prompt": "若业务是 `'read_heavy'`，按规则打印推荐引擎（`B+Tree`）。",
+      "starterCode": "mode = 'read_heavy'\nprint('LSM')",
+      "expectedOutput": "B+Tree\n",
+      "validationMode": "exact",
+      "hints": [
+        "非 `'write_heavy'` 返回 `'B+Tree'`。"
+      ],
+      "solutionCode": "mode = 'read_heavy'\nprint('LSM' if mode == 'write_heavy' else 'B+Tree')"
+    },
+    "review": {
+      "question": "LSM-Tree 为什么拥有极高的写入吞吐？",
+      "answer": "因为它把所有随机更新都转化为顺序写内存（MemTable）与追加写日志（WAL），彻底规避了原地随机磁盘寻道。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "storage.lsm-btree.compaction-amp",
+    "title": "Compaction 合并 SSTable 控读放大",
+    "difficulty": "intermediate",
+    "prereq": [
+      "storage.lsm-btree.btree-vs-lsm"
+    ],
+    "terms": [
+      "SSTable",
+      "Compaction",
+      "墓碑"
+    ],
+    "hook": "LSM 删除数据时不能直接改写只读旧文件，只能追加一条「墓碑」（Tombstone）。后台 Compaction 合并多层 SSTable 时才会真正清理过期与已删数据。",
+    "predict": {
+      "language": "python",
+      "code": "layers = ['L0', 'L1', 'L2']\nprint(len(layers))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "最坏情况读一个 key 需要检查 3 层。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "未合并前可能散落多层。"
+        }
+      ]
+    },
+    "pitfall": "大量执行 `DELETE` 产生的墓碑堆积在低层还没被 Compaction 清理时，范围扫描性能会剧烈下滑。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知各层 SSTable 数量 `[4, 2, 1]`，打印最坏未命中布隆过滤器的查找文件次数（`7`）。",
+      "starterCode": "tables = [4, 2, 1]\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "对各层文件数求和 `sum(tables)`。"
+      ],
+      "solutionCode": "tables = [4, 2, 1]\nprint(sum(tables))"
+    },
+    "review": {
+      "question": "LSM-Tree 中的「墓碑」（Tombstone）标记起什么作用？",
+      "answer": "因为 SSTable 不可变，删除操作先追加墓碑记录以屏蔽旧层数据，等后台 Compaction 时再彻底回收空间。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "storage.lsm-btree.wal-recovery",
+    "title": "WAL 预写日志崩溃恢复",
+    "difficulty": "intermediate",
+    "prereq": [
+      "storage.lsm-btree.compaction-amp"
+    ],
+    "terms": [
+      "WAL",
+      "崩溃恢复",
+      "MemTable"
+    ],
+    "hook": "内存里的 MemTable 一断电就清空。所有写入必须先顺序追加进磁盘 WAL，重启时重放 WAL 即可无损还原尚未刷成 SSTable 的数据。",
+    "predict": {
+      "language": "python",
+      "code": "wal = [('k1', 1), ('k2', 2), ('k1', 5)]\nmem = {}\nfor k, v in wal: mem[k] = v\nprint(mem['k1'])",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "重放日志按顺序覆盖，k1 最终值为 5。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "后续写入已覆盖旧值。"
+        }
+      ]
+    },
+    "pitfall": "MemTable 已成功落盘成 SSTable 后若不及时截断旧 WAL，重启恢复会重放海量历史数据耗费极长时间。",
+    "drill": {
+      "language": "python",
+      "prompt": "重放日志 `[('a', 10), ('b', 3), ('a', 20)]`，打印最终键数量与 `'a'` 的值之和（`22`）。",
+      "starterCode": "wal = [('a', 10), ('b', 3), ('a', 20)]\nprint(0)",
+      "expectedOutput": "22\n",
+      "validationMode": "exact",
+      "hints": [
+        "重放后 `len(mem)=2, mem['a']=20`。"
+      ],
+      "solutionCode": "wal = [('a', 10), ('b', 3), ('a', 20)]\nmem = {}\nfor k, v in wal:\n    mem[k] = v\nprint(len(mem) + mem['a'])"
+    },
+    "review": {
+      "question": "MemTable 刷盘成不可变 SSTable 后，对应的 WAL 日志怎么处理？",
+      "answer": "可以安全标记完成并回收截断，防止磁盘无限膨胀并缩短未来重启恢复耗时。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "robotics.kinematics-slam.pid-control",
+    "title": "PID 闭环控制消除目标误差",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "PID",
+      "闭环控制",
+      "机器人"
+    ],
+    "hook": "PID 根据当前误差 `e = target - actual` 算输出：P（比例，拉回误差）、I（积分，消除稳态静差）、D（微分，阻尼刹车防过冲震荡）。",
+    "predict": {
+      "language": "python",
+      "code": "target, actual, kp = 10.0, 6.0, 0.5\nprint(kp * (target - actual))",
+      "options": [
+        {
+          "label": "2.0",
+          "isCorrect": true,
+          "feedback": "误差为 4.0，乘比例增益 0.5 输出纠偏量 2.0。"
+        },
+        {
+          "label": "4.0",
+          "isCorrect": false,
+          "feedback": "4.0 是原始误差 e。"
+        }
+      ]
+    },
+    "pitfall": "积分项 I 没有做上限截断（Anti-Windup），当电机卡住时误差长期累加会导致解卡瞬间暴力满速猛冲。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `target=20, actual=12, kp=0.25` 时的纯比例输出整数（`2`）。",
+      "starterCode": "target, actual, kp = 20, 12, 0.25\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(kp * (target - actual))`。"
+      ],
+      "solutionCode": "target, actual, kp = 20, 12, 0.25\nprint(int(kp * (target - actual)))"
+    },
+    "review": {
+      "question": "PID 控制中的 D（微分）项主要起到什么作用？",
+      "answer": "预测误差变化趋势提供阻尼「提前踩刹车」，抑制系统接近目标时的过冲与来回震荡。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "robotics.kinematics-slam.odometry-drift",
+    "title": "里程计积分漂移与回环检测",
+    "difficulty": "intermediate",
+    "prereq": [
+      "robotics.kinematics-slam.pid-control"
+    ],
+    "terms": [
+      "SLAM",
+      "里程计",
+      "回环检测"
+    ],
+    "hook": "机器人仅靠轮子转数积分推算位姿，时间一长微小的打滑误差就会越滚越大；回到曾经来过的位置触发**回环检测**（Loop Closure）即可全局校正地图。",
+    "predict": {
+      "language": "python",
+      "code": "err_per_m = 0.02\nprint(round(err_per_m * 100, 1))",
+      "options": [
+        {
+          "label": "2.0",
+          "isCorrect": true,
+          "feedback": "行驶 100 米后累计漂移达 2 米。"
+        },
+        {
+          "label": "0.02",
+          "isCorrect": false,
+          "feedback": "未乘以行驶距离。"
+        }
+      ]
+    },
+    "pitfall": "室内打滑瓷砖或室外强反光场景下，纯激光/纯轮速都容易失准；工程上靠 IMU + 视觉/激光多传感器融合。",
+    "drill": {
+      "language": "python",
+      "prompt": "若每米累计误差 `0.05m`，行驶 `40m` 后的估算累计误差整数为多少米（`2`）？",
+      "starterCode": "err_per_m, dist = 0.05, 40\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(err_per_m * dist)`。"
+      ],
+      "solutionCode": "err_per_m, dist = 0.05, 40\nprint(int(err_per_m * dist))"
+    },
+    "review": {
+      "question": "SLAM 里的「回环检测」（Loop Closure）解决什么核心问题？",
+      "answer": "识别机器人是否重新回到曾经访问过的地点，从而一次性修正长期积累的里程计漂移误差。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "robotics.kinematics-slam.fk-angle",
+    "title": "正运动学连杆末端坐标估算",
+    "difficulty": "intermediate",
+    "prereq": [
+      "robotics.kinematics-slam.odometry-drift"
+    ],
+    "terms": [
+      "运动学",
+      "机器人",
+      "几何"
+    ],
+    "hook": "已知机械臂各关节长度与角度，通过三角函数 `x = L*cos(θ), y = L*sin(θ)` 即可直接算出夹爪末端位置（正运动学）。",
+    "predict": {
+      "language": "python",
+      "code": "import math\nl = 10\nprint(int(l * math.cos(0)), int(l * math.sin(0)))",
+      "options": [
+        {
+          "label": "10 0",
+          "isCorrect": true,
+          "feedback": "角度为 0 弧度时沿 X 轴水平伸展到 (10, 0)。"
+        },
+        {
+          "label": "0 10",
+          "isCorrect": false,
+          "feedback": "sin(0) 为 0。"
+        }
+      ]
+    },
+    "pitfall": "把角度制（如 `90`）直接传进 `math.sin()` 而不先 `math.radians(90)` 是最经典的几何 Bug。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算连杆长度 `5`、角度 `90°`（需转弧度）时的末端 `y` 坐标整数（`5`）。",
+      "starterCode": "import math\nl, deg = 5, 90\nprint(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "先用 `math.radians(deg)` 转弧度。"
+      ],
+      "solutionCode": "import math\nl, deg = 5, 90\nprint(int(round(l * math.sin(math.radians(deg)))))"
+    },
+    "review": {
+      "question": "机器人学中正运动学（FK）与逆运动学（IK）的区别是什么？",
+      "answer": "FK 由关节角算末端位置（唯一简单）；IK 由期望末端位置反求关节角（可能多解或无解）。"
+    }
+  }
+]

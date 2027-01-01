@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.oidc-jwt-jwks.jwt-verify-all",
+    "title": "校验 JWT 必须同时验证签名、alg 白名单与声明",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "JWT",
+      "alg: none",
+      "iss/aud/exp"
+    ],
+    "hook": "JWT 的 Payload 只是 **Base64URL 编码，不是加密**！服务端校验绝不能只 decode，必须显式白名单限制签名算法（拒收 `alg: none`），并校验签名、`iss`（签发者）、`aud`（受众）和 `exp`（过期时间）。",
+    "predict": {
+      "language": "python",
+      "code": "alg = 'none'\nallowed = {'RS256', 'ES256'}\nprint(alg in allowed)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "必须拒绝 alg: none 和未在白名单内的算法。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "alg: none 是经典签名绕过漏洞。"
+        }
+      ]
+    },
+    "pitfall": "直接读取 JWT Header 里的 `alg` 字段决定验证方式，攻击者把 `RS256` 改成 `HS256` 并用公开公钥当 HMAC 密钥即可伪造任意 Token。",
+    "drill": {
+      "language": "python",
+      "prompt": "生产校验 JWT 至少要验证：签名、`iss`、`aud`、`exp` 共几项核心条件（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "上述共 4 项。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "为什么绝对不能把用户敏感密码或身份证号放进普通 JWT Payload 中？",
+      "answer": "因为标准 JWS JWT 仅做签名与 Base64URL 编码，任何人都能直接解码看到明文。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.oidc-jwt-jwks.jwks-kid-rotation",
+    "title": "用 JWKS 与 kid 实现平滑无停机密钥轮换",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.oidc-jwt-jwks.jwt-verify-all"
+    ],
+    "terms": [
+      "JWKS",
+      "kid",
+      "密钥轮换"
+    ],
+    "hook": "身份提供商定期轮换签名私钥。验证方根据 JWT Header 里的 **`kid`**（Key ID）从本地缓存的 `/.well-known/jwks.json` 找对应公钥；若遇到未知 `kid` 再带冷却限流刷新一次 JWKS，做到零停机平滑切换。",
+    "predict": {
+      "language": "python",
+      "code": "cache_kids = {'k1', 'k2'}\ntoken_kid = 'k3'\nrefresh = token_kid not in cache_kids\nprint(refresh)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "遇到未知 kid 时触发一次受限流的 JWKS 刷新。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "k3 不在本地缓存里。"
+        }
+      ]
+    },
+    "pitfall": "每次遇到未知 `kid` 都无冷却地狂打 JWKS 接口，攻击者只需伪造随机 `kid` 就能把认证服务器打挂。",
+    "drill": {
+      "language": "python",
+      "prompt": "JWKS 接口设定冷却时间最小 `60` 秒，一分钟内面对 `500` 个伪造未知 `kid` 请求最多发起几次真实拉取（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "60 秒内冷却只允许刷新 1 次。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "服务端遇到未知 JWT `kid` 触发 JWKS 刷新时，为什么要加冷却/限流保护？",
+      "answer": "防止攻击者发送大量伪造随机 `kid` 的请求造成认证中心缓存穿透与 DoS。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.oidc-jwt-jwks.short-lived-access",
+    "title": "短效 Access Token + 可撤销 Refresh Token",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.oidc-jwt-jwks.jwks-kid-rotation"
+    ],
+    "terms": [
+      "Access Token",
+      "Refresh Token",
+      "吊销"
+    ],
+    "hook": "无状态 JWT 一旦签出，在过期前难以即时吊销。主流实践是把 **Access Token 设为短效（5～15 分钟）**，配合后端可随时吊销且开启轮换（Rotation）的 **Refresh Token**。",
+    "predict": {
+      "language": "python",
+      "code": "access_min = 15\nprint(access_min <= 15)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "15 分钟短效 Access Token 将泄露后的滥用窗口压至极小。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "15 <= 15 符合短效推荐。"
+        }
+      ]
+    },
+    "pitfall": "签发有效期 30 天的无状态 JWT Access Token，员工离职或设备失窃后根本无法即时踢下线。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 Access Token 有效期从 `24` 小时（1440 分钟）缩短到 `15` 分钟，泄露窗口缩小了几倍（`96`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "96\n",
+      "validationMode": "exact",
+      "hints": [
+        "1440 // 15 = 96。"
+      ],
+      "solutionCode": "print(1440 // 15)"
+    },
+    "review": {
+      "question": "为什么无状态 JWT Access Token 通常设计为较短的有效期（如 5～15 分钟）？",
+      "answer": "因为无状态 JWT 难以即时全局吊销，缩短有效期能显著限制泄露后的风险窗口。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-embedding-int8-cosine.int8-shrink",
+    "title": "FP32 转 Int8 向量存储直降 4 倍",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Int8 量化",
+      "Embedding",
+      "端侧检索"
+    ],
+    "hook": "一条 `768` 维 FP32 向量占 `3072` 字节；量化到 Int8 后仅占 **`768` 字节**，本地知识库 10 万条笔记只需约 76MB 内存即可秒查。",
+    "predict": {
+      "language": "python",
+      "code": "dim = 768\nprint(dim * 4, dim * 1)",
+      "options": [
+        {
+          "label": "3072 768",
+          "isCorrect": true,
+          "feedback": "Int8 量化把存储与内存带宽压缩为原来的 1/4。"
+        },
+        {
+          "label": "768 3072",
+          "isCorrect": false,
+          "feedback": "顺序相反。"
+        }
+      ]
+    },
+    "pitfall": "对量化向量直接用未缩放的整点积跟 FP32 查询混算会导致量纲完全错误。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `10000` 条 `512` 维 Int8 向量大约占用多少 KB（整除 1024，`5000`）。",
+      "starterCode": "n, dim = 10000, 512\nprint(0)",
+      "expectedOutput": "5000\n",
+      "validationMode": "exact",
+      "hints": [
+        "`5120000 // 1024 = 5000`。"
+      ],
+      "solutionCode": "n, dim = 10000, 512\nprint(n * dim // 1024)"
+    },
+    "review": {
+      "question": "端侧本地向量库将 FP32 Embedding 量化到 Int8 的直接收益是什么？",
+      "answer": "索引体积与内存占用直接缩小为 1/4，并可利用 ARM NEON 点积指令显著加速检索。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-embedding-int8-cosine.l2-norm-dot",
+    "title": "预先 L2 归一化把余弦变纯点积",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-embedding-int8-cosine.int8-shrink"
+    ],
+    "terms": [
+      "L2 归一化",
+      "余弦相似度",
+      "SIMD"
+    ],
+    "hook": "写入向量库前先做一次 L2 归一化（使模长为 1）。查询时只需算一次纯点积 `sum(a*b)` 就完全等价于余弦相似度，省去海量重复开根号除法！",
+    "predict": {
+      "language": "python",
+      "code": "a, b = [0.6, 0.8], [0.6, 0.8]\nprint(round(sum(x * y for x, y in zip(a, b)), 1))",
+      "options": [
+        {
+          "label": "1.0",
+          "isCorrect": true,
+          "feedback": "单位向量自身点积恒等于 1.0。"
+        },
+        {
+          "label": "0.0",
+          "isCorrect": false,
+          "feedback": "相同方向余弦值为 1。"
+        }
+      ]
+    },
+    "pitfall": "存入新文档向量时漏掉一次归一化，检索得分就会被长模长异常向量彻底垄断霸榜。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算两个单位向量 `[1.0, 0.0]` 与 `[0.0, 1.0]` 的点积（`0.0`）。",
+      "starterCode": "a, b = [1.0, 0.0], [0.0, 1.0]\nprint(1.0)",
+      "expectedOutput": "0.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "正交向量余弦相似度为 `0.0`。"
+      ],
+      "solutionCode": "a, b = [1.0, 0.0], [0.0, 1.0]\nprint(sum(x * y for x, y in zip(a, b)))"
+    },
+    "review": {
+      "question": "为什么本地向量库入库前都要预先做 L2 归一化？",
+      "answer": "将运行期每次比较的余弦公式简化为纯点积，消除重复计算模长与开方除法。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-embedding-int8-cosine.hybrid-rerank",
+    "title": "端侧粗排 Int8 + 精排 FP32 兼顾速度与精度",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-embedding-int8-cosine.l2-norm-dot"
+    ],
+    "terms": [
+      "粗排",
+      "精排",
+      "量化"
+    ],
+    "hook": "先用高速省内存的 Int8 向量在 10 万条里快速捞出 Top-50，再对这 50 条用高精度 FP32 或交叉编码器重排，几乎零精度损失。",
+    "predict": {
+      "language": "python",
+      "code": "total, top_k = 100000, 50\nprint(total // top_k)",
+      "options": [
+        {
+          "label": "2000",
+          "isCorrect": true,
+          "feedback": "精排只需处理原库 1/2000 的候选数据。"
+        },
+        {
+          "label": "50",
+          "isCorrect": false,
+          "feedback": "50 是精排候选数。"
+        }
+      ]
+    },
+    "pitfall": "把昂贵的 Cross-Encoder 重排器直接跑在全库十万条上，手机几分钟都出不了结果。",
+    "drill": {
+      "language": "python",
+      "prompt": "若全库 `2000` 条、粗排保留 `40` 条，精排计算量缩减为原来的几分之几（分母 `50`）？",
+      "starterCode": "total, k = 2000, 40\nprint(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `total // k`。"
+      ],
+      "solutionCode": "total, k = 2000, 40\nprint(total // k)"
+    },
+    "review": {
+      "question": "端侧向量检索采用「Int8 粗排 + 精排重排」两阶段架构的目的是什么？",
+      "answer": "既享受 Int8 的低内存高吞吐，又通过只精排少量 Top-K 候选保住最终召回质量。"
+    }
+  }
+]

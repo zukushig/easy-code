@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-play-integrity-nonce.nonce-entropy",
+    "title": "高熵随机 Nonce 与长度要求",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "CSPRNG",
+      "Nonce",
+      "防碰撞"
+    ],
+    "hook": "Play Integrity Classic API 的 `nonce` 必须使用密码学安全随机数生成器（CSPRNG）生成，长度至少 16 字节（Base64url 编码后无非法换行或填充问题），确保不可预测。",
+    "predict": {
+      "language": "python",
+      "code": "import base64\nb = b'0' * 16\nprint(len(base64.urlsafe_b64encode(b)))",
+      "options": [
+        {
+          "label": "24",
+          "isCorrect": true,
+          "feedback": "16 字节经 Base64url 编码后长度为 24 字符。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "Base64 编码会将每 3 字节映射为 4 字符。"
+        }
+      ]
+    },
+    "pitfall": "使用普通 `Random()` 或递增整数 `1, 2, 3` 当 nonce，攻击者可以轻易预测或提前批量预取令牌。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `18` 字节原始随机数经无填充 Base64 编码后的长度（`24`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "24\n",
+      "validationMode": "exact",
+      "hints": [
+        "18 / 3 * 4 = 24。"
+      ],
+      "solutionCode": "print((18 // 3) * 4)"
+    },
+    "review": {
+      "question": "生成安全 Nonce 时为什么必须使用 CSPRNG（如 SecureRandom）而非普通伪随机数？",
+      "answer": "普通伪随机数可被预测种子推演出未来值，CSPRNG 保证统计不可预测性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-play-integrity-nonce.single-use-consume",
+    "title": "服务端一次性消费与 TTL 过期",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-safetynet-play-integrity-nonce.nonce-entropy"
+    ],
+    "terms": [
+      "一次性消费",
+      "TTL",
+      "原子删除"
+    ],
+    "hook": "服务端收到令牌后必须执行**原子检查并删除**（如 Redis `GETDEL`）该 nonce，同时校验 `timestampMillis` 未超过允许时间窗（如 2 分钟），彻底封死重放窗口。",
+    "predict": {
+      "language": "python",
+      "code": "used = {'n1'}\nnew_nonce = 'n1'\nprint(new_nonce not in used)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "已消费过的 nonce 再次出现必须立即判为重放拒绝。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "'n1' 已在已使用集合中。"
+        }
+      ]
+    },
+    "pitfall": "先查 `EXISTS` 再单独发 `DEL` 存在并发竞态窗口（TOCTOU），黑产并发发送 10 个相同令牌可能同时通过校验。",
+    "drill": {
+      "language": "python",
+      "prompt": "允许时间窗 `120s`，令牌距签发已过 `95s` 且未消费，是否放行（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "95 <= 120 成立。"
+      ],
+      "solutionCode": "print(95 <= 120)"
+    },
+    "review": {
+      "question": "服务端消费 Play Integrity Nonce 时为什么要用原子 `GETDEL` 而不是先查后删？",
+      "answer": "防止高并发重放请求在同一毫秒内同时通过存在性检查（消除 TOCTOU 竞态）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-play-integrity-nonce.package-mismatch",
+    "title": "同步核对包名与签名摘要",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-safetynet-play-integrity-nonce.single-use-consume"
+    ],
+    "terms": [
+      "packageName",
+      "certificateSha256Digest",
+      "防重签"
+    ],
+    "hook": "除 `nonce` 外，服务端还必须验证返回载荷里的 `requestPackageName` 与官方包名一致、签名证书 SHA-256 摘要匹配正式版指纹，防止套壳盗版包借壳调用。",
+    "predict": {
+      "language": "python",
+      "code": "pkg_ok, cert_ok, nonce_ok = True, False, True\nprint(pkg_ok and cert_ok and nonce_ok)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "即使包名相同，签名证书不匹配说明 APK 已被二次篡改重签。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "三项校验必须全部通过。"
+        }
+      ]
+    },
+    "pitfall": "只验 `packageName` 不验签名证书指纹，黑产只需修改原包代码并用自己密钥重新打包签名就能骗过检查。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果三项校验为 `(True, True, True)`，返回 `pass` 否则 `reject`（`pass`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "pass\n",
+      "validationMode": "exact",
+      "hints": [
+        "全部通过返回 pass。"
+      ],
+      "solutionCode": "print('pass' if (True and True and True) else 'reject')"
+    },
+    "review": {
+      "question": "Play Integrity 服务端验签为何在包名之外还必须核对签名证书 SHA-256？",
+      "answer": "包名可被轻易伪造，只有签名证书摘要才能确认 APK 未被第三方篡改重签。"
+    }
+  }
+]

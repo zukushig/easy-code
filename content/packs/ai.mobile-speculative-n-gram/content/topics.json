@@ -1,176 +1,71 @@
 [
   {
-    "id": "ngram.prompt-lookup",
-    "domain": "ai",
+    "id": "ai.mobile-speculative-n-gram.prompt-lookup",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Prompt-Lookup N-Gram 零草稿模型投机猜测",
-      "en": "Prompt-Lookup N-Gram Speculation"
+      "zh-CN": "免草稿模型：从上下文直接查 N-Gram"
     },
     "summary": {
-      "zh-CN": "在代码重构与补全场景，直接用最近 N 个生成 Token 去上下文/当前文件搜索相同 N-Gram 后继作为草稿候选，零额外显存。",
-      "en": "Match recent N-grams in the prompt/code buffer to propose draft continuations with zero extra RAM."
+      "zh-CN": "端侧内存紧张时，不必再额外加载一个小草稿模型。Prompt-Lookup Decoding 直接拿当前末尾的 `n` 个 token 去历史提示词里匹配，把匹配位置后面的 `k` 个 token 当成候选草稿交给主模型一次验证。"
     },
     "objectives": [
       {
-        "zh-CN": "在代码上下文中搜索 2-gram `('def', 'search')` 后的 3 个候选 Token",
-        "en": "Lookup 3 continuation tokens after 2-gram ('def', 'search')"
+        "zh-CN": "N-Gram 投机解码在哪些任务上加速效果最明显？"
       }
     ],
     "termIds": [
-      "term.prompt-lookup"
+      "term.Prompt Lookup",
+      "term.N-Gram",
+      "term.零草稿"
     ],
     "exampleIds": [
-      "ex.ngram.prompt-lookup.demo"
-    ],
-    "exerciseIds": [
-      "ex.ngram.prompt-lookup.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-speculative-n-gram.prompt-lookup.drill"
+    ]
   },
   {
-    "id": "ngram.adaptive-k",
-    "domain": "ai",
+    "id": "ai.mobile-speculative-n-gram.acceptance-speedup",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "基于最近接受率动态调整猜测步长 K",
-      "en": "Adaptive Draft Length K"
+      "zh-CN": "命中率与端侧解码加速比估算"
     },
     "summary": {
-      "zh-CN": "连续命中高接受率时放大猜测窗口 `K` 提升加速比；连续拒绝时立即缩小 `K` 避免白算。",
-      "en": "Grow draft length K on high acceptance and shrink K quickly when drafts miss."
+      "zh-CN": "端侧自回归解码主要受内存带宽限制。主模型一次前向验证 4 个草稿 token 的耗时几乎和生成 1 个差不多，因此只要平均每步接受长度 `L > 1`，就能显著降低出字延迟。"
     },
     "objectives": [
       {
-        "zh-CN": "根据最近步接受率高于 0.7 扩大 K、低于 0.3 缩小 K",
-        "en": "Adapt speculation length K based on recent acceptance rate"
+        "zh-CN": "为什么 N-Gram 投机解码几乎不增加端侧常驻内存？"
       }
     ],
     "termIds": [
-      "term.adaptive-k"
+      "term.平均接受长度",
+      "term.加速比",
+      "term.访存瓶颈"
     ],
     "exampleIds": [
-      "ex.ngram.adaptive-k.demo"
-    ],
-    "exerciseIds": [
-      "ex.ngram.adaptive-k.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-speculative-n-gram.acceptance-speedup.drill"
+    ]
   },
   {
-    "id": "ngram.token-healing",
-    "domain": "ai",
+    "id": "ai.mobile-speculative-n-gram.kv-rollback",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "Token Healing 修复提示词末尾半截子词切分",
-      "en": "Token Healing Subword Boundary"
+      "zh-CN": "未命中草稿后的 KV Cache 游标回退"
     },
     "summary": {
-      "zh-CN": "用户光标停在 `'htt'` 时强行补全会破坏 `'https'` 整体 BPE Token；回退 1 个 Token 再按前缀约束采样可无损续写。",
-      "en": "Backtrack one partial boundary token and constrain next-token prefix to heal BPE splits."
+      "zh-CN": "主模型并行验证 `[d1, d2, d3]` 后，若在 `d2` 处与贪婪输出不一致，则保留 `d1` 并直接替换 `d2` 为主模型输出，同时把 KV Cache 的有效长度游标截断回退到正确位置，保证输出分布与逐字解码完全一致。"
     },
     "objectives": [
       {
-        "zh-CN": "过滤词表中以 `'htt'` 为前缀的合法完整 BPE 词元",
-        "en": "Filter vocab tokens starting with partial prefix 'htt'"
+        "zh-CN": "当部分草稿 token 验证失败时，N-Gram 投机解码如何保证结果无损？"
       }
     ],
     "termIds": [
-      "term.token-healing"
+      "term.KV Cache",
+      "term.回退",
+      "term.无损输出"
     ],
     "exampleIds": [
-      "ex.ngram.token-healing.demo"
-    ],
-    "exerciseIds": [
-      "ex.ngram.token-healing.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ngram.jaccard-reuse",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "本地文件 Jaccard 相似度筛选相似代码片段",
-      "en": "Jaccard Code Similarity Filter"
-    },
-    "summary": {
-      "zh-CN": "在手机端检索跨文件相似函数作 Few-Shot 参考时，先用 Token 集合 Jaccard 相似度秒级粗筛。",
-      "en": "Rank cross-file code snippets by token-set Jaccard similarity before prompt injection."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算两个代码 Token 集合的 Jaccard 交并比相似度",
-        "en": "Compute Jaccard similarity between two code token sets"
-      }
-    ],
-    "termIds": [
-      "term.jaccard-code"
-    ],
-    "exampleIds": [
-      "ex.ngram.jaccard-reuse.demo"
-    ],
-    "exerciseIds": [
-      "ex.ngram.jaccard-reuse.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ngram.speedup-formula",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "投机解码理论加速比 `(1 + E[accepted])` 估算",
-      "en": "Speculative Speedup Estimation"
-    },
-    "summary": {
-      "zh-CN": "当验证 K 步与单步前向耗时接近时，平均每轮接受 `E` 个草稿即可带来约 `(1 + E)` 倍的端侧吞吐提升。",
-      "en": "With near-free parallel verification, accepting E tokens yields roughly (1 + E)x speedup."
-    },
-    "objectives": [
-      {
-        "zh-CN": "给定平均接受 2.4 个草稿与 1.15 倍验证开销计算净加速比",
-        "en": "Compute net speedup for E=2.4 accepted tokens at 1.15x verify cost"
-      }
-    ],
-    "termIds": [
-      "term.speculative-speedup"
-    ],
-    "exampleIds": [
-      "ex.ngram.speedup-formula.demo"
-    ],
-    "exerciseIds": [
-      "ex.ngram.speedup-formula.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ngram.cursor-context",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "FIM（Fill-in-the-Middle）前缀/后缀光标上下文拼接",
-      "en": "Fill-in-the-Middle (FIM) Cursor Prompt"
-    },
-    "summary": {
-      "zh-CN": "IDE 行内补全不仅看光标前的 Prefix，还把光标后的 Suffix 通过 `<fim_prefix><fim_suffix><fim_middle>` 喂给模型。",
-      "en": "FIM prompts pass both cursor prefix and suffix so completions match surrounding code."
-    },
-    "objectives": [
-      {
-        "zh-CN": "按 FIM 特殊标记拼接光标前后代码生成完整提示串",
-        "en": "Assemble FIM prompt from cursor prefix and suffix"
-      }
-    ],
-    "termIds": [
-      "term.fim-prompt"
-    ],
-    "exampleIds": [
-      "ex.ngram.cursor-context.demo"
-    ],
-    "exerciseIds": [
-      "ex.ngram.cursor-context.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-speculative-n-gram.kv-rollback.drill"
+    ]
   }
 ]

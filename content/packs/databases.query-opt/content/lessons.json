@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.query-opt.explain-scan",
+    "title": "看懂 EXPLAIN 避免意外 Seq Scan",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "EXPLAIN",
+      "Seq Scan",
+      "SQL 优化"
+    ],
+    "hook": "慢 SQL 优化第一步永远是跑 `EXPLAIN ANALYZE`：如果亿级大表上出现 `Seq Scan`（全表扫描）而不是 `Index Scan`，通常意味着缺索引或索引失效。",
+    "predict": {
+      "language": "python",
+      "code": "plan = 'Index Scan'\nprint('fast' if 'Index' in plan else 'slow')",
+      "options": [
+        {
+          "label": "fast",
+          "isCorrect": true,
+          "feedback": "命中索引定位，避免扫描整表。"
+        },
+        {
+          "label": "slow",
+          "isCorrect": false,
+          "feedback": "只有 Seq Scan 大表才需要警惕。"
+        }
+      ]
+    },
+    "pitfall": "对只有几十行的小配置表看到 `Seq Scan` 别紧张——全表都在 1 个内存页里，比走索引更便宜更快。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `plan = 'Seq Scan on orders'` 在千万大表上的风险结论（打印 `check_index`）。",
+      "starterCode": "plan = 'Seq Scan on orders'\nprint('ok')",
+      "expectedOutput": "check_index\n",
+      "validationMode": "exact",
+      "hints": [
+        "千万大表出现全表扫描需排查索引。"
+      ],
+      "solutionCode": "plan = 'Seq Scan on orders'\nprint('check_index' if 'Seq Scan' in plan else 'ok')"
+    },
+    "review": {
+      "question": "`EXPLAIN` 和 `EXPLAIN ANALYZE` 最大的区别是什么？",
+      "answer": "`EXPLAIN` 只输出优化器估算计划；`EXPLAIN ANALYZE` 会**真正执行 SQL** 并返回每步实际耗时与真实行数。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.query-opt.sargable",
+    "title": "避免对索引列包函数导致索引失效",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.query-opt.explain-scan"
+    ],
+    "terms": [
+      "SARGable",
+      "索引失效",
+      "SQL"
+    ],
+    "hook": "`WHERE YEAR(created_at) = 2027` 会迫使数据库对每一行算函数，直接让 `created_at` 索引失效。改写成区间范围 `>= '2027-01-01' AND < '2028-01-01'` 即可飞速走索引。",
+    "predict": {
+      "language": "python",
+      "code": "query = 'created_at >= 2027'\nprint('index_ok' if 'YEAR(' not in query else 'scan')",
+      "options": [
+        {
+          "label": "index_ok",
+          "isCorrect": true,
+          "feedback": "保持索引列裸露在比较左侧，优化器可直接走范围索引。"
+        },
+        {
+          "label": "scan",
+          "isCorrect": false,
+          "feedback": "未包函数。"
+        }
+      ]
+    },
+    "pitfall": "隐式类型转换（如给字符串索引列 `phone` 传整数 `13800138000`）同样会偷偷让索引完全失效。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `'WHERE LOWER(email) = x'` 是否破坏普通索引使用（打印 `scan`）。",
+      "starterCode": "q = 'WHERE LOWER(email) = x'\nprint('index_ok')",
+      "expectedOutput": "scan\n",
+      "validationMode": "exact",
+      "hints": [
+        "在普通列上套函数会导致全表扫描。"
+      ],
+      "solutionCode": "q = 'WHERE LOWER(email) = x'\nprint('scan' if 'LOWER(' in q else 'index_ok')"
+    },
+    "review": {
+      "question": "为什么 `WHERE created_at >= ...` 比 `WHERE YEAR(created_at) = ...` 快得多？",
+      "answer": "保持索引列「裸露」（SARGable），B+ 树就能直接定位时间区间边界，不用逐行计算函数。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.query-opt.leftmost-prefix",
+    "title": "联合索引遵循最左前缀原则",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.query-opt.sargable"
+    ],
+    "terms": [
+      "联合索引",
+      "最左前缀",
+      "B+Tree"
+    ],
+    "hook": "联合索引 `(a, b, c)` 先按 `a` 排、再按 `b` 排。查 `a=1 AND b=2` 完美命中，但跳过 `a` 只查 `b=2` 无法利用有序性。",
+    "predict": {
+      "language": "python",
+      "code": "idx = ('a', 'b', 'c')\nprint('a' in ['a', 'b'])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "查询条件包含首列 a，可以命中联合索引前缀。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "只要含首列就能触发索引。"
+        }
+      ]
+    },
+    "pitfall": "把区分度极低的列（如 `gender` 只有男/女）盲目放在联合索引最左边，几乎过滤不掉任何行。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断联合索引 `('tenant_id', 'created_at')` 能否加速只含 `('created_at',)` 的查询（打印 `False`）。",
+      "starterCode": "idx = ('tenant_id', 'created_at')\nq_cols = {'created_at'}\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "缺少首列 `'tenant_id'`。"
+      ],
+      "solutionCode": "idx = ('tenant_id', 'created_at')\nq_cols = {'created_at'}\nprint(idx[0] in q_cols)"
+    },
+    "review": {
+      "question": "设计多列联合索引时应该把哪类列放在最左边？",
+      "answer": "高频等值查询（`=`）且区分度高的列优先放左边，范围查询列（`>` / `<`）尽量靠右。"
+    }
+  }
+]

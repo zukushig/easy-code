@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-quant-int8-per-group.per-group-scale",
+    "title": "分组 INT8 量化平衡精度与体积",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Per-Group Quant",
+      "INT8",
+      "KV Cache"
+    ],
+    "hook": "将 KV Cache 按每组 `G=64` 个元素共享一个 FP16 `scale` 并量化为 INT8，既能把异常离群值限制在小组内，又能相比 FP16 节省近 48% 显存。",
+    "predict": {
+      "language": "python",
+      "code": "g = 64\nfp16_b = g * 2\nint8_b = g * 1 + 2\nprint(fp16_b - int8_b)",
+      "options": [
+        {
+          "label": "62",
+          "isCorrect": true,
+          "feedback": "128 字节降至 66 字节，每组节省 62 字节。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "需要扣除每组 2 字节的 FP16 scale 头开销。"
+        }
+      ]
+    },
+    "pitfall": "组大小 `G` 设得太小（如 8）会让 scale 元数据占掉 25% 体积；设得太大（如 1024）又容易被离群值拉偏量化误差。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `G=128`，INT8 分组存储（含 2 字节 scale）每组占多少字节（`130`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "130\n",
+      "validationMode": "exact",
+      "hints": [
+        "128 * 1 + 2 = 130。"
+      ],
+      "solutionCode": "print(128 + 2)"
+    },
+    "review": {
+      "question": "分组量化中组大小 G 过小或过大各有什么缺点？",
+      "answer": "G 过小则 scale 元数据开销占比过大；G 过大则容易受单个离群值影响降低量化精度。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-quant-int8-per-group.sym-quant-formula",
+    "title": "对称 INT8 量化与反量化计算",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-kv-cache-quant-int8-per-group.per-group-scale"
+    ],
+    "terms": [
+      "对称量化",
+      "clip",
+      "absmax"
+    ],
+    "hook": "对称量化取组内绝对值最大 `absmax`，计算 `scale = absmax / 127`，再按 `q = round(x / scale)` 并钳制到 `[-127, 127]`；反量化仅需一次乘法 `x' = q * scale`。",
+    "predict": {
+      "language": "python",
+      "code": "absmax = 1.27\nscale = absmax / 127\nprint(round(0.5 / scale))",
+      "options": [
+        {
+          "label": "50",
+          "isCorrect": true,
+          "feedback": "scale = 0.01，0.5 / 0.01 = 50。"
+        },
+        {
+          "label": "127",
+          "isCorrect": false,
+          "feedback": "只有等于 absmax 的元素才映射为 127。"
+        }
+      ]
+    },
+    "pitfall": "当整组元素全为 0 时 `absmax == 0`，若不加 `max(absmax, 1e-8)` 保护会直接除零产生 `NaN` 污染整个序列。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `scale = 0.02`，量化整数 `q = -40` 反量化还原为浮点值是多少（`-0.8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "-0.8\n",
+      "validationMode": "exact",
+      "hints": [
+        "-40 * 0.02 = -0.8。"
+      ],
+      "solutionCode": "print(round(-40 * 0.02, 2))"
+    },
+    "review": {
+      "question": "对称量化中计算 scale = absmax / 127 时必须防范什么数值异常？",
+      "answer": "防范全零张量导致的 absmax=0 除零错误（产生 NaN/Inf）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-quant-int8-per-group.fused-dequant",
+    "title": "融合反量化避免中间缓冲膨胀",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-kv-cache-quant-int8-per-group.sym-quant-formula"
+    ],
+    "terms": [
+      "Kernel Fusion",
+      "带宽收益",
+      "寄存器反量化"
+    ],
+    "hook": "如果先把整个 INT8 KV Cache 反量化写回 DRAM 的 FP16 临时缓冲再做矩阵乘，反而多了一次写和一次读！必须在 Attention Kernel 内部边读边反量化到寄存器中即时计算。",
+    "predict": {
+      "language": "python",
+      "code": "fused_dram_reads = 1\nunfused_dram_rw = 3\nprint(unfused_dram_rw - fused_dram_reads)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "算子融合省去了中间 FP16 张量的回写和重读。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "非融合多了 1 次写回 FP16 与 1 次读取 FP16。"
+        }
+      ]
+    },
+    "pitfall": "只在内存指标上看到 KV 减半、却未做算子融合时，端侧实际解码速度可能反而因为额外反量化 kernel 而变慢。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 512 MB FP16 换成 264 MB 分组 INT8，减少多少 MB 显存占用（`248`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "248\n",
+      "validationMode": "exact",
+      "hints": [
+        "512 - 264 = 248。"
+      ],
+      "solutionCode": "print(512 - 264)"
+    },
+    "review": {
+      "question": "为何 KV Cache 量化通常需要与 Attention 算子融合执行？",
+      "answer": "避免反量化出完整的 FP16 中间张量写回慢速 DRAM，才能真正兑现带宽与延迟收益。"
+    }
+  }
+]

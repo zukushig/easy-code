@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.agents-mcp-evals.tool-schema",
+    "title": "工具 Schema 设计与确定性校验",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Tool Calling",
+      "JSON Schema",
+      "MCP"
+    ],
+    "hook": "Agent 调用工具失败，八成不是模型「笨」，而是工具描述模糊或参数缺少枚举与单位约束；先用严格 JSON Schema 校验输入，再执行副作用操作。",
+    "predict": {
+      "language": "python",
+      "code": "args = {\"city\": \"Nanning\", \"unit\": \"celsius\"}\n# Schema 要求 unit 必须是 \"C\" 或 \"F\"\nprint(args[\"unit\"] in {\"C\", \"F\"})",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "必须先由 Schema 校验拦截并把明确错误回传模型重试。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "字符串 celsius 不在集合 {\"C\", \"F\"} 中。"
+        },
+        {
+          "label": "抛出 KeyError",
+          "isCorrect": false,
+          "feedback": "unit 键已存在。"
+        }
+      ]
+    },
+    "pitfall": "不要把工具异常静默吞掉或直接崩溃；返回简短、结构化的错误原因（含允许值），模型才有机会自我修正参数。",
+    "drill": {
+      "language": "python",
+      "prompt": "修复校验条件，使合法单位集合包含 `\"C\"` 与 `\"F\"` 并打印 `True`。",
+      "starterCode": "allowed = {\"celsius\"}\nprint(\"C\" in allowed)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `allowed` 改为 `{\"C\", \"F\"}`。"
+      ],
+      "solutionCode": "allowed = {\"C\", \"F\"}\nprint(\"C\" in allowed)"
+    },
+    "review": {
+      "question": "工具参数校验失败时应该返回什么给 Agent？",
+      "answer": "返回简短、明确的结构化错误信息和合法参数约束，便于模型自我纠错。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.agents-mcp-evals.mcp-transport",
+    "title": "MCP 三大原语：Tools / Resources / Prompts",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.agents-mcp-evals.tool-schema"
+    ],
+    "terms": [
+      "MCP",
+      "Resources",
+      "Tools"
+    ],
+    "hook": "MCP（Model Context Protocol）把外部能力拆成三类：有副作用或需计算的动作放 `Tools`，只读上下文数据放 `Resources`，可复用交互模板放 `Prompts`。",
+    "predict": {
+      "language": "text",
+      "code": "读取本地仓库 README.md 的只读内容，最适合归类为？",
+      "options": [
+        {
+          "label": "Resources",
+          "isCorrect": true,
+          "feedback": "只读上下文、无副作用，便于宿主按需挂载。"
+        },
+        {
+          "label": "Tools",
+          "isCorrect": false,
+          "feedback": "Tools 更适合带参数查询或产生副作用的动作。"
+        },
+        {
+          "label": "Prompts",
+          "isCorrect": false,
+          "feedback": "Prompts 用于封装可复用提示模板。"
+        }
+      ]
+    },
+    "pitfall": "把所有操作都塞进 `Tools` 会让工具列表膨胀、上下文成本上升，还会增加模型误调用写操作的风险。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 MCP 三大原语中负责「执行动作/副作用」的名称（`Tools`）。",
+      "starterCode": "primitive = \"Prompts\"\nprint(primitive)",
+      "expectedOutput": "Tools\n",
+      "validationMode": "exact",
+      "hints": [
+        "将 `primitive` 改为 `\"Tools\"`。"
+      ],
+      "solutionCode": "primitive = \"Tools\"\nprint(primitive)"
+    },
+    "review": {
+      "question": "MCP 中 `Tools` 与 `Resources` 的核心职责区别是什么？",
+      "answer": "`Tools` 面向由模型触发的动作/计算（可能有副作用），`Resources` 面向只读上下文数据。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.agents-mcp-evals.eval-metrics",
+    "title": "轨迹评测：任务成功率与 pass^k",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.agents-mcp-evals.mcp-transport"
+    ],
+    "terms": [
+      "Agent Evals",
+      "pass^k",
+      "Trajectory"
+    ],
+    "hook": "单看最终文本像不像没法评估 Agent；生产级评测既要看工具调用轨迹是否正确，也要区分「至少成功一次的 `pass@k`」与「连续 `k` 次都成功的稳定性指标 `pass^k`」。",
+    "predict": {
+      "language": "python",
+      "code": "p = 0.8  # 单次成功率\nprint(round(p ** 3, 3))",
+      "options": [
+        {
+          "label": "0.512",
+          "isCorrect": true,
+          "feedback": "即使单次有 80% 成功率，连续 3 次全部成功也仅剩 51.2%。"
+        },
+        {
+          "label": "0.8",
+          "isCorrect": false,
+          "feedback": "pass^3 会随 k 增大而指数下降。"
+        },
+        {
+          "label": "0.992",
+          "isCorrect": false,
+          "feedback": "那是至少成功一次的 pass@3，不是 pass^3。"
+        }
+      ]
+    },
+    "pitfall": "客服、财务等高可靠场景不能只报 `pass@k`；如果一次出错就会破坏状态，应该用 `pass^k` 和轨迹断言（如「未误调删除工具」）做门禁。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算单次成功率 `p = 0.9` 时的 `pass^3`（保留 3 位小数）。",
+      "starterCode": "p = 0.9\nprint(round(p, 3))",
+      "expectedOutput": "0.729\n",
+      "validationMode": "exact",
+      "hints": [
+        "`pass^3` 等于 `p ** 3`。"
+      ],
+      "solutionCode": "p = 0.9\nprint(round(p ** 3, 3))"
+    },
+    "review": {
+      "question": "`pass@k` 和 `pass^k` 分别衡量什么？",
+      "answer": "`pass@k` 衡量 `k` 次尝试至少成功一次；`pass^k` 衡量连续 `k` 次全部成功，更适合可靠性门禁。"
+    }
+  }
+]

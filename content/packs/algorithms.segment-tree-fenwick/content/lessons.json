@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.segment-tree-fenwick.fenwick-lowbit-prefix",
+    "title": "树状数组核心技巧：lowbit 管辖区间",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Fenwick Tree",
+      "lowbit",
+      "前缀和"
+    ],
+    "hook": "树状数组用补码奇迹 **`lowbit(x) = x & -x`** 把前缀和拆成最多 $\\log_2 n$ 块：单点修改向上跳 `i += i & -i`，前缀查询向下跳 `i -= i & -i`，代码短到 10 行！",
+    "predict": {
+      "language": "python",
+      "code": "for x in [6, 8]:\n    print(x & -x, end=' ')",
+      "options": [
+        {
+          "label": "2 8",
+          "isCorrect": true,
+          "feedback": "6(110) 的最低位 1 是 2，8(1000) 的最低位 1 是 8。"
+        },
+        {
+          "label": "1 4",
+          "isCorrect": false,
+          "feedback": "x & -x 提取的是最低位的 1 所代表的 2 的幂。"
+        }
+      ]
+    },
+    "pitfall": "树状数组下标必须从 **`1` 开始（1-indexed）**！如果传入 `i = 0`，`0 & -0 == 0` 会让 `while` 循环直接死循环卡死。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算整数 `12`（二进制 `1100`）的 `lowbit(12)` 并打印。",
+      "starterCode": "x = 12\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "12 & -12 = 4。"
+      ],
+      "solutionCode": "x = 12\nprint(x & -x)"
+    },
+    "review": {
+      "question": "树状数组（Fenwick Tree）为什么要求下标严格从 1 开始而不是 0？",
+      "answer": "因为 `lowbit(0) = 0`，在下标 0 上执行 `i += lowbit(i)` 或 `i -= lowbit(i)` 会陷入无限循环。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.segment-tree-fenwick.segment-tree-point-update",
+    "title": "线段树区间查询：不可逆运算的主场",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.segment-tree-fenwick.fenwick-lowbit-prefix"
+    ],
+    "terms": [
+      "线段树",
+      "区间最值",
+      "结合律"
+    ],
+    "hook": "树状数组擅长“前缀相减”的可逆运算（如求和、异或），但碰到**区间最大值 / 最小值 / GCD** 就无能为力。**线段树**直接用二叉树维护任意满足结合律的区间合并。",
+    "predict": {
+      "language": "python",
+      "code": "tree = [0, 7, 3, 4]\n# 根节点 1 存左右子树之和\nprint(tree[2] + tree[3] == tree[1])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "堆式编号中节点 u 的左右孩子为 2u 和 2u+1。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "3 + 4 = 7，正好等于父节点值。"
+        }
+      ]
+    },
+    "pitfall": "递归线段树开数组时一定要开到 **`4 * n`** 大小，因为最底层叶子不一定恰好填满完全二叉树。",
+    "drill": {
+      "language": "python",
+      "prompt": "数组长度 `n = 100`，按安全惯例申请递归线段树数组应开到多少元素。",
+      "starterCode": "n = 100\nprint(0)",
+      "expectedOutput": "400\n",
+      "validationMode": "exact",
+      "hints": [
+        "递归线段树经验上界为 4 * n。"
+      ],
+      "solutionCode": "n = 100\nprint(4 * n)"
+    },
+    "review": {
+      "question": "什么情况下应该优先选线段树而不是更轻量的树状数组（BIT）？",
+      "answer": "当查询运算不具备可逆性（如任意区间 min/max/gcd）或需要复杂区间修改与懒标记时。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.segment-tree-fenwick.lazy-propagation",
+    "title": "懒标记（Lazy Tag）把区间修改压到 O(log n)",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.segment-tree-fenwick.segment-tree-point-update"
+    ],
+    "terms": [
+      "懒标记",
+      "push_down",
+      "区间加"
+    ],
+    "hook": "区间全部加 `v` 如果一路改到叶子会退化回 $O(n)$。**懒标记**在节点完全被目标区间覆盖时先记一笔账 `lazy[u] += v` 就立刻返回；只有以后真正要拆开它的子树时，才 `push_down` 把账传下去。",
+    "predict": {
+      "language": "python",
+      "code": "seg_len, old_sum, add = 4, 10, 3\nnew_sum = old_sum + seg_len * add\nprint(new_sum)",
+      "options": [
+        {
+          "label": "22",
+          "isCorrect": true,
+          "feedback": "整段长度 4 每个元素都加 3，总和增加 12，得到 22。"
+        },
+        {
+          "label": "13",
+          "isCorrect": false,
+          "feedback": "区间和增量必须乘以当前区间长度 seg_len。"
+        }
+      ]
+    },
+    "pitfall": "区间乘与区间加同时存在时，懒标记必须明确**先乘后加**的优先级：`push_down` 更新子节点加法标记时要同步乘上父节点的乘法标记。",
+    "drill": {
+      "language": "python",
+      "prompt": "某个线段树节点覆盖 `[3, 7]`（共 5 个元素），原区间和 `20`，打上区间加 `4` 的懒标记后，该节点最新区间和是多少。",
+      "starterCode": "l, r, old_sum, add = 3, 7, 20, 4\nprint(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "长度是 r - l + 1 = 5，20 + 5 * 4 = 40。"
+      ],
+      "solutionCode": "l, r, old_sum, add = 3, 7, 20, 4\nprint(old_sum + (r - l + 1) * add)"
+    },
+    "review": {
+      "question": "线段树懒标记（Lazy Propagation）在什么时候必须执行下传（`push_down`）？",
+      "answer": "当后续的查询或修改区间只部分覆盖当前节点，需要递归访问它的左右子节点之前。"
+    }
+  }
+]

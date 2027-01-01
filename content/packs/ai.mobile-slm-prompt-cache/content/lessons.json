@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-slm-prompt-cache.prefill-bottleneck",
+    "title": "端侧首字延迟（TTFT）与 Prefill 开销",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "TTFT",
+      "Prefill",
+      "System Prompt"
+    ],
+    "hook": "端侧小模型（SLM）每次对话若都重新计算 500 token 的固定系统提示词（Prefill），首字延迟（TTFT）可能长达数秒。将系统提示词的 KV Cache 预先算好持久化即可实现秒出首字。",
+    "predict": {
+      "language": "python",
+      "code": "prefill_ms, cached_ms = 1800, 120\nprint(prefill_ms - cached_ms)",
+      "options": [
+        {
+          "label": "1680",
+          "isCorrect": true,
+          "feedback": "复用系统 Prompt KV 缓存可省下约 1.68 秒首字等待。"
+        },
+        {
+          "label": "120",
+          "isCorrect": false,
+          "feedback": "差值为 1800 - 120 = 1680 ms。"
+        }
+      ]
+    },
+    "pitfall": "在系统提示词开头放当前秒级时间戳，会导致每轮对话前缀哈希都变，KV 缓存命中率直接归零！应把动态字段放末尾。",
+    "drill": {
+      "language": "python",
+      "prompt": "固定前缀 `400` token，用户新问题 `50` token，命中缓存后只需 Prefill 多少 token（`50`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "50\n",
+      "validationMode": "exact",
+      "hints": [
+        "跳过已缓存的 400 token 前缀。"
+      ],
+      "solutionCode": "print(50)"
+    },
+    "review": {
+      "question": "为了让 Prompt KV 缓存最大化命中，动态变化的日期/用户信息应放在提示词的哪里？",
+      "answer": "放在固定系统指令和工具定义的**末尾**，保持最左侧前缀完全稳定。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-slm-prompt-cache.prefix-match-len",
+    "title": "计算最长公共 token 前缀实现局部复用",
+    "difficulty": "beginner",
+    "prereq": [
+      "ai.mobile-slm-prompt-cache.prefill-bottleneck"
+    ],
+    "terms": [
+      "LCP",
+      "Prefix Cache",
+      "Token 匹配"
+    ],
+    "hook": "对比新请求与缓存的 token ID 序列，找出最长公共前缀长度 `lcp`，仅截断并重算 `[lcp:]` 后半段，即可无缝支持多轮连续追问。",
+    "predict": {
+      "language": "python",
+      "code": "a = [1, 2, 3, 4]\nb = [1, 2, 3, 9]\nlcp = 0\nwhile lcp < min(len(a), len(b)) and a[lcp] == b[lcp]: lcp += 1\nprint(lcp)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "前 3 个 token [1, 2, 3] 完全一致可直接复用 KV。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "第 4 个 token 不同（4 != 9）。"
+        }
+      ]
+    },
+    "pitfall": "按字符串前导字符比对而不是按 **token ID** 比对，边界处的 BPE 分词合并可能让最后一个共享词的 token 完全不同。",
+    "drill": {
+      "language": "python",
+      "prompt": "求 `[10, 20, 30, 40]` 与 `[10, 20, 99]` 的最长公共前缀长度（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "前 2 个 token 相同。"
+      ],
+      "solutionCode": "a, b = [10, 20, 30, 40], [10, 20, 99]\nlcp = 0\nwhile lcp < min(len(a), len(b)) and a[lcp] == b[lcp]: lcp += 1\nprint(lcp)"
+    },
+    "review": {
+      "question": "Prompt KV 缓存比对前缀时为何要基于 token ID 序列而非原始字符串？",
+      "answer": "因为 BPE 分词在拼接边界可能合并成不同 token，只有 token ID 完全一致才能保证 KV 数学等价。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-slm-prompt-cache.cache-invalidation",
+    "title": "模型/量化版本变更时自动失效旧 KV 缓存",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-slm-prompt-cache.prefix-match-len"
+    ],
+    "terms": [
+      "缓存键",
+      "model_sha",
+      "防污染"
+    ],
+    "hook": "持久化到磁盘的 KV Cache 文件必须把 `model_sha + quant_type + template_ver` 编码进缓存键。升级模型或提示词模板后自动失效重建，避免读取旧空间表示产生乱码。",
+    "predict": {
+      "language": "python",
+      "code": "k1 = 'm1:q4:t1'\nk2 = 'm1:q8:t1'\nprint(k1 == k2)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "量化格式从 q4 变为 q8 时必须使旧 KV 缓存失效。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "两者的 quant_type 不同。"
+        }
+      ]
+    },
+    "pitfall": "把 KV Cache 文件写死成单一文件名 `sys.kv`，应用静默热更模型权重后读到旧 KV 直接吐胡话。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果缓存文件占用 `80` MB 而应用允许最多 `100` MB，是否还能保留 1 份（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "80 <= 100。"
+      ],
+      "solutionCode": "print(80 <= 100)"
+    },
+    "review": {
+      "question": "持久化端侧 Prompt KV 缓存的键至少应包含哪三项信息？",
+      "answer": "模型权重摘要/版本、量化或 LoRA 配置标识，以及系统提示词模板版本。"
+    }
+  }
+]

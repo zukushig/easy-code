@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-certificate-transparency.why-ct",
+    "title": "CT 公开日志防御 CA 误签或恶意签发",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Certificate Transparency",
+      "SCT",
+      "CA 风险"
+    ],
+    "hook": "传统 HTTPS 只要任意受信任 CA 签发了域名证书就会被放行。证书透明度（CT）要求所有合法公开证书必须写入只追加的公开日志并携带 SCT（签名证书时间戳），让域名拥有者随时发现伪造证书。",
+    "predict": {
+      "language": "python",
+      "code": "has_valid_sct = False\nprint('allow' if has_valid_sct else 'reject')",
+      "options": [
+        {
+          "label": "reject",
+          "isCorrect": true,
+          "feedback": "缺失有效 SCT 证明的证书可能未在公开 CT 日志登记。"
+        },
+        {
+          "label": "allow",
+          "isCorrect": false,
+          "feedback": "启用 CT 强制检查时会拒绝无 SCT 证书。"
+        }
+      ]
+    },
+    "pitfall": "对仅在内网自签私有 CA 下使用的内部调试域名强开 CT 校验，会导致无法通过（私有 CA 不会上报公网 CT 日志）。",
+    "drill": {
+      "language": "python",
+      "prompt": "若策略要求至少 `2` 个不同独立 CT 日志的 SCT，实际收到 `1` 个时是否通过（`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 < 2。"
+      ],
+      "solutionCode": "print(1 >= 2)"
+    },
+    "review": {
+      "question": "TLS 证书透明度（CT）主要防范的是哪一类安全风险？",
+      "answer": "防范受信任 CA 被入侵、误签或恶意为他人域名签发未公开备案的伪造证书。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-certificate-transparency.nsc-ct-flag",
+    "title": "Android 16+ Network Security Config 原生启用 CT",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-tls-certificate-transparency.why-ct"
+    ],
+    "terms": [
+      "certificateTransparency",
+      "API 36",
+      "domain-config"
+    ],
+    "hook": "现代 Android 可在 `network_security_config.xml` 中为指定域名声明 `<certificateTransparency enabled=\"true\" />`（低版本也可借助 OkHttp CT 拦截器兼容）。",
+    "predict": {
+      "language": "python",
+      "code": "min_sct_logs = 2\nprint(min_sct_logs >= 2)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "多日志交叉证明可抵御单一 CT 日志被攻破。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "2 >= 2。"
+        }
+      ]
+    },
+    "pitfall": "长期不更新内嵌的 CT Log List，会导致合法新日志签发的 SCT 无法被识别而误拦正常用户。",
+    "drill": {
+      "language": "python",
+      "prompt": "某证书含来自 `3` 个独立 CT 日志的 SCT，比最低要求 `2` 个多出几个（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 - 2 = 1。"
+      ],
+      "solutionCode": "print(3 - 2)"
+    },
+    "review": {
+      "question": "为何 CT 验证通常要求来自至少 2 个独立运营商的 CT 日志的 SCT？",
+      "answer": "降低单个 CT 日志服务器故障或被攻破导致的单点信任风险。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-certificate-transparency.ct-vs-pinning",
+    "title": "CT 相比证书钉扎（Pinning）的运维优势",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-tls-certificate-transparency.nsc-ct-flag"
+    ],
+    "terms": [
+      "运维成本",
+      "证书轮换",
+      "CT vs Pinning"
+    ],
+    "hook": "证书钉扎一旦轮换失误会让老客户端全量断网；而 CT 不绑定具体某张证书的公钥，正常续签/换 CA 完全无感，大幅降低移动端运维事故风险。",
+    "predict": {
+      "language": "python",
+      "code": "breaks_on_cert_rotation = {'Pinning': 'risk', 'CT': 'safe'}\nprint(breaks_on_cert_rotation['CT'])",
+      "options": [
+        {
+          "label": "safe",
+          "isCorrect": true,
+          "feedback": "只要新证书正常提交了公网 CT 日志，换 CA 也无须发新 App。"
+        },
+        {
+          "label": "risk",
+          "isCorrect": false,
+          "feedback": "硬编码 Pinning 才面临轮换变砖风险。"
+        }
+      ]
+    },
+    "pitfall": "把 CT 与 Certificate Pinning 当成只能二选一的互斥方案；对普通公网 App 优先用 CT，极高敏金融通信再叠加双 Pin 轮换。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设 1 年内自动换了 `4` 次不同公钥证书，合规 CT 客户端需发几次紧急更新（`0`）。",
+      "starterCode": "print(99)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "CT 对正常轮换零感知。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "相比硬编码 Certificate Pinning，证书透明度（CT）在证书轮换时有什么优势？",
+      "answer": "无需客户端提前预埋特定公钥哈希，服务端正常更换证书或 CA 时老版本不会断网。"
+    }
+  }
+]

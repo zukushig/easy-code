@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-vocab-trie.trie-longest-match",
+    "title": "用紧凑 Trie 做 O(L) 最长前缀分词匹配",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Trie",
+      "分词器",
+      "最长匹配"
+    ],
+    "hook": "端侧词表常有 32k～128k 个 token。把词表编译成扁平连续数组的 **Trie（或 Double-Array Trie）** 后，扫过文本只需按字符走边即可在 `O(text_len)` 内找出最长候选 token，无需反复哈希切片。",
+    "predict": {
+      "language": "python",
+      "code": "text = 'codetree'\nmatched = 'code'\nprint(len(text) - len(matched))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "匹配出 token 'code' 后还剩 4 个字符 'tree' 待继续分词。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "前缀已消费 4 个字符。"
+        }
+      ]
+    },
+    "pitfall": "使用 Python/Kotlin 对象指针建树在移动端会产生海量小对象与 GC 停顿；生产上应存成扁平 `IntArray`。",
+    "drill": {
+      "language": "python",
+      "prompt": "词表共 `32000` 个 token，如果每个 token ID 用 `uint16`（2 字节）表示，存储 `500` 个 token 的输出序列只需多少字节（`1000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1000\n",
+      "validationMode": "exact",
+      "hints": [
+        "500 * 2 = 1000。"
+      ],
+      "solutionCode": "print(500 * 2)"
+    },
+    "review": {
+      "question": "移动端实现分词词表 Trie 时为什么建议用扁平 `IntArray` 而非对象节点指针？",
+      "answer": "大幅减少内存碎片、提升 CPU 缓存命中率，并避免海量对象触发 GC 停顿。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-vocab-trie.double-array-compact",
+    "title": "Double-Array Trie 的 base / check 压缩数组",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-speculative-vocab-trie.trie-longest-match"
+    ],
+    "terms": [
+      "Double-Array Trie",
+      "base/check",
+      "O(1) 转移"
+    ],
+    "hook": "Double-Array Trie 只用两个整数数组 **`base`** 和 **`check`**：从状态 `s` 输入字节 `c` 时，算 `t = base[s] + c`，只要 `check[t] == s` 就合法转移到 `t`，兼顾紧凑内存与 `O(1)` 极速查表。",
+    "predict": {
+      "language": "python",
+      "code": "base_s, c, t = 10, 5, 15\ncheck_t = 10\nvalid = (base_s + c == t) and (check_t == 10)\nprint(valid)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "下标与 check 父状态校验同时命中，转移合法。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "10+5=15 且 check[15]==10。"
+        }
+      ]
+    },
+    "pitfall": "忘记检查 `t < len(check)` 边界就会在遇到罕见 UTF-8 字节时直接数组越界。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果状态 `s=20` 的 `base[20]=100`，遇到输入字节 `c=7` 时应检查 `check` 数组的哪个下标（`107`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "107\n",
+      "validationMode": "exact",
+      "hints": [
+        "base[s] + c = 100 + 7 = 107。"
+      ],
+      "solutionCode": "print(100 + 7)"
+    },
+    "review": {
+      "question": "Double-Array Trie 中 `check[t] == s` 校验的作用是什么？",
+      "answer": "确认目标槽位 `t` 确实是由父状态 `s` 转移而来，避免与其他状态的共用空闲槽位混淆。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-vocab-trie.logit-mask-trie",
+    "title": "结合词表 Trie 做受限解码（Logit Masking）",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-speculative-vocab-trie.double-array-compact"
+    ],
+    "terms": [
+      "Logit Masking",
+      "受限生成",
+      "零幻觉"
+    ],
+    "hook": "当端侧助手需要从固定集合（如命令名、知识包 ID）中选择输出时，同步在 Trie 上走一步，只放行当前节点**有出边**的合法 token ID，其余全部 logit 置为 `-inf`，即可 100% 保证不会吐出非法 ID。",
+    "predict": {
+      "language": "python",
+      "code": "vocab = 32000\nallowed = 12\nprint(vocab - allowed)",
+      "options": [
+        {
+          "label": "31988",
+          "isCorrect": true,
+          "feedback": "当前步将 31988 个非法 token 屏蔽为 -inf，仅在 12 个合法候选中采样。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "12 是被保留放行的 token 数。"
+        }
+      ]
+    },
+    "pitfall": "如果在极端约束下 `allowed` 集合为空且没有回退逻辑，softmax 会全 `-inf` 产生 `NaN`。",
+    "drill": {
+      "language": "python",
+      "prompt": "某固定命令集共 `50` 个有效 token，在当前前缀下只有 `4` 个合法续写 token，其余有多少个被屏蔽（`46`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "46\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 - 4 = 46。"
+      ],
+      "solutionCode": "print(50 - 4)"
+    },
+    "review": {
+      "question": "用 Trie 配合 Logit Masking 做受限解码的核心收益是什么？",
+      "answer": "从数学上保证模型每一步都只输出语法或词表集合内合法的 token，消除无效幻觉。"
+    }
+  }
+]

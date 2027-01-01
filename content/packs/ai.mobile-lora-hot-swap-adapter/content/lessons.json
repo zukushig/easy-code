@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-lora-hot-swap-adapter.lora-low-rank-math",
+    "title": "LoRA 低秩分解把微调权重压缩百倍",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "LoRA",
+      "低秩矩阵",
+      "Rank"
+    ],
+    "hook": "端侧为每个垂直任务存一份 7B 全量模型根本不现实。LoRA 冻结底座权重 `W`（如 `4096 x 4096`），只训练一对细长矩阵 `A`（`r x 4096`）和 `B`（`4096 x r`），增量 `ΔW = (α / r) · B · A`。共享一份底座，按需挂载几十 MB 的小插件。",
+    "predict": {
+      "language": "python",
+      "code": "d, r = 4096, 8\nfull = d * d\nlora = 2 * d * r\nprint(full // lora)",
+      "options": [
+        {
+          "label": "256",
+          "isCorrect": true,
+          "feedback": "当 d=4096, r=8 时，LoRA 参数量仅为原矩阵的 1/256。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "2*4096*8 = 65536，16777216 / 65536 = 256。"
+        }
+      ]
+    },
+    "pitfall": "若切换 LoRA 时把 `α / r` 缩放系数算错或漏乘，输出分布会立刻偏移甚至胡言乱语。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果维度 `d = 2048`、秩 `r = 16`，单个线性层的 LoRA 参数量（`A + B`）是多少（`65536`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "65536\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 * 2048 * 16 = 65536。"
+      ],
+      "solutionCode": "print(2 * 2048 * 16)"
+    },
+    "review": {
+      "question": "移动端多任务场景使用 LoRA 相比部署多个独立微调模型，最大的存储优势是什么？",
+      "answer": "所有任务共享同一份只读底座模型权重，只需额外存储和加载体积小两个数量级的 LoRA 适配器。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-lora-hot-swap-adapter.hot-swap-vs-merge",
+    "title": "运行时热切换（外挂旁路）vs 权重合并（Merge）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-lora-hot-swap-adapter.lora-low-rank-math"
+    ],
+    "terms": [
+      "热切换",
+      "Weight Merge",
+      "零延迟推理"
+    ],
+    "hook": "离线把 `B·A` 加进底座权重 `W` 后推理**零额外算力开销**，但想切回另一套任务就得重新回退或重载底座。**旁路热切换**保持底座只读，推理时多算一次极小的 `x·A^T·B^T`，就能毫秒级切换翻译、摘要、代码等不同适配器。",
+    "predict": {
+      "language": "python",
+      "code": "scale = 16 / 8\nbase_w, delta_w = 1.5, 0.25\nprint(base_w + scale * delta_w)",
+      "options": [
+        {
+          "label": "2.0",
+          "isCorrect": true,
+          "feedback": "1.5 + (16/8) * 0.25 = 1.5 + 0.5 = 2.0。"
+        },
+        {
+          "label": "1.75",
+          "isCorrect": false,
+          "feedback": "别忘了乘上缩放系数 alpha / r = 2。"
+        }
+      ]
+    },
+    "pitfall": "在 **INT4 量化底座** 上直接原地 Merge 浮点 LoRA 会因反复反量化与重量化引入严重精度损失；通常更推荐保持旁路 FP16 计算再相加。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `alpha = 32, r = 16`，且未缩放的 `ΔW = 0.4`，缩放后的增量贡献是多少（`0.8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0.8\n",
+      "validationMode": "exact",
+      "hints": [
+        "(32 / 16) * 0.4 = 0.8。"
+      ],
+      "solutionCode": "print((32 / 16) * 0.4)"
+    },
+    "review": {
+      "question": "为什么在 INT4 量化端侧模型上直接原地合并（Merge）LoRA 权重容易掉点？",
+      "answer": "INT4 量化步长粗糙，微小的 LoRA 浮点增量在重新量化时容易被四舍五入抹掉或引入累计误差。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-lora-hot-swap-adapter.adapter-fusion-cache",
+    "title": "多 LoRA 适配器加权融合与 LRU 显存缓存",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-lora-hot-swap-adapter.hot-swap-vs-merge"
+    ],
+    "terms": [
+      "多适配器融合",
+      "LRU",
+      "内存预算"
+    ],
+    "hook": "端侧可为高频插件（如“语音转写”“邮件润色”）维护一个小型 **LRU 内存池**，同时支持按权重线性融合多个 LoRA（如 `0.7 * LoRA_code + 0.3 * LoRA_zh`），既避免频繁磁盘 mmap 抖动，也能组合技能。",
+    "predict": {
+      "language": "python",
+      "code": "w1, w2 = 0.6, 0.4\nd1, d2 = 1.0, 2.5\nprint(round(w1 * d1 + w2 * d2, 2))",
+      "options": [
+        {
+          "label": "1.6",
+          "isCorrect": true,
+          "feedback": "0.6 * 1.0 + 0.4 * 2.5 = 0.6 + 1.0 = 1.6。"
+        },
+        {
+          "label": "1.75",
+          "isCorrect": false,
+          "feedback": "加权系数不等，不能直接取算术平均。"
+        }
+      ]
+    },
+    "pitfall": "若多个 LoRA 融合时权重之和远大于 `1.0`，激活值方差会急剧放大导致生成退化或重复乱码。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果手机给 LoRA 热池划拨了 `128 MB` 内存，每个适配器占 `16 MB`，最多可同时常驻几个适配器（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "128 // 16 = 8。"
+      ],
+      "solutionCode": "print(128 // 16)"
+    },
+    "review": {
+      "question": "在端侧同时融合多个 LoRA 适配器时，通常对融合权重系数有什么约束？",
+      "answer": "保持权重非负且总和接近 `1.0`（归一化），避免叠加后的激活幅值失控。"
+    }
+  }
+]

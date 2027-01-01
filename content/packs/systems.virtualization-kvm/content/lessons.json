@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.virtualization-kvm.kvm-vmx-root-nonroot",
+    "title": "KVM 与 Intel VT-x 的 VM-Exit / VM-Entry",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "KVM",
+      "VM-Exit",
+      "VT-x"
+    ],
+    "hook": "早期软件模拟 CPU 又慢又难写。现代 CPU 提供硬件虚拟化模式：Guest OS 在 **VMX Non-Root** 下全速裸跑普通指令；仅当碰到特权/敏感指令时触发 **`VM-Exit`** 陷入宿主机 KVM 处理，完毕后 `VM-Entry` 返回。",
+    "predict": {
+      "language": "python",
+      "code": "instructions = 100000\nvm_exits = 50\nratio = vm_exits / instructions\nprint(ratio < 0.001)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "绝大多数用户态和普通内核指令都直接在硬件上原生执行，极少触发 VM-Exit。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "50 / 100000 = 0.0005 < 0.001。"
+        }
+      ]
+    },
+    "pitfall": "频繁的 `VM-Exit`（例如高频 `cpuid` 或模拟老旧 PIO 网卡）是虚拟化性能头号杀手；生产环境务必启用半虚拟化 **`virtio`** 减少陷入次数。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一次 `VM-Exit` 往返耗时约 `1` 微秒，每秒发生 `20000` 次退出会白白耗掉多少毫秒 CPU 时间。",
+      "starterCode": "exits, us = 20000, 1\nprint(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "20000 微秒 = 20 毫秒。"
+      ],
+      "solutionCode": "exits, us = 20000, 1\nprint(exits * us // 1000)"
+    },
+    "review": {
+      "question": "KVM 架构下，KVM 内核模块与 QEMU 用户态进程各自负责什么？",
+      "answer": "KVM 内核模块负责 CPU 与内存虚拟化调度（通过 `/dev/kvm`），QEMU 负责设备模拟、磁盘/网络后端与控制面。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.virtualization-kvm.ept-two-dimensional-paging",
+    "title": "二维页表（EPT/NPT）的访存惩罚与 TLB 缓解",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.virtualization-kvm.kvm-vmx-root-nonroot"
+    ],
+    "terms": [
+      "EPT",
+      "二维页表",
+      "大页内存"
+    ],
+    "hook": "虚拟机里一次 TLB Miss 非常昂贵：除了查 Guest 页表（GVA→GPA，4 级），每一步都要再查一次宿主机 **EPT 页表（GPA→HPA，4 级）**，最坏需要 $4 \\times 4 + 4 + 4 = 24$ 次访存！",
+    "predict": {
+      "language": "python",
+      "code": "g_levels, h_levels = 4, 4\nworst_walks = g_levels * h_levels + g_levels + h_levels\nprint(worst_walks)",
+      "options": [
+        {
+          "label": "24",
+          "isCorrect": true,
+          "feedback": "4×4 + 4 + 4 = 24 次最坏内存访问。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "8 只是两套页表串联相加，忽略了 Guest 页表自身每一级地址也要走 EPT 翻译。"
+        }
+      ]
+    },
+    "pitfall": "在虚拟机里跑数据库或内存密集型计算时，如果未开启 **HugePages（2MB/1GB 大页）**，二维页表 TLB Miss 损耗可能高达 10%~20%。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果把 Guest 页表和 EPT 都简化为 `3` 级，计算最坏情况页表漫游次数 `g*h + g + h`。",
+      "starterCode": "g, h = 3, 3\nprint(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "3*3 + 3 + 3 = 15。"
+      ],
+      "solutionCode": "g, h = 3, 3\nprint(g * h + g + h)"
+    },
+    "review": {
+      "question": "为什么在 KVM 虚拟机中启用大页内存（HugePages）能显著改善 TLB Miss 性能？",
+      "answer": "大页减少了页表层级和所需 TLB 条目数，大幅降低了最坏 24 次二维页表（EPT）漫游的触发频率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.virtualization-kvm.virtio-vhost-datapath",
+    "title": "virtio 环队列与 vhost-net 旁路 QEMU",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.virtualization-kvm.ept-two-dimensional-paging"
+    ],
+    "terms": [
+      "virtio",
+      "vhost-net",
+      "前后端半虚拟化"
+    ],
+    "hook": "模拟真实 Intel e1000 网卡需要大量寄存器读写退出。**`virtio`** 通过共享内存环队列批量收发包；配合 **`vhost-net`** 后，数据包直接从 KVM 内核跳进宿主机网络栈，完全绕开 QEMU 用户态。",
+    "predict": {
+      "language": "python",
+      "code": "batch_pkts = 32\nexits_without_virtio = 32\nexits_with_virtio = 1\nprint(exits_without_virtio - exits_with_virtio)",
+      "options": [
+        {
+          "label": "31",
+          "isCorrect": true,
+          "feedback": "批量通知合并让 32 个包仅触发 1 次通知退出，省下 31 次 VM-Exit。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "virtio 环队列可一次性通知整批描述符。"
+        }
+      ]
+    },
+    "pitfall": "在极速云网络场景下，即使启用 `vhost-net` 仍要经过宿主机内核协议栈；更高阶方案（如 SR-IOV 或 DPDK vhost-user）会直接把硬件队列透传给虚拟机。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `virtio` 描述符环容量为 `256`，每批最多攒 `64` 个包再通知后端，一满环最多对应几批通知。",
+      "starterCode": "ring, batch = 256, 64\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "256 // 64。"
+      ],
+      "solutionCode": "ring, batch = 256, 64\nprint(ring // batch)"
+    },
+    "review": {
+      "question": "`vhost-net` 相比早期纯 QEMU `virtio-net` 后端的核心性能改进是什么？",
+      "answer": "将数据面收发直接下沉到宿主机内核线程处理，消除了宿主机内核态与 QEMU 用户态之间的多余上下文切换与拷贝。"
+    }
+  }
+]

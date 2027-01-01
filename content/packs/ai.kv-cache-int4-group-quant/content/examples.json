@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.ai.kv-cache-int4-group-quant.group-scale.demo",
+    "id": "ex.ai.kv-cache-int4-group-quant.group-quant.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "分组最大绝对值缩放示例",
-      "en": "Per-Group AbsMax Scale Demo"
+      "zh-CN": "为什么分组量化比整张量量化精度高 · 微练"
     },
     "explanation": {
-      "zh-CN": "每 G 个元素共享一个 FP16 缩放因子降低异常值拉伸影响。",
-      "en": "Share one scale per G elements to curb outlier distortion."
+      "zh-CN": "计算 `max_abs = 21.0` 在对称 INT4（最大刻度 `7`）下的 `scale` 并打印（预期 `3.0`）。"
     },
-    "code": "g = [-7.0, 0.0, 3.5, 7.0]\nscale = max(abs(x) for x in g) / 7.0\nprint(round(scale, 3))",
-    "expectedOutput": "1.0\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "max_abs = 21.0\nprint(max_abs / 15.0)",
+    "expectedOutput": "3.0\n"
   },
   {
-    "id": "ex.ai.kv-cache-int4-group-quant.group-scale.exercise",
+    "id": "ex.ai.kv-cache-int4-group-quant.compression-ratio.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "分组最大绝对值缩放练习",
-      "en": "Per-Group AbsMax Scale Exercise"
+      "zh-CN": "INT4 量化压缩率计算（含元数据开销） · 微练"
     },
     "explanation": {
-      "zh-CN": "运行并核对分组最大绝对值缩放输出。",
-      "en": "Run and verify output for Per-Group AbsMax Scale."
+      "zh-CN": "计算 `group_size = 128` 仅存 `INT4` 数值与每组 1 个 `FP16 scale` 的有效压缩比（保留 2 位小数，预期 `3.88`）。"
     },
-    "code": "print(round(14.0 / 7.0, 1))",
-    "expectedOutput": "2.0\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "orig = 128 * 16\nquant = 128 * 4\nprint(round(orig / quant, 2))",
+    "expectedOutput": "3.88\n"
   },
   {
-    "id": "ex.ai.kv-cache-int4-group-quant.quant-round.demo",
+    "id": "ex.ai.kv-cache-int4-group-quant.dequant-error.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "INT4 对称量化取整示例",
-      "en": "Symmetric INT4 Rounding Demo"
+      "zh-CN": "反量化误差与长上下文累积效应 · 微练"
     },
     "explanation": {
-      "zh-CN": "将浮点值除以缩放因子并裁剪到 [-7, 7] 有符号整数区间。",
-      "en": "Divide by scale and clamp quantized values to [-7, 7]."
+      "zh-CN": "计算 `x = 6.6` 在 `scale = 2.0` 对称 INT4 量化-反量化后的绝对误差（保留 1 位小数，预期 `0.6`）。"
     },
-    "code": "x, s = 5.2, 1.0\nq = max(-7, min(7, round(x / s)))\nprint(q)",
-    "expectedOutput": "5\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.kv-cache-int4-group-quant.quant-round.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "INT4 对称量化取整练习",
-      "en": "Symmetric INT4 Rounding Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对INT4 对称量化取整输出。",
-      "en": "Run and verify output for Symmetric INT4 Rounding."
-    },
-    "code": "print(max(-7, min(7, 12)))",
-    "expectedOutput": "7\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.kv-cache-int4-group-quant.nibble-pack.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "双 INT4 字节打包示例",
-      "en": "Dual INT4 Byte Packing Demo"
-    },
-    "explanation": {
-      "zh-CN": "将两个 4 位整数高低半字节打包进单字节节省 50% 空间。",
-      "en": "Pack two 4-bit ints into one byte for 2x storage density."
-    },
-    "code": "hi, lo = 5, 11\npacked = ((hi & 0xF) << 4) | (lo & 0xF)\nprint((packed >> 4) & 0xF, packed & 0xF)",
-    "expectedOutput": "5 11\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.kv-cache-int4-group-quant.nibble-pack.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "双 INT4 字节打包练习",
-      "en": "Dual INT4 Byte Packing Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对双 INT4 字节打包输出。",
-      "en": "Run and verify output for Dual INT4 Byte Packing."
-    },
-    "code": "print((0x5B >> 4) & 0xF)",
-    "expectedOutput": "5\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.kv-cache-int4-group-quant.dequant-err.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "反量化重建误差示例",
-      "en": "Dequantization Error Demo"
-    },
-    "explanation": {
-      "zh-CN": "计算量化前后最大绝对误差与均方误差评估精度损失。",
-      "en": "Measure max absolute error between original and restored values."
-    },
-    "code": "orig = [1.0, 2.2, -3.7]\nrest = [1.0, 2.0, -4.0]\nprint(round(max(abs(a-b) for a, b in zip(orig, rest)), 2))",
-    "expectedOutput": "0.3\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.kv-cache-int4-group-quant.dequant-err.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "反量化重建误差练习",
-      "en": "Dequantization Error Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对反量化重建误差输出。",
-      "en": "Run and verify output for Dequantization Error."
-    },
-    "code": "print(round(abs(2.2 - 2.0), 2))",
-    "expectedOutput": "0.2\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.kv-cache-int4-group-quant.mem-savings.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "相对 FP16 压缩比示例",
-      "en": "FP16 Compression Factor Demo"
-    },
-    "explanation": {
-      "zh-CN": "含每组缩放开销后 INT4 仍可获得接近 3.5x 的 KV 节省。",
-      "en": "INT4 with group scale yields roughly 3.5x savings vs FP16."
-    },
-    "code": "fp16_bits = 32 * 16\nint4_bits = 32 * 4 + 16\nprint(round(fp16_bits / int4_bits, 2))",
-    "expectedOutput": "3.56\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.kv-cache-int4-group-quant.mem-savings.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "相对 FP16 压缩比练习",
-      "en": "FP16 Compression Factor Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对相对 FP16 压缩比输出。",
-      "en": "Run and verify output for FP16 Compression Factor."
-    },
-    "code": "print(32 * 4 + 16)",
-    "expectedOutput": "144\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.kv-cache-int4-group-quant.group-size-trade.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "分组大小权衡示例",
-      "en": "Group Size Tradeoff Demo"
-    },
-    "explanation": {
-      "zh-CN": "较小分组精度更高但元数据比例增大，常用 32/64/128。",
-      "en": "Smaller groups improve accuracy at slightly higher scale overhead."
-    },
-    "code": "sizes = [32, 64, 128]\nprint([round(16 / (g * 4 + 16), 3) for g in sizes])",
-    "expectedOutput": "[0.111, 0.059, 0.03]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.kv-cache-int4-group-quant.group-size-trade.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "分组大小权衡练习",
-      "en": "Group Size Tradeoff Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对分组大小权衡输出。",
-      "en": "Run and verify output for Group Size Tradeoff."
-    },
-    "code": "print(64 in [32, 64, 128])",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "x, scale = 6.6, 2.0\nq = max(-7, min(7, round(x / scale)))\nx_hat = q * scale\nprint(round(x_hat, 1))",
+    "expectedOutput": "0.6\n"
   }
 ]

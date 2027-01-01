@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.probability-randomized.reservoir-sampling",
+    "title": "蓄水池抽样：未知长度数据流 O(1) 等概率采样",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "蓄水池抽样",
+      "流式采样",
+      "等概率"
+    ],
+    "hook": "日志流总条数未知且无法全放内存，想从中**均匀等概率**抽取 `k` 条样本。维护大小为 `k` 的数组；第 `i` 个元素（从 1 开始）以 **`k / i`** 概率替换随机槽位，数学归纳可证每个元素留下的概率严格都是 `k / N`。",
+    "predict": {
+      "language": "python",
+      "code": "k, i = 5, 20\nprob_pct = k / i * 100\nprint(int(prob_pct))",
+      "options": [
+        {
+          "label": "25",
+          "isCorrect": true,
+          "feedback": "第 20 个元素到来时以 5/20 = 25% 的概率进入蓄水池。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "替换概率是 k / i = 25%。"
+        }
+      ]
+    },
+    "pitfall": "误用固定的替换概率（如每次 10%），会让后面新到达的数据概率远高于早期数据，彻底破坏均匀性。",
+    "drill": {
+      "language": "python",
+      "prompt": "容量 `k=10` 的蓄水池处理到第 `100` 个元素时，该元素被选入池中的概率是百分之几（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 / 100 * 100 = 10。"
+      ],
+      "solutionCode": "print(10 * 100 // 100)"
+    },
+    "review": {
+      "question": "蓄水池抽样算法最适合解决哪类工程问题？",
+      "answer": "在总长度未知、无法全部装入内存的数据流中做一次遍历的等概率随机抽样。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.probability-randomized.fisher-yates",
+    "title": "Fisher-Yates 洗牌算法真正等概率打乱数组",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.probability-randomized.reservoir-sampling"
+    ],
+    "terms": [
+      "Fisher-Yates",
+      "Knuth Shuffle",
+      "均匀排列"
+    ],
+    "hook": "正确的原地洗牌只需从后往前遍历 `i = n-1 ... 1`，每次在 **`[0, i]`** 内均匀随机选 `j` 与 `arr[i]` 交换。这样刚好产生 `n!` 种等概率排列，严格 `O(N)` 时间、`O(1)` 空间。",
+    "predict": {
+      "language": "python",
+      "code": "n = 4\nperms = 1\nfor i in range(2, n + 1):\n    perms *= i\nprint(perms)",
+      "options": [
+        {
+          "label": "24",
+          "isCorrect": true,
+          "feedback": "4 个元素共有 4! = 24 种等概率排列。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "全排列数不是 n^2，而是阶乘 n!。"
+        }
+      ]
+    },
+    "pitfall": "错误写成每次在 `[0, n-1]` 全范围选 `j` 交换，会产生 `n^n` 种路径（无法被 `n!` 整除），排列分布明显有偏！",
+    "drill": {
+      "language": "python",
+      "prompt": "对长度 `5` 的数组做标准 Fisher-Yates 洗牌（`i` 从 `4` 到 `1`），一共执行几次随机交换（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "n - 1 = 4 次。"
+      ],
+      "solutionCode": "print(5 - 1)"
+    },
+    "review": {
+      "question": "为什么洗牌循环里每次从 `[0, n-1]` 而非 `[0, i]` 随机选下标交换会产生偏差？",
+      "answer": "因为产生 `n^n` 种等可能操作序列，当 `n >= 3` 时无法被 `n!` 整除，导致各排列出现概率不等。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.probability-randomized.hyperloglog-card",
+    "title": "HyperLogLog 仅用几 KB 内存估算亿级 UV",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.probability-randomized.fisher-yates"
+    ],
+    "terms": [
+      "HyperLogLog",
+      "基数估计",
+      "UV"
+    ],
+    "hook": "精确统计一亿独立访客（UV）需要 GB 级 HashSet；**HyperLogLog** 只记录均匀哈希值前导零的最大长度，仅用约 **12 KB** 内存就能以 ~0.8% 标准误差估算亿级去重计数（Redis 原生支持）。",
+    "predict": {
+      "language": "python",
+      "code": "exact_mb, hll_kb = 1000, 12\nprint(exact_mb * 1024 // hll_kb)",
+      "options": [
+        {
+          "label": "85333",
+          "isCorrect": true,
+          "feedback": "相比精确集合，HLL 内存占用缩减数万倍。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "12KB 是 HLL 固定小桶占用。"
+        }
+      ]
+    },
+    "pitfall": "HLL 只能做「去重计数」，不能反查「某个 user_id 是否来过」（若要成员判定请用布隆过滤器）。",
+    "drill": {
+      "language": "python",
+      "prompt": "在标准均匀分布下，随机二进制串前导连续出现 `3` 个零（第 4 位为 1）的概率是 `1 / 2^4`，分母是多少（`16`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "2^4 = 16。"
+      ],
+      "solutionCode": "print(2 ** 4)"
+    },
+    "review": {
+      "question": "HyperLogLog 与布隆过滤器（Bloom Filter）的核心功能区别是什么？",
+      "answer": "HyperLogLog 用于近似统计集合基数（UV），布隆过滤器用于近似判断某个元素是否存在。"
+    }
+  }
+]

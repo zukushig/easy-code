@@ -1,176 +1,71 @@
 [
   {
-    "id": "tsdb.comp.gorilla",
-    "domain": "databases",
+    "id": "databases.time-series-tsdb.delta-of-delta-ts",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Gorilla 浮点 XOR 差分压缩",
-      "en": "Gorilla Floating-Point XOR Compression"
+      "zh-CN": "Delta-of-Delta 二阶差分把等间隔时间戳压到 1 bit"
     },
     "summary": {
-      "zh-CN": "相邻采样指标浮点值变化微小，对 IEEE-754 位模式做异或后前导与尾随零极多。",
-      "en": "XOR consecutive IEEE-754 floats; unchanged bits yield compact zero runs."
+      "zh-CN": "监控每 10 秒打一次点，相邻时间戳差值几乎全是 `10`。Facebook Gorilla 论文采用**二阶差分 `D = (t_n - t_{n-1}) - (t_{n-1} - t_{n-2})`**，绝大部分结果都是 **`0`**，只需 **1 个比特 `0`** 就能编码一个 64 位时间戳！"
     },
     "objectives": [
       {
-        "zh-CN": "用 struct 打包两相邻浮点数做 XOR 并统计相同字节占比",
-        "en": "XOR two consecutive IEEE-754 floats and inspect zero bits"
+        "zh-CN": "时序数据库 Gorilla 压缩中，为什么对规律采集的时间戳使用二阶差分而不是一阶差分？"
       }
     ],
     "termIds": [
-      "term.tsdb-gorilla"
+      "term.Gorilla",
+      "term.Delta-of-Delta",
+      "term.时序压缩"
     ],
     "exampleIds": [
-      "ex.tsdb.comp.gorilla.demo"
-    ],
-    "exerciseIds": [
-      "ex.tsdb.comp.gorilla.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.time-series-tsdb.delta-of-delta-ts.drill"
+    ]
   },
   {
-    "id": "tsdb.comp.dod",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Delta-of-Delta 二阶差分时间戳编码",
-      "en": "Delta-of-Delta Timestamp Encoding"
-    },
-    "summary": {
-      "zh-CN": "周期性采集每 10 秒打点一次，二阶差分 (t[i]-t[i-1]) - (t[i-1]-t[i-2]) 几乎恒为 0。",
-      "en": "Periodic 10s scrapes yield second-order timestamp deltas of 0 (1 bit each)."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对等间隔时间戳序列 [100, 110, 120, 130] 计算二阶差分",
-        "en": "Compute delta-of-delta for periodic timestamps [100, 110, 120, 130]"
-      }
-    ],
-    "termIds": [
-      "term.tsdb-dod"
-    ],
-    "exampleIds": [
-      "ex.tsdb.comp.dod.demo"
-    ],
-    "exerciseIds": [
-      "ex.tsdb.comp.dod.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tsdb.storage.retention",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "按时间分块淘汰 Retention O(1) 删目录",
-      "en": "Time-Partitioned Retention Drop"
-    },
-    "summary": {
-      "zh-CN": "按小时或天切分不可变 TSM/Chunk 目录，过期清理直接整目录 unlink 免去逐行 DELETE。",
-      "en": "Partition chunks by time window so retention drops whole directories in O(1)."
-    },
-    "objectives": [
-      {
-        "zh-CN": "按 7 天保留策略筛选可整块删除的过期时间分区",
-        "en": "Identify expired time partitions older than 7-day retention"
-      }
-    ],
-    "termIds": [
-      "term.tsdb-retention"
-    ],
-    "exampleIds": [
-      "ex.tsdb.storage.retention.demo"
-    ],
-    "exerciseIds": [
-      "ex.tsdb.storage.retention.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tsdb.agg.rollup",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "降采样 Rollup 长期冷数据归档",
-      "en": "Downsampling & Rollup Aggregation"
-    },
-    "summary": {
-      "zh-CN": "将 1 秒高精度热数据后台聚合为 1 分钟 max/avg/min 降采样序列，压缩长期存储。",
-      "en": "Roll up 1s hot samples into 1m min/avg/max summaries for cold retention."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对 6 个高精样本按每 3 个一组降采样输出 (min, avg, max)",
-        "en": "Downsample 6 samples into 3-sample (min, avg, max) buckets"
-      }
-    ],
-    "termIds": [
-      "term.tsdb-rollup"
-    ],
-    "exampleIds": [
-      "ex.tsdb.agg.rollup.demo"
-    ],
-    "exerciseIds": [
-      "ex.tsdb.agg.rollup.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tsdb.index.taginverted",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "高基数标签 Tag 倒排索引交集",
-      "en": "Series Tag Inverted Index"
-    },
-    "summary": {
-      "zh-CN": "将每条时间线赋予唯一 SeriesID，对 region=jp 与 svc=api 等标签建倒排集合求交集。",
-      "en": "Assign SeriesIDs and intersect tag posting sets for fast label filtering."
-    },
-    "objectives": [
-      {
-        "zh-CN": "通过标签倒排集合交集定位同时满足 region=jp 与 env=prod 的序列",
-        "en": "Intersect tag inverted sets for region=jp and env=prod"
-      }
-    ],
-    "termIds": [
-      "term.tsdb-tag-index"
-    ],
-    "exampleIds": [
-      "ex.tsdb.index.taginverted.demo"
-    ],
-    "exerciseIds": [
-      "ex.tsdb.index.taginverted.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tsdb.write.outoforder",
-    "domain": "databases",
+    "id": "databases.time-series-tsdb.xor-float-compression",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "乱序数据 Out-of-Order 写入缓冲合并",
-      "en": "Out-of-Order Write Buffering"
+      "zh-CN": "相邻浮点值 XOR 异或只存变化的中间比特位"
     },
     "summary": {
-      "zh-CN": "网络延迟导致旧时间戳样本晚到时，先暂存乱序缓冲区并在读取/合并时按时间戳重排。",
-      "en": "Buffer late-arriving timestamps and merge-sort with closed chunks on read."
+      "zh-CN": "CPU 使用率从 `24.1` 变成 `24.2`，IEEE-754 双精度浮点数里符号位、指数位和大量尾数位都完全相同。对相邻两个值做 **XOR 异或**，如果结果等于 `0` 只存 1 bit；否则只存中间那段非零有效位。"
     },
     "objectives": [
       {
-        "zh-CN": "合并主时序块与迟到乱序点并保持时间戳严格递增",
-        "en": "Merge late out-of-order point into sorted time-series chunk"
+        "zh-CN": "Gorilla 浮点压缩算法对相邻两个采样值做 XOR 异或有什么前提洞察？"
       }
     ],
     "termIds": [
-      "term.tsdb-ooo"
+      "term.XOR 压缩",
+      "term.前导零",
+      "term.尾随零"
     ],
     "exampleIds": [
-      "ex.tsdb.write.outoforder.demo"
+      "ex.databases.time-series-tsdb.xor-float-compression.drill"
+    ]
+  },
+  {
+    "id": "databases.time-series-tsdb.high-cardinality-series",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "警惕高基数标签（user_id / request_id）炸穿倒排索引"
+    },
+    "summary": {
+      "zh-CN": "TSDB 中每个唯一的 `(metric, tag_key=tag_val...)` 组合就是一条**时间序列（Series）**。一旦有人手滑把 `user_id`、`trace_id` 或完整 URL 当作 label 塞进去，Series 数量立刻呈百万级爆炸，直接把内存索引打爆。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "为什么 TSDB 指标系统中严禁把 `user_id` 或 `request_id` 作为 Tag/Label？"
+      }
     ],
-    "exerciseIds": [
-      "ex.tsdb.write.outoforder.exercise"
+    "termIds": [
+      "term.高基数",
+      "term.Series Explosion",
+      "term.倒排索引"
     ],
-    "estimatedMinutes": 15
+    "exampleIds": [
+      "ex.databases.time-series-tsdb.high-cardinality-series.drill"
+    ]
   }
 ]

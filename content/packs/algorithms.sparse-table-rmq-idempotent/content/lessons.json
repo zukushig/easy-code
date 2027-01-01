@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.sparse-table-rmq-idempotent.binary-lift-build",
+    "title": "倍增预处理 O(n log n) 构建 ST 表",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Sparse Table",
+      "倍增",
+      "区间最值"
+    ],
+    "hook": "静态数组（不修改）上高频查区间最小值？**ST 表**用 `st[j][i]` 存从下标 `i` 出发、长度为 $2^j$ 的区间最小值，左右各取一半就能 $O(n \\log n)$ 递推完。",
+    "predict": {
+      "language": "python",
+      "code": "a = [5, 2, 8, 1]\n# 长度 2^1=2 的区间最小值: [min(5,2), min(2,8), min(8,1)]\nst1 = [min(a[i], a[i+1]) for i in range(len(a)-1)]\nprint(st1)",
+      "options": [
+        {
+          "label": "[2, 2, 1]",
+          "isCorrect": true,
+          "feedback": "相邻对依次取最小值得到 [2, 2, 1]。"
+        },
+        {
+          "label": "[5, 8, 8]",
+          "isCorrect": false,
+          "feedback": "min 取小值，不是最大值。"
+        }
+      ]
+    },
+    "pitfall": "ST 表只能解决**静态数组**上的**幂等操作**（Overlap 无影响）；只要数组需要在线修改，请立刻换线段树。",
+    "drill": {
+      "language": "python",
+      "prompt": "对数组 `[7, 3, 9, 4]` 构建 `st[1]`（长度 2）后，打印下标 `0` 和下标 `2` 的最小值（即整段 `[0, 3]` 最小值）。",
+      "starterCode": "a = [7, 3, 9, 4]\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "min(min(7,3), min(9,4)) = 3。"
+      ],
+      "solutionCode": "a = [7, 3, 9, 4]\nst1 = [min(a[i], a[i+1]) for i in range(len(a)-1)]\nprint(min(st1[0], st1[2]))"
+    },
+    "review": {
+      "question": "Sparse Table（ST 表）适用于什么场景？它的主要局限是什么？",
+      "answer": "适用于静态数组上的高频幂等区间查询（如 min/max/gcd）；局限是无法高效支持元素动态修改。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.sparse-table-rmq-idempotent.o1-overlap-query",
+    "title": "重叠覆盖实现严格 O(1) 查询",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.sparse-table-rmq-idempotent.binary-lift-build"
+    ],
+    "terms": [
+      "O(1) 查询",
+      "幂等律",
+      "重叠区间"
+    ],
+    "hook": "为什么查 `[l, r]` 只需 **`O(1)`**？找到满足 $2^k \\le r - l + 1$ 的最大整数 $k$，直接拿左端 `[l, l+2^k-1]` 和右端 `[r-2^k+1, r]` 两段叠在一起取 `min`——中间重叠部分完全不影响幂等结果！",
+    "predict": {
+      "language": "python",
+      "code": "length = 6\nk = length.bit_length() - 1\nprint(k, 1 << k)",
+      "options": [
+        {
+          "label": "2 4",
+          "isCorrect": true,
+          "feedback": "不超过 6 的最大 2 的幂是 2^2 = 4。"
+        },
+        {
+          "label": "3 8",
+          "isCorrect": false,
+          "feedback": "8 大于区间长度 6，会越界。"
+        }
+      ]
+    },
+    "pitfall": "千万不能把 ST 表的重叠查询模板套用到**区间求和（SUM）**上！因为加法不是幂等的，重叠部分会被重复计算两次。",
+    "drill": {
+      "language": "python",
+      "prompt": "区间长度 `13`，计算不超过 `13` 的最大 `k` 值（满足 `2^k <= 13`）并打印。",
+      "starterCode": "length = 13\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "2^3 = 8 <= 13 < 16 = 2^4。"
+      ],
+      "solutionCode": "length = 13\nprint(length.bit_length() - 1)"
+    },
+    "review": {
+      "question": "哪些运算满足幂等律（Idempotent），因而可以用 ST 表在 `O(1)` 时间内通过重叠区间查询？",
+      "answer": "如 `min`、`max`、`gcd`、按位与 `&`、按位或 `|`；而 `sum`、`xor` 等非幂等运算不能直接重叠查询。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.sparse-table-rmq-idempotent.rmq-lca-connection",
+    "title": "欧拉序 + ST 表实现 O(1) 树上 LCA",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.sparse-table-rmq-idempotent.o1-overlap-query"
+    ],
+    "terms": [
+      "欧拉序",
+      "LCA",
+      "RMQ 归约"
+    ],
+    "hook": "树上求两个节点的最近公共祖先（LCA）也能在预处理后做到严格 **$O(1)$**：记录 DFS 欧拉序和每个节点深度，两节点首次出现位置之间**深度最小的节点**就是它们的 LCA。",
+    "predict": {
+      "language": "python",
+      "code": "euler = [1, 2, 1, 3, 1]\ndepth = {1: 0, 2: 1, 3: 1}\n# 2 和 3 首次出现区间 [1..3] 最小深度节点是 1\nseg = euler[1:4]\nprint(min(seg, key=lambda u: depth[u]))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "路径 2 -> 1 -> 3 中深度最小的是节点 1。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "节点 2 的深度是 1，而节点 1 的深度是 0。"
+        }
+      ]
+    },
+    "pitfall": "欧拉序数组长度接近 **`2n - 1`** 而不是 `n`；建 ST 表时如果只按 `n` 开空间会立刻数组越界。",
+    "drill": {
+      "language": "python",
+      "prompt": "一棵有 `5` 个节点的树，其完整欧拉序（每次进出递归都记录）的长度是多少（`2*n - 1`）。",
+      "starterCode": "n = 5\nprint(0)",
+      "expectedOutput": "9\n",
+      "validationMode": "exact",
+      "hints": [
+        "每条边被经过 2 次（4*2=8），加上根节点首次出现，共 9。"
+      ],
+      "solutionCode": "n = 5\nprint(2 * n - 1)"
+    },
+    "review": {
+      "question": "通过欧拉序将 LCA 归约为 RMQ 区间最小值查询时，欧拉序数组的长度是多少？",
+      "answer": "为 `2n - 1`（`n` 为树节点数）。"
+    }
+  }
+]

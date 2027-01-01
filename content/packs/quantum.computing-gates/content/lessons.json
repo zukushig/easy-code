@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "quantum.computing-gates.qubit-prob",
+    "title": "量子比特叠加态与玻恩规则测量",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Qubit",
+      "叠加态",
+      "概率"
+    ],
+    "hook": "经典比特非 0 即 1；量子比特可以处在 `α|0⟩ + β|1⟩` 叠加态，测量时以 `|α|^2` 塌缩到 0，以 `|β|^2` 塌缩到 1，总概率恒为 `1`。",
+    "predict": {
+      "language": "python",
+      "code": "alpha_sq, beta_sq = 0.5, 0.5\nprint(alpha_sq + beta_sq == 1.0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "归一化条件要求振幅模平方之和恒等于 1。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "0.5 + 0.5 == 1.0。"
+        }
+      ]
+    },
+    "pitfall": "误以为量子计算机能「一次把所有答案都读出来」——测量瞬间就会随机塌缩成**单一**结果，算法核心是靠干涉放大正确答案振幅。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知 `alpha_sq = 0.25`，打印测量得到 `|1⟩` 的概率（`0.75`）。",
+      "starterCode": "a2 = 0.25\nprint(0.0)",
+      "expectedOutput": "0.75\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `1.0 - a2`。"
+      ],
+      "solutionCode": "a2 = 0.25\nprint(round(1.0 - a2, 2))"
+    },
+    "review": {
+      "question": "量子比特测量时概率必须满足什么归一化约束？",
+      "answer": "`|α|^2 + |β|^2 = 1`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "quantum.computing-gates.x-gate",
+    "title": "Pauli-X 量子非门可逆翻转",
+    "difficulty": "intermediate",
+    "prereq": [
+      "quantum.computing-gates.qubit-prob"
+    ],
+    "terms": [
+      "量子门",
+      "Pauli-X",
+      "可逆"
+    ],
+    "hook": "除测量外，所有量子门都是酉变换（可逆操作）。`X` 门类似于经典 `NOT` 门，把 `|0⟩` 翻成 `|1⟩`，作用两次完全还原。",
+    "predict": {
+      "language": "python",
+      "code": "state = 0\nstate = 1 - state\nstate = 1 - state\nprint(state)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "X 门满足自逆性质 X^2 = I。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "翻转两次回到原态。"
+        }
+      ]
+    },
+    "pitfall": "经典门如 `AND/OR` 会丢弃信息不可逆，无法直接原样搬成基础量子门。",
+    "drill": {
+      "language": "python",
+      "prompt": "对初始态 `|0⟩` 连续作用 `3` 次 X 门，打印最终态（`1`）。",
+      "starterCode": "state = 0\nprint(state)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "奇数次翻转结果为 `1`。"
+      ],
+      "solutionCode": "state = 0\nfor _ in range(3):\n    state = 1 - state\nprint(state)"
+    },
+    "review": {
+      "question": "量子门操作与普通布尔逻辑门（如 AND）有什么本质不同？",
+      "answer": "量子逻辑门必须是酉且严格可逆的，不会像 AND 那样丢弃输入信息。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "quantum.computing-gates.bell-entangle",
+    "title": "CNOT 纠缠态（Bell State）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "quantum.computing-gates.x-gate"
+    ],
+    "terms": [
+      "纠缠",
+      "CNOT",
+      "Bell 态"
+    ],
+    "hook": "先对第 1 个比特施加 Hadamard 门进入等概率叠加，再做 `CNOT` 受控非门，两个比特立刻形成纠缠态：测出第一个是 `0`，第二个瞬间必是 `0`。",
+    "predict": {
+      "language": "python",
+      "code": "c, t = 1, 0\nt ^= c\nprint(c, t)",
+      "options": [
+        {
+          "label": "1 1",
+          "isCorrect": true,
+          "feedback": "控制位 c=1 时，CNOT 翻转目标位 t 从 0 到 1。"
+        },
+        {
+          "label": "1 0",
+          "isCorrect": false,
+          "feedback": "控制位为 1 会触发翻转。"
+        }
+      ]
+    },
+    "pitfall": "量子纠缠绝不能用来超光速传递信息——单看任意一端的测量结果仍是纯随机 50/50。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟 `CNOT(c=0, t=1)`，打印操作后的目标位 `t`（`1`）。",
+      "starterCode": "c, t = 0, 1\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "控制位为 `0` 时目标位保持不变。"
+      ],
+      "solutionCode": "c, t = 0, 1\nt ^= c\nprint(t)"
+    },
+    "review": {
+      "question": "CNOT 门在什么条件下会翻转目标比特？",
+      "answer": "仅当控制比特（Control Qubit）处于 `|1⟩` 态时翻转目标比特。"
+    }
+  }
+]

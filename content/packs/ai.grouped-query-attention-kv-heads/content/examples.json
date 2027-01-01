@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.ai.grouped-query-attention-kv-heads.group-ratio.demo",
+    "id": "ex.ai.grouped-query-attention-kv-heads.mha-gqa-mqa.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "查询头与键值头分组比示例",
-      "en": "Query-to-KV Group Ratio Demo"
+      "zh-CN": "MHA、GQA 与 MQA 的 KV 头数对比 · 微练"
     },
     "explanation": {
-      "zh-CN": "多个 Q 头共享同一组 KV 头显著削减显存占用。",
-      "en": "Share each KV head across multiple Q heads to cut KV memory."
+      "zh-CN": "计算 `q_heads = 64, kv_heads = 8` 时每组共享同一个 KV 头的 Q 头数量。"
     },
-    "code": "q_heads, kv_heads = 32, 8\nprint(q_heads // kv_heads)",
-    "expectedOutput": "4\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "q_heads, kv_heads = 64, 8\nprint(kv_heads)",
+    "expectedOutput": "8\n"
   },
   {
-    "id": "ex.ai.grouped-query-attention-kv-heads.group-ratio.exercise",
+    "id": "ex.ai.grouped-query-attention-kv-heads.head-mapping.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "查询头与键值头分组比练习",
-      "en": "Query-to-KV Group Ratio Exercise"
+      "zh-CN": "Query 头到 KV 头的下标映射 · 微练"
     },
     "explanation": {
-      "zh-CN": "运行并核对查询头与键值头分组比输出。",
-      "en": "Run and verify output for Query-to-KV Group Ratio."
+      "zh-CN": "输出 `q_idx = 11, group_size = 4` 对应的 KV 头索引（预期 `2`）。"
     },
-    "code": "print(32 % 8 == 0)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "q_idx, group_size = 11, 4\nprint(q_idx % group_size)",
+    "expectedOutput": "2\n"
   },
   {
-    "id": "ex.ai.grouped-query-attention-kv-heads.head-map.demo",
+    "id": "ex.ai.grouped-query-attention-kv-heads.kv-savings.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "查询头下标映射示例",
-      "en": "Head Index Mapping Demo"
+      "zh-CN": "KV Cache 节省比例估算 · 微练"
     },
     "explanation": {
-      "zh-CN": "通过整除 group_size 将 Q 头索引映射到对应 KV 头。",
-      "en": "Map query head index to its shared KV head via integer division."
+      "zh-CN": "计算 `q_heads = 32, kv_heads = 8` 时的 KV Cache 节省百分比（预期 `75.0`）。"
     },
-    "code": "group = 4\nprint([q // group for q in range(8)])",
-    "expectedOutput": "[0, 0, 0, 0, 1, 1, 1, 1]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.grouped-query-attention-kv-heads.head-map.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "查询头下标映射练习",
-      "en": "Head Index Mapping Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对查询头下标映射输出。",
-      "en": "Run and verify output for Head Index Mapping."
-    },
-    "code": "print(7 // 4)",
-    "expectedOutput": "1\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.grouped-query-attention-kv-heads.kv-savings.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "KV 缓存体积节省示例",
-      "en": "KV Cache Savings Demo"
-    },
-    "explanation": {
-      "zh-CN": "对比 MHA 与 GQA 可直接估算 KV 缓存缩减比例。",
-      "en": "Compare MHA vs GQA head counts to compute KV cache savings."
-    },
-    "code": "mha, gqa = 32, 8\nprint(round((1 - gqa / mha) * 100, 1))",
-    "expectedOutput": "75.0\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.grouped-query-attention-kv-heads.kv-savings.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "KV 缓存体积节省练习",
-      "en": "KV Cache Savings Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对KV 缓存体积节省输出。",
-      "en": "Run and verify output for KV Cache Savings."
-    },
-    "code": "print(32 // 8)",
-    "expectedOutput": "4\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.grouped-query-attention-kv-heads.mqa-edge.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "MQA 单头特例示例",
-      "en": "MQA Single-KV Special Case Demo"
-    },
-    "explanation": {
-      "zh-CN": "当 kv_heads=1 时 GQA 退化为极限省显存的 MQA。",
-      "en": "GQA reduces to MQA when kv_heads equals 1."
-    },
-    "code": "def mode(q, kv): return 'MHA' if q == kv else ('MQA' if kv == 1 else 'GQA')\nprint(mode(8, 8), mode(8, 2), mode(8, 1))",
-    "expectedOutput": "MHA GQA MQA\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.grouped-query-attention-kv-heads.mqa-edge.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "MQA 单头特例练习",
-      "en": "MQA Single-KV Special Case Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对MQA 单头特例输出。",
-      "en": "Run and verify output for MQA Single-KV Special Case."
-    },
-    "code": "print(8 == 8)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.grouped-query-attention-kv-heads.divisibility.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "整除约束校验示例",
-      "en": "Divisibility Assertion Demo"
-    },
-    "explanation": {
-      "zh-CN": "初始化时断言 q_heads 必须大于 0 且能被 kv_heads 整除。",
-      "en": "Validate q_heads is positive and evenly divisible by kv_heads."
-    },
-    "code": "def valid(q, kv): return q > 0 and kv > 0 and q % kv == 0\nprint(valid(16, 4), valid(16, 3))",
-    "expectedOutput": "True False\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.grouped-query-attention-kv-heads.divisibility.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "整除约束校验练习",
-      "en": "Divisibility Assertion Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对整除约束校验输出。",
-      "en": "Run and verify output for Divisibility Assertion."
-    },
-    "code": "print(16 % 4 == 0)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.grouped-query-attention-kv-heads.bw-gain.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "解码带宽收益估算示例",
-      "en": "Decode Bandwidth Gain Demo"
-    },
-    "explanation": {
-      "zh-CN": "更小的 KV 头数成比例降低每步自回归解码访存字节。",
-      "en": "Fewer KV heads reduce memory bytes read per decode step."
-    },
-    "code": "mha_mb, ratio = 256.0, 4\nprint(round(mha_mb / ratio, 1))",
-    "expectedOutput": "64.0\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.grouped-query-attention-kv-heads.bw-gain.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "解码带宽收益估算练习",
-      "en": "Decode Bandwidth Gain Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对解码带宽收益估算输出。",
-      "en": "Run and verify output for Decode Bandwidth Gain."
-    },
-    "code": "print(round(256.0 / 64.0, 1))",
-    "expectedOutput": "4.0\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "q_heads, kv_heads = 32, 8\nprint((kv_heads / q_heads) * 100)",
+    "expectedOutput": "75.0\n"
   }
 ]

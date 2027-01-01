@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "docker.containers.layer-cache",
+    "title": "利用镜像层缓存加速构建",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Docker",
+      "分层缓存",
+      "Dockerfile"
+    ],
+    "hook": "Dockerfile 每一条指令生成一层只读缓存。把**变动极少**的 `COPY requirements.txt` 与 `pip install` 放在**天天变**的 `COPY . .` 之前，改业务代码时秒级复用依赖层。",
+    "predict": {
+      "language": "python",
+      "code": "order = ['copy_req', 'install', 'copy_src']\nprint(order.index('install') < order.index('copy_src'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "改源码只会失效最后一层，依赖安装层 100% 命中缓存。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "install 在 copy_src 之前。"
+        }
+      ]
+    },
+    "pitfall": "把 `COPY . .` 写在 `npm install` 前面，导致改一行文案注释也要重新下载安装全量依赖。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出缓存最稳定应排在最前面的步骤名（`'install'` vs `'copy_src'`，打印 `install`）。",
+      "starterCode": "steps = ['install', 'copy_src']\nprint('')",
+      "expectedOutput": "install\n",
+      "validationMode": "exact",
+      "hints": [
+        "先装依赖再拷业务源码。"
+      ],
+      "solutionCode": "steps = ['install', 'copy_src']\nprint(steps[0])"
+    },
+    "review": {
+      "question": "为什么 Dockerfile 建议先 `COPY package.json` 安装依赖，再 `COPY . .`？",
+      "answer": "利用 Docker 分层缓存，确保业务代码变动不会连带失效耗时的依赖安装层。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "docker.containers.multistage-build",
+    "title": "多阶段构建大幅瘦身生产镜像",
+    "difficulty": "intermediate",
+    "prereq": [
+      "docker.containers.layer-cache"
+    ],
+    "terms": [
+      "多阶段构建",
+      "安全",
+      "镜像体积"
+    ],
+    "hook": "编译阶段需要 1GB 的 GCC/Go/Flutter SDK，但运行阶段只需要一个 20MB 的二进制文件。多阶段构建只把最终产物 `COPY --from=builder` 进精简运行镜像。",
+    "predict": {
+      "language": "python",
+      "code": "builder_mb, runner_mb = 950, 30\nprint(builder_mb - runner_mb)",
+      "options": [
+        {
+          "label": "920",
+          "isCorrect": true,
+          "feedback": "丢弃编译工具链后直接省下 920MB 体积与大量攻击面。"
+        },
+        {
+          "label": "30",
+          "isCorrect": false,
+          "feedback": "30MB 是最终运行镜像体积。"
+        }
+      ]
+    },
+    "pitfall": "把 `.git`、`.env`、测试私钥等文件拷进镜像（漏写 `.dockerignore`）既撑大体积又造成敏感信息泄露。",
+    "drill": {
+      "language": "python",
+      "prompt": "若原单阶段镜像 `800MB`、多阶段产物 `50MB`，打印缩减比例整数百分比（`93`）。",
+      "starterCode": "old, new = 800, 50\nprint(0)",
+      "expectedOutput": "93\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int((old - new) * 100 / old)`。"
+      ],
+      "solutionCode": "old, new = 800, 50\nprint(int((old - new) * 100 / old))"
+    },
+    "review": {
+      "question": "多阶段构建除了减小镜像体积外还有什么安全收益？",
+      "answer": "最终运行镜像里没有编译器、包管理器和 Shell 工具，显著减少漏洞暴露面与逃逸风险。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "docker.containers.non-root",
+    "title": "以非 root 用户运行容器",
+    "difficulty": "intermediate",
+    "prereq": [
+      "docker.containers.multistage-build"
+    ],
+    "terms": [
+      "容器安全",
+      "非 root",
+      "最小权限"
+    ],
+    "hook": "容器默认以 `UID 0 (root)` 运行，一旦应用出现远程代码执行漏洞且遭遇内核逃逸，攻击者直接拿到宿主机最高权限。务必在 Dockerfile 中切换 `USER 1000`。",
+    "predict": {
+      "language": "python",
+      "code": "uid = 1000\nprint('safe' if uid != 0 else 'root_risk')",
+      "options": [
+        {
+          "label": "safe",
+          "isCorrect": true,
+          "feedback": "非零 UID 遵循最小权限原则。"
+        },
+        {
+          "label": "root_risk",
+          "isCorrect": false,
+          "feedback": "uid 0 才是 root。"
+        }
+      ]
+    },
+    "pitfall": "切到非 root 用户后若忘了把日志/缓存目录属主 `chown` 给对应 UID，容器启动后会直接报 Permission Denied。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `uid = 0` 时安全审计结论（打印 `root_risk`）。",
+      "starterCode": "uid = 0\nprint('safe')",
+      "expectedOutput": "root_risk\n",
+      "validationMode": "exact",
+      "hints": [
+        "判断 `uid != 0`。"
+      ],
+      "solutionCode": "uid = 0\nprint('safe' if uid != 0 else 'root_risk')"
+    },
+    "review": {
+      "question": "为什么生产容器镜像通常要显式配置非零 `USER`？",
+      "answer": "遵循最小权限原则，即使应用被入侵也限制进程在容器内与潜在逃逸时的破坏权限。"
+    }
+  }
+]

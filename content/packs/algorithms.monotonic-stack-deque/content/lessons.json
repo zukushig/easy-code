@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.monotonic-stack-deque.next-greater-stack",
+    "title": "单调递减栈 O(N) 求解下一个更大元素",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "单调栈",
+      "Next Greater",
+      "均摊 O(1)"
+    ],
+    "hook": "暴力找右侧第一个更大的数需要 `O(N^2)`。维护一个**下标单调递减栈**：新元素比栈顶大时，说明栈顶等到了答案，弹出并记录。每个元素最多入栈、出栈各一次，总复杂度严格 **`O(N)`**。",
+    "predict": {
+      "language": "python",
+      "code": "nums = [2, 1, 2, 4, 3]\nst = []\nans = [-1] * len(nums)\nfor i, x in enumerate(nums):\n    while st and nums[st[-1]] < x:\n        ans[st.pop()] = x\n    st.append(i)\nprint(ans[0], ans[1], ans[3])",
+      "options": [
+        {
+          "label": "4 2 -1",
+          "isCorrect": true,
+          "feedback": "nums[0]=2 的右侧首个更大值是 4，nums[1]=1 是 2，nums[3]=4 右侧无更大值。"
+        },
+        {
+          "label": "2 2 -1",
+          "isCorrect": false,
+          "feedback": "nums[0]=2 与 nums[2]=2 相等，不是严格大于，因此要等到 4。"
+        }
+      ]
+    },
+    "pitfall": "栈里应当存**下标**而不是数值，这样弹出时才能直接写回 `ans[idx]` 或计算区间宽度 `i - idx`。",
+    "drill": {
+      "language": "python",
+      "prompt": "对数组 `[3, 1, 4, 2]` 计算所有元素的下一个更大元素（不存在记 `-1`），输出这些值中大于 `0` 的个数（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 和 1 的下一个更大元素都是 4，共 2 个。"
+      ],
+      "solutionCode": "nums = [3, 1, 4, 2]\nst, ans = [], [-1] * len(nums)\nfor i, x in enumerate(nums):\n    while st and nums[st[-1]] < x:\n        ans[st.pop()] = x\n    st.append(i)\nprint(sum(1 for v in ans if v > 0))"
+    },
+    "review": {
+      "question": "虽然单调栈代码里有 `for` 套 `while` 两层循环，为什么总时间复杂度仍是 `O(N)`？",
+      "answer": "因为每个元素最多入栈一次、出栈一次，`while` 循环体的总执行次数不超过 `N`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.monotonic-stack-deque.sliding-window-deque",
+    "title": "单调队列在 O(N) 内维护定长滑动窗口最大值",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.monotonic-stack-deque.next-greater-stack"
+    ],
+    "terms": [
+      "单调队列",
+      "双端队列",
+      "滑动窗口"
+    ],
+    "hook": "窗口每向右滑一格，要做两件事：**队尾**弹出比新元素小的“无用候选”，**队头**剔除已经滑出左边界的过期下标。这样队头永远是当前窗口最大值，单次均摊 `O(1)`。",
+    "predict": {
+      "language": "python",
+      "code": "from collections import deque\nnums = [1, 3, -1, -3, 5]\nk = 3\ndq = deque()\nout = []\nfor i, x in enumerate(nums):\n    while dq and nums[dq[-1]] <= x:\n        dq.pop()\n    dq.append(i)\n    if dq[0] <= i - k:\n        dq.popleft()\n    if i >= k - 1:\n        out.append(nums[dq[0]])\nprint(out)",
+      "options": [
+        {
+          "label": "[3, 3, 5]",
+          "isCorrect": true,
+          "feedback": "三个窗口 [1,3,-1]、[3,-1,-3]、[-1,-3,5] 的最大值分别为 3, 3, 5。"
+        },
+        {
+          "label": "[3, -1, 5]",
+          "isCorrect": false,
+          "feedback": "第二个窗口 [3,-1,-3] 仍包含下标 1 的元素 3，尚未过期。"
+        }
+      ]
+    },
+    "pitfall": "队头过期判断是 `dq[0] <= i - k`（或 `i - dq[0] >= k`）；若写成 `< i - k`，窗口长度会变成 `k + 1`。",
+    "drill": {
+      "language": "python",
+      "prompt": "对数组 `[4, 2, 12, 3, 8]`、窗口大小 `k = 2`，求所有滑动窗口最大值之和（`4 + 12 + 12 + 8 = 36`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "36\n",
+      "validationMode": "exact",
+      "hints": [
+        "四个窗口最大值依次是 4, 12, 12, 8。"
+      ],
+      "solutionCode": "from collections import deque\nnums, k = [4, 2, 12, 3, 8], 2\ndq, total = deque(), 0\nfor i, x in enumerate(nums):\n    while dq and nums[dq[-1]] <= x:\n        dq.pop()\n    dq.append(i)\n    if dq[0] <= i - k:\n        dq.popleft()\n    if i >= k - 1:\n        total += nums[dq[0]]\nprint(total)"
+    },
+    "review": {
+      "question": "单调队列在队尾弹出时，为什么可以直接丢弃比当前元素更小的旧元素？",
+      "answer": "旧元素既比新元素小、又比新元素更早过期，因此在后续任何窗口中都不可能成为最大值。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.monotonic-stack-deque.two-pointers-opposite",
+    "title": "对撞双指针在 O(N) 空间 O(1) 内求解盛水面积",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.monotonic-stack-deque.sliding-window-deque"
+    ],
+    "terms": [
+      "对撞双指针",
+      "贪心剪枝",
+      "O(1) 空间"
+    ],
+    "hook": "容器面积由**较短的那条边**决定：`min(h[l], h[r]) * (r - l)`。移动较长边只会让宽度变小且高度不可能超过当前短边；因此每次唯一有希望增大面积的操作是**移动较短边**。",
+    "predict": {
+      "language": "python",
+      "code": "h = [1, 8, 6, 2, 5, 4, 8, 3, 7]\nl, r, best = 0, len(h) - 1, 0\nwhile l < r:\n    best = max(best, min(h[l], h[r]) * (r - l))\n    if h[l] < h[r]:\n        l += 1\n    else:\n        r -= 1\nprint(best)",
+      "options": [
+        {
+          "label": "49",
+          "isCorrect": true,
+          "feedback": "下标 1 (高度 8) 与下标 8 (高度 7) 构成面积 min(8,7)*(8-1) = 49。"
+        },
+        {
+          "label": "56",
+          "isCorrect": false,
+          "feedback": "宽度是 8 - 1 = 7，不是 8；且受短边 7 限制。"
+        }
+      ]
+    },
+    "pitfall": "双指针能够剪枝的前提是单调性（如数组有序或短板瓶颈）；若数组无序且无单调结构，双指针会漏解。",
+    "drill": {
+      "language": "python",
+      "prompt": "对高度数组 `[3, 9, 3, 4, 7]` 使用对撞双指针，计算最大盛水面积（`21`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "21\n",
+      "validationMode": "exact",
+      "hints": [
+        "下标 1 (9) 与下标 4 (7) 构成 min(9,7) * 3 = 21。"
+      ],
+      "solutionCode": "h = [3, 9, 3, 4, 7]\nl, r, best = 0, len(h) - 1, 0\nwhile l < r:\n    best = max(best, min(h[l], h[r]) * (r - l))\n    if h[l] < h[r]: l += 1\n    else: r -= 1\nprint(best)"
+    },
+    "review": {
+      "question": "盛最多水的容器问题中，为什么每次移动较短边不会错过全局最优解？",
+      "answer": "以当前短边为界的所有更窄组合，高度上限不超过该短边且宽度更小，面积必然严格小于当前值。"
+    }
+  }
+]

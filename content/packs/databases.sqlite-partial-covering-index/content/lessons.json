@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-covering-index.partial-where",
+    "title": "CREATE INDEX ... WHERE 只索引活跃子集",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Partial Index",
+      "WHERE",
+      "索引瘦身"
+    ],
+    "hook": "只对高频查询关心的极小部分行建索引（如 `WHERE deleted_at IS NULL` 或 `WHERE is_dirty = 1`），既缩小磁盘占用又减少正常数据的写入维护成本。",
+    "predict": {
+      "language": "python",
+      "code": "dirty = 10\ntotal = 10000\nprint(dirty < total * 0.01)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "仅有 0.1% 的脏数据行需要同步，非常适合部分索引。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "10 < 100。"
+        }
+      ]
+    },
+    "pitfall": "在 `WHERE` 子句中引用非确定函数（如 `datetime('now')`）建部分索引，SQLite 会直接拒绝报错。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 5000 行中 4800 行已软删，仅剩活跃行建立部分索引覆盖几行（`200`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "200\n",
+      "validationMode": "exact",
+      "hints": [
+        "5000 - 4800 = 200。"
+      ],
+      "solutionCode": "print(5000 - 4800)"
+    },
+    "review": {
+      "question": "SQLite 部分索引的 `WHERE` 谓词为什么不能包含 `datetime('now')`？",
+      "answer": "索引条件必须是确定性表达式，否则不同时间点行是否属于索引会产生歧义。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-covering-index.combine-cover",
+    "title": "部分索引 + 覆盖索引双叠加极致查询",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-partial-covering-index.partial-where"
+    ],
+    "terms": [
+      "Covering Index",
+      "Index-Only",
+      "极速队列"
+    ],
+    "hook": "创建 `CREATE INDEX idx_due ON cards(due_ts, card_id) WHERE archived = 0`，查询到期卡片列表时既只扫未归档小索引，又无需回表读主数据页。",
+    "predict": {
+      "language": "python",
+      "code": "plan = 'SEARCH cards USING COVERING INDEX idx_due (due_ts<?)'\nprint('COVERING' in plan and 'idx_due' in plan)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "同时命中部分索引与覆盖索引，零回表 IO。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "计划字符串同时包含两者。"
+        }
+      ]
+    },
+    "pitfall": "查询语句忘记写上 `AND archived = 0`，SQLite 优化器无法证明结果集全在部分索引里，会退化为全表扫描。",
+    "drill": {
+      "language": "python",
+      "prompt": "索引列 `(due_ts, card_id)` 已含 2 个字段，查询 `SELECT card_id FROM cards WHERE archived = 0 AND due_ts < 100` 需回表几次（`0`）。",
+      "starterCode": "print(99)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "全部列都在索引内。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "建了带 `WHERE archived = 0` 的部分索引后，查询 SQL 必须满足什么条件才会命中它？",
+      "answer": "查询的 WHERE 条件必须包含或蕴含 `archived = 0`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-covering-index.unique-partial",
+    "title": "唯一部分索引支持软删除后重名重建",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-partial-covering-index.partial-where"
+    ],
+    "terms": [
+      "UNIQUE Partial Index",
+      "软删除",
+      "业务唯一性"
+    ],
+    "hook": "传统 `UNIQUE(name)` 会阻止用户删除同名记录后再新建。改用 `CREATE UNIQUE INDEX uq_active_name ON items(name) WHERE deleted = 0`，只约束未删记录唯一，完美兼容软删除。",
+    "predict": {
+      "language": "python",
+      "code": "active_names = {'demo'}\nprint('demo' in active_names)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "未删除集合中已存在 demo，阻止重复创建。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "已删除的同名历史记录不再占据唯一槽位。"
+        }
+      ]
+    },
+    "pitfall": "忘记在 `UPDATE items SET deleted = 0`（恢复操作）时捕获 `UNIQUE constraint failed` 冲突，可能误报未预期崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "表中有一条 `('note', deleted=1)` 软删记录，此时能否再插入 `('note', deleted=0)`（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "旧记录不满足 WHERE deleted=0。"
+      ],
+      "solutionCode": "print(True)"
+    },
+    "review": {
+      "question": "在软删除表上为何推荐 `CREATE UNIQUE INDEX ... WHERE deleted = 0`？",
+      "answer": "允许保留多条历史已删同名记录，同时严格保证活跃未删数据唯一。"
+    }
+  }
+]

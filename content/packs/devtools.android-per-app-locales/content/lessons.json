@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-per-app-locales.locale-config",
+    "title": "声明 localeConfig 让系统设置识别应用语言",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "localeConfig",
+      "Android 13",
+      "分应用语言"
+    ],
+    "hook": "Android 13 起支持用户在系统设置里单独为某个 App 选择语言。只需在 `res/xml/locales_config.xml` 列出支持语言，并在 `AndroidManifest.xml` 中通过 `android:localeConfig` 引用即可生效。",
+    "predict": {
+      "language": "python",
+      "code": "locales = ['zh-CN', 'en', 'ja']\nprint(len(locales))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "配置文件声明了 3 种可选应用内语言。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "列表中包含三种语言标签。"
+        }
+      ]
+    },
+    "pitfall": "仅在应用内切 `Configuration.locale` 而不声明 `localeConfig`，系统设置里将不会显示语言选择器。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 App 支持简体中文、繁体中文、英语和日语，在 `locales_config.xml` 中需配置几条 `<locale>`（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 种语言对应 4 条声明。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "Android 13+ 启用系统级分应用语言切换需要在 Manifest 配置什么属性？",
+      "answer": "在 `<application>` 上配置 `android:localeConfig=\"@xml/locales_config\"`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-per-app-locales.appcompat-compat",
+    "title": "用 AppCompatDelegate 兼容低版本与系统同步",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-per-app-locales.locale-config"
+    ],
+    "terms": [
+      "AppCompatDelegate",
+      "setApplicationLocales",
+      "向后兼容"
+    ],
+    "hook": "为了同时兼容 Android 12 及以下旧机型，推荐统一调用 `AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(\"zh-CN\"))`，它会在 API 33+ 自动代理给系统 `LocaleManager`。",
+    "predict": {
+      "language": "python",
+      "code": "api = 33\nhandler = 'LocaleManager' if api >= 33 else 'AppCompat'\nprint(handler)",
+      "options": [
+        {
+          "label": "LocaleManager",
+          "isCorrect": true,
+          "feedback": "Android 13（API 33）及以上由系统 LocaleManager 托管。"
+        },
+        {
+          "label": "AppCompat",
+          "isCorrect": false,
+          "feedback": "API 33 已进入原生系统级语言支持。"
+        }
+      ]
+    },
+    "pitfall": "直接写死 `LocaleManager` 而不判断 API 版本或借助 AppCompat，会在低版本机型上 `NoClassDefFoundError` 崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "Android 13 对应的 API 级别是多少（`33`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "33\n",
+      "validationMode": "exact",
+      "hints": [
+        "Android 13 = API 33。"
+      ],
+      "solutionCode": "print(33)"
+    },
+    "review": {
+      "question": "调用 `AppCompatDelegate.setApplicationLocales` 相比直接操作 `LocaleManager` 有什么好处？",
+      "answer": "API 33+ 自动对接系统设置，低版本自动降级兼容，一套代码覆盖全版本。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-per-app-locales.rtl-plurals",
+    "title": "使用 Start/End 与 plurals 适配多语言排版",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-per-app-locales.appcompat-compat"
+    ],
+    "terms": [
+      "RTL",
+      "plurals",
+      "start/end"
+    ],
+    "hook": "国际化不只是翻译字符串：布局边距要用 `start/end` 而非 `left/right` 以自动支持阿拉伯语等 RTL 镜像；带数量变化的英文短语要用 `<plurals>`（`1 item` vs `2 items`）。",
+    "predict": {
+      "language": "python",
+      "code": "count = 1\nword = 'item' if count == 1 else 'items'\nprint(f'{count} {word}')",
+      "options": [
+        {
+          "label": "1 item",
+          "isCorrect": true,
+          "feedback": "英语单数形式使用 item 而不是 items。"
+        },
+        {
+          "label": "1 items",
+          "isCorrect": false,
+          "feedback": "数量为 1 时应匹配 one 分支。"
+        }
+      ]
+    },
+    "pitfall": "在代码里直接用 `\"$count items\"` 拼单复数，不仅英文语法错误，在俄语/阿拉伯语等多复数规则语言中更是完全无法翻译。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个布局中有 `4` 处写死的 `paddingLeft` 需要重构为 `paddingStart`，重构后残留 `paddingLeft` 应为几处（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "全部替换为 paddingStart。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "Android 布局中为什么要用 `start`/`end` 替代 `left`/`right`？",
+      "answer": "以便在阿拉伯语、希伯来语等从右到左（RTL）语言下自动镜像布局。"
+    }
+  }
+]

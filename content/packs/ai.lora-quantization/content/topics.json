@@ -1,176 +1,71 @@
 [
   {
-    "id": "lora.rank.params",
-    "domain": "ai",
+    "id": "ai.lora-quantization.lora-rank",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "LoRA 低秩分解可训练参数量缩减",
-      "en": "LoRA Low-Rank Parameter Savings"
+      "zh-CN": "LoRA 低秩适配器冻结主权重"
     },
     "summary": {
-      "zh-CN": "冻结 d x d 原权重，仅训练 A (d x r) 与 B (r x d) 两个低秩矩阵，参数降至 2*d*r。",
-      "en": "Freeze d x d weights and train low-rank A(d x r) + B(r x d) adapters."
+      "zh-CN": "全量微调 7B 参数模型需要昂贵多卡集群。LoRA 冻结原始权重 `W`，只在旁边挂两个极小的低秩矩阵 `A(d×r)` 与 `B(r×k)`（如 `r=8`），训练参数量骤降 `99%`！"
     },
     "objectives": [
       {
-        "zh-CN": "计算 d=4096, r=16 时 LoRA 相对全量微调的参数占比",
-        "en": "Compute LoRA parameter count vs full d=4096 matrix at rank=16"
+        "zh-CN": "LoRA 部署上线时相比全量微调有什么「零推理延迟开销」技巧？"
       }
     ],
     "termIds": [
-      "term.lora-rank"
+      "term.LoRA",
+      "term.微调",
+      "term.低秩矩阵"
     ],
     "exampleIds": [
-      "ex.lora.rank.params.demo"
-    ],
-    "exerciseIds": [
-      "ex.lora.rank.params.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.lora-quantization.lora-rank.drill"
+    ]
   },
   {
-    "id": "quant.int8.sym",
-    "domain": "ai",
+    "id": "ai.lora-quantization.quant-mem",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "INT8 对称量化缩放因子与反量化误差",
-      "en": "INT8 Symmetric Quantization Scale"
+      "zh-CN": "INT4 量化将显存压缩约 4 倍"
     },
     "summary": {
-      "zh-CN": "取绝对最大值除以 127 作为缩放因子 scale，量化取整后截断到 [-127, 127]。",
-      "en": "Scale = max(|w|) / 127; quantize via round(w / scale) clamped to [-127, 127]."
+      "zh-CN": "FP16 每个参数占 2 字节（7B 模型仅权重就需 `14GB`）；量化成 INT4 后每参数占 `0.5` 字节，只需约 **`3.5GB`** 即可塞进消费级显卡或手机内存。"
     },
     "objectives": [
       {
-        "zh-CN": "对权重 [0.5, -1.0, 0.25] 执行 INT8 对称量化与反量化",
-        "en": "Quantize and dequantize weights symmetrically in INT8"
+        "zh-CN": "QLoRA 的核心组合思路是什么？"
       }
     ],
     "termIds": [
-      "term.quant-int8"
+      "term.量化",
+      "term.FP16",
+      "term.INT4"
     ],
     "exampleIds": [
-      "ex.quant.int8.sym.demo"
-    ],
-    "exerciseIds": [
-      "ex.quant.int8.sym.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.lora-quantization.quant-mem.drill"
+    ]
   },
   {
-    "id": "quant.int4.asym",
-    "domain": "ai",
+    "id": "ai.lora-quantization.zero-init",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "INT4 非对称零点量化映射",
-      "en": "INT4 Asymmetric Zero-Point Quantization"
+      "zh-CN": "LoRA B 矩阵零初始化保障起步稳定"
     },
     "summary": {
-      "zh-CN": "非对称分布利用 [min, max] 映射到无符号 [0, 15]，减少单侧偏斜带来的精度浪费。",
-      "en": "Map [w_min, w_max] onto [0, 15] with zero-point offset for skewed weights."
+      "zh-CN": "训练第 0 步时把矩阵 `B` 全初始化为 `0`，确保 `ΔW = B·A = 0`——模型初始输出与原基座 100% 完全一致，防止随机噪声毁掉预训练知识。"
     },
     "objectives": [
       {
-        "zh-CN": "将区间 [-0.5, 1.0] 量化到 4-bit 无符号整数 [0, 15]",
-        "en": "Asymmetrically quantize [-0.5, 1.0] to 4-bit [0, 15]"
+        "zh-CN": "为什么 LoRA 通常把 `A` 随机初始化、把 `B` 全零初始化？"
       }
     ],
     "termIds": [
-      "term.quant-int4"
+      "term.LoRA",
+      "term.初始化",
+      "term.训练稳定"
     ],
     "exampleIds": [
-      "ex.quant.int4.asym.demo"
-    ],
-    "exerciseIds": [
-      "ex.quant.int4.asym.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "train.grad.accum",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "梯度累积等效全局 Batch Size 计算",
-      "en": "Gradient Accumulation Effective Batch"
-    },
-    "summary": {
-      "zh-CN": "在显存有限时分 k 个微批次累加归一化梯度再执行一次优化器步进。",
-      "en": "Accumulate k micro-batches of scaled gradients before optimizer step."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算微批 4、累积步 8、2 卡并行时的等效全局 Batch Size",
-        "en": "Compute effective global batch size across micro-batches and GPUs"
-      }
-    ],
-    "termIds": [
-      "term.train-gradaccum"
-    ],
-    "exampleIds": [
-      "ex.train.grad.accum.demo"
-    ],
-    "exerciseIds": [
-      "ex.train.grad.accum.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "train.cosine.lr",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Cosine 学习率余弦退火调度",
-      "en": "Cosine Annealing Learning Rate"
-    },
-    "summary": {
-      "zh-CN": "学习率沿余弦曲线从初始峰平滑衰减到最小底值，避免末尾震荡。",
-      "en": "Smoothly decay learning rate along a cosine curve to eta_min."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算总步数 10 步走到第 5 步时的余弦退火学习率",
-        "en": "Compute cosine-annealed learning rate at midpoint step 5/10"
-      }
-    ],
-    "termIds": [
-      "term.train-cosinelr"
-    ],
-    "exampleIds": [
-      "ex.train.cosine.lr.demo"
-    ],
-    "exerciseIds": [
-      "ex.train.cosine.lr.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "train.loss.scaling",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "FP16 混合精度动态 Loss Scaling 防下溢",
-      "en": "FP16 Dynamic Loss Scaling"
-    },
-    "summary": {
-      "zh-CN": "反向传播前将 Loss 放大 2^k 倍使微小梯度脱离 FP16 下溢区，更新前再除回。",
-      "en": "Multiply loss by scale before backward to avoid FP16 gradient underflow."
-    },
-    "objectives": [
-      {
-        "zh-CN": "验证梯度放大后再缩回的数值等价性及溢出降级",
-        "en": "Verify scaled gradient unscaling and overflow backoff"
-      }
-    ],
-    "termIds": [
-      "term.train-lossscale"
-    ],
-    "exampleIds": [
-      "ex.train.loss.scaling.demo"
-    ],
-    "exerciseIds": [
-      "ex.train.loss.scaling.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.lora-quantization.zero-init.drill"
+    ]
   }
 ]

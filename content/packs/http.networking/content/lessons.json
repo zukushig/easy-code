@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "http.networking.status-codes",
+    "title": "精准使用 2xx / 3xx / 4xx / 5xx 状态码",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "HTTP",
+      "状态码",
+      "REST"
+    ],
+    "hook": "无论业务成功失败都返回 `HTTP 200` 再包 `{\"code\": 500}` 会直接废掉网关告警、监控大盘与客户端自动重试逻辑。",
+    "predict": {
+      "language": "python",
+      "code": "code = 429\nprint(code // 100)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "4xx 表示客户端请求侧问题（429 触发限流）。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "5xx 表示服务端内部故障。"
+        }
+      ]
+    },
+    "pitfall": "鉴权失败把 `401 Unauthorized`（未登录）和 `403 Forbidden`（已登录但无权限）混为一谈会让前端跳错登录页。",
+    "drill": {
+      "language": "python",
+      "prompt": "判定 HTTP 状态码 `503` 所属大类（`4xx` 或 `5xx`，打印 `5xx`）。",
+      "starterCode": "code = 503\nprint('')",
+      "expectedOutput": "5xx\n",
+      "validationMode": "exact",
+      "hints": [
+        "输出 `f'{code // 100}xx'`。"
+      ],
+      "solutionCode": "code = 503\nprint(f'{code // 100}xx')"
+    },
+    "review": {
+      "question": "HTTP `401` 和 `403` 的本质语义区别是什么？",
+      "answer": "`401` 是未认证（不知道你是谁，请登录）；`403` 是已认证但权限不足（知道你是谁，但不准访问）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "http.networking.etag-304",
+    "title": "ETag + If-None-Match 省下重复流量",
+    "difficulty": "intermediate",
+    "prereq": [
+      "http.networking.status-codes"
+    ],
+    "terms": [
+      "ETag",
+      304,
+      "条件请求"
+    ],
+    "hook": "客户端缓存响应时顺便记住 `ETag`。下次带 `If-None-Match` 询问服务端：若内容没变，服务端只回极轻的 `304 Not Modified` 空包，零正文下载。",
+    "predict": {
+      "language": "python",
+      "code": "client_etag, server_etag = 'v1', 'v1'\nprint(304 if client_etag == server_etag else 200)",
+      "options": [
+        {
+          "label": "304",
+          "isCorrect": true,
+          "feedback": "版本指纹一致，直接复用本地缓存。"
+        },
+        {
+          "label": "200",
+          "isCorrect": false,
+          "feedback": "只有内容变更时才返回 200 与新正文。"
+        }
+      ]
+    },
+    "pitfall": "远端返回 `200` 但带了异常空列表时若盲目覆盖本地有效缓存，会导致用户离线列表瞬间白屏。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `client_etag='v1', server_etag='v2'` 时服务端返回状态码（`200`）。",
+      "starterCode": "c, s = 'v1', 'v2'\nprint(304)",
+      "expectedOutput": "200\n",
+      "validationMode": "exact",
+      "hints": [
+        "ETag 不同应返回 `200`。"
+      ],
+      "solutionCode": "c, s = 'v1', 'v2'\nprint(304 if c == s else 200)"
+    },
+    "review": {
+      "question": "HTTP `304 Not Modified` 响应包含响应体吗？",
+      "answer": "不包含响应体，客户端收到后直接复用本地已缓存的内容。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "http.networking.cors-preflight",
+    "title": "CORS 同源策略与 OPTIONS 预检",
+    "difficulty": "intermediate",
+    "prereq": [
+      "http.networking.etag-304"
+    ],
+    "terms": [
+      "CORS",
+      "OPTIONS",
+      "同源策略"
+    ],
+    "hook": "浏览器拦截跨域非简单请求（如带 `Authorization` 头或 JSON `POST`），会先发一个 `OPTIONS` 预检请求确认服务端是否允许，再决定放行真实请求。",
+    "predict": {
+      "language": "python",
+      "code": "origin_a = ('https', 'a.com', 443)\norigin_b = ('https', 'b.com', 443)\nprint(origin_a == origin_b)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "域名不同，属于跨域请求。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "协议端口相同但域名不同。"
+        }
+      ]
+    },
+    "pitfall": "后端为了图省事配置 `Access-Control-Allow-Origin: *` 同时又开启 `Allow-Credentials: true` 会被所有现代浏览器直接安全拦截。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断同源三元组 `('https', 'x.com', 443)` 与 `('http', 'x.com', 80)` 是否同源（打印 `False`）。",
+      "starterCode": "a = ('https', 'x.com', 443)\nb = ('http', 'x.com', 80)\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "协议与端口不同即非同源。"
+      ],
+      "solutionCode": "a = ('https', 'x.com', 443)\nb = ('http', 'x.com', 80)\nprint(a == b)"
+    },
+    "review": {
+      "question": "什么情况下两个 URL 才算严格「同源」（Same-Origin）？",
+      "answer": "协议（scheme）、域名（host）和端口（port）三者完全一致。"
+    }
+  }
+]

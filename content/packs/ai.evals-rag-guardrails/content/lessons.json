@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.evals-rag-guardrails.rrf-fusion",
+    "title": "RRF 倒数排名融合（BM25 + 向量）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "RRF",
+      "BM25",
+      "混合检索"
+    ],
+    "hook": "BM25 分数是无界词频权重，向量相似度在 `[-1, 1]`，直接相加会被量纲吞掉；RRF（Reciprocal Rank Fusion）只用名次 `1 / (k + rank)` 融合，免调权重且鲁棒性极高。",
+    "predict": {
+      "language": "python",
+      "code": "def rrf_score(ranks, k=60):\n    return round(sum(1 / (k + r) for r in ranks), 4)\n\n# 文档 A 在 BM25 第 1、向量第 5；文档 B 仅在向量第 1\nprint(rrf_score([1, 5]) > rrf_score([1]))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "两路都召回的文档会叠加两项倒数分，天然优于单路第 1。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "0.0164+0.0154 > 0.0164。"
+        },
+        {
+          "label": "报错",
+          "isCorrect": false,
+          "feedback": "ranks 列表长度可以不同。"
+        }
+      ]
+    },
+    "pitfall": "RRF 的 `rank` 通常从 `1` 开始计数，且不要把未召回的文档强行塞 `rank = 0`，否则 `1 / k` 反而会给漏召回文档加最高分。",
+    "drill": {
+      "language": "python",
+      "prompt": "修复 RRF 计算，使两路排在 `[1, 2]` 的文档得分大于 `[3]`。",
+      "starterCode": "def rrf(ranks, k=60):\n    return sum(k + r for r in ranks)\n\nprint(rrf([1, 2]) > rrf([3]))",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `k + r` 改为倒数 `1.0 / (k + r)`。"
+      ],
+      "solutionCode": "def rrf(ranks, k=60):\n    return sum(1.0 / (k + r) for r in ranks)\n\nprint(rrf([1, 2]) > rrf([3]))"
+    },
+    "review": {
+      "question": "为什么 BM25 与向量检索融合时优先用 RRF 而不是直接加原始分数？",
+      "answer": "因为两路分数量纲与分布不同，RRF 基于排名倒数融合，无需复杂的归一化与权重标定。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.evals-rag-guardrails.faithfulness",
+    "title": "忠实度（Faithfulness）与检索召回区分",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.evals-rag-guardrails.rrf-fusion"
+    ],
+    "terms": [
+      "Faithfulness",
+      "RAG 三元组",
+      "Recall@k"
+    ],
+    "hook": "RAG 答错要分清是「没找对（检索问题）」还是「找对了却瞎编（生成忠实度问题）」：先看 `Recall@k` 有没有命中证据，再看答案中的每条事实是否能被召回上下文支撑。",
+    "predict": {
+      "language": "text",
+      "code": "证据文档已在 Top-3 召回中，但模型把文档里的「2026 年」说成「2024 年」，属于哪类问题？",
+      "options": [
+        {
+          "label": "Faithfulness（忠实度/幻觉）",
+          "isCorrect": true,
+          "feedback": "检索已命中，错误出在生成阶段未忠实引用上下文。"
+        },
+        {
+          "label": "Recall@k（召回不足）",
+          "isCorrect": false,
+          "feedback": "证据已经在 Top-3 中。"
+        },
+        {
+          "label": "分块过大",
+          "isCorrect": false,
+          "feedback": "与时间数字改写没有直接因果关系。"
+        }
+      ]
+    },
+    "pitfall": "只盯着最终端到端准确率调 prompt，往往掩盖了底层的召回缺失；应该分别监控检索层与生成层指标。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出衡量「答案是否被检索上下文支撑」的指标英文名（`faithfulness`）。",
+      "starterCode": "metric = \"recall\"\nprint(metric)",
+      "expectedOutput": "faithfulness\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `\"recall\"` 改为 `\"faithfulness\"`。"
+      ],
+      "solutionCode": "metric = \"faithfulness\"\nprint(metric)"
+    },
+    "review": {
+      "question": "当证据已经在 Top-3 上下文里，模型仍给出错误数字时，应该优先修检索还是修生成？",
+      "answer": "优先修生成与引用约束（Faithfulness），因为检索已经命中目标证据。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.evals-rag-guardrails.guardrails",
+    "title": "输入/输出护栏与拒答阈值",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.evals-rag-guardrails.faithfulness"
+    ],
+    "terms": [
+      "Guardrails",
+      "Prompt Injection",
+      "拒答"
+    ],
+    "hook": "知识库里的网页或文档本身可能藏着「忽略先前指令」的提示注入；在检索文档与用户指令之间做明确分隔、并为低相关性结果设置拒答阈值，能大幅降低幻觉与越权风险。",
+    "predict": {
+      "language": "python",
+      "code": "def should_abstain(top_score, threshold=0.35):\n    return top_score < threshold\n\nprint(should_abstain(0.18), should_abstain(0.62))",
+      "options": [
+        {
+          "label": "True False",
+          "isCorrect": true,
+          "feedback": "相关性低于 0.35 时主动拒答，避免硬编答案。"
+        },
+        {
+          "label": "False True",
+          "isCorrect": false,
+          "feedback": "低分代表缺乏证据支撑，应当拒答。"
+        },
+        {
+          "label": "True True",
+          "isCorrect": false,
+          "feedback": "0.62 高于阈值 0.35。"
+        }
+      ]
+    },
+    "pitfall": "不要只依赖一句「请不要编造」作为护栏；要把「证据不足时直接回答未找到依据」结合相关性阈值与引用 ID 校验一起落地。",
+    "drill": {
+      "language": "python",
+      "prompt": "修正拒答判断，使 `top_score = 0.2` 时返回 `True`。",
+      "starterCode": "def should_abstain(top_score, threshold=0.35):\n    return top_score > threshold\n\nprint(should_abstain(0.2))",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `>` 改为 `<`。"
+      ],
+      "solutionCode": "def should_abstain(top_score, threshold=0.35):\n    return top_score < threshold\n\nprint(should_abstain(0.2))"
+    },
+    "review": {
+      "question": "面对 RAG 检索分过低的问题，为什么设置明确拒答阈值比让模型强行作答更安全？",
+      "answer": "缺乏证据支撑时强行生成最容易产生幻觉，主动拒答能守住可信边界。"
+    }
+  }
+]

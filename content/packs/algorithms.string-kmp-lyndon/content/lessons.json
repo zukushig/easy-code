@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.string-kmp-lyndon.kmp-pi-array",
+    "title": "KMP 前缀函数 pi[i] 记录最长相等真前后缀",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "KMP",
+      "前缀函数",
+      "真前后缀"
+    ],
+    "hook": "KMP 不回退文本指针的关键是 `pi[i]`：**子串 `s[0..i]` 最长的相等真前缀与真后缀长度**。失配时只需把模式串指针跳回 `pi[j - 1]`，总匹配时间严格 **`O(N + M)`**。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'ababa'\npi = [0] * len(s)\nfor i in range(1, len(s)):\n    j = pi[i - 1]\n    while j > 0 and s[i] != s[j]:\n        j = pi[j - 1]\n    if s[i] == s[j]:\n        j += 1\n    pi[i] = j\nprint(pi)",
+      "options": [
+        {
+          "label": "[0, 0, 1, 2, 3]",
+          "isCorrect": true,
+          "feedback": "'ababa' 的最长相等真前后缀是 'aba'，长度为 3。"
+        },
+        {
+          "label": "[0, 0, 1, 2, 2]",
+          "isCorrect": false,
+          "feedback": "末尾 'a' 正好接着前缀 'ab' 匹配成 'aba'（长度 3）。"
+        }
+      ]
+    },
+    "pitfall": "若模式串长 `n` 且 `pi[n-1] > 0`，并且 `n % (n - pi[n-1]) == 0`，则该字符串由长度为 **`n - pi[n-1]`** 的最小周期重复构成。",
+    "drill": {
+      "language": "python",
+      "prompt": "对字符串 `'abcabcabc'`（长度 9），其最小循环节长度是多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "n = 9, pi[-1] = 6, 9 - 6 = 3。"
+      ],
+      "solutionCode": "s = 'abcabcabc'\npi = [0] * len(s)\nfor i in range(1, len(s)):\n    j = pi[i - 1]\n    while j > 0 and s[i] != s[j]: j = pi[j - 1]\n    if s[i] == s[j]: j += 1\n    pi[i] = j\nprint(len(s) - pi[-1])"
+    },
+    "review": {
+      "question": "KMP 匹配失败时，模式串指针为什么只需要回退到 `pi[j - 1]`？",
+      "answer": "因为 `pi[j - 1]` 长度的前缀已经与当前文本窗口末尾完全对齐，无需重新比对。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.string-kmp-lyndon.min-rotation-booth",
+    "title": "双倍拼接 + 双指针 O(N) 求字符串最小表示法",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.string-kmp-lyndon.kmp-pi-array"
+    ],
+    "terms": [
+      "最小表示法",
+      "循环同构",
+      "双倍串"
+    ],
+    "hook": "判断两个环形字符串是否同构，只需把它们分别转成字典序最小的循环移位。把 `s` 拼成 `s + s`，维护两个起点 `i, j` 逐位比较：一旦 `s[i+k] > s[j+k]`，说明 `[i..i+k]` 全都不是最小起点，**一口气把 `i` 跳到 `i + k + 1`**。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'bca'\nrotations = [s[i:] + s[:i] for i in range(len(s))]\nprint(min(rotations))",
+      "options": [
+        {
+          "label": "abc",
+          "isCorrect": true,
+          "feedback": "'bca' 的三种循环移位为 bca, cab, abc，字典序最小是 abc。"
+        },
+        {
+          "label": "bca",
+          "isCorrect": false,
+          "feedback": "'abc' 的字典序严格小于 'bca'。"
+        }
+      ]
+    },
+    "pitfall": "若跳步后恰好 `i == j`，必须手动 `j += 1`（或 `i += 1`）防止两个指针永远自己和自己比较陷入死循环。",
+    "drill": {
+      "language": "python",
+      "prompt": "求字符串 `'cbac'` 所有循环移位中字典序最小的字符串，输出它从原串下标几开始（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "从下标 2 开始得到 'accb'，是最小表示。"
+      ],
+      "solutionCode": "s = 'cbac'\nprint(min(range(len(s)), key=lambda i: s[i:] + s[:i]))"
+    },
+    "review": {
+      "question": "求字符串循环最小表示法时，把 `s` 复制一份拼接成 `s + s` 的作用是什么？",
+      "answer": "把首尾回环的移位串转化为连续的长度为 `N` 的普通子串，消除取模索引边界。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.string-kmp-lyndon.lyndon-duval",
+    "title": "Lyndon 词与 Duval 算法 O(N) 空间 O(1) 分解",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.string-kmp-lyndon.min-rotation-booth"
+    ],
+    "terms": [
+      "Lyndon 分解",
+      "Duval 算法",
+      "字典序"
+    ],
+    "hook": "如果一个字符串严格小于它的所有非平凡后缀，它就是一个 **Lyndon 词**。任意字符串都可以唯一分解为字典序**非递增**的 Lyndon 词乘积：`s = w1 · w2 · ... · wk`（`w1 >= w2 >= ... >= wk`），Duval 算法用三个指针 `i, j, k` 就能 **`O(N)` 时间、`O(1)` 额外空间**算完。",
+    "predict": {
+      "language": "python",
+      "code": "w = 'ab'\nprint(w < w[1:])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "'ab' 严格小于其真后缀 'b'，因此 'ab' 是 Lyndon 词。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "按字典序 'a' < 'b'，所以 'ab' < 'b'。"
+        }
+      ]
+    },
+    "pitfall": "Duval 分解中 `s[i..j)` 维护的是可能重复的“近似 Lyndon 块”，一旦 `s[k] < s[j]`，只能安全切出完整周期 `k - j` 并推进 `i`，不能一次全切。",
+    "drill": {
+      "language": "python",
+      "prompt": "字符串 `'cbab'` 的唯一非递增 Lyndon 分解结果是 `'c' + 'b' + 'ab'`，共切分成几个 Lyndon 词（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "因为 'c' >= 'b' >= 'ab'，共 3 个。"
+      ],
+      "solutionCode": "print(len(['c', 'b', 'ab']))"
+    },
+    "review": {
+      "question": "Duval 算法执行 Lyndon 分解的时间复杂度和额外空间复杂度分别是多少？",
+      "answer": "时间复杂度 `O(N)`，额外空间复杂度 `O(1)`（不计存储输出切分点）。"
+    }
+  }
+]

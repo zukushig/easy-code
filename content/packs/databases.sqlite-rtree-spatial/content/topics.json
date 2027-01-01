@@ -1,176 +1,71 @@
 [
   {
-    "id": "geo2.rtree-mbr",
-    "domain": "databases",
+    "id": "databases.sqlite-rtree-spatial.rtree-sync-trigger",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "SQLite R-Tree 最小外接矩形（MBR）裁剪",
-      "en": "R-Tree MBR Overlap Pruning"
+      "zh-CN": "用触发器保持主业务表与 R-Tree 虚拟表同步"
     },
     "summary": {
-      "zh-CN": "R-Tree 虚拟表为每个二维物体存储 `[minX, maxX, minY, maxY]` 包围盒，窗口查询先做矩形相交过滤。",
-      "en": "R-Tree indexes [minX, maxX, minY, maxY] bounding boxes to prune non-overlapping subtrees."
+      "zh-CN": "SQLite 的 `rtree` 虚拟表不能直接给普通表当索引挂载，必须独立建表并通过业务层的**同事务写入**或 `AFTER INSERT/DELETE` 触发器保持 `(id, minX, maxX, minY, maxY)` 与主表严格一致。"
     },
     "objectives": [
       {
-        "zh-CN": "判断候选 MBR 与查询矩形 `[2, 5, 2, 5]` 是否相交",
-        "en": "Test MBR overlap against query window [2, 5, 2, 5]"
+        "zh-CN": "SQLite 中删除了主表一条 POI 记录后，R-Tree 虚拟表里的对应记录会自动删除吗？"
       }
     ],
     "termIds": [
-      "term.rtree-mbr"
+      "term.R-Tree",
+      "term.外部同步",
+      "term.触发器"
     ],
     "exampleIds": [
-      "ex.geo2.rtree-mbr.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo2.rtree-mbr.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-rtree-spatial.rtree-sync-trigger.drill"
+    ]
   },
   {
-    "id": "geo2.geohash-zorder",
-    "domain": "databases",
+    "id": "databases.sqlite-rtree-spatial.geohash-vs-rtree",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "GeoHash 经纬度交错比特编码",
-      "en": "GeoHash Bit Interleaving"
+      "zh-CN": "Geohash（前缀索引）vs R-Tree（原生包围盒）"
     },
     "summary": {
-      "zh-CN": "交替对经度与纬度区间二分取 0/1 比特并每 5 比特 Base32 编码，共享前缀越长代表地理位置越接近。",
-      "en": "Interleaving longitude/latitude binary splits packs 2D coordinates into 1D prefix strings."
+      "zh-CN": "如果数据库支持 R-Tree 且需要查询任意矩形/多边形包围盒，**R-Tree** 直接一条 `WHERE minX <= ? AND maxX >= ?` 即可搞定，无需处理九宫格边界；如果存储是纯 KV（如 Redis）或老旧精简 SQLite 编译版未带 R-Tree，**Geohash** 更通用。"
     },
     "objectives": [
       {
-        "zh-CN": "对经纬度区间执行 2 轮二分交错生成 4 比特 Z-Order 编码",
-        "en": "Encode 2D point via 2 rounds of lon/lat bit interleaving"
+        "zh-CN": "在什么情况下应该优先选 Geohash 而不是 SQLite R-Tree？"
       }
     ],
     "termIds": [
-      "term.geohash"
+      "term.Geohash",
+      "term.R-Tree",
+      "term.技术选型"
     ],
     "exampleIds": [
-      "ex.geo2.geohash-zorder.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo2.geohash-zorder.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-rtree-spatial.geohash-vs-rtree.drill"
+    ]
   },
   {
-    "id": "geo2.haversine",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Haversine 地球大圆球面距离公式",
-      "en": "Haversine Great-Circle Distance"
-    },
-    "summary": {
-      "zh-CN": "考虑地球曲率（平均半径 6371km），用半正矢公式计算两经纬度点间的精确地表球面距离。",
-      "en": "Compute accurate surface distance on a sphere (R=6371km) from lat/lon radians."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算东京 `(35.68, 139.76)` 与横滨 `(35.44, 139.64)` 的直线球面公里数",
-        "en": "Compute Haversine distance in km between Tokyo and Yokohama"
-      }
-    ],
-    "termIds": [
-      "term.haversine"
-    ],
-    "exampleIds": [
-      "ex.geo2.haversine.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo2.haversine.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "geo2.quadtree",
-    "domain": "databases",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "四叉树（Quadtree）空间四分递归划分",
-      "en": "Quadtree Spatial Partitioning"
-    },
-    "summary": {
-      "zh-CN": "节点点数超过容量上限时均匀分裂为 NW/NE/SW/SE 四个象限，适合屏幕可视区点聚合（Marker Clustering）。",
-      "en": "Split overflowing 2D regions into NW/NE/SW/SE quadrants for map marker clustering."
-    },
-    "objectives": [
-      {
-        "zh-CN": "将 4 个坐标点按中心 `(5, 5)` 归类到对应四叉树象限",
-        "en": "Assign 4 points into NW/NE/SW/SE quadrants around (5, 5)"
-      }
-    ],
-    "termIds": [
-      "term.quadtree"
-    ],
-    "exampleIds": [
-      "ex.geo2.quadtree.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo2.quadtree.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "geo2.knn-heap",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "大顶堆维护空间 K 近邻（Top-K Nearest）",
-      "en": "Max-Heap Top-K Nearest Neighbors"
-    },
-    "summary": {
-      "zh-CN": "遍历候选点时用容量为 K 的负距离最小堆（大顶堆）实时淘汰最远点，保持 O(N log K) 低内存。",
-      "en": "Maintain a size-K max-heap of negative distances to track Top-K nearest points cleanly."
-    },
-    "objectives": [
-      {
-        "zh-CN": "从 5 个坐标点中找出距离原点最近的 2 个点",
-        "en": "Find 2 closest points to origin using a size-2 heap"
-      }
-    ],
-    "termIds": [
-      "term.knn-heap"
-    ],
-    "exampleIds": [
-      "ex.geo2.knn-heap.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo2.knn-heap.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "geo2.douglas-peucker",
-    "domain": "databases",
+    "id": "databases.sqlite-rtree-spatial.aux-columns",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "Douglas-Peucker 轨迹折线抽稀算法",
-      "en": "Douglas-Peucker Polyline Simplification"
+      "zh-CN": "利用 R-Tree 辅助列（+col）直接做过滤免回表"
     },
     "summary": {
-      "zh-CN": "连接首尾点为基准弦，若中间点最大垂直距离小于容差 `eps` 则全部舍弃，大幅压缩 GPS 轨迹点数。",
-      "en": "Drop intermediate polyline points whose perpendicular deviation from the chord is < eps."
+      "zh-CN": "SQLite 3.24+ 支持在 `rtree` 虚拟表末尾加 **`+category`** 等辅助列（前缀 `+`）：它们不参与空间树分裂，但可以直接在范围查询时顺手过滤类别，减少无谓的主表回表。"
     },
     "objectives": [
       {
-        "zh-CN": "判断折线中间点到首尾弦的垂直距离是否低于容差并执行抽稀",
-        "en": "Simplify a 3-point polyline when middle deviation <= eps"
+        "zh-CN": "SQLite R-Tree 建表语句中，给列名加上 `+` 前缀表示什么？"
       }
     ],
     "termIds": [
-      "term.douglas-peucker"
+      "term.auxiliary columns",
+      "term.SQLite 3.24",
+      "term.免回表"
     ],
     "exampleIds": [
-      "ex.geo2.douglas-peucker.demo"
-    ],
-    "exerciseIds": [
-      "ex.geo2.douglas-peucker.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.databases.sqlite-rtree-spatial.aux-columns.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.rlhf-grpo-alignment.ppo-four-models",
+    "title": "PPO 对齐的显存开销与 KL 散度约束",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "RLHF",
+      "PPO",
+      "KL 散度"
+    ],
+    "hook": "经典 RLHF PPO 训练通常要同时在显存驻留 **4 个模型**：策略模型（Actor）、参考模型（Ref）、奖励模型（Reward）和价值网络（Critic）。奖励上加 **KL 散度惩罚**防止模型为了讨好打分器而崩坏成胡言乱语（Reward Hacking）。",
+    "predict": {
+      "language": "python",
+      "code": "models_ppo = ['actor', 'ref', 'reward', 'critic']\nprint(len(models_ppo))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "完整 PPO 管线常需同时驻留 4 个模型，显存压力极高。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "还需要独立的 Reward 与 Critic 网络。"
+        }
+      ]
+    },
+    "pitfall": "把 KL 惩罚系数 `beta` 设得过小甚至为 0，模型会迅速钻奖励模型漏洞输出乱码高分句。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果每个模型权重占 `14` GB，PPO 同时加载 `4` 个全量模型仅权重就需要多少 GB 显存（`56`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "56\n",
+      "validationMode": "exact",
+      "hints": [
+        "14 * 4 = 56。"
+      ],
+      "solutionCode": "print(14 * 4)"
+    },
+    "review": {
+      "question": "RLHF 训练中引入相对参考模型的 KL 散度惩罚项是为了防止什么？",
+      "answer": "防止策略模型偏离预训练语言能力太远，避免 Reward Hacking 导致的输出退化。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.rlhf-grpo-alignment.dpo-no-rm",
+    "title": "DPO 绕过独立奖励模型直接拟合偏好对",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.rlhf-grpo-alignment.ppo-four-models"
+    ],
+    "terms": [
+      "DPO",
+      "偏好对",
+      "chosen/rejected"
+    ],
+    "hook": "**DPO（Direct Preference Optimization）** 通过数学推导消除了显式奖励模型与在线采样，直接拿离线标注好的 `(prompt, chosen, rejected)` 偏好对做分类风格损失训练，稳定且显存减半。",
+    "predict": {
+      "language": "python",
+      "code": "models_dpo = ['policy', 'ref']\nprint(len(models_dpo))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "DPO 只需训练策略模型与冻结参考模型，免去 Reward 与 Critic。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "4 个模型是传统 PPO 的开销。"
+        }
+      ]
+    },
+    "pitfall": "如果偏好对里 `chosen` 永远比 `rejected` 长得多，DPO 会学到「啰嗦就能拿高分」的长度偏差。",
+    "drill": {
+      "language": "python",
+      "prompt": "DPO 相比需要 `4` 个模型的 PPO 减少了几个常驻模型（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 - 2 = 2。"
+      ],
+      "solutionCode": "print(4 - 2)"
+    },
+    "review": {
+      "question": "DPO 相比传统 RLHF PPO 最大的工程简化是什么？",
+      "answer": "不需要单独训练奖励模型和 Critic 价值网络，直接用偏好对数据进行端到端优化。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.rlhf-grpo-alignment.grpo-group-adv",
+    "title": "GRPO 组内相对优势免去 Critic 价值网络",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.rlhf-grpo-alignment.dpo-no-rm"
+    ],
+    "terms": [
+      "GRPO",
+      "组内归一化",
+      "可验证奖励"
+    ],
+    "hook": "**GRPO（Group Relative Policy Optimization）** 对同一个问题采样一组 `G` 个回答（如数学/代码题，可直接用编译器或测试验证对错），直接用**组内得分的均值与标准差**估算每个回答的优势值，彻底省掉庞大的 Critic 网络。",
+    "predict": {
+      "language": "python",
+      "code": "rewards = [0, 1, 1, 0]\nmean = sum(rewards) / len(rewards)\nadv = [r - mean for r in rewards]\nprint(adv)",
+      "options": [
+        {
+          "label": "[-0.5, 0.5, 0.5, -0.5]",
+          "isCorrect": true,
+          "feedback": "组内均值 0.5，答对的回答获正优势 +0.5，答错获负优势 -0.5。"
+        },
+        {
+          "label": "[0, 1, 1, 0]",
+          "isCorrect": false,
+          "feedback": "必须减去组内基线均值得到相对优势。"
+        }
+      ]
+    },
+    "pitfall": "如果某个简单题组内 `G` 个回答得分全一样（全 1 或全 0），标准差为 0 产生不了有效梯度，应过滤或加防除零项。",
+    "drill": {
+      "language": "python",
+      "prompt": "组内采样 `G=8` 个回答，其中 `6` 个通过单元测试（reward=1）、`2` 个失败（reward=0），组内均值是多少（`0.75`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0.75\n",
+      "validationMode": "exact",
+      "hints": [
+        "6 / 8 = 0.75。"
+      ],
+      "solutionCode": "print(6 / 8)"
+    },
+    "review": {
+      "question": "GRPO 是如何摆脱 PPO 中显存占大头的 Critic（Value）网络的？",
+      "answer": "通过对同一提示词采样一组输出，并用组内奖励的标准化相对值直接充当优势估计基线。"
+    }
+  }
+]

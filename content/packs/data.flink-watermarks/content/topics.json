@@ -1,176 +1,71 @@
 [
   {
-    "id": "flink.time.watermark",
-    "domain": "data",
+    "id": "data.flink-watermarks.event-time",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "事件时间 Event Time 与有界乱序水位线",
-      "en": "Event-Time Bounded-Out-of-Orderness Watermark"
+      "zh-CN": "事件时间 vs 处理时间"
     },
     "summary": {
-      "zh-CN": "Watermark(t) = max_event_time - max_delay，宣告早于 t 的窗口已集齐可触发计算。",
-      "en": "Watermark = max_ts - allowed_delay signals readiness to fire event-time windows."
+      "zh-CN": "网络延迟会让旧事件晚到达。用处理时间统计会把昨天的下单算进今天，因此实时指标必须依赖事件自身携带的 Event Time。"
     },
     "objectives": [
       {
-        "zh-CN": "给定最大允许乱序 5s 与事件流 [10, 14, 12, 18] 追踪水位线推进",
-        "en": "Track watermark progression with 5s max delay over [10, 14, 12, 18]"
+        "zh-CN": "为什么实时数仓首选 Event Time 而非 Processing Time？"
       }
     ],
     "termIds": [
-      "term.flink-watermark"
+      "term.Flink",
+      "term.Event Time",
+      "term.乱序"
     ],
     "exampleIds": [
-      "ex.flink.time.watermark.demo"
-    ],
-    "exerciseIds": [
-      "ex.flink.time.watermark.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.data.flink-watermarks.event-time.drill"
+    ]
   },
   {
-    "id": "flink.window.tumbling",
-    "domain": "data",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Tumbling 滚动窗口时间对齐分桶",
-      "en": "Tumbling Window Alignment"
-    },
-    "summary": {
-      "zh-CN": "按 ts - (ts % window_size) 将事件确定性地归入互不重叠的固定长度窗口。",
-      "en": "Assign events deterministically to fixed non-overlapping [start, start+size) buckets."
-    },
-    "objectives": [
-      {
-        "zh-CN": "将时间戳 [12, 19, 21] 映射到 10 秒对齐滚动窗口起始时刻",
-        "en": "Align timestamps [12, 19, 21] to 10s tumbling window starts"
-      }
-    ],
-    "termIds": [
-      "term.flink-tumbling"
-    ],
-    "exampleIds": [
-      "ex.flink.window.tumbling.demo"
-    ],
-    "exerciseIds": [
-      "ex.flink.window.tumbling.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "flink.late.allowed",
-    "domain": "data",
+    "id": "data.flink-watermarks.watermark-lag",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Allowed Lateness 迟到更新与侧输出",
-      "en": "Allowed Lateness & Side Output"
+      "zh-CN": "水位线（Watermark）触发窗口"
     },
     "summary": {
-      "zh-CN": "窗口触发后在允许迟到宽限期内保留状态增量修正结果；彻底超时数据分流侧输出。",
-      "en": "Retain window state during allowed lateness; divert older events to side output."
+      "zh-CN": "Watermark 是一种特殊标记：`W(t) = max_seen_ts - allowed_lateness`，向引擎承诺「时间戳 `<= t` 的事件基本都到齐了」，从而触发对应窗口闭合计算。"
     },
     "objectives": [
       {
-        "zh-CN": "对迟到事件按窗口结束时刻、水位线与宽限期路由为更新或丢入侧输出",
-        "en": "Route late event to window update vs side output"
+        "zh-CN": "某条 Kafka 分区完全没新流量时 Watermark 会怎样？"
       }
     ],
     "termIds": [
-      "term.flink-lateness"
+      "term.Watermark",
+      "term.延迟容忍",
+      "term.窗口"
     ],
     "exampleIds": [
-      "ex.flink.late.allowed.demo"
-    ],
-    "exerciseIds": [
-      "ex.flink.late.allowed.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.data.flink-watermarks.watermark-lag.drill"
+    ]
   },
   {
-    "id": "flink.ckpt.barrier",
-    "domain": "data",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "Chandy-Lamport 快照 Barrier 对齐",
-      "en": "Checkpoint Barrier Alignment"
-    },
-    "summary": {
-      "zh-CN": "多输入算子收到某路 Barrier 后缓存该通道后续数据，待所有上游 Barrier 齐集再快照。",
-      "en": "Buffer faster input channels after receiving Barrier until all inputs align."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟双通道算子等待较慢通道 Barrier 到达后完成一致快照",
-        "en": "Wait for both input channel barriers before taking snapshot"
-      }
-    ],
-    "termIds": [
-      "term.flink-barrier"
-    ],
-    "exampleIds": [
-      "ex.flink.ckpt.barrier.demo"
-    ],
-    "exerciseIds": [
-      "ex.flink.ckpt.barrier.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "flink.state.ttl",
-    "domain": "data",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Keyed State TTL 防止状态无限膨胀",
-      "en": "Keyed State TTL Eviction"
-    },
-    "summary": {
-      "zh-CN": "为每个用户键设置状态存活期 TTL，到期自动清理惰性读取或后台 RocksDB 压缩淘汰。",
-      "en": "Attach TTL to keyed state so inactive keys expire instead of OOMing."
-    },
-    "objectives": [
-      {
-        "zh-CN": "清理最后访问时间超过 60s TTL 的过期状态键",
-        "en": "Evict keyed state entries idle beyond 60s TTL"
-      }
-    ],
-    "termIds": [
-      "term.flink-statettl"
-    ],
-    "exampleIds": [
-      "ex.flink.state.ttl.demo"
-    ],
-    "exerciseIds": [
-      "ex.flink.state.ttl.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "flink.net.backpressure",
-    "domain": "data",
+    "id": "data.flink-watermarks.checkpoint-barrier",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Credit-Based 信用背压反压上游",
-      "en": "Credit-Based Flow Backpressure"
+      "zh-CN": "Checkpoint Barrier 精确一次状态快照"
     },
     "summary": {
-      "zh-CN": "下游仅在拥有空闲缓冲块时向上游发放 Credit 额度，从源头自然限速防 OOM。",
-      "en": "Downstream grants buffer credits to upstream; zero credits naturally stalls sends."
+      "zh-CN": "Flink 定期往数据流插入 Barrier 栅栏：算子收到全部上游分区的 Barrier 后把本地 RocksDB 状态异步快照至对象存储，实现故障后无损恢复。"
     },
     "objectives": [
       {
-        "zh-CN": "计算接收端剩余空闲缓冲池可向上游发放的 Credit 数量",
-        "en": "Compute available buffer credits for upstream sender"
+        "zh-CN": "Checkpoint Barrier 的作用是什么？"
       }
     ],
     "termIds": [
-      "term.flink-backpressure"
+      "term.Checkpoint",
+      "term.Chandy-Lamport",
+      "term.Exactly-Once"
     ],
     "exampleIds": [
-      "ex.flink.net.backpressure.demo"
-    ],
-    "exerciseIds": [
-      "ex.flink.net.backpressure.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.data.flink-watermarks.checkpoint-barrier.drill"
+    ]
   }
 ]

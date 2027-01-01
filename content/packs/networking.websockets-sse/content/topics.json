@@ -1,176 +1,71 @@
 [
   {
-    "id": "ws.handshake.accept",
-    "domain": "networking",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "WebSocket Sec-WebSocket-Accept 握手摘要",
-      "en": "WebSocket Handshake Accept Key"
-    },
-    "summary": {
-      "zh-CN": "服务端将客户端 Key 拼接固定 GUID 后做 SHA-1 再 Base64 编码，返回 101 切换协议。",
-      "en": "Concatenate client key with RFC 6455 GUID, SHA-1 hash, and Base64 encode."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算模拟 Sec-WebSocket-Key 对应的 Accept 响应头",
-        "en": "Compute Sec-WebSocket-Accept for a sample client key"
-      }
-    ],
-    "termIds": [
-      "term.ws-handshake"
-    ],
-    "exampleIds": [
-      "ex.ws.handshake.accept.demo"
-    ],
-    "exerciseIds": [
-      "ex.ws.handshake.accept.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ws.frame.unmask",
-    "domain": "networking",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "WebSocket 客户端帧 4 字节掩码异或解码",
-      "en": "WebSocket 4-Byte Mask Unmasking"
-    },
-    "summary": {
-      "zh-CN": "RFC 6455 规定客户端发往服务端的帧必须使用 4 字节掩码逐字节异或混淆载荷。",
-      "en": "Clients XOR payload bytes with a 4-byte masking key: p[i] ^ mask[i % 4]."
-    },
-    "objectives": [
-      {
-        "zh-CN": "用 4 字节掩码对编码后的载荷还原原始明文",
-        "en": "Unmask XOR-encoded WebSocket payload bytes"
-      }
-    ],
-    "termIds": [
-      "term.ws-mask"
-    ],
-    "exampleIds": [
-      "ex.ws.frame.unmask.demo"
-    ],
-    "exerciseIds": [
-      "ex.ws.frame.unmask.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "sse.last.eventid",
-    "domain": "networking",
+    "id": "networking.websockets-sse.sse-vs-ws",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "SSE 事件流格式与 Last-Event-ID 断线续传",
-      "en": "SSE Format & Last-Event-ID Resume"
+      "zh-CN": "SSE 单向流 vs WebSocket 全双工"
     },
     "summary": {
-      "zh-CN": "SSE 使用纯文本 id/event/data 行传输；重连时浏览器自动携带 Last-Event-ID 请求头。",
-      "en": "SSE sends id/data lines; reconnect sends Last-Event-ID to resume missed events."
+      "zh-CN": "大模型打字机输出、股票行情推送只需**服务端 -> 客户端**单向推流，用基于普通 HTTP 的 SSE 最轻便且自带自动重连；聊天室、协作白板等双向高频交互才用 WebSocket。"
     },
     "objectives": [
       {
-        "zh-CN": "根据客户端 Last-Event-ID 过滤补发后续事件",
-        "en": "Replay only SSE events strictly after Last-Event-ID"
+        "zh-CN": "为什么 AI 流式对话普遍优先选 SSE 而不是 WebSocket？"
       }
     ],
     "termIds": [
-      "term.sse-resume"
+      "term.SSE",
+      "term.WebSocket",
+      "term.流式输出"
     ],
     "exampleIds": [
-      "ex.sse.last.eventid.demo"
-    ],
-    "exerciseIds": [
-      "ex.sse.last.eventid.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.networking.websockets-sse.sse-vs-ws.drill"
+    ]
   },
   {
-    "id": "ws.ping.heartbeat",
-    "domain": "networking",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Ping/Pong 心跳与半开连接超时踢出",
-      "en": "Ping/Pong Heartbeat Timeout"
-    },
-    "summary": {
-      "zh-CN": "定期发送 Ping 并记录最后收到 Pong 时间，超过阈值未响应即判定半开连接并关闭。",
-      "en": "Send periodic Ping; close socket if last_pong exceeds timeout threshold."
-    },
-    "objectives": [
-      {
-        "zh-CN": "在当前时刻检测哪些连接已超时未响应 Pong",
-        "en": "Identify WebSocket connections timed out waiting for Pong"
-      }
-    ],
-    "termIds": [
-      "term.ws-heartbeat"
-    ],
-    "exampleIds": [
-      "ex.ws.ping.heartbeat.demo"
-    ],
-    "exerciseIds": [
-      "ex.ws.ping.heartbeat.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ws.backpressure.drop",
-    "domain": "networking",
+    "id": "networking.websockets-sse.ws-heartbeat",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "慢消费者发送队列高水位背压断开",
-      "en": "Slow-Consumer Send Queue Backpressure"
+      "zh-CN": "WebSocket Ping/Pong 心跳保活"
     },
     "summary": {
-      "zh-CN": "为每个连接设置出站缓冲上限，积压超过 high_water 时主动断开保护服务端内存。",
-      "en": "Cap per-connection outbound buffer; drop slow clients exceeding high water."
+      "zh-CN": "手机进地铁或 NAT 表项超时会造成「半开连接」——服务端以为连接还活着却再也发不出去。定期发 Ping 帧收不到 Pong 即主动断开释放内存。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟向两个连接广播时对积压超限连接执行背压关闭",
-        "en": "Drop slow client exceeding outbound queue cap during broadcast"
+        "zh-CN": "什么叫「半开连接」（Half-Open Connection）？"
       }
     ],
     "termIds": [
-      "term.ws-backpressure"
+      "term.Ping",
+      "term.Pong",
+      "term.半开连接"
     ],
     "exampleIds": [
-      "ex.ws.backpressure.drop.demo"
-    ],
-    "exerciseIds": [
-      "ex.ws.backpressure.drop.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.networking.websockets-sse.ws-heartbeat.drill"
+    ]
   },
   {
-    "id": "ws.room.pubsub",
-    "domain": "networking",
-    "difficulty": "beginner",
+    "id": "networking.websockets-sse.reconnect-backoff",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "WebSocket 房间订阅与定向扇出广播",
-      "en": "WebSocket Room Pub/Sub Fan-Out"
+      "zh-CN": "SSE Last-Event-ID 断点续推"
     },
     "summary": {
-      "zh-CN": "维护 room -> set(conn_id) 索引，发布消息时仅向目标房间成员扇出并剔除发送者。",
-      "en": "Maintain room -> conn_ids map and fan out to room peers excluding sender."
+      "zh-CN": "SSE 断线重连时浏览器会自动带上上次收到的 `Last-Event-ID` 请求头，服务端据此只补发漏掉的消息，避免全量重推。"
     },
     "objectives": [
       {
-        "zh-CN": "向房间 room-go 广播时列出接收者集合",
-        "en": "List target recipients when broadcasting to room-go"
+        "zh-CN": "SSE 断线自动重连时浏览器通过哪个 Header 告知服务端断点？"
       }
     ],
     "termIds": [
-      "term.ws-rooms"
+      "term.Last-Event-ID",
+      "term.断线重连",
+      "term.推送"
     ],
     "exampleIds": [
-      "ex.ws.room.pubsub.demo"
-    ],
-    "exerciseIds": [
-      "ex.ws.room.pubsub.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.networking.websockets-sse.reconnect-backoff.drill"
+    ]
   }
 ]

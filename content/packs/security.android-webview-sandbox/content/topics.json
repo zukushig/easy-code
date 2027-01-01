@@ -1,176 +1,71 @@
 [
   {
-    "id": "wv.url-allowlist",
-    "domain": "security",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "shouldOverrideUrlLoading 域名白名单拦截",
-      "en": "shouldOverrideUrlLoading Host Allowlist"
-    },
-    "summary": {
-      "zh-CN": "若必须使用 WebView 展示帮助文档，必须在 `shouldOverrideUrlLoading` 严格限制仅允许可信 HTTPS 域名。",
-      "en": "Restrict WebView navigation inside shouldOverrideUrlLoading to trusted HTTPS hosts."
-    },
-    "objectives": [
-      {
-        "zh-CN": "拦截跳向 `file://` 或未授权外链域名的 WebView 导航请求",
-        "en": "Block file:// and untrusted external hosts in WebView"
-      }
-    ],
-    "termIds": [
-      "term.wv-allowlist"
-    ],
-    "exampleIds": [
-      "ex.wv.url-allowlist.demo"
-    ],
-    "exerciseIds": [
-      "ex.wv.url-allowlist.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wv.file-access-off",
-    "domain": "security",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "关闭 allowFileAccess 防止读取私有沙盒文件",
-      "en": "Disable WebView File Access"
-    },
-    "summary": {
-      "zh-CN": "显式关闭 `allowFileAccess`、`allowFileAccessFromFileURLs` 与 `allowUniversalAccessFromFileURLs`，防跨文件窃取。",
-      "en": "Set allowFileAccess=false and universal file access=false to block local file theft."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验 WebSettings 安全配置字典四项高危开关全部关闭",
-        "en": "Audit WebSettings flags ensuring all 4 file/universal toggles are false"
-      }
-    ],
-    "termIds": [
-      "term.wv-file-off"
-    ],
-    "exampleIds": [
-      "ex.wv.file-access-off.demo"
-    ],
-    "exerciseIds": [
-      "ex.wv.file-access-off.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wv.js-interface-origin",
-    "domain": "security",
+    "id": "security.android-webview-sandbox.isolated-renderer-process",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "@JavascriptInterface 来源页面校验",
-      "en": "@JavascriptInterface Origin Check"
+      "zh-CN": "独立隔离渲染进程限制 WebView 漏洞爆炸半径"
     },
     "summary": {
-      "zh-CN": "原生桥接仅在受信任第一方域名注入或配合 `WebMessageListener` 的 `allowedOriginRules` 限定来源。",
-      "en": "Prefer WebMessageListener with strict allowedOriginRules over global JS bridges."
+      "zh-CN": "Android O+ 默认将 WebView 渲染器跑在**独立 `isolatedProcess`** 中：没有普通应用 UID 权限、不能读应用私有目录。即便恶意网页利用了 JS 引擎漏洞拿下渲染进程，也摸不到宿主 App 的数据库和 Keystore。"
     },
     "objectives": [
       {
-        "zh-CN": "校验调用原生桥接的消息来源 Origin 是否命中受信任规则",
-        "en": "Validate WebMessage origin against allowedOriginRules"
+        "zh-CN": "为什么 Android 将 WebView 渲染器放进独立 `isolatedProcess`？"
       }
     ],
     "termIds": [
-      "term.web-message-listener"
+      "term.Isolated Process",
+      "term.WebView 沙盒",
+      "term.UID 隔离"
     ],
     "exampleIds": [
-      "ex.wv.js-interface-origin.demo"
-    ],
-    "exerciseIds": [
-      "ex.wv.js-interface-origin.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-webview-sandbox.isolated-renderer-process.drill"
+    ]
   },
   {
-    "id": "wv.mixed-content",
-    "domain": "security",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "MIXED_CONTENT_NEVER_ALLOW 阻断降级资源",
-      "en": "MIXED_CONTENT_NEVER_ALLOW"
-    },
-    "summary": {
-      "zh-CN": "强制设置 `mixedContentMode = MIXED_CONTENT_NEVER_ALLOW`，禁止 HTTPS 页面加载任何 HTTP 图片或脚本。",
-      "en": "Block insecure http:// subresources inside https:// pages via MIXED_CONTENT_NEVER_ALLOW."
-    },
-    "objectives": [
-      {
-        "zh-CN": "检查页面所有子资源 URL 均采用 HTTPS 协议",
-        "en": "Reject subresources using http:// inside an HTTPS page"
-      }
-    ],
-    "termIds": [
-      "term.mixed-content"
-    ],
-    "exampleIds": [
-      "ex.wv.mixed-content.demo"
-    ],
-    "exerciseIds": [
-      "ex.wv.mixed-content.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wv.safe-browsing",
-    "domain": "security",
+    "id": "security.android-webview-sandbox.disable-file-access",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "WebView SafeBrowsing 恶意网址实时拦截",
-      "en": "WebView SafeBrowsing Guard"
+      "zh-CN": "默认关闭 file:// 与跨域文件访问防窃取"
     },
     "summary": {
-      "zh-CN": "启用 Android SafeBrowsing 检查，遇到已知钓鱼或恶意软件分发域名时在加载前弹出拦截页。",
-      "en": "Android WebView SafeBrowsing blocks known phishing and malware URLs before render."
+      "zh-CN": "允许 `file://` 读取本地文件的同时若再打开 `allowUniversalAccessFromFileURLs`，攻击者诱导打开一个本地 HTML 就能把 App 私有目录打包偷传回公网。加载本地静态资源请统一改用 **`WebViewAssetLoader`** 映射到 `https://appassets.androidplatform.net/`。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 SafeBrowsing 威胁前缀检查拦截已知恶意 URL",
-        "en": "Block known phishing URL via SafeBrowsing threat check"
+        "zh-CN": "Android 官方推荐用什么组件替代直接加载 `file:///android_asset/`？"
       }
     ],
     "termIds": [
-      "term.wv-safebrowsing"
+      "term.setAllowFileAccess",
+      "term.WebViewAssetLoader",
+      "term.同源策略"
     ],
     "exampleIds": [
-      "ex.wv.safe-browsing.demo"
-    ],
-    "exerciseIds": [
-      "ex.wv.safe-browsing.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-webview-sandbox.disable-file-access.drill"
+    ]
   },
   {
-    "id": "wv.cookie-wipe",
-    "domain": "security",
-    "difficulty": "intermediate",
+    "id": "security.android-webview-sandbox.strict-js-bridge",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "退出会话时清理 CookieManager 与 WebStorage",
-      "en": "CookieManager & WebStorage Wipe"
+      "zh-CN": "用 WebMessageListener 按 Origin 白名单收敛 JS 桥"
     },
     "summary": {
-      "zh-CN": "用户切换账号或登出时必须调用 `CookieManager.removeAllCookies` 与 `WebStorage.deleteAllData` 防残留。",
-      "en": "Clear CookieManager and WebStorage on logout to prevent cross-account session leakage."
+      "zh-CN": "老式 `addJavascriptInterface` 会把接口对象注入到**每一个 iframe 和跳转后的第三方域名**。AndroidX 的 `WebViewCompat.addWebMessageListener` 支持声明精确的 `allowedOriginRules`（如 `https://app.example.com`），只给受信任源通信权。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟登出时清空 Cookie 字典与本地 WebStorage 键表",
-        "en": "Clear WebView cookies and local storage on sign-out"
+        "zh-CN": "`addWebMessageListener` 相比传统 `addJavascriptInterface` 最大的安全改进是什么？"
       }
     ],
     "termIds": [
-      "term.wv-cookie-wipe"
+      "term.WebMessageListener",
+      "term.Origin 白名单",
+      "term.JS 桥"
     ],
     "exampleIds": [
-      "ex.wv.cookie-wipe.demo"
-    ],
-    "exerciseIds": [
-      "ex.wv.cookie-wipe.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-webview-sandbox.strict-js-bridge.drill"
+    ]
   }
 ]

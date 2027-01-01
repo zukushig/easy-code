@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.gradle-android-apk.d8-r8-pipeline",
+    "title": "从 .class 到 classes.dex：R8 合并裁剪、混淆与优化",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "R8",
+      "DEX",
+      "Tree Shaking"
+    ],
+    "hook": "Android 虚拟机 ART 不直接跑 JVM 字节码。构建时先由 **javac/kotlinc** 编译出 `.class`，再经 **R8** 执行**无用类/方法裁剪（Shrink）**、**重命名混淆（Obfuscate）**与**字节码优化**，最后产出紧凑的 `classes.dex`。",
+    "predict": {
+      "language": "python",
+      "code": "methods_before, methods_after = 68000, 32000\nprint(methods_before - methods_after)",
+      "options": [
+        {
+          "label": "36000",
+          "isCorrect": true,
+          "feedback": "R8 Tree Shaking 直接砍掉了 36000 个未引用方法，避免突破单 DEX 65536 上限。"
+        },
+        {
+          "label": "32000",
+          "isCorrect": false,
+          "feedback": "32000 是裁剪后剩余的方法数。"
+        }
+      ]
+    },
+    "pitfall": "反射调用或 JSON 序列化实体类若忘了配 **`@Keep` / ProGuard keep 规则**，Debug 正常、一打 Release 包就会运行时崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "单个 `classes.dex` 文件的方法引用索引上限是 `65536`；如果 R8 裁剪前有 `75000` 个方法，至少要裁掉多少个才能装进单 DEX（`9464`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "9464\n",
+      "validationMode": "exact",
+      "hints": [
+        "75000 - 65536 = 9464。"
+      ],
+      "solutionCode": "print(75000 - 65536)"
+    },
+    "review": {
+      "question": "R8 混淆优化后的 Release APK 崩溃日志如何还原出可读的类名、方法名和行号？",
+      "answer": "使用构建同步产出的 `mapping.txt` 符号映射表配合 `retrace` 工具（或上传到崩溃平台）反混淆。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.gradle-android-apk.apk-zipalign-sign",
+    "title": "zipalign 4 字节对齐与 APK Signature Scheme v2/v3",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.gradle-android-apk.d8-r8-pipeline"
+    ],
+    "terms": [
+      "zipalign",
+      "APK v2/v3",
+      "mmap"
+    ],
+    "hook": "打包最后两步顺序**绝不能反**：先用 **`zipalign`** 把未压缩资源对齐到 4 字节（`.so` 库在 Android 15+ 需对齐到 **16 KB**），好让系统直接 `mmap` 读取不拷贝；最后再执行 **`apksigner`** 对整包写入 **v2/v3 签名**。",
+    "predict": {
+      "language": "python",
+      "code": "order = ['zipalign', 'apksigner_v2']\nprint(order[0])",
+      "options": [
+        {
+          "label": "zipalign",
+          "isCorrect": true,
+          "feedback": "v2/v3 签名保护整个 ZIP 二进制块，签名后再跑 zipalign 会直接破坏签名。"
+        },
+        {
+          "label": "apksigner_v2",
+          "isCorrect": false,
+          "feedback": "顺序反了会让 APK 安装时直接报错签名无效。"
+        }
+      ]
+    },
+    "pitfall": "别因为解压看 `META-INF/` 里没有 `.RSA/.SF` 就误以为 APK 没签名——纯 **APK Signature Scheme v2/v3** 把签名块写在 ZIP Central Directory 前面的二进制区块里。",
+    "drill": {
+      "language": "python",
+      "prompt": "面向 Android 15+ 要求原生 `.so` 动态库按 `16 KB` 页对齐，`16 KB` 等于多少字节（`16384`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16384\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 * 1024 = 16384。"
+      ],
+      "solutionCode": "print(16 * 1024)"
+    },
+    "review": {
+      "question": "为什么在使用 APK Signature Scheme v2/v3 时必须先执行 `zipalign` 再执行 `apksigner`？",
+      "answer": "v2/v3 对整个 APK 文件字节进行哈希签名；如果在签名后再改动 ZIP 字节对齐，校验必然失败导致无法安装。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.gradle-android-apk.abi-splits-aab",
+    "title": "按 ABI 拆分或上传 AAB 让用户只下载自己芯片架构的库",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.gradle-android-apk.apk-zipalign-sign"
+    ],
+    "terms": [
+      "AAB",
+      "ABI Split",
+      "包体积"
+    ],
+    "hook": "通用 Fat APK 里同时塞进了 `arm64-v8a`、`armeabi-v7a`、`x86_64` 三份 Flutter/C++ 引擎库，平白膨胀几十 MB。上架 Google Play 用 **AAB**、离线分发开 **`--split-per-abi`**，用户手机只下载自己那一份！",
+    "predict": {
+      "language": "python",
+      "code": "per_abi_mb = 18\nabis = 3\nprint(per_abi_mb * abis - per_abi_mb)",
+      "options": [
+        {
+          "label": "36",
+          "isCorrect": true,
+          "feedback": "仅保留单架构相比 3 架构 Fat APK 立省约 36 MB 下载体积。"
+        },
+        {
+          "label": "54",
+          "isCorrect": false,
+          "feedback": "用户仍需下载自己架构对应的那 18 MB。"
+        }
+      ]
+    },
+    "pitfall": "若你仍提供通用直装 APK，确保同时包含 `arm64-v8a` 以满足主流真机性能和商店要求。",
+    "drill": {
+      "language": "python",
+      "prompt": "某 Release Fat APK 含 `3` 个 ABI 架构（各占 `14 MB`），拆分单 ABI 后每个用户可节省多少 `MB` 下载流量（`28`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "28\n",
+      "validationMode": "exact",
+      "hints": [
+        "42 - 14 = 28 MB。"
+      ],
+      "solutionCode": "print(14 * 3 - 14)"
+    },
+    "review": {
+      "question": "Google Play 推荐上传 `.aab`（Android App Bundle）而不是 Fat APK 的核心优势是什么？",
+      "answer": "Play 商店按用户设备的 CPU ABI、屏幕密度与语言动态下发最精简的 Split APK，显著降低下载体积。"
+    }
+  }
+]

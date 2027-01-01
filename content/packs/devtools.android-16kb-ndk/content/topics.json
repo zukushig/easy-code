@@ -1,176 +1,71 @@
 [
   {
-    "id": "ndk.16kb-elf-align",
-    "domain": "systems",
+    "id": "devtools.android-16kb-ndk.page-size",
+    "difficulty": "beginner",
+    "title": {
+      "zh-CN": "Android 15+ 为什么转向 16KB 内存页"
+    },
+    "summary": {
+      "zh-CN": "Android 15 起部分新设备采用 `16KB` 内存页替代传统 `4KB` 页；若打包的 `.so` 动态库仍只按 `4KB` 对齐，新机上会直接拒绝加载。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "为什么不要在 NDK 代码里硬编码 `#define PAGE_SIZE 4096`？"
+      }
+    ],
+    "termIds": [
+      "term.16KB Page",
+      "term.Android 15",
+      "term.ELF"
+    ],
+    "exampleIds": [
+      "ex.devtools.android-16kb-ndk.page-size.drill"
+    ]
+  },
+  {
+    "id": "devtools.android-16kb-ndk.jni-local-ref",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "16KB ELF LOAD 段对齐要求",
-      "en": "16KB ELF PT_LOAD Alignment"
+      "zh-CN": "JNI 局部引用表溢出与释放"
     },
     "summary": {
-      "zh-CN": "Android 15+ 16KB 页设备要求 `.so` 动态库 ELF `PT_LOAD` 段的 `p_align` 至少为 `0x4000` (16384)。",
-      "en": "Android 15+ 16KB page devices require ELF PT_LOAD p_align >= 16384 bytes."
+      "zh-CN": "在 C++ JNI 循环里每次 `NewStringUTF` 或 `FindClass` 都会占一个局部引用槽；忘了在循环内调用 `DeleteLocalRef`，超过 512 项就会崩溃。"
     },
     "objectives": [
       {
-        "zh-CN": "校验 `.so` 段对齐列表是否全部满足 16KB 对齐",
-        "en": "Verify ELF segment alignments meet 16384-byte requirement"
+        "zh-CN": "JNI 局部引用表默认上限大概是多少？"
       }
     ],
     "termIds": [
-      "term.16kb-elf"
+      "term.JNI",
+      "term.DeleteLocalRef",
+      "term.本地引用"
     ],
     "exampleIds": [
-      "ex.ndk.16kb-elf-align.demo"
-    ],
-    "exerciseIds": [
-      "ex.ndk.16kb-elf-align.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-16kb-ndk.jni-local-ref.drill"
+    ]
   },
   {
-    "id": "ndk.jni-local-ref",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "JNI LocalRef 局部引用表泄漏防护",
-      "en": "JNI LocalRef Table Bounds"
-    },
-    "summary": {
-      "zh-CN": "原生循环内创建的 `jstring` 等局部引用需及时 `DeleteLocalRef`，否则超出引用表上限引发崩溃。",
-      "en": "Delete JNI local refs inside native loops to avoid overflowing the local ref table."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟循环内及时释放局部引用以将峰值占用维持在 1",
-        "en": "Keep peak JNI local refs at 1 by deleting per iteration"
-      }
-    ],
-    "termIds": [
-      "term.jni-localref"
-    ],
-    "exampleIds": [
-      "ex.ndk.jni-local-ref.demo"
-    ],
-    "exerciseIds": [
-      "ex.ndk.jni-local-ref.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ndk.hwasan-tag",
-    "domain": "systems",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "HWASan ARM64 Top-Byte-Ignore 指针标签",
-      "en": "HWASan Pointer Tagging"
-    },
-    "summary": {
-      "zh-CN": "ARM64 硬件支持忽略指针高 8 位（TBI），HWASan 将 4-8 位随机标签嵌入指针与内存颗粒以极低开销捕获 UAF。",
-      "en": "HWASan embeds tags in top pointer bits via ARM64 TBI to catch use-after-free cheaply."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验指针高 8 位标签与目标内存颗粒标签是否匹配",
-        "en": "Verify pointer top-byte tag against allocation granule tag"
-      }
-    ],
-    "termIds": [
-      "term.hwasan"
-    ],
-    "exampleIds": [
-      "ex.ndk.hwasan-tag.demo"
-    ],
-    "exerciseIds": [
-      "ex.ndk.hwasan-tag.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ndk.uncompressed-so",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "extractNativeLibs=false 直读 APK 内未压缩 SO",
-      "en": "Uncompressed .so Direct mmap"
-    },
-    "summary": {
-      "zh-CN": "在 AGP 中禁用旧版打包后，`.so` 以未压缩 4KB/16KB 对齐形式存于 APK，安装时无需解压节省双倍存储。",
-      "en": "Storing uncompressed page-aligned .so files in APK lets Android mmap directly without extraction."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算跳过 `lib/` 解压后为用户设备省下的磁盘空间",
-        "en": "Compute storage saved by skipping native library extraction"
-      }
-    ],
-    "termIds": [
-      "term.uncompressed-so"
-    ],
-    "exampleIds": [
-      "ex.ndk.uncompressed-so.demo"
-    ],
-    "exerciseIds": [
-      "ex.ndk.uncompressed-so.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ndk.mmap-pagesize",
-    "domain": "systems",
+    "id": "devtools.android-16kb-ndk.abi-split",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "sysconf(_SC_PAGESIZE) 动态页大小兼容",
-      "en": "Runtime Page Size Portability"
+      "zh-CN": "ABI 分包避免打包无用架构 .so"
     },
     "summary": {
-      "zh-CN": "原生代码严禁硬编码 `4096` 常量，必须通过 `getpagesize()` 动态对齐以同时兼容 4KB 与 16KB 设备。",
-      "en": "Never hardcode 4096 in native code; query runtime page size for 4KB/16KB portability."
+      "zh-CN": "手机真机绝大部分已是 `arm64-v8a`；把 `x86` / `x86_64` / `armeabi-v7a` 全塞进同一个万能 APK 会让安装包白白膨胀十几到几十 MB。"
     },
     "objectives": [
       {
-        "zh-CN": "根据运行时页大小将缓冲区请求向上对齐到页边界",
-        "en": "Round buffer allocation up to runtime page_size boundary"
+        "zh-CN": "为什么使用 AAB 发布通常比单一胖 APK 体积小？"
       }
     ],
     "termIds": [
-      "term.runtime-pagesize"
+      "term.arm64-v8a",
+      "term.ABI",
+      "term.APK 体积"
     ],
     "exampleIds": [
-      "ex.ndk.mmap-pagesize.demo"
-    ],
-    "exerciseIds": [
-      "ex.ndk.mmap-pagesize.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ndk.abi-filtering",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "NDK abiFilters 剔除无用架构体积",
-      "en": "NDK abiFilters Pruning"
-    },
-    "summary": {
-      "zh-CN": "打包时仅保留目标设备所需的 `arm64-v8a` 等 ABI，剔除桌面或老旧 32 位冗余库。",
-      "en": "Restricting abiFilters to needed architectures drops unused native binaries."
-    },
-    "objectives": [
-      {
-        "zh-CN": "过滤原生库列表仅保留 `arm64-v8a` 并计算体积占比",
-        "en": "Filter native libraries to arm64-v8a only"
-      }
-    ],
-    "termIds": [
-      "term.abi-filters"
-    ],
-    "exampleIds": [
-      "ex.ndk.abi-filtering.demo"
-    ],
-    "exerciseIds": [
-      "ex.ndk.abi-filtering.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-16kb-ndk.abi-split.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.supplychain-sbom.sbom-inventory",
+    "title": "SBOM 软件物料清单快速定位零日漏洞波及范围",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SBOM",
+      "SPDX",
+      "CycloneDX"
+    ],
+    "hook": "爆发像 Log4Shell 那样的零日依赖漏洞时，手动翻几百个仓库查版本根本来不及。随每次发版自动生成标准 **SBOM**（SPDX / CycloneDX 格式）记录所有直接与传递依赖版本，几秒即可全盘排查受影响服务。",
+    "predict": {
+      "language": "python",
+      "code": "direct_deps = 12\ntransitive_deps = 88\nprint(direct_deps + transitive_deps)",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "SBOM 必须覆盖全部 100 个直接与传递依赖，而不仅是手动写的 12 个。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "多数高危漏洞藏在传递依赖里。"
+        }
+      ]
+    },
+    "pitfall": "只人工维护了一份直接依赖表，完全漏掉了深藏在 4 层传递依赖里的漏洞库。",
+    "drill": {
+      "language": "python",
+      "prompt": "某项目 `15` 个直接依赖展开出 `65` 个传递依赖，完整 SBOM 应包含多少个组件条目（`80`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "15 + 65 = 80。"
+      ],
+      "solutionCode": "print(15 + 65)"
+    },
+    "review": {
+      "question": "软件物料清单（SBOM）最常见的两种国际标准格式是什么？",
+      "answer": "`SPDX` 与 `CycloneDX`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.supplychain-sbom.slsa-provenance",
+    "title": "SLSA 构建出处证明确保产物确实来自可信 CI",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.supplychain-sbom.sbom-inventory"
+    ],
+    "terms": [
+      "SLSA",
+      "Provenance",
+      "不可篡改"
+    ],
+    "hook": "攻击者即便没改源码，也能劫持打包机偷偷往二进制里插后门。**SLSA** 要求由隔离的可信 CI 为最终产物生成并签名 **Provenance（构建出处证明）**，绑定源码 Commit、构建参数与产物 SHA-256。",
+    "predict": {
+      "language": "python",
+      "code": "hash_match, sig_valid = True, False\ntrusted = hash_match and sig_valid\nprint(trusted)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "构建出处签名校验失败，拒绝部署该产物。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "sig_valid 为 False，不能信任。"
+        }
+      ]
+    },
+    "pitfall": "把个人笔记本打包的二进制直接上传生产发布，完全丧失可审计性与构建可重现性。",
+    "drill": {
+      "language": "python",
+      "prompt": "SLSA 规范从 Level 1 到最高 Level 3（常见工程分级）中，核心目标是保护源码、构建过程和什么（`1` 产物完整性，`0` 仅 UI）（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "保障源码 -> 构建 -> 产物全链路完整性。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "CI 生成并签名的 SLSA Provenance 证明文件主要用来防范什么？",
+      "answer": "防范构建过程被篡改或产物被替换为未经源码审计的恶意二进制。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.supplychain-sbom.lockfile-pinning",
+    "title": "提交 Lockfile 与 GitHub Actions SHA 固定",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.supplychain-sbom.slsa-provenance"
+    ],
+    "terms": [
+      "Lockfile",
+      "SHA Pinning",
+      "依赖投毒"
+    ],
+    "hook": "使用可变标签（如 `uses: some-action@v1`）一旦上游账号被盗，恶意代码会在下次 CI 自动执行。生产流水线应将关键依赖与 Action **固定到完整 commit SHA** 并提交 `lockfile`。",
+    "predict": {
+      "language": "python",
+      "code": "uses_sha = True\nprint('pinned' if uses_sha else 'mutable_tag')",
+      "options": [
+        {
+          "label": "pinned",
+          "isCorrect": true,
+          "feedback": "固定完整 SHA 可防止上游标签被静默覆盖移动。"
+        },
+        {
+          "label": "mutable_tag",
+          "isCorrect": false,
+          "feedback": "可变 tag @v1 可被上游强推改写。"
+        }
+      ]
+    },
+    "pitfall": "库项目常不提交 lockfile，但**可执行 App 与生产服务**必须提交 lockfile 确保每次 CI 拉到完全相同的版本与校验和。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个 Git commit 完整 SHA-1 十六进制字符串长度是多少个字符（`40`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "160 bit / 4 = 40 个十六进制字符。"
+      ],
+      "solutionCode": "print(40)"
+    },
+    "review": {
+      "question": "为什么高安全要求的 GitHub Actions 工作流要把第三方 Action 固定到完整 commit SHA 而不是 `@v1`？",
+      "answer": "Git tag 可以被移动或劫持篡改，而完整 commit SHA 不可变。"
+    }
+  }
+]

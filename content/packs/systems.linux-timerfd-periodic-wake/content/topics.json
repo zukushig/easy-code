@@ -1,192 +1,71 @@
 [
   {
-    "id": "systems.linux-timerfd-periodic-wake.monotonic-clk",
-    "domain": "systems",
+    "id": "systems.linux-timerfd-periodic-wake.timerfd-as-fd",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "timerfd 把定时器抽象为可读文件描述符"
+    },
+    "summary": {
+      "zh-CN": "传统 POSIX 信号定时器（`SIGALRM`）很难在多线程事件循环里安全处理。Linux **`timerfd_create()`** 直接返回一个普通 **fd**，到期时自动变为可读，无缝塞进 `epoll_wait()` 与网络 socket 统一调度。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "Linux 事件循环中为什么通常优先选用 `CLOCK_MONOTONIC` 而不是 `CLOCK_REALTIME` 创建 `timerfd`？"
+      }
+    ],
+    "termIds": [
+      "term.timerfd",
+      "term.epoll",
+      "term.单调时钟"
+    ],
+    "exampleIds": [
+      "ex.systems.linux-timerfd-periodic-wake.timerfd-as-fd.drill"
+    ]
+  },
+  {
+    "id": "systems.linux-timerfd-periodic-wake.uint64-expiration-count",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "read() timerfd 返回 8 字节 uint64 累计超时次数"
+    },
+    "summary": {
+      "zh-CN": "当进程繁忙错过好几次定时器滴答时，`timerfd` 不会丢失通知，而是把累计触发次数存进一个 **8 字节 `uint64_t`**。在 `epoll` 回调里调用 `read(tfd, &exp, 8)` 即可一次读出“到底迟到了几次”并重新武装。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "在 `epoll` 水平触发（LT）模式下，如果不对已到期的 `timerfd` 执行 `read()` 会发生什么？"
+      }
+    ],
+    "termIds": [
+      "term.uint64_t",
+      "term.超时合并",
+      "term.read 排空"
+    ],
+    "exampleIds": [
+      "ex.systems.linux-timerfd-periodic-wake.uint64-expiration-count.drill"
+    ]
+  },
+  {
+    "id": "systems.linux-timerfd-periodic-wake.timerfd-disarm-zero",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "CLOCK_MONOTONIC 单调时钟",
-      "en": "CLOCK_MONOTONIC Choice"
+      "zh-CN": "用 it_value=0 取消定时并避免无效唤醒（省电）"
     },
     "summary": {
-      "zh-CN": "优先使用单调时钟避免 NTP 校时或夏令时导致定时跳变。",
-      "en": "Use CLOCK_MONOTONIC so wall-clock jumps never skew timers."
+      "zh-CN": "调用 `timerfd_settime()` 并把 `it_value` 的秒和纳秒都置为 `0` 即可**停用定时器**。在移动设备或低功耗后台服务里，没有待处理任务时停掉周期 timerfd 是消除 CPU 唤醒耗电的基本功。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证CLOCK_MONOTONIC 单调时钟",
-        "en": "Understand and verify CLOCK_MONOTONIC Choice"
+        "zh-CN": "调用 `timerfd_settime()` 时，只将 `it_interval` 设为 0 与将 `it_value` 设为 0 分别有什么效果？"
       }
     ],
     "termIds": [
-      "term.systems.linux-timerfd-periodic-wake.monotonic-clk"
+      "term.itimerspec",
+      "term.disarm",
+      "term.空闲唤醒"
     ],
     "exampleIds": [
-      "ex.systems.linux-timerfd-periodic-wake.monotonic-clk.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-timerfd-periodic-wake.monotonic-clk.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-timerfd-periodic-wake.itimerspec",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "初始延迟与周期结构",
-      "en": "itimerspec Fields"
-    },
-    "summary": {
-      "zh-CN": "it_value 控制首次触发，it_interval 控制后续重复周期。",
-      "en": "it_value sets first expiration; it_interval sets repeat period."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证初始延迟与周期结构",
-        "en": "Understand and verify itimerspec Fields"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-timerfd-periodic-wake.itimerspec"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-timerfd-periodic-wake.itimerspec.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-timerfd-periodic-wake.monotonic-clk"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-timerfd-periodic-wake.itimerspec.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-timerfd-periodic-wake.uint64-exp",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "读取 uint64 过期次数",
-      "en": "Read uint64 Expiration Count"
-    },
-    "summary": {
-      "zh-CN": "触发后必须 read 8 字节计数器获取错过的触发累计次数。",
-      "en": "Read the 8-byte uint64 counter to clear readiness and catch misses."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证读取 uint64 过期次数",
-        "en": "Understand and verify Read uint64 Expiration Count"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-timerfd-periodic-wake.uint64-exp"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-timerfd-periodic-wake.uint64-exp.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-timerfd-periodic-wake.itimerspec"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-timerfd-periodic-wake.uint64-exp.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-timerfd-periodic-wake.epoll-unify",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "与 epoll 统一复用",
-      "en": "Unified epoll Integration"
-    },
-    "summary": {
-      "zh-CN": "timerfd 本身是文件描述符，可直接加入 epoll 与 IO 统一等待。",
-      "en": "Register timerfd inside epoll alongside sockets and pipes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证与 epoll 统一复用",
-        "en": "Understand and verify Unified epoll Integration"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-timerfd-periodic-wake.epoll-unify"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-timerfd-periodic-wake.epoll-unify.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-timerfd-periodic-wake.uint64-exp"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-timerfd-periodic-wake.epoll-unify.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-timerfd-periodic-wake.nonblock-cloexec",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "TFD_NONBLOCK 与 TFD_CLOEXEC",
-      "en": "Nonblock & Cloexec Flags"
-    },
-    "summary": {
-      "zh-CN": "创建时附加非阻塞与 exec 自动关闭标志防止描述符泄漏。",
-      "en": "Set TFD_NONBLOCK and TFD_CLOEXEC on creation to avoid leaks."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证TFD_NONBLOCK 与 TFD_CLOEXEC",
-        "en": "Understand and verify Nonblock & Cloexec Flags"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-timerfd-periodic-wake.nonblock-cloexec"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-timerfd-periodic-wake.nonblock-cloexec.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-timerfd-periodic-wake.epoll-unify"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-timerfd-periodic-wake.nonblock-cloexec.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-timerfd-periodic-wake.coalesce-ticks",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "合并唤醒节能",
-      "en": "Coalesced Wakeup Savings"
-    },
-    "summary": {
-      "zh-CN": "合并高频微任务到单一周期窗口减少 CPU 唤醒功耗。",
-      "en": "Coalesce periodic tasks into fewer ticks to save battery."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证合并唤醒节能",
-        "en": "Understand and verify Coalesced Wakeup Savings"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-timerfd-periodic-wake.coalesce-ticks"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-timerfd-periodic-wake.coalesce-ticks.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-timerfd-periodic-wake.nonblock-cloexec"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-timerfd-periodic-wake.coalesce-ticks.exercise"
+      "ex.systems.linux-timerfd-periodic-wake.timerfd-disarm-zero.drill"
     ]
   }
 ]

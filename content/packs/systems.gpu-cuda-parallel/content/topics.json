@@ -1,176 +1,71 @@
 [
   {
-    "id": "gpu.warp.simt",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Warp 32 线程 SIMT 锁步调度",
-      "en": "Warp 32-Thread SIMT Execution"
-    },
-    "summary": {
-      "zh-CN": "GPU 以 32 个线程为一个 Warp 锁步执行同一指令流，用大线程数掩盖访存延迟。",
-      "en": "GPUs schedule 32-thread warps in lockstep to hide memory latency."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算运行 1,000 个元素向量加法所需的最少 Warp 数量与线程总数",
-        "en": "Compute warps and padded threads for 1,000 elements"
-      }
-    ],
-    "termIds": [
-      "term.gpu-warp"
-    ],
-    "exampleIds": [
-      "ex.gpu.warp.simt.demo"
-    ],
-    "exerciseIds": [
-      "ex.gpu.warp.simt.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gpu.warp.divergence",
-    "domain": "systems",
+    "id": "systems.gpu-cuda-parallel.warp-simt",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Warp 分支发散与执行掩码串行化",
-      "en": "Warp Branch Divergence"
+      "zh-CN": "Warp 32 线程 SIMT 执行与分支发散"
     },
     "summary": {
-      "zh-CN": "同一 Warp 内若部分线程走 if、部分走 else，硬件需串行执行两支并掩码屏蔽。",
-      "en": "Divergent if/else inside one warp serializes both paths via active masks."
+      "zh-CN": "NVIDIA GPU 以 **Warp（32 个线程）**为最小调度单元，采用单指令多线程（SIMT）同步执行。如果同一个 Warp 里一半线程走 `if`、另一半走 `else`，硬件不得不串行执行两个分支（分支发散），吞吐直接减半。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 8 线程微缩 Warp 在奇偶分支下的掩码串行执行",
-        "en": "Simulate active-mask serialization on an 8-lane divergent branch"
+        "zh-CN": "什么是 CUDA 中的 Warp 分支发散（Warp Divergence）？"
       }
     ],
     "termIds": [
-      "term.gpu-divergence"
+      "term.Warp",
+      "term.SIMT",
+      "term.分支发散"
     ],
     "exampleIds": [
-      "ex.gpu.warp.divergence.demo"
-    ],
-    "exerciseIds": [
-      "ex.gpu.warp.divergence.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.gpu-cuda-parallel.warp-simt.drill"
+    ]
   },
   {
-    "id": "gpu.smem.bank",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Shared Memory 32 Bank 冲突检测",
-      "en": "Shared Memory Bank Conflicts"
-    },
-    "summary": {
-      "zh-CN": "共享内存分为 32 个 4 字节 Bank；同 Warp 多线程访问同一 Bank 不同地址会串行冲突。",
-      "en": "32 banks serve parallel reads unless threads hit different words in one bank."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算步长为 2 访问 32 个 Bank 时单次事务的最大冲突路数",
-        "en": "Compute max bank conflict degree for stride-2 access"
-      }
-    ],
-    "termIds": [
-      "term.gpu-bank-conflict"
-    ],
-    "exampleIds": [
-      "ex.gpu.smem.bank.demo"
-    ],
-    "exerciseIds": [
-      "ex.gpu.smem.bank.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gpu.mem.coalescing",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Global Memory 合并访存事务",
-      "en": "Coalesced Global Memory Access"
-    },
-    "summary": {
-      "zh-CN": "相邻线程读取连续 128B 缓存行地址时合并为最少内存事务，跨步读取则浪费带宽。",
-      "en": "Adjacent threads reading contiguous 128B cache lines coalesce transactions."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对比连续步长 1 与跨步 32 访问 128B 缓存行触发的事务次数",
-        "en": "Compare 128B cache line transactions for stride 1 vs stride 32"
-      }
-    ],
-    "termIds": [
-      "term.gpu-coalescing"
-    ],
-    "exampleIds": [
-      "ex.gpu.mem.coalescing.demo"
-    ],
-    "exerciseIds": [
-      "ex.gpu.mem.coalescing.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gpu.algo.reduction",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "树形并行归约 O(log N) 步收敛",
-      "en": "Parallel Tree Reduction"
-    },
-    "summary": {
-      "zh-CN": "每步将活跃线程数折半并做跨步累加，仅需 log2(N) 轮即可归约整块数据。",
-      "en": "Halve active threads each step to sum N elements in log2(N) rounds."
-    },
-    "objectives": [
-      {
-        "zh-CN": "用树形折半归约求和 8 元素数组并记录每轮长度",
-        "en": "Reduce 8-element array via tree halving steps"
-      }
-    ],
-    "termIds": [
-      "term.gpu-reduction"
-    ],
-    "exampleIds": [
-      "ex.gpu.algo.reduction.demo"
-    ],
-    "exerciseIds": [
-      "ex.gpu.algo.reduction.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gpu.sm.occupancy",
-    "domain": "systems",
+    "id": "systems.gpu-cuda-parallel.memory-hierarchy",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "SM 占用率 Occupancy 与寄存器受限",
-      "en": "SM Occupancy & Register Limits"
+      "zh-CN": "共享内存 Tiling 避免全局显存瓶颈"
     },
     "summary": {
-      "zh-CN": "单个 SM 最大驻留 Warp 数受限于每线程寄存器用量与每块共享内存上限。",
-      "en": "Active warps per SM are capped by register file and shared memory budgets."
+      "zh-CN": "GPU 全局显存（HBM/GDDR）延迟高达数百周期，而片上 **Shared Memory** 带宽高得多且延迟极低。矩阵乘等算子常把小块数据（Tile）搬进 Shared Memory 重复复用，大幅减少全局显存访存。"
     },
     "objectives": [
       {
-        "zh-CN": "根据 65536 寄存器与每线程 64 寄存器计算 SM 理论最大活跃线程",
-        "en": "Compute max resident warps given 65536 registers and 64 regs/thread"
+        "zh-CN": "在 CUDA 核函数里把数据协同搬运进 Shared Memory 后，为什么必须调用 `__syncthreads()`？"
       }
     ],
     "termIds": [
-      "term.gpu-occupancy"
+      "term.Shared Memory",
+      "term.HBM",
+      "term.Tiling"
     ],
     "exampleIds": [
-      "ex.gpu.sm.occupancy.demo"
+      "ex.systems.gpu-cuda-parallel.memory-hierarchy.drill"
+    ]
+  },
+  {
+    "id": "systems.gpu-cuda-parallel.coalesced-access",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "合并访存（Coalesced Access）打满显存带宽"
+    },
+    "summary": {
+      "zh-CN": "当一个 Warp 里相邻线程访问**连续对齐**的全局显存地址时，硬件会把 32 次请求合并成极少几次内存事务；如果按大步长跨行随机跳读，显存带宽利用率可能骤降 10 倍以上。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "什么是 GPU 全局内存的合并访存（Coalesced Access）？"
+      }
     ],
-    "exerciseIds": [
-      "ex.gpu.sm.occupancy.exercise"
+    "termIds": [
+      "term.合并访存",
+      "term.缓存行",
+      "term.步长"
     ],
-    "estimatedMinutes": 15
+    "exampleIds": [
+      "ex.systems.gpu-cuda-parallel.coalesced-access.drill"
+    ]
   }
 ]

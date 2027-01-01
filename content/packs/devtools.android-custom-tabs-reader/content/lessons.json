@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-custom-tabs-reader.warmup-prefetch",
+    "title": "warmup 与 mayLaunchUrl 预热提速",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Custom Tabs",
+      "warmup",
+      "mayLaunchUrl"
+    ],
+    "hook": "相比内嵌笨重且隔离性差的 `WebView`，Custom Tabs 复用用户默认浏览器进程并共享登录态。在用户即将点击前调用 `warmup(0)` 和 `mayLaunchUrl(uri)` 可提前完成 DNS/TLS 握手。",
+    "predict": {
+      "language": "python",
+      "code": "cold_ms, warm_ms = 950, 220\nprint(cold_ms - warm_ms)",
+      "options": [
+        {
+          "label": "730",
+          "isCorrect": true,
+          "feedback": "预热后首屏打开耗时缩短约 730ms。"
+        },
+        {
+          "label": "220",
+          "isCorrect": false,
+          "feedback": "差值为 950 - 220 = 730。"
+        }
+      ]
+    },
+    "pitfall": "在首页刚启动时无差别对数十个链接调用 `mayLaunchUrl`，会浪费用户流量和电量。",
+    "drill": {
+      "language": "python",
+      "prompt": "冷开 `1000ms` 降至预热后 `250ms`，提速百分比整数是多少（`75`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "75\n",
+      "validationMode": "exact",
+      "hints": [
+        "750 / 1000 * 100。"
+      ],
+      "solutionCode": "print(int((1000 - 250) / 1000 * 100))"
+    },
+    "review": {
+      "question": "Custom Tabs 相比自建 WebView 在打开外部网页时的主要优势是什么？",
+      "answer": "复用系统默认浏览器进程、自动共享安全补丁和登录态、加载更快且内存隔离更好。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-custom-tabs-reader.scheme-allowlist",
+    "title": "URL Scheme 白名单拦截危险协议",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-custom-tabs-reader.warmup-prefetch"
+    ],
+    "terms": [
+      "https",
+      "Scheme 白名单",
+      "安全跳转"
+    ],
+    "hook": "打开用户点击或 Markdown 中提取的外部链接前，务必校验 `uri.scheme` 属于 `{'https', 'http'}`（推荐优先仅允许 `https`），拦截 `javascript:`、`file:` 或恶意深链。",
+    "predict": {
+      "language": "python",
+      "code": "def ok(u): return u.startswith('https://')\nprint(ok('javascript:alert(1)'))",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "非 https 协议会被白名单直接拦截。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "javascript: 是危险伪协议。"
+        }
+      ]
+    },
+    "pitfall": "用黑名单只拦 `javascript:` 极易被大小写混淆或 `data:`、`intent:` 等其他协议绕过，必须坚持白名单校验。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计列表中通过 `https://` 白名单的链接数：`['https://a.dev', 'file:///etc/passwd', 'https://b.dev']`（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 https:// 开头项。"
+      ],
+      "solutionCode": "u = ['https://a.dev', 'file:///etc/passwd', 'https://b.dev']\nprint(sum(1 for x in u if x.startswith('https://')))"
+    },
+    "review": {
+      "question": "校验外部跳转链接协议时为什么要用白名单而非黑名单？",
+      "answer": "黑名单容易遗漏 file、data、intent 等危险协议或大小写变体，白名单仅放行明确安全的 https/http。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-custom-tabs-reader.fallback-browser",
+    "title": "无支持浏览器时的安全降级",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-custom-tabs-reader.scheme-allowlist"
+    ],
+    "terms": [
+      "ActivityNotFoundException",
+      "降级兜底",
+      "无崩溃"
+    ],
+    "hook": "部分定制 ROM 或精简设备可能未安装支持 Custom Tabs 的浏览器。调用 `launchUrl()` 时应包裹 `try/catch (ActivityNotFoundException)` 并降级到系统 `ACTION_VIEW` 或复制链接提示。",
+    "predict": {
+      "language": "python",
+      "code": "has_ct = False\nhas_browser = True\nmode = 'ct' if has_ct else ('view' if has_browser else 'copy')\nprint(mode)",
+      "options": [
+        {
+          "label": "view",
+          "isCorrect": true,
+          "feedback": "无 Custom Tabs 支持时平滑降级为普通 ACTION_VIEW。"
+        },
+        {
+          "label": "ct",
+          "isCorrect": false,
+          "feedback": "has_ct 为 False。"
+        }
+      ]
+    },
+    "pitfall": "未捕获 `ActivityNotFoundException` 会导致用户在精简平板或模拟器上点击任意文档链接直接闪退。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `has_ct=False` 且 `has_browser=False` 时，返回降级动作名（`copy`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "copy\n",
+      "validationMode": "exact",
+      "hints": [
+        "最终回退到 copy。"
+      ],
+      "solutionCode": "print('ct' if False else ('view' if False else 'copy'))"
+    },
+    "review": {
+      "question": "精简设备未安装支持 Custom Tabs 的浏览器时，推荐的兜底顺序是什么？",
+      "answer": "先降级为标准 ACTION_VIEW，若仍无浏览器则提示并复制链接到剪贴板。"
+    }
+  }
+]

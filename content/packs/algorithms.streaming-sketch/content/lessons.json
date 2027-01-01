@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.streaming-sketch.hyperloglog-uv",
+    "title": "HyperLogLog 用 12 KB 内存估算十亿级 UV",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "HyperLogLog",
+      "基数估计",
+      "前导零"
+    ],
+    "hook": "精确统计十亿独立用户需要数 GB 哈希表。HyperLogLog 把哈希值分桶到 `m = 2^b` 个寄存器，只记录每个桶中**前导零个数加一的最大值** `rho`，再用调和平均消除极端值干扰，标准误差约 `1.04 / sqrt(m)`。",
+    "predict": {
+      "language": "python",
+      "code": "import math\nm = 16384  # 2^14\nerr = 1.04 / math.sqrt(m)\nprint(round(err * 100, 2))",
+      "options": [
+        {
+          "label": "0.81",
+          "isCorrect": true,
+          "feedback": "Redis 的 16384 桶 HLL 仅占约 12 KB，标准误差约 0.81%。"
+        },
+        {
+          "label": "2.5",
+          "isCorrect": false,
+          "feedback": "sqrt(16384) = 128，1.04 / 128 ≈ 0.0081，即 0.81%。"
+        }
+      ]
+    },
+    "pitfall": "HyperLogLog 适合**去重计数（UV）和并集估算**，但不能回答“某个具体用户是否出现过”，也不支持直接删减元素。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 HyperLogLog 使用 `m = 4096` 个桶，每个桶占 `6` bit，总内存占用多少字节（`3072`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3072\n",
+      "validationMode": "exact",
+      "hints": [
+        "4096 * 6 / 8 = 3072 字节（3 KB）。"
+      ],
+      "solutionCode": "print(4096 * 6 // 8)"
+    },
+    "review": {
+      "question": "两个分片各自维护的 HyperLogLog 如何合并出全局 UV 估计？",
+      "answer": "对相同索引的桶逐一取最大值（`max(regA[i], regB[i])`），即可得到无损的并集 Sketch。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.streaming-sketch.count-min-sketch",
+    "title": "Count-Min Sketch 统计高频重元素（Heavy Hitters）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.streaming-sketch.hyperloglog-uv"
+    ],
+    "terms": [
+      "Count-Min Sketch",
+      "单边误差",
+      "Heavy Hitters"
+    ],
+    "hook": "Count-Min Sketch 维护一个 `d` 行 `w` 列的二维计数器矩阵，每行使用独立哈希函数。更新时把 `d` 个位置各加 1，查询时取这 `d` 个位置的**最小值**——只会因哈希冲突而高估，**绝不会低估**。",
+    "predict": {
+      "language": "python",
+      "code": "rows = [14, 9, 11, 9]\nprint(min(rows))",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "取最小值 9 以最大限度剔除其他 key 碰撞带来的虚高计数。"
+        },
+        {
+          "label": "11",
+          "isCorrect": false,
+          "feedback": "平均值会放大碰撞噪声；CMS 严格取最小值。"
+        }
+      ]
+    },
+    "pitfall": "CMS 的误差是**单边高估误差**；如果某低频 key 恰好在每一行都撞上大热 key，查询值仍会被明显放大。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个 `d = 5` 行、`w = 1024` 列的 Count-Min Sketch，每个计数器用 `4` 字节 uint32 存储，总字节数是多少（`20480`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "20480\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 * 1024 * 4 = 20480 字节（20 KB）。"
+      ],
+      "solutionCode": "print(5 * 1024 * 4)"
+    },
+    "review": {
+      "question": "为什么 Count-Min Sketch 查询时要取多行计数的最小值而不是平均值？",
+      "answer": "哈希冲突只会让计数器变大而不会变小，因此最小值是最接近真实频次的上界估计。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.streaming-sketch.reservoir-sampling",
+    "title": "蓄水池抽样在未知长度数据流中均匀采样 k 条",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.streaming-sketch.count-min-sketch"
+    ],
+    "terms": [
+      "蓄水池抽样",
+      "等概率",
+      "流式处理"
+    ],
+    "hook": "面对不知总长度 `N` 的日志流，先直接装入前 `k` 条；处理第 `i` 条（从 `1` 开始，`i > k`）时，以 `k / i` 的概率生成随机数替换池中任意一个位置。数学归纳法保证最终每条元素被保留的概率严格等于 **`k / N`**。",
+    "predict": {
+      "language": "python",
+      "code": "k, i = 5, 20\nprob = k / i\nprint(prob)",
+      "options": [
+        {
+          "label": "0.25",
+          "isCorrect": true,
+          "feedback": "第 20 条元素被选中入池的概率为 5 / 20 = 0.25。"
+        },
+        {
+          "label": "0.2",
+          "isCorrect": false,
+          "feedback": "分子是水池容量 k = 5，不是 4。"
+        }
+      ]
+    },
+    "pitfall": "若误用 `(k - 1) / i` 或 `1 / i` 作为替换概率，样本分布将严重偏向流头部或流尾部。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果蓄水池容量 `k = 10`，当数据流总共经过 `100` 条记录后，任意单条记录留在水池中的概率（百分比整数）是多少（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "k / N = 10 / 100 = 10%。"
+      ],
+      "solutionCode": "print(int(10 / 100 * 100))"
+    },
+    "review": {
+      "question": "蓄水池抽样算法的空间复杂度是多少？",
+      "answer": "`O(k)`，只与目标样本容量 `k` 有关，与输入数据流总长度 `N` 无关。"
+    }
+  }
+]

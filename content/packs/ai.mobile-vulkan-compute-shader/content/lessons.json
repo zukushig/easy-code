@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-vulkan-compute-shader.compute-workgroups",
+    "title": "Vulkan Compute Shader 与 Workgroup 并行派发",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Vulkan",
+      "Compute Shader",
+      "Workgroup"
+    ],
+    "hook": "跨厂商 Android 手机（高通/联发科/华为）难以只靠单一私有 NPU SDK 覆盖。Vulkan **Compute Shader** 直接利用移动 GPU 并行计算，按 `local_size_x/y/z` 切分线程组（Workgroup）加速矩阵乘与注意力。",
+    "predict": {
+      "language": "python",
+      "code": "total_n = 256\nwg_size = 64\nprint((total_n + wg_size - 1) // wg_size)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "需要 dispatch 4 个工作组覆盖全部 256 个元素。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "64 是每个工作组内的调用数。"
+        }
+      ]
+    },
+    "pitfall": "派发维度忘记向上取整，会导致末尾不足一个 Workgroup 的矩阵行/列漏算。",
+    "drill": {
+      "language": "python",
+      "prompt": "若向量长度 `1000`，每个 Workgroup 含 `128` 个线程，向上取整需要派发几个工作组（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "ceil(1000 / 128) = 8。"
+      ],
+      "solutionCode": "print((1000 + 127) // 128)"
+    },
+    "review": {
+      "question": "为什么端侧推理引擎（如 llama.cpp）常提供 Vulkan 后端？",
+      "answer": "跨 Adreno、Mali 等不同品牌移动 GPU 兼容性好，无需绑定单一厂商闭源驱动。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-vulkan-compute-shader.fp16-subgroup-ops",
+    "title": "FP16 算术与 Subgroup 归约提升吞吐",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-vulkan-compute-shader.compute-workgroups"
+    ],
+    "terms": [
+      "FP16",
+      "Subgroup",
+      "归约"
+    ],
+    "hook": "移动 GPU 的 FP16（半精度）吞吐通常是 FP32 的 **2 倍**，显存带宽减半。在 Softmax / RMSNorm 归约时使用 Vulkan `subgroupAdd` 直接在寄存器间横向求和，远快于走 Shared Memory。",
+    "predict": {
+      "language": "python",
+      "code": "fp32_mb = 2000\nfp16_mb = fp32_mb // 2\nprint(fp16_mb)",
+      "options": [
+        {
+          "label": "1000",
+          "isCorrect": true,
+          "feedback": "改用 FP16 后权重与激活显存占用直接减半为 1000MB。"
+        },
+        {
+          "label": "500",
+          "isCorrect": false,
+          "feedback": "500MB 是 INT8 的体积。"
+        }
+      ]
+    },
+    "pitfall": "直接对超大激活值做 FP16 累加容易溢出变 `NaN/Inf`，通常需要关键累加器保持 FP32。",
+    "drill": {
+      "language": "python",
+      "prompt": "某模型 FP32 权重占 `1600` MB，改用 FP16 存储可节省多少 MB 内存（`800`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "800\n",
+      "validationMode": "exact",
+      "hints": [
+        "1600 - 800 = 800。"
+      ],
+      "solutionCode": "print(1600 - 1600 // 2)"
+    },
+    "review": {
+      "question": "移动 GPU 计算 RMSNorm 或 Softmax 时，为什么优先用 Subgroup 归约？",
+      "answer": "同一 Subgroup 线程间可在寄存器级极速求和，减少 Shared Memory 访存与同步屏障开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-vulkan-compute-shader.pipeline-barrier",
+    "title": "Command Buffer 批量提交与内存屏障",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-vulkan-compute-shader.fp16-subgroup-ops"
+    ],
+    "terms": [
+      "Command Buffer",
+      "Memory Barrier",
+      "GPU 同步"
+    ],
+    "hook": "每执行一层算子就 `vkQueueSubmit` 并等 CPU 回读会让移动 GPU 严重空转。应把一整次前向传播的多层 Compute Shader 录制到同一个 **Command Buffer** 中，层间仅插入轻量 `vkCmdPipelineBarrier`。",
+    "predict": {
+      "language": "python",
+      "code": "layers = 24\nsubmits_batched = 1\nprint(layers - submits_batched)",
+      "options": [
+        {
+          "label": "23",
+          "isCorrect": true,
+          "feedback": "合并为一个 Command Buffer 减少了 23 次提交与 CPU/GPU 同步开销。"
+        },
+        {
+          "label": "24",
+          "isCorrect": false,
+          "feedback": "仍需 1 次批量提交。"
+        }
+      ]
+    },
+    "pitfall": "层间忘记插入写入到读取的 `PipelineBarrier`，移动 GPU 乱序执行会读到上一层尚未写完的激活值。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个 `32` 层模型逐层提交需 `32` 次 `vkQueueSubmit`，改为每 `8` 层一批只需几次提交（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "32 // 8 = 4。"
+      ],
+      "solutionCode": "print(32 // 8)"
+    },
+    "review": {
+      "question": "在 Vulkan 中连续录制两层依赖 Compute Shader 时，中间为什么必须加 Barrier？",
+      "answer": "确保前一层对输出缓冲区的写入对后一层读取可见，防止 GPU 乱序执行产生脏读。"
+    }
+  }
+]

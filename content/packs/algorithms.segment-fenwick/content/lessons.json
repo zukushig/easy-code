@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.segment-fenwick.fenwick-lowbit",
+    "title": "树状数组用 lowbit(x) = x & -x 在 O(log N) 维护前缀和",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Fenwick Tree",
+      "lowbit",
+      "前缀和"
+    ],
+    "hook": "需要频繁**单点修改 + 区间求和**时，前缀和数组每次修改要 `O(N)`。**树状数组（BIT）**用一行位运算 **`x & -x`** 拿到最低位 `1`，10 行代码就能实现 **`O(log N)` 单点增改与前缀和查询**，常数极小。",
+    "predict": {
+      "language": "python",
+      "code": "for x in [6, 8, 12]:\n    print(x & -x, end=' ')",
+      "options": [
+        {
+          "label": "2 8 4",
+          "isCorrect": true,
+          "feedback": "6=110b->2, 8=1000b->8, 12=1100b->4。"
+        },
+        {
+          "label": "1 8 2",
+          "isCorrect": false,
+          "feedback": "x & -x 提取的是二进制最低位 1 对应的 2 的幂值。"
+        }
+      ]
+    },
+    "pitfall": "树状数组**必须采用 1-based 下标（从 1 开始）**；若传入下标 `0`，`0 & -0 == 0` 会导致 `while` 更新循环永远死循环！",
+    "drill": {
+      "language": "python",
+      "prompt": "计算整数 `24`（二进制 `11000`）的 `lowbit(24)` 值（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "24 & -24 = 8。"
+      ],
+      "solutionCode": "print(24 & -24)"
+    },
+    "review": {
+      "question": "树状数组（Fenwick Tree）的下标为什么必须从 `1` 开始而不能从 `0` 开始？",
+      "answer": "因为 `lowbit(0) = 0 & 0 = 0`，从 0 更新时索引 `i += lowbit(i)` 永不前进会陷入死循环。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.segment-fenwick.segment-tree-merge",
+    "title": "线段树支持任意满足结合律的区间查询",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.segment-fenwick.fenwick-lowbit"
+    ],
+    "terms": [
+      "线段树",
+      "结合律",
+      "4N 空间"
+    ],
+    "hook": "树状数组依赖可减性（如加法），遇到**区间最值（RMQ）、区间 GCD、最大子段和**等不可减操作就束手无策。**线段树**把区间二分切成完全二叉树，只要合并操作满足**结合律**，就能在 **`O(log N)`** 内支持任意修改与查询。",
+    "predict": {
+      "language": "python",
+      "code": "n = 10\nprint(4 * n)",
+      "options": [
+        {
+          "label": "40",
+          "isCorrect": true,
+          "feedback": "堆式存储递归线段树通常安全开辟 4*N 数组空间防止越界。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "递归堆式布局最底层可能存在空洞，2*N 不够，标准安全上界是 4*N。"
+        }
+      ]
+    },
+    "pitfall": "区间合并 `push_up` 必须把左右孩子节点聚合；单点修改回溯后如果忘了调用 `push_up`，祖先节点将永远保留陈旧值。",
+    "drill": {
+      "language": "python",
+      "prompt": "若原数组长度为 `100`，采用标准递归堆式线段树开数组时，保守安全容量 `4 * N` 是多少（`400`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "400\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 * 100 = 400。"
+      ],
+      "solutionCode": "print(4 * 100)"
+    },
+    "review": {
+      "question": "相比树状数组（BIT），线段树最核心的功能扩展是什么？",
+      "answer": "不要求操作具有逆运算（可减性），能维护区间最值、GCD、区间赋值、最大子段和等任意满足结合律的聚合信息。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.segment-fenwick.lazy-tag-range-update",
+    "title": "Lazy 懒标记让区间修改也维持在 O(log N)",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.segment-fenwick.segment-tree-merge"
+    ],
+    "terms": [
+      "懒标记",
+      "push_down",
+      "区间修改"
+    ],
+    "hook": "给 `[l, r]` 整段加 5 时如果一路改到叶子节点，单次就退化成 `O(N)`。**懒标记（Lazy Tag）**在当前节点区间被完全覆盖时**先打个欠条账本立刻返回**；直到日后真正需要往孩子节点下钻时才 `push_down` 结账。",
+    "predict": {
+      "language": "python",
+      "code": "l, r, add_val = 2, 6, 5\ndelta = (r - l + 1) * add_val\nprint(delta)",
+      "options": [
+        {
+          "label": "25",
+          "isCorrect": true,
+          "feedback": "闭区间 [2,6] 共 5 个元素，整段加 5 后节点区间和直接增 25。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "闭区间长度是 r - l + 1 = 5，不是 4。"
+        }
+      ]
+    },
+    "pitfall": "同时支持“区间乘法 + 区间加法”时，**必须先下放乘法标记再下放加法标记**，否则加法部分会被漏乘。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个线段树节点覆盖区间 `[10, 19]`（长度 10），原区间和为 `50`，打上 `+3` 懒标记后新区间和立刻变为多少（`80`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 + 10 * 3 = 80。"
+      ],
+      "solutionCode": "print(50 + (19 - 10 + 1) * 3)"
+    },
+    "review": {
+      "question": "线段树中如果忘记在进入左右子树之前调用 `push_down()`，会产生什么错误？",
+      "answer": "父节点上暂存的历史懒标记没有同步给子节点，导致查询或后续修改读到过期的旧值。"
+    }
+  }
+]

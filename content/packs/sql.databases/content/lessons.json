@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "sql.basics.where-having",
+    "title": "WHERE 与 HAVING 的执行顺序",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "WHERE",
+      "HAVING",
+      "GROUP BY"
+    ],
+    "hook": "`WHERE` 在分组之前筛掉不符合条件的原始行，`HAVING` 在 `GROUP BY` 聚合之后筛掉不符合条件的分组。",
+    "predict": {
+      "language": "sql",
+      "code": "SELECT dept, COUNT(*) AS c\nFROM emp\nWHERE salary > 5000\nGROUP BY dept\nHAVING COUNT(*) >= 2;",
+      "options": [
+        {
+          "label": "先筛工资再分组，最后保留人数>=2的部门",
+          "isCorrect": true,
+          "feedback": "执行顺序为 FROM -> WHERE -> GROUP BY -> HAVING -> SELECT。"
+        },
+        {
+          "label": "先分组再按工资过滤",
+          "isCorrect": false,
+          "feedback": "WHERE 总是先于 GROUP BY 执行。"
+        }
+      ]
+    },
+    "pitfall": "不能在 `WHERE` 里直接写 `COUNT(*)` 或 `SUM(...)` 等聚合函数，这类条件必须放进 `HAVING`。",
+    "drill": {
+      "language": "sql",
+      "prompt": "用一句话写出 `WHERE` 后紧接着执行的聚合子句关键字。",
+      "starterCode": "GROUP BY",
+      "expectedOutput": "GROUP BY\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `GROUP BY`。"
+      ]
+    },
+    "review": {
+      "question": "聚合条件（如 `COUNT(*) > 3`）应该写在 `WHERE` 还是 `HAVING`？",
+      "answer": "写在 `HAVING` 中，因为它在 `GROUP BY` 聚合完成后执行。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "sql.basics.left-join",
+    "title": "LEFT JOIN 条件放在 ON 与 WHERE 的差别",
+    "difficulty": "intermediate",
+    "prereq": [
+      "sql.basics.where-having"
+    ],
+    "terms": [
+      "LEFT JOIN",
+      "ON",
+      "NULL"
+    ],
+    "hook": "`LEFT JOIN` 会保留左表所有行；但如果把**右表过滤条件**误放进 `WHERE`，右表为 `NULL` 的行会被筛掉，退化成 `INNER JOIN`。",
+    "predict": {
+      "language": "sql",
+      "code": "SELECT u.name, o.id\nFROM users u\nLEFT JOIN orders o ON u.id = o.user_id\nWHERE o.status = 'paid';",
+      "options": [
+        {
+          "label": "没有订单的用户会被过滤掉",
+          "isCorrect": true,
+          "feedback": "WHERE 会淘汰 o.status 为 NULL 的未下单用户，等效 INNER JOIN。"
+        },
+        {
+          "label": "仍然保留所有用户",
+          "isCorrect": false,
+          "feedback": "过滤条件需要放进 ON 子句才会保留左表全部行。"
+        }
+      ]
+    },
+    "pitfall": "想统计「每个用户（含 0 单用户）已支付订单数」，必须把 `o.status = 'paid'` 写在 `ON` 子句里，并用 `COUNT(o.id)` 而不是 `COUNT(*)`。",
+    "drill": {
+      "language": "sql",
+      "prompt": "写出保留左表所有行的连接关键字。",
+      "starterCode": "INNER JOIN",
+      "expectedOutput": "LEFT JOIN\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `LEFT JOIN`。"
+      ],
+      "solutionCode": "LEFT JOIN"
+    },
+    "review": {
+      "question": "在 `LEFT JOIN` 后对右表字段加 `WHERE r.col = 'x'` 会导致什么结果？",
+      "answer": "右表匹配不到时 `r.col` 为 `NULL`，会被 `WHERE` 过滤掉，使 `LEFT JOIN` 退化为 `INNER JOIN`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "sql.basics.index-prefix",
+    "title": "联合索引的最左前缀原则",
+    "difficulty": "intermediate",
+    "prereq": [
+      "sql.basics.left-join"
+    ],
+    "terms": [
+      "B+树索引",
+      "联合索引",
+      "最左前缀"
+    ],
+    "hook": "联合索引 `(a, b, c)` 像先按姓、再按名排序的电话簿：只查姓能用上索引，跳过姓直接查名就很难直接定位。",
+    "predict": {
+      "language": "sql",
+      "code": "-- 已建索引 idx_ab (user_id, created_at)\nSELECT * FROM logs WHERE created_at >= '2027-01-01';",
+      "options": [
+        {
+          "label": "难以命中联合索引做范围定位",
+          "isCorrect": true,
+          "feedback": "查询跳过了最左列 user_id。"
+        },
+        {
+          "label": "一定走高效等值索引查找",
+          "isCorrect": false,
+          "feedback": "没有 user_id 条件，无法直接利用 B+ 树前缀有序性。"
+        }
+      ]
+    },
+    "pitfall": "除了跳过最左列，在索引列上套函数（如 `WHERE DATE(created_at) = '2027-01-01'`）同样容易导致索引失效。",
+    "drill": {
+      "language": "sql",
+      "prompt": "写出联合索引 `(user_id, created_at)` 的最左列名。",
+      "starterCode": "created_at",
+      "expectedOutput": "user_id\n",
+      "validationMode": "exact",
+      "hints": [
+        "括号里第一个列是 `user_id`。"
+      ],
+      "solutionCode": "user_id"
+    },
+    "review": {
+      "question": "对索引列执行 `WHERE YEAR(created_at) = 2027` 会有什么问题？",
+      "answer": "通常会导致索引失效，应改为范围查询 `created_at >= '2027-01-01' AND created_at < '2028-01-01'`。"
+    }
+  }
+]

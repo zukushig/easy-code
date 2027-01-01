@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.ebpf-xdp-tracing.xdp-actions",
+    "title": "XDP 在网卡驱动层微秒级丢包与转发",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "XDP",
+      "XDP_DROP",
+      "DDoS 防护"
+    ],
+    "hook": "XDP（eXpress Data Path）把 eBPF 钩子挂在**网卡驱动最底层**——在内核分配昂贵的 `sk_buff` 结构体之前就能直接返回 `XDP_DROP` 丢弃恶意包，或 `XDP_PASS` 放行给协议栈，扛 DDoS 性能达千万 PPS。",
+    "predict": {
+      "language": "python",
+      "code": "actions = ['XDP_DROP', 'XDP_PASS', 'XDP_TX', 'XDP_REDIRECT']\nprint(len(actions))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "XDP 核心返回动作包含 DROP、PASS、TX 和 REDIRECT 4 种。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "除了丢弃和放行，还支持原路发回 TX 与重定向 REDIRECT。"
+        }
+      ]
+    },
+    "pitfall": "在 XDP 中访问以太网/IP 头部字段前，漏写 `if (data + sizeof(*eth) > data_end) return XDP_DROP;`，会被内核验证器直接拒载。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一段 XDP 程序在收到 `100000` 个包时丢弃了 `85000` 个 DDoS 垃圾包，进入上层 `sk_buff` 协议栈的包占比是百分之几（`15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "15000 / 100000 * 100 = 15。"
+      ],
+      "solutionCode": "print((100000 - 85000) * 100 // 100000)"
+    },
+    "review": {
+      "question": "XDP 抗 DDoS 丢包为什么远快于传统 `iptables`？",
+      "answer": "XDP 在网卡驱动层、内核分配 `sk_buff` 和进入复杂协议栈之前就执行过滤并丢包。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.ebpf-xdp-tracing.tracepoint-vs-kprobe",
+    "title": "优先选稳定 Tracepoint，按需用灵活 Kprobe",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.ebpf-xdp-tracing.xdp-actions"
+    ],
+    "terms": [
+      "Tracepoint",
+      "Kprobe",
+      "ABI 稳定性"
+    ],
+    "hook": "编写内核可观测性探针时，**Tracepoint** 是内核开发者维护的稳定挂载点（升级内核不易失效）；**Kprobe** 可以挂任意内核函数，极其灵活，但受函数名/内联变动影响。",
+    "predict": {
+      "language": "python",
+      "code": "prefer_stable = True\nprint('tracepoint' if prefer_stable else 'kprobe')",
+      "options": [
+        {
+          "label": "tracepoint",
+          "isCorrect": true,
+          "feedback": "只要内核已提供对应 Tracepoint，就优先选用以保跨版本稳定。"
+        },
+        {
+          "label": "kprobe",
+          "isCorrect": false,
+          "feedback": "Kprobe 更灵活但易受内核内部重构影响。"
+        }
+      ]
+    },
+    "pitfall": "直接按特定小版本内核的私有函数名硬写 Kprobe，升级内核后探针静默失联甚至报错。",
+    "drill": {
+      "language": "python",
+      "prompt": "有 `6` 个追踪需求，其中 `4` 个有现成 Tracepoint、剩下 `2` 个才需用 Kprobe，优先选用稳定接口的比例是（分子 `4`，差值 `2`）（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 - 2 = 2。"
+      ],
+      "solutionCode": "print(4 - 2)"
+    },
+    "review": {
+      "question": "在 Linux 内核追踪中，为什么优先选择 Tracepoint 而不是 Kprobe？",
+      "answer": "Tracepoint 是内核明确承诺稳定性的接口，开销更低且跨内核版本升级不易失效。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.ebpf-xdp-tracing.core-btf",
+    "title": "BTF 与 CO-RE 实现一次编译跨内核运行",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.ebpf-xdp-tracing.tracepoint-vs-kprobe"
+    ],
+    "terms": [
+      "BTF",
+      "CO-RE",
+      "可移植性"
+    ],
+    "hook": "过去部署 eBPF 必须在目标机装几百 MB 的内核头文件现场编译。**CO-RE（Compile Once – Run Everywhere）** 借助内核导出的 **BTF** 类型信息，在加载时自动重定位结构体字段偏移，实现单个小二进制到处跑。",
+    "predict": {
+      "language": "python",
+      "code": "needs_clang_on_prod = False\nprint('portable' if not needs_clang_on_prod else 'heavy')",
+      "options": [
+        {
+          "label": "portable",
+          "isCorrect": true,
+          "feedback": "CO-RE 允许生产机无需安装编译器与 kernel-headers 即可直接加载运行。"
+        },
+        {
+          "label": "heavy",
+          "isCorrect": false,
+          "feedback": "BTF 重定位消除了目标机现场编译需求。"
+        }
+      ]
+    },
+    "pitfall": "部署到极老的无 BTF 内核（如未开启 `CONFIG_DEBUG_INFO_BTF`）时，需要准备 BTFHub 外部类型描述文件兜底。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `50` 台不同小版本内核服务器改用 CO-RE 分发 eBPF 探针，生产机上需要安装几套 GCC/Clang 编译链（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "一次编译、加载期 BTF 重定位。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "eBPF 的 CO-RE（Compile Once – Run Everywhere）依赖内核提供的什么元数据？",
+      "answer": "BTF（BPF Type Format）类型信息，用于在加载时自动修正结构体字段偏移。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "interview.patterns.two-pointers",
+    "title": "对撞双指针把 O(N^2) 压到 O(N)",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "双指针",
+      "有序数组",
+      "时间复杂度"
+    ],
+    "hook": "在已排序数组里找两数之和等于 `target` 时，左右指针从两端往中间夹逼：和小了左移 `l += 1`，和大了右移 `r -= 1`，一次遍历即可得出答案。",
+    "predict": {
+      "language": "python",
+      "code": "nums = [1, 3, 5, 8]\nl, r = 0, len(nums) - 1\nwhile nums[l] + nums[r] != 8:\n    if nums[l] + nums[r] < 8: l += 1\n    else: r -= 1\nprint(l, r)",
+      "options": [
+        {
+          "label": "1 2",
+          "isCorrect": true,
+          "feedback": "3 + 5 == 8，对应下标 1 和 2。"
+        },
+        {
+          "label": "0 3",
+          "isCorrect": false,
+          "feedback": "1 + 8 == 9 > 8，右指针会左移。"
+        }
+      ]
+    },
+    "pitfall": "未排序数组直接上对撞双指针会错过正确解；必须先排序或改用哈希表 `seen` 空间换时间。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 `[2, 4, 7, 11]` 中用双指针找和为 `11` 的两数之和索引之和（`1 + 2 = 3`，打印 `3`）。",
+      "starterCode": "nums, target = [2, 4, 7, 11], 11\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "`4 + 7 = 11` 对应索引 `1` 与 `2`。"
+      ],
+      "solutionCode": "nums, target = [2, 4, 7, 11], 11\nl, r = 0, len(nums) - 1\nwhile l < r:\n    s = nums[l] + nums[r]\n    if s == target:\n        print(l + r)\n        break\n    elif s < target:\n        l += 1\n    else:\n        r -= 1"
+    },
+    "review": {
+      "question": "对撞双指针求两数之和的关键前提是什么？",
+      "answer": "数组必须已经按升序排好序，才能保证移动左/右指针时和单调增减。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "interview.patterns.sliding-window",
+    "title": "可变滑动窗口求最长无重复子串",
+    "difficulty": "intermediate",
+    "prereq": [
+      "interview.patterns.two-pointers"
+    ],
+    "terms": [
+      "滑动窗口",
+      "哈希集合",
+      "子串"
+    ],
+    "hook": "求连续子数组/子串极值时，右指针不断扩窗，遇到非法条件（如重复字符）时左指针收缩恢复合法，每个元素最多进出窗口各 1 次，总计 `O(N)`。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'abca'\nseen, l, best = set(), 0, 0\nfor r, ch in enumerate(s):\n    while ch in seen:\n        seen.remove(s[l]); l += 1\n    seen.add(ch)\n    best = max(best, r - l + 1)\nprint(best)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "最长无重复子串为 `abc` 或 `bca`，长度均为 3。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "首尾两个 `a` 重复。"
+        }
+      ]
+    },
+    "pitfall": "遇到数组含负数时，滑动窗口求「和 `>= target`」不再满足单调性（扩窗和可能变小），必须改用前缀和。",
+    "drill": {
+      "language": "python",
+      "prompt": "求字符串 `'pwwkew'` 的最长无重复子串长度（`3`）。",
+      "starterCode": "s = 'pwwkew'\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "最长为 `'wke'`，长度 `3`。"
+      ],
+      "solutionCode": "s = 'pwwkew'\nseen, l, best = set(), 0, 0\nfor r, ch in enumerate(s):\n    while ch in seen:\n        seen.remove(s[l])\n        l += 1\n    seen.add(ch)\n    best = max(best, r - l + 1)\nprint(best)"
+    },
+    "review": {
+      "question": "为什么双指针滑动窗口看起来像两层循环，时间复杂度却仍是 `O(N)`？",
+      "answer": "因为左指针 `l` 只向右单调移动不回退，每个元素最多被加入和移出集合各一次。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "interview.patterns.binary-search-mid",
+    "title": "二分查找边界与防溢出中点",
+    "difficulty": "intermediate",
+    "prereq": [
+      "interview.patterns.sliding-window"
+    ],
+    "terms": [
+      "二分查找",
+      "O(log N)",
+      "边界"
+    ],
+    "hook": "在有序区间内每次丢掉一半搜索空间，`100 万` 个元素最多只需比较 `20` 次。C++/Java 写法用 `l + (r - l) // 2` 防止 `l + r` 整数溢出。",
+    "predict": {
+      "language": "python",
+      "code": "import math\nprint(math.ceil(math.log2(1024)))",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "1024 个元素二分最多约 10 次即可锁定目标。"
+        },
+        {
+          "label": "512",
+          "isCorrect": false,
+          "feedback": "二分是指数级折半而非减半一次。"
+        }
+      ]
+    },
+    "pitfall": "二分写错 `while l < r` 与 `r = mid - 1` 的配对极易死循环（尤其区间只剩 2 个元素时）。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算有序数组 `[1, 3, 5, 7, 9]` 中目标 `7` 的下标（`3`）。",
+      "starterCode": "nums, target = [1, 3, 5, 7, 9], 7\nprint(-1)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "标准闭区间 `[l, r]` 二分。"
+      ],
+      "solutionCode": "nums, target = [1, 3, 5, 7, 9], 7\nl, r = 0, len(nums) - 1\nwhile l <= r:\n    m = l + (r - l) // 2\n    if nums[m] == target:\n        print(m)\n        break\n    elif nums[m] < target:\n        l = m + 1\n    else:\n        r = m - 1"
+    },
+    "review": {
+      "question": "在静态语言中为什么推荐 `mid = l + (r - l) / 2` 而不是 `(l + r) / 2`？",
+      "answer": "防止 `l` 和 `r` 都接近整数上限时直接相加导致有符号整数溢出。"
+    }
+  }
+]

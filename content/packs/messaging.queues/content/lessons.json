@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "messaging.queues.dlq",
+    "title": "死信队列（DLQ）隔离毒丸消息",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "DLQ",
+      "毒丸消息",
+      "消息队列"
+    ],
+    "hook": "某条格式损坏的消息反复解析抛异常，若一直无限重投会死死堵住整条队列。重试达到上限（如 3 次）后必须自动转入死信队列（DLQ）人工排查。",
+    "predict": {
+      "language": "python",
+      "code": "retries, max_r = 3, 3\nprint('dlq' if retries >= max_r else 'retry')",
+      "options": [
+        {
+          "label": "dlq",
+          "isCorrect": true,
+          "feedback": "已达最大重试上限，转移至死信队列避免阻塞正常流量。"
+        },
+        {
+          "label": "retry",
+          "isCorrect": false,
+          "feedback": "继续死循环重试会卡死消费者。"
+        }
+      ]
+    },
+    "pitfall": "只把消息丢进 DLQ 却不给 DLQ 挂告警监控，等于悄悄把失败业务数据扫到地毯底下。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `retries=2, max_r=3` 时队列动作（打印 `retry`）。",
+      "starterCode": "retries, max_r = 2, 3\nprint('dlq')",
+      "expectedOutput": "retry\n",
+      "validationMode": "exact",
+      "hints": [
+        "未达上限继续重试。"
+      ],
+      "solutionCode": "retries, max_r = 2, 3\nprint('dlq' if retries >= max_r else 'retry')"
+    },
+    "review": {
+      "question": "死信队列（Dead Letter Queue）主要防范什么故障模式？",
+      "answer": "防止少数无法处理的「毒丸消息」无限重试耗尽算力并阻塞后续正常消息消费。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "messaging.queues.backpressure",
+    "title": "异步队列削峰填谷与背压上限",
+    "difficulty": "intermediate",
+    "prereq": [
+      "messaging.queues.dlq"
+    ],
+    "terms": [
+      "削峰填谷",
+      "有界队列",
+      "背压"
+    ],
+    "hook": "秒杀瞬时 10 万 QPS 打进来，先放进消息队列缓冲区，后端数据库按自己稳妥的 5000 QPS 匀速消化，避免雪崩。",
+    "predict": {
+      "language": "python",
+      "code": "in_qps, db_qps = 10000, 3000\nprint(in_qps - db_qps)",
+      "options": [
+        {
+          "label": "7000",
+          "isCorrect": true,
+          "feedback": "每秒多出的 7000 请求先在队列暂存等待消化。"
+        },
+        {
+          "label": "3000",
+          "isCorrect": false,
+          "feedback": "3000 是下游消费速率。"
+        }
+      ]
+    },
+    "pitfall": "无界内存队列在长期「生产 > 消费」时会一直吃到 OOM 崩溃；生产必须设队列最大长度并触发背压或限流拒绝。",
+    "drill": {
+      "language": "python",
+      "prompt": "若队列每秒净积压 `500` 条、容量上限 `5000`，多少秒后会写满（`10`）？",
+      "starterCode": "cap, net_rate = 5000, 500\nprint(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `cap // net_rate`。"
+      ],
+      "solutionCode": "cap, net_rate = 5000, 500\nprint(cap // net_rate)"
+    },
+    "review": {
+      "question": "为什么消息队列不能替代真正的扩容，而主要起「削峰填谷」作用？",
+      "answer": "如果平均生产速率长期大于消费速率，任何有界队列最终都会被撑满，必须靠扩容消费端或限流解决。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "messaging.queues.ack-manual",
+    "title": "消费端手动 ACK 防止进程崩溃丢单",
+    "difficulty": "intermediate",
+    "prereq": [
+      "messaging.queues.backpressure"
+    ],
+    "terms": [
+      "ACK",
+      "At-least-once",
+      "可靠性"
+    ],
+    "hook": "如果消费者一拿到消息就立即向 Broker 发 ACK，接着处理途中进程被 kill，这条消息就永远人间蒸发了。必须等业务成功落库后再发 ACK。",
+    "predict": {
+      "language": "python",
+      "code": "steps = ['recv', 'process', 'commit_db', 'ack']\nprint(steps[-1])",
+      "options": [
+        {
+          "label": "ack",
+          "isCorrect": true,
+          "feedback": "确认步骤必须放在最末尾。"
+        },
+        {
+          "label": "recv",
+          "isCorrect": false,
+          "feedback": "刚收到就 ACK 会在崩溃时丢消息。"
+        }
+      ]
+    },
+    "pitfall": "改为手动 ACK 后，若进程处理完数据库提交但还没来得及发 ACK 就断网，重启后会收到重复消息（消费端务必幂等）。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印 `['recv', 'process', 'ack']` 中在 `'ack'` 之前必须完成的步骤（`process`）。",
+      "starterCode": "steps = ['recv', 'process', 'ack']\nprint('')",
+      "expectedOutput": "process\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `steps[1]`。"
+      ],
+      "solutionCode": "steps = ['recv', 'process', 'ack']\nprint(steps[1])"
+    },
+    "review": {
+      "question": "开启手动 ACK 后为什么消费端仍然必须实现幂等？",
+      "answer": "因为业务处理完但 ACK 回包在网络丢失时，Broker 会再次投递同一条消息。"
+    }
+  }
+]

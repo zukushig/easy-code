@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.wasm-wasi-runtime.linear-memory-sandbox",
+    "title": "线性内存沙盒：越界即 Trap，天然隔离宿主进程",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "WebAssembly",
+      "线性内存",
+      "64KB Page"
+    ],
+    "hook": "Wasm 模块看到的“整个内存”其实就是宿主分配的一块连续字节数组（按 **64 KB 一页**增长）。模块内所有读写都被严格限制在 `[0, mem_size)` 内，**哪怕模块里是用 C 写的指针越界，也只会触发 Wasm Trap，绝碰不到宿主内存**。",
+    "predict": {
+      "language": "python",
+      "code": "pages = 4\nbytes_size = pages * 65536\nprint(bytes_size // 1024)",
+      "options": [
+        {
+          "label": "256",
+          "isCorrect": true,
+          "feedback": "每页固定 64 KB，4 页共 256 KB 线性内存。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "Wasm 内存页固定为 64 KB，不是 OS 常见的 4 KB。"
+        }
+      ]
+    },
+    "pitfall": "在多租户插件系统中，务必给每个 Wasm 实例设置**最大内存页上限**与**执行燃料（fuel / epoch）**，防止恶意插件无限申请内存或死循环。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果给一个 Wasm 插件设置的线性内存上限为 `16` MB，对应最多多少个 64 KB 的 Wasm 内存页（`256`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "256\n",
+      "validationMode": "exact",
+      "hints": [
+        "16384 // 64 = 256 页。"
+      ],
+      "solutionCode": "print((16 * 1024) // 64)"
+    },
+    "review": {
+      "question": "Wasm 线性内存的标准页大小是多少？",
+      "answer": "`64 KiB`（65,536 字节）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.wasm-wasi-runtime.wasi-capability-security",
+    "title": "WASI 基于能力安全：默认零权限，按目录显式授权",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.wasm-wasi-runtime.linear-memory-sandbox"
+    ],
+    "terms": [
+      "WASI",
+      "能力安全",
+      "preopen"
+    ],
+    "hook": "跑在浏览器外的 Wasm 通过 **WASI** 访问文件、时钟与环境变量。它奉行彻底的**能力安全（Capability-based）**：默认连当前目录和网络都看不见；宿主必须显式 `--dir=/sandbox` 授予指定目录句柄，**杜绝越权路径穿越**。",
+    "predict": {
+      "language": "python",
+      "code": "granted_dirs = ['/data/in']\nprint('/etc/passwd' in granted_dirs)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "未被宿主预打开（preopen）的路径对 WASI 模块完全不可见。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "WASI 默认零权限，无法访问未显式授予的宿主路径。"
+        }
+      ]
+    },
+    "pitfall": "绝不要随手给不可信插件授权 `--dir=/`，那等于主动拆掉了整个文件系统沙盒。",
+    "drill": {
+      "language": "python",
+      "prompt": "宿主只给某 WASI 转换插件预打开了 `1` 个只读输入目录和 `1` 个输出目录，模块总共可见的顶层宿主挂载根数量是多少（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 + 1 = 2。"
+      ],
+      "solutionCode": "print(1 + 1)"
+    },
+    "review": {
+      "question": "WASI（WebAssembly System Interface）的能力安全模型与传统 POSIX 进程权限有何核心区别？",
+      "answer": "WASI 默认零环境权限，模块只能访问宿主显式注入的文件描述符/目录句柄，无法自行打开任意路径。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.wasm-wasi-runtime.fuel-epoch-interruption",
+    "title": "用 Fuel 计量或 Epoch 中断防止不可信插件死循环",
+    "difficulty": "advanced",
+    "prereq": [
+      "devtools.wasm-wasi-runtime.wasi-capability-security"
+    ],
+    "terms": [
+      "Fuel 计量",
+      "Epoch 中断",
+      "超时终止"
+    ],
+    "hook": "万一第三方 Wasm 插件写了个 `while (true) {}`，宿主线程就会被卡死。主流运行时（如 Wasmtime）提供两种方案：**Fuel 计量**（每条指令扣减燃料，归零即停）和 **Epoch 中断**（后台定时器定期递增计数器，低开销安全抢占）。",
+    "predict": {
+      "language": "python",
+      "code": "fuel = 1000\nused = 1200\nprint('TRAP' if used > fuel else 'OK')",
+      "options": [
+        {
+          "label": "TRAP",
+          "isCorrect": true,
+          "feedback": "执行耗尽预设燃料额度后立即触发 Trap 强制中止，保护宿主线程池。"
+        },
+        {
+          "label": "OK",
+          "isCorrect": false,
+          "feedback": "超过燃料上限会立刻中断，不会放任死循环。"
+        }
+      ]
+    },
+    "pitfall": "Fuel 计量精度高但每条基本块都要多执行扣减指令有一定开销；高吞吐线上插件通常优先选低开销的 **Epoch 中断**。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某 Wasm 实例初始燃料为 `500000`，每次调用平均消耗 `20000` 燃料，最多能完整执行多少次调用（`25`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "500000 // 20000 = 25。"
+      ],
+      "solutionCode": "print(500000 // 20000)"
+    },
+    "review": {
+      "question": "在运行不可信用户插件的 Wasm 宿主中，Epoch 中断相比 Fuel 计量的主要工程优势是什么？",
+      "answer": "运行时指令开销更低，因为只需在循环回边/函数入口低频检查一次全局 Epoch 是否超时。"
+    }
+  }
+]

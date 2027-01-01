@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profiles.gradle-plugin",
+    "title": "用官方 BaselineProfile Gradle 插件托管",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Gradle",
+      "BaselineProfile",
+      "自动化"
+    ],
+    "hook": "使用 `androidx.baselineprofile` 插件可自动完成「跑基准测试 -> 导出规则 -> R8 重映射 -> 打进 Release 包」全链路。",
+    "predict": {
+      "language": "python",
+      "code": "steps = ['test', 'export', 'bundle']\nprint('->'.join(steps))",
+      "options": [
+        {
+          "label": "test->export->bundle",
+          "isCorrect": true,
+          "feedback": "插件化全自动流水线减少手工失误。"
+        },
+        {
+          "label": "bundle->test->export",
+          "isCorrect": false,
+          "feedback": "顺序错乱。"
+        }
+      ]
+    },
+    "pitfall": "手工运行脚本导出后忘了提交更新进仓库，会导致后续 CI 永远复用陈旧 Profile。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出插件自动执行的最后一步名称（`bundle`）。",
+      "starterCode": "steps = ['test', 'export', 'bundle']\nprint('')",
+      "expectedOutput": "bundle\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `steps[-1]`。"
+      ],
+      "solutionCode": "steps = ['test', 'export', 'bundle']\nprint(steps[-1])"
+    },
+    "review": {
+      "question": "为什么推荐用官方 `androidx.baselineprofile` Gradle 插件而不是手工维护文本文件？",
+      "answer": "自动化覆盖生成、合并、混淆重映射和打包校验，彻底消除人工漏更与签名失配。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profiles.merge-libs",
+    "title": "自动合并 Jetpack Compose 等三方库规则",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-baseline-profiles.gradle-plugin"
+    ],
+    "terms": [
+      "Compose",
+      "规则合并",
+      "ART"
+    ],
+    "hook": "Jetpack Compose 和 AndroidX 库自带官方维护的 `baseline-prof.txt`。构建时 AGP 会把它们与你自己的规则自动合并去重。",
+    "predict": {
+      "language": "python",
+      "code": "lib_rules = {'r1', 'r2'}\napp_rules = {'r2', 'r3'}\nprint(len(lib_rules | app_rules))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "自动合并去重后共保留 3 条唯一规则。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "r2 不会重复计入。"
+        }
+      ]
+    },
+    "pitfall": "误在 Gradle 里写死了覆写关闭依赖库 Profile 合并，会导致 Compose 首屏滑动掉帧明显加重。",
+    "drill": {
+      "language": "python",
+      "prompt": "合并 `{'a', 'b'}` 与 `{'b', 'c', 'd'}` 后打印唯一规则总数（`4`）。",
+      "starterCode": "r1, r2 = {'a', 'b'}, {'b', 'c', 'd'}\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `len(r1 | r2)`。"
+      ],
+      "solutionCode": "r1, r2 = {'a', 'b'}, {'b', 'c', 'd'}\nprint(len(r1 | r2))"
+    },
+    "review": {
+      "question": "为什么即使开发者自己不写任何 Profile，升级新版 Jetpack Compose 后启动依然会变快？",
+      "answer": "因为 Compose 等官方库内置了预生成的 Baseline Profile，AGP 构建时会自动合并进你的 APK/AAB。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profiles.min-sdk",
+    "title": "最低版本兼容与 ProfileInstaller 自动分发",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-baseline-profiles.merge-libs"
+    ],
+    "terms": [
+      "ProfileInstaller",
+      "Android",
+      "兼容性"
+    ],
+    "hook": "在非 Play 商店直发 APK 时，内置 `androidx.profileinstaller` 也能在 App 首次安装启动后的空闲阶段把内置 Profile 写入 ART 触发预编译。",
+    "predict": {
+      "language": "python",
+      "code": "has_installer = True\nprint('sideload_ok' if has_installer else 'play_only')",
+      "options": [
+        {
+          "label": "sideload_ok",
+          "isCorrect": true,
+          "feedback": "侧载直发 APK 同样能通过 ProfileInstaller 获得加速。"
+        },
+        {
+          "label": "play_only",
+          "isCorrect": false,
+          "feedback": "缺 ProfileInstaller 时仅商店分发通道自动生效。"
+        }
+      ]
+    },
+    "pitfall": "忘了加 `profileinstaller` 依赖，在官网直发 APK 或内测包上实测就会发现 Baseline Profile 没生效。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `has_installer = False` 时的生效范围（打印 `play_only`）。",
+      "starterCode": "has_inst = False\nprint('sideload_ok')",
+      "expectedOutput": "play_only\n",
+      "validationMode": "exact",
+      "hints": [
+        "缺少 `profileinstaller` 仅 Play 渠道生效。"
+      ],
+      "solutionCode": "has_inst = False\nprint('sideload_ok' if has_inst else 'play_only')"
+    },
+    "review": {
+      "question": "`androidx.profileinstaller` 对直发（Sideload）APK 有什么关键作用？",
+      "answer": "它负责在非商店安装场景下把打包在 assets 里的 Baseline Profile 传递给系统 ART 执行预编译。"
+    }
+  }
+]

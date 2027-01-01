@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-thermal-api-throttling.thermal-status",
+    "title": "监听 PowerManager 热状态分级",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "THERMAL_STATUS",
+      "PowerManager",
+      "API 29"
+    ],
+    "hook": "Android 10（API 29）起可通过 `addThermalStatusListener` 监听整机热状态：`NONE`、`LIGHT`、`MODERATE`、`SEVERE`、`CRITICAL`，在系统强行降频杀进程前主动减负。",
+    "predict": {
+      "language": "python",
+      "code": "order = ['NONE', 'LIGHT', 'MODERATE', 'SEVERE', 'CRITICAL']\nprint(order.index('SEVERE') >= 3)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "到达 SEVERE（下标 3）及以上时必须立即触发降级限流。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "SEVERE 位于高危阈值位置。"
+        }
+      ]
+    },
+    "pitfall": "在 `onDestroy()` 中忘记 `removeThermalStatusListener()` 会造成监听器泄漏。",
+    "drill": {
+      "language": "python",
+      "prompt": "在上述 5 级状态中，`MODERATE` 对应的索引下标是多少（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "下标从 0 开始。"
+      ],
+      "solutionCode": "print(['NONE','LIGHT','MODERATE','SEVERE','CRITICAL'].index('MODERATE'))"
+    },
+    "review": {
+      "question": "为什么端侧 LLM/视觉推理应用应主动监听 Android Thermal API？",
+      "answer": "在硬件过热触发系统粗暴锁核或强制重启前，主动降频降并发保护续航与体验。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-thermal-api-throttling.headroom-predict",
+    "title": "getThermalHeadroom 预测温控余量",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-thermal-api-throttling.thermal-status"
+    ],
+    "terms": [
+      "getThermalHeadroom",
+      "预测余量",
+      "平滑限流"
+    ],
+    "hook": "`getThermalHeadroom(forecastSeconds)` 返回未来数秒的温度余量比值（`>= 1.0` 代表预计触发严重降频）。提前在 `0.85` 附近平滑限流比等发烫后再猛踩刹车更丝滑。",
+    "predict": {
+      "language": "python",
+      "code": "headroom = 0.92\nprint(headroom >= 0.85)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "接近 1.0 预警线，应提前减少推理线程数或切换轻量模型。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "0.92 已超过 0.85 预警阈值。"
+        }
+      ]
+    },
+    "pitfall": "高频每帧轮询 `getThermalHeadroom()` 本身会增加 IPC 开销，建议按 10–30 秒间隔低频采样。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `headroom=0.6` 时，距离严重降频线 `1.0` 还有多少余量（`0.4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0.4\n",
+      "validationMode": "exact",
+      "hints": [
+        "1.0 - 0.6 = 0.4。"
+      ],
+      "solutionCode": "print(round(1.0 - 0.6, 1))"
+    },
+    "review": {
+      "question": "`getThermalHeadroom()` 返回值大于等于 1.0 通常预示着什么？",
+      "answer": "设备在指定预测时间窗口内预计会触达严重温控降频阈值。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-thermal-api-throttling.throttle-actions",
+    "title": "推理并发、后端与上下文分级降级",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-thermal-api-throttling.headroom-predict"
+    ],
+    "terms": [
+      "降级矩阵",
+      "线程收缩",
+      "帧率下调"
+    ],
+    "hook": "构建三级降级表：`MODERATE` 时将推理线程从 4 缩至 2；`SEVERE` 时限制输出长度或暂停后台索引构建；`CRITICAL` 时提示用户冷却并暂停重计算。",
+    "predict": {
+      "language": "python",
+      "code": "def threads(status):\n    return {'NONE': 4, 'MODERATE': 2, 'SEVERE': 1}.get(status, 1)\nprint(threads('MODERATE'))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "中度发热时减半线程数有助于稳住帧率与温度。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "NONE 状态才允许满血 4 线程。"
+        }
+      ]
+    },
+    "pitfall": "设备已经处于 `SEVERE` 时仍不断重试失败或超时的 GPU/NPU 推理，只会让机身温度陷入正反馈失控。",
+    "drill": {
+      "language": "python",
+      "prompt": "满血 `4` 线程降级到 `1` 线程时，减少了几路并发计算（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 - 1 = 3。"
+      ],
+      "solutionCode": "print(4 - 1)"
+    },
+    "review": {
+      "question": "热状态升至 SEVERE 时，端侧 AI 应用除减线程外还可以做哪些降级？",
+      "answer": "暂停后台向量建索引/预加载、缩短最大生成 token 或临时切换到更轻量的模型。"
+    }
+  }
+]

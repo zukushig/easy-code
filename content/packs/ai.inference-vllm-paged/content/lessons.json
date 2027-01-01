@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.inference-vllm-paged.fragmentation",
+    "title": "KV Cache 显存碎片与虚拟分页思想",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "PagedAttention",
+      "vLLM",
+      "KV Cache"
+    ],
+    "hook": "传统推理为每个请求预先分配「最大上下文长度」的连续显存，结果超过六成显存浪费在空洞与碎片上；PagedAttention 借用操作系统**虚拟内存分页**思想，把 KV 拆成固定大小的 Block 按需分配。",
+    "predict": {
+      "language": "text",
+      "code": "PagedAttention 借用了操作系统里的哪项经典机制？",
+      "options": [
+        {
+          "label": "虚拟内存分页与页表映射",
+          "isCorrect": true,
+          "feedback": "逻辑上连续的 token 序列可以存放在物理上不连续的显存块里。"
+        },
+        {
+          "label": "进程抢占时间片轮转",
+          "isCorrect": false,
+          "feedback": "那是 CPU 调度机制。"
+        },
+        {
+          "label": "磁盘 RAID 条带化",
+          "isCorrect": false,
+          "feedback": "那是存储阵列冗余机制。"
+        }
+      ]
+    },
+    "pitfall": "Block 大小不是越大越好：块太大会增加最后一个未满块的内部碎片；太小则会增加页表寻址开销。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `tokens = 35`、`block_size = 16` 时需要分配多少个物理 KV Block（预期 `3`）。",
+      "starterCode": "import math\ntokens, block_size = 35, 16\nprint(tokens // block_size)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用向上取整 `math.ceil(tokens / block_size)`。"
+      ],
+      "solutionCode": "import math\ntokens, block_size = 35, 16\nprint(math.ceil(tokens / block_size))"
+    },
+    "review": {
+      "question": "PagedAttention 解决了大模型服务中 KV Cache 的什么痛点？",
+      "answer": "消除了按最大长度连续预分配带来的大量显存碎片与空洞浪费，并天然支持前缀共享。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.inference-vllm-paged.cow-prefix",
+    "title": "写时复制（Copy-on-Write）与前缀共享",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.inference-vllm-paged.fragmentation"
+    ],
+    "terms": [
+      "Copy-on-Write",
+      "Prefix Caching",
+      "引用计数"
+    ],
+    "hook": "同一段超长 System Prompt 或多采样 `n=4` 分支，它们的前缀 KV 完全一样；PagedAttention 让多个请求页表直接指向同一批物理 Block 并给引用计数 `+1`，只在各自新生成 token 写入时触发 Copy-on-Write。",
+    "predict": {
+      "language": "text",
+      "code": "4 个并行采样请求共享同一个 2048-token 前缀 Block 时，该物理 Block 的引用计数是多少？",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "只有所有请求都释放后，物理 Block 才能被回收复用。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "共享的物理块必须用引用计数保护。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "计数为 0 表示可回收空闲块。"
+        }
+      ]
+    },
+    "pitfall": "启用 Prefix Caching 时，若前缀里混入了动态变化的时间戳或随机 ID，会导致哈希命中率暴跌。",
+    "drill": {
+      "language": "python",
+      "prompt": "把公共系统指令移出前缀动态部分并输出启用前缀共享的关键词（`prefix-cache`）。",
+      "starterCode": "mode = \"no-share\"\nprint(mode)",
+      "expectedOutput": "prefix-cache\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `\"no-share\"` 改为 `\"prefix-cache\"`。"
+      ],
+      "solutionCode": "mode = \"prefix-cache\"\nprint(mode)"
+    },
+    "review": {
+      "question": "把动态时间戳放在 System Prompt 最开头会影响 Prefix Caching 吗？",
+      "answer": "会，因为只要首个 Block 的 token 变了，后续所有前缀块的哈希都会全部失配。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.inference-vllm-paged.continuous-batching",
+    "title": "连续批处理（Continuous Batching）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.inference-vllm-paged.cow-prefix"
+    ],
+    "terms": [
+      "Continuous Batching",
+      "吞吐量",
+      "Iteration-level"
+    ],
+    "hook": "静态批处理里，一个长请求会拖着同批已经写完的 7 个短请求原地空等；连续批处理在**每一次解码迭代**级别动态把已完成请求踢出、把新请求插进来，GPU 利用率飙升。",
+    "predict": {
+      "language": "text",
+      "code": "连续批处理（Iteration-level Batching）相比静态批处理的核心优势是？",
+      "options": [
+        {
+          "label": "短请求不必陪着长请求空等，显著提升整体吞吐",
+          "isCorrect": true,
+          "feedback": "空出槽位立刻填入等待队列的新请求。"
+        },
+        {
+          "label": "把所有回复强制截断为同样长度",
+          "isCorrect": false,
+          "feedback": "不影响模型自然生成的长度。"
+        },
+        {
+          "label": "关闭 KV Cache",
+          "isCorrect": false,
+          "feedback": "依然完整保留 KV Cache。"
+        }
+      ]
+    },
+    "pitfall": "当并发新请求源源不断涌入时，若 Prefill（首 token 预填充）抢占太猛，会拖慢正在 Decode 的老请求尾延迟（TPOT），生产上常使用 chunked prefill 做平衡。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 vLLM 中用来打破「短请求等长请求」的调度机制名称（`continuous-batching`）。",
+      "starterCode": "scheduler = \"static-batching\"\nprint(scheduler)",
+      "expectedOutput": "continuous-batching\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `\"static-batching\"` 改为 `\"continuous-batching\"`。"
+      ],
+      "solutionCode": "scheduler = \"continuous-batching\"\nprint(scheduler)"
+    },
+    "review": {
+      "question": "为什么静态批处理在大模型在线服务中 GPU 利用率很低？",
+      "answer": "不同请求生成长度差异极大，先完成的请求必须空占显存与计算槽位等待同批最长请求结束。"
+    }
+  }
+]

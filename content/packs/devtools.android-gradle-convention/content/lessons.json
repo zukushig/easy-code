@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-convention.build-logic",
+    "title": "用 build-logic 收敛多模块重复配置",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Convention Plugin",
+      "build-logic",
+      "includeBuild"
+    ],
+    "hook": "随着模块增多，每个 `build.gradle.kts` 都拷贝一遍 `compileSdk`、`jvmTarget` 与 Compose 配置极易漂移。使用 `includeBuild(\"build-logic\")` 封装 Convention Plugin 后，业务模块只需一行 `id(\"codetree.android.library\")`。",
+    "predict": {
+      "language": "python",
+      "code": "modules = 20\nlines_before = modules * 30\nlines_after = modules * 1\nprint(lines_before - lines_after)",
+      "options": [
+        {
+          "label": "580",
+          "isCorrect": true,
+          "feedback": "20 个模块共消除 580 行重复样板配置。"
+        },
+        {
+          "label": "600",
+          "isCorrect": false,
+          "feedback": "还保留每个模块 1 行插件声明。"
+        }
+      ]
+    },
+    "pitfall": "相比老旧的 `buildSrc`，任何改动 `buildSrc` 都会让整个工程构建缓存失效；`includeBuild(\"build-logic\")` 则更解耦且支持更好的缓存复用。",
+    "drill": {
+      "language": "python",
+      "prompt": "若有 15 个模块，原来每个重复写 20 行公共配置，抽取后总计减少多少行（`285`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "285\n",
+      "validationMode": "exact",
+      "hints": [
+        "300 - 15 = 285。"
+      ],
+      "solutionCode": "print(15 * 20 - 15 * 1)"
+    },
+    "review": {
+      "question": "相比传统 `buildSrc`，现代 Gradle 多模块项目为何更推荐 `includeBuild(\"build-logic\")`？",
+      "answer": "改动影响范围更小、更易组合复用，且对构建缓存的破坏远小于全局失效的 buildSrc。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-convention.version-catalog",
+    "title": "libs.versions.toml 统一依赖版本",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-gradle-convention.build-logic"
+    ],
+    "terms": [
+      "Version Catalog",
+      "libs.versions.toml",
+      "单一事实源"
+    ],
+    "hook": "`gradle/libs.versions.toml` 集中定义所有库版本、坐标与插件别名，实现类型安全补全并彻底消灭跨模块依赖版本冲突。",
+    "predict": {
+      "language": "python",
+      "code": "versions = {'kotlin': '2.0.21', 'compose': '1.7.5'}\nprint(versions['kotlin'])",
+      "options": [
+        {
+          "label": "2.0.21",
+          "isCorrect": true,
+          "feedback": "版本号集中在 TOML 文件单一事实源中管理。"
+        },
+        {
+          "label": "1.7.5",
+          "isCorrect": false,
+          "feedback": "1.7.5 是 compose 版本。"
+        }
+      ]
+    },
+    "pitfall": "在 Convention Plugin 内部硬编码依赖版本号字符串而不是从 `VersionCatalog` 读取，会导致升级 TOML 后插件仍拉取旧库。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计 TOML 中 `[versions]` 条目 `{'agp': '8.7', 'kotlin': '2.0', 'room': '2.6'}` 的数量（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "返回字典长度。"
+      ],
+      "solutionCode": "print(len({'agp': '8.7', 'kotlin': '2.0', 'room': '2.6'}))"
+    },
+    "review": {
+      "question": "Convention Plugin 内部应如何获取第三方依赖版本号？",
+      "answer": "通过 `extensions.getByType<VersionCatalogsExtension>().named(\"libs\")` 动态读取 TOML。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-gradle-convention.composable-plugins",
+    "title": "组合式小插件避免上帝插件",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-gradle-convention.version-catalog"
+    ],
+    "terms": [
+      "职责单一",
+      "可组合",
+      "构建耗时"
+    ],
+    "hook": "将插件拆分为 `android.library`、`android.compose`、`android.room` 等小而正交的插件，让纯 Kotlin 领域模块不背负无关的 Compose 编译器或 Android SDK 开销。",
+    "predict": {
+      "language": "python",
+      "code": "plugins = ['android.library', 'android.compose']\nprint('android.room' in plugins)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "按需挂载避免给不需要数据库的模块引入 Room 注解处理开销。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "列表仅包含 library 与 compose。"
+        }
+      ]
+    },
+    "pitfall": "创建一个包揽一切的「超级基类插件」强行给每个模块开启 KSP/Compose，会让简单工具模块的编译速度大幅拖慢。",
+    "drill": {
+      "language": "python",
+      "prompt": "某纯算法模块仅需 `['jvm.library']` 1 个插件，比全量挂载 4 个省掉几个无关插件（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 - 1 = 3。"
+      ],
+      "solutionCode": "print(4 - 1)"
+    },
+    "review": {
+      "question": "拆分正交的 Convention Plugin 对编译速度有什么直接帮助？",
+      "answer": "避免纯逻辑模块不必要地加载 Compose Compiler、KSP 或资源编译任务。"
+    }
+  }
+]

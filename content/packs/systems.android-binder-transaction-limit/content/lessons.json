@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-transaction-limit.bundle-audit",
+    "title": "定位 Bundle 体积异常的调试习惯",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Bundle",
+      "TooLargeTool",
+      "Android"
+    ],
+    "hook": "上线前可在 `onSaveInstanceState` 里序列化测算 `Parcel.dataSize()`，提前把大于 `50KB` 的危险页面抓出来告警。",
+    "predict": {
+      "language": "python",
+      "code": "bundle_kb, warn_kb = 120, 50\nprint('warn' if bundle_kb > warn_kb else 'ok')",
+      "options": [
+        {
+          "label": "warn",
+          "isCorrect": true,
+          "feedback": "单页 Bundle 达 120KB，退后台叠加并发极易崩。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "已超过 50KB 警戒线。"
+        }
+      ]
+    },
+    "pitfall": "只在模拟器热切换前台测不出来；必须开启「不保留活动」（Don't keep activities）模拟真实系统杀后台重建。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计页面 Bundle 大小 `[12, 80, 35, 200]` 中超出 `50KB` 警戒线的页面数（`2`）。",
+      "starterCode": "sizes = [12, 80, 35, 200]\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `s > 50` 的数量。"
+      ],
+      "solutionCode": "sizes = [12, 80, 35, 200]\nprint(sum(1 for s in sizes if s > 50))"
+    },
+    "review": {
+      "question": "如何低成本复现 Android `TransactionTooLargeException`？",
+      "answer": "在开发者选项开启「不保留活动」后切换后台，并监测 `onSaveInstanceState` 写入的 `Parcel.dataSize()`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-transaction-limit.chunk-stream",
+    "title": "分片传输（Chunking）规避单笔超限",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-binder-transaction-limit.bundle-audit"
+    ],
+    "terms": [
+      "分片传输",
+      "流式",
+      "IPC"
+    ],
+    "hook": "确实需要跨进程传输大量记录时，把列表切成每批 `20-50` 条分页拉取，或通过 `ParcelFileDescriptor` 管道流式读写。",
+    "predict": {
+      "language": "python",
+      "code": "import math\nprint(math.ceil(230 / 50))",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "230 条数据按每批 50 条分片共需 5 次小事务。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "4 批仅能传 200 条。"
+        }
+      ]
+    },
+    "pitfall": "同步分片传输忘了放到后台线程，会在主线程连续阻塞数十毫秒引发 ANR 卡顿。",
+    "drill": {
+      "language": "python",
+      "prompt": "将 `105` 条记录按每批 `30` 条分片传输，打印需要的批次数（`4`）。",
+      "starterCode": "import math\nn, batch = 105, 30\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `math.ceil(n / batch)`。"
+      ],
+      "solutionCode": "import math\nn, batch = 105, 30\nprint(math.ceil(n / batch))"
+    },
+    "review": {
+      "question": "需要跨进程传 10MB 列表数据时推荐的两种方案是什么？",
+      "answer": "使用 `ParcelFileDescriptor`/共享内存流式传输，或按固定小批次分页 RPC 拉取。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-transaction-limit.anr-timeout",
+    "title": "主线程同步 Binder 阻塞引发 ANR",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-binder-transaction-limit.chunk-stream"
+    ],
+    "terms": [
+      "ANR",
+      "Binder",
+      "主线程"
+    ],
+    "hook": "只要对方进程卡死或正在 GC，在主线程发起的**同步** Binder 调用就会把 UI 线程一起死死卡住超过 5 秒触发 ANR。",
+    "predict": {
+      "language": "python",
+      "code": "blocked_s = 6\nprint('ANR' if blocked_s >= 5 else 'ok')",
+      "options": [
+        {
+          "label": "ANR",
+          "isCorrect": true,
+          "feedback": "主线程输入事件阻塞超过 5 秒即弹窗无响应。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "已达 5 秒 ANR 阈值。"
+        }
+      ]
+    },
+    "pitfall": "高频滑动回调（如 `onBindViewHolder`）里同步查询 `PackageManager` 或系统服务 IPC，极易造成严重掉帧。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查主线程调用时长列表 `[1, 2, 6]` 中触发 `>= 5s` ANR 的次数（`1`）。",
+      "starterCode": "durs = [1, 2, 6]\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `d >= 5` 的个数。"
+      ],
+      "solutionCode": "durs = [1, 2, 6]\nprint(sum(1 for d in durs if d >= 5))"
+    },
+    "review": {
+      "question": "为什么尽量不要在 Android 主线程做高频同步 Binder 调用？",
+      "answer": "IPC 耗时不可控且受对端进程负载影响，容易引起掉帧甚至超过 5 秒触发 ANR。"
+    }
+  }
+]

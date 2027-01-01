@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-strong-auth-timeout.per-use-vs-timeout",
+    "title": "每次使用认证 vs 窗口有效期",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "setUserAuthenticationParameters",
+      "timeout",
+      "Keystore"
+    ],
+    "hook": "Android 11（API 30）引入 `setUserAuthenticationParameters(timeout, type)`：`timeout = 0` 表示**每次**使用密钥都必须重新刷指纹/人脸（适合转账签名）；`timeout > 0`（如 60 秒）则允许短时间内免重复弹窗。",
+    "predict": {
+      "language": "kotlin",
+      "code": "// 支付确认签名密钥，要求每次操作都必须实时核验生物特征\nval timeoutSeconds = 0",
+      "options": [
+        {
+          "label": "timeout = 0 强制每次加密/签名操作都绑定独立 BiometricPrompt",
+          "isCorrect": true,
+          "feedback": "避免刚解锁过就被静默盗签。"
+        },
+        {
+          "label": "timeout = 300 每次都会弹窗",
+          "isCorrect": false,
+          "feedback": "300 秒内无需再次认证。"
+        },
+        {
+          "label": "timeout = -1 最安全",
+          "isCorrect": false,
+          "feedback": "非法参数语义错误。"
+        }
+      ]
+    },
+    "pitfall": "`timeout > 0` 的窗口期内，任何能调用该密钥的代码都无需再弹窗即可解密；高敏动作（转账、改密、导出助记词）必须设为 `0`。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "把高敏签名密钥的认证有效期改为「每次使用都必须重新认证」（`0`）。",
+      "starterCode": "builder.setUserAuthenticationParameters(300, AUTH_BIOMETRIC_STRONG)",
+      "expectedOutput": "setUserAuthenticationParameters(0,\n",
+      "validationMode": "contains",
+      "hints": [
+        "把有效期参数从 `300` 改为 `0`。"
+      ],
+      "solutionCode": "builder.setUserAuthenticationParameters(0, AUTH_BIOMETRIC_STRONG)"
+    },
+    "review": {
+      "question": "`setUserAuthenticationParameters(timeout, type)` 中 `timeout = 0` 代表什么？",
+      "answer": "每次执行涉及该密钥的密码学操作都必须重新完成一次用户认证。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-strong-auth-timeout.api-compat",
+    "title": "兼容 API 30 以下的旧版有效性配置",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-biometric-strong-auth-timeout.per-use-vs-timeout"
+    ],
+    "terms": [
+      "API 30",
+      "setUserAuthenticationValidityDurationSeconds",
+      "向后兼容"
+    ],
+    "hook": "`setUserAuthenticationParameters` 是 API 30 新增的；如果 App `minSdk < 30`，必须做 `Build.VERSION.SDK_INT >= 30` 分支，老系统退回到 `setUserAuthenticationValidityDurationSeconds(-1)`（表示每次认证）。",
+    "predict": {
+      "language": "text",
+      "code": "在旧版 setUserAuthenticationValidityDurationSeconds(seconds) 中，传什么值表示「每次使用均需认证」？",
+      "options": [
+        {
+          "label": "-1",
+          "isCorrect": true,
+          "feedback": "注意它与新版 API 30 的 timeout = 0 语义不同！"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "旧版 API 中 0 在部分实现会抛 IllegalArgumentException。"
+        },
+        {
+          "label": "3600",
+          "isCorrect": false,
+          "feedback": "那表示一小时内免重复认证。"
+        }
+      ]
+    },
+    "pitfall": "切记新旧两个 API 的 sentinel 值相反：API 30+ 传 **`0`**，旧版 API 传 **`-1`**，混用会直接崩溃或导致安全降级。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "补全兼容分支中的版本判断阈值（`30`）。",
+      "starterCode": "if (Build.VERSION.SDK_INT >= 28) {\n    builder.setUserAuthenticationParameters(0, AUTH_BIOMETRIC_STRONG)\n}",
+      "expectedOutput": ">= 30\n",
+      "validationMode": "contains",
+      "hints": [
+        "`setUserAuthenticationParameters` 是 Android 11（API 30）引入的。"
+      ],
+      "solutionCode": "if (Build.VERSION.SDK_INT >= 30) {\n    builder.setUserAuthenticationParameters(0, AUTH_BIOMETRIC_STRONG)\n}"
+    },
+    "review": {
+      "question": "在新旧两个 Keystore 认证参数 API 中，「每次使用均需认证」分别传什么值？",
+      "answer": "API 30+ 的 `setUserAuthenticationParameters` 传 `0`；旧版 `setUserAuthenticationValidityDurationSeconds` 传 `-1`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-strong-auth-timeout.strongbox",
+    "title": "StrongBox 硬件安全芯片回退策略",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-biometric-strong-auth-timeout.api-compat"
+    ],
+    "terms": [
+      "StrongBox",
+      "TEE",
+      "StrongBoxUnavailableException"
+    ],
+    "hook": "部分旗舰机配备了独立安全芯片 `StrongBox`，抗物理侧信道攻击更强；但中低端机没有该芯片，调用 `setIsStrongBoxBacked(true)` 时必须捕获 `StrongBoxUnavailableException` 并优雅回退到 `TEE`。",
+    "predict": {
+      "language": "text",
+      "code": "在不支持 StrongBox 独立安全芯片的手机上强行生成 StrongBox 密钥，会怎样？",
+      "options": [
+        {
+          "label": "抛出 StrongBoxUnavailableException",
+          "isCorrect": true,
+          "feedback": "捕获后将参数置为 false 回退至 TEE。"
+        },
+        {
+          "label": "自动静默使用软件明文存储",
+          "isCorrect": false,
+          "feedback": "系统不会无声降级到软件明文。"
+        },
+        {
+          "label": "正常工作无任何异常",
+          "isCorrect": false,
+          "feedback": "只有具备相应硬件的设备才支持。"
+        }
+      ]
+    },
+    "pitfall": "即使设备支持 StrongBox，也应注意它的并发算力和算法支持集可能略窄于 TEE（如部分旧机型不支持特定 RSA 长度），建议实机测试加解密耗时。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出捕获硬件芯片缺失并回退 TEE 时需要捕捉的异常类名（`StrongBoxUnavailableException`）。",
+      "starterCode": "try { generate(strongBox = true) } catch (_: IOException) { generate(strongBox = false) }",
+      "expectedOutput": "StrongBoxUnavailableException\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `IOException` 改为 `StrongBoxUnavailableException`。"
+      ],
+      "solutionCode": "try { generate(strongBox = true) } catch (_: StrongBoxUnavailableException) { generate(strongBox = false) }"
+    },
+    "review": {
+      "question": "为什么开启 `setIsStrongBoxBacked(true)` 必须准备回退分支？",
+      "answer": "并非所有 Android 设备都配备独立 StrongBox 芯片，不支持时会抛出 `StrongBoxUnavailableException`。"
+    }
+  }
+]

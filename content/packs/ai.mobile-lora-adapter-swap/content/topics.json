@@ -1,176 +1,71 @@
 [
   {
-    "id": "mlora.shared-base",
-    "domain": "ai",
+    "id": "ai.mobile-lora-adapter-swap.adapter-registry",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "单基座 + 多 LoRA 适配器内存极致复用",
-      "en": "Single Base + Multi-LoRA RAM"
+      "zh-CN": "多技能适配器清单与按需懒加载"
     },
     "summary": {
-      "zh-CN": "手机端只需常驻 1 份 2GB 基座权重，即可挂载代码、翻译、出题 3 个各仅 15MB 的 LoRA 适配器瞬间切换。",
-      "en": "Keep one 2GB base model resident and hot-swap 15MB task-specific LoRA adapters."
+      "zh-CN": "手机端同时提供翻译、总结、代码纠错 3 个垂类 LoRA 时，仅在用户触发对应意图时按清单懒加载目标适配器（通常 10–50 MB），避免常驻内存叠加。"
     },
     "objectives": [
       {
-        "zh-CN": "计算 3 个独立全量微调模型与共享基座+3个 LoRA 的内存差",
-        "en": "Compare RAM of 3 full models vs 1 base + 3 LoRA adapters"
+        "zh-CN": "在内存受限手机上管理多个 LoRA 技能时推荐哪种加载策略？"
       }
     ],
     "termIds": [
-      "term.multi-lora"
+      "term.Adapter Registry",
+      "term.懒加载",
+      "term.技能路由"
     ],
     "exampleIds": [
-      "ex.mlora.shared-base.demo"
-    ],
-    "exerciseIds": [
-      "ex.mlora.shared-base.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-lora-adapter-swap.adapter-registry.drill"
+    ]
   },
   {
-    "id": "mlora.alpha-rank",
-    "domain": "ai",
+    "id": "ai.mobile-lora-adapter-swap.merge-vs-dynamic",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "LoRA 缩放因子 `alpha / rank` 保持幅值稳定",
-      "en": "LoRA alpha / rank Scaling"
+      "zh-CN": "离线融合（Merge）与运行时动态挂载权衡"
     },
     "summary": {
-      "zh-CN": "低秩旁路输出需乘以 `alpha / r` 再叠加到原线性层 `W0 * x`，保证更换 Rank 时超参无需大幅重调。",
-      "en": "Scaling B(Ax) by alpha / rank keeps adapter update magnitudes consistent across ranks."
+      "zh-CN": "将 `W' = W + s·BA` 离线合并后零推理额外延迟，但无法复用只读基座；运行时保留动态分支 `Wx + s·B(Ax)` 会多极少量矩阵乘开销，却能秒切多个技能。"
     },
     "objectives": [
       {
-        "zh-CN": "计算 `alpha=16, rank=8` 时基座输出 2.0 与低秩输出 0.3 的合并结果",
-        "en": "Combine base output 2.0 and LoRA delta 0.3 with alpha=16, r=8"
+        "zh-CN": "为什么不建议把 LoRA 直接合并进已 4-bit 量化的基座权重？"
       }
     ],
     "termIds": [
-      "term.lora-scaling"
+      "term.Weight Merging",
+      "term.量化精度",
+      "term.动态分支"
     ],
     "exampleIds": [
-      "ex.mlora.alpha-rank.demo"
-    ],
-    "exerciseIds": [
-      "ex.mlora.alpha-rank.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-lora-adapter-swap.merge-vs-dynamic.drill"
+    ]
   },
   {
-    "id": "mlora.lru-cache",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "端侧 LoRA 适配器 LRU 内存槽位淘汰",
-      "en": "Mobile LoRA LRU Slot Eviction"
-    },
-    "summary": {
-      "zh-CN": "手机内存受限时仅将最近使用过的 2 个 LoRA 留在 RAM，切换第 3 个时 LRU 淘汰最久未用的适配器。",
-      "en": "Keep at most 2 hot LoRA adapters in mobile RAM using LRU eviction on switch."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟容量为 2 的适配器 LRU 缓存依次加载 `code -> quiz -> trans`",
-        "en": "Simulate size-2 LRU LoRA cache across code -> quiz -> trans"
-      }
-    ],
-    "termIds": [
-      "term.lora-lru"
-    ],
-    "exampleIds": [
-      "ex.mlora.lru-cache.demo"
-    ],
-    "exerciseIds": [
-      "ex.mlora.lru-cache.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mlora.merge-static",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "离线静态合并 `W' = W0 + (alpha/r) * B @ A` 零推理开销",
-      "en": "Static Weight Merge W0 + B@A"
-    },
-    "summary": {
-      "zh-CN": "若某设备长期固定单一风格，可直接把 `B @ A` 预乘加回 `W0`，推理阶段完全消除旁路矩阵乘延迟。",
-      "en": "Pre-merging (alpha/r)*B@A into W0 eliminates all LoRA runtime latency."
-    },
-    "objectives": [
-      {
-        "zh-CN": "将 2x1 矩阵 B 与 1x2 矩阵 A 相乘后合并回基座 2x2 矩阵 W0",
-        "en": "Merge rank-1 B@A into 2x2 base weight matrix W0"
-      }
-    ],
-    "termIds": [
-      "term.lora-merge"
-    ],
-    "exampleIds": [
-      "ex.mlora.merge-static.demo"
-    ],
-    "exerciseIds": [
-      "ex.mlora.merge-static.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mlora.sha256-verify",
-    "domain": "ai",
+    "id": "ai.mobile-lora-adapter-swap.signature-verify",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "下载后 LoRA 适配器 SHA-256 完整性校验",
-      "en": "LoRA Adapter SHA-256 Verification"
+      "zh-CN": "热下载适配器的 SHA-256 与完整性校验"
     },
     "summary": {
-      "zh-CN": "加载外部下发的 `.safetensors` LoRA 前校验 SHA-256，防止弱网断传半截权重引发端侧推理乱码或崩溃。",
-      "en": "Verify LoRA adapter SHA-256 digests before mmap to prevent truncated weight crashes."
+      "zh-CN": "从远端动态下发 LoRA 文件到手机时，应先写入 `.tmp` 临时文件并校验 SHA-256 与字节大小，完全匹配后再原子重命名为正式文件。"
     },
     "objectives": [
       {
-        "zh-CN": "计算适配器字节校验和并与清单期望值比对",
-        "en": "Verify adapter bytes SHA-256 against manifest digest"
+        "zh-CN": "端侧热更新 LoRA 权重文件为何采用「临时文件 + 校验 + 原子 rename」流程？"
       }
     ],
     "termIds": [
-      "term.adapter-verify"
+      "term.SHA-256",
+      "term.安全下载",
+      "term.原子替换"
     ],
     "exampleIds": [
-      "ex.mlora.sha256-verify.demo"
-    ],
-    "exerciseIds": [
-      "ex.mlora.sha256-verify.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mlora.task-routing",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "意图分类路由选择最匹配 LoRA 适配器",
-      "en": "Intent-Driven Adapter Routing"
-    },
-    "summary": {
-      "zh-CN": "用户在 IDE 点击“解释代码”挂载 `code-explainer` LoRA，点击“出题自测”切换 `quiz-gen` LoRA。",
-      "en": "Route IDE explain requests to code-explainer LoRA and quiz requests to quiz-gen LoRA."
-    },
-    "objectives": [
-      {
-        "zh-CN": "根据请求意图键从注册表选出对应 LoRA 适配器 ID",
-        "en": "Route task intent to matching LoRA adapter ID"
-      }
-    ],
-    "termIds": [
-      "term.adapter-routing"
-    ],
-    "exampleIds": [
-      "ex.mlora.task-routing.demo"
-    ],
-    "exerciseIds": [
-      "ex.mlora.task-routing.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.mobile-lora-adapter-swap.signature-verify.drill"
+    ]
   }
 ]

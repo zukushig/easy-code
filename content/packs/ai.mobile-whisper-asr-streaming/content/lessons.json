@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-whisper-asr-streaming.log-mel-30s",
+    "title": "16kHz 采样与 Log-Mel 频谱特征",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Whisper",
+      "16kHz",
+      "Log-Mel"
+    ],
+    "hook": "Whisper 期望输入固定 **16kHz 单声道**音频，先切帧转换为 Log-Mel 频谱图再送入编码器。标准窗口长度是 30 秒，短语音通常需要补零（pad）或配合 VAD 提前截断以节省端侧算力。",
+    "predict": {
+      "language": "python",
+      "code": "sample_rate = 16000\nseconds = 5\nprint(sample_rate * seconds)",
+      "options": [
+        {
+          "label": "80000",
+          "isCorrect": true,
+          "feedback": "5 秒 16kHz 单声道音频共 80,000 个采样点。"
+        },
+        {
+          "label": "16000",
+          "isCorrect": false,
+          "feedback": "16000 是 1 秒的采样点数。"
+        }
+      ]
+    },
+    "pitfall": "把手机麦克风默认录得的 48kHz 音频不经重采样直接送给 Whisper，语速和音高会全错导致识别乱码。",
+    "drill": {
+      "language": "python",
+      "prompt": "3 秒钟的 16kHz 单声道音频共有多少个采样点（`48000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "48000\n",
+      "validationMode": "exact",
+      "hints": [
+        "16000 * 3 = 48000。"
+      ],
+      "solutionCode": "print(16000 * 3)"
+    },
+    "review": {
+      "question": "将手机 48kHz 录音送入端侧 Whisper 模型前必须先做什么？",
+      "answer": "重采样降频至 16kHz 单声道并计算 Log-Mel 频谱特征。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-whisper-asr-streaming.vad-endpointing",
+    "title": "轻量 VAD 静音检测防幻觉与省电",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-whisper-asr-streaming.log-mel-30s"
+    ],
+    "terms": [
+      "VAD",
+      "静音幻觉",
+      "流式切句"
+    ],
+    "hook": "把纯静音片段送给 Whisper 解码不仅浪费电量，还会触发模型吐出「谢谢观看」等经典幻觉。前端挂一个毫秒级轻量 **VAD**（如 Silero VAD），只在检测到人声时才切段送入 Whisper。",
+    "predict": {
+      "language": "python",
+      "code": "speech_sec, total_sec = 12, 60\nprint(round(speech_sec / total_sec * 100))",
+      "options": [
+        {
+          "label": "20",
+          "isCorrect": true,
+          "feedback": "VAD 过滤掉静音后，只需对 20% 的有效语音跑重型 ASR 模型。"
+        },
+        {
+          "label": "80",
+          "isCorrect": false,
+          "feedback": "80% 是被跳过的静音占比。"
+        }
+      ]
+    },
+    "pitfall": "VAD 静音挂断阈值设得太短（如 150ms），会把用户正常换气停顿切碎成零散半句话。",
+    "drill": {
+      "language": "python",
+      "prompt": "一段 `100` 秒录音中静音占 `65` 秒，经过 VAD 过滤后只需推理多少秒语音（`35`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "35\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 - 65 = 35。"
+      ],
+      "solutionCode": "print(100 - 65)"
+    },
+    "review": {
+      "question": "在端侧 Whisper 前置一个轻量 VAD 有哪两个核心好处？",
+      "answer": "跳过静音片段大幅省电降耗，并减少纯静音触发的 Whisper 幻觉文本。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-whisper-asr-streaming.streaming-overlap",
+    "title": "滑动窗口重叠（Overlap）与去重拼接",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-whisper-asr-streaming.vad-endpointing"
+    ],
+    "terms": [
+      "流式识别",
+      "Overlap",
+      "LocalAgreement"
+    ],
+    "hook": "要实现边说边出字，可将实时音频按每步 1 秒滑动并保留一段重叠上下文（如上一步结尾 2 秒），利用时间戳或前缀一致算法（LocalAgreement）锁定已稳定文字，减少句尾跳变。",
+    "predict": {
+      "language": "python",
+      "code": "window_sec, step_sec = 6, 2\noverlap = window_sec - step_sec\nprint(overlap)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "相邻两轮识别窗口有 4 秒重叠用于稳定上下文。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "2 秒是每次前进的步长。"
+        }
+      ]
+    },
+    "pitfall": "完全无重叠地硬切音频流，会把正好跨边界的一个词腰斩成两个错词。",
+    "drill": {
+      "language": "python",
+      "prompt": "流式窗口长度 `5` 秒、步长 `2` 秒，相邻窗口的重叠时长是多少秒（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 - 2 = 3。"
+      ],
+      "solutionCode": "print(5 - 2)"
+    },
+    "review": {
+      "question": "流式 Whisper 识别为什么要在相邻推理窗口之间保留重叠时长（Overlap）？",
+      "answer": "避免词语在窗口边界被截断，并为前后文对齐和稳定字幕提供上下文。"
+    }
+  }
+]

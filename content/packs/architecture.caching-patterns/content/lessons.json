@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "architecture.caching-patterns.cache-aside",
+    "title": "Cache-Aside 旁路缓存先更库再删缓存",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Cache-Aside",
+      "双写一致",
+      "缓存失效"
+    ],
+    "hook": "写请求若先删缓存再更数据库，并发读容易把旧值回填缓存。工业界默认采用「先更新数据库，再删除缓存」配合延迟双删降低脏数据窗口。",
+    "predict": {
+      "language": "python",
+      "code": "steps = ['update_db', 'del_cache']\nprint('->'.join(steps))",
+      "options": [
+        {
+          "label": "update_db->del_cache",
+          "isCorrect": true,
+          "feedback": "先落库保证权威值已更新，再失效缓存让下次读加载最新值。"
+        },
+        {
+          "label": "del_cache->update_db",
+          "isCorrect": false,
+          "feedback": "先删缓存更容易被并发读把旧值重新回填。"
+        }
+      ]
+    },
+    "pitfall": "直接「更新缓存」而非「删除缓存」不仅浪费冷数据写入成本，还会在并发写乱序时把旧值覆盖新值。",
+    "drill": {
+      "language": "python",
+      "prompt": "把正确写入顺序列表 `['update_db', 'del_cache']` 用 `|` 拼接打印（`update_db|del_cache`）。",
+      "starterCode": "steps = ['del_cache', 'update_db']\nprint('')",
+      "expectedOutput": "update_db|del_cache\n",
+      "validationMode": "exact",
+      "hints": [
+        "先更新数据库再删除缓存，然后用 `'|'.join(steps)`。"
+      ],
+      "solutionCode": "steps = ['update_db', 'del_cache']\nprint('|'.join(steps))"
+    },
+    "review": {
+      "question": "为什么删除缓存通常比直接更新缓存更安全？",
+      "answer": "删除是幂等且懒加载的，避免并发写乱序覆盖缓存，也减少无人读取的冷数据序列化开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.caching-patterns.penetration-bloom",
+    "title": "布隆过滤器拦截缓存穿透",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.caching-patterns.cache-aside"
+    ],
+    "terms": [
+      "缓存穿透",
+      "布隆过滤器",
+      "空值缓存"
+    ],
+    "hook": "恶意请求不断查询数据库根本不存在的 ID，会绕过缓存直击 DB（缓存穿透）。用布隆过滤器前置挡掉「一定不存在」的 key，或短 TTL 缓存空对象。",
+    "predict": {
+      "language": "python",
+      "code": "bloom = {'u1', 'u2'}\nprint('miss_db' if 'u99' not in bloom else 'query_db')",
+      "options": [
+        {
+          "label": "miss_db",
+          "isCorrect": true,
+          "feedback": "不在集合中说明 100% 不存在，直接拦截不查数据库。"
+        },
+        {
+          "label": "query_db",
+          "isCorrect": false,
+          "feedback": "只有布隆过滤器命中时才需要继续查询。"
+        }
+      ]
+    },
+    "pitfall": "标准布隆过滤器不支持安全删除，且存在极小误判率（假阳性），但绝不会出现假阴性（存在的一定命中）。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计请求列表 `['u1', 'u9', 'u2', 'u8']` 在存在集合 `{'u1', 'u2'}` 中被拦截的穿透请求数（`2`）。",
+      "starterCode": "exists = {'u1', 'u2'}\nreqs = ['u1', 'u9', 'u2', 'u8']\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `r not in exists` 的数量。"
+      ],
+      "solutionCode": "exists = {'u1', 'u2'}\nreqs = ['u1', 'u9', 'u2', 'u8']\nprint(sum(1 for r in reqs if r not in exists))"
+    },
+    "review": {
+      "question": "布隆过滤器说「某个 key 存在」时能百分之百确定它在库里吗？",
+      "answer": "不能，存在哈希冲突导致的假阳性；只有说「不存在」时才是 100% 确定的。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.caching-patterns.breakdown-mutex",
+    "title": "互斥锁与随机 TTL 防击穿雪崩",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.caching-patterns.penetration-bloom"
+    ],
+    "terms": [
+      "缓存击穿",
+      "缓存雪崩",
+      "TTL 抖动"
+    ],
+    "hook": "热点 key 瞬间过期会引发缓存击穿，大批 key 同时过期则引发雪崩。给 TTL 叠加随机抖动可打散失效高峰，热点重建时用单飞/互斥锁只放 1 个请求回源。",
+    "predict": {
+      "language": "python",
+      "code": "base_ttl = 60\nttls = [base_ttl + i * 5 for i in range(3)]\nprint(ttls)",
+      "options": [
+        {
+          "label": "[60, 65, 70]",
+          "isCorrect": true,
+          "feedback": "把过期时间分散开，避免同一秒大批 key 失效。"
+        },
+        {
+          "label": "[60, 60, 60]",
+          "isCorrect": false,
+          "feedback": "固定 TTL 容易引发集中雪崩。"
+        }
+      ]
+    },
+    "pitfall": "互斥锁回源若不设短超时或锁续期，回源线程卡死会导致所有等待读请求全部超时雪崩。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `base=300` 和抖动列表 `[10, 45, 20]`，计算分散后的最大 TTL（`345`）。",
+      "starterCode": "base, jitters = 300, [10, 45, 20]\nprint(0)",
+      "expectedOutput": "345\n",
+      "validationMode": "exact",
+      "hints": [
+        "用 `max(base + j for j in jitters)`。"
+      ],
+      "solutionCode": "base, jitters = 300, [10, 45, 20]\nprint(max(base + j for j in jitters))"
+    },
+    "review": {
+      "question": "缓存击穿与缓存雪崩有什么区别？",
+      "answer": "击穿是单个超高热点 key 过期导致并发直打 DB；雪崩是大量 key 同时过期或缓存节点整体不可用。"
+    }
+  }
+]

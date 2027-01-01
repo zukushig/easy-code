@@ -1,176 +1,71 @@
 [
   {
-    "id": "llmsrv.kvcache.paged",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "PagedAttention 分页 KV-Cache 块分配",
-      "en": "Paged KV-Cache Block Allocation"
-    },
-    "summary": {
-      "zh-CN": "传统推理按最大长度预留显存浪费严重；PagedAttention 像操作系统分页一样按需分配固定 16-token 物理块。",
-      "en": "PagedAttention allocates fixed 16-token KV blocks on demand, eliminating internal memory waste."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能计算给定序列长度所需的 KV 块数与碎片率",
-        "en": "Compute KV block count for token sequence"
-      }
-    ],
-    "termIds": [
-      "term.llm-paged"
-    ],
-    "exampleIds": [
-      "ex.llmsrv.kvcache.paged.demo"
-    ],
-    "exerciseIds": [
-      "ex.llmsrv.kvcache.paged.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "llmsrv.continuous.batch",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Continuous Batching 迭代级槽位补齐",
-      "en": "Continuous Iteration-Level Batching"
-    },
-    "summary": {
-      "zh-CN": "静态批处理要等批次里最长的请求生成完才能放新请求；连续批处理在每一步解码后立即释放已结束槽位给新请求。",
-      "en": "Continuous batching frees finished request slots after every decode step so waiting prompts jump in."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能模拟单步解码后剔除完成请求并补入等待队列",
-        "en": "Refill freed batch slots after a decode step"
-      }
-    ],
-    "termIds": [
-      "term.llm-cbatch"
-    ],
-    "exampleIds": [
-      "ex.llmsrv.continuous.batch.demo"
-    ],
-    "exerciseIds": [
-      "ex.llmsrv.continuous.batch.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "llmsrv.speculative.decode",
-    "domain": "ai",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "投机采样（Speculative Decoding）草稿并行校验",
-      "en": "Speculative Decoding Verification"
-    },
-    "summary": {
-      "zh-CN": "小模型快速连猜 k 个草稿词元，大模型一次前向并行校验全部 k 个位置：命中全部保留，首个分歧处截断。",
-      "en": "A fast draft model proposes k tokens verified in one target forward pass, keeping the matching prefix."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能实现草稿词元与目标模型验证序列的前缀接受计数",
-        "en": "Count accepted prefix tokens in speculative verify"
-      }
-    ],
-    "termIds": [
-      "term.llm-spec"
-    ],
-    "exampleIds": [
-      "ex.llmsrv.speculative.decode.demo"
-    ],
-    "exerciseIds": [
-      "ex.llmsrv.speculative.decode.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "llmsrv.quant.int8",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "INT8 对称线性量化与反量化误差",
-      "en": "Symmetric INT8 Quantization"
-    },
-    "summary": {
-      "zh-CN": "将 FP16 权重按 `scale = max(|w|) / 127` 映射为 8 位整数，显存减半且带宽翻倍，精度损失极小。",
-      "en": "Mapping floats via scale = max(|w|)/127 into [-127, 127] int8 halves memory bandwidth."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能实现对称 INT8 量化、反量化并计算最大误差",
-        "en": "Quantize and dequantize weights to INT8"
-      }
-    ],
-    "termIds": [
-      "term.llm-quant"
-    ],
-    "exampleIds": [
-      "ex.llmsrv.quant.int8.demo"
-    ],
-    "exerciseIds": [
-      "ex.llmsrv.quant.int8.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "llmsrv.sse.stream",
-    "domain": "ai",
+    "id": "ai.llm-serving.ttft-tpot",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "SSE (Server-Sent Events) 流式令牌解析",
-      "en": "SSE Streaming Token Parser"
+      "zh-CN": "TTFT 首字延迟 vs TPOT 生成速度"
     },
     "summary": {
-      "zh-CN": "流式响应以 `data: {...}` 逐行推送增量词元，遇 `[DONE]` 哨兵结束，客户端首字延迟（TTFT）大幅下降。",
-      "en": "SSE streams `data: ...` lines ending with `[DONE]`, slashing time-to-first-token (TTFT)."
+      "zh-CN": "用户体验大模型速度看两个指标：**TTFT**（首字等待时间，由 Prefill 阶段决定）决定「反应快不快」，**TPOT**（每生成 1 个 token 平均耗时，由 Decode 显存带宽决定）决定「吐字顺不顺」。"
     },
     "objectives": [
       {
-        "zh-CN": "能解析 SSE 增量行流并跳过心跳注释行",
-        "en": "Parse SSE data lines and stop at [DONE]"
+        "zh-CN": "LLM 推理的 Prefill 和 Decode 阶段分别是算力受限还是显存带宽受限？"
       }
     ],
     "termIds": [
-      "term.llm-sse"
+      "term.LLM 推理",
+      "term.TTFT",
+      "term.TPOT"
     ],
     "exampleIds": [
-      "ex.llmsrv.sse.stream.demo"
-    ],
-    "exerciseIds": [
-      "ex.llmsrv.sse.stream.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.llm-serving.ttft-tpot.drill"
+    ]
   },
   {
-    "id": "llmsrv.prefix.cache",
-    "domain": "ai",
+    "id": "ai.llm-serving.continuous-batch",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "系统提示词前缀缓存（Prefix Caching）",
-      "en": "Prompt Prefix KV Caching"
+      "zh-CN": "Continuous Batching 消除木桶等待"
     },
     "summary": {
-      "zh-CN": "多轮对话或共享长 System Prompt 时，前缀词元对应的 KV-Cache 完全相同，直接复用已算块免去重复 Prefill。",
-      "en": "When requests share a long system prompt prefix, reuse cached KV blocks to skip redundant prefill."
+      "zh-CN": "静态批处理必须等同一批里最长的那句话生成完才能接新请求，短请求 GPU 槽位只能干等空转。连续批处理按 **Token 步**动态插队，完成一个立即补进新请求。"
     },
     "objectives": [
       {
-        "zh-CN": "能计算两段提示词的最长公共块对齐前缀长度",
-        "en": "Compute block-aligned shared prefix length"
+        "zh-CN": "Continuous Batching 相比静态批处理大幅提升吞吐的核心原理是什么？"
       }
     ],
     "termIds": [
-      "term.llm-pref"
+      "term.Continuous Batching",
+      "term.vLLM",
+      "term.吞吐"
     ],
     "exampleIds": [
-      "ex.llmsrv.prefix.cache.demo"
+      "ex.ai.llm-serving.continuous-batch.drill"
+    ]
+  },
+  {
+    "id": "ai.llm-serving.kv-evict",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "KV Cache 显存预算决定最大并发"
+    },
+    "summary": {
+      "zh-CN": "模型权重占的显存是固定的，剩余显存全给 KV Cache。上下文长度翻倍，单并发 KV 占显存翻倍，系统能同时服务的并发数就**腰斩**。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "在 GPU 显存固定前提下，用户上下文长度变长会直接挤压什么指标？"
+      }
     ],
-    "exerciseIds": [
-      "ex.llmsrv.prefix.cache.exercise"
+    "termIds": [
+      "term.KV Cache",
+      "term.并发",
+      "term.GPU"
     ],
-    "estimatedMinutes": 15
+    "exampleIds": [
+      "ex.ai.llm-serving.kv-evict.drill"
+    ]
   }
 ]

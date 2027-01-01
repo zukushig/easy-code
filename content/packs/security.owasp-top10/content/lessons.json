@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.owasp-top10.broken-access-control",
+    "title": "越权防护（BOLA/IDOR）：永远校验资源归属权",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "越权",
+      "IDOR",
+      "最小权限"
+    ],
+    "hook": "OWASP Top 10 常年榜首是**失效的访问控制**。典型漏洞是接口只验证「用户已登录」，却没校验 `order.owner_id == current_user.id`，攻击者把 URL 里的 `id=101` 改成 `102` 就能看别人的订单。",
+    "predict": {
+      "language": "python",
+      "code": "current_user, owner = 10, 20\nallowed = current_user == owner\nprint(allowed)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "必须拒绝访问非本人名下资源（返回 403/404）。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "不能只靠已登录状态就放行。"
+        }
+      ]
+    },
+    "pitfall": "以为把自增 ID 换成 UUID 就能彻底防越权——这只是增加猜测难度，真正的防线是服务端归属校验。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果接口有 `5` 个读/写端点，其中 `4` 个做了归属校验、漏了 `1` 个，还剩几个高危越权入口（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 - 4 = 1。"
+      ],
+      "solutionCode": "print(5 - 4)"
+    },
+    "review": {
+      "question": "把数据库自增 ID 换成随机 UUID 后，是否就不需要在接口层做用户归属权校验了？",
+      "answer": "仍然必须校验。UUID 只是防枚举，一旦泄露 ID 没有服务端归属检查照样越权。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.owasp-top10.parameterized-sql",
+    "title": "参数化查询彻底根治 SQL 注入",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.owasp-top10.broken-access-control"
+    ],
+    "terms": [
+      "SQL 注入",
+      "参数化查询",
+      "PreparedStatement"
+    ],
+    "hook": "永远不要用字符串拼接把用户输入放进 SQL（`f\"SELECT ... WHERE name='{x}'\"`）。使用**参数化占位符 `?`**，数据库引擎严格把参数当作纯数据而非可执行语法，从根源阻断 SQL 注入。",
+    "predict": {
+      "language": "python",
+      "code": "user_in = \"' OR '1'='1\"\nis_safe_param = True\nprint(is_safe_param)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "在参数化查询下该恶意字符串只会作为普通文本字面量去匹配。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "参数化查询天然隔离代码与数据。"
+        }
+      ]
+    },
+    "pitfall": "用正则过滤 `SELECT` / `DROP` 黑名单去「修」SQL 注入极易被大小写、注释和编码绕过。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条查询语句包含 `3` 个动态用户过滤条件，应当绑定几个 `?` 参数占位符（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "每个动态值对应 1 个占位符。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "根治 SQL 注入最可靠的标准工程方案是什么？",
+      "answer": "始终使用参数化查询（Prepared Statements），绝不直接拼接用户输入。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.owasp-top10.ssrf-egress",
+    "title": "SSRF 防护：屏蔽内网 IP 与云元数据地址",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.owasp-top10.parameterized-sql"
+    ],
+    "terms": [
+      "SSRF",
+      "169.254.169.254",
+      "出网白名单"
+    ],
+    "hook": "服务端若提供「根据用户传入 URL 抓取网页/图片」功能，攻击者可填 `http://169.254.169.254/latest/meta-data/` 窃取云实例凭据或探测内网。必须校验协议仅限 `http/https`，并解析 DNS 后拦截私网与环回段。",
+    "predict": {
+      "language": "python",
+      "code": "ip = '127.0.0.1'\nblocked = ip.startswith('127.') or ip.startswith('169.254.')\nprint(blocked)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "环回地址与云元数据地址必须一律拦截。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "127.0.0.1 属于本机环回危险目标。"
+        }
+      ]
+    },
+    "pitfall": "仅在发起请求前做一次域名解析检查，攻击者可通过 **DNS Rebinding** 在真正连接时切回 `127.0.0.1` 绕过校验。",
+    "drill": {
+      "language": "python",
+      "prompt": "常见的 IPv4 私网/元数据封禁段包括 `10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`127.0.0.0/8`、`169.254.0.0/16` 共几段（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "上述共 5 个核心网段。"
+      ],
+      "solutionCode": "print(5)"
+    },
+    "review": {
+      "question": "服务端抓取用户提供的 URL 时，为什么特别要拦截 `169.254.169.254`？",
+      "answer": "这是主流云平台的实例元数据服务（IMDS）地址，可能直接暴露临时 IAM 密钥。"
+    }
+  }
+]

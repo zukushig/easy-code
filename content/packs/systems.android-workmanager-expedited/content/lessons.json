@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-workmanager-expedited.expedited-quota",
+    "title": "setExpedited 加急任务配额与降级策略",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "setExpedited",
+      "OutOfQuotaPolicy",
+      "WorkManager"
+    ],
+    "hook": "Android 12+ 限制在后台直接启动前台服务。对于用户刚触发的重要上传/导出任务，应使用 `setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)` 交给 WorkManager 加急调度。",
+    "predict": {
+      "language": "python",
+      "code": "policy = 'RUN_AS_NON_EXPEDITED'\nprint('DROP' in policy)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "超额时平滑降级为普通后台任务继续完成，而非直接丢弃。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "策略为降级运行而非丢弃。"
+        }
+      ]
+    },
+    "pitfall": "忘记在 `Worker` 中实现 `getForegroundInfo()`，在 Android 11 及以下低版本设备上加急任务会直接抛异常崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "若某设备加急配额剩余 `0`，选用 `DROP_WORK_REQUEST` 时该任务是否会被执行（`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "DROP 策略在无配额时直接丢弃。"
+      ],
+      "solutionCode": "print(False)"
+    },
+    "review": {
+      "question": "WorkManager 加急任务在 Android 11 及以下版本回退运行时必须重写哪个方法？",
+      "answer": "`getForegroundInfo()`（提供前台服务通知）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-workmanager-expedited.fgs-types",
+    "title": "Android 14+ 前台服务类型强制声明",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-workmanager-expedited.expedited-quota"
+    ],
+    "terms": [
+      "foregroundServiceType",
+      "API 34",
+      "DATA_SYNC"
+    ],
+    "hook": "目标版本升至 Android 14（API 34）后，所有前台服务必须在 `AndroidManifest.xml` 中显式声明 `foregroundServiceType`（如 `dataSync`）并申请对应权限，否则启动时直接抛 `SecurityException`。",
+    "predict": {
+      "language": "python",
+      "code": "target_sdk = 34\nhas_type = False\nprint(target_sdk >= 34 and not has_type)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "API 34+ 缺失 foregroundServiceType 会触发运行时崩溃。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "target_sdk 为 34 且未声明类型。"
+        }
+      ]
+    },
+    "pitfall": "在 Manifest 里给下载服务随便填一个不相干的 `location` 或 `mediaPlayback` 类型，会在应用商店审核时被直接拒审。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `'dataSync'` 是否在 `{'dataSync', 'mediaPlayback'}` 中（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "集合成员检测。"
+      ],
+      "solutionCode": "print('dataSync' in {'dataSync', 'mediaPlayback'})"
+    },
+    "review": {
+      "question": "升级 targetSdk 到 34 后，启动前台服务忘记声明 `foregroundServiceType` 会发生什么？",
+      "answer": "系统会直接抛出 SecurityException / MissingForegroundServiceTypeException 崩溃。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-workmanager-expedited.stop-timely",
+    "title": "任务结束立刻释放通知与配额",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-workmanager-expedited.fgs-types"
+    ],
+    "terms": [
+      "Result.success()",
+      "超时治理",
+      "Android 15"
+    ],
+    "hook": "Android 15 对 `dataSync` 等前台服务增加了 24 小时内最多运行 **6 小时** 的硬限制；务必分批切小任务并在完成后立即返回 `Result.success()`。",
+    "predict": {
+      "language": "python",
+      "code": "limit_h, used_h = 6, 4\nprint(limit_h - used_h)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "剩余可用 dataSync 前台服务时长为 2 小时。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "6 - 4 = 2。"
+        }
+      ]
+    },
+    "pitfall": "让一个长期轮询监听的常驻死循环赖在 `dataSync` 前台服务里，超时后会被系统强制调用 `onTimeout()` 并杀进程。",
+    "drill": {
+      "language": "python",
+      "prompt": "6 小时额度转换为分钟是多少（`360`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "360\n",
+      "validationMode": "exact",
+      "hints": [
+        "6 * 60 = 360。"
+      ],
+      "solutionCode": "print(6 * 60)"
+    },
+    "review": {
+      "question": "在 Android 15 中 `dataSync` 类型前台服务每天最多累计运行多久？",
+      "answer": "24 小时窗口内最多 6 小时，超时需及时停止任务。"
+    }
+  }
+]

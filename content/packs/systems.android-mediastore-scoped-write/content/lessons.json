@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-mediastore-scoped-write.is-pending",
+    "title": "IS_PENDING = 1 原子隐藏未写完媒体文件",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Scoped Storage",
+      "MediaStore",
+      "IS_PENDING"
+    ],
+    "hook": "Android 10+ 保存图片到相册时先设 `IS_PENDING = 1`，写完流后再改回 `0`。这样系统相册不会扫到一张写了一半的损坏灰图。",
+    "predict": {
+      "language": "python",
+      "code": "pending = 1\nprint('hidden' if pending == 1 else 'visible')",
+      "options": [
+        {
+          "label": "hidden",
+          "isCorrect": true,
+          "feedback": "写入期间对其他应用隐藏，写完后再原子公开。"
+        },
+        {
+          "label": "visible",
+          "isCorrect": false,
+          "feedback": "设为 0 才正式对外可见。"
+        }
+      ]
+    },
+    "pitfall": "写入失败异常分支忘了删除创建的占位 Uri，会在用户相册数据库里留下大量永远卡在 pending 状态的幽灵空记录。",
+    "drill": {
+      "language": "python",
+      "prompt": "写入完成并关闭流后将 `pending = 0`，打印当前可见状态（`visible`）。",
+      "starterCode": "pending = 0\nprint('hidden')",
+      "expectedOutput": "visible\n",
+      "validationMode": "exact",
+      "hints": [
+        "设为 `0` 对外可见。"
+      ],
+      "solutionCode": "pending = 0\nprint('hidden' if pending == 1 else 'visible')"
+    },
+    "review": {
+      "question": "Android 10+ 往 MediaStore 保存大图时设置 `IS_PENDING = 1` 有什么作用？",
+      "answer": "在写入完成前对相册和其他应用隐藏该文件，防止读到半截损坏文件；写完置 0 实现原子发布。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-mediastore-scoped-write.no-raw-path",
+    "title": "使用 ContentUri 替代硬编码绝对路径",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-mediastore-scoped-write.is-pending"
+    ],
+    "terms": [
+      "ContentUri",
+      "Scoped Storage",
+      "Android"
+    ],
+    "hook": "分区存储下直接拼 `/sdcard/DCIM/xxx.jpg` 读写会报 `EACCES`。一律通过 `ContentResolver.openOutputStream(uri)` 操作。",
+    "predict": {
+      "language": "python",
+      "code": "uri = 'content://media/external/images/media/42'\nprint(uri.startswith('content://'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "合规的 ContentUri 引用，无需申请宽泛全盘存储权限。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "示例以 content:// 开头。"
+        }
+      ]
+    },
+    "pitfall": "为了图省事盲目申请 `MANAGE_EXTERNAL_STORAGE` 全盘访问权限，非文件管理器类应用会被 Google Play 直接拒审。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `'file:///sdcard/a.jpg'` 是否为合规 Scoped Storage Uri（打印 `False`）。",
+      "starterCode": "uri = 'file:///sdcard/a.jpg'\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "应使用 `content://`。"
+      ],
+      "solutionCode": "uri = 'file:///sdcard/a.jpg'\nprint(uri.startswith('content://'))"
+    },
+    "review": {
+      "question": "向公共相册写入自己 App 新生成的照片在 Android 10+ 需要申请 `WRITE_EXTERNAL_STORAGE` 权限吗？",
+      "answer": "不需要！通过 `MediaStore` 写入本应用创建的新媒体文件免权限。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-mediastore-scoped-write.close-stream",
+    "title": "用 use{} 自动关闭流并清理异常残留",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-mediastore-scoped-write.no-raw-path"
+    ],
+    "terms": [
+      "Kotlin",
+      "异常处理",
+      "MediaStore"
+    ],
+    "hook": "写入流发生磁盘满或取消时，必须 `contentResolver.delete(uri, null, null)` 回滚孤儿记录并关闭流防止 fd 泄漏。",
+    "predict": {
+      "language": "python",
+      "code": "write_ok = False\nprint('delete_uri' if not write_ok else 'publish')",
+      "options": [
+        {
+          "label": "delete_uri",
+          "isCorrect": true,
+          "feedback": "写入失败必须清理占位 Uri 避免留下损坏记录。"
+        },
+        {
+          "label": "publish",
+          "isCorrect": false,
+          "feedback": "仅成功时发布。"
+        }
+      ]
+    },
+    "pitfall": "捕获异常后忘记清理占位 Uri，用户下次重拍会不断积累无效垃圾行。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `write_ok = True` 时后续动作（打印 `publish`）。",
+      "starterCode": "write_ok = True\nprint('delete_uri')",
+      "expectedOutput": "publish\n",
+      "validationMode": "exact",
+      "hints": [
+        "成功则置 `IS_PENDING = 0` 发布。"
+      ],
+      "solutionCode": "write_ok = True\nprint('publish' if write_ok else 'delete_uri')"
+    },
+    "review": {
+      "question": "MediaStore 写入中途抛出 `IOException` 时应该怎么收尾？",
+      "answer": "关闭输出流并调用 `contentResolver.delete(uri, null, null)` 删除未完成的占位条目。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.tts-neural-codec-mobile.tts-two-stage-pipeline",
+    "title": "端侧神经 TTS 双段架构：文本前端 -> 声学模型 -> 声码器",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "TTS",
+      "G2P",
+      "Vocoder 声码器"
+    ],
+    "hook": "手机离线朗读（如 Piper / VITS / Kokoro）通常分两步：**文本前端（G2P）**把“2026年”正规化并转成音素序列（Phoneme）；随后**声学模型 + 轻量声码器**直接把音素合成出 `22.05 kHz` 波形。",
+    "predict": {
+      "language": "python",
+      "code": "sr, secs = 22050, 2\nprint(sr * secs)",
+      "options": [
+        {
+          "label": "44100",
+          "isCorrect": true,
+          "feedback": "22.05 kHz 单声道 2 秒音频共含 44,100 个采样点。"
+        },
+        {
+          "label": "22050",
+          "isCorrect": false,
+          "feedback": "22050 是 1 秒的采样点数。"
+        }
+      ]
+    },
+    "pitfall": "中英文混读或“100ms”、“v2.8.8”等缩写若跳过 **Text Normalization（文本规整）**，TTS 很容易逐字母傻读出错。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `22050 Hz`、`16-bit`（每采样 `2` 字节）单声道 PCM 音频长 `10` 秒，未压缩大小是多少字节（`441000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "441000\n",
+      "validationMode": "exact",
+      "hints": [
+        "22050 * 2 * 10 = 441000 字节。"
+      ],
+      "solutionCode": "print(22050 * 2 * 10)"
+    },
+    "review": {
+      "question": "神经 TTS 流水线中文本前端的 Text Normalization（文本规整）解决什么问题？",
+      "answer": "把数字、日期、缩写、符号等非规范书写转换为对应口语读法文本，避免音素转换错误。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.tts-neural-codec-mobile.rtf-realtime-factor",
+    "title": "用 RTF 实时率（合成耗时 / 音频时长）衡量端侧流畅度",
+    "difficulty": "beginner",
+    "prereq": [
+      "ai.tts-neural-codec-mobile.tts-two-stage-pipeline"
+    ],
+    "terms": [
+      "RTF",
+      "实时合成",
+      "流式首包"
+    ],
+    "hook": "端侧 TTS 能不能边念边放不卡顿，看黄金指标 **`RTF = 推理耗时 / 生成音频时长`**。只要 **`RTF < 1.0`** 就比人类说话快；工程上追求 **`RTF < 0.2`** 留足多核与温控余量。",
+    "predict": {
+      "language": "python",
+      "code": "infer_ms, audio_ms = 400, 2000\nprint(infer_ms / audio_ms)",
+      "options": [
+        {
+          "label": "0.2",
+          "isCorrect": true,
+          "feedback": "生成 2 秒语音只花了 0.4 秒，RTF = 0.2，非常流畅。"
+        },
+        {
+          "label": "5.0",
+          "isCorrect": false,
+          "feedback": "分母是生成出的音频时长，别把分子分母写反了。"
+        }
+      ]
+    },
+    "pitfall": "哪怕总体 `RTF = 0.1`，如果等整段 30 秒文本全合成完才开始出声，用户还是得干等 3 秒——必须**按标点分句流式合成**。",
+    "drill": {
+      "language": "python",
+      "prompt": "某端侧 TTS 生成 `5` 秒音频耗时 `750 ms`，计算 RTF 并保留 2 位小数（`0.15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0.15\n",
+      "validationMode": "exact",
+      "hints": [
+        "750 / 5000 = 0.15。"
+      ],
+      "solutionCode": "print(round(750 / 5000, 2))"
+    },
+    "review": {
+      "question": "端侧语音合成的实时率 `RTF` 必须满足什么条件才能实现无卡顿的实时播放？",
+      "answer": "`RTF < 1.0`（合成耗时严格小于对应语音播放时长）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.tts-neural-codec-mobile.opus-cache-compression",
+    "title": "端侧 TTS 离线语音缓存用 Opus 替代 PCM 立省 10 倍磁盘",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.tts-neural-codec-mobile.rtf-realtime-factor"
+    ],
+    "terms": [
+      "Opus",
+      "离线缓存",
+      "音频压缩"
+    ],
+    "hook": "同一条课程朗读缓存下来下次秒播，但存裸 `PCM/WAV` 每分钟要好几 MB。转码成 **`24 kbps` Opus** 语音编码，人声清晰度几乎无损，体积却骤降到原来的 **1/15**。",
+    "predict": {
+      "language": "python",
+      "code": "pcm_kbps, opus_kbps = 352, 24\nprint(pcm_kbps // opus_kbps)",
+      "options": [
+        {
+          "label": "14",
+          "isCorrect": true,
+          "feedback": "Opus 在语音场景下压缩比高达十余倍，大幅节省手机存储空间。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "24 kbps 相比 352 kbps 压缩超过 14 倍。"
+        }
+      ]
+    },
+    "pitfall": "缓存键应当使用 `sha256(model_version + voice_id + speed + text)`，切换语速或音色时绝不能串播旧缓存。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用 `24 kbps` 的 Opus 编码保存 `100` 秒离线语音，总体积约多少 `KB`（`24 * 100 // 8`）（`300`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "300\n",
+      "validationMode": "exact",
+      "hints": [
+        "2400 kilobits / 8 = 300 KB。"
+      ],
+      "solutionCode": "print(24 * 100 // 8)"
+    },
+    "review": {
+      "question": "离线 TTS 缓存系统构建缓存 Key 时，除了朗读文本本身还应该纳入哪些字段？",
+      "answer": "至少纳入模型版本、音色 ID 和语速参数，防止切换配置后误播放旧音频。"
+    }
+  }
+]

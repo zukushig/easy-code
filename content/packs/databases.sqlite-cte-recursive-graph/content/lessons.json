@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-cte-recursive-graph.anchor-recursive",
+    "title": "锚点查询与递归成员结构",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "WITH RECURSIVE",
+      "UNION ALL",
+      "锚点查询"
+    ],
+    "hook": "SQLite 的 `WITH RECURSIVE` 由两部分组成：起始锚点查询（如根节点）与引用自身的递归查询（沿边表向下展开），用 `UNION ALL` 连接即可查出任意深度的先修子图。",
+    "predict": {
+      "language": "python",
+      "code": "parts = ['anchor', 'UNION ALL', 'recursive_step']\nprint(len(parts))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "递归 CTE 固定由锚点查询、集合连接符、递归体三部分构成。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "不要忘记中间的 UNION 或 UNION ALL。"
+        }
+      ]
+    },
+    "pitfall": "如果图里存在环且使用了 `UNION ALL`（不去重），递归 CTE 会陷入死循环直到耗尽内存或触达上限。",
+    "drill": {
+      "language": "python",
+      "prompt": "沿链 `1 -> 2 -> 3 -> 4` 从节点 `1` 出发，包含自身共访问几个节点（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "1, 2, 3, 4 共 4 个。"
+      ],
+      "solutionCode": "print(len([1, 2, 3, 4]))"
+    },
+    "review": {
+      "question": "在存在环路的图上写递归 CTE 时，`UNION` 与 `UNION ALL` 有何区别？",
+      "answer": "UNION 会自动对已访问结果去重从而避免在简单环上无限重复展开，而 UNION ALL 不会去重。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-cte-recursive-graph.depth-guard",
+    "title": "depth 深度计数与截断保护",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-cte-recursive-graph.anchor-recursive"
+    ],
+    "terms": [
+      "depth",
+      "路径上限",
+      "防爆"
+    ],
+    "hook": "在递归 CTE 中携带 `depth + 1` 列并加 `WHERE depth < 10` 条件，既能直接输出每个节点距离起点的最短跳数，也能硬性杜绝脏数据环引发的死循环。",
+    "predict": {
+      "language": "python",
+      "code": "max_depth = 3\nprint([d for d in range(max_depth + 1)])",
+      "options": [
+        {
+          "label": "[0, 1, 2, 3]",
+          "isCorrect": true,
+          "feedback": "起点 depth 为 0，限制 < 3 展开最多产生 depth 0..3。"
+        },
+        {
+          "label": "[1, 2, 3]",
+          "isCorrect": false,
+          "feedback": "锚点起始深度通常是 0。"
+        }
+      ]
+    },
+    "pitfall": "未对边表 `(from_id, to_id)` 建立复合索引，递归每展开一层都要全表扫描边表，大图上耗时呈平方级增长。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设起点深度为 `0`，每步 `depth + 1`，共经过 4 条边后到达的节点深度是多少（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "起点 0 加上 4 条边。"
+      ],
+      "solutionCode": "print(0 + 4)"
+    },
+    "review": {
+      "question": "递归 CTE 展开知识图谱边表时，建议在哪些列上建索引？",
+      "answer": "在连接键（如 from_id）上建索引，最好覆盖 `(from_id, to_id)` 避免回表。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-cte-recursive-graph.path-tracking",
+    "title": "路径字符串防环与溯源展示",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-cte-recursive-graph.depth-guard"
+    ],
+    "terms": [
+      "path",
+      "防环",
+      "INSTR"
+    ],
+    "hook": "维护 `path` 字符串（如 `',1,2,'`），递归时用 `INSTR(path, ',' || e.to_id || ',') = 0` 判断是否已访问，既能精确防止回环，又能直接输出完整学习路径。",
+    "predict": {
+      "language": "python",
+      "code": "path = ',1,2,3,'\nprint(',2,' in path, ',20,' in path)",
+      "options": [
+        {
+          "label": "True False",
+          "isCorrect": true,
+          "feedback": "前后加逗号分隔符可避免把 '2' 误匹配进 '20'。"
+        },
+        {
+          "label": "True True",
+          "isCorrect": false,
+          "feedback": "由于逗号边界，',20,' 不在 path 中。"
+        }
+      ]
+    },
+    "pitfall": "拼接路径时不加前后分隔符直接用 `'12'` 匹配 `'2'`，会导致节点 `2` 被节点 `12` 错误误判为已访问。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断节点 `3` 是否在带分隔符路径 `',1,30,4,'` 中（`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "检查 ',3,' 是否为子串。"
+      ],
+      "solutionCode": "print(',3,' in ',1,30,4,')"
+    },
+    "review": {
+      "question": "在递归 CTE 的路径防环字符串中为何要给每个节点 ID 两端都加分隔符？",
+      "answer": "防止短 ID（如 2）成为长 ID（如 12、20）的子串而产生误判。"
+    }
+  }
+]

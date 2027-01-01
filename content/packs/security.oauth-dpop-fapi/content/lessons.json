@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.oauth-dpop-fapi.sender-constrained",
+    "title": "从 Bearer Token 升级到发送者约束（DPoP）",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "DPoP",
+      "Bearer Token",
+      "PoP"
+    ],
+    "hook": "普通 Bearer Token 就像现金——谁偷走就能花。**DPoP**（Demonstrating Proof-of-Possession）要求客户端每次调 API 时都用私钥签一份临时 JWT 证明（绑定 HTTP 方法与 URL），让被盗的 Access Token 脱离私钥后变成废纸。",
+    "predict": {
+      "language": "python",
+      "code": "has_token, has_privkey = True, False\naccepted = has_token and has_privkey\nprint(accepted)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "没有对应私钥签名的 DPoP 证明，资源服务器会直接拒绝。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "DPoP 令牌不能脱离私钥单独使用。"
+        }
+      ]
+    },
+    "pitfall": "把 DPoP 私钥以明文存在 `SharedPreferences` 里，等于自己拆掉了发送者约束防线；应放在硬件 Keystore / Secure Enclave。",
+    "drill": {
+      "language": "python",
+      "prompt": "DPoP Proof JWT 通常至少绑定 `htm`（方法）、`htu`（URL）、`jti`（唯一 ID）与 `iat`（时间）共几个防重放声明（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "上述共 4 个核心声明。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "DPoP 相比普通 Bearer Token 最大的安全提升是什么？",
+      "answer": "把令牌绑定到客户端非对称私钥，即使令牌本身泄露，攻击者没有私钥也无法冒用。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.oauth-dpop-fapi.jti-replay-nonce",
+    "title": "jti 唯一标识与服务端 DPoP-Nonce 防重放",
+    "difficulty": "advanced",
+    "prereq": [
+      "security.oauth-dpop-fapi.sender-constrained"
+    ],
+    "terms": [
+      "jti",
+      "DPoP-Nonce",
+      "防重放"
+    ],
+    "hook": "即使绑定了方法和 URL，如果攻击者截获同一秒内的整个请求包原样重发呢？资源服务器通过缓存短期 `jti` 拒绝重复 ID，并在高敏接口通过 `DPoP-Nonce` 强制证明具备实时新鲜度。",
+    "predict": {
+      "language": "python",
+      "code": "seen_jti = {'id1', 'id2'}\nincoming = 'id1'\nprint(incoming not in seen_jti)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "jti 'id1' 已使用过，判定为重放请求并拒绝。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "已存在于 seen_jti 集合中。"
+        }
+      ]
+    },
+    "pitfall": "服务端校验 `htu` 时忘记剥离或统一 query 参数/大小写规范，会导致反向代理后端误判合法签名失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个 `60` 秒滑动窗口内收到 `5` 个请求，其中 `2` 个 `jti` 重复，合法放行几个（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 - 2 = 3。"
+      ],
+      "solutionCode": "print(5 - 2)"
+    },
+    "review": {
+      "question": "DPoP Proof JWT 中的 `jti` 声明用于防范什么攻击？",
+      "answer": "防止同一份已签名的 DPoP 证明被截获后在短期内重复发送（重放攻击）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.oauth-dpop-fapi.par-fapi",
+    "title": "FAPI 2.0 推送授权请求（PAR）避免 URL 泄露",
+    "difficulty": "advanced",
+    "prereq": [
+      "security.oauth-dpop-fapi.jti-replay-nonce"
+    ],
+    "terms": [
+      "FAPI 2.0",
+      "PAR",
+      "request_uri"
+    ],
+    "hook": "传统 OAuth 把 `scope`、`client_id`、各种参数全拼在浏览器重定向 URL 里，容易被篡改或进代理日志。**PAR**（Pushed Authorization Requests）先让后端通过安全通道 POST 参数换一个短效 `request_uri`，前端重定向时只带这个不透明引用。",
+    "predict": {
+      "language": "python",
+      "code": "params_in_front_url = 1\nprint(params_in_front_url)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "前端重定向 URL 只暴露短效 request_uri，参数全部留在后端安全通道。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "无需再在地址栏平铺十几个授权参数。"
+        }
+      ]
+    },
+    "pitfall": "PAR 返回的 `request_uri` 必须设置极短有效期（如 60 秒）且**一次性使用**，否则会被重放。",
+    "drill": {
+      "language": "python",
+      "prompt": "PAR 返回的 `request_uri` 默认常在 `60`～`90` 秒内失效；若设为 `60` 秒，比 `10` 分钟（600 秒）缩短了几倍（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "600 // 60 = 10。"
+      ],
+      "solutionCode": "print(600 // 60)"
+    },
+    "review": {
+      "question": "FAPI 2.0 引入 PAR（推送授权请求）主要解决什么问题？",
+      "answer": "防止前端重定向地址栏中的授权参数被用户/中间人窥探或篡改。"
+    }
+  }
+]

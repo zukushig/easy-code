@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.rag-evaluation.retrieval-recall-mrr",
+    "title": "检索层指标：Recall@K 与 MRR",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Recall@K",
+      "MRR",
+      "检索评估"
+    ],
+    "hook": "RAG 答错了，先别怪大模型。把**检索层**和**生成层**拆开评测：`Recall@K` 看标准证据有没有进前 K 条，`MRR`（平均倒数排名）看第一条命中的证据排得够不够靠前。",
+    "predict": {
+      "language": "python",
+      "code": "ranks = [1, 4, 2]\nmrr = sum(1 / r for r in ranks) / len(ranks)\nprint(round(mrr, 2))",
+      "options": [
+        {
+          "label": "0.58",
+          "isCorrect": true,
+          "feedback": "(1 + 0.25 + 0.5) / 3 = 1.75 / 3 ≈ 0.58。"
+        },
+        {
+          "label": "0.67",
+          "isCorrect": false,
+          "feedback": "第二个查询命中在第 4 位，倒数是 0.25。"
+        }
+      ]
+    },
+    "pitfall": "只看 `Recall@20` 很高但忽略 `MRR` 或重排（Rerank）质量，会导致关键证据沉在上下文中部，触发大模型的 **Lost in the Middle** 退化。",
+    "drill": {
+      "language": "python",
+      "prompt": "两个查询首个相关文档分别排在第 `1` 位和第 `2` 位，计算并打印 `MRR`（保留 2 位小数）。",
+      "starterCode": "ranks = [1, 2]\nprint(0.0)",
+      "expectedOutput": "0.75\n",
+      "validationMode": "exact",
+      "hints": [
+        "(1/1 + 1/2) / 2 = 0.75。"
+      ],
+      "solutionCode": "ranks = [1, 2]\nprint(round(sum(1 / r for r in ranks) / len(ranks), 2))"
+    },
+    "review": {
+      "question": "诊断 RAG 系统回答质量差时，为什么必须先单独衡量检索层的 Recall@K 和 MRR？",
+      "answer": "如果标准证据根本没进入上下文（低 Recall）或排在靠后位置（低 MRR），调优提示词和模型都无法根治错误。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.rag-evaluation.ragas-triad",
+    "title": "RAG 三元组：忠实度、相关性与上下文精度",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.rag-evaluation.retrieval-recall-mrr"
+    ],
+    "terms": [
+      "Faithfulness",
+      "Answer Relevance",
+      "Context Precision"
+    ],
+    "hook": "生成层最核心的三项指标是 **RAG 三元组**：`Faithfulness`（回答是否严格忠实于检索片段、无幻觉）、`Answer Relevance`（是否真正回答了用户问题）、`Context Precision`（塞进 Prompt 的片段是否低噪高信）。",
+    "predict": {
+      "language": "python",
+      "code": "supported_claims = 3\ntotal_claims = 4\nprint(supported_claims / total_claims)",
+      "options": [
+        {
+          "label": "0.75",
+          "isCorrect": true,
+          "feedback": "4 条陈述中有 3 条能被检索证据支撑，忠实度为 0.75。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "存在 1 条未被上下文支持的陈述，属于潜在幻觉。"
+        }
+      ]
+    },
+    "pitfall": "用同一个大模型既做生成又做裁判（LLM-as-a-Judge）容易出现**自我偏好偏差**；关键回归集应混合人工标注金标或换用独立裁判模型。",
+    "drill": {
+      "language": "python",
+      "prompt": "回答共包含 `5` 条原子事实陈述，其中 `4` 条可被检索上下文直接验证，打印 Faithfulness 分数。",
+      "starterCode": "supported, total = 4, 5\nprint(0.0)",
+      "expectedOutput": "0.8\n",
+      "validationMode": "exact",
+      "hints": [
+        "忠实度 = 可验证陈述数 / 总陈述数。"
+      ],
+      "solutionCode": "supported, total = 4, 5\nprint(supported / total)"
+    },
+    "review": {
+      "question": "Faithfulness（忠实度）高但 Answer Relevance 低，通常说明什么问题？",
+      "answer": "说明模型没有编造幻觉，但回答答非所问、过于保守或遗漏了用户真正想问的核心要点。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.rag-evaluation.regression-golden-set",
+    "title": "黄金评测集构建与 CI 回归门禁",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.rag-evaluation.ragas-triad"
+    ],
+    "terms": [
+      "黄金评测集",
+      "拒答率",
+      "回归门禁"
+    ],
+    "hook": "上线 RAG 切块（Chunking）或嵌入模型升级前，必须用覆盖**单跳事实、多跳综合、以及无答案拒答样本**的黄金评测集跑一遍 CI 门禁，确保指标不倒退。",
+    "predict": {
+      "language": "python",
+      "code": "unanswerable = [True, True, False, True]\nrefusal_rate = sum(unanswerable) / len(unanswerable)\nprint(refusal_rate)",
+      "options": [
+        {
+          "label": "0.75",
+          "isCorrect": true,
+          "feedback": "4 条无答案问题中有 3 条正确拒答，拒答率为 0.75。"
+        },
+        {
+          "label": "0.25",
+          "isCorrect": false,
+          "feedback": "True 代表成功拒答，占比为 3/4。"
+        }
+      ]
+    },
+    "pitfall": "评测集里如果**一条无答案（拒答）样本都没有**，你永远测不出系统在知识盲区里硬编幻觉的真实风险。",
+    "drill": {
+      "language": "python",
+      "prompt": "一次变更使 `Recall@5` 从 `0.82` 升到 `0.86`，但 `Faithfulness` 从 `0.90` 降到 `0.78`，若门禁要求忠实度 `>= 0.85`，打印是否通过（`True`/`False`）。",
+      "starterCode": "faith = 0.78\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "判断 faith >= 0.85。"
+      ],
+      "solutionCode": "faith = 0.78\nprint(faith >= 0.85)"
+    },
+    "review": {
+      "question": "一个可靠的 RAG 黄金评测集除了常规问答，还必须包含哪类负样本？",
+      "answer": "知识库中不存在答案的拒答样本（Unanswerable Queries），用来检验系统诚实拒答而非编造幻觉的能力。"
+    }
+  }
+]

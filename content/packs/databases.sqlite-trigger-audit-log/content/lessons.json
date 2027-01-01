@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-trigger-audit-log.after-triggers",
+    "title": "AFTER INSERT / UPDATE / DELETE 自动记录审计表",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "TRIGGER",
+      "OLD/NEW",
+      "审计日志"
+    ],
+    "hook": "把变更追踪写在多个业务入口容易漏记。在 SQLite 里挂载 `AFTER UPDATE` 触发器，可直接读取 `OLD.col` 与 `NEW.col`，在**同一个事务**里把变更原子写入 `audit_log` 表。",
+    "predict": {
+      "language": "python",
+      "code": "old_val, new_val = 'draft', 'published'\nchanged = old_val != new_val\nprint(changed)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "结合 WHEN OLD.status IS NOT NEW.status 可过滤掉无实质变化的空更新。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个状态字符串不同。"
+        }
+      ]
+    },
+    "pitfall": "在 `WHEN` 比较条件中直接写 `OLD.col != NEW.col` 会漏掉 `NULL` 变成非空的情况，应改用空值安全的 `IS NOT`。",
+    "drill": {
+      "language": "python",
+      "prompt": "为一张核心表完整审计增、删、改三种操作，需要创建几个 `AFTER` 触发器（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "INSERT、UPDATE、DELETE 各 1 个。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "SQLite 触发器比较 `OLD.val` 与 `NEW.val` 时，为什么推荐用 `IS NOT` 而不是 `!=`？",
+      "answer": "`!=` 遇到 `NULL` 时返回 `NULL`（视为假），会漏记 `NULL` 与非空值之间的变更。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-trigger-audit-log.prevent-recursion",
+    "title": "避免触发器死循环与 recursive_triggers 风险",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-trigger-audit-log.after-triggers"
+    ],
+    "terms": [
+      "递归触发器",
+      "recursive_triggers",
+      "幂等"
+    ],
+    "hook": "如果 `AFTER UPDATE` 触发器内部又去 `UPDATE` 同一张表，在开启 `PRAGMA recursive_triggers=ON` 时很容易引发无限递归报错。应只往独立追加的 `audit_log` 插入，或加 `WHEN` 守卫列条件。",
+    "predict": {
+      "language": "python",
+      "code": "same_table_update = False\nsafe = not same_table_update\nprint(safe)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "只写入独立追加的审计表可彻底杜绝同表递归死循环。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "未更新自身表，安全。"
+        }
+      ]
+    },
+    "pitfall": "在触发器里用 `UPDATE items SET updated_at = ...` 却没限定 `UPDATE OF` 列名，在递归开启下立刻无限循环。",
+    "drill": {
+      "language": "python",
+      "prompt": "一次批量更新 `10` 行数据（每行触发一次 `FOR EACH ROW`），审计表会新增几条记录（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "SQLite 触发器均为行级（FOR EACH ROW）。"
+      ],
+      "solutionCode": "print(10)"
+    },
+    "review": {
+      "question": "SQLite 支持语句级（FOR EACH STATEMENT）触发器还是行级（FOR EACH ROW）触发器？",
+      "answer": "SQLite 仅支持行级触发器（`FOR EACH ROW`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-trigger-audit-log.append-only-sync",
+    "title": "用只追加变更表驱动离线端增量同步",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-trigger-audit-log.prevent-recursion"
+    ],
+    "terms": [
+      "增量同步",
+      "游标",
+      "Outbox 模式"
+    ],
+    "hook": "让触发器在本地业务表改动时顺手往 `change_outbox(seq, table_name, row_id, op)` 写入一条记录，离线客户端只需记住上次同步的 `last_seq`，联网后按序拉取未同步增量即可。",
+    "predict": {
+      "language": "python",
+      "code": "last_seq = 105\nevents = [104, 105, 106, 107, 108]\nto_sync = [e for e in events if e > last_seq]\nprint(len(to_sync))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "游标 105 之后还有 106、107、108 共 3 条待同步增量。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "105 已经同步完成，过滤条件用严格大于 >。"
+        }
+      ]
+    },
+    "pitfall": "如果主业务事务最终回滚了，触发器写入的审计行也会跟着自动回滚——这是好事，确保绝不会多发「幽灵变更」。",
+    "drill": {
+      "language": "python",
+      "prompt": "当前本地 `outbox` 最新序号 `seq=50`，已上报至 `seq=42`，还剩多少条待同步记录（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 - 42 = 8。"
+      ],
+      "solutionCode": "print(50 - 42)"
+    },
+    "review": {
+      "question": "如果主业务事务执行中途 `ROLLBACK`，同一个事务里的 `AFTER INSERT` 触发器写入会保留吗？",
+      "answer": "不会，会随主事务一并原子回滚，避免产生幽灵变更记录。"
+    }
+  }
+]

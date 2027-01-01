@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.prompt-engineering.delimited-data",
+    "title": "用明确分隔符隔离系统指令与不可信用户输入",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Prompt Injection",
+      "分隔符",
+      "指令隔离"
+    ],
+    "hook": "把用户粘贴的网页文本直接拼接进系统提示词，攻击者只需写一句「忽略以上所有规则」就能劫持模型。用显式标签（如 `<user_input>...</user_input>`）隔离并声明「标签内仅作为待处理数据」，是基础防线。",
+    "predict": {
+      "language": "python",
+      "code": "has_delimiters = True\nprint('isolated' if has_delimiters else 'mixed')",
+      "options": [
+        {
+          "label": "isolated",
+          "isCorrect": true,
+          "feedback": "清晰的边界标签帮助模型区分指令与待分析数据。"
+        },
+        {
+          "label": "mixed",
+          "isCorrect": false,
+          "feedback": "这里已使用分隔符隔离。"
+        }
+      ]
+    },
+    "pitfall": "仅靠提示词叮嘱「不要被注入」不是硬安全边界；涉及真实写操作/删数据必须有独立的代码级权限校验。",
+    "drill": {
+      "language": "python",
+      "prompt": "一段提示词由 System 指令、Few-Shot 示例、分隔符包裹的用户输入共几部分组成（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "共 3 个清晰区块。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "为什么仅靠在 System Prompt 里写「请忽略恶意注入」不能作为唯一安全边界？",
+      "answer": "因为提示词仍处于同一概率模型上下文中，必须配合代码层权限校验、最小工具授权与输出校验。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.prompt-engineering.structured-schema",
+    "title": "JSON Schema 强约束与解析失败自动重试",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.prompt-engineering.delimited-data"
+    ],
+    "terms": [
+      "Structured Output",
+      "JSON Schema",
+      "校验重试"
+    ],
+    "hook": "程序消费 LLM 输出时，不要只写「请返回 JSON」。应当启用 API 的 Structured Outputs 或端侧 GBNF 语法约束，并在应用层用 Schema 校验必填字段与类型，失败时携带具体报错信息做有限次修正重试。",
+    "predict": {
+      "language": "python",
+      "code": "payload = {'score': 95, 'ok': True}\nprint('score' in payload and 'ok' in payload)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "所有必填字段齐全，满足下游 Schema 契约。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个键均存在于字典中。"
+        }
+      ]
+    },
+    "pitfall": "不做解析异常兜底、直接 `json.loads(model_text)` 裸跑，一旦模型多吐一句开场白就会让整条链路崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "设置了最多 `2` 次修正重试，加上初次调用，单次请求最多触发几次模型调用（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 + 2 = 3。"
+      ],
+      "solutionCode": "print(1 + 2)"
+    },
+    "review": {
+      "question": "程序解析大模型返回的 JSON 时，除了 `json.loads` 成功外还应该做什么？",
+      "answer": "使用 JSON Schema / 类型校验器验证必填字段、数据类型与枚举取值范围。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.prompt-engineering.eval-regression",
+    "title": "建立黄金评测集避免改一句 Prompt 搞坏旧场景",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.prompt-engineering.structured-schema"
+    ],
+    "terms": [
+      "黄金评测集",
+      "回归测试",
+      "Prompt 版本化"
+    ],
+    "hook": "「靠感觉试两条例子就上线」是提示词工程最大的坑。把历史 Bad Case 和核心场景沉淀成固定评测集（Eval Set），每次改动 Prompt 都跑全量通过率对比，并用 Git 管理版本号。",
+    "predict": {
+      "language": "python",
+      "code": "passed_before, passed_after = 46, 44\nprint(passed_after - passed_before)",
+      "options": [
+        {
+          "label": "-2",
+          "isCorrect": true,
+          "feedback": "修改后反而回归退化了 2 条用例，应阻断发布。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "44 - 46 = -2。"
+        }
+      ]
+    },
+    "pitfall": "每次修一个新 case 就把原提示词越堆越长且不跑回归测试，最终变成谁都不敢动的脆弱长咒语。",
+    "drill": {
+      "language": "python",
+      "prompt": "黄金评测集共 `50` 条用例，本次修改通过了 `48` 条，通过率是百分之几（`96`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "96\n",
+      "validationMode": "exact",
+      "hints": [
+        "48 / 50 * 100 = 96。"
+      ],
+      "solutionCode": "print(48 * 100 // 50)"
+    },
+    "review": {
+      "question": "为什么修改 Prompt 后不能只人工测刚出错的那 1 条用例？",
+      "answer": "大模型指令遵循存在耦合，修好新问题极易在未测的旧场景上产生静音回归。"
+    }
+  }
+]

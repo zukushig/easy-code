@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-compiler-metrics.stability-report",
+    "title": "识别 restartable 与 skippable 指标",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "restartable",
+      "skippable",
+      "unstable"
+    ],
+    "hook": "启用 Compose Compiler 报告后，编译器会列出每个 `@Composable` 的属性：若函数被标为 `restartable` 但不是 `skippable`，意味着只要父级重组，它即使参数没变也会跟着重复执行。",
+    "predict": {
+      "language": "python",
+      "code": "fn = {'restartable': True, 'skippable': False}\nprint(fn['restartable'] and not fn['skippable'])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "该状态是 Compose 重组性能排查的头号目标。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "restartable 为 True 且 skippable 为 False。"
+        }
+      ]
+    },
+    "pitfall": "在 `@Composable` 参数里直接传递 `kotlin.collections.List`（接口可能是可变的实现类）在旧版非强跳过模式下会被判为 `unstable`，拖累整个子树的跳过率。",
+    "drill": {
+      "language": "python",
+      "prompt": "10 个 Composable 中有 7 个是 skippable，求跳过率百分比整数（`70`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "70\n",
+      "validationMode": "exact",
+      "hints": [
+        "7 / 10 * 100 = 70。"
+      ],
+      "solutionCode": "print(int(7 / 10 * 100))"
+    },
+    "review": {
+      "question": "Compose 中一个函数标记为 restartable 却不是 skippable 意味着什么？",
+      "answer": "说明其某个参数被判定为 unstable，父作用域重组时无法跳过该函数。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-compiler-metrics.strong-skipping",
+    "title": "Strong Skipping 模式的引用比较语义",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-compose-compiler-metrics.stability-report"
+    ],
+    "terms": [
+      "Strong Skipping",
+      "equals",
+      "=== 引用相等"
+    ],
+    "hook": "Strong Skipping 模式允许即使含 `unstable` 参数的 Composable 也能跳过重组：稳定参数用 `equals()` 比较，不稳定参数则按实例引用 `===` 比较，同时自动记忆化无捕获或仅捕获稳定值的 lambda。",
+    "predict": {
+      "language": "python",
+      "code": "a = [1, 2]\nb = [1, 2]\nprint(a == b, a is b)",
+      "options": [
+        {
+          "label": "True False",
+          "isCorrect": true,
+          "feedback": "两个列表内容相等（==），但引用地址不同（is）。"
+        },
+        {
+          "label": "True True",
+          "isCorrect": false,
+          "feedback": "分别创建的两个可变列表引用不同。"
+        }
+      ]
+    },
+    "pitfall": "即使开启了 Strong Skipping，若每次重组都在父函数里 `items.filter { ... }` 生成新列表实例，子组件的引用比较 `===` 依然会失败并触发重组。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用 `remember` 缓存同一列表引用时，`a is a` 的结果是什么（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "同一对象引用相等。"
+      ],
+      "solutionCode": "a = [1, 2]\nprint(a is a)"
+    },
+    "review": {
+      "question": "Strong Skipping 模式下不稳定参数使用什么方式判断是否跳过？",
+      "answer": "使用对象引用相等（===）进行比较，而不是结构相等（equals）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-compiler-metrics.derived-state",
+    "title": "derivedStateOf 过滤高频状态变化",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-compose-compiler-metrics.strong-skipping"
+    ],
+    "terms": [
+      "derivedStateOf",
+      "状态降频",
+      "重组"
+    ],
+    "hook": "当监听滚动偏移量等高频变化的值、而 UI 只关心布尔阈值（如 `firstVisibleItemIndex > 0`）时，用 `derivedStateOf` 包裹可确保仅在布尔结果真正翻转时才触发重组。",
+    "predict": {
+      "language": "python",
+      "code": "indices = [0, 1, 2, 3, 4]\nflips = [i > 0 for i in indices]\nchanges = sum(1 for k in range(1, len(flips)) if flips[k] != flips[k-1])\nprint(changes)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "虽然 index 变了 4 次，但 i > 0 只在 0->1 时翻转了 1 次。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "后续 1->2->3->4 结果均为 True，不触发重组。"
+        }
+      ]
+    },
+    "pitfall": "把变化频率与输入完全一致的普通计算（如字符串拼接）包进 `derivedStateOf` 反而会增加快照追踪开销，直接计算更高效。",
+    "drill": {
+      "language": "python",
+      "prompt": "滚动索引序列 `[0, 0, 1, 2, 0]` 中，`i > 0` 发生多少次翻转（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "False->True 一次，True->False 一次。"
+      ],
+      "solutionCode": "a = [i > 0 for i in [0, 0, 1, 2, 0]]\nprint(sum(1 for k in range(1, len(a)) if a[k] != a[k-1]))"
+    },
+    "review": {
+      "question": "什么时候应该使用 derivedStateOf？",
+      "answer": "当上游状态变化频率显著高于下游 UI 真正关心的派生结果变化频率时。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-bm25-tokenizer.unicode61-opts",
+    "title": "unicode61 分词器与 remove_diacritics",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "unicode61",
+      "remove_diacritics",
+      "FTS5"
+    ],
+    "hook": "FTS5 默认的 `unicode61` 分词器按空白与标点切词并默认折叠大小写和变音符（`remove_diacritics 1`），适合英文及拉丁语系文档高效检索。",
+    "predict": {
+      "language": "python",
+      "code": "doc = 'Café Resume'.lower()\nprint('cafe' in doc or 'café' in doc)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "启用变音符折叠后搜 'cafe' 也能命中 'Café'。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "文档含 'café'。"
+        }
+      ]
+    },
+    "pitfall": "用默认 `unicode61` 处理纯中文长句时，由于没有空格，一整段话会被当成一个超长 token，搜任意词都匹配不到。",
+    "drill": {
+      "language": "python",
+      "prompt": "将 `'Algorithm_Sort'` 中的下划线替换为空格并按空白分词，共得到几个词（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "切出 ['Algorithm', 'Sort']。"
+      ],
+      "solutionCode": "print(len('Algorithm_Sort'.replace('_', ' ').split()))"
+    },
+    "review": {
+      "question": "为什么 FTS5 默认的 `unicode61` 分词器不适合直接检索无空格中文？",
+      "answer": "它按空格和标点切分，无法识别连续中文里的词语边界。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-bm25-tokenizer.porter-stem",
+    "title": "porter 词干提取提升英文召回率",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-fts5-bm25-tokenizer.unicode61-opts"
+    ],
+    "terms": [
+      "porter",
+      "词干提取",
+      "英文检索"
+    ],
+    "hook": "指定 `tokenize='porter unicode61'` 可将 `running / runs / ran` 等屈折形态归并到同一词干，提高英文技术文档搜索召回率。",
+    "predict": {
+      "language": "python",
+      "code": "words = ['indexing', 'indexed', 'indexes']\nprint(all(w.startswith('index') for w in words))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "Porter 词干提取会把三者归并到相同词根 'index'。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "三者均以 'index' 开头。"
+        }
+      ]
+    },
+    "pitfall": "对精确 API 函数名或代码标识符索引时滥用 `porter`，有时会把不同标识符错误归并到一起降低精准度。",
+    "drill": {
+      "language": "python",
+      "prompt": "列表中 `['caching', 'caches', 'cached', 'cache']` 有几个词以 `'cach'` 开头（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "全部 4 个。"
+      ],
+      "solutionCode": "print(sum(1 for w in ['caching', 'caches', 'cached', 'cache'] if w.startswith('cach')))"
+    },
+    "review": {
+      "question": "FTS5 建表配置 `tokenize='porter unicode61'` 主要改善什么语言的搜索？",
+      "answer": "主要改善英文（归并单复数、时态等形态变化），对中文无词干作用。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-bm25-tokenizer.optimize-merge",
+    "title": "FTS5 optimize 合并分段提升读速度",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-fts5-bm25-tokenizer.porter-stem"
+    ],
+    "terms": [
+      "optimize",
+      "B-tree 段合并",
+      "LSM"
+    ],
+    "hook": "FTS5 底层采用类似 LSM 的多段倒排结构。大量零碎更新后会产生很多小段拖慢查询；离线发包或同步完成后执行 `INSERT INTO docs(docs) VALUES('optimize');` 可合并成单段极致加速。",
+    "predict": {
+      "language": "python",
+      "code": "segs_before, segs_after = 24, 1\nprint(segs_before - segs_after)",
+      "options": [
+        {
+          "label": "23",
+          "isCorrect": true,
+          "feedback": "optimize 将 24 个碎片倒排段合并为 1 个紧凑主段。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "减少的段数为 24 - 1 = 23。"
+        }
+      ]
+    },
+    "pitfall": "在每次单行 `INSERT` 后都执行 `optimize` 会触发巨量写放大；应仅在批量构建结束或空闲维护期运行一次。",
+    "drill": {
+      "language": "python",
+      "prompt": "将 `16` 个小段合并为 `1` 个主段，查询需归并的段数减少了几个（`15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 - 1 = 15。"
+      ],
+      "solutionCode": "print(16 - 1)"
+    },
+    "review": {
+      "question": "FTS5 何时适合执行 `VALUES('optimize')` 命令？",
+      "answer": "批量灌入大量数据完成后、或打包发布只读知识库文件之前。"
+    }
+  }
+]

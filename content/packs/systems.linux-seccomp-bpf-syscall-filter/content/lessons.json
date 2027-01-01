@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-seccomp-bpf-syscall-filter.syscall-attack-surface",
+    "title": "用 seccomp-bpf 砍掉进程不需要的内核系统调用",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "seccomp-bpf",
+      "攻击面",
+      "系统调用"
+    ],
+    "hook": "Linux 内核暴露约 300~450 个系统调用，但大多数业务进程日常只用到几十个。`seccomp-bpf` 允许进程在启动早期向内核注入一段 **classic BPF 过滤程序**，把 `execve`、`ptrace`、`bpf` 等高危系统调用直接锁死，极大缩小内核提权攻击面。",
+    "predict": {
+      "language": "python",
+      "code": "total, allowed = 350, 42\nprint(total - allowed)",
+      "options": [
+        {
+          "label": "308",
+          "isCorrect": true,
+          "feedback": "过滤后可阻断 308 个无关系统调用，显著降低内核漏洞暴露面。"
+        },
+        {
+          "label": "42",
+          "isCorrect": false,
+          "feedback": "42 是保留的白名单调用数，不是被阻断的数量。"
+        }
+      ]
+    },
+    "pitfall": "在设置 seccomp 前必须先调用 `prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)`，否则非特权进程无法加载 BPF 过滤器。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果内核共有 `400` 个系统调用，白名单只放行 `50` 个，攻击面缩减了百分之多少（整数）（`87`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "87\n",
+      "validationMode": "exact",
+      "hints": [
+        "350 * 100 // 400 = 87。"
+      ],
+      "solutionCode": "print((400 - 50) * 100 // 400)"
+    },
+    "review": {
+      "question": "非特权进程在调用 `seccomp()` 加载 BPF 规则前，为什么必须开启 `NO_NEW_PRIVS`？",
+      "answer": "防止攻击者先装恶意过滤规则再执行 setuid 程序，从而劫持特权进程的行为。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-seccomp-bpf-syscall-filter.allowlist-actions",
+    "title": "SECCOMP_RET 动作：ALLOW、ERRNO、KILL 与 LOG",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.linux-seccomp-bpf-syscall-filter.syscall-attack-surface"
+    ],
+    "terms": [
+      "SECCOMP_RET_ERRNO",
+      "SECCOMP_RET_KILL_PROCESS",
+      "白名单"
+    ],
+    "hook": "命中规则后可以返回不同动作：`RET_ALLOW` 放行、`RET_ERRNO(EPERM)` 假装调用失败、`RET_LOG` 仅审计不拦截（灰度期神器），而 `RET_KILL_PROCESS` 则直接杀死整个违规进程防止逃逸。",
+    "predict": {
+      "language": "python",
+      "code": "actions = ['KILL_PROCESS', 'ERRNO', 'LOG', 'ALLOW']\nprint(actions[0])",
+      "options": [
+        {
+          "label": "KILL_PROCESS",
+          "isCorrect": true,
+          "feedback": "面对未授权高危调用时，RET_KILL_PROCESS 可立即终止整个进程。"
+        },
+        {
+          "label": "LOG",
+          "isCorrect": false,
+          "feedback": "RET_LOG 仅记录审计日志，不会阻止系统调用执行。"
+        }
+      ]
+    },
+    "pitfall": "上线新策略时切忌直接全局 `KILL`；若 glibc 升级多调了一个无害 syscall（如 `rseq`），服务会瞬间崩溃。应先用 `RET_LOG` 压测收集白名单。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果多个规则同时生效，内核按返回值数值**最小（最严格）**者生效。给定 `ALLOW=0x7fff0000`、`ERRNO=0x00050001`、`KILL=0x80000000`，注意 `KILL_PROCESS` 是 `0x80000000`，实际上最小无符号值比较中 `KILL_THREAD=0x00000000`。这里输出 `0x00050001` 是否小于 `0x7fff0000`（输出 `1` 表示是）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "ERRNO 的优先级高于 ALLOW。"
+      ],
+      "solutionCode": "print(1 if 0x00050001 < 0x7fff0000 else 0)"
+    },
+    "review": {
+      "question": "在生产容器上灰度引入自定义 seccomp-bpf 配置时，推荐先用什么返回动作验证？",
+      "answer": "`SECCOMP_RET_LOG`，只记录违规系统调用审计日志而不直接中断业务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-seccomp-bpf-syscall-filter.no-pointer-deref",
+    "title": "seccomp-bpf 不能解引用用户态指针（防 TOCTOU）",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linux-seccomp-bpf-syscall-filter.allowlist-actions"
+    ],
+    "terms": [
+      "TOCTOU",
+      "seccomp_data",
+      "指针限制"
+    ],
+    "hook": "seccomp-bpf 只能读取 `struct seccomp_data` 中的**系统调用号、架构和 6 个寄存器参数整数值**，绝对不能解引用路径字符串等用户态指针。原因很简单：多线程下另一个线程可以在检查后、执行前瞬间篡改内存（**TOCTOU** 竞态）。",
+    "predict": {
+      "language": "python",
+      "code": "max_args = 6\nprint(max_args)",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "seccomp_data 结构体仅暴露系统调用的 6 个标量寄存器参数。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "最多暴露 6 个寄存器参数，但不允许解引用指针内容。"
+        }
+      ]
+    },
+    "pitfall": "想基于文件路径（如禁止打开 `/etc/shadow`）做访问控制，应当使用 **Landlock LSM、AppArmor 或 SELinux**，而不是 seccomp-bpf。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 x86_64 上 `struct seccomp_data` 包含 `nr`(4B)、`arch`(4B)、`instruction_pointer`(8B) 和 `args[6]`(6*8B)，总字节数是多少（`64`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "64\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 + 4 + 8 + 48 = 64。"
+      ],
+      "solutionCode": "print(4 + 4 + 8 + 6 * 8)"
+    },
+    "review": {
+      "question": "为什么 seccomp-bpf 禁止检查 `openat()` 传入的文件路径字符串内容？",
+      "answer": "避免多线程下的 TOCTOU（检查时与使用时不一致）竞态绕过；路径级策略应交给 LSM（如 AppArmor/Landlock）。"
+    }
+  }
+]

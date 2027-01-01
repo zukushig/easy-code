@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fulltext-trigram-tokenizer.trigram-grams",
+    "title": "Trigram 3 字符滑动切分原理",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "trigram",
+      "3-gram",
+      "中文检索"
+    ],
+    "hook": "默认 `unicode61` 分词器按空格切词，对无空格的中文和子串 `%mid%` 束手无策。启用 `tokenize='trigram'` 会把文本按每 3 个连续字符滑动切片建倒排索引，原生支持子串和中文检索。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'codetree'\ngrams = [s[i:i+3] for i in range(len(s) - 2)]\nprint(len(grams))",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "长度为 8 的字符串共切出 8 - 3 + 1 = 6 个 trigram。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "末尾不足 3 字符不会形成完整 trigram。"
+        }
+      ]
+    },
+    "pitfall": "trigram 索引无法加速长度 **< 3 个字符** 的查询词（例如搜「算法」两字），遇到短词必须回退到 `LIKE` 或配合其他分词策略。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算字符串 `'sqlite'` 可切分出多少个连续 3 字符 trigram（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "'sql', 'qli', 'lit', 'ite'。"
+      ],
+      "solutionCode": "print(len('sqlite') - 3 + 1)"
+    },
+    "review": {
+      "question": "SQLite FTS5 `trigram` 分词器对查询词长度有什么硬性门槛？",
+      "answer": "查询词至少需要 3 个字符才能命中 trigram 倒排索引。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fulltext-trigram-tokenizer.like-accel",
+    "title": "Trigram 自动加速 LIKE '%子串%'",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-fulltext-trigram-tokenizer.trigram-grams"
+    ],
+    "terms": [
+      "LIKE",
+      "子串加速",
+      "EXPLAIN QUERY PLAN"
+    ],
+    "hook": "只要 FTS5 虚表使用 `trigram` 分词器，甚至不需要改写成 `MATCH`——直接执行 `LIKE '%tree%'`（长度 >= 3），SQLite 也能自动命中倒排索引！",
+    "predict": {
+      "language": "python",
+      "code": "q = 'tree'\nprint(len(q) >= 3)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "'tree' 长度为 4 >= 3，可走 trigram 索引加速。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "len('tree') = 4 >= 3。"
+        }
+      ]
+    },
+    "pitfall": "若中文搜索词只有 2 个字（如「索引」），即使用 trigram 也会退化为全表扫描；可在前端提示或对 2 字词单独建 bigram/内存字典。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `['ai', 'fts5', '树状数组', '图论']` 中能直接命中 trigram 索引的词数（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "'fts5' 与 '树状数组' 长度 >= 3。"
+      ],
+      "solutionCode": "print(sum(1 for w in ['ai', 'fts5', '树状数组', '图论'] if len(w) >= 3))"
+    },
+    "review": {
+      "question": "对英文代码标识符或中文长词做 `%子串%` 模糊搜索，SQLite 最开箱即用的加速方案是什么？",
+      "answer": "使用 `CREATE VIRTUAL TABLE ... USING fts5(..., tokenize='trigram')`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fulltext-trigram-tokenizer.size-overhead",
+    "title": "Trigram 索引膨胀评估与列裁剪",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-fulltext-trigram-tokenizer.like-accel"
+    ],
+    "terms": [
+      "索引膨胀",
+      "体积预算",
+      "只索引摘要"
+    ],
+    "hook": "由于每个字符都会参与生成 3 个不同的 trigram，其倒排索引体积往往是原文的 **2–4 倍**。移动端应只对标题、术语、标签等短字段建 trigram 索引。",
+    "predict": {
+      "language": "python",
+      "code": "text_mb = 5\nidx_mb = text_mb * 3\nprint(idx_mb)",
+      "options": [
+        {
+          "label": "15",
+          "isCorrect": true,
+          "feedback": "5 MB 原文建立 trigram 索引后可能占用 15 MB 空间。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "3-gram 会显著放大倒排词项数量。"
+        }
+      ]
+    },
+    "pitfall": "直接对几十 MB 的完整日志或源代码正文开 trigram 索引，会让本地 `.db` 文件瞬间翻几倍并拖慢写入。",
+    "drill": {
+      "language": "python",
+      "prompt": "正文 `20` MB，标题+标签仅 `2` MB；只给标题+标签建 3 倍 trigram 索引，比全量少占多少 MB（`54`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "54\n",
+      "validationMode": "exact",
+      "hints": [
+        "60 - 6 = 54。"
+      ],
+      "solutionCode": "print(20 * 3 - 2 * 3)"
+    },
+    "review": {
+      "question": "在端侧知识库使用 trigram 分词器时为何建议只索引标题与核心术语？",
+      "answer": "因为 trigram 索引通常比原文大数倍，控制索引列范围能有效限制包体膨胀和写入开销。"
+    }
+  }
+]

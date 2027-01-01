@@ -1,176 +1,71 @@
 [
   {
-    "id": "vtts.piper-vits-architecture",
-    "domain": "ai",
-    "difficulty": "intermediate",
+    "id": "ai.mobile-voice-tts-piper.vits-onnx-pipeline",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "Piper 轻量 VITS 端侧架构",
-      "en": "Piper Lightweight VITS Architecture"
+      "zh-CN": "文本转音素（G2P）与轻量 VITS ONNX 推理"
     },
     "summary": {
-      "zh-CN": "Piper 基于 VITS 并结合 ONNX Runtime 量化推理，可在手机 CPU 上以低于实时 0.2 倍耗时合成语音。",
-      "en": "Piper uses quantized VITS on ONNX Runtime to synthesize speech faster than real-time on mobile CPUs."
+      "zh-CN": "Piper 是一款面向端侧离线运行的轻量神经 TTS 引擎：先将文本转为音素 ID（`espeak-ng` 或词典 G2P），再交给打包成 **ONNX** 的 VITS 模型端到端直接输出 PCM 波形，无需云端联网。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Piper 轻量 VITS 端侧架构的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Piper Lightweight VITS Architecture"
+        "zh-CN": "Piper TTS 端到端合成前为什么需要先做音素化（G2P）？"
       }
     ],
     "termIds": [
-      "term.vtts.vits-tts"
+      "term.Piper TTS",
+      "term.VITS",
+      "term.ONNX"
     ],
     "exampleIds": [
-      "ex.vtts.piper-vits-architecture.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtts.piper-vits-architecture.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-voice-tts-piper.vits-onnx-pipeline.drill"
+    ]
   },
   {
-    "id": "vtts.phoneme-id-mapping",
-    "domain": "ai",
+    "id": "ai.mobile-voice-tts-piper.rtf-budget",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "文本规整与音素 ID 映射",
-      "en": "Text Normalization & Phoneme IDs"
+      "zh-CN": "实时率（RTF）衡量端侧合成流畅度"
     },
     "summary": {
-      "zh-CN": "将技术缩写、数字与中英混排文本规范化后查表转换为模型输入音素 ID 序列。",
-      "en": "Normalize numbers and acronyms before mapping text into phoneme ID sequences."
+      "zh-CN": "TTS 性能看 **RTF（Real-Time Factor）= 合成耗时 / 音频时长**。`RTF < 1.0` 才说明合成速度赶得上播放速度；移动端目标通常控制在 `RTF <= 0.3`，给其他 UI 线程留足 CPU 余量。"
     },
     "objectives": [
       {
-        "zh-CN": "理解文本规整与音素 ID 映射的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Text Normalization & Phoneme IDs"
+        "zh-CN": "TTS 实时率 `RTF < 1.0` 代表什么含义？"
       }
     ],
     "termIds": [
-      "term.vtts.phoneme-ids"
+      "term.RTF",
+      "term.实时率",
+      "term.端侧性能"
     ],
     "exampleIds": [
-      "ex.vtts.phoneme-id-mapping.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtts.phoneme-id-mapping.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-voice-tts-piper.rtf-budget.drill"
+    ]
   },
   {
-    "id": "vtts.int16-pcm-quantization",
-    "domain": "ai",
+    "id": "ai.mobile-voice-tts-piper.sentence-streaming",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "浮点波形到 Int16 PCM 限幅转换",
-      "en": "Float Waveform to Int16 PCM"
+      "zh-CN": "按标点切句流式合成压低首包延迟"
     },
     "summary": {
-      "zh-CN": "模型输出 [-1.0, 1.0] 浮点采样点需经限幅并乘以 32767 转为 Android AudioTrack 所需的 Int16 PCM。",
-      "en": "Clamp float samples in [-1.0, 1.0] and scale by 32767 for Android AudioTrack Int16 PCM."
+      "zh-CN": "朗读一篇 500 字长文时，如果等全部合成完再播，用户要干等好几秒。按句号、问号、换行切分成短句，**第 1 句合成完毕立刻送入 `AudioTrack` 播报**，同时后台并行合成后续句子。"
     },
     "objectives": [
       {
-        "zh-CN": "理解浮点波形到 Int16 PCM 限幅转换的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Float Waveform to Int16 PCM"
+        "zh-CN": "移动端长文本朗读为什么要按标点切句流式送入 TTS？"
       }
     ],
     "termIds": [
-      "term.vtts.pcm-int16"
+      "term.切句流式",
+      "term.TTFB",
+      "term.AudioTrack"
     ],
     "exampleIds": [
-      "ex.vtts.int16-pcm-quantization.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtts.int16-pcm-quantization.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "vtts.sentence-chunk-streaming",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "按句切分与首包低延迟播放",
-      "en": "Sentence Chunking & Low-Latency Streaming"
-    },
-    "summary": {
-      "zh-CN": "按标点将长篇知识卡片切分为短句流水线合成，首句就绪即可开始播放。",
-      "en": "Split long explanations by punctuation so playback begins as soon as the first sentence is ready."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解按句切分与首包低延迟播放的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Sentence Chunking & Low-Latency Streaming"
-      }
-    ],
-    "termIds": [
-      "term.vtts.chunk-stream"
-    ],
-    "exampleIds": [
-      "ex.vtts.sentence-chunk-streaming.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtts.sentence-chunk-streaming.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "vtts.speech-rate-length-scale",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "length_scale 语速调节参数",
-      "en": "Speech Rate via length_scale"
-    },
-    "summary": {
-      "zh-CN": "调整 Piper 推理参数 length_scale（如 0.85 加快、1.2 放慢）可在不失真前提下控制朗读节奏。",
-      "en": "Tuning length_scale controls speaking pace without pitch distortion."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解length_scale 语速调节参数的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Speech Rate via length_scale"
-      }
-    ],
-    "termIds": [
-      "term.vtts.length-scale"
-    ],
-    "exampleIds": [
-      "ex.vtts.speech-rate-length-scale.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtts.speech-rate-length-scale.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "vtts.offline-voice-pack-sha",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "离线语音包分包与完整性校验",
-      "en": "Offline Voice Pack Checksum"
-    },
-    "summary": {
-      "zh-CN": "将 ONNX 语音模型与 JSON 音素配置作为独立扩展包校验 SHA-256，防止文件损坏引发杂音。",
-      "en": "Verify SHA-256 of voice ONNX models and phoneme configs before loading."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解离线语音包分包与完整性校验的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Offline Voice Pack Checksum"
-      }
-    ],
-    "termIds": [
-      "term.vtts.voice-checksum"
-    ],
-    "exampleIds": [
-      "ex.vtts.offline-voice-pack-sha.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtts.offline-voice-pack-sha.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-voice-tts-piper.sentence-streaming.drill"
+    ]
   }
 ]

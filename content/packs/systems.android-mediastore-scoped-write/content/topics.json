@@ -1,176 +1,71 @@
 [
   {
-    "id": "mswr.mediastore-relative-path",
-    "domain": "systems",
+    "id": "systems.android-mediastore-scoped-write.is-pending",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "RELATIVE_PATH 指定 Pictures/CodeTree 归类目录",
-      "en": "Organizing Media via RELATIVE_PATH"
+      "zh-CN": "IS_PENDING = 1 原子隐藏未写完媒体文件"
     },
     "summary": {
-      "zh-CN": "Android 10+ 通过 MediaColumns.RELATIVE_PATH 将导出的学习卡片海报归类到 Pictures/CodeTree。",
-      "en": "Set MediaColumns.RELATIVE_PATH on Android 10+ to save exported cards into Pictures/CodeTree."
+      "zh-CN": "Android 10+ 保存图片到相册时先设 `IS_PENDING = 1`，写完流后再改回 `0`。这样系统相册不会扫到一张写了一半的损坏灰图。"
     },
     "objectives": [
       {
-        "zh-CN": "理解RELATIVE_PATH 指定 Pictures/CodeTree 归类目录的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Organizing Media via RELATIVE_PATH"
+        "zh-CN": "Android 10+ 往 MediaStore 保存大图时设置 `IS_PENDING = 1` 有什么作用？"
       }
     ],
     "termIds": [
-      "term.mswr.relative-path"
+      "term.Scoped Storage",
+      "term.MediaStore",
+      "term.IS_PENDING"
     ],
     "exampleIds": [
-      "ex.mswr.mediastore-relative-path.demo"
-    ],
-    "exerciseIds": [
-      "ex.mswr.mediastore-relative-path.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-mediastore-scoped-write.is-pending.drill"
+    ]
   },
   {
-    "id": "mswr.is-pending-atomic",
-    "domain": "systems",
-    "difficulty": "beginner",
+    "id": "systems.android-mediastore-scoped-write.no-raw-path",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "IS_PENDING=1 独占写入完成后再对外可见",
-      "en": "Atomic Visibility via IS_PENDING"
+      "zh-CN": "使用 ContentUri 替代硬编码绝对路径"
     },
     "summary": {
-      "zh-CN": "插入记录时先设 IS_PENDING=1 防止相册扫描到半截图片，写完流后再更新 IS_PENDING=0 发布。",
-      "en": "Insert with IS_PENDING=1 while streaming bytes, then flip IS_PENDING=0 on completion."
+      "zh-CN": "分区存储下直接拼 `/sdcard/DCIM/xxx.jpg` 读写会报 `EACCES`。一律通过 `ContentResolver.openOutputStream(uri)` 操作。"
     },
     "objectives": [
       {
-        "zh-CN": "理解IS_PENDING=1 独占写入完成后再对外可见的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Atomic Visibility via IS_PENDING"
+        "zh-CN": "向公共相册写入自己 App 新生成的照片在 Android 10+ 需要申请 `WRITE_EXTERNAL_STORAGE` 权限吗？"
       }
     ],
     "termIds": [
-      "term.mswr.is-pending"
+      "term.ContentUri",
+      "term.Scoped Storage",
+      "term.Android"
     ],
     "exampleIds": [
-      "ex.mswr.is-pending-atomic.demo"
-    ],
-    "exerciseIds": [
-      "ex.mswr.is-pending-atomic.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-mediastore-scoped-write.no-raw-path.drill"
+    ]
   },
   {
-    "id": "mswr.zero-perm-own-writes",
-    "domain": "systems",
-    "difficulty": "beginner",
+    "id": "systems.android-mediastore-scoped-write.close-stream",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Android 10+ 写入本应用媒体无需存储权限",
-      "en": "Permissionless Own-App Media Writes"
+      "zh-CN": "用 use{} 自动关闭流并清理异常残留"
     },
     "summary": {
-      "zh-CN": "向 MediaStore 插入并写入由当前应用创建的图片或下载文件时，targetSdk 29+ 完全无需申请存储权限。",
-      "en": "Apps on Android 10+ can insert and write their own MediaStore entries without storage permissions."
+      "zh-CN": "写入流发生磁盘满或取消时，必须 `contentResolver.delete(uri, null, null)` 回滚孤儿记录并关闭流防止 fd 泄漏。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Android 10+ 写入本应用媒体无需存储权限的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Permissionless Own-App Media Writes"
+        "zh-CN": "MediaStore 写入中途抛出 `IOException` 时应该怎么收尾？"
       }
     ],
     "termIds": [
-      "term.mswr.scoped-write"
+      "term.Kotlin",
+      "term.异常处理",
+      "term.MediaStore"
     ],
     "exampleIds": [
-      "ex.mswr.zero-perm-own-writes.demo"
-    ],
-    "exerciseIds": [
-      "ex.mswr.zero-perm-own-writes.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "mswr.cleanup-failed-insert",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "写入异常时 delete 残留占位记录",
-      "en": "Cleaning Up Orphan Entries on Failure"
-    },
-    "summary": {
-      "zh-CN": "若 openOutputStream 写入中途抛出 IOException，必须在 catch 块调用 contentResolver.delete(uri) 清理空壳。",
-      "en": "Delete the inserted MediaStore URI in catch/finally if streaming fails to prevent empty files."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解写入异常时 delete 残留占位记录的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Cleaning Up Orphan Entries on Failure"
-      }
-    ],
-    "termIds": [
-      "term.mswr.orphan-cleanup"
-    ],
-    "exampleIds": [
-      "ex.mswr.cleanup-failed-insert.demo"
-    ],
-    "exerciseIds": [
-      "ex.mswr.cleanup-failed-insert.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "mswr.downloads-collection-export",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "MediaStore.Downloads 导出离线知识包或报告",
-      "en": "Exporting Archives to MediaStore.Downloads"
-    },
-    "summary": {
-      "zh-CN": "将生成的知识树笔记压缩包或学习报告写入 MediaStore.Downloads.EXTERNAL_CONTENT_URI 供用户直接取用。",
-      "en": "Write exported study archives to MediaStore.Downloads for easy access in the Files app."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解MediaStore.Downloads 导出离线知识包或报告的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Exporting Archives to MediaStore.Downloads"
-      }
-    ],
-    "termIds": [
-      "term.mswr.downloads-uri"
-    ],
-    "exampleIds": [
-      "ex.mswr.downloads-collection-export.demo"
-    ],
-    "exerciseIds": [
-      "ex.mswr.downloads-collection-export.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "mswr.content-values-mime",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "DISPLAY_NAME 与 MIME_TYPE 严格匹配校验",
-      "en": "Matching DISPLAY_NAME and MIME_TYPE"
-    },
-    "summary": {
-      "zh-CN": "确保 DISPLAY_NAME 扩展名与 MIME_TYPE（如 .png 对应 image/png）一致，避免系统自动追加错误后缀。",
-      "en": "Match DISPLAY_NAME extension with MIME_TYPE so MediaStore does not append duplicate suffixes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解DISPLAY_NAME 与 MIME_TYPE 严格匹配校验的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Matching DISPLAY_NAME and MIME_TYPE"
-      }
-    ],
-    "termIds": [
-      "term.mswr.mime-match"
-    ],
-    "exampleIds": [
-      "ex.mswr.content-values-mime.demo"
-    ],
-    "exerciseIds": [
-      "ex.mswr.content-values-mime.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-mediastore-scoped-write.close-stream.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-onnx-execution-providers.ep-priority",
+    "title": "执行提供器（EP）优先级注册链路",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "ONNX Runtime",
+      "Execution Provider",
+      "NNAPI/QNN"
+    ],
+    "hook": "ONNX Runtime 通过可插拔 Execution Provider（如 `QNN` / `NNAPI` / `CoreML`）加速算子；注册时按优先级列表传入，不支持的算子自动落回兜底的 `CPUExecutionProvider`。",
+    "predict": {
+      "language": "python",
+      "code": "eps = ['QNN', 'NNAPI', 'CPU']\nprint(eps[-1])",
+      "options": [
+        {
+          "label": "CPU",
+          "isCorrect": true,
+          "feedback": "CPU 永远排在最后作为全算子兜底执行提供器。"
+        },
+        {
+          "label": "QNN",
+          "isCorrect": false,
+          "feedback": "QNN 是高通 NPU 优先加速后端。"
+        }
+      ]
+    },
+    "pitfall": "在不支持某硬件 EP 的机型上未捕获异常或未追加 CPU 兜底，会导致 Session 初始化直接失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "优先级列表 `['QNN', 'NNAPI', 'CPU']` 中排第 1 位的加速后端名称是什么（`QNN`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "QNN\n",
+      "validationMode": "exact",
+      "hints": [
+        "取索引 0。"
+      ],
+      "solutionCode": "print(['QNN', 'NNAPI', 'CPU'][0])"
+    },
+    "review": {
+      "question": "ONNX Runtime 中配置 Execution Provider 列表时为何总是把 CPU 放最后？",
+      "answer": "作为最终兜底后端，保证任何硬件 EP 不支持的算子依然能完整执行不崩溃。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-onnx-execution-providers.ort-format",
+    "title": ".ort 二进制格式与算子裁剪减包",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-onnx-execution-providers.ep-priority"
+    ],
+    "terms": [
+      ".ort",
+      "FlatBuffers",
+      "自定义构建"
+    ],
+    "hook": "标准 `.onnx`（Protobuf）运行时依赖较大解析库；移动端推荐提前转换为 `.ort`（FlatBuffers）格式，并结合模型实际用到的算子列表做 Custom Build，可将 `.so` 体积缩小一半以上。",
+    "predict": {
+      "language": "python",
+      "code": "full_so_mb, custom_so_mb = 18, 6\nprint(full_so_mb - custom_so_mb)",
+      "options": [
+        {
+          "label": "12",
+          "isCorrect": true,
+          "feedback": "裁剪未用到的算子内核可大幅削减 APK native 库体积。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "18 - 6 = 12。"
+        }
+      ]
+    },
+    "pitfall": "按 A 模型裁剪出的 `.so` 运行时去加载 B 模型，一旦 B 多用了 1 个未编译算子就会直接报 `NotImplemented`。",
+    "drill": {
+      "language": "python",
+      "prompt": "18 MB 缩减到 6 MB，体积降低了百分比整数多少（`66`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "66\n",
+      "validationMode": "exact",
+      "hints": [
+        "int(12 / 18 * 100) = 66。"
+      ],
+      "solutionCode": "print(int((18 - 6) / 18 * 100))"
+    },
+    "review": {
+      "question": "ONNX Runtime Mobile 使用 `.ort` 格式替代 `.onnx` 的主要工程收益是什么？",
+      "answer": "使用轻量 FlatBuffers 减少解析器体积与反序列化开销，加速冷启动。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-onnx-execution-providers.thread-tuning",
+    "title": "大小核绑定与 intra_op_num_threads 调优",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-onnx-execution-providers.ort-format"
+    ],
+    "terms": [
+      "intra_op_num_threads",
+      "big.LITTLE",
+      "自旋等待"
+    ],
+    "hook": "在手机 big.LITTLE 架构上，盲目把 `intra_op_num_threads` 设为全部 8 核反而更慢——小核拖慢屏障同步！通常设为大核数（2–4）并关闭忙等自旋可兼顾速度与省电。",
+    "predict": {
+      "language": "python",
+      "code": "big_cores = 3\nall_cores = 8\nprint(big_cores < all_cores)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "限制在大核数量内可避免同步等待最慢小核。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "3 < 8。"
+        }
+      ]
+    },
+    "pitfall": "在多核手机上开启默认 `allow_spinning=1`，即使没有推理请求线程也会空转抢占 CPU 拖累 UI 帧率。",
+    "drill": {
+      "language": "python",
+      "prompt": "若设备有 `1` 超大核 + `3` 大核 + `4` 小核，推荐用于 CPU 推理的线程数上限是多少（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "仅使用性能核（1 + 3）。"
+      ],
+      "solutionCode": "print(1 + 3)"
+    },
+    "review": {
+      "question": "为什么手机端 CPU 推理线程数通常设为大核数量而非整机总核数？",
+      "answer": "大小核性能差距大，让慢速小核参与矩阵分片会拖累整体屏障同步（straggler 效应）。"
+    }
+  }
+]

@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "rust.ownership.move",
+    "title": "Move 语义与所有权转移",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "所有权",
+      "Move",
+      "借用"
+    ],
+    "hook": "堆上数据（如 `String`）在 Rust 中赋值时默认是「搬家（Move）」而不是浅拷贝，确保同一份堆内存只有一个主人负责释放。",
+    "predict": {
+      "language": "rust",
+      "code": "let s1 = String::from(\"rust\");\nlet s2 = s1;\nprintln!(\"{}\", s2);",
+      "options": [
+        {
+          "label": "rust",
+          "isCorrect": true,
+          "feedback": "所有权已移交给 s2，打印 s2 合法且输出 rust。"
+        },
+        {
+          "label": "编译错误",
+          "isCorrect": false,
+          "feedback": "代码没有再次使用 s1，因此不会报错。"
+        }
+      ]
+    },
+    "pitfall": "如果移动后还试图读取 `s1`，编译器会直接拦截；需要只读访问时用借用 `&s1`，确实要两份独立数据时再 `.clone()`。",
+    "drill": {
+      "language": "rust",
+      "prompt": "修复代码，使 `s1` 仍能被借用打印，输出 `rust`。",
+      "starterCode": "fn main() {\n    let s1 = String::from(\"rust\");\n    let s2 = &s1;\n    println!(\"{}\", s2);\n}",
+      "expectedOutput": "rust\n",
+      "validationMode": "exact",
+      "hints": [
+        "保留 `&s1` 借用即可同时保持 `s1` 有效。"
+      ]
+    },
+    "review": {
+      "question": "Rust 中默认对 `String` 执行赋值操作会发生什么？",
+      "answer": "发生 Move（所有权转移），原变量失效，防止双重释放。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "rust.ownership.borrow",
+    "title": "共享借用 &T 与独占可变借用 &mut T",
+    "difficulty": "intermediate",
+    "prereq": [
+      "rust.ownership.move"
+    ],
+    "terms": [
+      "可变借用",
+      "不可变借用",
+      "数据竞争"
+    ],
+    "hook": "同一时刻同一份数据，要么有**任意多个只读借用 `&T`**，要么只有**唯一一个可变借用 `&mut T`**，在编译期直接消灭数据竞争。",
+    "predict": {
+      "language": "rust",
+      "code": "let mut s = String::from(\"hi\");\nlet r = &mut s;\nr.push('!');\nprintln!(\"{}\", r);",
+      "options": [
+        {
+          "label": "hi!",
+          "isCorrect": true,
+          "feedback": "作用域内只有一个可变借用 r，修改并打印输出 hi!。"
+        },
+        {
+          "label": "编译错误",
+          "isCorrect": false,
+          "feedback": "没有同时存在其他借用，完全合法。"
+        }
+      ]
+    },
+    "pitfall": "在 `&mut s` 借用尚未结束使用（NLL 最后一次使用点）之前，不能再读 `s` 或创建第二个 `&mut s`。",
+    "drill": {
+      "language": "rust",
+      "prompt": "通过可变借用向字符串追加 `!`，打印 `rust!`。",
+      "starterCode": "fn main() {\n    let mut s = String::from(\"rust\");\n    println!(\"{}\", s);\n}",
+      "expectedOutput": "rust!\n",
+      "validationMode": "exact",
+      "hints": [
+        "在 `println!` 前加上 `s.push('!');`。"
+      ],
+      "solutionCode": "fn main() {\n    let mut s = String::from(\"rust\");\n    s.push('!');\n    println!(\"{}\", s);\n}"
+    },
+    "review": {
+      "question": "Rust 借用检查器的「共享不可变，可变不共享」防的是什么？",
+      "answer": "在编译期消除读写并发冲突、迭代器失效与数据竞争。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "rust.ownership.option",
+    "title": "Option 与 Result 显式处理缺失与错误",
+    "difficulty": "beginner",
+    "prereq": [
+      "rust.ownership.borrow"
+    ],
+    "terms": [
+      "Option",
+      "Result",
+      "unwrap_or"
+    ],
+    "hook": "Rust 没有空指针 `null`，可能为空的值必须装进 `Option<T>`（`Some`/`None`），可能失败的操作装进 `Result<T, E>`（`Ok`/`Err`）。",
+    "predict": {
+      "language": "rust",
+      "code": "let port: Option<u16> = None;\nprintln!(\"{}\", port.unwrap_or(8080));",
+      "options": [
+        {
+          "label": "8080",
+          "isCorrect": true,
+          "feedback": "None 调用 unwrap_or 返回默认值 8080。"
+        },
+        {
+          "label": "panic",
+          "isCorrect": false,
+          "feedback": "unwrap() 才会 panic，unwrap_or() 是安全的。"
+        }
+      ]
+    },
+    "pitfall": "生产代码里尽量避免无依据的 `.unwrap()`，优先使用 `.unwrap_or()`、`?` 操作符或 `match` 显式处理。",
+    "drill": {
+      "language": "rust",
+      "prompt": "为 `None` 提供默认端口 `443` 并打印。",
+      "starterCode": "fn main() {\n    let port: Option<u16> = None;\n    println!(\"{}\", port.unwrap_or(80));\n}",
+      "expectedOutput": "443\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `80` 改为 `443`。"
+      ],
+      "solutionCode": "fn main() {\n    let port: Option<u16> = None;\n    println!(\"{}\", port.unwrap_or(443));\n}"
+    },
+    "review": {
+      "question": "`unwrap()` 和 `unwrap_or(default)` 在遇到 `None` 时行为有何不同？",
+      "answer": "`unwrap()` 会直接 panic 终止，`unwrap_or(default)` 返回提供的默认值。"
+    }
+  }
+]

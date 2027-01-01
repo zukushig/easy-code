@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.ai.sliding-window-attention-sink.window-mask.demo",
+    "id": "ex.ai.sliding-window-attention-sink.sliding-window-kv.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "局部窗口掩码构建示例",
-      "en": "Local Window Mask Demo"
+      "zh-CN": "滑动窗口注意力（SWA）把 KV Cache 显存锁死为 O(W) · 微练"
     },
     "explanation": {
-      "zh-CN": "当前位置仅关注最近 W 个 token 降低长序列计算量。",
-      "en": "Attend only to the last W tokens to bound long-context cost."
+      "zh-CN": "若窗口大小 `W = 512`，模型共 `16` 层，顶层理论最大感受野是多少个 token（`8192`）。"
     },
-    "code": "pos, w = 5, 3\nprint([j for j in range(pos + 1) if pos - j < w])",
-    "expectedOutput": "[3, 4, 5]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "8192\n"
   },
   {
-    "id": "ex.ai.sliding-window-attention-sink.window-mask.exercise",
+    "id": "ex.ai.sliding-window-attention-sink.attention-sink-phenomenon.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "局部窗口掩码构建练习",
-      "en": "Local Window Mask Exercise"
+      "zh-CN": "为什么直接丢掉开头 4 个 Token 会让模型立刻崩溃？ · 微练"
     },
     "explanation": {
-      "zh-CN": "运行并核对局部窗口掩码构建输出。",
-      "en": "Run and verify output for Local Window Mask."
+      "zh-CN": "如果 KV Cache 预算为 `2048` 个 token，保留 `4` 个开头 Attention Sink 后，留给近期滑动窗口的槽位是多少（`2044`）。"
     },
-    "code": "print(len([3, 4, 5]))",
-    "expectedOutput": "3\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "2044\n"
   },
   {
-    "id": "ex.ai.sliding-window-attention-sink.sink-tokens.demo",
+    "id": "ex.ai.sliding-window-attention-sink.rope-reposition-cache.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "保留初始 Sink Token示例",
-      "en": "Initial Sink Tokens Demo"
+      "zh-CN": "缓存位置重编码保证无限流式生成不越界 · 微练"
     },
     "explanation": {
-      "zh-CN": "固定保留前 S 个 token 稳定流式推理的 softmax 分布。",
-      "en": "Keep first S sink tokens to stabilize streaming attention."
+      "zh-CN": "采用 4 个 sink + 1020 窗口的缓存已处理了 `50000` 个 token，当前最后一个 token 在缓存内的逻辑位置索引是多少（`1023`）。"
     },
-    "code": "s, w, pos = 2, 3, 7\nkeep = sorted(set(range(s)) | set(range(pos - w + 1, pos + 1)))\nprint(keep)",
-    "expectedOutput": "[0, 1, 5, 6, 7]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.sliding-window-attention-sink.sink-tokens.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "保留初始 Sink Token练习",
-      "en": "Initial Sink Tokens Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对保留初始 Sink Token输出。",
-      "en": "Run and verify output for Initial Sink Tokens."
-    },
-    "code": "print(2 + 3)",
-    "expectedOutput": "5\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.sliding-window-attention-sink.kv-budget.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "固定显存 KV 上界示例",
-      "en": "Bounded KV Footprint Demo"
-    },
-    "explanation": {
-      "zh-CN": "缓存槽位固定为 S+W，不再随对话轮数线性增长。",
-      "en": "KV cache stays bounded at S+W regardless of sequence length."
-    },
-    "code": "s, w, n = 4, 1024, 10000\nprint(s + w, (s + w) < n)",
-    "expectedOutput": "1028 True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.sliding-window-attention-sink.kv-budget.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "固定显存 KV 上界练习",
-      "en": "Bounded KV Footprint Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对固定显存 KV 上界输出。",
-      "en": "Run and verify output for Bounded KV Footprint."
-    },
-    "code": "print(round(1028 / 10000, 4))",
-    "expectedOutput": "0.1028\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.sliding-window-attention-sink.ring-index.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "环形缓冲区槽位映射示例",
-      "en": "Ring Buffer Slot Map Demo"
-    },
-    "explanation": {
-      "zh-CN": "用取模运算原地覆盖最旧窗口 token 避免数组搬移。",
-      "en": "Overwrite oldest window entries in-place using modulo indexing."
-    },
-    "code": "w = 4\nprint([i % w for i in range(6)])",
-    "expectedOutput": "[0, 1, 2, 3, 0, 1]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.sliding-window-attention-sink.ring-index.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "环形缓冲区槽位映射练习",
-      "en": "Ring Buffer Slot Map Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对环形缓冲区槽位映射输出。",
-      "en": "Run and verify output for Ring Buffer Slot Map."
-    },
-    "code": "print(10 % 4)",
-    "expectedOutput": "2\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.sliding-window-attention-sink.rope-shift.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "相对位置偏移重算示例",
-      "en": "Relative Position Shift Demo"
-    },
-    "explanation": {
-      "zh-CN": "使用相对位置差值而非绝对索引维持位置编码一致性。",
-      "en": "Use relative offsets so attention stays consistent across wraps."
-    },
-    "code": "sink, window = 2, 4\nprint(list(range(sink + window)))",
-    "expectedOutput": "[0, 1, 2, 3, 4, 5]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.sliding-window-attention-sink.rope-shift.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "相对位置偏移重算练习",
-      "en": "Relative Position Shift Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对相对位置偏移重算输出。",
-      "en": "Run and verify output for Relative Position Shift."
-    },
-    "code": "print(sink + window if False else 2 + 4)",
-    "expectedOutput": "6\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.sliding-window-attention-sink.perplexity-check.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "长流稳定性校验示例",
-      "en": "Streaming Stability Check Demo"
-    },
-    "explanation": {
-      "zh-CN": "对比有无 sink token 时的尾段注意力概率是否退化。",
-      "en": "Compare tail attention stability with and without sink tokens."
-    },
-    "code": "no_sink_spike, with_sink = 98.5, 6.2\nprint(with_sink < no_sink_spike)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.sliding-window-attention-sink.perplexity-check.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "长流稳定性校验练习",
-      "en": "Streaming Stability Check Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对长流稳定性校验输出。",
-      "en": "Run and verify output for Streaming Stability Check."
-    },
-    "code": "print(round(98.5 - 6.2, 1))",
-    "expectedOutput": "92.3\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "1023\n"
   }
 ]

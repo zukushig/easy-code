@@ -1,176 +1,71 @@
 [
   {
-    "id": "tlsp.spki-sha256-pin",
-    "domain": "security",
+    "id": "security.android-tls-certificate-pinning.spki-pin",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "SPKI 公钥指纹钉扎优于叶子证书指纹",
-      "en": "Pinning SPKI Hashes Over Leaf Certificates"
+      "zh-CN": "钉扎公钥（SPKI）而非整张叶子证书"
     },
     "summary": {
-      "zh-CN": "钉扎 SubjectPublicKeyInfo 的 SHA-256 指纹，可在续签叶子证书但保留公钥对时避免客户端断网。",
-      "en": "Pin the SubjectPublicKeyInfo SHA-256 hash so leaf certificate renewals with the same key keep working."
+      "zh-CN": "OkHttp `CertificatePinner` 钉扎的是证书的**公钥哈希（SPKI SHA-256）**而不是整张证书。这样只要续签时沿用同一对公私钥，客户端就不会因为证书到期重签而断网。"
     },
     "objectives": [
       {
-        "zh-CN": "理解SPKI 公钥指纹钉扎优于叶子证书指纹的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Pinning SPKI Hashes Over Leaf Certificates"
+        "zh-CN": "Certificate Pinning 为何推荐钉扎公钥（SPKI）或中间 CA，而不是整张叶子证书？"
       }
     ],
     "termIds": [
-      "term.tlsp.spki-pin"
+      "term.CertificatePinner",
+      "term.SPKI",
+      "term.SHA-256"
     ],
     "exampleIds": [
-      "ex.tlsp.spki-sha256-pin.demo"
-    ],
-    "exerciseIds": [
-      "ex.tlsp.spki-sha256-pin.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.android-tls-certificate-pinning.spki-pin.drill"
+    ]
   },
   {
-    "id": "tlsp.backup-pin-mandatory",
-    "domain": "security",
+    "id": "security.android-tls-certificate-pinning.backup-rotation",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "双钉扎原则：主公钥 + 离线备用公钥",
-      "en": "Mandatory Backup Pin for Safe Rotation"
+      "zh-CN": "双 Pin 轮换流程避免全量变砖"
     },
     "summary": {
-      "zh-CN": "生产环境必须至少配置主钉扎与一把离线冷备密钥的备用钉扎，防止主私钥泄露轮换时全量失联。",
-      "en": "Always ship at least one offline backup pin alongside the primary pin to avoid bricking updates."
+      "zh-CN": "安全轮换三步走：① 离线提前生成新备用密钥并把主+备双 Pin 随 App 发布；② 服务端切换新证书；③ 待旧版退场后再替换下一代备用 Pin。"
     },
     "objectives": [
       {
-        "zh-CN": "理解双钉扎原则：主公钥 + 离线备用公钥的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Mandatory Backup Pin for Safe Rotation"
+        "zh-CN": "TLS 证书钉扎轮换时「先发客户端还是先切服务端」？"
       }
     ],
     "termIds": [
-      "term.tlsp.backup-pin"
+      "term.密钥轮换",
+      "term.Backup Pin",
+      "term.平滑切换"
     ],
     "exampleIds": [
-      "ex.tlsp.backup-pin-mandatory.demo"
-    ],
-    "exerciseIds": [
-      "ex.tlsp.backup-pin-mandatory.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.security.android-tls-certificate-pinning.backup-rotation.drill"
+    ]
   },
   {
-    "id": "tlsp.network-security-pin-set",
-    "domain": "security",
-    "difficulty": "intermediate",
+    "id": "security.android-tls-certificate-pinning.pin-failure-alert",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "network_security_config.xml 声明式 pin-set 与过期时间",
-      "en": "Declarative <pin-set> with Expiration Date"
+      "zh-CN": "钉扎失败监控与防降级绕过"
     },
     "summary": {
-      "zh-CN": "在 XML <pin-set expiration='2027-06-01'> 中设置合理过期时间，避免老版本长期停更后永久锁死。",
-      "en": "Set an expiration date on <pin-set> so legacy app versions gracefully fall back to system CA trust."
+      "zh-CN": "线上遇到 `SSLPeerUnverifiedException` 绝不能自动静默关闭 Pinning 重试（那等于彻底废掉防护），而是拒绝连接并经独立监控上报异常域名与版本。"
     },
     "objectives": [
       {
-        "zh-CN": "理解network_security_config.xml 声明式 pin-set 与过期时间的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Declarative <pin-set> with Expiration Date"
+        "zh-CN": "当 CertificatePinner 抛出 `SSLPeerUnverifiedException` 时，为什么不能捕获后关掉 Pinning 重试？"
       }
     ],
     "termIds": [
-      "term.tlsp.pin-set-expiration"
+      "term.SSLPeerUnverifiedException",
+      "term.Fail-Closed",
+      "term.监控"
     ],
     "exampleIds": [
-      "ex.tlsp.network-security-pin-set.demo"
-    ],
-    "exerciseIds": [
-      "ex.tlsp.network-security-pin-set.exercise"
-    ],
-    "estimatedMinutes": 25
-  },
-  {
-    "id": "tlsp.ct-plus-pinning",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Certificate Transparency 与钉扎互补防御",
-      "en": "Combining Certificate Transparency & Pinning"
-    },
-    "summary": {
-      "zh-CN": "钉扎防御本地受信任根证书被劫持，CT 日志确保任何 CA 误签发域名证书都会被公开审计发现。",
-      "en": "Pinning blocks rogue local CAs while CT logs expose any misissued public certificates."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Certificate Transparency 与钉扎互补防御的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Combining Certificate Transparency & Pinning"
-      }
-    ],
-    "termIds": [
-      "term.tlsp.ct-complement"
-    ],
-    "exampleIds": [
-      "ex.tlsp.ct-plus-pinning.demo"
-    ],
-    "exerciseIds": [
-      "ex.tlsp.ct-plus-pinning.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tlsp.pin-failure-telemetry",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "钉扎校验失败诊断与用户无感降级边界",
-      "en": "Handling SSLPeerUnverifiedException Safely"
-    },
-    "summary": {
-      "zh-CN": "捕获 SSLPeerUnverifiedException 时严禁绕过 TrustManager 放行，应阻断请求并提示检查系统代理或时间。",
-      "en": "Never bypass TrustManager on SSLPeerUnverifiedException; abort the request and surface network diagnostics."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解钉扎校验失败诊断与用户无感降级边界的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Handling SSLPeerUnverifiedException Safely"
-      }
-    ],
-    "termIds": [
-      "term.tlsp.ssl-peer-unverified"
-    ],
-    "exampleIds": [
-      "ex.tlsp.pin-failure-telemetry.demo"
-    ],
-    "exerciseIds": [
-      "ex.tlsp.pin-failure-telemetry.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "tlsp.hotspot-sync-pinning",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "热点清单拉取通道的最小域名钉扎范围",
-      "en": "Scoping Pinning to Trusted Update Hosts"
-    },
-    "summary": {
-      "zh-CN": "仅对 CodeTree 自有增量更新域名启用严格钉扎，避免误伤系统 WebView 或第三方认证回调。",
-      "en": "Scope strict TLS pins to CodeTree's own update host rather than breaking general WebView traffic."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解热点清单拉取通道的最小域名钉扎范围的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Scoping Pinning to Trusted Update Hosts"
-      }
-    ],
-    "termIds": [
-      "term.tlsp.scoped-pin-host"
-    ],
-    "exampleIds": [
-      "ex.tlsp.hotspot-sync-pinning.demo"
-    ],
-    "exerciseIds": [
-      "ex.tlsp.hotspot-sync-pinning.exercise"
-    ],
-    "estimatedMinutes": 25
+      "ex.security.android-tls-certificate-pinning.pin-failure-alert.drill"
+    ]
   }
 ]

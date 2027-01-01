@@ -1,192 +1,71 @@
 [
   {
-    "id": "devtools.android-sqlite-vacuum-budget.freelist-ratio",
-    "domain": "android-devtools",
+    "id": "devtools.android-sqlite-vacuum-budget.freelist-not-shrunk",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "空闲页比例统计",
-      "en": "Freelist Page Ratio"
+      "zh-CN": "DELETE 不会自动缩小 .db 文件，只会留下空闲页"
     },
     "summary": {
-      "zh-CN": "用 freelist_count 与 page_count 的比值衡量数据库碎片率。",
-      "en": "Measure fragmentation via freelist_count divided by page_count."
+      "zh-CN": "离线知识库删掉 50 MB 旧缓存后，用户去手机设置里看 App 占用空间居然**纹丝不动**！因为 SQLite 的 `DELETE` 只是把页标记为内部 **freelist 空闲页** 等待复用，不执行 `VACUUM` 就不会归还磁盘。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证空闲页比例统计",
-        "en": "Understand and verify Freelist Page Ratio"
+        "zh-CN": "为什么在 SQLite 中删除大量数据后，数据库文件的磁盘体积往往不会立即变小？"
       }
     ],
     "termIds": [
-      "term.devtools.android-sqlite-vacuum-budget.freelist-ratio"
+      "term.freelist_count",
+      "term.碎片率",
+      "term.VACUUM"
     ],
     "exampleIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.freelist-ratio.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.freelist-ratio.exercise"
+      "ex.devtools.android-sqlite-vacuum-budget.freelist-not-shrunk.drill"
     ]
   },
   {
-    "id": "devtools.android-sqlite-vacuum-budget.threshold-trigger",
-    "domain": "android-devtools",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "整理阈值判定",
-      "en": "Vacuum Trigger Threshold"
-    },
-    "summary": {
-      "zh-CN": "仅当碎片率超过 25% 且空闲页达下限时才触发整理。",
-      "en": "Trigger vacuum only when fragmentation exceeds 25%."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证整理阈值判定",
-        "en": "Understand and verify Vacuum Trigger Threshold"
-      }
-    ],
-    "termIds": [
-      "term.devtools.android-sqlite-vacuum-budget.threshold-trigger"
-    ],
-    "exampleIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.threshold-trigger.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-sqlite-vacuum-budget.freelist-ratio"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.threshold-trigger.exercise"
-    ]
-  },
-  {
-    "id": "devtools.android-sqlite-vacuum-budget.incremental-pages",
-    "domain": "android-devtools",
+    "id": "devtools.android-sqlite-vacuum-budget.vacuum-temp-disk-2x",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "增量回收页批次",
-      "en": "Incremental Reclaim Batch"
+      "zh-CN": "全量 VACUUM 需约 2 倍临时空间，执行前务必先查余量"
     },
     "summary": {
-      "zh-CN": "通过 incremental_vacuum(N) 分批回收空闲页避免长锁。",
-      "en": "Use incremental_vacuum(N) in small batches to avoid long locks."
+      "zh-CN": "`VACUUM` 本质是把全库有效行重新拷贝进一个全新的临时库文件再原子替换。因此执行前手机可用磁盘空间必须至少大于 **`2 * 当前库体积`**，否则半途炸出 `SQLITE_FULL` 失败。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证增量回收页批次",
-        "en": "Understand and verify Incremental Reclaim Batch"
+        "zh-CN": "为什么 Android 离线应用在触发全量 SQLite `VACUUM` 前需要检查可用存储空间？"
       }
     ],
     "termIds": [
-      "term.devtools.android-sqlite-vacuum-budget.incremental-pages"
+      "term.临时空间",
+      "term.SQLITE_FULL",
+      "term.WorkManager"
     ],
     "exampleIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.incremental-pages.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-sqlite-vacuum-budget.threshold-trigger"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.incremental-pages.exercise"
+      "ex.devtools.android-sqlite-vacuum-budget.vacuum-temp-disk-2x.drill"
     ]
   },
   {
-    "id": "devtools.android-sqlite-vacuum-budget.temp-space-check",
-    "domain": "android-devtools",
+    "id": "devtools.android-sqlite-vacuum-budget.incremental-vacuum-budget",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "临时磁盘余量检查",
-      "en": "Temp Disk Headroom Check"
+      "zh-CN": "用 incremental_vacuum(N) 分批整理并严控耗时预算"
     },
     "summary": {
-      "zh-CN": "全量 VACUUM 需要至少与当前库等大的可用磁盘空间。",
-      "en": "Full VACUUM needs free disk space roughly equal to DB size."
+      "zh-CN": "启用 `auto_vacuum = INCREMENTAL` 后，后台 `WorkManager`（约束：充电 + 空闲）每次只调用 **`PRAGMA incremental_vacuum(200)`** 回收 200 页，既不用双倍临时空间，也绝不长时间占住写锁阻塞前台。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证临时磁盘余量检查",
-        "en": "Understand and verify Temp Disk Headroom Check"
+        "zh-CN": "`PRAGMA auto_vacuum = INCREMENTAL` 相比普通全量 `VACUUM` 有什么优势？"
       }
     ],
     "termIds": [
-      "term.devtools.android-sqlite-vacuum-budget.temp-space-check"
+      "term.incremental_vacuum",
+      "term.充电空闲",
+      "term.分批回收"
     ],
     "exampleIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.temp-space-check.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-sqlite-vacuum-budget.incremental-pages"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.temp-space-check.exercise"
-    ]
-  },
-  {
-    "id": "devtools.android-sqlite-vacuum-budget.idle-charging",
-    "domain": "android-devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "空闲充电执行窗口",
-      "en": "Idle Charging Window"
-    },
-    "summary": {
-      "zh-CN": "将重度整理任务限制在设备空闲或充电窗口执行。",
-      "en": "Run heavy vacuum jobs only while device is idle or charging."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证空闲充电执行窗口",
-        "en": "Understand and verify Idle Charging Window"
-      }
-    ],
-    "termIds": [
-      "term.devtools.android-sqlite-vacuum-budget.idle-charging"
-    ],
-    "exampleIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.idle-charging.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-sqlite-vacuum-budget.temp-space-check"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.idle-charging.exercise"
-    ]
-  },
-  {
-    "id": "devtools.android-sqlite-vacuum-budget.vacuum-gate",
-    "domain": "android-devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "策略门禁校验",
-      "en": "Vacuum Policy Gate"
-    },
-    "summary": {
-      "zh-CN": "联合约束碎片阈值、单批页数与最小磁盘安全系数。",
-      "en": "Enforce fragmentation threshold, batch size, and disk factor."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证策略门禁校验",
-        "en": "Understand and verify Vacuum Policy Gate"
-      }
-    ],
-    "termIds": [
-      "term.devtools.android-sqlite-vacuum-budget.vacuum-gate"
-    ],
-    "exampleIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.vacuum-gate.demo"
-    ],
-    "prerequisites": [
-      "devtools.android-sqlite-vacuum-budget.idle-charging"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.devtools.android-sqlite-vacuum-budget.vacuum-gate.exercise"
+      "ex.devtools.android-sqlite-vacuum-budget.incremental-vacuum-budget.drill"
     ]
   }
 ]

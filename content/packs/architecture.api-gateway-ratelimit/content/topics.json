@@ -1,176 +1,71 @@
 [
   {
-    "id": "gw.route.trie",
-    "domain": "architecture",
+    "id": "architecture.api-gateway-ratelimit.token-bucket",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Radix Trie 前缀树高效路径匹配",
-      "en": "Radix Trie URL Path Matching"
+      "zh-CN": "令牌桶限流与突发流量吸收"
     },
     "summary": {
-      "zh-CN": "按路径段构建前缀树并在 O(路径深度) 内命中静态段与 :id 参数段。",
-      "en": "Match static and :param URL segments in O(path depth) using a Trie."
+      "zh-CN": "令牌桶以固定速率 `rate` 向容量为 `cap` 的桶中放令牌；请求到来消耗 1 个令牌。桶满时丢弃新令牌，空桶时拒绝请求，天然允许受控的短时突发（Burst）。"
     },
     "objectives": [
       {
-        "zh-CN": "对路径 /v1/users/42 匹配模板 /v1/users/:id 并提取参数",
-        "en": "Match /v1/users/42 against /v1/users/:id and extract id"
+        "zh-CN": "令牌桶与漏桶在应对突发流量时的核心差异是什么？"
       }
     ],
     "termIds": [
-      "term.gw-radix-trie"
+      "term.令牌桶",
+      "term.限流",
+      "term.Burst"
     ],
     "exampleIds": [
-      "ex.gw.route.trie.demo"
-    ],
-    "exerciseIds": [
-      "ex.gw.route.trie.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.architecture.api-gateway-ratelimit.token-bucket.drill"
+    ]
   },
   {
-    "id": "gw.limit.slidinglog",
-    "domain": "architecture",
+    "id": "architecture.api-gateway-ratelimit.sliding-window",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "滑动时间窗口精确限流算法",
-      "en": "Sliding Window Log Rate Limiter"
+      "zh-CN": "滑动窗口消除边界突刺"
     },
     "summary": {
-      "zh-CN": "保留窗口内请求时间戳并剔除过期记录，消除固定窗口边界双倍突发漏洞。",
-      "en": "Prune timestamps older than window_ms to prevent fixed-window boundary bursts."
+      "zh-CN": "固定窗口限流在分钟切换点可能放行 `2x` 阈值（00:59 打满、01:00 又打满）。滑动窗口计数器用上一窗口的加权值平滑过渡，低成本消除双倍毛刺。"
     },
     "objectives": [
       {
-        "zh-CN": "对时间戳列表 [10, 40, 80] 在时刻 115（窗口 100）判断新请求是否放行",
-        "en": "Evaluate sliding window limit=3 at t=115 for timestamps [10,40,80]"
+        "zh-CN": "为什么固定窗口计数器容易出现边界双倍流量？"
       }
     ],
     "termIds": [
-      "term.gw-sliding-window"
+      "term.滑动窗口",
+      "term.边界突刺",
+      "term.计数器"
     ],
     "exampleIds": [
-      "ex.gw.limit.slidinglog.demo"
-    ],
-    "exerciseIds": [
-      "ex.gw.limit.slidinglog.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.architecture.api-gateway-ratelimit.sliding-window.drill"
+    ]
   },
   {
-    "id": "gw.limit.tokenbucket",
-    "domain": "architecture",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "令牌桶 Token Bucket 恒定速率与突发容忍",
-      "en": "Token Bucket Burst & Refill"
-    },
-    "summary": {
-      "zh-CN": "桶以恒定速率补充令牌至容量上限，允许积攒的令牌吸收合法短时突发流量。",
-      "en": "Refill tokens at steady rate up to capacity to absorb short legitimate bursts."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算初始 2 令牌经过 3 秒（每秒 +2，上限 5）后可放行的最大请求数",
-        "en": "Compute available tokens after 3s refill at 2/s capped at 5"
-      }
-    ],
-    "termIds": [
-      "term.gw-token-bucket"
-    ],
-    "exampleIds": [
-      "ex.gw.limit.tokenbucket.demo"
-    ],
-    "exerciseIds": [
-      "ex.gw.limit.tokenbucket.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gw.idempotency.key",
-    "domain": "architecture",
+    "id": "architecture.api-gateway-ratelimit.backoff",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Idempotency-Key 幂等键防重放",
-      "en": "Idempotency-Key Deduplication"
+      "zh-CN": "429 响应与带抖动的指数退避"
     },
     "summary": {
-      "zh-CN": "网关缓存客户端生成的 Idempotency-Key 及响应快照，网络重试直接返回原结果。",
-      "en": "Cache responses keyed by client Idempotency-Key so retries never double-charge."
+      "zh-CN": "网关触发限流应返回 HTTP `429 Too Many Requests` 并附带 `Retry-After`；客户端重试必须采用指数退避加随机抖动（Jitter），避免大量客户端同时醒来二次击垮服务。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟重复提交相同幂等键时命中缓存而不重复扣款",
-        "en": "Return cached response on duplicate Idempotency-Key"
+        "zh-CN": "为什么指数退避还要加上随机抖动（Jitter）？"
       }
     ],
     "termIds": [
-      "term.gw-idempotency"
+      "term.HTTP 429",
+      "term.Retry-After",
+      "term.抖动退避"
     ],
     "exampleIds": [
-      "ex.gw.idempotency.key.demo"
-    ],
-    "exerciseIds": [
-      "ex.gw.idempotency.key.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gw.auth.jwks",
-    "domain": "architecture",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "JWT 无状态验签与 JWKS 公钥轮换缓存",
-      "en": "JWKS Public Key Caching & Rotation"
-    },
-    "summary": {
-      "zh-CN": "网关按 kid 索引本地缓存的 JWKS 公钥集，遇未知 kid 时触发带限频的异步刷新。",
-      "en": "Cache JWKS keys by kid locally; rate-limit refreshes on unknown key IDs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "根据 JWT 头部 kid 从 JWKS 缓存字典定位对应验签公钥",
-        "en": "Resolve verification key by kid from cached JWKS map"
-      }
-    ],
-    "termIds": [
-      "term.gw-jwks"
-    ],
-    "exampleIds": [
-      "ex.gw.auth.jwks.demo"
-    ],
-    "exerciseIds": [
-      "ex.gw.auth.jwks.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gw.shadow.mirroring",
-    "domain": "architecture",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Traffic Shadowing 异步流量镜像压测",
-      "en": "Async Traffic Shadowing"
-    },
-    "summary": {
-      "zh-CN": "复制线上请求异步旁路发往新版本灰度集群做真实回归对比，同时丢弃镜像响应。",
-      "en": "Mirror live traffic asynchronously to canary backend and discard shadow replies."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对 100 条请求按 10% 采样率生成旁路镜像任务数",
-        "en": "Sample 10% of 100 live requests for shadow mirroring"
-      }
-    ],
-    "termIds": [
-      "term.gw-shadow"
-    ],
-    "exampleIds": [
-      "ex.gw.shadow.mirroring.demo"
-    ],
-    "exerciseIds": [
-      "ex.gw.shadow.mirroring.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.architecture.api-gateway-ratelimit.backoff.drill"
+    ]
   }
 ]

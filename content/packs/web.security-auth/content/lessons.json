@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "web.auth.jwt-base64",
+    "title": "JWT 的 Payload 只是签名，不是加密",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "JWT",
+      "Base64URL",
+      "签名"
+    ],
+    "hook": "标准 JWS 格式的 JWT 由 `Header.Payload.Signature` 组成，Payload 只是 Base64URL 编码，任何人都能解码看到里面的明文。",
+    "predict": {
+      "language": "javascript",
+      "code": "const token = 'eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoidXNlciJ9.sig';\nconsole.log(token.split('.').length);",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "标准 JWT 由点号分隔的三段组成：Header、Payload、Signature。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "还包含第三段签名 Signature。"
+        }
+      ]
+    },
+    "pitfall": "绝对不要把密码、密钥或敏感隐私字段放进 JWT Payload；服务端必须校验签名和 `exp` 过期时间。",
+    "drill": {
+      "language": "javascript",
+      "prompt": "写出标准 JWS 令牌由几段组成（数字）。",
+      "starterCode": "3",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `3`。"
+      ]
+    },
+    "review": {
+      "question": "能把用户密码放进 JWT Payload 吗？",
+      "answer": "不能，Payload 只是 Base64URL 编码而非加密，签名只防篡改不防读取。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "web.auth.cookie-flags",
+    "title": "Cookie 安全三件套：HttpOnly / Secure / SameSite",
+    "difficulty": "beginner",
+    "prereq": [
+      "web.auth.jwt-base64"
+    ],
+    "terms": [
+      "HttpOnly",
+      "Secure",
+      "SameSite",
+      "XSS"
+    ],
+    "hook": "会话 Cookie 加上 `HttpOnly` 防 JS 窃取（缓解 XSS），`Secure` 限定仅走 HTTPS，`SameSite=Lax/Strict` 显著降低 CSRF 风险。",
+    "predict": {
+      "language": "javascript",
+      "code": "const header = 'sid=abc; HttpOnly; Secure; SameSite=Lax';\nconsole.log(header.includes('HttpOnly'));",
+      "options": [
+        {
+          "label": "true",
+          "isCorrect": true,
+          "feedback": "header 包含 HttpOnly 属性，document.cookie 无法读取。"
+        },
+        {
+          "label": "false",
+          "isCorrect": false,
+          "feedback": "字符串中明确包含 HttpOnly。"
+        }
+      ]
+    },
+    "pitfall": "`HttpOnly` 并不能阻止同源 XSS 直接代表用户发请求，所以前端仍必须做好输入输出转义与 CSP。",
+    "drill": {
+      "language": "javascript",
+      "prompt": "写出阻止前端 `document.cookie` 读取会话令牌的 Cookie 属性名。",
+      "starterCode": "Secure",
+      "expectedOutput": "HttpOnly\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `HttpOnly`。"
+      ],
+      "solutionCode": "HttpOnly"
+    },
+    "review": {
+      "question": "Cookie 的 `HttpOnly` 属性主要防范哪类风险？",
+      "answer": "防止客户端 JavaScript 通过 `document.cookie` 直接窃取令牌（缓解 XSS 盗号）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "web.auth.password-hash",
+    "title": "密码存储必须用慢哈希加随机盐",
+    "difficulty": "intermediate",
+    "prereq": [
+      "web.auth.cookie-flags"
+    ],
+    "terms": [
+      "Argon2id",
+      "bcrypt",
+      "加盐哈希"
+    ],
+    "hook": "MD5 和 SHA-256 算得太快，显卡每秒能试几十亿次；密码应使用专用的慢哈希算法（如 Argon2id 或 bcrypt）并为每个用户配独立随机盐。",
+    "predict": {
+      "language": "python",
+      "code": "fast = {'md5', 'sha256'}\nprint('argon2id' in fast)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "argon2id 是抗 GPU 暴力破解的专用慢哈希。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "它不在快速通用哈希集合中。"
+        }
+      ]
+    },
+    "pitfall": "千万不要用对称加密存密码（密钥一旦泄露全库明文），也不要所有用户共用同一个固定盐。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印推荐的现代密码哈希算法名 `argon2id`。",
+      "starterCode": "print('md5')",
+      "expectedOutput": "argon2id\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `'md5'` 改为 `'argon2id'`。"
+      ],
+      "solutionCode": "print('argon2id')"
+    },
+    "review": {
+      "question": "为什么不建议直接用 SHA-256 存储用户密码？",
+      "answer": "SHA-256 计算过快，缺乏内存/计算成本，容易在数据库泄露后被 GPU 快速暴力破解。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-clipboard-sensitive-mask.sensitive-extra",
+    "title": "标记 EXTRA_IS_SENSITIVE 遮罩预览弹窗",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "剪贴板",
+      "Android 13",
+      "隐私"
+    ],
+    "hook": "Android 13 起系统会在屏幕左下角自动弹窗预览复制内容。复制密码/验证码/私钥时必须给 `PersistableBundle` 加上 `EXTRA_IS_SENSITIVE = true`，防止明文直接展示在屏幕或截屏里。",
+    "predict": {
+      "language": "python",
+      "code": "is_secret = True\nmask = is_secret\nprint('••••' if mask else 'abc123')",
+      "options": [
+        {
+          "label": "••••",
+          "isCorrect": true,
+          "feedback": "敏感内容自动在系统剪贴板浮窗中打码隐藏。"
+        },
+        {
+          "label": "abc123",
+          "isCorrect": false,
+          "feedback": "未打码会在他人面前直接泄露。"
+        }
+      ]
+    },
+    "pitfall": "即使复制的是普通口令，忘了打 `EXTRA_IS_SENSITIVE` 标志会让所有人在录屏演示或锁屏旁直接看光密码。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查复制 `'API_KEY'`（`is_secret=True`）时预览显示字符串（`masked`）。",
+      "starterCode": "is_secret = True\nprint('plain')",
+      "expectedOutput": "masked\n",
+      "validationMode": "exact",
+      "hints": [
+        "敏感内容返回 `'masked'`。"
+      ],
+      "solutionCode": "is_secret = True\nprint('masked' if is_secret else 'plain')"
+    },
+    "review": {
+      "question": "Android 13+ 上复制密码时应该给 `ClipDescription` 设置什么标志？",
+      "answer": "`ClipDescription.EXTRA_IS_SENSITIVE` 设为 `true`，让系统隐藏悬浮预览明文。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-clipboard-sensitive-mask.auto-clear",
+    "title": "定时自动清空已复制的敏感凭证",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-clipboard-sensitive-mask.sensitive-extra"
+    ],
+    "terms": [
+      "剪贴板",
+      "自动过期",
+      "安全"
+    ],
+    "hook": "Android 13 系统约 1 小时后会自动清空剪贴板，但对高敏密码/助记词，App 仍应在 30-60 秒后主动调用 `clearPrimaryClip()`。",
+    "predict": {
+      "language": "python",
+      "code": "age_s, ttl_s = 65, 60\nprint('clear' if age_s >= ttl_s else 'keep')",
+      "options": [
+        {
+          "label": "clear",
+          "isCorrect": true,
+          "feedback": "已超过 60 秒保留窗口，立即清空敏感剪贴板。"
+        },
+        {
+          "label": "keep",
+          "isCorrect": false,
+          "feedback": "65 >= 60。"
+        }
+      ]
+    },
+    "pitfall": "在后台静默无差别读取剪贴板既会触发 Android 12+ 系统顶栏隐私Toast警告，也会引发应用商店隐私拒审。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `age_s=20, ttl_s=60` 时状态（打印 `keep`）。",
+      "starterCode": "age_s, ttl_s = 20, 60\nprint('clear')",
+      "expectedOutput": "keep\n",
+      "validationMode": "exact",
+      "hints": [
+        "未到过期时间。"
+      ],
+      "solutionCode": "age_s, ttl_s = 20, 60\nprint('clear' if age_s >= ttl_s else 'keep')"
+    },
+    "review": {
+      "question": "为什么 App 复制密码后最好再加一层 30-60 秒主动清理？",
+      "answer": "大幅缩短敏感凭证残留在全局剪贴板中被其他应用或误粘贴泄露的时间窗口。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-clipboard-sensitive-mask.read-guard",
+    "title": "仅在用户主动操作时读取剪贴板",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-clipboard-sensitive-mask.auto-clear"
+    ],
+    "terms": [
+      "隐私合规",
+      "剪贴板",
+      "Toast"
+    ],
+    "hook": "只有在用户明确点击「粘贴」按钮或刚进入需口令页且有可见提示时才读取剪贴板，保护用户隐私信任。",
+    "predict": {
+      "language": "python",
+      "code": "user_tapped_paste = False\nprint('skip' if not user_tapped_paste else 'read')",
+      "options": [
+        {
+          "label": "skip",
+          "isCorrect": true,
+          "feedback": "用户未主动粘贴，不静默偷读剪贴板。"
+        },
+        {
+          "label": "read",
+          "isCorrect": false,
+          "feedback": "无授权偷读会触发隐私告警。"
+        }
+      ]
+    },
+    "pitfall": "每次 `onResume()` 都扫一遍剪贴板看有没有淘口令/链接是各大应用商店重点治理的越界行为。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `user_tapped_paste = True` 时动作（打印 `read`）。",
+      "starterCode": "tapped = True\nprint('skip')",
+      "expectedOutput": "read\n",
+      "validationMode": "exact",
+      "hints": [
+        "用户主动点击后放行读取。"
+      ],
+      "solutionCode": "tapped = True\nprint('read' if tapped else 'skip')"
+    },
+    "review": {
+      "question": "Android 12+ 为什么会在某 App 读取剪贴板时弹出系统提示？",
+      "answer": "提升透明度和隐私保护，防止后台或启动时静默读取用户刚复制的密码与隐私文本。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-lint-detekt.three-tools",
+    "title": "Android Lint、Detekt 与 Ktlint 三剑客矩阵",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Android Lint",
+      "Detekt",
+      "Ktlint"
+    ],
+    "hook": "Android Lint 懂 SDK API 级别与 Manifest/XML 资源；Detekt 懂 Kotlin 复杂异味；Ktlint 懂代码格式排版。三者分工明确、零重叠构建完整静态防线。",
+    "predict": {
+      "language": "python",
+      "code": "matrix = {'manifest': 'lint', 'complexity': 'detekt', 'indent': 'ktlint'}\nprint(matrix['manifest'])",
+      "options": [
+        {
+          "label": "lint",
+          "isCorrect": true,
+          "feedback": "只有 Android Lint 理解 AndroidManifest、资源 XML 和 API 兼容等级。"
+        },
+        {
+          "label": "detekt",
+          "isCorrect": false,
+          "feedback": "detekt 专注 Kotlin 源码异味。"
+        }
+      ]
+    },
+    "pitfall": "误以为接了 Detekt 就不再需要 Android Lint，结果漏检了 `NewApi`、`ExportedReceiver` 和缺失翻译等 Android 特有问题。",
+    "drill": {
+      "language": "python",
+      "prompt": "上述静态门禁工具矩阵共包含几个互补工具（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "Lint + Detekt + Ktlint。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "检查 AndroidManifest 组件导出风险和 `NewApi` 兼容问题应该依靠哪个工具？",
+      "answer": "Android Lint。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-lint-detekt.custom-detekt-rule",
+    "title": "编写自定义 Detekt Rule 拦截团队红线",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-lint-detekt.three-tools"
+    ],
+    "terms": [
+      "Rule",
+      "Debt",
+      "CI 拦截"
+    ],
+    "hook": "把代码评审中反复强调的团队约定（如「禁止在 ViewModel 中直接调用 `GlobalScope`」）写成 20 行 Detekt 自定义规则，让机器在 1 秒内永久守住红线。",
+    "predict": {
+      "language": "python",
+      "code": "code = 'GlobalScope.launch {}'\nprint('GlobalScope' in code)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "静态规则可直接扫描禁止的 API 调用模式。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "代码中包含 GlobalScope。"
+        }
+      ]
+    },
+    "pitfall": "规则报错信息只写「违规！」而不给出替代方案（如「请改用 `viewModelScope`」），会拉高开发者排查成本。",
+    "drill": {
+      "language": "python",
+      "prompt": "扫描 `['viewModelScope.launch', 'GlobalScope.launch']` 命中几处禁止调用（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "仅第 2 项包含 GlobalScope。"
+      ],
+      "solutionCode": "print(sum(1 for s in ['viewModelScope.launch', 'GlobalScope.launch'] if 'GlobalScope' in s))"
+    },
+    "review": {
+      "question": "一条高质量的自定义静态检查告警信息除了指出位置外还应包含什么？",
+      "answer": "明确的原因说明以及可直接照做的推荐替代方案。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-lint-detekt.sarif-pr",
+    "title": "导出 SARIF 报告内联标注 GitHub PR",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-lint-detekt.custom-detekt-rule"
+    ],
+    "terms": [
+      "SARIF",
+      "GitHub Actions",
+      "Code Scanning"
+    ],
+    "hook": "让 Android Lint 与 Detekt 输出标准 `SARIF` 报告并上传 GitHub Code Scanning，即可在 PR 的 Diff 行内直接弹出精准批注，无需翻看数千行 CI 日志。",
+    "predict": {
+      "language": "python",
+      "code": "fmt = 'report.sarif'\nprint(fmt.endswith('.sarif'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "SARIF 是跨工具通用的静态分析结果交换格式。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "文件扩展名为 .sarif。"
+        }
+      ]
+    },
+    "pitfall": "只输出纯文本 log，PR 失败时开发者每次都要点进 CI 控制台滚动查找真正出错的那一行。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 PR 改动文件产生 `2` 条 SARIF 警告，行内批注气泡会显示几个（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "每条结果对应 1 处批注。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "将 Lint/Detekt 输出配置为 SARIF 格式接进 GitHub Actions 有什么好处？",
+      "answer": "可直接把静态告警内联标注到 PR 的代码变更行上，大幅缩短排障时间。"
+    }
+  }
+]

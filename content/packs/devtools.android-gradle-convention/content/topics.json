@@ -1,176 +1,71 @@
 [
   {
-    "id": "grdl.api-vs-impl",
-    "domain": "systems",
+    "id": "devtools.android-gradle-convention.build-logic",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "`implementation` 隔离传递依赖加速重编译",
-      "en": "implementation vs api Visibility"
+      "zh-CN": "用 build-logic 收敛多模块重复配置"
     },
     "summary": {
-      "zh-CN": "模块内部依赖用 `implementation` 隐藏对上游消费者的编译类路径暴露，修改内部库不会触发上层全量重编。",
-      "en": "implementation hides internal dependencies from consumers so internal edits avoid cascade rebuilds."
+      "zh-CN": "随着模块增多，每个 `build.gradle.kts` 都拷贝一遍 `compileSdk`、`jvmTarget` 与 Compose 配置极易漂移。使用 `includeBuild(\"build-logic\")` 封装 Convention Plugin 后，业务模块只需一行 `id(\"codetree.android.library\")`。"
     },
     "objectives": [
       {
-        "zh-CN": "对比 `api` 与 `implementation` 在底层库改动时需重编译模块数",
-        "en": "Count recompiled modules when internal library changes under api vs implementation"
+        "zh-CN": "相比传统 `buildSrc`，现代 Gradle 多模块项目为何更推荐 `includeBuild(\"build-logic\")`？"
       }
     ],
     "termIds": [
-      "term.gradle-impl"
+      "term.Convention Plugin",
+      "term.build-logic",
+      "term.includeBuild"
     ],
     "exampleIds": [
-      "ex.grdl.api-vs-impl.demo"
-    ],
-    "exerciseIds": [
-      "ex.grdl.api-vs-impl.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-gradle-convention.build-logic.drill"
+    ]
   },
   {
-    "id": "grdl.config-cache",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Gradle Configuration Cache 纯净性检查",
-      "en": "Gradle Configuration Cache Purity"
-    },
-    "summary": {
-      "zh-CN": "配置阶段禁止直接调用 `System.getenv` 或在执行外读文件，必须通过 `providers.environmentVariable` 追踪输入指纹。",
-      "en": "Use providers.environmentVariable() so Gradle tracks configuration cache inputs cleanly."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟配置阶段仅放行受跟踪 Provider 读取而拦截裸环境变量调用",
-        "en": "Allow tracked Provider reads and flag raw getenv in config phase"
-      }
-    ],
-    "termIds": [
-      "term.config-cache"
-    ],
-    "exampleIds": [
-      "ex.grdl.config-cache.demo"
-    ],
-    "exerciseIds": [
-      "ex.grdl.config-cache.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "grdl.build-cache-key",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Gradle Build Cache 可重定位输出键",
-      "en": "Relocatable Build Cache Keys"
-    },
-    "summary": {
-      "zh-CN": "任务输入路径采用相对归一化（`PathSensitivity.RELATIVE`），确保不同开发者机器目录不同也能共享远程编译缓存。",
-      "en": "Relative path normalization makes build cache keys portable across developer machines."
-    },
-    "objectives": [
-      {
-        "zh-CN": "验证不同绝对根目录归一化后生成相同的缓存键摘要",
-        "en": "Verify identical cache key hashes after normalizing root path"
-      }
-    ],
-    "termIds": [
-      "term.build-cache"
-    ],
-    "exampleIds": [
-      "ex.grdl.build-cache-key.demo"
-    ],
-    "exerciseIds": [
-      "ex.grdl.build-cache-key.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "grdl.convention-plugin",
-    "domain": "systems",
+    "id": "devtools.android-gradle-convention.version-catalog",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "`build-logic` Convention Plugin 消除重复配置",
-      "en": "build-logic Convention Plugins"
+      "zh-CN": "libs.versions.toml 统一依赖版本"
     },
     "summary": {
-      "zh-CN": "将 10 个模块重复的 `compileSdk = 35`、`jvmTarget = 17` 抽离为 `codetree.android.library` 约定插件统一管理。",
-      "en": "Centralize repeated compileSdk and jvmTarget boilerplate inside build-logic plugins."
+      "zh-CN": "`gradle/libs.versions.toml` 集中定义所有库版本、坐标与插件别名，实现类型安全补全并彻底消灭跨模块依赖版本冲突。"
     },
     "objectives": [
       {
-        "zh-CN": "计算 10 个模块抽离共享配置后消除的重复配置行数",
-        "en": "Compute duplicate config lines eliminated across 10 modules"
+        "zh-CN": "Convention Plugin 内部应如何获取第三方依赖版本号？"
       }
     ],
     "termIds": [
-      "term.convention-plugin"
+      "term.Version Catalog",
+      "term.libs.versions.toml",
+      "term.单一事实源"
     ],
     "exampleIds": [
-      "ex.grdl.convention-plugin.demo"
-    ],
-    "exerciseIds": [
-      "ex.grdl.convention-plugin.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-gradle-convention.version-catalog.drill"
+    ]
   },
   {
-    "id": "grdl.parallel-workers",
-    "domain": "systems",
+    "id": "devtools.android-gradle-convention.composable-plugins",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Worker API 独立模块并行编译调度",
-      "en": "Gradle Parallel Module Scheduling"
+      "zh-CN": "组合式小插件避免上帝插件"
     },
     "summary": {
-      "zh-CN": "无相互依赖的 `feature:learn`、`feature:dict`、`feature:terminal` 可在多核上并行编译，缩短总构建时间。",
-      "en": "Independent feature modules compile in parallel on multi-core runners."
+      "zh-CN": "将插件拆分为 `android.library`、`android.compose`、`android.room` 等小而正交的插件，让纯 Kotlin 领域模块不背负无关的 Compose 编译器或 Android SDK 开销。"
     },
     "objectives": [
       {
-        "zh-CN": "计算核心层 4s 后 3 个独立特性模块（各 6s）并行构建总耗时",
-        "en": "Compute total critical-path time for serial core + 3 parallel features"
+        "zh-CN": "拆分正交的 Convention Plugin 对编译速度有什么直接帮助？"
       }
     ],
     "termIds": [
-      "term.parallel-workers"
+      "term.职责单一",
+      "term.可组合",
+      "term.构建耗时"
     ],
     "exampleIds": [
-      "ex.grdl.parallel-workers.demo"
-    ],
-    "exerciseIds": [
-      "ex.grdl.parallel-workers.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "grdl.version-catalog",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "`libs.versions.toml` 集中版本目录防冲突",
-      "en": "Gradle Version Catalog"
-    },
-    "summary": {
-      "zh-CN": "所有模块通过类型安全 `libs.*` 引用同一依赖版本，避免子模块各自升级引发传递依赖冲突。",
-      "en": "Centralize dependency coordinates in libs.versions.toml for type-safe single-source versioning."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验多个模块引用的 Kotlin 版本号是否与 Catalog 一致",
-        "en": "Verify module Kotlin versions match Version Catalog"
-      }
-    ],
-    "termIds": [
-      "term.version-catalog"
-    ],
-    "exampleIds": [
-      "ex.grdl.version-catalog.demo"
-    ],
-    "exerciseIds": [
-      "ex.grdl.version-catalog.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-gradle-convention.composable-plugins.drill"
+    ]
   }
 ]

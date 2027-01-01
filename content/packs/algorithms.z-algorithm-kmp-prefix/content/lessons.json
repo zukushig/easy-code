@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.z-algorithm-kmp-prefix.z-array-definition",
+    "title": "Z 函数：每个后缀与整串的最长公共前缀",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Z 算法",
+      "扩展 KMP",
+      "Z-box"
+    ],
+    "hook": "`z[i]` 定义为 **`s[i..]` 与整串 `s[0..]` 的最长公共前缀（LCP）长度**。利用维护好的最右匹配窗口 **Z-box `[l, r]`**，每算新位置 `i` 都能直接借用对称位置 `z[i - l]` 的旧结果，严格 $O(n)$！",
+    "predict": {
+      "language": "python",
+      "code": "s = 'aabcaabx'\n# 计算 z[4]：'aabx' 与 'aabcaabx' 的公共前缀是 'aab'\nn = len(s)\nz = [0] * n\nl = r = 0\nfor i in range(1, n):\n    if i <= r: z[i] = min(r - i + 1, z[i - l])\n    while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n    if i + z[i] - 1 > r: l, r = i, i + z[i] - 1\nprint(z[4])",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "s[4..] = 'aabx' 与 s[0..] = 'aabcaabx' 的 LCP 为 'aab'，长度 3。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "第 4 个字符 'x' != 'c'。"
+        }
+      ]
+    },
+    "pitfall": "在 Z-box 内初始化时，**一定要与 `r - i + 1` 取 `min`**！因为 `z[i - l]` 可能伸出当前已验证右边界 `r` 之外。",
+    "drill": {
+      "language": "python",
+      "prompt": "对字符串 `'ababa'` 计算 Z 函数，打印 `z[2]`（即 `'aba'` 与 `'ababa'` 的 LCP 长度）。",
+      "starterCode": "s = 'ababa'\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "'aba' 完全匹配原串前 3 个字符。"
+      ],
+      "solutionCode": "s = 'ababa'\nn = len(s)\nz = [0] * n\nl = r = 0\nfor i in range(1, n):\n    if i <= r: z[i] = min(r - i + 1, z[i - l])\n    while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n    if i + z[i] - 1 > r: l, r = i, i + z[i] - 1\nprint(z[2])"
+    },
+    "review": {
+      "question": "Z 算法在 `i <= r` 时为什么必须写 `z[i] = min(r - i + 1, z[i - l])` 而不是直接写 `z[i] = z[i - l]`？",
+      "answer": "因为超过 `r` 的字符尚未与前缀比较验证过，直接继承 `z[i - l]` 可能会高估匹配长度。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.z-algorithm-kmp-prefix.z-pattern-matching-trick",
+    "title": "拼接 pattern + '#' + text 一步搞定匹配",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.z-algorithm-kmp-prefix.z-array-definition"
+    ],
+    "terms": [
+      "分隔符技巧",
+      "Z 匹配",
+      "线性查找"
+    ],
+    "hook": "不想写第二段匹配循环？把模式串和文本拼成 **`S = pattern + '#' + text`**（`#` 为不出现在两者中的分隔符），跑一遍 Z 函数后，所有满足 **`z[i] == len(pattern)`** 的位置就是全部精确命中点！",
+    "predict": {
+      "language": "python",
+      "code": "pat, txt = 'ab', 'xababy'\ns = pat + '#' + txt\nm = len(pat)\nmatches = [i - m - 1 for i in range(m + 1, len(s)) if s[i:i+m] == pat]\nprint(matches)",
+      "options": [
+        {
+          "label": "[1, 3]",
+          "isCorrect": true,
+          "feedback": "'ab' 在 'xababy' 中的起始下标分别是 1 和 3。"
+        },
+        {
+          "label": "[4, 6]",
+          "isCorrect": false,
+          "feedback": "减去 len(pat) + 1 才能换算回原文本下标。"
+        }
+      ]
+    },
+    "pitfall": "选用的分隔符 `#` 必须**保证绝对不会出现在 `pattern` 或 `text` 中**，否则可能出现跨边界的伪匹配；二进制/任意字符场景改用特殊哨兵整数（如 `-1`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `pattern = 'aa'`（长度 2）拼成 `'aa#aaab'`，原文本 `'aaab'` 中共有几个重叠匹配起始位置。",
+      "starterCode": "pat, txt = 'aa', 'aaab'\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "下标 0 ('aa') 和下标 1 ('aa') 共 2 处。"
+      ],
+      "solutionCode": "pat, txt = 'aa', 'aaab'\nprint(sum(txt[i:i+len(pat)] == pat for i in range(len(txt) - len(pat) + 1)))"
+    },
+    "review": {
+      "question": "使用 `pattern + '#' + text` 拼接法做 Z 算法或 KMP 模式匹配时，分隔符 `#` 必须满足什么条件？",
+      "answer": "不能出现在 `pattern` 和 `text` 的字符集中，以强制切断前缀匹配防止跨界。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.z-algorithm-kmp-prefix.z-vs-kmp-compare",
+    "title": "Z 函数与 KMP 前缀函数的互换与选型",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.z-algorithm-kmp-prefix.z-pattern-matching-trick"
+    ],
+    "terms": [
+      "Z vs KMP",
+      "在线流式",
+      "后缀 LCP"
+    ],
+    "hook": "两者都是 $O(n)$ 线性王者，但各有绝活：**KMP 的 `pi[i]`** 天生适合**流式逐字符到达**（内存只留模式串）；**Z 函数的 `z[i]`** 直接告诉你**每个起点往后匹配了多长**，做字符串题直观得多。",
+    "predict": {
+      "language": "python",
+      "code": "z_space_Streaming = 'O(|P|+|T|)'\nkmp_space_streaming = 'O(|P|)'\nprint(kmp_space_streaming)",
+      "options": [
+        {
+          "label": "O(",
+          "isCorrect": true,
+          "feedback": "P|) | KMP 流式匹配只需存储模式串的前缀函数数组。"
+        },
+        {
+          "label": "O(",
+          "isCorrect": false,
+          "feedback": "P|+|T|) | 流式 KMP 无需把整个文本缓存在内存中。"
+        }
+      ]
+    },
+    "pitfall": "在内存受限的端侧或读取 GB 级日志文件时，不要把整个大文件拼成 `pat + '#' + huge_file`；此时应首选**流式 KMP** 逐块读入。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果模式串长度 `|P| = 10`，文本长度 `|T| = 1000000`，流式 KMP 所需的辅助数组长度是多少（`|P|`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "辅助数组大小仅等于模式串长度 10。"
+      ],
+      "solutionCode": "print(10)"
+    },
+    "review": {
+      "question": "要在极低内存占用的流式大文件中查找某个模式串，应该选 KMP 还是 `pat + '#' + text` 的 Z 算法？",
+      "answer": "应该选流式 KMP，因为它的额外空间复杂度仅为 `O(|P|)`，无需将整段文本加载拼接进内存。"
+    }
+  }
+]

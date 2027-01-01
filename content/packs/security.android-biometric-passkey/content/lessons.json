@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-passkey.keypair",
+    "title": "Passkey 公私钥模型与防钓鱼",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Passkey",
+      "WebAuthn",
+      "RP ID"
+    ],
+    "hook": "传统密码在钓鱼网站上一样会被用户交出去；Passkey 为每个域名（RP ID）生成独立公私钥对，私钥永不出端侧硬件安全模块，域名不匹配时系统根本不会弹出可用凭据。",
+    "predict": {
+      "language": "text",
+      "code": "Passkey 注册成功后，服务端数据库应该保存什么？",
+      "options": [
+        {
+          "label": "公钥与 Credential ID",
+          "isCorrect": true,
+          "feedback": "私钥始终留在设备安全硬件或受保护密钥库中。"
+        },
+        {
+          "label": "私钥明文",
+          "isCorrect": false,
+          "feedback": "私钥一旦上云集中保存就会带来全局泄露风险。"
+        },
+        {
+          "label": "用户的指纹图像",
+          "isCorrect": false,
+          "feedback": "生物识别仅在本地解锁私钥，绝不上传服务端。"
+        }
+      ]
+    },
+    "pitfall": "校验 WebAuthn 断言时，必须同时核对 `rpIdHash`、`origin` 和一次性 `challenge`；漏掉任意一项都可能被重放或跨站攻击。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出验证 WebAuthn 登录断言时服务端用来防止重放攻击的字段（`challenge`）。",
+      "starterCode": "fun antiReplayField(): String = \"username\"",
+      "expectedOutput": "challenge\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `username` 改为 `challenge`。"
+      ],
+      "solutionCode": "fun antiReplayField(): String = \"challenge\""
+    },
+    "review": {
+      "question": "Passkey 为什么天然防钓鱼网站？",
+      "answer": "凭据与目标域名（RP ID）强绑定，仿冒域名无法匹配真实 RP ID，系统不会给出对应签名。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-passkey.assetlinks",
+    "title": "assetlinks.json 与 App-网站信任绑定",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-biometric-passkey.keypair"
+    ],
+    "terms": [
+      "Digital Asset Links",
+      "assetlinks.json",
+      "SHA-256 指纹"
+    ],
+    "hook": "Android 原生 App 使用 Credential Manager 共享域名下的 Passkey 前，必须在 `https://<domain>/.well-known/assetlinks.json` 声明 App 包名与签名证书 SHA-256 指纹，完成双向信任校验。",
+    "predict": {
+      "language": "text",
+      "code": "只把包名写进 assetlinks.json，不填签名指纹，Passkey 会怎样？",
+      "options": [
+        {
+          "label": "校验失败，无法使用该域名的 Passkey",
+          "isCorrect": true,
+          "feedback": "否则任意伪造同包名 APK 都能窃取登录态。"
+        },
+        {
+          "label": "正常通过",
+          "isCorrect": false,
+          "feedback": "Android 强制校验证书 SHA-256 指纹。"
+        },
+        {
+          "label": "仅在 Release 包失败",
+          "isCorrect": false,
+          "feedback": "Debug 与 Release 都需要匹配各自签名指纹。"
+        }
+      ]
+    },
+    "pitfall": "如果启用了 Google Play 应用签名（Play App Signing），上线版本的签名证书是 **Play 签名密钥** 而不是本地上传密钥，漏配会导致线上用户全部 Passkey 绑定失败。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 Digital Asset Links 配置文件必须托管的标准路径片段（包含 `.well-known/assetlinks.json`）。",
+      "starterCode": "val path = \"/assetlinks.json\"",
+      "expectedOutput": ".well-known/assetlinks.json\n",
+      "validationMode": "contains",
+      "hints": [
+        "补全前缀 `/.well-known/`。"
+      ],
+      "solutionCode": "val path = \"/.well-known/assetlinks.json\""
+    },
+    "review": {
+      "question": "配置 `assetlinks.json` 时为什么最容易在正式上架后出错？",
+      "answer": "容易只填本地上传密钥的 SHA-256，而忽略了 Play App Signing 生成的线上签名密钥指纹。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-passkey.uv-challenge",
+    "title": "challenge 一次性消费与 userVerification",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-biometric-passkey.assetlinks"
+    ],
+    "terms": [
+      "userVerification",
+      "challenge",
+      "Credential Manager"
+    ],
+    "hook": "服务端生成的 `challenge` 必须高熵随机且单次有效：断言验证通过（或过期）后立刻作废；同时按业务风险级别设定 `userVerification`（如支付/改密设为 `required`）。",
+    "predict": {
+      "language": "python",
+      "code": "used_challenges = set()\ndef consume(c):\n    if c in used_challenges:\n        return False\n    used_challenges.add(c)\n    return True\n\nprint(consume(\"xyz\"), consume(\"xyz\"))",
+      "options": [
+        {
+          "label": "True False",
+          "isCorrect": true,
+          "feedback": "同一 challenge 第二次提交会被防重放逻辑拒绝。"
+        },
+        {
+          "label": "True True",
+          "isCorrect": false,
+          "feedback": "重复消费同一个 challenge 属于重放漏洞。"
+        },
+        {
+          "label": "False False",
+          "isCorrect": false,
+          "feedback": "首次使用应该允许通过。"
+        }
+      ]
+    },
+    "pitfall": "`userPresence`（点一下确认）不等于 `userVerification`（通过生物识别或 PIN 校验本人）；高敏操作只查 `UP` 标志而不查 `UV` 会降低认证强度。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出支付类高敏操作推荐的 `userVerification` 取值（`required`）。",
+      "starterCode": "val userVerification = \"discouraged\"",
+      "expectedOutput": "required\n",
+      "validationMode": "contains",
+      "hints": [
+        "将 `\"discouraged\"` 改为 `\"required\"`。"
+      ],
+      "solutionCode": "val userVerification = \"required\""
+    },
+    "review": {
+      "question": "WebAuthn 标志位 `UP` 和 `UV` 的区别是什么？",
+      "answer": "`UP`（User Presence）仅证明有人在场触发确认；`UV`（User Verification）证明完成了生物识别或锁屏 PIN 身份核验。"
+    }
+  }
+]

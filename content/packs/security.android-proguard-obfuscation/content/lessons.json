@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-proguard-obfuscation.log-stripping",
+    "title": "assumenosideeffects 移除正式包调试日志",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "assumenosideeffects",
+      "Log.d",
+      "信息泄露"
+    ],
+    "hook": "在 R8 规则中配置 `-assumenosideeffects class android.util.Log { public static int d(...); v(...); }`，可在 Release 包编译期彻底剔除调试日志，避免打印 Token 或内部路径。",
+    "predict": {
+      "language": "python",
+      "code": "has_debug_log = False\nprint(not has_debug_log)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "R8 在优化阶段将无副作用的 Log.d 调用直接移除。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "配置规则后正式包字节码中不再保留该调用。"
+        }
+      ]
+    },
+    "pitfall": "在 `Log.d(\"tag\", doSomethingWithSideEffect())` 中夹带业务副作用，若参数调用本身被认定可移除或产生混淆，可能改变程序逻辑。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计列表中会被 Release 移除的调试级别：`['v', 'd', 'e']` 中移除 `v` 和 `d`（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "通常保留 e/w 用于异常排障。"
+      ],
+      "solutionCode": "print(sum(1 for x in ['v', 'd', 'e'] if x in {'v', 'd'}))"
+    },
+    "review": {
+      "question": "使用 `-assumenosideeffects` 移除 Log.d/Log.v 的双重收益是什么？",
+      "answer": "既防止敏感调试信息通过 logcat 泄露，又减少运行期字符串拼接与方法调用开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-proguard-obfuscation.keep-data-class",
+    "title": "数据模型混淆加固与 @SerializedName",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-proguard-obfuscation.log-stripping"
+    ],
+    "terms": [
+      "SerializedName",
+      "类名混淆",
+      "反射"
+    ],
+    "hook": "用 `@SerializedName(\"user_id\")` 明确绑定 JSON 键名后，即使 Kotlin 字段名在 Release 包被混淆为 `a`，反序列化依然正常，同时隐藏了内部业务语义。",
+    "predict": {
+      "language": "python",
+      "code": "json_key = 'user_id'\nobf_field = 'a'\nprint(bool(json_key) and obf_field != json_key)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "注解把外部协议契约与内部混淆符号解耦。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "加了 @SerializedName 后字段名可安全混淆。"
+        }
+      ]
+    },
+    "pitfall": "未加 `@SerializedName` 且未配置 keep，一开混淆接口字段名全变成 `a, b, c`，服务端解析立刻全军覆没。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个包含 5 个字段的 DTO 若全部标注 `@SerializedName`，需额外保护的字段名数量是多少（`0`）。",
+      "starterCode": "print(99)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "注解映射后无需保留原始 Kotlin 字段名。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "R8 开启混淆后为何给序列化模型加上 `@SerializedName` 是最佳实践？",
+      "answer": "将网络协议键名与代码标识符解耦，既防解析崩溃又能保留混淆保护。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-proguard-obfuscation.repackage-flatten",
+    "title": "repackageclasses 扁平化包结构",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-proguard-obfuscation.keep-data-class"
+    ],
+    "terms": [
+      "repackageclasses",
+      "包名抹除",
+      "逆向难度"
+    ],
+    "hook": "使用 `-repackageclasses 'o'` 可把大量可混淆类统一挪入同一个短包名中，抹平原有的目录分层（如 `auth/`、`billing/`），增加静态逆向定位核心代码的难度。",
+    "predict": {
+      "language": "python",
+      "code": "orig = 'com.app.billing.LicenseChecker'\nflat = 'o.a'\nprint(len(orig) - len(flat))",
+      "options": [
+        {
+          "label": "27",
+          "isCorrect": true,
+          "feedback": "类路径大幅缩短，既隐藏语义又减小 DEX 字符串池体积。"
+        },
+        {
+          "label": "28",
+          "isCorrect": false,
+          "feedback": "30 - 3 = 27。"
+        }
+      ]
+    },
+    "pitfall": "若某些框架依赖 `Class.getPackage().getName()` 扫描包路径，扁平化会破坏这类约定扫描，需提前加白名单。",
+    "drill": {
+      "language": "python",
+      "prompt": "将 4 个类名 `['a', 'b', 'c', 'd']` 前缀统一改为 `'o.'`，拼接后 `'o.' + 'c'` 是什么（`o.c`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "o.c\n",
+      "validationMode": "exact",
+      "hints": [
+        "简单字符串拼接。"
+      ],
+      "solutionCode": "print('o.' + 'c')"
+    },
+    "review": {
+      "question": "R8 的 `-repackageclasses` 除了提高逆向难度外还能顺带带来什么好处？",
+      "answer": "大幅缩短包路径字符串，减小 DEX 字符串表和包体体积。"
+    }
+  }
+]

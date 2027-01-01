@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.power-of-two-size.demo",
+    "id": "ex.systems.linux-ebpf-ringbuf-tracing.ringbuf-vs-perfbuf.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "环形缓冲区 2 的幂对齐示例",
-      "en": "Power-of-Two Ring Size Demo"
+      "zh-CN": "为何 RingBuf 取代了 Per-CPU PerfBuf · 微练"
     },
     "explanation": {
-      "zh-CN": "要求 RingBuf 字节容量为页大小整数倍且是 2 的幂。",
-      "en": "Require RingBuf capacity to be a power-of-two page multiple."
+      "zh-CN": "一台 `16` 核机器若改用 Per-CPU 每核 `2` MB 缓冲，总内存消耗为多少 MB。"
     },
-    "code": "cap = 65536\nprint(cap > 0 and (cap & (cap - 1)) == 0)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "cpus, mb = 16, 2\nprint(0)",
+    "expectedOutput": "32\n"
   },
   {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.power-of-two-size.exercise",
+    "id": "ex.systems.linux-ebpf-ringbuf-tracing.reserve-submit-zero-copy.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "环形缓冲区 2 的幂对齐练习",
-      "en": "Power-of-Two Ring Size Exercise"
+      "zh-CN": "reserve/submit 原地零拷贝写入 · 微练"
     },
     "explanation": {
-      "zh-CN": "验证环形缓冲区 2 的幂对齐的计算结果。",
-      "en": "Verify calculation for Power-of-Two Ring Size."
+      "zh-CN": "eBPF 程序标准栈空间上限是 `512` 字节，若一个追踪事件结构体大小 `1024` 字节，是否必须通过 `ringbuf_reserve` 或 Per-CPU 数组分配（打印 `True`/`False`）。"
     },
-    "code": "print(65536 // 4096)",
-    "expectedOutput": "16\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(False)",
+    "expectedOutput": "True\n"
   },
   {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.head-tail-wrap.demo",
+    "id": "ex.systems.linux-ebpf-ringbuf-tracing.epoll-consumer-wakeup.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "读写指针回绕计算示例",
-      "en": "Head/Tail Pointer Wraparound Demo"
+      "zh-CN": "自适应唤醒（BPF_RB_NO_WAKEUP）降低上下文切换 · 微练"
     },
     "explanation": {
-      "zh-CN": "用位掩码实现无分支指针取模回绕。",
-      "en": "Wrap read/write cursors branchlessly with bitmask."
+      "zh-CN": "缓冲总量 `1000` 个槽位，当消费落后导致 `reserve` 失败了 `15` 次，打印实际成功提交的事件数。"
     },
-    "code": "mask = 15\nprint((14 + 5) & mask)",
-    "expectedOutput": "3\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.head-tail-wrap.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "读写指针回绕计算练习",
-      "en": "Head/Tail Pointer Wraparound Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证读写指针回绕计算的计算结果。",
-      "en": "Verify calculation for Head/Tail Pointer Wraparound."
-    },
-    "code": "print((16 - 1) & 15)",
-    "expectedOutput": "15\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.reserve-submit.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "预留与提交两阶段示例",
-      "en": "Reserve-and-Submit Protocol Demo"
-    },
-    "explanation": {
-      "zh-CN": "通过预留空间与提交标志避免额外内存拷贝。",
-      "en": "Avoid extra copies with two-phase reserve/submit."
-    },
-    "code": "cap, used, req = 64, 40, 16\nprint(used + req <= cap)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.reserve-submit.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "预留与提交两阶段练习",
-      "en": "Reserve-and-Submit Protocol Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证预留与提交两阶段的计算结果。",
-      "en": "Verify calculation for Reserve-and-Submit Protocol."
-    },
-    "code": "print(64 - 56)",
-    "expectedOutput": "8\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.drop-counter.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "缓冲区满载丢包计数示例",
-      "en": "Ring Overflow Drop Counter Demo"
-    },
-    "explanation": {
-      "zh-CN": "预留失败时递增丢包指标供用户态告警。",
-      "en": "Increment drop counter when reserve returns null."
-    },
-    "code": "drops = 0\nfor ok in [True, False, True, False]:\n    if not ok: drops += 1\nprint(drops)",
-    "expectedOutput": "2\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.drop-counter.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "缓冲区满载丢包计数练习",
-      "en": "Ring Overflow Drop Counter Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证缓冲区满载丢包计数的计算结果。",
-      "en": "Verify calculation for Ring Overflow Drop Counter."
-    },
-    "code": "print(2 / 4)",
-    "expectedOutput": "0.5\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.event-header-align.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "事件头 8 字节对齐示例",
-      "en": "8-Byte Event Header Alignment Demo"
-    },
-    "explanation": {
-      "zh-CN": "将变长事件 payload 按 8 字节边界向上取整。",
-      "en": "Align variable event payloads to 8-byte boundaries."
-    },
-    "code": "size = 21\nprint((size + 7) & ~7)",
-    "expectedOutput": "24\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.event-header-align.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "事件头 8 字节对齐练习",
-      "en": "8-Byte Event Header Alignment Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证事件头 8 字节对齐的计算结果。",
-      "en": "Verify calculation for 8-Byte Event Header Alignment."
-    },
-    "code": "print(((24 + 7) & ~7) - 24)",
-    "expectedOutput": "0\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.batch-poll-budget.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "用户态批量消费预算示例",
-      "en": "User-Space Batch Poll Budget Demo"
-    },
-    "explanation": {
-      "zh-CN": "单次 epoll 回调限制最大事件数防止饥饿。",
-      "en": "Bound events drained per poll to avoid starvation."
-    },
-    "code": "queued, budget = 100, 32\nprint(min(queued, budget), max(0, queued - budget))",
-    "expectedOutput": "32 68\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-ebpf-ringbuf-tracing.batch-poll-budget.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "用户态批量消费预算练习",
-      "en": "User-Space Batch Poll Budget Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证用户态批量消费预算的计算结果。",
-      "en": "Verify calculation for User-Space Batch Poll Budget."
-    },
-    "code": "print(100 - 32)",
-    "expectedOutput": "68\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "total_attempts, dropped = 1000, 15\nprint(0)",
+    "expectedOutput": "985\n"
   }
 ]

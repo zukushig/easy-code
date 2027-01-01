@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-eviction-h2o.heavy-hitter",
+    "title": "注意力稀疏性与 Heavy Hitter Token",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "H2O",
+      "Heavy Hitter",
+      "KV Cache"
+    ],
+    "hook": "长文本解码中，绝大部分注意力权重集中在极少数高频「重磅词」（Heavy Hitters，如系统提示词与核心实体）及最近窗口 token 上。H2O 据此仅保留这两类 KV，丢弃冷门中间词。",
+    "predict": {
+      "language": "python",
+      "code": "scores = [0.45, 0.02, 0.03, 0.40, 0.10]\nprint(sum(1 for s in scores if s >= 0.4))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "仅 2 个 token 贡献了 85% 的注意力总权重。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "绝大多数 token 权重极低，可安全驱逐。"
+        }
+      ]
+    },
+    "pitfall": "简单使用纯 FIFO 滑动窗口驱逐会丢掉开头的系统指令或文档标题，导致长对话迅速失忆或格式漂移。",
+    "drill": {
+      "language": "python",
+      "prompt": "若注意力总分 `[0.5, 0.01, 0.04, 0.35, 0.10]`，前 2 大分数之和乘 100 取整是多少（`85`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "85\n",
+      "validationMode": "exact",
+      "hints": [
+        "0.5 + 0.35 = 0.85。"
+      ],
+      "solutionCode": "s = sorted([0.5, 0.01, 0.04, 0.35, 0.10], reverse=True)\nprint(int(sum(s[:2]) * 100))"
+    },
+    "review": {
+      "question": "H2O 驱逐策略保留的哪两部分 token？",
+      "answer": "累计注意力得分最高的 Heavy Hitter token，以及最近生成的滑动窗口（Recent）token。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-eviction-h2o.budget-split",
+    "title": "固定显存预算切分：HH + Recent",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-kv-cache-eviction-h2o.heavy-hitter"
+    ],
+    "terms": [
+      "KV Budget",
+      "Recent Window",
+      "驱逐比例"
+    ],
+    "hook": "端侧可将总 KV 缓存预算（例如 1024 token）切分为 `512 Heavy Hitters + 512 Recent`，每新生成一个 token 就按累计注意力得分淘汰最低的非窗口条目。",
+    "predict": {
+      "language": "python",
+      "code": "budget = 1024\nratio_hh = 0.5\nprint(int(budget * ratio_hh))",
+      "options": [
+        {
+          "label": "512",
+          "isCorrect": true,
+          "feedback": "一半预算留给重磅词，一半留给最近上下文。"
+        },
+        {
+          "label": "256",
+          "isCorrect": false,
+          "feedback": "1024 * 0.5 = 512。"
+        }
+      ]
+    },
+    "pitfall": "若把 `Recent` 窗口比例压得过小，模型会丧失局部语法连贯性，容易输出重复或语句断裂的文本。",
+    "drill": {
+      "language": "python",
+      "prompt": "总预算 `2048`，若 Recent 占 `25%`，Heavy Hitter 可分配多少 token（`1536`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1536\n",
+      "validationMode": "exact",
+      "hints": [
+        "2048 - 512 = 1536。"
+      ],
+      "solutionCode": "print(int(2048 * 0.75))"
+    },
+    "review": {
+      "question": "为什么 H2O 需要同时保留 Recent 滑动窗口而不能只留累计分最高的 token？",
+      "answer": "因为刚生成的 token 累计分还来不及增长，没有 Recent 窗口保护会被立刻误删破坏局部连贯性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-eviction-h2o.score-decay",
+    "title": "累计分数偏差与长度归一化",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-kv-cache-eviction-h2o.budget-split"
+    ],
+    "terms": [
+      "位置偏差",
+      "注意力衰减",
+      "Needle"
+    ],
+    "hook": "早期出现的 token 会被查询更多次，简单求和会导致老词分数天然虚高。实践中可引入指数衰减或按存在步数归一化，降低「大海捞针」场景误删新关键信息的概率。",
+    "predict": {
+      "language": "python",
+      "code": "old_avg = 10.0 / 100\nnew_avg = 3.0 / 10\nprint(new_avg > old_avg)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "虽然老词总分 10 > 3，但平均单步注意力新词 0.3 > 老词 0.1。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "按存在步数归一化后新词权重更高。"
+        }
+      ]
+    },
+    "pitfall": "使用 FlashAttention 等融合算子时无法直接拿到完整注意力矩阵来累计 H2O 分数，需改用轻量近似打分或只保留 Sink + Window。",
+    "drill": {
+      "language": "python",
+      "prompt": "老词总分 `20` 存在 `100` 步，新词总分 `8` 存在 `20` 步，新词均分是老词的几倍（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "0.4 / 0.2 = 2。"
+      ],
+      "solutionCode": "print(int((8 / 20) / (20 / 100)))"
+    },
+    "review": {
+      "question": "简单累加注意力得分会对哪类 token 产生偏置？",
+      "answer": "会对序列早期出现的 token 产生偏置，因为它们参与了更多次解码步的求和。"
+    }
+  }
+]

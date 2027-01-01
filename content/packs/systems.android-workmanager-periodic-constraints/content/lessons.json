@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-workmanager-periodic-constraints.periodic-min-interval",
+    "title": "周期任务的 15 分钟最小间隔与 Flex 窗口",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "WorkManager",
+      "PeriodicWorkRequest",
+      "Flex 窗口"
+    ],
+    "hook": "想在 Android 后台每 5 分钟同步一次？WorkManager 会静默把周期**强制拉长到最小 15 分钟（`MIN_PERIODIC_INTERVAL_MILLIS`）**，这是为了配合 Doze 模式保护电量。",
+    "predict": {
+      "language": "python",
+      "code": "requested_min = 5\nMIN_INTERVAL = 15\neffective = max(requested_min, MIN_INTERVAL)\nprint(effective)",
+      "options": [
+        {
+          "label": "15",
+          "isCorrect": true,
+          "feedback": "WorkManager 强制周期任务的最小间隔为 15 分钟。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "低于 15 分钟的配置会被系统夹紧到 15 分钟。"
+        }
+      ]
+    },
+    "pitfall": "重复 `enqueue()` 周期任务会导致队列里出现多份相同同步作业；必须使用 **`enqueueUniquePeriodicWork`** 配合 `KEEP` 或 `UPDATE` 策略保证唯一性。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果周期设为 `60` 分钟、Flex 窗口设为 `15` 分钟，任务会在每小时的最后多少分钟内弹性触发。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "Flex 窗口定义为周期结束前的最后 flexInterval 分钟。"
+      ],
+      "solutionCode": "print(15)"
+    },
+    "review": {
+      "question": "为什么 Android WorkManager 不允许将 `PeriodicWorkRequest` 的重复间隔设为小于 15 分钟？",
+      "answer": "为了避免高频后台唤醒破坏系统 Doze/App Standby 省电机制，减少设备发热与耗电。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-workmanager-periodic-constraints.constraints-charging-network",
+    "title": "组合约束：充电、非计量网络与存储充足",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-workmanager-periodic-constraints.periodic-min-interval"
+    ],
+    "terms": [
+      "Constraints",
+      "UNMETERED",
+      "低电量约束"
+    ],
+    "hook": "端侧知识包增量更新或向量库重建不急于一时。给任务挂上 **`UNMETERED`（Wi-Fi）+ `setRequiresCharging(true)` + `setRequiresStorageNotLow(true)`**，等手机插上电连 Wi-Fi 时悄然完成。",
+    "predict": {
+      "language": "python",
+      "code": "wifi = True\ncharging = False\nstorage_ok = True\nprint(wifi and charging and storage_ok)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "charging 为 False，约束未全部满足，任务会等待。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "所有附加约束是逻辑与（AND）关系。"
+        }
+      ]
+    },
+    "pitfall": "在执行过程中如果约束突然失效（例如拔掉充电线或断开 Wi-Fi），WorkManager 会**立即取消/中断**当前 Worker 并按退避策略等待下次重新调度。",
+    "drill": {
+      "language": "python",
+      "prompt": "有 3 个约束状态 `network=True, battery=True, storage=False`，打印任务此刻是否会立即启动（`True`/`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "必须三个条件同时为 True。"
+      ],
+      "solutionCode": "print(True and True and False)"
+    },
+    "review": {
+      "question": "当 WorkManager 正在运行一个大任务时，用户突然断开 Wi-Fi 导致 `UNMETERED` 约束不再满足，会发生什么？",
+      "answer": "WorkManager 会触发取消信号停止该 Worker，并在网络约束重新满足后重新调度执行。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-workmanager-periodic-constraints.exponential-backoff",
+    "title": "指数退避（EXPONENTIAL Backoff）与重试上限",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-workmanager-periodic-constraints.constraints-charging-network"
+    ],
+    "terms": [
+      "指数退避",
+      "Result.retry()",
+      "最大退避时间"
+    ],
+    "hook": "服务器暂时 503，别紧接着疯狂重试打爆后台。Worker 返回 `Result.retry()` 并配置 **`BackoffPolicy.EXPONENTIAL`**（如初始 30s），等待间隔会按 $30, 60, 120, 240\\dots$ 指数拉长。",
+    "predict": {
+      "language": "python",
+      "code": "base = 30\n# 第 3 次重试延迟 = base * 2^(3-1)\nprint(base * (2 ** 2))",
+      "options": [
+        {
+          "label": "120",
+          "isCorrect": true,
+          "feedback": "30 -> 60 -> 120 秒。"
+        },
+        {
+          "label": "90",
+          "isCorrect": false,
+          "feedback": "90 是线性退避（LINEAR），指数退避每次翻倍。"
+        }
+      ]
+    },
+    "pitfall": "不要在 `doWork()` 里无限制返回 `Result.retry()`；应该检查 `runAttemptCount`，超过上限（如 5 次）则返回 `Result.failure()` 避免任务无限空转耗电。",
+    "drill": {
+      "language": "python",
+      "prompt": "初始退避时间 `10` 秒、策略为 `EXPONENTIAL`，计算第 4 次退避间隔（即 `10 * 2**3`）并打印。",
+      "starterCode": "base = 10\nprint(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "10, 20, 40, 80。"
+      ],
+      "solutionCode": "base = 10\nprint(base * (2 ** 3))"
+    },
+    "review": {
+      "question": "在 Worker 中为什么应该结合 `runAttemptCount` 判断是否从 `Result.retry()` 转为 `Result.failure()`？",
+      "answer": "避免永久性错误（如 404 或数据损坏）导致的无限重试循环，节约电量并及时上报失败。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-pragma-integrity-quick-check.quick-vs-integrity-check",
+    "title": "quick_check 与 integrity_check 的校验深度与耗时",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "quick_check",
+      "integrity_check",
+      "B-Tree 校验"
+    ],
+    "hook": "端侧 App 遭遇突然断电或磁盘写满后，启动时怀疑数据库受损。`PRAGMA quick_check` 检查页结构与记录格式但**跳过索引一致性交叉比对**，比完整 `PRAGMA integrity_check` 快得多，适合作为启动自检。",
+    "predict": {
+      "language": "python",
+      "code": "res = ['ok']\nprint(res == ['ok'])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "健康数据库执行 quick_check / integrity_check 仅返回单行字符串 'ok'。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "只有出现损坏详情字符串时才说明库异常。"
+        }
+      ]
+    },
+    "pitfall": "在几百 MB 的大库上每次冷启动都跑 `integrity_check` 会严重拖慢启动速度；应仅在异常捕获（如 `SQLITE_CORRUPT`）或定期维护时触发。",
+    "drill": {
+      "language": "python",
+      "prompt": "若一个 `100 MB` 的库执行 `quick_check` 需 `0.2` 秒，而 `integrity_check` 需 `1.4` 秒，前者比后者快多少倍（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "1.4 / 0.2 = 7。"
+      ],
+      "solutionCode": "print(round(1.4 / 0.2))"
+    },
+    "review": {
+      "question": "`PRAGMA quick_check` 相比 `PRAGMA integrity_check` 省略了哪一项耗时检查？",
+      "answer": "省略了主表行与二级索引条目之间的一一对应交叉核验以及 UNIQUE 约束完整扫描。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-pragma-integrity-quick-check.readonly-salvage",
+    "title": "先只读备份原文件，再逐页抢救导出到新库",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-pragma-integrity-quick-check.quick-vs-integrity-check"
+    ],
+    "terms": [
+      "只读模式",
+      "sqlite3 .recover",
+      "离线抢救"
+    ],
+    "hook": "一旦报错 `SQLITE_CORRUPT`，第一铁律是**立刻停止写入并复制原库（含 `-wal`、`-shm`）**，防止二次覆盖损坏页。随后用 `immutable=1` 或 `sqlite3 broken.db .recover` 跳过坏页尽量导出健康行到全新库。",
+    "predict": {
+      "language": "python",
+      "code": "total_rows, bad_rows = 1000, 12\nprint(total_rows - bad_rows)",
+      "options": [
+        {
+          "label": "988",
+          "isCorrect": true,
+          "feedback": "通过跳过坏页抢救，仍可完整导出其余 988 条健康数据。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "局部页损坏通常不代表整库数据全部丢失。"
+        }
+      ]
+    },
+    "pitfall": "若在 WAL 模式下只拷贝主 `.db` 文件而漏掉同目录的 `-wal` 文件，最新已提交但尚未 checkpoint 的事务会彻底丢失。",
+    "drill": {
+      "language": "python",
+      "prompt": "抢救时发现 `3` 个数据页损坏（每页平均 `40` 行），其余 `500` 行完好，估算可挽回的数据比例（整数百分比）（`80`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "500 * 100 // 620 = 80。"
+      ],
+      "solutionCode": "print(500 * 100 // (500 + 3 * 40))"
+    },
+    "review": {
+      "question": "检测到 WAL 模式的 SQLite 数据库损坏准备备份抢救时，必须连同哪些伴生文件一起复制？",
+      "answer": "同目录下的 `-wal`（预写日志）文件（以及若存在的 `-shm` 文件），防止丢掉未落盘的新事务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-pragma-integrity-quick-check.reindex-only-index-corrupt",
+    "title": "如果只有二级索引损坏，REINDEX 可原地秒修",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-pragma-integrity-quick-check.readonly-salvage"
+    ],
+    "terms": [
+      "REINDEX",
+      "索引损坏",
+      "主表完好"
+    ],
+    "hook": "`integrity_check` 报告形如 `row 42 missing from index idx_name` 时，其实主表数据安然无恙，只是索引 B-Tree 脱同步了。此时直接执行 **`REINDEX`** 重建索引即可安全恢复。",
+    "predict": {
+      "language": "python",
+      "code": "msg = 'row 15 missing from index idx_tag'\nprint('index' in msg)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "纯索引不一致报错说明主表可能完好，可尝试 REINDEX 修复。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "消息中明确指出了 missing from index。"
+        }
+      ]
+    },
+    "pitfall": "若报错是 `database disk image is malformed` 且涉及主表 B-Tree 页头损坏，`REINDEX` 无法修复，必须走导出重建流程。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `integrity_check` 返回了 `4` 条均为 `missing from index` 的记录，说明有几条索引条目待 `REINDEX` 重建（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "共有 4 条缺失索引条目。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "什么情况下执行 SQLite `REINDEX` 可以直接修复 `integrity_check` 报错？",
+      "answer": "当主表数据页完好，仅二级索引出现缺失、错位或排序规则（collation）变更导致的不一致时。"
+    }
+  }
+]

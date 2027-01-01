@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-expression-index.lower-email",
+    "title": "lower(col) 表达式索引实现大小写无关秒查",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "表达式索引",
+      "lower()",
+      "不区分大小写"
+    ],
+    "hook": "写 `WHERE lower(email) = 'alice@a.com'` 会让普通 `email` 索引失效。建一个 `CREATE INDEX idx_email_lower ON users(lower(email))` 即可毫秒级命中。",
+    "predict": {
+      "language": "python",
+      "code": "q = 'Alice@A.COM'.lower()\nprint(q == 'alice@a.com')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "两侧统一走 lower() 表达式即可精确命中索引。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "转换小写后完全相等。"
+        }
+      ]
+    },
+    "pitfall": "对列套了自定义函数（如 `substr`、`trim`）查询时忘记建对应表达式索引，会默默退化成全表扫描。",
+    "drill": {
+      "language": "python",
+      "prompt": "将 `'CodeTree@Dev.IO'` 转为小写并验证等于 `'codetree@dev.io'`（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 .lower() 比较。"
+      ],
+      "solutionCode": "print('CodeTree@Dev.IO'.lower() == 'codetree@dev.io')"
+    },
+    "review": {
+      "question": "为什么 `WHERE lower(username) = 'bob'` 默认无法使用 `username` 列上的普通索引？",
+      "answer": "普通索引按原始大小写排序存储，套用函数后破坏了有序性，需建 `lower(username)` 表达式索引或 COLLATE NOCASE。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-expression-index.collate-nocase",
+    "title": "COLLATE NOCASE 简化 ASCII 忽略大小写",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-partial-expression-index.lower-email"
+    ],
+    "terms": [
+      "COLLATE NOCASE",
+      "ASCII",
+      "排序规则"
+    ],
+    "hook": "对于纯 ASCII 标识列（如邮箱、packId），声明 `COLLATE NOCASE` 比写 `lower()` 更简洁，直接支持普通 `=` 比较走索引。",
+    "predict": {
+      "language": "python",
+      "code": "print('Abc'.lower() == 'abc'.lower())",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "ASCII 字符下 COLLATE NOCASE 等价于忽略大小写比较。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两者小写完全相同。"
+        }
+      ]
+    },
+    "pitfall": "SQLite 内置的 `NOCASE` 排序规则只折叠 26 个英文字母 `A-Z`，对重音字符或非 ASCII Unicode 无效。",
+    "drill": {
+      "language": "python",
+      "prompt": "ASCII 大写字母共有多少个受 SQLite 内置 `NOCASE` 折叠（`26`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "26\n",
+      "validationMode": "exact",
+      "hints": [
+        "A 到 Z 共 26 个。"
+      ],
+      "solutionCode": "print(26)"
+    },
+    "review": {
+      "question": "SQLite 内置 `COLLATE NOCASE` 排序规则的局限是什么？",
+      "answer": "它仅对 26 个 ASCII 英文字母忽略大小写，不处理其他 Unicode 字母的大小写折叠。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-partial-expression-index.coalesce-partial",
+    "title": "表达式 + 部分索引精准治理空值热点",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-partial-expression-index.lower-email"
+    ],
+    "terms": [
+      "IS NOT NULL",
+      "部分索引",
+      "索引质量"
+    ],
+    "hook": "如果表中 90% 的行 `error_code` 为 `NULL`，给它建 `WHERE error_code IS NOT NULL` 部分索引，避免 B+Tree 塞满无用的空值条目。",
+    "predict": {
+      "language": "python",
+      "code": "rows, null_rows = 1000, 900\nprint(rows - null_rows)",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "仅索引 100 条非空报错行，体积缩减 10 倍。"
+        },
+        {
+          "label": "900",
+          "isCorrect": false,
+          "feedback": "1000 - 900 = 100。"
+        }
+      ]
+    },
+    "pitfall": "忘了给该表 `ANALYZE` 更新统计信息，有时优化器在数据分布剧变后仍可能做出次优查询计划选择。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 10000 行中 98% 为 NULL，加 `WHERE col IS NOT NULL` 后索引仅剩几行（`200`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "200\n",
+      "validationMode": "exact",
+      "hints": [
+        "10000 * 0.02 = 200。"
+      ],
+      "solutionCode": "print(int(10000 * 0.02))"
+    },
+    "review": {
+      "question": "针对 90% 以上都是 NULL 的稀疏列建索引时，建议加上什么子句？",
+      "answer": "`WHERE col IS NOT NULL`（部分索引）。"
+    }
+  }
+]

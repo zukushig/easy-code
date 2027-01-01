@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-savepoint-nested-transactions.why-savepoint",
+    "title": "为什么普通 BEGIN 无法嵌套而 SAVEPOINT 可以",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SAVEPOINT",
+      "嵌套事务",
+      "RELEASE"
+    ],
+    "hook": "SQLite 不允许在已有事务内再次执行 `BEGIN`（会报错）。需要模块级局部回滚时，使用 `SAVEPOINT sp_name` 创建栈式检查点；成功用 `RELEASE sp_name`，失败用 `ROLLBACK TO sp_name`。",
+    "predict": {
+      "language": "python",
+      "code": "stack = ['sp1', 'sp2']\nstack.pop()  # RELEASE sp2\nprint(stack)",
+      "options": [
+        {
+          "label": "['sp1']",
+          "isCorrect": true,
+          "feedback": "释放内层保存点后，外层事务 sp1 仍保持活跃。"
+        },
+        {
+          "label": "[]",
+          "isCorrect": false,
+          "feedback": "RELEASE sp2 只提交内层到外层，不结束 sp1。"
+        }
+      ]
+    },
+    "pitfall": "执行 `ROLLBACK TO sp` 只是把状态回退到保存点，**并未结束**该保存点本身；仍需后续 `RELEASE sp` 或外层提交。",
+    "drill": {
+      "language": "python",
+      "prompt": "依次开启 `sp1 -> sp2 -> sp3`，如果直接执行 `RELEASE sp2`，栈里只剩下几个保存点（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "RELEASE sp2 会一并释放 sp2 及更内层的 sp3，只留 sp1。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "在 SQLite 中执行 `ROLLBACK TO sp1` 后，`sp1` 还存在吗？",
+      "answer": "仍然存在。它仅撤销 `sp1` 之后的修改，不会移除 `sp1` 本身。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-savepoint-nested-transactions.partial-rollback",
+    "title": "批量导入中单条失败只回滚该子事务",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-savepoint-nested-transactions.why-savepoint"
+    ],
+    "terms": [
+      "部分回滚",
+      "幂等导入",
+      "批处理"
+    ],
+    "hook": "批量导入 100 条用户数据时，外层开一个大事务保证高性能，每条记录内用 `SAVEPOINT row_sp` 保护：单条触发唯一约束冲突时只 `ROLLBACK TO row_sp` 并跳过记录，不影响其余 99 条成功落盘。",
+    "predict": {
+      "language": "python",
+      "code": "total = 100\nfailed = 3\nprint(total - failed)",
+      "options": [
+        {
+          "label": "97",
+          "isCorrect": true,
+          "feedback": "单条冲突仅局部回滚，其余 97 条正常提交。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "不会连坐回滚整个批次。"
+        }
+      ]
+    },
+    "pitfall": "外层如果根本没有开启事务，每次 `SAVEPOINT` 都会触发独立刷盘，吞吐量暴跌。",
+    "drill": {
+      "language": "python",
+      "prompt": "批量导入 `50` 条记录，其中 `4` 条因校验失败执行局部 `ROLLBACK TO`，最终成功写入几条（`46`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "46\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 - 4 = 46。"
+      ],
+      "solutionCode": "print(50 - 4)"
+    },
+    "review": {
+      "question": "批量导入时使用外层 `BEGIN` + 内层 `SAVEPOINT` 的好处是什么？",
+      "answer": "兼顾大事务的单次提交吞吐与单条记录失败时的局部回滚能力。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-savepoint-nested-transactions.release-outer",
+    "title": "释放同名保存点与最外层真正落盘",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-savepoint-nested-transactions.partial-rollback"
+    ],
+    "terms": [
+      "COMMIT",
+      "原子持久化",
+      "同名栈"
+    ],
+    "hook": "只有最外层事务 `COMMIT` 或最后一个外层 `SAVEPOINT` 被 `RELEASE` 时，改动才会真正持久化。在此之前哪怕内层已经 `RELEASE`，外层 `ROLLBACK` 仍能全部撤销。",
+    "predict": {
+      "language": "python",
+      "code": "inner_released = True\nouter_rolled_back = True\npersisted = inner_released and not outer_rolled_back\nprint(persisted)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "外层回滚会撤销之前已 RELEASE 的内层保存点改动。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "内层 RELEASE 并未真正落盘。"
+        }
+      ]
+    },
+    "pitfall": "在通用库函数里忘记给保存点命名加唯一前缀或正确配对 `RELEASE`，在递归调用时容易混乱。",
+    "drill": {
+      "language": "python",
+      "prompt": "外层事务里成功 `RELEASE` 了 `3` 次内层保存点，最后外层执行了 `ROLLBACK`，真正落盘了几次内层改动（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "外层回滚将全部改动撤销。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "内层 `SAVEPOINT` 执行 `RELEASE` 后，改动是否已经持久化写入磁盘？",
+      "answer": "没有，只有最外层事务提交（`COMMIT` 或最外层 `RELEASE`）后才会持久化。"
+    }
+  }
+]

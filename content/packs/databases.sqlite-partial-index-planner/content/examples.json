@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.databases.sqlite-partial-index-planner.where-predicate.demo",
+    "id": "ex.databases.sqlite-partial-index-planner.partial-index-where.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "部分索引 WHERE 谓词示例",
-      "en": "Partial Index Predicate Demo"
+      "zh-CN": "用 WHERE 子句建立部分索引（Partial Index） · 微练"
     },
     "explanation": {
-      "zh-CN": "仅对满足热条件的行建立索引项，显著缩减索引页数。",
-      "en": "Index only rows matching a predicate to shrink index size."
+      "zh-CN": "一张表有 `20000` 行，只有 `500` 行满足 `is_dirty = 1`，计算部分索引只覆盖百分之多少（打印整数如 `5`）。"
     },
-    "code": "rows = [True, False, False, True, False]\nprint(sum(rows), len(rows))",
-    "expectedOutput": "2 5\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "total, dirty = 20000, 500\nprint(0)",
+    "expectedOutput": "2\n"
   },
   {
-    "id": "ex.databases.sqlite-partial-index-planner.where-predicate.exercise",
+    "id": "ex.databases.sqlite-partial-index-planner.planner-predicate-matching.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "部分索引 WHERE 谓词练习",
-      "en": "Partial Index Predicate Exercise"
+      "zh-CN": "查询规划器为何有时无法命中部分索引 · 微练"
     },
     "explanation": {
-      "zh-CN": "运行并核对部分索引 WHERE 谓词输出。",
-      "en": "Run and verify output for Partial Index Predicate."
+      "zh-CN": "索引条件为 `deleted = 0`，若某查询只写了 `WHERE user_id = 7` 而漏掉 `deleted = 0`，规划器能否命中该部分索引（打印 `True`/`False`）。"
     },
-    "code": "print(round(2 / 5, 2))",
-    "expectedOutput": "0.4\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "has_deleted_zero = False\nprint(True)",
+    "expectedOutput": "False\n"
   },
   {
-    "id": "ex.databases.sqlite-partial-index-planner.size-savings.demo",
+    "id": "ex.databases.sqlite-partial-index-planner.partial-unique-constraint.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "索引体积缩减估算示例",
-      "en": "Index Size Savings Demo"
+      "zh-CN": "部分唯一索引实现软删除唯一约束 · 微练"
     },
     "explanation": {
-      "zh-CN": "当活跃/未完成记录仅占小比例时节省大量磁盘与缓存。",
-      "en": "Save disk and page cache when active rows are a small subset."
+      "zh-CN": "假设软删除表有 3 条同名记录，其中 2 条 `deleted_at` 非空、1 条为 `NULL`，此时满足唯一索引约束的活跃记录有几条。"
     },
-    "code": "total, active = 100000, 1500\nprint(round((1 - active / total) * 100, 1))",
-    "expectedOutput": "98.5\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-partial-index-planner.size-savings.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "索引体积缩减估算练习",
-      "en": "Index Size Savings Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对索引体积缩减估算输出。",
-      "en": "Run and verify output for Index Size Savings."
-    },
-    "code": "print(100000 - 1500)",
-    "expectedOutput": "98500\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-partial-index-planner.planner-imply.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "谓词蕴含匹配判定示例",
-      "en": "Predicate Implication Demo"
-    },
-    "explanation": {
-      "zh-CN": "查询 WHERE 需精确蕴含索引条件，规划器才会选用。",
-      "en": "Query WHERE must imply the index predicate to match."
-    },
-    "code": "idx_cond = 'status=active'\nq_conds = {'status=active', 'owner=me'}\nprint(idx_cond in q_conds)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-partial-index-planner.planner-imply.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "谓词蕴含匹配判定练习",
-      "en": "Predicate Implication Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对谓词蕴含匹配判定输出。",
-      "en": "Run and verify output for Predicate Implication."
-    },
-    "code": "print('status=active' in {'status=active'})",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-partial-index-planner.unique-partial.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "部分唯一约束示例",
-      "en": "Partial Unique Constraint Demo"
-    },
-    "explanation": {
-      "zh-CN": "允许历史归档行重复，仅约束未删除记录键唯一。",
-      "en": "Enforce uniqueness only among non-deleted active rows."
-    },
-    "code": "active_keys = ['a', 'b', 'a']\nprint(len(active_keys) == len(set(active_keys)))",
-    "expectedOutput": "False\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-partial-index-planner.unique-partial.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "部分唯一约束练习",
-      "en": "Partial Unique Constraint Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对部分唯一约束输出。",
-      "en": "Run and verify output for Partial Unique Constraint."
-    },
-    "code": "print(len(set(['a', 'b', 'a'])))",
-    "expectedOutput": "2\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-partial-index-planner.write-amp.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "写入放大降低示例",
-      "en": "Reduced Write Amplification Demo"
-    },
-    "explanation": {
-      "zh-CN": "插入不满足条件的行时无需更新部分索引 B-Tree。",
-      "en": "Rows outside the predicate skip partial index updates."
-    },
-    "code": "batches = [False, False, True, False]\nprint(sum(batches))",
-    "expectedOutput": "1\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-partial-index-planner.write-amp.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "写入放大降低练习",
-      "en": "Reduced Write Amplification Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对写入放大降低输出。",
-      "en": "Run and verify output for Reduced Write Amplification."
-    },
-    "code": "batches = [False, False, True, False]\nprint(len(batches) - sum(batches))",
-    "expectedOutput": "3\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-partial-index-planner.explain-check.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "EXPLAIN QUERY PLAN 核对示例",
-      "en": "Explain Plan Check Demo"
-    },
-    "explanation": {
-      "zh-CN": "发布前确认热查询命中预期 USING INDEX 而非全表扫描。",
-      "en": "Verify hot queries report USING INDEX instead of SCAN."
-    },
-    "code": "plan = 'SEARCH t USING INDEX idx_active_due (due<?)'\nprint('USING INDEX' in plan and 'SCAN ' not in plan)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.sqlite-partial-index-planner.explain-check.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "EXPLAIN QUERY PLAN 核对练习",
-      "en": "Explain Plan Check Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对EXPLAIN QUERY PLAN 核对输出。",
-      "en": "Run and verify output for Explain Plan Check."
-    },
-    "code": "print('idx_active_due' in 'USING INDEX idx_active_due')",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "1\n"
   }
 ]

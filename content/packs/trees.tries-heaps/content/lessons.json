@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "trees.tries-heaps.bst-order",
+    "title": "二叉搜索树（BST）中序遍历有序",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "BST",
+      "中序遍历",
+      "树"
+    ],
+    "hook": "BST 保证「左子树 `<` 根 `<` 右子树」。因此执行左-根-右中序遍历天然输出严格升序序列。",
+    "predict": {
+      "language": "python",
+      "code": "# 根 5，左 3，右 8\nprint([3, 5, 8])",
+      "options": [
+        {
+          "label": "[3, 5, 8]",
+          "isCorrect": true,
+          "feedback": "中序遍历 BST 恒得升序结果。"
+        },
+        {
+          "label": "[5, 3, 8]",
+          "isCorrect": false,
+          "feedback": "那是前序遍历。"
+        }
+      ]
+    },
+    "pitfall": "按已排序数据依次插入普通 BST 会退化成一条单向链表，查询耗时从 `O(log N)` 恶化为 `O(N)`（需要 AVL/红黑树平衡）。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断中序遍历输出 `[1, 4, 6, 9]` 是否为严格升序合法 BST（打印 `True`）。",
+      "starterCode": "vals = [1, 4, 6, 9]\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "逐对检查 `vals[i] < vals[i + 1]`。"
+      ],
+      "solutionCode": "vals = [1, 4, 6, 9]\nprint(all(vals[i] < vals[i + 1] for i in range(len(vals) - 1)))"
+    },
+    "review": {
+      "question": "普通二叉搜索树在最坏情况下会退化成什么结构？",
+      "answer": "退化成单链表（例如按升序连续插入节点），使查找退化为 `O(N)`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "trees.tries-heaps.prefix-sum",
+    "title": "前缀和 O(1) 回答静态区间求和",
+    "difficulty": "intermediate",
+    "prereq": [
+      "trees.tries-heaps.bst-order"
+    ],
+    "terms": [
+      "前缀和",
+      "区间查询",
+      "数组"
+    ],
+    "hook": "反复查询数组 `[l, r]` 区间和时，提前算好前缀和数组 `pre`，任意区间和只需一次减法 `pre[r+1] - pre[l]`，耗时 `O(1)`。",
+    "predict": {
+      "language": "python",
+      "code": "nums = [2, 4, 6]\npre = [0, 2, 6, 12]\nprint(pre[3] - pre[1])",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "区间 [1, 2] 对应 4 + 6 = 10。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "pre[3] - pre[0] 才是全数组。"
+        }
+      ]
+    },
+    "pitfall": "数组元素若会频繁动态修改，每次重算前缀和需要 `O(N)`；频繁改+查应升级为树状数组（Fenwick Tree）或线段树。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `nums = [3, 1, 4, 1, 5]`，用前缀和打印下标 `1` 到 `3`（含两端）的元素和（`6`）。",
+      "starterCode": "nums = [3, 1, 4, 1, 5]\nprint(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "`1 + 4 + 1 = 6`。"
+      ],
+      "solutionCode": "nums = [3, 1, 4, 1, 5]\npre = [0]\nfor x in nums:\n    pre.append(pre[-1] + x)\nprint(pre[4] - pre[1])"
+    },
+    "review": {
+      "question": "什么时候该把静态前缀和升级成树状数组/线段树？",
+      "answer": "当数组元素本身需要频繁单点或区间修改，同时又要高频查询区间聚合结果时。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "trees.tries-heaps.heap-kth",
+    "title": "堆排序与优先级调度队列",
+    "difficulty": "intermediate",
+    "prereq": [
+      "trees.tries-heaps.prefix-sum"
+    ],
+    "terms": [
+      "优先级队列",
+      "Heap",
+      "调度"
+    ],
+    "hook": "操作系统任务调度、Dijkstra 最短路、合并 K 个有序链表都靠二叉堆维护：插入和弹出极值都是 `O(log N)`。",
+    "predict": {
+      "language": "python",
+      "code": "import heapq\nh = []\nfor x in [9, 2, 5]: heapq.heappush(h, x)\nprint(heapq.heappop(h))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "始终最先弹出当前最小元素 2。"
+        },
+        {
+          "label": "9",
+          "isCorrect": false,
+          "feedback": "小顶堆先出最小值。"
+        }
+      ]
+    },
+    "pitfall": "对 `heapq` 列表直接按普通下标 `h[1]` 取「第二小」是错误的——堆只保证父节点小于子节点，不保证兄弟间有序。",
+    "drill": {
+      "language": "python",
+      "prompt": "往空小顶堆依次压入 `[7, 3, 8, 1]` 后弹出 2 次，打印第 2 次弹出的值（`3`）。",
+      "starterCode": "import heapq\nh = []\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "先弹出 `1`，再弹出 `3`。"
+      ],
+      "solutionCode": "import heapq\nh = []\nfor x in [7, 3, 8, 1]:\n    heapq.heappush(h, x)\nheapq.heappop(h)\nprint(heapq.heappop(h))"
+    },
+    "review": {
+      "question": "在 Python 的 `heapq` 小顶堆里，`h[1]` 一定是全堆第二小的元素吗？",
+      "answer": "不一定，堆只保证局部父子有序，全局第二小可能是 `h[1]` 也可能是 `h[2]`。"
+    }
+  }
+]

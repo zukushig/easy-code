@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-locale-fallback.fallback-chain",
+    "title": "区域标签精确匹配与多级回退链",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Locale 回退",
+      "zh-Hans",
+      "defaultLocale"
+    ],
+    "hook": "离线知识包或资源找不到 `zh-TW` 文案时，不应直接把原始 key（如 `lesson.title`）暴露给用户，而是按 `zh-TW -> zh -> defaultLocale(en)` 多级回退 chain 依次查找。",
+    "predict": {
+      "language": "python",
+      "code": "data = {'en': 'Hello', 'zh': '你好'}\nchain = ['zh-TW', 'zh', 'en']\nres = next(data[k] for k in chain if k in data)\nprint(res)",
+      "options": [
+        {
+          "label": "你好",
+          "isCorrect": true,
+          "feedback": "精确 zh-TW 缺失，平滑回退到通用中文 zh。"
+        },
+        {
+          "label": "Hello",
+          "isCorrect": false,
+          "feedback": "回退链中 zh 排在 en 前面。"
+        }
+      ]
+    },
+    "pitfall": "直接把 `Map[locale]` 写成无回退读取，遇到 `zh-Hans-CN` 等带地区子标签时立刻变空串。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个回退链包含 `['fr-CA', 'fr', 'en', 'zh-CN']` 共几个候选语言层级（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "列表长度为 4。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "多语言资源查询失败时，为什么不应该直接返回原始字符串 key？",
+      "answer": "直接暴露内部 key 会破坏用户体验，应当沿回退链落到基准语言文案。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-locale-fallback.missing-key-diff",
+    "title": "以基准语言对比计算缺失键与冗余键",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-offline-locale-fallback.fallback-chain"
+    ],
+    "terms": [
+      "缺失键",
+      "冗余键",
+      "翻译覆盖率"
+    ],
+    "hook": "构建期脚本以默认语言（如 `zh-CN`）的 key 集合为真值，对比 `en` 等目标语言集合：`base - target` 是待补翻的缺失键，`target - base` 是已废弃的冗余死键。",
+    "predict": {
+      "language": "python",
+      "code": "base = {'a', 'b', 'c', 'd'}\ntarget = {'a', 'b', 'x'}\nprint(len(base - target), len(target - base))",
+      "options": [
+        {
+          "label": "2 1",
+          "isCorrect": true,
+          "feedback": "缺失 c、d 共 2 个，冗余死键 x 共 1 个。"
+        },
+        {
+          "label": "1 2",
+          "isCorrect": false,
+          "feedback": "集合差方向不要写反。"
+        }
+      ]
+    },
+    "pitfall": "只检查 key 数量是否相等，忽略了集合内容差异（一缺一多时总数依然相等）。",
+    "drill": {
+      "language": "python",
+      "prompt": "基准语言有 `200` 个键，目标语言成功覆盖了 `186` 个，缺失率是百分之几（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "14 / 200 * 100 = 7。"
+      ],
+      "solutionCode": "print((200 - 186) * 100 // 200)"
+    },
+    "review": {
+      "question": "为什么校验多语言完整性不能只对比 key 的总个数？",
+      "answer": "因为当目标语言同时存在缺失键和过期冗余键时，总数可能碰巧相等。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-offline-locale-fallback.placeholder-parity",
+    "title": "校验占位符参数（%s / {count}）一致性",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-offline-locale-fallback.missing-key-diff"
+    ],
+    "terms": [
+      "占位符",
+      "格式化崩溃",
+      "CI 检查"
+    ],
+    "hook": "翻译人员偶发把 `%1$d` 漏写或改成 `%s`，在 Android 运行时 `String.format` 会直接抛出 `IllegalFormatConversionException` 崩溃。CI 门禁必须比对源文与译文的占位符集合。",
+    "predict": {
+      "language": "python",
+      "code": "src_ph = {'{count}', '{name}'}\ntgt_ph = {'{name}'}\nprint(src_ph == tgt_ph)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "译文漏掉了 {count} 占位符，应被 CI 拦截。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "两边占位符集合不一致。"
+        }
+      ]
+    },
+    "pitfall": "对于多参数翻译，不同语言语序不同，使用带序号或命名占位符（如 `%1$s` / `{name}`）才不会错位。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `50` 条译文，其中 `47` 条占位符完全一致，需要人工修正的译文有几条（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 - 47 = 3。"
+      ],
+      "solutionCode": "print(50 - 47)"
+    },
+    "review": {
+      "question": "译文里漏改或写错 `%1$d` 等占位符类型会引发什么线上后果？",
+      "answer": "运行时调用 `String.format` 可能直接崩溃或显示乱码参数。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.monotonic-queue-sliding-window-dp.sliding-max",
+    "title": "单调递减队列 O(N) 滑动窗口最大值",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "单调队列",
+      "滑动窗口",
+      "均摊 O(1)"
+    ],
+    "hook": "队列中仅存可能成为当前或未来窗口最大值的**下标**，保持对应数值严格递减。新元素入队前弹出队尾所有更小值，队头过期（`<= i - K`）直接弹出。",
+    "predict": {
+      "language": "python",
+      "code": "from collections import deque\nnums, k = [1, 3, -1, 5], 2\ndq, out = deque(), []\nfor i, x in enumerate(nums):\n    while dq and dq[0] <= i - k: dq.popleft()\n    while dq and nums[dq[-1]] <= x: dq.pop()\n    dq.append(i)\n    if i >= k - 1: out.append(nums[dq[0]])\nprint(out)",
+      "options": [
+        {
+          "label": "[3, 3, 5]",
+          "isCorrect": true,
+          "feedback": "每个长度为 2 的窗口最大值依次为 3, 3, 5。"
+        },
+        {
+          "label": "[3, -1, 5]",
+          "isCorrect": false,
+          "feedback": "窗口 [3, -1] 最大值为 3。"
+        }
+      ]
+    },
+    "pitfall": "往单调队列里存**元素值**而不是**下标**，就无法判断队头元素是否已经滑出窗口左侧边界。",
+    "drill": {
+      "language": "python",
+      "prompt": "求 `[4, 2, 5, 1]` 在窗口大小 `k=2` 下的滑动最大值之和（`4+5+5 = 14`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "14\n",
+      "validationMode": "exact",
+      "hints": [
+        "三个窗口 [4,2], [2,5], [5,1] 最大值相加。"
+      ],
+      "solutionCode": "a = [4, 2, 5, 1]\nprint(sum(max(a[i:i+2]) for i in range(len(a)-1)))"
+    },
+    "review": {
+      "question": "单调队列滑动窗口问题中为何必须存数组下标而非直接存元素值？",
+      "answer": "需要通过下标与 `i - k` 比较来及时淘汰已滑出窗口左边界的过期队头。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.monotonic-queue-sliding-window-dp.dp-window-opt",
+    "title": "单调队列优化窗口转移 DP",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.monotonic-queue-sliding-window-dp.sliding-max"
+    ],
+    "terms": [
+      "DP 优化",
+      "滑动最值",
+      "O(NK)->O(N)"
+    ],
+    "hook": "形如 `dp[i] = val[i] + max(dp[j] for j in [i-K, i-1])` 的转移方程，用单调队列维护窗口内最大 `dp[j]` 即可直接把 `O(NK)` 降到 `O(N)`。",
+    "predict": {
+      "language": "python",
+      "code": "n, k = 100000, 1000\nprint((n * k) // n)",
+      "options": [
+        {
+          "label": "1000",
+          "isCorrect": true,
+          "feedback": "单调队列直接省去内层 K 步线性扫描。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "10^8 / 10^5 = 1000 倍理论加速。"
+        }
+      ]
+    },
+    "pitfall": "更新 DP 时把 `dp[i]` 算完却忘记在检查窗口前把 `i` 压入队列（或压入顺序放错），会把当前项自己算进自己的前置窗口。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `dp = [1, 4, 2, 6]`，求窗口 `[1, 2]` 上的最大值加上 `val=3` 的结果（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "max(4, 2) + 3 = 7。"
+      ],
+      "solutionCode": "print(max([4, 2]) + 3)"
+    },
+    "review": {
+      "question": "哪类 DP 转移方程可以直接套用单调队列从 O(NK) 降为 O(N)？",
+      "answer": "转移仅依赖前一段定长滑动窗口 `[i-K, i-1]` 上 `dp[j]` 最大或最小值的方程。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.monotonic-queue-sliding-window-dp.cht-intuition",
+    "title": "斜率优化 DP（Convex Hull Trick）直觉",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.monotonic-queue-sliding-window-dp.dp-window-opt"
+    ],
+    "terms": [
+      "斜率优化",
+      "下凸包",
+      "交叉乘法"
+    ],
+    "hook": "当转移含 `i` 与 `j` 的交叉乘积项（如 `dp[i] = min(dp[j] + (s[i]-s[j])^2)`）时，可把每个候选 `j` 视作平面上的点或直线，用单调队列维护下凸包消除无效决策点。",
+    "predict": {
+      "language": "python",
+      "code": "slopes = [1, 3, 5]\nprint(slopes == sorted(slopes))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "查询斜率单调时可用单调队列 O(N) 均摊求解。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "斜率序列严格递增。"
+        }
+      ]
+    },
+    "pitfall": "直接写浮点除法比较斜率 `(y2-y1)/(x2-x1)` 会遭遇除零或精度误差；标准写法是移项改成整数交叉相乘。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断两点 `(1, 2)` 到 `(3, 6)` 的斜率整数值（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "(6-2) / (3-1) = 2。"
+      ],
+      "solutionCode": "print((6 - 2) // (3 - 1))"
+    },
+    "review": {
+      "question": "斜率优化 DP 中比较相邻线段斜率时为何推荐交叉相乘而非直接除法？",
+      "answer": "避免分母为 0 的异常，并消除浮点数舍入精度误差。"
+    }
+  }
+]

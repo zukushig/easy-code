@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.strings.rabin-karp-rolling-hash",
+    "title": "Rabin-Karp 滚动哈希 O(1) 滑动窗口比对",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Rabin-Karp",
+      "滚动哈希",
+      "双哈希防碰撞"
+    ],
+    "hook": "每次滑窗重算字符串哈希要 $O(m)$。**滚动哈希**把字符串看成 $B$ 进制大数：向右滑一格只需**减去最高位、乘以 $B$、加上新字符**，均摊 $O(1)$ 完成窗口指纹更新！",
+    "predict": {
+      "language": "python",
+      "code": "B, MOD = 131, 1000000007\ns = 'abc'\nh = 0\nfor ch in s:\n    h = (h * B + ord(ch)) % MOD\nprint(h > 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "多项式哈希把每个字符累积到一个取模整数中。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "非空 ASCII 字符串哈希值为正整数。"
+        }
+      ]
+    },
+    "pitfall": "单哈希（如只用 `MOD=10^9+7`）在恶意构造数据下存在生日悖论碰撞风险；生产查重或竞赛题通常使用**双模数双哈希**，或在哈希命中后做一次精确比对。",
+    "drill": {
+      "language": "python",
+      "prompt": "若模式串 `'ab'` 的 ASCII 值分别为 `97`、`98`，使用基数 `B=10` 计算 `97 * 10 + 98` 并打印。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1068\n",
+      "validationMode": "exact",
+      "hints": [
+        "970 + 98 = 1068。"
+      ],
+      "solutionCode": "print(97 * 10 + 98)"
+    },
+    "review": {
+      "question": "Rabin-Karp 算法在哈希值相等时，为什么严格来说仍建议做一次字符级校验或双哈希？",
+      "answer": "因为不同字符串可能映射到同一个模数哈希值（哈希碰撞），产生假阳性匹配。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.strings.prefix-hash-substring",
+    "title": "前缀哈希 O(1) 提取任意子串指纹",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.strings.rabin-karp-rolling-hash"
+    ],
+    "terms": [
+      "前缀哈希",
+      "O(1) 子串比较",
+      "幂数组"
+    ],
+    "hook": "预处理前缀哈希 `H[i]` 与基数幂 `P[i] = B^i`。想比较任意两段等长子串 `s[l..r]` 是否相同，只需算 **`(H[r+1] - H[l] * P[r-l+1]) % MOD`**，直接把 $O(n)$ 比较压成 $O(1)$！",
+    "predict": {
+      "language": "python",
+      "code": "B, MOD = 131, 1000000007\ns = 'ababa'\nH, P = [0], [1]\nfor ch in s:\n    H.append((H[-1] * B + ord(ch)) % MOD)\n    P.append((P[-1] * B) % MOD)\nsub = lambda l, r: (H[r+1] - H[l] * P[r-l+1]) % MOD\nprint(sub(0, 2) == sub(2, 4))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "s[0..2] 和 s[2..4] 都是 'aba'，哈希完全相等。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "Python 的 % 对负数会自动回到非负余数区间，两段子串哈希相等。"
+        }
+      ]
+    },
+    "pitfall": "在 C++/Java 里做 `(H[r+1] - H[l] * P[len]) % MOD` 会得到负数，必须写 **`((... % MOD) + MOD) % MOD`**；Python 天然非负。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设 `H` 数组已建好，长度为 `5` 的字符串对应前缀哈希数组 `H` 共有几个元素（含 `H[0]=0`）。",
+      "starterCode": "n = 5\nprint(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "前缀数组总是比原串多 1 个元素 H[0]。"
+      ],
+      "solutionCode": "n = 5\nprint(n + 1)"
+    },
+    "review": {
+      "question": "在 C++/Java 中用前缀哈希公式求子串哈希时，为什么减法后要额外加一次 `MOD` 再取模？",
+      "answer": "因为 C++/Java 的 `%` 对负数会返回负余数，可能导致相同子串算出符号不同的结果。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.strings.binary-search-lcp",
+    "title": "二分 + 哈希在 O(log n) 内求任意两后缀 LCP",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.strings.prefix-hash-substring"
+    ],
+    "terms": [
+      "最长公共前缀",
+      "LCP",
+      "二分答案"
+    ],
+    "hook": "有了 $O(1)$ 判两段子串相等的能力，求任意两个位置的最长公共前缀（LCP）只需**二分长度**——不用写复杂的后缀数组，20 行代码就能达到 $O(\\log n)$ 单次查询。",
+    "predict": {
+      "language": "python",
+      "code": "a, b = 'abcdef', 'abczzz'\nlo, hi = 0, min(len(a), len(b))\nwhile lo < hi:\n    mid = (lo + hi + 1) // 2\n    if a[:mid] == b[:mid]: lo = mid\n    else: hi = mid - 1\nprint(lo)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "公共前缀是 'abc'，长度为 3。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "第 4 个字符 'd' != 'z'。"
+        }
+      ]
+    },
+    "pitfall": "找最大可行长度（右边界）时，`mid` 必须**向上取整 `(lo + hi + 1) // 2`**，否则当 `hi == lo + 1` 且条件成立时会陷入 `lo = mid = lo` 的死循环！",
+    "drill": {
+      "language": "python",
+      "prompt": "字符串 `'hello'` 与 `'helium'` 的最长公共前缀（LCP）长度是多少。",
+      "starterCode": "a, b = 'hello', 'helium'\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "'hel' 共 3 个字符。"
+      ],
+      "solutionCode": "a, b = 'hello', 'helium'\nlo, hi = 0, min(len(a), len(b))\nwhile lo < hi:\n    mid = (lo + hi + 1) // 2\n    if a[:mid] == b[:mid]: lo = mid\n    else: hi = mid - 1\nprint(lo)"
+    },
+    "review": {
+      "question": "用二分搜索最大可行长度（左闭右闭）时，为什么 `mid` 必须使用 `(lo + hi + 1) // 2`？",
+      "answer": "避免在 `lo + 1 == hi` 且分支更新为 `lo = mid` 时因向下取整导致区间长度不缩减而死循环。"
+    }
+  }
+]

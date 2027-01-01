@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.lora-peft-finetuning.low-rank",
+    "title": "LoRA 低秩分解：ΔW = B · A",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "LoRA",
+      "低秩分解",
+      "PEFT"
+    ],
+    "hook": "冻结原权重 `W`，只在旁路训练两个瘦矩阵 `A`、`B`，参数量骤降百倍。",
+    "predict": {
+      "language": "python",
+      "code": "d, r = 1024, 8\nprint(round((d * d) / (2 * d * r), 1))",
+      "options": [
+        {
+          "label": "64.0",
+          "isCorrect": true,
+          "feedback": "秩 r=8 时可训练参数仅占原矩阵 1/64。"
+        },
+        {
+          "label": "8.0",
+          "isCorrect": false,
+          "feedback": "比例为 d / (2r) = 64。"
+        }
+      ]
+    },
+    "pitfall": "合并公式 `W' = W + (alpha / r) * (B @ A)` 里的 `alpha / r` 不可遗漏。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `d = 2048, r = 8` 时 LoRA 双矩阵的可训练参数总数（`32768`）。",
+      "starterCode": "d, r = 2048, 8\nprint(d * r)",
+      "expectedOutput": "32768\n",
+      "validationMode": "exact",
+      "hints": [
+        "有两个低秩矩阵 `A` 和 `B`，需乘以 `2`。"
+      ],
+      "solutionCode": "d, r = 2048, 8\nprint(2 * d * r)"
+    },
+    "review": {
+      "question": "为什么通常把 `B` 初始化为全 0？",
+      "answer": "保证初始时刻 `ΔW = 0`，从完全等价于预训练原模型出发。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.lora-peft-finetuning.merge-weights",
+    "title": "推理零额外延迟：合并旁路权重",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.lora-peft-finetuning.low-rank"
+    ],
+    "terms": [
+      "权重合并",
+      "alpha",
+      "零开销"
+    ],
+    "hook": "上线前执行 `W_merged = W + (alpha / r) * B @ A`，推理时零额外延迟。",
+    "predict": {
+      "language": "python",
+      "code": "w, ba, alpha, r = 10.0, 4.0, 16.0, 8.0\nprint(w + (alpha / r) * ba)",
+      "options": [
+        {
+          "label": "18.0",
+          "isCorrect": true,
+          "feedback": "10 + 2*4 = 18.0。"
+        },
+        {
+          "label": "14.0",
+          "isCorrect": false,
+          "feedback": "别忘了乘以缩放系数 alpha / r。"
+        }
+      ]
+    },
+    "pitfall": "多租户动态切换 LoRA 时不要提前写死合并。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `w=5.0, ba=3.0, alpha=8.0, r=4.0` 合并后权重值（`11.0`）。",
+      "starterCode": "w, ba, alpha, r = 5.0, 3.0, 8.0, 4.0\nprint(w + ba)",
+      "expectedOutput": "11.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "加上缩放系数 `(alpha / r) *`。"
+      ],
+      "solutionCode": "w, ba, alpha, r = 5.0, 3.0, 8.0, 4.0\nprint(w + (alpha / r) * ba)"
+    },
+    "review": {
+      "question": "为什么多业务风格微调通常只存 LoRA 文件？",
+      "answer": "共享同一冻结底座，存储与切换成本极低。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.lora-peft-finetuning.target-modules",
+    "title": "选择合适的 LoRA 注入层",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.lora-peft-finetuning.merge-weights"
+    ],
+    "terms": [
+      "q_proj / v_proj",
+      "MLP",
+      "秩 r"
+    ],
+    "hook": "除 `q_proj`/`v_proj` 外，覆盖 `k_proj`/`o_proj` 与 FFN 线性层通常表达能力更强。",
+    "predict": {
+      "language": "text",
+      "code": "数据量很小时，LoRA 秩 r 设为多大更稳妥？",
+      "options": [
+        {
+          "label": "较小秩（如 r=4 或 r=8）",
+          "isCorrect": true,
+          "feedback": "避免过拟合与破坏底座能力。"
+        },
+        {
+          "label": "r=512",
+          "isCorrect": false,
+          "feedback": "容易过拟合且显存激增。"
+        }
+      ]
+    },
+    "pitfall": "留出验证集监控通用能力掉点（灾难性遗忘）。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 LoRA 默认最常覆盖的两个注意力投影层名称（含 `q_proj`）。",
+      "starterCode": "targets = ['layernorm']",
+      "expectedOutput": "q_proj\n",
+      "validationMode": "contains",
+      "hints": [
+        "填入 `'q_proj', 'v_proj'`。"
+      ],
+      "solutionCode": "targets = ['q_proj', 'v_proj']"
+    },
+    "review": {
+      "question": "loss 降到接近 0 但新问题胡说八道，最可能是什么原因？",
+      "answer": "学习率过大或数据量小但秩/轮数过高导致过拟合。"
+    }
+  }
+]

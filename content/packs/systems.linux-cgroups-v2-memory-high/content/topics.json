@@ -1,192 +1,71 @@
 [
   {
-    "id": "systems.linux-cgroups-v2-memory-high.unified-tree",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "统一层级目录模型",
-      "en": "Unified Hierarchy Model"
-    },
-    "summary": {
-      "zh-CN": "cgroups v2 采用单一树形结构挂载 memory/cpu 控制器。",
-      "en": "cgroups v2 unifies memory and cpu controllers in one tree."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证统一层级目录模型",
-        "en": "Understand and verify Unified Hierarchy Model"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-cgroups-v2-memory-high.unified-tree"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.unified-tree.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.unified-tree.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-cgroups-v2-memory-high.soft-vs-hard",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "memory.high 与 memory.max",
-      "en": "Soft vs Hard Memory Cap"
-    },
-    "summary": {
-      "zh-CN": "超过 high 触发回收与节流，触达 max 则可能触发 OOM Killer。",
-      "en": "high throttles and reclaims; max triggers hard OOM enforcement."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证memory.high 与 memory.max",
-        "en": "Understand and verify Soft vs Hard Memory Cap"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-cgroups-v2-memory-high.soft-vs-hard"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.soft-vs-hard.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-cgroups-v2-memory-high.unified-tree"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.soft-vs-hard.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-cgroups-v2-memory-high.reclaim-pressure",
-    "domain": "systems",
+    "id": "systems.linux-cgroups-v2-memory-high.high-vs-max",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "PSI 内存压力指标",
-      "en": "PSI Memory Pressure"
+      "zh-CN": "memory.high（软限制节流）vs memory.max（硬上限 OOM）"
     },
     "summary": {
-      "zh-CN": "读取 memory.pressure 的 avg10 识别持续抖动。",
-      "en": "Read memory.pressure avg10 to detect sustained thrashing."
+      "zh-CN": "Linux cgroups v2 提供两道防线：超过 **`memory.high`** 时内核不会立刻杀进程，而是积极回收页缓存并对分配者施加节流（Throttle）降速；超过 **`memory.max`** 且无法回收时，才会触发 cgroup OOM Killer。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证PSI 内存压力指标",
-        "en": "Understand and verify PSI Memory Pressure"
+        "zh-CN": "进程内存占用超过 cgroups v2 的 `memory.high` 但低于 `memory.max` 时，内核会怎么做？"
       }
     ],
     "termIds": [
-      "term.systems.linux-cgroups-v2-memory-high.reclaim-pressure"
+      "term.cgroups v2",
+      "term.memory.high",
+      "term.memory.max"
     ],
     "exampleIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.reclaim-pressure.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-cgroups-v2-memory-high.soft-vs-hard"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.reclaim-pressure.exercise"
+      "ex.systems.linux-cgroups-v2-memory-high.high-vs-max.drill"
     ]
   },
   {
-    "id": "systems.linux-cgroups-v2-memory-high.swap-max",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.linux-cgroups-v2-memory-high.psi-pressure",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "memory.swap.max 约束",
-      "en": "Swap Limit Control"
+      "zh-CN": "用 PSI（memory.pressure）量化内存抖动"
     },
     "summary": {
-      "zh-CN": "对延迟敏感服务将 swap.max 设为 0 避免颠簸抖动。",
-      "en": "Set swap.max to 0 for latency-sensitive workloads."
+      "zh-CN": "光看「内存用了 90%」分不清是健康页缓存还是快崩溃了。读取 cgroup 下的 `memory.pressure`（PSI）：**`some`** 表示至少一个任务因等内存停顿的时间占比，**`full`** 表示所有非空闲任务同时停顿的严重抖动占比。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证memory.swap.max 约束",
-        "en": "Understand and verify Swap Limit Control"
+        "zh-CN": "cgroups v2 的 `memory.pressure` 中 `some` 和 `full` 有什么区别？"
       }
     ],
     "termIds": [
-      "term.systems.linux-cgroups-v2-memory-high.swap-max"
+      "term.PSI",
+      "term.some/full",
+      "term.Thrashing"
     ],
     "exampleIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.swap-max.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-cgroups-v2-memory-high.reclaim-pressure"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.swap-max.exercise"
+      "ex.systems.linux-cgroups-v2-memory-high.psi-pressure.drill"
     ]
   },
   {
-    "id": "systems.linux-cgroups-v2-memory-high.events-oom",
-    "domain": "systems",
+    "id": "systems.linux-cgroups-v2-memory-high.memory-events",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "memory.events 计数器",
-      "en": "memory.events Counters"
+      "zh-CN": "排查 memory.events 中的 high 与 oom_kill 计数"
     },
     "summary": {
-      "zh-CN": "监控 high/max/oom_kill 增量定位真实内存瓶颈。",
-      "en": "Track high/max/oom_kill deltas to pinpoint memory pressure."
+      "zh-CN": "服务突然无故变慢或重启时，直接 `cat memory.events` 查看累计计数器：`high` 飙升说明正在触发软限制节流，`oom_kill` 大于 0 说明内核已经真实杀过容器内进程。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证memory.events 计数器",
-        "en": "Understand and verify memory.events Counters"
+        "zh-CN": "容器内进程被 SIGKILL 突然消失且无应用日志时，应在 cgroups v2 的哪个文件确认是否 OOM？"
       }
     ],
     "termIds": [
-      "term.systems.linux-cgroups-v2-memory-high.events-oom"
+      "term.memory.events",
+      "term.oom_kill",
+      "term.容器诊断"
     ],
     "exampleIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.events-oom.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-cgroups-v2-memory-high.swap-max"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.events-oom.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-cgroups-v2-memory-high.safe-headroom",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "安全余量配置",
-      "en": "Safe Memory Headroom"
-    },
-    "summary": {
-      "zh-CN": "将 high 设为 max 的约 80% 留足回收缓冲窗口。",
-      "en": "Set high around 80% of max for smooth reclaim headroom."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证安全余量配置",
-        "en": "Understand and verify Safe Memory Headroom"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-cgroups-v2-memory-high.safe-headroom"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.safe-headroom.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-cgroups-v2-memory-high.events-oom"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-cgroups-v2-memory-high.safe-headroom.exercise"
+      "ex.systems.linux-cgroups-v2-memory-high.memory-events.drill"
     ]
   }
 ]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "rust.lifetime.explicit",
-    "domain": "rust",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "显式生命周期参数 'a 与交集约束",
-      "en": "Explicit Lifetime Bounds 'a"
-    },
-    "summary": {
-      "zh-CN": "函数签名中的 'a 表示返回值引用的存活期不超过所有绑定输入引用的交集。",
-      "en": "Lifetime 'a constrains returned reference to the intersection of inputs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算两个引用存活区间的交集长度",
-        "en": "Compute intersection span of two reference lifetimes"
-      }
-    ],
-    "termIds": [
-      "term.rust-lifetime"
-    ],
-    "exampleIds": [
-      "ex.rust.lifetime.explicit.demo"
-    ],
-    "exerciseIds": [
-      "ex.rust.lifetime.explicit.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rust.lifetime.nll",
-    "domain": "rust",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "NLL 非词法生命周期精准释放",
-      "en": "Non-Lexical Lifetimes (NLL)"
-    },
-    "summary": {
-      "zh-CN": "引用的借用期在最后一次使用处即结束，无需等到词法作用域右花括号。",
-      "en": "Borrows end at their last use rather than the closing lexical brace."
-    },
-    "objectives": [
-      {
-        "zh-CN": "判断最后一次使用行号之后是否允许可变借用",
-        "en": "Check if mutable borrow is valid after last immutable use"
-      }
-    ],
-    "termIds": [
-      "term.rust-nll"
-    ],
-    "exampleIds": [
-      "ex.rust.lifetime.nll.demo"
-    ],
-    "exerciseIds": [
-      "ex.rust.lifetime.nll.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rust.async.pin",
-    "domain": "rust",
+    "id": "rust.lifetimes.relation",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "Pin<P> 与自引用异步状态机",
-      "en": "Pin & Self-Referential Futures"
+      "zh-CN": "生命周期标注不改变存活时间"
     },
     "summary": {
-      "zh-CN": "跨 await 点保存局部变量指针会使 Future 成为自引用结构，Pin 禁止其内存移动。",
-      "en": "Pin prevents moving self-referential async state machines in memory."
+      "zh-CN": "`'a` 标注不会延长任何变量的寿命，它只是向借用检查器描述「返回值至少不能比传入的引用活得更久」。"
     },
     "objectives": [
       {
-        "zh-CN": "验证对象内存地址固定时内部自指针保持有效",
-        "en": "Verify self-pointer stays valid when address is pinned"
+        "zh-CN": "生命周期标注 `'a` 会延长变量的实际内存寿命吗？"
       }
     ],
     "termIds": [
-      "term.rust-pin"
+      "term.生命周期",
+      "term.借用检查器",
+      "term.悬垂引用"
     ],
     "exampleIds": [
-      "ex.rust.async.pin.demo"
-    ],
-    "exerciseIds": [
-      "ex.rust.async.pin.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.rust.lifetimes.relation.drill"
+    ]
   },
   {
-    "id": "rust.async.poll",
-    "domain": "rust",
+    "id": "rust.lifetimes.elision",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Future::poll 状态机与 Waker 唤醒",
-      "en": "Future Polling & Waker"
+      "zh-CN": "生命周期省略规则（Lifetime Elision）"
     },
     "summary": {
-      "zh-CN": "Executor 仅在 Waker 通知后才再次 poll Future，避免无意义忙等空转。",
-      "en": "Executors poll Futures only when signaled by a Waker, avoiding busy-wait."
+      "zh-CN": "大多数函数不用写 `'a` 是因为编译器内置了 3 条省略规则：单输入引用直接把生命周期传给输出；带 `&self` 的方法优先复用 `self` 的生命周期。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 Future 两次 Pending 后第三次返回 Ready",
-        "en": "Simulate Future returning Pending twice then Ready"
+        "zh-CN": "为什么 `fn first_word(s: &str) -> &str` 不需要显式写生命周期标注？"
       }
     ],
     "termIds": [
-      "term.rust-future-poll"
+      "term.生命周期省略",
+      "term.&str",
+      "term.签名推断"
     ],
     "exampleIds": [
-      "ex.rust.async.poll.demo"
-    ],
-    "exerciseIds": [
-      "ex.rust.async.poll.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.rust.lifetimes.elision.drill"
+    ]
   },
   {
-    "id": "rust.thread.sendsync",
-    "domain": "rust",
-    "difficulty": "intermediate",
+    "id": "rust.lifetimes.future",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "Send 与 Sync 线程安全标记 Trait",
-      "en": "Send & Sync Marker Traits"
+      "zh-CN": "Rust 的 Future 是惰性轮询的"
     },
     "summary": {
-      "zh-CN": "Send 允许所有权跨线程转移，Sync 允许不可变引用 &T 跨线程共享；Rc 两者皆非。",
-      "en": "Send permits thread transfer; Sync permits shared &T across threads."
+      "zh-CN": "和 JS 的 Promise 不同，Rust 的 `async fn` 返回的 `Future` 不会自己启动；在被 `.await` 或交给运行时（如 Tokio）`poll` 之前什么都不会发生。"
     },
     "objectives": [
       {
-        "zh-CN": "检查智能指针类型是否同时满足 Send 与 Sync",
-        "en": "Check which smart pointers satisfy both Send and Sync"
+        "zh-CN": "Rust 的 `Future` 和 JavaScript 的 `Promise` 最大的执行模型差异是什么？"
       }
     ],
     "termIds": [
-      "term.rust-send-sync"
+      "term.Future",
+      "term.poll",
+      "term.async/await"
     ],
     "exampleIds": [
-      "ex.rust.thread.sendsync.demo"
-    ],
-    "exerciseIds": [
-      "ex.rust.thread.sendsync.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rust.shared.arcmutex",
-    "domain": "rust",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Arc<Mutex<T>> 多线程共享可变状态",
-      "en": "Arc<Mutex<T>> Shared State"
-    },
-    "summary": {
-      "zh-CN": "Arc 提供线程安全引用计数，Mutex 保证同一时刻仅一个线程持有内部可变访问权。",
-      "en": "Arc shares ownership across threads while Mutex serializes mutable access."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟 3 个线程依次加锁累加计数器",
-        "en": "Simulate 3 threads incrementing a Mutex-guarded counter"
-      }
-    ],
-    "termIds": [
-      "term.rust-arcmutex"
-    ],
-    "exampleIds": [
-      "ex.rust.shared.arcmutex.demo"
-    ],
-    "exerciseIds": [
-      "ex.rust.shared.arcmutex.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.rust.lifetimes.future.drill"
+    ]
   }
 ]

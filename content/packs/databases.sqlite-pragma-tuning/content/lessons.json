@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-pragma-tuning.cache-size-kib",
+    "title": "cache_size 负值按 KiB 精确控制内存上限",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "PRAGMA cache_size",
+      "KiB",
+      "页缓存"
+    ],
+    "hook": "`PRAGMA cache_size` 传正数表示缓存**页数**（会随 `page_size` 变化），传**负数**则表示以 **KiB** 为单位的内存上限。移动端推荐用负数（如 `-16384` 即 16MB）以免内存预算失控。",
+    "predict": {
+      "language": "python",
+      "code": "cache_size_pragma = -16384\nmb = abs(cache_size_pragma) // 1024\nprint(mb)",
+      "options": [
+        {
+          "label": "16",
+          "isCorrect": true,
+          "feedback": "-16384 代表 16384 KiB，即 16 MB 页缓存上限。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "负值单位是 KiB，不会再乘以 4KB 页大小。"
+        }
+      ]
+    },
+    "pitfall": "误以为 `-2000` 是禁用缓存，实际上它代表 `2000 KiB`（约 2MB）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `page_size=4096`（4KB），设置 `PRAGMA cache_size = 1000`（正数）相当于占用多少 KB 内存（`4000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4000\n",
+      "validationMode": "exact",
+      "hints": [
+        "1000 * 4 = 4000。"
+      ],
+      "solutionCode": "print(1000 * 4)"
+    },
+    "review": {
+      "question": "`PRAGMA cache_size` 参数取正数与负数分别代表什么单位？",
+      "answer": "正数代表数据库页数，负数代表 KiB（千字节）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-pragma-tuning.mmap-size-zero-copy",
+    "title": "mmap_size 减少 read 系统调用与拷贝",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-pragma-tuning.cache-size-kib"
+    ],
+    "terms": [
+      "PRAGMA mmap_size",
+      "零拷贝",
+      "页缓存"
+    ],
+    "hook": "启用 `PRAGMA mmap_size = 268435456`（256MB）后，SQLite 在读取只读热数据时可直接映射操作系统页缓存，省去 `read()` 系统调用与内核态到用户态的缓冲区拷贝。",
+    "predict": {
+      "language": "python",
+      "code": "mmap_bytes = 268435456\nprint(mmap_bytes // (1024 * 1024))",
+      "options": [
+        {
+          "label": "256",
+          "isCorrect": true,
+          "feedback": "268435456 字节等于 256 MB 内存映射上限。"
+        },
+        {
+          "label": "128",
+          "isCorrect": false,
+          "feedback": "268435456 / 1048576 = 256。"
+        }
+      ]
+    },
+    "pitfall": "在 32 位旧设备或存储损坏风险高的场景下把 `mmap_size` 设得过大，可能导致虚拟地址耗尽或直接收到 `SIGBUS` 崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "若为 64MB 离线知识库设置等大 `mmap_size`，需要写入多少 KB（`65536`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "65536\n",
+      "validationMode": "exact",
+      "hints": [
+        "64 * 1024 = 65536。"
+      ],
+      "solutionCode": "print(64 * 1024)"
+    },
+    "review": {
+      "question": "SQLite 开启 `mmap_size` 主要优化哪类操作的开销？",
+      "answer": "减少只读访问时的 `read()` 系统调用和内核态到用户态的数据拷贝开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-pragma-tuning.synchronous-normal",
+    "title": "WAL 模式下 synchronous=NORMAL 与 temp_store=MEMORY",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-pragma-tuning.mmap-size-zero-copy"
+    ],
+    "terms": [
+      "synchronous=NORMAL",
+      "temp_store",
+      "fsync"
+    ],
+    "hook": "在 `journal_mode=WAL` 下，将 `synchronous` 从 `FULL` 调为 `NORMAL` 可大幅减少每次提交的 `fsync` 刷盘，仅在断电瞬间可能丢失最新几笔事务而不会损坏库结构；再配 `temp_store=MEMORY` 让排序临时表全在内存完成。",
+    "predict": {
+      "language": "python",
+      "code": "fsync_full = 100\nfsync_normal = 10\nprint(fsync_full // fsync_normal)",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "NORMAL 模式下 fsync 次数通常比 FULL 少一个数量级。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "这里比值是 100 // 10 = 10。"
+        }
+      ]
+    },
+    "pitfall": "这些 PRAGMA 大多是**连接级**设置（只有 `journal_mode` 等少数持久化），新建连接或连接池回收后必须重新下发。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果每秒写 `50` 笔事务，`FULL` 模式下 10 秒至少触发 `500` 次刷盘；若 `NORMAL` 仅在 checkpoint 刷盘 `2` 次，减少了多少次（`498`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "498\n",
+      "validationMode": "exact",
+      "hints": [
+        "500 - 2 = 498。"
+      ],
+      "solutionCode": "print(500 - 2)"
+    },
+    "review": {
+      "question": "`PRAGMA synchronous=NORMAL` 和 `temp_store=MEMORY` 在新开数据库连接时需要重设吗？",
+      "answer": "需要，它们属于连接级 PRAGMA，不会持久化写进数据库文件头。"
+    }
+  }
+]

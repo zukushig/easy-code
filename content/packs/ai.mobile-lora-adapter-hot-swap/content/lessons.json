@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-lora-adapter-hot-swap.low-rank",
+    "title": "LoRA 低秩分解参数量压缩",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "LoRA",
+      "低秩矩阵",
+      "Rank r"
+    ],
+    "hook": "LoRA 不拷贝整份 4B 基座权重，而是冻结基座 `W`，仅训练一对小矩阵 `A (d×r)` 与 `B (r×d)`，把多个垂类技能打包成几 MB 的轻量适配器按需热切换。",
+    "predict": {
+      "language": "python",
+      "code": "d, r = 1024, 16\nfull = d * d\nlora = 2 * d * r\nprint(full // lora)",
+      "options": [
+        {
+          "label": "32",
+          "isCorrect": true,
+          "feedback": "rank 16 相对维度 1024 将参数量压缩了 32 倍。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "两个矩阵各 d*r，共 2*1024*16 = 32768。"
+        }
+      ]
+    },
+    "pitfall": "若每个业务场景都独立分发一份量化基座模型，用户手机存储很快会膨胀数 GB；基座复用 + 多 LoRA 才是端侧多技能的正解。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `d=2048, r=8`，LoRA 矩阵 `A` 和 `B` 总参数量是多少（`32768`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "32768\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 * d * r。"
+      ],
+      "solutionCode": "print(2 * 2048 * 8)"
+    },
+    "review": {
+      "question": "端侧部署多个垂类技能时，LoRA 热切换相比多模型切换的最大优势是什么？",
+      "answer": "所有技能共享同一份只读基座权重，显著节省磁盘空间、常驻内存与冷启动加载时间。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-lora-adapter-hot-swap.scaling-factor",
+    "title": "alpha/r 缩放系数与权重叠加",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-lora-adapter-hot-swap.low-rank"
+    ],
+    "terms": [
+      "lora_alpha",
+      "scaling",
+      "ΔW"
+    ],
+    "hook": "推理时 LoRA 分支的贡献为 `y = Wx + (alpha / r) * B(Ax)`。缩放因子 `alpha / r` 使调整秩 `r` 时不必大幅重调学习率，也便于端侧实时调控风格强度。",
+    "predict": {
+      "language": "python",
+      "code": "alpha, r = 32, 16\nprint(alpha // r)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "scaling = alpha / r = 32 / 16 = 2。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "需要用 alpha 除以 r。"
+        }
+      ]
+    },
+    "pitfall": "端侧加载外部 LoRA 文件时忘记读取 `alpha` 配置并硬编码 `scaling=1.0`，会导致输出风格过弱或直接崩溃发散。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `alpha=16, r=8`，强行调大强度为 `1.5` 倍时有效缩放系数是多少（`3.0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "(16 / 8) * 1.5 = 3.0。"
+      ],
+      "solutionCode": "print((16 / 8) * 1.5)"
+    },
+    "review": {
+      "question": "公式 `y = Wx + (alpha/r) * B(Ax)` 中 `alpha/r` 的作用是什么？",
+      "answer": "平衡低秩分支的更新幅度，支持在不同 rank 间稳定缩放适配强度。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-lora-adapter-hot-swap.adapter-swap",
+    "title": "热切换时的版本校验与 KV 失效",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-lora-adapter-hot-swap.scaling-factor"
+    ],
+    "terms": [
+      "base_model_hash",
+      "KV失效",
+      "热切换"
+    ],
+    "hook": "切换 LoRA 适配器前必须校验其 `base_model_hash` 与当前加载基座完全匹配；切换完成后需清空或重置受影响的 KV Cache，防止旧技能生成的历史表示污染新任务。",
+    "predict": {
+      "language": "python",
+      "code": "loaded = 'sha_v1'\nadapter_req = 'sha_v2'\nprint(loaded == adapter_req)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "基座哈希不一致必须拒绝热加载，否则输出完全错乱。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "sha_v1 与 sha_v2 不匹配。"
+        }
+      ]
+    },
+    "pitfall": "切换 LoRA 后继续复用上一轮的 KV Cache 前缀，相当于把新旧两套权重算出的 Key/Value 混在同一个注意力矩阵里。",
+    "drill": {
+      "language": "python",
+      "prompt": "当适配器 `req_ver=2` 与基座 `cur_ver=2` 匹配时输出 `ok`，否则输出 `mismatch`（`ok`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "ok\n",
+      "validationMode": "exact",
+      "hints": [
+        "两者相等输出 ok。"
+      ],
+      "solutionCode": "print('ok' if 2 == 2 else 'mismatch')"
+    },
+    "review": {
+      "question": "热切换 LoRA 适配器后为何建议清空之前的 KV Cache？",
+      "answer": "因为旧 KV Cache 是在上一个适配器权重下计算的，直接复用会造成表示空间不一致。"
+    }
+  }
+]

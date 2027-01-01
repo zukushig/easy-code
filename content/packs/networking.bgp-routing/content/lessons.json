@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "networking.bgp-routing.as-path",
+    "title": "AS Path 路径向量与防环",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "BGP",
+      "AS Path",
+      "防环"
+    ],
+    "hook": "互联网由成千上万个自治系统（AS）互联而成。BGP 每转发一条路由都会把自身 AS 号追加进 `AS_PATH`；收到包含自己 AS 号的路由时直接丢弃防环。",
+    "predict": {
+      "language": "python",
+      "code": "as_path = [64512, 64513]\nprint(64512 in as_path)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "路径中已包含自己 AS 号，判定为环路丢弃。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "64512 位于列表首项。"
+        }
+      ]
+    },
+    "pitfall": "BGP 选择路径优先看策略属性（如 `LOCAL_PREF`）再看 `AS_PATH` 长度，并不像 OSPF 那样单纯按物理带宽或延迟选路。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `my_as = 65001` 是否在候选路由 `[65002, 65003]` 中，不存在打印 `'accept'` 否则 `'drop'`（`accept`）。",
+      "starterCode": "my_as, path = 65001, [65002, 65003]\nprint('drop')",
+      "expectedOutput": "accept\n",
+      "validationMode": "exact",
+      "hints": [
+        "判断 `my_as in path`。"
+      ],
+      "solutionCode": "my_as, path = 65001, [65002, 65003]\nprint('drop' if my_as in path else 'accept')"
+    },
+    "review": {
+      "question": "BGP 属于距离向量、链路状态还是路径向量协议？",
+      "answer": "路径向量协议（Path Vector），它通过记录完整 AS 序列实现跨运营商防环与策略控制。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.bgp-routing.lpm-prefix",
+    "title": "最长前缀匹配（LPM）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.bgp-routing.as-path"
+    ],
+    "terms": [
+      "LPM",
+      "CIDR",
+      "路由表"
+    ],
+    "hook": "路由器匹配目标 IP 时，不会命中第一条就停止，而是选择所有匹配网段中子网掩码**最长（最精确）**的那一条。",
+    "predict": {
+      "language": "python",
+      "code": "routes = [('/8', 'A'), ('/24', 'B')]\nprint(max(routes, key=lambda x: int(x[0][1:]))[1])",
+      "options": [
+        {
+          "label": "B",
+          "isCorrect": true,
+          "feedback": "/24 比 /8 更具体，优先走 B。"
+        },
+        {
+          "label": "A",
+          "isCorrect": false,
+          "feedback": "掩码越短范围越宽泛。"
+        }
+      ]
+    },
+    "pitfall": "在公网 BGP 广播中若恶意或误操作宣布了一个更长前缀（BGP 劫持），全球路由器都会按 LPM 原则把流量误导给劫持方。",
+    "drill": {
+      "language": "python",
+      "prompt": "从候选前缀长度 `[0, 16, 24, 12]` 中选出 LPM 命中的最长前缀长度（`24`）。",
+      "starterCode": "prefixes = [0, 16, 24, 12]\nprint(0)",
+      "expectedOutput": "24\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `max(prefixes)`。"
+      ],
+      "solutionCode": "prefixes = [0, 16, 24, 12]\nprint(max(prefixes))"
+    },
+    "review": {
+      "question": "为什么 BGP 路由劫持通常广播 `/24` 而不是 `/16`？",
+      "answer": "因为依据最长前缀匹配（LPM），更长的前缀 `/24` 会压过原运营商合法的 `/16` 路由。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.bgp-routing.anycast",
+    "title": "Anycast 任播就近接入",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.bgp-routing.lpm-prefix"
+    ],
+    "terms": [
+      "Anycast",
+      "CDN",
+      "DNS"
+    ],
+    "hook": "Anycast 让全球多个机房向 BGP 广播同一个 IP 段。运营商路由自动把用户数据包送到 AS 跳数最近的健康节点，天然实现就近加速与抗 DDoS 吸收。",
+    "predict": {
+      "language": "python",
+      "code": "hops = {'tokyo': 2, 'frankfurt': 5}\nprint(min(hops, key=hops.get))",
+      "options": [
+        {
+          "label": "tokyo",
+          "isCorrect": true,
+          "feedback": "AS 跳数最少，BGP 自动优先路由至东京节点。"
+        },
+        {
+          "label": "frankfurt",
+          "isCorrect": false,
+          "feedback": "跳数更多。"
+        }
+      ]
+    },
+    "pitfall": "BGP 选路抖动可能导致长连接中途切换到另一个 Anycast 机房造成 TCP 断开；因此 Anycast 最适合 DNS 等无状态 UDP 或配合状态同步网关。",
+    "drill": {
+      "language": "python",
+      "prompt": "在机房跳数 `{'sg': 3, 'us': 6, 'hk': 2}` 中打印 Anycast 选中的节点（`hk`）。",
+      "starterCode": "hops = {'sg': 3, 'us': 6, 'hk': 2}\nprint('')",
+      "expectedOutput": "hk\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `min(hops, key=hops.get)`。"
+      ],
+      "solutionCode": "hops = {'sg': 3, 'us': 6, 'hk': 2}\nprint(min(hops, key=hops.get))"
+    },
+    "review": {
+      "question": "Anycast 对抵御大流量 DDoS 攻击有什么帮助？",
+      "answer": "把来自全球不同地区的攻击流量自然分散到各个就近边缘机房消化，避免单一机房带宽被打穿。"
+    }
+  }
+]

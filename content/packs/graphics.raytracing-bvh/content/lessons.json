@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "graphics.raytracing-bvh.ray-eq",
+    "title": "射线参数方程 P(t) = O + t·D",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "光线追踪",
+      "射线",
+      "向量"
+    ],
+    "hook": "光线追踪从相机出发，为每个像素发射一条射线 `P(t) = origin + t * direction`（`t > 0`），找出与场景物体最近的交点计算着色。",
+    "predict": {
+      "language": "python",
+      "code": "o, d, t = 2, 3, 4\nprint(o + t * d)",
+      "options": [
+        {
+          "label": "14",
+          "isCorrect": true,
+          "feedback": "沿着起点 2 朝方向 3 前进 4 步到达 14。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "优先级是先乘 `t * d` 再加 `o`。"
+        }
+      ]
+    },
+    "pitfall": "忘记过滤 `t <= 0`（或极小值 `t < 1e-4` 防止自相交「阴影暗斑」Shadow Acne），会把相机背后的物体或自身表面误判为遮挡。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知 `origin=1, dir=5, t=3`，计算射线交点坐标（`16`）。",
+      "starterCode": "o, d, t = 1, 5, 3\nprint(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `o + t * d`。"
+      ],
+      "solutionCode": "o, d, t = 1, 5, 3\nprint(o + t * d)"
+    },
+    "review": {
+      "question": "为什么光线求交通常要求 `t > 1e-4` 而不是 `t >= 0`？",
+      "answer": "防止浮点误差导致反射/阴影射线再次命中发射它自己的同一个表面（Shadow Acne）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "graphics.raytracing-bvh.bvh-aabb",
+    "title": "BVH 包围盒树把求交降至 O(log N)",
+    "difficulty": "intermediate",
+    "prereq": [
+      "graphics.raytracing-bvh.ray-eq"
+    ],
+    "terms": [
+      "BVH",
+      "AABB",
+      "加速结构"
+    ],
+    "hook": "场景有百万个三角形时，逐个求交根本跑不动。BVH 把空间逐层套进轴对齐包围盒（AABB），射线若连大盒子都没擦到就直接跳过里面整棵子树。",
+    "predict": {
+      "language": "python",
+      "code": "# 射线未命中大盒子直接裁剪整棵子树\nchecked = 1 if False else 0\nprint(checked)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "外层 AABB 未相交，内部上万个三角形 0 次检测。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "不相交时直接剪枝。"
+        }
+      ]
+    },
+    "pitfall": "动态场景每帧全量重建 BVH 耗时过高；工程中常把静态场景和动态对象分成 TLAS/BLAS 两层加速结构。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知 `1024` 个图元建成平衡二叉树 BVH，估算单射线平均需检测的节点数（`log2(1024)`，打印 `10`）。",
+      "starterCode": "import math\nn = 1024\nprint(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(math.log2(n))`。"
+      ],
+      "solutionCode": "import math\nn = 1024\nprint(int(math.log2(n)))"
+    },
+    "review": {
+      "question": "AABB 轴对齐包围盒的核心优势是什么？",
+      "answer": "射线与 AABB 的求交判定只需几次极快的加减乘与比较运算，非常适合快速剪枝无关三角形。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "graphics.raytracing-bvh.mc-spp",
+    "title": "蒙特卡洛采样（SPP）与降噪",
+    "difficulty": "intermediate",
+    "prereq": [
+      "graphics.raytracing-bvh.bvh-aabb"
+    ],
+    "terms": [
+      "路径追踪",
+      "SPP",
+      "降噪"
+    ],
+    "hook": "每个像素发射多条随机方向光线求平均（SPP，Samples Per Pixel）。采样越少噪点越多，实时光追常靠低 SPP 配合 AI 时域降噪得到干净画面。",
+    "predict": {
+      "language": "python",
+      "code": "samples = [0.2, 0.4, 0.6]\nprint(round(sum(samples) / len(samples), 1))",
+      "options": [
+        {
+          "label": "0.4",
+          "isCorrect": true,
+          "feedback": "对 3 条光线采样取期望均值得到像素亮度。"
+        },
+        {
+          "label": "1.2",
+          "isCorrect": false,
+          "feedback": "未除以采样数。"
+        }
+      ]
+    },
+    "pitfall": "误以为采样翻倍噪点就减半——蒙特卡洛误差按 `1 / sqrt(N)` 衰减，噪点减半实际需要 `4` 倍采样算力。",
+    "drill": {
+      "language": "python",
+      "prompt": "要将蒙特卡洛图像标准差降到原来的 `1/4`，需要把 SPP 采样数放大几倍（`16`）？",
+      "starterCode": "factor = 4\nprint(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "误差按 `1 / sqrt(N)` 下降，因此需放大 `factor ** 2` 倍。"
+      ],
+      "solutionCode": "factor = 4\nprint(factor * factor)"
+    },
+    "review": {
+      "question": "为什么实时光追游戏通常只需每像素 1-2 条射线也能画面纯净？",
+      "answer": "借助基于历史帧运动向量的时空累积与 AI 降噪器（Denoiser）平滑随机噪声。"
+    }
+  }
+]

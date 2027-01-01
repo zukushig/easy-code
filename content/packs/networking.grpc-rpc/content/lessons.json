@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "networking.grpc-rpc.http2-mux",
+    "title": "HTTP/2 多路复用与头压缩",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "gRPC",
+      "HTTP/2",
+      "Protobuf"
+    ],
+    "hook": "gRPC 基于 HTTP/2，一条 TCP 连接上可以并发交错跑上百个独立 RPC 流（无队头阻塞在应用层），并用 HPACK 压缩重复请求头。",
+    "predict": {
+      "language": "text",
+      "code": "为什么在 Kubernetes 内给 gRPC 配普通 L4（TCP）负载均衡容易出现流量极度不均？",
+      "options": [
+        {
+          "label": "一条长连接会钉死在同一个后端 Pod 上",
+          "isCorrect": true,
+          "feedback": "应使用 L7 负载均衡或客户端负载均衡。"
+        },
+        {
+          "label": "gRPC 只能走 UDP",
+          "isCorrect": false,
+          "feedback": "gRPC 基于 HTTP/2 TCP。"
+        }
+      ]
+    },
+    "pitfall": "生产上一定要给 gRPC 连接设合理的 `max_connection_age`（连接最大存活时间），便于新扩容的 Pod 及时分到流量。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出 gRPC 底层默认承载多路复用的应用层协议（`HTTP/2`）。",
+      "starterCode": "transport=HTTP/1.0",
+      "expectedOutput": "HTTP/2\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `HTTP/2`。"
+      ],
+      "solutionCode": "transport=HTTP/2"
+    },
+    "review": {
+      "question": "为什么 K8s 扩容了新的 gRPC Pod，老流量却仍压在旧 Pod 上？",
+      "answer": "HTTP/2 长连接复用导致新建连接极少，L4 转发无法感知单条连接内的多个 RPC。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.grpc-rpc.deadline",
+    "title": "全链路 Deadline 超时传播",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.grpc-rpc.http2-mux"
+    ],
+    "terms": [
+      "Deadline",
+      "级联雪崩",
+      "gRPC"
+    ],
+    "hook": "绝对不要发出「无限等待」的 RPC！客户端设置 `deadline = now + 500ms`，下游服务会自动扣减已耗时间并沿调用链继续传递剩余预算。",
+    "predict": {
+      "language": "text",
+      "code": "网关给一次请求设定了 500ms deadline，调用 A 服务花了 450ms，A 再调 B 时剩余预算应是？",
+      "options": [
+        {
+          "label": "50ms",
+          "isCorrect": true,
+          "feedback": "防止下游继续空算一个上层已经放弃超时的请求。"
+        },
+        {
+          "label": "重新从 500ms 开始算",
+          "isCorrect": false,
+          "feedback": "会导致整条链路越等越久引发雪崩。"
+        }
+      ]
+    },
+    "pitfall": "超时后还要结合上下文取消信号，及时终止下游昂贵的数据库查询或 LLM 生成。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `budget=500, elapsed=380` 传递给下游的剩余超时预算（`120`）。",
+      "starterCode": "budget, elapsed = 500, 380\nprint(budget)",
+      "expectedOutput": "120\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `budget - elapsed`。"
+      ],
+      "solutionCode": "budget, elapsed = 500, 380\nprint(budget - elapsed)"
+    },
+    "review": {
+      "question": "为什么 RPC `deadline` 必须沿调用链向下传播并扣减？",
+      "answer": "避免上游已放弃等待后，下游仍在消耗 CPU/DB 资源做无用功。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.grpc-rpc.status-codes",
+    "title": "区分可重试状态码与业务错误",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.grpc-rpc.deadline"
+    ],
+    "terms": [
+      "UNAVAILABLE",
+      "INVALID_ARGUMENT",
+      "重试"
+    ],
+    "hook": "参数填错（`INVALID_ARGUMENT`）重试一万次还是错；只有临时故障（如 `UNAVAILABLE` / `DEADLINE_EXCEEDED`）且操作幂等时才配合退避重试。",
+    "predict": {
+      "language": "text",
+      "code": "收到以下哪个 gRPC 状态码时不应该盲目自动重试？",
+      "options": [
+        {
+          "label": "INVALID_ARGUMENT",
+          "isCorrect": true,
+          "feedback": "客户端参数错误，重试无意义。"
+        },
+        {
+          "label": "UNAVAILABLE",
+          "isCorrect": false,
+          "feedback": "服务瞬时不可用时可对幂等请求做有限退避重试。"
+        }
+      ]
+    },
+    "pitfall": "给所有带自动重试的 RPC 接口设计 `idempotency_key`，防止重复创建订单。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出表示「客户端参数不合法、不应重试」的 gRPC 状态码（`INVALID_ARGUMENT`）。",
+      "starterCode": "no_retry=UNAVAILABLE",
+      "expectedOutput": "INVALID_ARGUMENT\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `INVALID_ARGUMENT`。"
+      ],
+      "solutionCode": "no_retry=INVALID_ARGUMENT"
+    },
+    "review": {
+      "question": "gRPC 里 `DEADLINE_EXCEEDED` 和 `INVALID_ARGUMENT` 哪个适合配合幂等键做有限重试？",
+      "answer": "`DEADLINE_EXCEEDED`（瞬态超时）；参数错误重试毫无意义。"
+    }
+  }
+]

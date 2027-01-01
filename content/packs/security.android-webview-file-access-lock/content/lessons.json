@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-webview-file-access-lock.disable-file-access",
+    "title": "关闭 allowFileAccess 与跨域文件读取",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "allowFileAccess",
+      "allowFileAccessFromFileURLs",
+      "WebView"
+    ],
+    "hook": "如果 WebView 允许 `file://` 脚本跨域读取其他本地文件（`allowUniversalAccessFromFileURLs`），恶意 HTML 一旦进入缓存就能窃取应用私有目录下的数据库、Cookie 或 Token。",
+    "predict": {
+      "language": "python",
+      "code": "settings = {'fileAccess': False, 'universalFile': False}\nprint(all(v is False for v in settings.values()))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "生产环境应显式关闭这两项高危本地文件访问开关。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个开关都已锁死为 False。"
+        }
+      ]
+    },
+    "pitfall": "在旧版本 Android（API < 30）上 `allowFileAccess` 默认为 `true`，不显式设为 `false` 会留下默认敞口。",
+    "drill": {
+      "language": "python",
+      "prompt": "安全加固 WebView 文件访问通常要关闭 `allowFileAccess`、`allowFileAccessFromFileURLs`、`allowUniversalAccessFromFileURLs` 这几个开关（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "上述共 3 个开关均应设为 false。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "为什么必须在 WebView 中关闭 `allowUniversalAccessFromFileURLs`？",
+      "answer": "防止本地 HTML/JS 通过 `file://` 协议跨域读取应用私有目录中的敏感文件或访问任意域。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-webview-file-access-lock.asset-loader",
+    "title": "使用 WebViewAssetLoader 替代 file:// 加载",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-webview-file-access-lock.disable-file-access"
+    ],
+    "terms": [
+      "WebViewAssetLoader",
+      "https 虚拟域",
+      "同源策略"
+    ],
+    "hook": "需要加载 APK 内 `assets/` 或 `res/` 页面时，不要再拼 `file:///android_asset/`。改用 Jetpack 的 `WebViewAssetLoader`，通过 `https://appassets.androidplatform.net/` 虚拟域拦截返回本地资源，既安全又保留正常同源策略与 ES Module。",
+    "predict": {
+      "language": "python",
+      "code": "url = 'https://appassets.androidplatform.net/assets/index.html'\nprint(url.startswith('https://'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "AssetLoader 用标准 HTTPS 虚拟域替代危险的 file://。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "该地址以 https:// 开头。"
+        }
+      ]
+    },
+    "pitfall": "使用 `WebViewAssetLoader` 时若忘记在 `shouldInterceptRequest` 里调用 `assetLoader.shouldInterceptRequest(url)`，页面会直接 404。",
+    "drill": {
+      "language": "python",
+      "prompt": "从 `file://` 迁移到 `WebViewAssetLoader` 后，被允许的高危文件开关数量是几个（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "所有 file:// 开关都可以保持关闭。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "`WebViewAssetLoader` 相比 `file:///android_asset/` 有什么核心优势？",
+      "answer": "在关闭 `allowFileAccess` 的前提下安全加载本地资源，并兼容现代 Web 的同源策略与 CORS。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-webview-file-access-lock.canonical-path-check",
+    "title": "自定义拦截器的规范路径前缀校验",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-webview-file-access-lock.asset-loader"
+    ],
+    "terms": [
+      "CanonicalPath",
+      "目录穿越",
+      "白名单"
+    ],
+    "hook": "若业务确实需要用 `shouldInterceptRequest` 读取应用内部缓存文件，务必对目标路径执行 `canonicalPath` 解析并校验其以白名单目录（带结尾 `/`）开头，防止 `../` 逃逸。",
+    "predict": {
+      "language": "python",
+      "code": "base = '/data/app/web/'\ntarget = '/data/app/web_secret/token.txt'\nprint(target.startswith(base))",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "白名单目录加了结尾 /，成功拦住前缀混淆攻击。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "没有 / 时会误放行 web_secret 目录。"
+        }
+      ]
+    },
+    "pitfall": "前缀校验忘记在基准目录末尾补 `/`，会导致 `/web` 意外匹配并放行 `/web_secret`。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个安全白名单校验共拦截 `3` 个 `../` 路径和 `2` 个前缀混淆路径，总共拦下多少次非法请求（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 + 2 = 5。"
+      ],
+      "solutionCode": "print(3 + 2)"
+    },
+    "review": {
+      "question": "做文件路径前缀校验时，为什么基准目录路径末尾必须带斜杠 `/`？",
+      "answer": "防止同前缀兄弟目录（如 `/web_secret` 匹配 `/web`）绕过校验。"
+    }
+  }
+]

@@ -1,192 +1,71 @@
 [
   {
-    "id": "systems.linux-io-uring-sqe-cqe.sq-cq-pairs",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "SQ/CQ 双环形队列",
-      "en": "SQ/CQ Dual Ring Buffers"
-    },
-    "summary": {
-      "zh-CN": "提交队列与完成队列在内核和用户态间共享。",
-      "en": "Share submission and completion rings without copies."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证SQ/CQ 双环形队列",
-        "en": "Understand and verify SQ/CQ Dual Ring Buffers"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-io-uring-sqe-cqe.sq-cq-pairs"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.sq-cq-pairs.demo"
-    ],
-    "exerciseIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.sq-cq-pairs.exercise"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10
-  },
-  {
-    "id": "systems.linux-io-uring-sqe-cqe.batch-submit",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "批量提交减少系统调用",
-      "en": "Batched Submit Syscalls"
-    },
-    "summary": {
-      "zh-CN": "一次 io_uring_enter 提交多个读写请求。",
-      "en": "Submit multiple I/O ops with one syscall."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证批量提交减少系统调用",
-        "en": "Understand and verify Batched Submit Syscalls"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-io-uring-sqe-cqe.batch-submit"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.batch-submit.demo"
-    ],
-    "exerciseIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.batch-submit.exercise"
-    ],
-    "prerequisites": [
-      "systems.linux-io-uring-sqe-cqe.sq-cq-pairs"
-    ],
-    "estimatedMinutes": 12
-  },
-  {
-    "id": "systems.linux-io-uring-sqe-cqe.user-data-tag",
-    "domain": "systems",
+    "id": "systems.linux-io-uring-sqe-cqe.sqe-cqe-lifecycle",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "user_data 上下文关联",
-      "en": "user_data Request Correlation"
+      "zh-CN": "SQE 提交项与 CQE 完成项通过 user_data 配对"
     },
     "summary": {
-      "zh-CN": "通过 64 位 user_data 把 CQE 匹配回原始请求。",
-      "en": "Correlate CQEs back to requests via 64-bit user_data."
+      "zh-CN": "`io_uring` 异步请求可能**乱序完成**。提交时往 SQE 填入 `user_data`（常存请求 ID 或上下文指针），收割 CQE 时原样读回 `cqe->user_data` 就能精确匹配是哪个任务完成了。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证user_data 上下文关联",
-        "en": "Understand and verify user_data Request Correlation"
+        "zh-CN": "`io_uring` 中提交队列（SQE）和完成队列（CQE）之间靠什么字段关联？"
       }
     ],
     "termIds": [
-      "term.systems.linux-io-uring-sqe-cqe.user-data-tag"
+      "term.SQE",
+      "term.CQE",
+      "term.user_data"
     ],
     "exampleIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.user-data-tag.demo"
-    ],
-    "exerciseIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.user-data-tag.exercise"
-    ],
-    "prerequisites": [
-      "systems.linux-io-uring-sqe-cqe.batch-submit"
-    ],
-    "estimatedMinutes": 14
-  },
-  {
-    "id": "systems.linux-io-uring-sqe-cqe.fixed-files",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "注册文件描述符表",
-      "en": "Fixed File Table Registration"
-    },
-    "summary": {
-      "zh-CN": "预注册热点 fd 省去每次 I/O 的引用计数开销。",
-      "en": "Pre-register hot fds to skip per-op refcount overhead."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证注册文件描述符表",
-        "en": "Understand and verify Fixed File Table Registration"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-io-uring-sqe-cqe.fixed-files"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.fixed-files.demo"
-    ],
-    "exerciseIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.fixed-files.exercise"
-    ],
-    "prerequisites": [
-      "systems.linux-io-uring-sqe-cqe.user-data-tag"
-    ],
-    "estimatedMinutes": 16
-  },
-  {
-    "id": "systems.linux-io-uring-sqe-cqe.cqe-peek-drain",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "完成队列批量排空",
-      "en": "CQE Batch Drain"
-    },
-    "summary": {
-      "zh-CN": "一次遍历处理所有就绪 CQE 并统一推进 head。",
-      "en": "Drain all ready CQEs and advance head once."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证完成队列批量排空",
-        "en": "Understand and verify CQE Batch Drain"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-io-uring-sqe-cqe.cqe-peek-drain"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.cqe-peek-drain.demo"
-    ],
-    "exerciseIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.cqe-peek-drain.exercise"
-    ],
-    "prerequisites": [
-      "systems.linux-io-uring-sqe-cqe.fixed-files"
-    ],
-    "estimatedMinutes": 18
+      "ex.systems.linux-io-uring-sqe-cqe.sqe-cqe-lifecycle.drill"
+    ]
   },
   {
     "id": "systems.linux-io-uring-sqe-cqe.sqpoll-mode",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "SQPOLL 内核轮询线程",
-      "en": "SQPOLL Kernel Polling Thread"
+      "zh-CN": "SQPOLL 内核轮询线程实现零系统调用提交"
     },
     "summary": {
-      "zh-CN": "高吞吐场景下由内核线程轮询 SQ 实现零 syscall。",
-      "en": "Eliminate submit syscalls with kernel SQPOLL thread."
+      "zh-CN": "极端高吞吐场景可开启 `IORING_SETUP_SQPOLL`：内核拉起一个专用轮询线程不断盯住 SQ 环。只要用户态持续喂新任务，甚至连 `io_uring_enter` 系统调用都可以完全省略。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证SQPOLL 内核轮询线程",
-        "en": "Understand and verify SQPOLL Kernel Polling Thread"
+        "zh-CN": "为什么不建议在低流量服务或小核数机器上随便开启 `IORING_SETUP_SQPOLL`？"
       }
     ],
     "termIds": [
-      "term.systems.linux-io-uring-sqe-cqe.sqpoll-mode"
+      "term.IORING_SETUP_SQPOLL",
+      "term.零系统调用",
+      "term.核绑定"
     ],
     "exampleIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.sqpoll-mode.demo"
+      "ex.systems.linux-io-uring-sqe-cqe.sqpoll-mode.drill"
+    ]
+  },
+  {
+    "id": "systems.linux-io-uring-sqe-cqe.registered-buffers",
+    "difficulty": "advanced",
+    "title": {
+      "zh-CN": "固定缓冲区（Fixed Buffers）跳过重复页表映射"
+    },
+    "summary": {
+      "zh-CN": "每次 I/O 都让内核重新锁页映射用户缓冲开销不小。通过 `io_uring_register_buffers` 预先把一批缓冲区固定注册进内核，后续读写直接传索引号即可跳过重复地址验证与锁页。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "`io_uring` 中提前注册 Fixed Buffers 的主要性能收益是什么？"
+      }
     ],
-    "exerciseIds": [
-      "ex.systems.linux-io-uring-sqe-cqe.sqpoll-mode.exercise"
+    "termIds": [
+      "term.Fixed Buffers",
+      "term.Registered Files",
+      "term.零拷贝"
     ],
-    "prerequisites": [
-      "systems.linux-io-uring-sqe-cqe.cqe-peek-drain"
-    ],
-    "estimatedMinutes": 20
+    "exampleIds": [
+      "ex.systems.linux-io-uring-sqe-cqe.registered-buffers.drill"
+    ]
   }
 ]

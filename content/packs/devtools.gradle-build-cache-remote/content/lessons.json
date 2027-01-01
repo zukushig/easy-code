@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.gradle-build-cache-remote.cache-key-inputs",
+    "title": "Build Cache 按任务输入哈希键精准命中跨分支复用产物",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Build Cache",
+      "Cache Key",
+      "UP-TO-DATE"
+    ],
+    "hook": "普通的 `UP-TO-DATE` 只能复用上一次没变过的输出；你切个分支再切回来就失效了。**Gradle Build Cache** 对每个可缓存任务的**全部输入与依赖 classpath 计算哈希键**，只要曾经算过，直接从缓存解包（`FROM-CACHE`）。",
+    "predict": {
+      "language": "python",
+      "code": "status = 'FROM-CACHE'\nprint(status == 'FROM-CACHE')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "出现 FROM-CACHE 说明直接复用了本地或远程缓存产物，跳过重新编译。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "未命中缓存时任务状态才会显示为重新执行。"
+        }
+      ]
+    },
+    "pitfall": "若自定义 Task 往输入里塞入了**当前时间戳、绝对路径**等非确定性数据，缓存命中率会立刻归零。",
+    "drill": {
+      "language": "python",
+      "prompt": "某 CI 工程共 `200` 个可缓存任务，开启缓存后命中 `170` 个，缓存命中率是百分之多少（`85`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "85\n",
+      "validationMode": "exact",
+      "hints": [
+        "170 * 100 // 200 = 85。"
+      ],
+      "solutionCode": "print(170 * 100 // 200)"
+    },
+    "review": {
+      "question": "Gradle 任务日志中的 `UP-TO-DATE` 和 `FROM-CACHE` 有什么本质区别？",
+      "answer": "`UP-TO-DATE` 是当前工作目录输出未变无需重跑；`FROM-CACHE` 是输出曾被清理或切分支改动，但从缓存库里按输入哈希直接拉回复用。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.gradle-build-cache-remote.remote-cache-push-ci",
+    "title": "远程缓存黄金法则：仅 CI 主干允许 Push，开发机只 Pull",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.gradle-build-cache-remote.cache-key-inputs"
+    ],
+    "terms": [
+      "远程缓存",
+      "isPush",
+      "缓存投毒"
+    ],
+    "hook": "如果让每个开发者的笔记本都往团队远程缓存里 `push`，不仅浪费上行带宽，还可能因为某台机器环境脏掉把**损坏缓存污染给全员**。标准配置是：**`isPush = isCI`**（仅受信任的 CI 构建推送），开发者只 `pull` 加速。",
+    "predict": {
+      "language": "python",
+      "code": "is_ci = False\nis_push = is_ci\nprint(is_push)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "普通开发机禁用 push，防止污染共享远程缓存。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "只有受信任的 CI 节点应开启远程缓存写入。"
+        }
+      ]
+    },
+    "pitfall": "排查“为什么换台机器缓存不命中”时，首选 **`--scan`（Build Scan）**对比两次构建的 Task Input Hash 差异。",
+    "drill": {
+      "language": "python",
+      "prompt": "团队有 `20` 位工程师每天拉取 CI 推送的远程缓存，每人每天省下 `6` 分钟编译，全队每天共节省多少分钟（`120`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "120\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 * 6 = 120 分钟（2 小时）。"
+      ],
+      "solutionCode": "print(20 * 6)"
+    },
+    "review": {
+      "question": "团队搭建 Gradle 远程 Build Cache 时，为什么通常只允许 CI 服务器写入（`isPush = true`）？",
+      "answer": "保障缓存产物环境纯净一致，避免个别开发机的本地异常环境污染共享缓存（缓存投毒）并节省上行带宽。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.gradle-build-cache-remote.configuration-cache",
+    "title": "开启 Configuration Cache 跳过重复的脚本配置阶段",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.gradle-build-cache-remote.remote-cache-push-ci"
+    ],
+    "terms": [
+      "Configuration Cache",
+      "任务图",
+      "gradle.properties"
+    ],
+    "hook": "每次跑 `./gradlew test` 即使全命中缓存，Gradle 仍要花好几秒重新解析几十个 `build.gradle.kts`。在 `gradle.properties` 开启 **`org.gradle.configuration-cache=true`** 直接序列化缓存整个**任务依赖图**，增量构建秒起！",
+    "predict": {
+      "language": "python",
+      "code": "cfg_old_s, cfg_new_s = 12, 1\nprint(cfg_old_s - cfg_new_s)",
+      "options": [
+        {
+          "label": "11",
+          "isCorrect": true,
+          "feedback": "跳过重复脚本解析后，仅配置阶段每次就节省 11 秒。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "1 秒是缓存命中后的新耗时。"
+        }
+      ]
+    },
+    "pitfall": "老插件如果在任务执行期（`doLast`）直接读取 `project` 对象引用，会被 Configuration Cache 直接拦截报错，需改用 `Provider` / `@Input` 显式声明。",
+    "drill": {
+      "language": "python",
+      "prompt": "一次增量构建原来配置阶段 `10` 秒 + 执行阶段 `5` 秒；启用 Configuration Cache 后配置阶段降到 `1` 秒，总耗时变为几秒（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 + 5 = 6 秒。"
+      ],
+      "solutionCode": "print(1 + 5)"
+    },
+    "review": {
+      "question": "Gradle 的 `Configuration Cache` 与普通 `Build Cache` 分别缓存的是什么？",
+      "answer": "`Build Cache` 缓存单个 Task 的输出产物；`Configuration Cache` 缓存整个项目的构建脚本配置结果与任务执行图（DAG）。"
+    }
+  }
+]

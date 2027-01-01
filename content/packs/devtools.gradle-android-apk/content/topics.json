@@ -1,176 +1,71 @@
 [
   {
-    "id": "apk.agp-variants",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "BuildType 与 ProductFlavor 变体矩阵",
-      "en": "BuildType x Flavor Variants"
-    },
-    "summary": {
-      "zh-CN": "AGP 将 buildType（debug/release）与 productFlavor 笛卡尔积组合为独立 BuildVariant 与任务树。",
-      "en": "AGP combines buildTypes and productFlavors into isolated BuildVariant task graphs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算 2 种 BuildType 与 3 种渠道 Flavor 的变体总数",
-        "en": "Compute total BuildVariants for 2 buildTypes and 3 flavors"
-      }
-    ],
-    "termIds": [
-      "term.agp-variant"
-    ],
-    "exampleIds": [
-      "ex.apk.agp-variants.demo"
-    ],
-    "exerciseIds": [
-      "ex.apk.agp-variants.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "apk.r8-treeshake",
-    "domain": "systems",
+    "id": "devtools.gradle-android-apk.d8-r8-pipeline",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "D8/R8 代码裁剪与 ProGuard Keep 规则",
-      "en": "D8/R8 Shrinking & Keep Rules"
+      "zh-CN": "从 .class 到 classes.dex：R8 合并裁剪、混淆与优化"
     },
     "summary": {
-      "zh-CN": "R8 从 Manifest/Activity 入口与 `-keep` 规则出发执行全程序可达性分析，删除未引用类与方法。",
-      "en": "R8 traces reachability from Manifest roots and -keep rules to strip dead bytecode."
+      "zh-CN": "Android 虚拟机 ART 不直接跑 JVM 字节码。构建时先由 **javac/kotlinc** 编译出 `.class`，再经 **R8** 执行**无用类/方法裁剪（Shrink）**、**重命名混淆（Obfuscate）**与**字节码优化**，最后产出紧凑的 `classes.dex`。"
     },
     "objectives": [
       {
-        "zh-CN": "从入口类集沿调用图遍历保留可达类并统计裁剪数",
-        "en": "Trace reachable classes from MainActivity root and count stripped classes"
+        "zh-CN": "R8 混淆优化后的 Release APK 崩溃日志如何还原出可读的类名、方法名和行号？"
       }
     ],
     "termIds": [
-      "term.r8-shrinker"
+      "term.R8",
+      "term.DEX",
+      "term.Tree Shaking"
     ],
     "exampleIds": [
-      "ex.apk.r8-treeshake.demo"
-    ],
-    "exerciseIds": [
-      "ex.apk.r8-treeshake.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.gradle-android-apk.d8-r8-pipeline.drill"
+    ]
   },
   {
-    "id": "apk.signing-v2-v3",
-    "domain": "systems",
+    "id": "devtools.gradle-android-apk.apk-zipalign-sign",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "APK Signature Scheme v2/v3 全文件摘要",
-      "en": "APK Signing Scheme v2/v3"
+      "zh-CN": "zipalign 4 字节对齐与 APK Signature Scheme v2/v3"
     },
     "summary": {
-      "zh-CN": "v2/v3 将签名块置于 ZIP 中央目录之前对整个 ZIP 字节流签名，防止安装后被篡改任何条目。",
-      "en": "APK v2/v3 signs whole-file ZIP sections via the APK Signing Block before Central Directory."
+      "zh-CN": "打包最后两步顺序**绝不能反**：先用 **`zipalign`** 把未压缩资源对齐到 4 字节（`.so` 库在 Android 15+ 需对齐到 **16 KB**），好让系统直接 `mmap` 读取不拷贝；最后再执行 **`apksigner`** 对整包写入 **v2/v3 签名**。"
     },
     "objectives": [
       {
-        "zh-CN": "计算 ZIP 三大区域拼接后的全文件 SHA-256 摘要并校验完整性",
-        "en": "Compute whole-APK signing block digest across ZIP sections"
+        "zh-CN": "为什么在使用 APK Signature Scheme v2/v3 时必须先执行 `zipalign` 再执行 `apksigner`？"
       }
     ],
     "termIds": [
-      "term.apk-v2-sign"
+      "term.zipalign",
+      "term.APK v2/v3",
+      "term.mmap"
     ],
     "exampleIds": [
-      "ex.apk.signing-v2-v3.demo"
-    ],
-    "exerciseIds": [
-      "ex.apk.signing-v2-v3.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.gradle-android-apk.apk-zipalign-sign.drill"
+    ]
   },
   {
-    "id": "apk.aab-split-apks",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "AAB 动态分包与 ABI/DPI 按需下发",
-      "en": "AAB Split APKs by ABI & Density"
-    },
-    "summary": {
-      "zh-CN": "Google Play 根据设备架构（arm64-v8a）和屏幕密度按需组合 Base + Config Split APK，大幅减小下载体积。",
-      "en": "Bundletool serves only device-matching ABI and density config APKs from an AAB."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算按 arm64-v8a + xxhdpi 设备过滤后需下载的总体积",
-        "en": "Compute split APK download size for arm64-v8a + xxhdpi device"
-      }
-    ],
-    "termIds": [
-      "term.aab-splits"
-    ],
-    "exampleIds": [
-      "ex.apk.aab-split-apks.demo"
-    ],
-    "exerciseIds": [
-      "ex.apk.aab-split-apks.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "apk.zipalign-4byte",
-    "domain": "systems",
+    "id": "devtools.gradle-android-apk.abi-splits-aab",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "zipalign 4 字节对齐与 mmap 直读",
-      "en": "zipalign 4-Byte Alignment"
+      "zh-CN": "按 ABI 拆分或上传 AAB 让用户只下载自己芯片架构的库"
     },
     "summary": {
-      "zh-CN": "未压缩资源按 4 字节边界对齐后，Android 运行时可直接 `mmap()` 内存映射读取而无需拷贝到堆。",
-      "en": "Aligning uncompressed APK entries to 4-byte boundaries enables zero-copy mmap()."
+      "zh-CN": "通用 Fat APK 里同时塞进了 `arm64-v8a`、`armeabi-v7a`、`x86_64` 三份 Flutter/C++ 引擎库，平白膨胀几十 MB。上架 Google Play 用 **AAB**、离线分发开 **`--split-per-abi`**，用户手机只下载自己那一份！"
     },
     "objectives": [
       {
-        "zh-CN": "计算非对齐偏移量按 4 字节对齐需要填充的 padding 字节数",
-        "en": "Compute padding bytes needed for 4-byte zipalign"
+        "zh-CN": "Google Play 推荐上传 `.aab`（Android App Bundle）而不是 Fat APK 的核心优势是什么？"
       }
     ],
     "termIds": [
-      "term.zipalign"
+      "term.AAB",
+      "term.ABI Split",
+      "term.包体积"
     ],
     "exampleIds": [
-      "ex.apk.zipalign-4byte.demo"
-    ],
-    "exerciseIds": [
-      "ex.apk.zipalign-4byte.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "apk.assets-bundle",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "APK assets/ 离线种子包嵌入校验",
-      "en": "APK assets/ Offline Seed Verification"
-    },
-    "summary": {
-      "zh-CN": "将 `core.seed` 与 `catalog-index.json` 打包进 `app/src/main/assets/`，保证首次冷启动零网络即可完整学习。",
-      "en": "Bundling core.seed and catalog-index.json in assets/ enables instant offline cold-start."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验 APK 离线资产清单是否包含必需的 seed 与目录索引",
-        "en": "Validate required offline seed and catalog paths in APK assets"
-      }
-    ],
-    "termIds": [
-      "term.apk-assets"
-    ],
-    "exampleIds": [
-      "ex.apk.assets-bundle.demo"
-    ],
-    "exerciseIds": [
-      "ex.apk.assets-bundle.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.gradle-android-apk.abi-splits-aab.drill"
+    ]
   }
 ]

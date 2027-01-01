@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "iot.embedded-mqtt-rtos.mqtt-qos",
+    "title": "MQTT QoS 0/1/2 三档消息投递保障",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "MQTT",
+      "QoS",
+      "物联网"
+    ],
+    "hook": "IoT 设备常在弱网/低电量下运行。MQTT 用三档 QoS 平衡省电与可靠：QoS 0 最多一次、QoS 1 至少一次（可能重复）、QoS 2 恰好一次（4 次握手最费电）。",
+    "predict": {
+      "language": "python",
+      "code": "qos = {0: 'at_most_once', 1: 'at_least_once', 2: 'exactly_once'}\nprint(qos[1])",
+      "options": [
+        {
+          "label": "at_least_once",
+          "isCorrect": true,
+          "feedback": "传感器报警常用 QoS 1 保证必达，云端按消息 ID 去重。"
+        },
+        {
+          "label": "exactly_once",
+          "isCorrect": false,
+          "feedback": "那是 QoS 2。"
+        }
+      ]
+    },
+    "pitfall": "给每秒上报一次的温湿度遥测开 QoS 2 会在弱网下耗尽电池并堵死 Broker 内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 `{0: 'at_most_once', 1: 'at_least_once', 2: 'exactly_once'}` 中最省电的温湿度上报级别（`at_most_once`）。",
+      "starterCode": "qos = {0: 'at_most_once', 1: 'at_least_once', 2: 'exactly_once'}\nprint('')",
+      "expectedOutput": "at_most_once\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `qos[0]`。"
+      ],
+      "solutionCode": "qos = {0: 'at_most_once', 1: 'at_least_once', 2: 'exactly_once'}\nprint(qos[0])"
+    },
+    "review": {
+      "question": "MQTT 主题通配符 `+` 和 `#` 的区别是什么？",
+      "answer": "`+` 只匹配单层路径，`#` 匹配剩余多层路径（且只能放在主题末尾）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "iot.embedded-mqtt-rtos.rtos-priority",
+    "title": "RTOS 抢占式优先级与看门狗",
+    "difficulty": "intermediate",
+    "prereq": [
+      "iot.embedded-mqtt-rtos.mqtt-qos"
+    ],
+    "terms": [
+      "RTOS",
+      "Watchdog",
+      "实时性"
+    ],
+    "hook": "嵌入式 RTOS 保证高优先级任务（如电机刹车中断）可以立刻抢占低优先级任务（如刷新屏幕），并依靠硬件 Watchdog 定时器在软件跑飞时自动复位。",
+    "predict": {
+      "language": "python",
+      "code": "tasks = [(1, 'ui'), (5, 'brake')]\nprint(max(tasks)[1])",
+      "options": [
+        {
+          "label": "brake",
+          "isCorrect": true,
+          "feedback": "优先级 5 高于 1，紧急制动必须最先调度。"
+        },
+        {
+          "label": "ui",
+          "isCorrect": false,
+          "feedback": "UI 刷新优先级较低。"
+        }
+      ]
+    },
+    "pitfall": "在中断服务函数（ISR）里调用阻塞式 `sleep` 或 `malloc` 会导致整个实时系统卡死甚至触发 HardFault。",
+    "drill": {
+      "language": "python",
+      "prompt": "若高优先级任务占 CPU `100%` 且不休眠，低优先级「喂狗」任务是否会饿死（打印 `starved`）？",
+      "starterCode": "high_cpu_pct = 100\nprint('ok')",
+      "expectedOutput": "starved\n",
+      "validationMode": "exact",
+      "hints": [
+        "高优先级独占 CPU 会饿死低优先级任务。"
+      ],
+      "solutionCode": "high_cpu_pct = 100\nprint('starved' if high_cpu_pct >= 100 else 'ok')"
+    },
+    "review": {
+      "question": "嵌入式设备中的硬件看门狗（Watchdog）起什么作用？",
+      "answer": "要求程序定期「喂狗」清零计数器；一旦死锁或跑飞超时未喂狗，硬件自动强制重启系统恢复。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "iot.embedded-mqtt-rtos.deep-sleep",
+    "title": "深度休眠（Deep Sleep）决定电池寿命",
+    "difficulty": "intermediate",
+    "prereq": [
+      "iot.embedded-mqtt-rtos.rtos-priority"
+    ],
+    "terms": [
+      "低功耗",
+      "Deep Sleep",
+      "占空比"
+    ],
+    "hook": "纽扣电池传感器若一直开 Wi-Fi 只撑 1 天；改成「睡 59 秒 + 醒 1 秒上报」的极低占空比模式，续航可以延长到数年。",
+    "predict": {
+      "language": "python",
+      "code": "awake, total = 1, 60\nprint(round(awake / total, 2))",
+      "options": [
+        {
+          "label": "0.02",
+          "isCorrect": true,
+          "feedback": "活跃时间占空比不到 2%，绝大部分时间处于微安级休眠。"
+        },
+        {
+          "label": "0.5",
+          "isCorrect": false,
+          "feedback": "并非一半时间唤醒。"
+        }
+      ]
+    },
+    "pitfall": "唤醒后每次都重新做完整 TLS 握手会拉长射频开机时间，耗电量远高于短报文发送本身。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算总电流均值：`sleep_ma=0.01, active_ma=100, active_sec=1, sleep_sec=99` 的平均 mA（保留 2 位小数，`1.01`）。",
+      "starterCode": "sleep_ma, active_ma = 0.01, 100\nprint(0.0)",
+      "expectedOutput": "1.01\n",
+      "validationMode": "exact",
+      "hints": [
+        "按时间加权平均计算。"
+      ],
+      "solutionCode": "sleep_ma, active_ma = 0.01, 100\navg = (sleep_ma * 99 + active_ma * 1) / 100\nprint(round(avg, 2))"
+    },
+    "review": {
+      "question": "影响物联网电池设备续航最核心的指标是什么？",
+      "answer": "射频模块（Wi-Fi/蜂窝/BLE）的活跃工作占空比与每次唤醒的耗时。"
+    }
+  }
+]

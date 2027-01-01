@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.elf-linking.sections-vs-segments",
+    "title": "Section（链接视图）与 Segment（装载视图）",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "ELF",
+      ".text",
+      "PT_LOAD"
+    ],
+    "hook": "ELF 文件有两种视图：编译链接期按 **Section**（`.text`、`.data`、`.bss`）组织；操作系统装载运行时按权限相同的 **Segment**（`PT_LOAD` 可读可执行 / 可读写）成页映射到内存。",
+    "predict": {
+      "language": "python",
+      "code": "text_kb, bss_kb = 40, 128\nfile_bytes_kb = text_kb\nprint(file_bytes_kb, text_kb + bss_kb)",
+      "options": [
+        {
+          "label": "40 168",
+          "isCorrect": true,
+          "feedback": ".bss 未初始化数据不占磁盘空间，但在内存中会清零分配 128KB。"
+        },
+        {
+          "label": "168 168",
+          "isCorrect": false,
+          "feedback": ".bss 不会写入 ELF 磁盘镜像里。"
+        }
+      ]
+    },
+    "pitfall": "误把巨大的全零全局数组算进静态初始化数据 `.data`（例如写 `= {1}`），会让可执行文件体积暴涨。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某程序 `.text=100KB`、`.data=20KB`、`.bss=300KB`，它在磁盘上至少占多少 KB（`120`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "120\n",
+      "validationMode": "exact",
+      "hints": [
+        ".bss 不占磁盘空间，只需加 .text 和 .data。"
+      ],
+      "solutionCode": "print(100 + 20)"
+    },
+    "review": {
+      "question": "ELF 文件中的 `.bss` 段在磁盘文件中占据实际字节吗？",
+      "answer": "不占，它只在头部记录所需大小，由内核在装载运行前分配并清零。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.elf-linking.plt-got-lazy",
+    "title": "PIC 位置无关代码与 PLT/GOT 延迟绑定",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.elf-linking.sections-vs-segments"
+    ],
+    "terms": [
+      "PLT",
+      "GOT",
+      "Lazy Binding"
+    ],
+    "hook": "共享库（`.so`）被不同进程加载到随机虚拟地址（ASLR），通过 **GOT**（全局偏移表）保存外部函数真实地址，并借助 **PLT** 在首次调用时才解析符号，缩短启动耗时。",
+    "predict": {
+      "language": "python",
+      "code": "calls = 5\nresolves = 1\nprint(resolves, calls - resolves)",
+      "options": [
+        {
+          "label": "1 4",
+          "isCorrect": true,
+          "feedback": "延迟绑定只在首次调用时解析一次符号，后 4 次直接跳转 GOT。"
+        },
+        {
+          "label": "5 0",
+          "isCorrect": false,
+          "feedback": "GOT 缓存了已解析的函数地址。"
+        }
+      ]
+    },
+    "pitfall": "延迟绑定意味着 GOT 在运行时必须可写；注重安全的发行版常启用 `Full RELRO`（`BIND_NOW`）在启动时完成解析并将 GOT 设为只读以防劫持。",
+    "drill": {
+      "language": "python",
+      "prompt": "某进程共调用 `100` 次外部 `printf`，在延迟绑定机制下动态链接器会执行几次符号查找（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "解析后写入 GOT 复用，仅查找 1 次。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "启用 `Full RELRO` 的主要安全收益是什么？",
+      "answer": "在程序启动阶段完成全部重定位并将 GOT 设为只读，防止运行时 GOT 覆写劫持攻击。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.elf-linking.rpath-ld-library",
+    "title": "动态库搜索路径与 RUNPATH/RPATH",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.elf-linking.plt-got-lazy"
+    ],
+    "terms": [
+      "DT_RUNPATH",
+      "LD_LIBRARY_PATH",
+      "$ORIGIN"
+    ],
+    "hook": "Linux 动态链接器 `ld-linux.so` 查找 `.so` 时常结合 `DT_RPATH`、`LD_LIBRARY_PATH`、`DT_RUNPATH` 和 `/etc/ld.so.cache`。可移植包推荐使用 `$ORIGIN/../lib` 相对路径，避免把开发机绝对路径写死。",
+    "predict": {
+      "language": "python",
+      "code": "has_runpath = True\nprint('ok' if has_runpath else 'fail')",
+      "options": [
+        {
+          "label": "ok",
+          "isCorrect": true,
+          "feedback": "配合 $ORIGIN 的 RUNPATH 可随解压目录自由移动。"
+        },
+        {
+          "label": "fail",
+          "isCorrect": false,
+          "feedback": "这里已配置 RUNPATH。"
+        }
+      ]
+    },
+    "pitfall": "排查「`error while loading shared libraries`」时应先跑 `ldd` 或 `readelf -d` 看 `NEEDED` 与 `RUNPATH`，而不是盲目往 `/usr/lib` 拷贝文件。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查可执行文件的依赖树通常使用哪类信息：若缺失 `2` 个 `.so` 且有 `1` 个版本冲突，共几个待修依赖项（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 + 1 = 3。"
+      ],
+      "solutionCode": "print(2 + 1)"
+    },
+    "review": {
+      "question": "在打包绿色版 Linux 程序时，`$ORIGIN` 在 `RUNPATH` 中代表什么？",
+      "answer": "代表当前可执行文件或共享库所在的目录，便于使用相对路径定位依赖库。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "data.lakehouse-iceberg.snapshot-manifest",
+    "title": "Iceberg 快照与 Manifest 元数据层",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Iceberg",
+      "Snapshot",
+      "湖仓一体"
+    ],
+    "hook": "传统 Hive 靠列举海量 HDFS 目录管理分区，极其缓慢。Iceberg 用不可变的 Metadata -> Manifest List -> Manifest File 树追踪每个 Parquet 数据文件。",
+    "predict": {
+      "language": "python",
+      "code": "snapshots = ['s1', 's2', 's3']\nprint(snapshots[-1])",
+      "options": [
+        {
+          "label": "s3",
+          "isCorrect": true,
+          "feedback": "最新提交生成新快照 s3，原子切换元数据指针。"
+        },
+        {
+          "label": "s1",
+          "isCorrect": false,
+          "feedback": "s1 是最早历史快照。"
+        }
+      ]
+    },
+    "pitfall": "高频小文件实时写入（每秒提交一次快照）会急剧膨胀元数据文件数；必须定期运行 Compaction 合并小文件并清理过期快照。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定快照列表 `['s10', 's11', 's12']`，按时间回溯查询倒数第二个快照 ID（`s11`）。",
+      "starterCode": "snapshots = ['s10', 's11', 's12']\nprint('')",
+      "expectedOutput": "s11\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `snapshots[-2]`。"
+      ],
+      "solutionCode": "snapshots = ['s10', 's11', 's12']\nprint(snapshots[-2])"
+    },
+    "review": {
+      "question": "Iceberg 如何实现读写无阻塞的 ACID 事务？",
+      "answer": "新数据先写完 Parquet 文件，最后通过原子 CAS 更新 Metadata 指针生成新 Snapshot，读请求始终读取一致旧快照。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "data.lakehouse-iceberg.partition-pruning",
+    "title": "隐藏分区裁剪加速扫描",
+    "difficulty": "intermediate",
+    "prereq": [
+      "data.lakehouse-iceberg.snapshot-manifest"
+    ],
+    "terms": [
+      "分区裁剪",
+      "Parquet",
+      "Schema 演进"
+    ],
+    "hook": "Iceberg 把 `day(ts)` 等转换规则记录在元数据里（Hidden Partitioning），查询时直接利用每个文件的 `min/max` 统计值跳过无关文件。",
+    "predict": {
+      "language": "python",
+      "code": "files = [('f1', 1, 10), ('f2', 11, 20), ('f3', 21, 30)]\nq = 15\nprint([n for n, lo, hi in files if lo <= q <= hi])",
+      "options": [
+        {
+          "label": "['f2']",
+          "isCorrect": true,
+          "feedback": "只有 f2 的 [11, 20] 区间覆盖查询条件 15。"
+        },
+        {
+          "label": "['f1', 'f2', 'f3']",
+          "isCorrect": false,
+          "feedback": "未利用 min/max 做文件裁剪。"
+        }
+      ]
+    },
+    "pitfall": "用普通 Hive 分区时，业务 SQL 漏写分区列函数就会退化为全表扫描；Iceberg 的隐藏分区对用户 SQL 完全透明。",
+    "drill": {
+      "language": "python",
+      "prompt": "在文件区间 `[('a', 1, 5), ('b', 6, 12), ('c', 13, 20)]` 中统计查询 `q=14` 需扫描的文件数（`1`）。",
+      "starterCode": "files = [('a', 1, 5), ('b', 6, 12), ('c', 13, 20)]\nq = 14\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计满足 `lo <= q <= hi` 的文件数。"
+      ],
+      "solutionCode": "files = [('a', 1, 5), ('b', 6, 12), ('c', 13, 20)]\nq = 14\nprint(sum(1 for _, lo, hi in files if lo <= q <= hi))"
+    },
+    "review": {
+      "question": "什么是 Iceberg 的「隐藏分区」？",
+      "answer": "分区变换由表属性维护，查询时只需写业务字段过滤（如 `ts >= ...`），引擎自动推导出要裁剪的分区，无需用户手写分区列。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "data.lakehouse-iceberg.schema-evolution",
+    "title": "基于列 ID 的安全 Schema 演进",
+    "difficulty": "intermediate",
+    "prereq": [
+      "data.lakehouse-iceberg.partition-pruning"
+    ],
+    "terms": [
+      "Column ID",
+      "Schema",
+      "时间旅行"
+    ],
+    "hook": "Iceberg 给每一列分配永久唯一的整数 Column ID 而非按列名或位置定位，因此重命名、增删或调整列顺序都不会读错旧数据文件。",
+    "predict": {
+      "language": "python",
+      "code": "by_id = {1: 'user_id', 2: 'email_v2'}\nprint(by_id[2])",
+      "options": [
+        {
+          "label": "email_v2",
+          "isCorrect": true,
+          "feedback": "重命名列后 Column ID 2 依然稳定指向同一逻辑列。"
+        },
+        {
+          "label": "user_id",
+          "isCorrect": false,
+          "feedback": "ID 1 对应 user_id。"
+        }
+      ]
+    },
+    "pitfall": "在 Hive/CSV 中删掉中间列再加同名新列会把旧文件里残留的字段值张冠李戴读出来。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知列映射 `{1: 'id', 3: 'amount'}`，检查 ID `3` 的当前列名（`amount`）。",
+      "starterCode": "cols = {1: 'id', 3: 'amount'}\nprint('')",
+      "expectedOutput": "amount\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `cols[3]`。"
+      ],
+      "solutionCode": "cols = {1: 'id', 3: 'amount'}\nprint(cols[3])"
+    },
+    "review": {
+      "question": "为什么 Iceberg 重命名列是 O(1) 的纯元数据操作？",
+      "answer": "因为底层 Parquet 数据通过唯一 Column ID 对齐，重命名只需修改元数据里的名称映射，无需重写任何数据文件。"
+    }
+  }
+]

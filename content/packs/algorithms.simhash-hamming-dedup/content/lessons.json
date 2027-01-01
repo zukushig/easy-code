@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.simhash-hamming-dedup.simhash-sign",
+    "title": "特征加权累加与符号位降维成 64-bit 指纹",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "SimHash",
+      "64-bit 指纹",
+      "降维"
+    ],
+    "hook": "SimHash 把一篇长文章每个词的哈希比特位（1 记作 `+w`，0 记作 `-w`）按权重累加到一个长度 64 的向量中；最后大于 `0` 取 `1`、否则取 `0`，压缩为单个 **64-bit 整数指纹**。",
+    "predict": {
+      "language": "python",
+      "code": "acc = [5, -3, 2, -1]\nbits = ''.join('1' if x > 0 else '0' for x in acc)\nprint(bits)",
+      "options": [
+        {
+          "label": "1010",
+          "isCorrect": true,
+          "feedback": "逐位取符号得到 SimHash 指纹 1010。"
+        },
+        {
+          "label": "0101",
+          "isCorrect": false,
+          "feedback": "正数映射为 1，负数映射为 0。"
+        }
+      ]
+    },
+    "pitfall": "对极短标题（如 3 个字）使用 SimHash 误碰撞率偏高，它最适合几百字以上的文章或网页正文去重。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果累加向量为 `[3, 0, -4, 7]`（规则：严格大于 0 取 1），得到多少个 `1`（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "只有 3 和 7 严格大于 0。"
+      ],
+      "solutionCode": "print(sum(1 for x in [3, 0, -4, 7] if x > 0))"
+    },
+    "review": {
+      "question": "SimHash 的核心特点是什么？",
+      "answer": "将高维文本加权压缩为定长 64-bit 指纹，且内容越相似的文章指纹海明距离越小。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.simhash-hamming-dedup.hamming-xor",
+    "title": "按位异或（XOR）+ Popcount 秒算海明距离",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.simhash-hamming-dedup.simhash-sign"
+    ],
+    "terms": [
+      "海明距离",
+      "XOR",
+      "popcount"
+    ],
+    "hook": "两个 64-bit 指纹的海明距离就是它们二进制位不同的个数。CPU 只需一条 `XOR` 加上 `bit_count()`（popcount 指令），纳秒级即可算出相似度；工程上常用 **`dist <= 3`** 判定为近似重复。",
+    "predict": {
+      "language": "python",
+      "code": "a, b = 0b10110, 0b10011\nprint((a ^ b).bit_count())",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "10110 与 10011 在第 0 位和第 2 位不同，海明距离为 2。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "异或结果为 00101，含两个 1。"
+        }
+      ]
+    },
+    "pitfall": "把整数直接做减法 `abs(a - b)` 判断相似度是完全错的——高位差 1 位数值差就高达 `2^63`。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算二进制数 `0b111000` 和 `0b101010` 的海明距离（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "异或结果 010010 有两个 1。"
+      ],
+      "solutionCode": "print((0b111000 ^ 0b101010).bit_count())"
+    },
+    "review": {
+      "question": "判断两个 64-bit SimHash 指纹是否近似重复时，应该用什么运算计算距离？",
+      "answer": "按位异或后统计 `1` 的个数（`(a ^ b).bit_count()`，即海明距离）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.simhash-hamming-dedup.pigeonhole-split",
+    "title": "抽屉原理把 64 位切 4 段实现毫秒级查重",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.simhash-hamming-dedup.hamming-xor"
+    ],
+    "terms": [
+      "抽屉原理",
+      "分桶索引",
+      "近重复检索"
+    ],
+    "hook": "千万级指纹库里逐一算海明距离依然太慢。如果阈值是 `dist <= 3`，把 64 位指纹**均分成 4 段（每段 16 位）**：依据抽屉原理，海明距离 `<= 3` 的两个指纹**至少有 1 段完全相同**，建 4 张倒排表即可毫秒级召回。",
+    "predict": {
+      "language": "python",
+      "code": "bits = 64\nmax_dist = 3\nsegments = max_dist + 1\nprint(bits // segments)",
+      "options": [
+        {
+          "label": "16",
+          "isCorrect": true,
+          "feedback": "切成 4 段后每段恰好 16 位。"
+        },
+        {
+          "label": "21",
+          "isCorrect": false,
+          "feedback": "需要 k+1 = 4 段才能保证至少 1 段精确相等。"
+        }
+      ]
+    },
+    "pitfall": "分桶命中的候选对只是必要条件而非充分条件，召回后**必须**再算一次完整 64-bit 海明距离确认 `<= 3`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果希望在 `64` 位指纹中零漏检找出海明距离 `<= 7` 的指纹，按抽屉原理需要切成几段（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "max_dist + 1 = 8。"
+      ],
+      "solutionCode": "print(7 + 1)"
+    },
+    "review": {
+      "question": "为什么允许海明距离 `<= 3` 时把 64-bit SimHash 切成 4 段可以保证零漏检？",
+      "answer": "依据抽屉原理，最多 3 个不同比特位最多分布到 3 段中，因此至少还有 1 段完全一致。"
+    }
+  }
+]

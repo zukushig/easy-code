@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.webauthn-passkey.asymmetric-no-shared-secret",
+    "title": "服务端只存公钥：拖库也偷不走任何用户的登录凭证",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Passkey",
+      "WebAuthn",
+      "非对称签名"
+    ],
+    "hook": "传统密码（哪怕加盐哈希）仍属于“共享秘密”，一旦服务端被拖库就面临离线撞库。**WebAuthn / Passkey** 为每个站点生成独立公私钥对：**私钥锁在手机安全芯片里，服务端只保存公钥**，登录就是对服务端随机 challenge 签名。",
+    "predict": {
+      "language": "python",
+      "code": "server_stores = 'public_key'\nprint('phish-leak-safe' if server_stores == 'public_key' else 'crackable')",
+      "options": [
+        {
+          "label": "phish-leak-safe",
+          "isCorrect": true,
+          "feedback": "公钥无法反推私钥，服务端数据库泄露也不会危及用户登录私钥。"
+        },
+        {
+          "label": "crackable",
+          "isCorrect": false,
+          "feedback": "服务端根本没有保存密码哈希。"
+        }
+      ]
+    },
+    "pitfall": "别把 Passkey 里的生物识别误解为“把指纹上传到服务器”；指纹/人脸只用于**本地解锁私钥**，绝不离开设备。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个用户为 `5` 个不同网站创建了 Passkey，每个网站对应的独立公私钥对数量共几对（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "按站点（RP ID）隔离，一站点一对。"
+      ],
+      "solutionCode": "print(5)"
+    },
+    "review": {
+      "question": "使用 WebAuthn / Passkey 时，用户的指纹或人脸信息会被发送到网站服务器吗？",
+      "answer": "不会；生物特征仅在本地设备安全区用于验证并解锁私钥，发送到服务器的只有签名结果。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.webauthn-passkey.rp-id-anti-phishing",
+    "title": "RP ID 域绑定从协议层彻底免疫钓鱼网站",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.webauthn-passkey.asymmetric-no-shared-secret"
+    ],
+    "terms": [
+      "RP ID",
+      "Origin 校验",
+      "防钓鱼"
+    ],
+    "hook": "人类肉眼分不清 `paypa1.com` 和 `paypal.com`，但浏览器和操作系统分得一清二楚！认证器签名时强制校验并把当前页面的 **Origin / RP ID** 签进 `authenticatorData`，**假域名根本唤不出真站点的私钥**。",
+    "predict": {
+      "language": "python",
+      "code": "rp_id, current = 'example.com', 'examp1e.com'\nprint(rp_id == current)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "域名不匹配时认证器直接拒绝签名，天然免疫钓鱼网站。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "数字 1 与字母 l 字符不同，协议层严格阻断。"
+        }
+      ]
+    },
+    "pitfall": "服务端收到断言后必须亲自核对 `clientDataJSON` 中的 `origin`、`challenge` 以及 `rpIdHash`，不可只验证签名本身。",
+    "drill": {
+      "language": "python",
+      "prompt": "验证 `clientDataJSON` 时，必须同时匹配 `challenge`、`origin` 和 `type` 三个字段，全部满足才放行（输出 `3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "challenge、origin、type 共 3 个核心字段。"
+      ],
+      "solutionCode": "print(len(['challenge', 'origin', 'type']))"
+    },
+    "review": {
+      "question": "Passkey 为什么被公认为比短信验证码和 TOTP 6 位动态码更防钓鱼？",
+      "answer": "动态码可以被用户误填入假网站被实时中继；Passkey 由浏览器/系统强制绑定真实 RP ID 域名，钓鱼域根本无法触发签名。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.webauthn-passkey.sign-count-clone",
+    "title": "用 signCount 递增校验识别异常克隆硬件密钥",
+    "difficulty": "advanced",
+    "prereq": [
+      "security.webauthn-passkey.rp-id-anti-phishing"
+    ],
+    "terms": [
+      "signCount",
+      "克隆检测",
+      "同步通行密钥"
+    ],
+    "hook": "硬件安全密钥每次签名都会把内部计数器 `signCount` 加 1。若服务端发现新提交的 **`signCount <= 上次记录值`**（且不全为 0），很可能存在**硬件密钥被非法克隆**的风险。注意云同步 Passkey（iCloud/Google）常恒返 `0`。",
+    "predict": {
+      "language": "python",
+      "code": "prev_cnt, new_cnt = 12, 10\nprint('suspicious' if (prev_cnt > 0 and new_cnt <= prev_cnt) else 'ok')",
+      "options": [
+        {
+          "label": "suspicious",
+          "isCorrect": true,
+          "feedback": "计数器从 12 回退到 10，提示可能存在密钥克隆风险。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "正常硬件密钥每次签名计数应严格递增。"
+        }
+      ]
+    },
+    "pitfall": "因为多端云同步 Passkey 会固定返回 `signCount = 0`，服务端判断克隆异常时务必排除 `prev == 0 and new == 0` 的情形，防止误封正常用户。",
+    "drill": {
+      "language": "python",
+      "prompt": "某硬件安全密钥上次登录 `signCount = 42`，本次正常登录 `signCount` 至少应该是多少（`43`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "43\n",
+      "validationMode": "exact",
+      "hints": [
+        "严格递增，42 + 1 = 43。"
+      ],
+      "solutionCode": "print(42 + 1)"
+    },
+    "review": {
+      "question": "服务端为什么不能在 `signCount == 0` 时直接判定用户 Passkey 被克隆？",
+      "answer": "因为跨设备云同步的软件 Passkey 规范上允许始终报告 `signCount = 0`。"
+    }
+  }
+]

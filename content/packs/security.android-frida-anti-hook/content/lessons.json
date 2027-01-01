@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-frida-anti-hook.trust-server",
+    "title": "关键校验必须放服务端",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "反 Hook",
+      "服务端校验",
+      "纵深防御"
+    ],
+    "hook": "客户端反 Hook 只能抬高成本；付费、权限、核心状态机最终必须由服务端裁决。",
+    "predict": {
+      "language": "text",
+      "code": "客户端反 Hook 的正确安全定位是？",
+      "options": [
+        {
+          "label": "纵深防御的一部分，不能替代服务端鉴权",
+          "isCorrect": true,
+          "feedback": "最终裁决在服务端。"
+        },
+        {
+          "label": "绝对无法破解",
+          "isCorrect": false,
+          "feedback": "客户端受用户设备控制。"
+        }
+      ]
+    },
+    "pitfall": "避免检测到异常直接无提示闪退误杀正常用户。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出最可靠的根本防线关键词（`server-side`）。",
+      "starterCode": "client-only-boolean",
+      "expectedOutput": "server-side\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `server-side verification`。"
+      ],
+      "solutionCode": "server-side verification"
+    },
+    "review": {
+      "question": "为什么不能仅靠本地布尔变量 `isPremium` 控制付费？",
+      "answer": "Frida Hook 改返回值即可绕过。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-frida-anti-hook.maps-check",
+    "title": "检测异常注入库与内存映射",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-frida-anti-hook.trust-server"
+    ],
+    "terms": [
+      "/proc/self/maps",
+      "注入检测",
+      "完整性"
+    ],
+    "hook": "抽样检查 `/proc/self/maps` 与关键函数头完整性，提高动态分析门槛。",
+    "predict": {
+      "language": "text",
+      "code": "查看当前进程共享库内存映射的伪文件是？",
+      "options": [
+        {
+          "label": "/proc/self/maps",
+          "isCorrect": true,
+          "feedback": "可查看内存段权限与 .so 路径。"
+        },
+        {
+          "label": "/etc/passwd",
+          "isCorrect": false,
+          "feedback": "无关。"
+        }
+      ]
+    },
+    "pitfall": "检测逻辑避免单点返回 `true/false`。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出标准内存映射路径（`/proc/self/maps`）。",
+      "starterCode": "path=/tmp/app.log",
+      "expectedOutput": "/proc/self/maps\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `/proc/self/maps`。"
+      ],
+      "solutionCode": "path=/proc/self/maps"
+    },
+    "review": {
+      "question": "为什么避免在检测失败分支打印明显报错文案？",
+      "answer": "方便攻击者按字符串快速定位并 patch。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-frida-anti-hook.cert-integrity",
+    "title": "签名校验与 Play Integrity API",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-frida-anti-hook.maps-check"
+    ],
+    "terms": [
+      "Play Integrity",
+      "签名校验",
+      "防二次打包"
+    ],
+    "hook": "运行时签名哈希比对配合 Play Integrity API（服务端验 token）防御二次打包。",
+    "predict": {
+      "language": "text",
+      "code": "Play Integrity 的 verdict token 应该在哪里验签？",
+      "options": [
+        {
+          "label": "后端服务器",
+          "isCorrect": true,
+          "feedback": "防本地篡改。"
+        },
+        {
+          "label": "仅客户端本地 if",
+          "isCorrect": false,
+          "feedback": "易被 Hook 伪造。"
+        }
+      ]
+    },
+    "pitfall": "敏感接口绑定一次性 `nonce` 防重放。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出防止重放篡改请求的字段名（`nonce`）。",
+      "starterCode": "field=static_word",
+      "expectedOutput": "nonce\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `nonce`。"
+      ],
+      "solutionCode": "field=nonce"
+    },
+    "review": {
+      "question": "盗版二次打包后哪个基础特征一定会改变？",
+      "answer": "APK 签名证书及其 SHA-256 指纹。"
+    }
+  }
+]

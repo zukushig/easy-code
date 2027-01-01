@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-pack-compression-budget.compression-ratio",
+    "title": "监控离线包压缩率与重复资源膨胀",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "压缩率",
+      "体积预算",
+      "离线包"
+    ],
+    "hook": "JSON/Markdown 文本知识包通常能压到原大小的 25%～40%；如果某个版本的压缩率突然飙升到 80% 以上，多半是误混入了已压缩的图片、音频或未去重二进制产物。",
+    "predict": {
+      "language": "python",
+      "code": "raw_mb = 10.0\nzip_mb = 3.2\nprint(round(zip_mb / raw_mb * 100))",
+      "options": [
+        {
+          "label": "32",
+          "isCorrect": true,
+          "feedback": "压缩后仅占原体积的 32%，符合纯文本知识包特征。"
+        },
+        {
+          "label": "68",
+          "isCorrect": false,
+          "feedback": "68% 是节省下来的体积比例。"
+        }
+      ]
+    },
+    "pitfall": "只看压缩后总体积增长而忽略解压后总体积，可能在用户低存储手机上触发解压失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "某知识包解压后 `10000` KB，压缩后 `2500` KB，压缩后大小是原大小的百分之几（`25`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "2500 / 10000 * 100 = 25。"
+      ],
+      "solutionCode": "print(2500 * 100 // 10000)"
+    },
+    "review": {
+      "question": "纯文本知识包压缩后占原体积比例突然升至 80%+，通常暗示什么问题？",
+      "answer": "可能误打包了已压缩媒体资源（图片/视频/音频）或二进制大文件。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-pack-compression-budget.unpack-time-budget",
+    "title": "文件碎片数与首开解压耗时预算",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-pack-compression-budget.compression-ratio"
+    ],
+    "terms": [
+      "小文件碎片",
+      "I/O 开销",
+      "解压预算"
+    ],
+    "hook": "移动端闪存创建成千上万个 1KB 小文件的元数据开销极高：同样 4MB 内容，拆成 4000 个小文件解压耗时可能远大于合并成少数几个索引包。",
+    "predict": {
+      "language": "python",
+      "code": "files = 4000\nms_per_file = 0.5\nprint(int(files * ms_per_file))",
+      "options": [
+        {
+          "label": "2000",
+          "isCorrect": true,
+          "feedback": "仅创建与关闭小文件就可能消耗 2000ms。"
+        },
+        {
+          "label": "200",
+          "isCorrect": false,
+          "feedback": "4000 * 0.5 = 2000 ms。"
+        }
+      ]
+    },
+    "pitfall": "只在桌面 SSD 上测解压速度觉得飞快，忽略了低端 Android 手机 eMMC 随机写极慢的现实。",
+    "drill": {
+      "language": "python",
+      "prompt": "若把 `3000` 个碎片文件打包合并成 `30` 个分片文件，文件句柄创建次数减少了多少倍（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "3000 // 30 = 100。"
+      ],
+      "solutionCode": "print(3000 // 30)"
+    },
+    "review": {
+      "question": "为什么同样总体积的离线包，小文件数量越多在 Android 上解压越慢？",
+      "answer": "移动存储创建大量文件句柄与更新文件系统元数据的随机 I/O 开销远高于顺序写入。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-pack-compression-budget.double-disk-headroom",
+    "title": "预留双倍磁盘余量防止升级失败",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-pack-compression-budget.unpack-time-budget"
+    ],
+    "terms": [
+      "磁盘余量",
+      "StatFs",
+      "安全升级"
+    ],
+    "hook": "安全下载与解压一个离线包时，峰值磁盘占用约等于「压缩包大小 + 解压后大小 + 临时安全余量」。启动更新前用 `StatFs` 检查可用空间，不足时提前友好提示而不是写满崩溃。",
+    "predict": {
+      "language": "python",
+      "code": "zip_mb = 4\nunpacked_mb = 12\nheadroom_mb = 5\nprint(zip_mb + unpacked_mb + headroom_mb)",
+      "options": [
+        {
+          "label": "21",
+          "isCorrect": true,
+          "feedback": "至少需要 21 MB 可用空间才能安全完成下载和临时解压。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "还需额外加上 5 MB 安全余量 headroom_mb。"
+        }
+      ]
+    },
+    "pitfall": "忽略旧版本目录在切换前仍占空间，导致低余量设备升级到一半 `ENOSPC` 失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "压缩包 `5` MB、解压后 `15` MB、安全余量 `10` MB，升级前至少需要检测多少 MB 可用空间（`30`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "30\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 + 15 + 10 = 30。"
+      ],
+      "solutionCode": "print(5 + 15 + 10)"
+    },
+    "review": {
+      "question": "为什么离线包升级前检查可用空间要同时计入压缩包与解压后大小？",
+      "answer": "因为原子替换完成之前，压缩包、新版本临时目录和旧版本会同时占用磁盘。"
+    }
+  }
+]

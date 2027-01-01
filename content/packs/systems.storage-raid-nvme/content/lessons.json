@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.storage-raid-nvme.nvme-64k-queues",
+    "title": "NVMe 用最多 64K 并发队列彻底解放多核 SSD 吞吐",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "NVMe",
+      "多队列",
+      "AHCI 瓶颈"
+    ],
+    "hook": "老式 SATA/AHCI 是给慢速机械盘设计的：**全系统只有 1 条队列、深度仅 32**，多核 CPU 得抢锁排队。**NVMe** 直走 PCIe 通道，支持多达 **65,535 条提交/完成队列**（每条深度 64K），每个 CPU 核独占一条队列零锁狂飙！",
+    "predict": {
+      "language": "python",
+      "code": "sata_q, nvme_q = 32, 65535\nprint(nvme_q > sata_q)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "NVMe 从协议层彻底消除了单队列锁争用瓶颈。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "NVMe 队列数与深度比 AHCI 高出几个数量级。"
+        }
+      ]
+    },
+    "pitfall": "在极速 NVMe SSD 上盲目沿用老式机械盘的复杂电梯调度算法（CFQ）反而增加 CPU 开销，现代 Linux 通常设为 `none`（直通）或 `mq-deadline`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一台 `16` 核服务器给每个物理核心配 `1` 条独立 NVMe IO 队列，总共需要几条并发队列（`16`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "Per-CPU 队列，16 核配 16 条。"
+      ],
+      "solutionCode": "print(16)"
+    },
+    "review": {
+      "question": "NVMe 协议相比传统 SATA/AHCI 在多核服务器上的核心架构优势是什么？",
+      "answer": "支持海量独立的提交/完成队列，允许每个 CPU 核心无锁独占队列并行下发 PCIe IO 请求。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.storage-raid-nvme.raid-levels-capacity",
+    "title": "RAID 0 / 1 / 5 / 6 / 10 的可用容量与容错盘数权衡",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.storage-raid-nvme.nvme-64k-queues"
+    ],
+    "terms": [
+      "RAID 10",
+      "RAID 5",
+      "奇偶校验"
+    ],
+    "hook": "4 块 `1 TB` 盘：`RAID 0`（4 TB，坏 1 全灭）；`RAID 10`（2 TB，高并发随机写王者，最多允许特定各坏 1 盘）；`RAID 5`（**3 TB**，允许坏 1 盘）；`RAID 6`（**2 TB**，允许**任意坏 2 盘**）。",
+    "predict": {
+      "language": "python",
+      "code": "disks, size_tb = 6, 4\nraid5_tb = (disks - 1) * size_tb\nraid6_tb = (disks - 2) * size_tb\nprint(raid5_tb, raid6_tb)",
+      "options": [
+        {
+          "label": "20 16",
+          "isCorrect": true,
+          "feedback": "6 块 4 TB 盘下，RAID 5 可用 20 TB，RAID 6 可用 16 TB。"
+        },
+        {
+          "label": "24 12",
+          "isCorrect": false,
+          "feedback": "RAID 5 损耗 1 块校验盘容量，RAID 6 损耗 2 块。"
+        }
+      ]
+    },
+    "pitfall": "永远记住铁律：**RAID 不是备份！** 误删表、勒索病毒或火灾会瞬间同步毁掉阵列里的所有盘，必须另有异地/离线备份。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用 `8` 块 `2 TB` 硬盘组成 **`RAID 10`** 阵列，最终可用有效存储容量是多少 `TB`（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "RAID 10 容量利用率为 50%：16 / 2 = 8 TB。"
+      ],
+      "solutionCode": "print((8 * 2) // 2)"
+    },
+    "review": {
+      "question": "为什么说“部署了 RAID 6 阵列也绝对不能替代数据备份”？",
+      "answer": "RAID 只防范物理硬盘损坏，无法防备误删除、逻辑损坏、勒索软件加密或整机灾难。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.storage-raid-nvme.raid5-write-hole",
+    "title": "警惕 RAID 5 大盘重建风险与随机小写放大",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.storage-raid-nvme.raid-levels-capacity"
+    ],
+    "terms": [
+      "写惩罚",
+      "重建风险",
+      "ZFS"
+    ],
+    "hook": "向 RAID 5 修改 1 个小块，阵列必须“**读旧数据 + 读旧校验 + 算新校验 + 写新数据 + 写新校验**”（4 倍 IO 写惩罚）。更危险的是 16 TB 大盘阵列坏 1 盘后漫长重建期间，高负载读出第 2 盘坏道就整组全军覆没。",
+    "predict": {
+      "language": "python",
+      "code": "raid5_penalty, raid10_penalty = 4, 2\nprint(raid5_penalty - raid10_penalty)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "RAID 5 随机小写惩罚（4 次 IO）是 RAID 10（2 次 IO）的两倍。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "RAID 5 需 2 读 + 2 写 = 4 次 IO，RAID 10 只需 2 次镜像写。"
+        }
+      ]
+    },
+    "pitfall": "高并发数据库写负载优先选 **RAID 10**（或云盘多副本），避免使用写惩罚高的 RAID 5。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果业务产生 `500` 次随机小写请求，在 `RAID 5`（4x 写惩罚）下会转化为底层多少次物理磁盘 IO（`2000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2000\n",
+      "validationMode": "exact",
+      "hints": [
+        "500 * 4 = 2000。"
+      ],
+      "solutionCode": "print(500 * 4)"
+    },
+    "review": {
+      "question": "高随机写入压力的核心数据库为什么通常偏好 RAID 10 而不是 RAID 5？",
+      "answer": "RAID 10 没有奇偶校验计算和读改写开销（写惩罚 2 vs 4），且单盘故障后的重建速度远快于 RAID 5。"
+    }
+  }
+]

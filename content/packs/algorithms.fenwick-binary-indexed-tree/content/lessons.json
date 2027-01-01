@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.fenwick-binary-indexed-tree.lowbit",
+    "title": "lowbit = i & -i 跳跃管辖区间",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Fenwick Tree",
+      "BIT",
+      "lowbit"
+    ],
+    "hook": "树状数组用补码技巧 `i & -i` 提取整数最低位的 `1`，让单点更新与前缀和查询都在 `O(log N)` 内完成且代码不到 10 行。",
+    "predict": {
+      "language": "python",
+      "code": "i = 6\nprint(i & -i)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "6 的二进制为 110，最低位 1 对应的权值为 2。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "4 是最高位 1。"
+        }
+      ]
+    },
+    "pitfall": "树状数组下标必须从 **`1` 开始**（1-indexed）！误传 `i = 0` 会导致 `0 & -0 == 0` 进入死循环。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算整数 `12`（二进制 `1100`）的 `lowbit` 值（`4`）。",
+      "starterCode": "i = 12\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `i & -i`。"
+      ],
+      "solutionCode": "i = 12\nprint(i & -i)"
+    },
+    "review": {
+      "question": "为什么树状数组的下标必须从 1 开始而不能从 0 开始？",
+      "answer": "因为 `lowbit(0) = 0`，在 `i += i & -i` 更新循环里会永远停留在 0 引发死循环。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.fenwick-binary-indexed-tree.bit-add-sum",
+    "title": "单点加更新与前缀和查询",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.fenwick-binary-indexed-tree.lowbit"
+    ],
+    "terms": [
+      "前缀和",
+      "单点更新",
+      "BIT"
+    ],
+    "hook": "更新时不断向上爬父节点 `i += i & -i`；查前缀和时不断向左跳管辖块 `i -= i & -i`。",
+    "predict": {
+      "language": "python",
+      "code": "bit = [0] * 5\ndef add(i, v):\n    while i < 5: bit[i] += v; i += i & -i\nadd(1, 3); add(2, 4)\nprint(bit[2])",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "节点 2 的 lowbit=2，正好管辖 [1, 2] 之和 3+4=7。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "节点 1 更新时也会同步加到节点 2。"
+        }
+      ]
+    },
+    "pitfall": "在区间 `[l, r]` 求和时忘了写 `query(r) - query(l - 1)` 而写成 `query(r) - query(l)`，会漏掉左端点 `l` 本身的值。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 `n=4` 的空 BIT 中执行 `add(2, 5)` 与 `add(4, 3)`，打印总前缀和 `query(4)`（`8`）。",
+      "starterCode": "n = 4\nbit = [0] * (n + 1)\nprint(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "标准 `add` 与 `query` 模板。"
+      ],
+      "solutionCode": "n = 4\nbit = [0] * (n + 1)\ndef add(i, v):\n    while i <= n:\n        bit[i] += v\n        i += i & -i\ndef query(i):\n    s = 0\n    while i > 0:\n        s += bit[i]\n        i -= i & -i\n    return s\nadd(2, 5)\nadd(4, 3)\nprint(query(4))"
+    },
+    "review": {
+      "question": "树状数组相比普通线段树有什么优势和局限？",
+      "answer": "代码极短、常数极小、内存只需 `N+1`；但它主要擅长可逆前缀运算（加减、异或），不能直接支持一般区间最大值查询。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.fenwick-binary-indexed-tree.range-query",
+    "title": "双前缀相减计算任意区间和",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.fenwick-binary-indexed-tree.bit-add-sum"
+    ],
+    "terms": [
+      "区间求和",
+      "BIT",
+      "逆序对"
+    ],
+    "hook": "求闭区间 `[l, r]` 的元素和只需 `query(r) - query(l - 1)`，一次更新与查询仅需几次位运算。",
+    "predict": {
+      "language": "python",
+      "code": "pre = [0, 2, 5, 9]\nprint(pre[3] - pre[1])",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "闭区间 [2, 3] 和为 pre[3] - pre[1] = 7。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "错用了 pre[3] - pre[2]。"
+        }
+      ]
+    },
+    "pitfall": "统计逆序对时未先做坐标离散化，遇到 `10^9` 大数值会直接开爆 BIT 数组内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知前缀查询 `q={1: 3, 2: 8, 3: 10}`，计算闭区间 `[2, 3]` 的和（`7`）。",
+      "starterCode": "q = {0: 0, 1: 3, 2: 8, 3: 10}\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `q[3] - q[1]`。"
+      ],
+      "solutionCode": "q = {0: 0, 1: 3, 2: 8, 3: 10}\nprint(q[3] - q[1])"
+    },
+    "review": {
+      "question": "用树状数组求包含 `10^9` 级大整数的逆序对前必须先做什么？",
+      "answer": "离散化（坐标压缩）将值域映射到 `1..N` 连续小整数范围。"
+    }
+  }
+]

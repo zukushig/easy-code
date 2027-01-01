@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "api.rest-graphql.cursor-page",
+    "title": "游标分页消除深翻页抖动",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "REST",
+      "游标分页",
+      "OFFSET"
+    ],
+    "hook": "传统 `OFFSET 100000` 会让数据库先扫描并丢弃十万行，且中途插入新数据会导致重复/漏行。游标分页直接从上一页最后一条 `id > cursor` 走索引定位。",
+    "predict": {
+      "language": "python",
+      "code": "rows = [10, 20, 30, 40]\ncursor = 20\nprint([r for r in rows if r > cursor][:2])",
+      "options": [
+        {
+          "label": "[30, 40]",
+          "isCorrect": true,
+          "feedback": "从游标 20 之后精确取 2 条，无重复无漏行。"
+        },
+        {
+          "label": "[20, 30]",
+          "isCorrect": false,
+          "feedback": "条件是严格大于 `>`。"
+        }
+      ]
+    },
+    "pitfall": "把游标直接暴露成未校验的 SQL 片段存在注入风险；通常做不透明 Base64 编码。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `rows = [1, 3, 5, 7, 9]`、`cursor=3, limit=2`，打印下一页元素用逗号拼接（`5,7`）。",
+      "starterCode": "rows = [1, 3, 5, 7, 9]\ncursor, limit = 3, 2\nprint('')",
+      "expectedOutput": "5,7\n",
+      "validationMode": "exact",
+      "hints": [
+        "筛出 `x > cursor` 后取前 `limit` 个。"
+      ],
+      "solutionCode": "rows = [1, 3, 5, 7, 9]\ncursor, limit = 3, 2\nprint(','.join(str(x) for x in rows if x > cursor)[:3])"
+    },
+    "review": {
+      "question": "游标分页相比 OFFSET/LIMIT 有哪两大核心优势？",
+      "answer": "深翻页依然 O(log N) 稳定走索引，且翻页期间插入/删除新记录不会导致重复或跳过数据。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "api.rest-graphql.idempotency-key",
+    "title": "Idempotency-Key 让 POST 支付可安全重试",
+    "difficulty": "intermediate",
+    "prereq": [
+      "api.rest-graphql.cursor-page"
+    ],
+    "terms": [
+      "幂等键",
+      "POST",
+      "支付"
+    ],
+    "hook": "网络超时不知道扣款到底成功没？客户端生成唯一 `Idempotency-Key` 放在请求头，服务端遇到重复 key 直接返回首次缓存响应，绝不二次扣款。",
+    "predict": {
+      "language": "python",
+      "code": "cache = {'k1': 'paid_100'}\nprint(cache.get('k1', 'new'))",
+      "options": [
+        {
+          "label": "paid_100",
+          "isCorrect": true,
+          "feedback": "命中已有幂等键，直接返回上次结果不再扣款。"
+        },
+        {
+          "label": "new",
+          "isCorrect": false,
+          "feedback": "`k1` 已存在于幂等表中。"
+        }
+      ]
+    },
+    "pitfall": "幂等键如果不设 TTL 或不绑定用户/请求体摘要，会被恶意复用或无限膨胀存储。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟幂等表 `cache = {'u1-k1': 'ok'}`，检查新请求 `'u1-k2'` 返回 `'new'`（打印 `new`）。",
+      "starterCode": "cache = {'u1-k1': 'ok'}\nkey = 'u1-k2'\nprint('')",
+      "expectedOutput": "new\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `cache.get(key, 'new')`。"
+      ],
+      "solutionCode": "cache = {'u1-k1': 'ok'}\nkey = 'u1-k2'\nprint(cache.get(key, 'new'))"
+    },
+    "review": {
+      "question": "为什么 HTTP `PUT/DELETE` 天然要求幂等，而 `POST` 扣款需要额外加 `Idempotency-Key`？",
+      "answer": "标准语义下 `POST` 每次调用都可能产生新副作用（如新建订单/扣款），需要业务幂等键保护重试安全。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "api.rest-graphql.graphql-n1",
+    "title": "GraphQL N+1 查询与 DataLoader 批处理",
+    "difficulty": "intermediate",
+    "prereq": [
+      "api.rest-graphql.idempotency-key"
+    ],
+    "terms": [
+      "GraphQL",
+      "N+1",
+      "DataLoader"
+    ],
+    "hook": "GraphQL 查 20 篇文章及其作者时，朴素 resolver 会执行 `1` 次查文章 + `20` 次查作者。`DataLoader` 在同一事件循环周期把 20 个 ID 合并成 1 条 `WHERE id IN (...)`。",
+    "predict": {
+      "language": "python",
+      "code": "n = 20\nprint(1 + n, 1 + 1)",
+      "options": [
+        {
+          "label": "21 2",
+          "isCorrect": true,
+          "feedback": "DataLoader 将 21 次数据库往返合并为 2 次。"
+        },
+        {
+          "label": "2 21",
+          "isCorrect": false,
+          "feedback": "顺序写反了。"
+        }
+      ]
+    },
+    "pitfall": "不限制 GraphQL 查询嵌套深度和复杂度，恶意客户端发一个 10 层循环嵌套查询就能打穿整个 API。",
+    "drill": {
+      "language": "python",
+      "prompt": "查 `50` 条订单及其买家信息，计算 DataLoader 批处理相比朴素 N+1 节省的 SQL 次数（`49`）。",
+      "starterCode": "n = 50\nprint(0)",
+      "expectedOutput": "49\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `(1 + n) - 2`。"
+      ],
+      "solutionCode": "n = 50\nprint((1 + n) - 2)"
+    },
+    "review": {
+      "question": "GraphQL 解决了 REST 的什么痛点，又引入了什么新风险？",
+      "answer": "解决了 Over-fetching / Under-fetching，但引入了 N+1 查询与深层嵌套 DoS 风险，需配合 DataLoader 与复杂度限流。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-vacuum-incremental.freelist-pages",
+    "title": "DELETE 默认不缩小文件，只把页放进 freelist",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "freelist",
+      "PRAGMA freelist_count",
+      "文件空洞"
+    ],
+    "hook": "在 SQLite 中删除一半数据后，磁盘文件大小通常纹丝不动——被释放的页只是放进了内部 **freelist** 供未来写入复用。可以用 `PRAGMA freelist_count` 查看当前空闲页数量。",
+    "predict": {
+      "language": "python",
+      "code": "page_kb = 4\nfreelist = 500\nprint(freelist * page_kb)",
+      "options": [
+        {
+          "label": "2000",
+          "isCorrect": true,
+          "feedback": "500 个 4KB 空闲页占用了约 2000KB（~2MB）未归还给操作系统。"
+        },
+        {
+          "label": "500",
+          "isCorrect": false,
+          "feedback": "需乘以每页大小 4KB。"
+        }
+      ]
+    },
+    "pitfall": "只看 `ls -lh app.db` 就以为 `DELETE` 没生效，其实数据已被删除，只是文件未收缩。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `page_size=4KB` 且 `freelist_count=250`，文件里有多大空洞（KB）（`1000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1000\n",
+      "validationMode": "exact",
+      "hints": [
+        "250 * 4 = 1000。"
+      ],
+      "solutionCode": "print(250 * 4)"
+    },
+    "review": {
+      "question": "SQLite 执行大量 `DELETE` 后，数据库文件体积为什么通常不会立刻变小？",
+      "answer": "SQLite 默认将被释放的页加入内部 freelist 以便后续写入复用，不会立即把空间归还文件系统。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-vacuum-incremental.incremental-vacuum",
+    "title": "auto_vacuum=INCREMENTAL 分批平滑回收",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-vacuum-incremental.freelist-pages"
+    ],
+    "terms": [
+      "INCREMENTAL",
+      "分批回收",
+      "防卡顿"
+    ],
+    "hook": "全量 `VACUUM` 会锁库重写整个文件并需要双倍临时磁盘空间。建表前设置 `PRAGMA auto_vacuum = INCREMENTAL;` 后，即可在空闲期按需调用 `PRAGMA incremental_vacuum(100);` 每次只搬运少量页。",
+    "predict": {
+      "language": "python",
+      "code": "free_pages = 350\nbatch = 100\nprint((free_pages + batch - 1) // batch)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "分批每次回收 100 页，4 次即可平滑释放全部 350 个空闲页。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "3 次后还剩 50 页未回收。"
+        }
+      ]
+    },
+    "pitfall": "`auto_vacuum` 模式必须在数据库**尚无表（空库）**时设置才直接生效；已有大库切换需补跑一次全量 `VACUUM`。",
+    "drill": {
+      "language": "python",
+      "prompt": "剩余 `400` 个空闲页，每次调用 `incremental_vacuum(80)`，需要调用几次全部回收完毕（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "400 // 80 = 5。"
+      ],
+      "solutionCode": "print(400 // 80)"
+    },
+    "review": {
+      "question": "相比全量 `VACUUM`，移动端为什么更推荐 `auto_vacuum = INCREMENTAL`？",
+      "answer": "可以分小批平滑回收空闲页，避免长时间独占写锁和双倍临时磁盘峰值。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-vacuum-incremental.threshold-trigger",
+    "title": "按空闲率阈值在充电/后台触发回收",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-vacuum-incremental.incremental-vacuum"
+    ],
+    "terms": [
+      "空闲率",
+      "WorkManager",
+      "预算控制"
+    ],
+    "hook": "每次小删除后立刻回收只会徒增闪存磨损。合理策略是当 `freelist_count / page_count >= 20%` 时，才调度后台任务执行增量回收。",
+    "predict": {
+      "language": "python",
+      "code": "free_p, total_p = 250, 1000\nratio = free_p / total_p * 100\nprint(ratio >= 20)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "空闲率达到 25%（超过 20% 阈值），值得触发后台回收。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "250 / 1000 = 25% >= 20%。"
+        }
+      ]
+    },
+    "pitfall": "在每次 App 启动首屏主线程里跑 `VACUUM`，会把用户冷启动拖慢数秒甚至引发 ANR。",
+    "drill": {
+      "language": "python",
+      "prompt": "数据库总计 `2000` 页，若设 `20%` 空闲率阈值，至少出现多少空闲页才触发回收（`400`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "400\n",
+      "validationMode": "exact",
+      "hints": [
+        "2000 * 0.2 = 400。"
+      ],
+      "solutionCode": "print(2000 // 5)"
+    },
+    "review": {
+      "question": "什么时候执行 SQLite 增量回收或 `VACUUM` 对用户体验影响最小？",
+      "answer": "当空闲页占比超过阈值时，交由后台空闲/充电调度任务执行，避开主线程与启动路径。"
+    }
+  }
+]

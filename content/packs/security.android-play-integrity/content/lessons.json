@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-play-integrity.nonce-binding",
+    "title": "绑定服务端一次性 Nonce 防重放",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Play Integrity",
+      "nonce",
+      "防重放"
+    ],
+    "hook": "请求 Play Integrity 令牌时必须传入服务端生成的随机 `nonce`（或对关键业务请求参数做哈希后生成的 nonce），防止黑产抓包复用旧设备的合法令牌。",
+    "predict": {
+      "language": "python",
+      "code": "req_hash = 'a1b2c3'\ntoken_nonce = 'a1b2c3'\nprint(req_hash == token_nonce)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "令牌中的 nonce 与本次请求摘要一致，确认绑定无篡改。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "两个哈希字符串完全相同。"
+        }
+      ]
+    },
+    "pitfall": "直接将空字符串或固定常量作为 `nonce`，攻击者一次抓包就能无限重放伪造高信誉请求。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 nonce 绑定 `(userId, ts)` 并在 5 分钟内有效，300 秒后 `age=320` 是否过期（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "320 > 300。"
+      ],
+      "solutionCode": "print(320 > 300)"
+    },
+    "review": {
+      "question": "将请求体哈希放进 Play Integrity nonce 中的额外好处是什么？",
+      "answer": "不仅防重放，还能确保该令牌专用于当前这份请求参数而不能被挪用篡改。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-play-integrity.verdicts-matrix",
+    "title": "解包三类 Integrity Verdict 分级决策",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-play-integrity.nonce-binding"
+    ],
+    "terms": [
+      "MEETS_DEVICE_INTEGRITY",
+      "appRecognitionVerdict",
+      "分级风控"
+    ],
+    "hook": "Play Integrity 返回三类裁决：应用完整性（是否被重签篡改）、设备完整性（是否通过硬件认证）及账号许可。高风险操作（如支付/领券）可要求全过，普通浏览可优雅降级或二次验证。",
+    "predict": {
+      "language": "python",
+      "code": "verdicts = {'app': 'PLAY_RECOGNIZED', 'device': 'MEETS_DEVICE_INTEGRITY'}\nprint(len(verdicts) == 2)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "同时校验应用层与设备层裁决才能完整评估风险。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "字典包含两个核心维度。"
+        }
+      ]
+    },
+    "pitfall": "只做一刀切「不通过直接闪退」会误伤大量使用定制 ROM 或无 GMS 服务的正常用户，导致投诉与差评。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `device_verdict = 'NONE'` 时，高风险交易返回 `challenge` 还是 `allow`（`challenge`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "challenge\n",
+      "validationMode": "exact",
+      "hints": [
+        "不满足设备完整性时应触发额外验证。"
+      ],
+      "solutionCode": "v = 'NONE'\nprint('allow' if v == 'MEETS_DEVICE_INTEGRITY' else 'challenge')"
+    },
+    "review": {
+      "question": "面对未通过设备完整性校验的请求，为何推荐分级风控而非全部直接封禁？",
+      "answer": "避免误伤正常用户（如无 GMS 设备），按业务风险等级采取放行、验证码或人工审核。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-play-integrity.server-decrypt",
+    "title": "禁止在客户端本地解包决策令牌",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-play-integrity.verdicts-matrix"
+    ],
+    "terms": [
+      "服务端验签",
+      "JWE/JWS",
+      "零信任"
+    ],
+    "hook": "Integrity Token 必须原封不动上传到自有服务端，由服务端调用 Google API（或持有私钥本地验签解密）做出裁决。客户端绝不能自己判断「我是否合法」。",
+    "predict": {
+      "language": "python",
+      "code": "verify_side = 'server'\nprint(verify_side == 'client')",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "客户端可被 Hook 篡改，最终信任锚必须在服务端。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "安全裁决只能由受控服务端做出。"
+        }
+      ]
+    },
+    "pitfall": "在客户端缓存 `isTrusted = true` 布尔标志并长期免检，攻击者只需改一个 SharedPreferences 键值即可永久绕过。",
+    "drill": {
+      "language": "python",
+      "prompt": "令牌必须经由 `client -> server -> google_verify` 几跳验证（`3` 节点，`2` 跳，输出 `2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 个节点间有 2 条传输跳。"
+      ],
+      "solutionCode": "print(len(['client', 'server', 'google_verify']) - 1)"
+    },
+    "review": {
+      "question": "Play Integrity 令牌为何不能在客户端本地解密后自己决定放行？",
+      "answer": "客户端运行在用户不可控环境中，解密逻辑和返回布尔值极易被逆向篡改。"
+    }
+  }
+]

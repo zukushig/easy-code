@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "architecture.resilience.circuit-breaker",
+    "title": "熔断器三态机（Closed/Open/Half-Open）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "熔断器",
+      "级联雪崩",
+      "Half-Open"
+    ],
+    "hook": "下游服务持续超时会占满上游线程池引发级联故障。熔断器在错误率超阈值时跳到 `Open` 快速失败，冷却后进 `Half-Open` 放行少量探针验证恢复。",
+    "predict": {
+      "language": "python",
+      "code": "fail_rate, threshold = 0.6, 0.5\nstate = 'OPEN' if fail_rate >= threshold else 'CLOSED'\nprint(state)",
+      "options": [
+        {
+          "label": "OPEN",
+          "isCorrect": true,
+          "feedback": "失败率 60% 达到 50% 阈值，立即熔断快速失败。"
+        },
+        {
+          "label": "CLOSED",
+          "isCorrect": false,
+          "feedback": "阈值已触发，不能继续放行全量流量。"
+        }
+      ]
+    },
+    "pitfall": "熔断打开后直接抛 500 而不提供降级兜底（如静态缓存、默认值）会让用户端体验剧烈恶化。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `fails=6, total=10, threshold=0.5` 时熔断器状态（打印 `OPEN` 或 `CLOSED`）。",
+      "starterCode": "fails, total, threshold = 6, 10, 0.5\nprint('CLOSED')",
+      "expectedOutput": "OPEN\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `fails / total >= threshold`。"
+      ],
+      "solutionCode": "fails, total, threshold = 6, 10, 0.5\nprint('OPEN' if fails / total >= threshold else 'CLOSED')"
+    },
+    "review": {
+      "question": "熔断器处于 Half-Open 状态时起什么作用？",
+      "answer": "只放行极少量试探请求；若全部成功则恢复 Closed，一旦失败则重新跳回 Open 继续冷却。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.resilience.bulkhead",
+    "title": "舱壁隔离（Bulkhead）防资源耗尽",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.resilience.circuit-breaker"
+    ],
+    "terms": [
+      "舱壁模式",
+      "线程池隔离",
+      "容错"
+    ],
+    "hook": "借鉴船舱水密隔板设计：给推荐、支付、评论等不同依赖分配独立的线程池或信号量，某一个慢接口最多耗尽自己的隔舱，绝不会淹没核心交易链路。",
+    "predict": {
+      "language": "python",
+      "code": "pools = {'pay': 10, 'rec': 4}\nprint(pools['pay'])",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "即使推荐池占满，支付仍保留 10 个独立并发槽位。"
+        },
+        {
+          "label": "14",
+          "isCorrect": false,
+          "feedback": "不同隔舱配额不能互相挪用。"
+        }
+      ]
+    },
+    "pitfall": "把大量并发信号量全设为无界队列会让请求在内存里无限堆积，最终触发 OOM 而非快速拒绝。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算扣除慢依赖 `rec=4` 耗尽后，剩余可用健康槽位总数 `pools={'pay': 10, 'auth': 6, 'rec': 4}`（`16`）。",
+      "starterCode": "pools = {'pay': 10, 'auth': 6, 'rec': 4}\nprint(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "排除 `'rec'` 后对其余池子容量求和。"
+      ],
+      "solutionCode": "pools = {'pay': 10, 'auth': 6, 'rec': 4}\nprint(sum(v for k, v in pools.items() if k != 'rec'))"
+    },
+    "review": {
+      "question": "舱壁隔离相比单纯设置超时有什么额外收益？",
+      "answer": "超时只能限制单次等待时长，舱壁隔离能从并发容量上彻底阻断慢依赖对核心链路线程/连接的挤占。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "architecture.resilience.load-shedding",
+    "title": "过载保护与优先级卸载（Load Shedding）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "architecture.resilience.bulkhead"
+    ],
+    "terms": [
+      "Load Shedding",
+      "过载保护",
+      "降级"
+    ],
+    "hook": "当 CPU 或队列深度逼近系统拐点时，主动丢弃低优先级流量（如日志埋点、非核心推荐），确保登录、下单等高优请求保持正常延迟。",
+    "predict": {
+      "language": "python",
+      "code": "reqs = [('p0', 'order'), ('p2', 'badge'), ('p0', 'pay')]\nkept = [n for p, n in reqs if p == 'p0']\nprint(','.join(kept))",
+      "options": [
+        {
+          "label": "order,pay",
+          "isCorrect": true,
+          "feedback": "过载时只保留 p0 核心业务，优先卸载 p2。"
+        },
+        {
+          "label": "order,badge,pay",
+          "isCorrect": false,
+          "feedback": "未执行低优先级卸载。"
+        }
+      ]
+    },
+    "pitfall": "没有设定排队上限的过载卸载会在队列排空前一直处理早已超时的「僵尸请求」，浪费大量有效算力。",
+    "drill": {
+      "language": "python",
+      "prompt": "从 `reqs = [('p1', 'a'), ('p0', 'b'), ('p2', 'c'), ('p0', 'd')]` 中统计保留的 `p0` 请求数（`2`）。",
+      "starterCode": "reqs = [('p1', 'a'), ('p0', 'b'), ('p2', 'c'), ('p0', 'd')]\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `p == 'p0'` 的数量。"
+      ],
+      "solutionCode": "reqs = [('p1', 'a'), ('p0', 'b'), ('p2', 'c'), ('p0', 'd')]\nprint(sum(1 for p, _ in reqs if p == 'p0'))"
+    },
+    "review": {
+      "question": "为什么过载时「早拒绝」比「排队慢慢处理」更好？",
+      "answer": "因为超长排队会让所有请求都超时返回失败，并白白耗尽 CPU 和内存，导致系统无法自行恢复。"
+    }
+  }
+]

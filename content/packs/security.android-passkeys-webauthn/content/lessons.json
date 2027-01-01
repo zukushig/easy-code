@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-passkeys-webauthn.public-key-auth",
+    "title": "Passkeys 无密码公钥认证模型",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Passkeys",
+      "WebAuthn",
+      "FIDO2"
+    ],
+    "hook": "Passkeys 用非对称密钥对取代密码：私钥安全留在用户设备/密码管理器中永不上传，服务端只保存公钥。即使服务端数据库整体泄露，攻击者也无法冒充登录。",
+    "predict": {
+      "language": "python",
+      "code": "stored_on_server = 'public_key'\nprint(stored_on_server == 'password')",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "服务端不再保存用户密码或可撞库的哈希。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "服务端仅保存公钥。"
+        }
+      ]
+    },
+    "pitfall": "允许用户在任意域名下无校验地通过 Passkey 登录；WebAuthn 的核心优势正是依靠 `rpId` 绑定域名实现原生防钓鱼。",
+    "drill": {
+      "language": "python",
+      "prompt": "若服务端仅存公钥，攻击者脱库后拿到的可用私钥数量是多少（`0`）。",
+      "starterCode": "print(99)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "私钥从未离开用户设备。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "Passkeys 相比传统密码如何从根源上抵御钓鱼网站？",
+      "answer": "认证器会校验当前来源域名是否严格匹配注册时的 RP ID，假冒域名无法触发私钥签名。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-passkeys-webauthn.asset-links",
+    "title": "Digital Asset Links 绑定 App 与域名",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-passkeys-webauthn.public-key-auth"
+    ],
+    "terms": [
+      "assetlinks.json",
+      "rpId",
+      "SHA-256 指纹"
+    ],
+    "hook": "Android 应用要与网站共享 Passkey，必须在域名 `/.well-known/assetlinks.json` 部署关联文件，声明 App 包名及签名证书的 SHA-256 指纹。",
+    "predict": {
+      "language": "python",
+      "code": "path = '/.well-known/assetlinks.json'\nprint(path.endswith('assetlinks.json'))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "系统会通过 HTTPS 拉取该固定路径校验双向绑定。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "路径以 assetlinks.json 结尾。"
+        }
+      ]
+    },
+    "pitfall": "只填了 Debug 签名指纹却漏了 Play App Signing / Release 签名指纹，会导致正式包调用 Credential Manager 报域名校验失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "同时支持 debug 和 release 两个签名包时，assetlinks 中至少需要配置几个 SHA-256 指纹（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "每个签名证书对应一个指纹。"
+      ],
+      "solutionCode": "print(1 + 1)"
+    },
+    "review": {
+      "question": "为什么 Release 包的 Passkey 突然报错而 Debug 包正常？",
+      "answer": "通常是 assetlinks.json 忘记加入正式版签名证书（或 Google Play 重签证书）的 SHA-256 指纹。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-passkeys-webauthn.challenge-verify",
+    "title": "服务端 Challenge 校验与 signCount 防克隆",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-passkeys-webauthn.asset-links"
+    ],
+    "terms": [
+      "challenge",
+      "signCount",
+      "防重放"
+    ],
+    "hook": "每次登录服务端生成一次性随机 `challenge`，验签时不仅核对签名，还要比对 `origin`、`rpIdHash` 及 `signCount` 是否异常倒退（用于侦测克隆认证器）。",
+    "predict": {
+      "language": "python",
+      "code": "old_count, new_count = 5, 6\nprint(new_count > old_count)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "签名计数器正常递增。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "6 > 5，无异常倒退。"
+        }
+      ]
+    },
+    "pitfall": "忽略校验 `challenge` 是否已被消费或过期，会让同一份 WebAuthn 签名响应可被反复重放登录。",
+    "drill": {
+      "language": "python",
+      "prompt": "若数据库记录 `signCount=10`，收到断言 `signCount=8`（非 0），是否触发克隆告警（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "非零且未严格递增即需告警。"
+      ],
+      "solutionCode": "old_c, new_c = 10, 8\nprint(new_c != 0 and new_c <= old_c)"
+    },
+    "review": {
+      "question": "WebAuthn 服务端验签时若发现非零的 signCount 未递增甚至变小，意味着什么？",
+      "answer": "可能发生了认证器密钥被克隆并多处并发使用的异常风险。"
+    }
+  }
+]

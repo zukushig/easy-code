@@ -1,192 +1,71 @@
 [
   {
     "id": "security.android-app-links-assetlinks.auto-verify",
-    "domain": "security",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "autoVerify 声明约束",
-      "en": "autoVerify Declaration"
+      "zh-CN": "autoVerify 与消除弹窗劫持"
     },
     "summary": {
-      "zh-CN": "intent-filter 需声明 autoVerify=true 且仅含 HTTPS。",
-      "en": "Declare autoVerify=true with https scheme for verified links."
+      "zh-CN": "普通 `https://` Deep Link 会让系统弹出「选择打开方式」选择器，恶意 App 可以抢注同路径劫持链接；加上 `android:autoVerify=\"true\"` 并完成域名双向验证后，链接会直接安全落到你的 App。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证autoVerify 声明约束",
-        "en": "Understand and verify autoVerify Declaration"
+        "zh-CN": "配置 `assetlinks.json` 时哪两个 HTTP 细节最容易导致验证静默失败？"
       }
     ],
     "termIds": [
-      "term.security.android-app-links-assetlinks.auto-verify"
+      "term.App Links",
+      "term.autoVerify",
+      "term.Deep Link"
     ],
     "exampleIds": [
-      "ex.security.android-app-links-assetlinks.auto-verify.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-app-links-assetlinks.auto-verify.exercise"
+      "ex.security.android-app-links-assetlinks.auto-verify.drill"
     ]
   },
   {
-    "id": "security.android-app-links-assetlinks.sha256-fp",
-    "domain": "security",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "签名指纹格式校验",
-      "en": "SHA-256 Fingerprint Format"
-    },
-    "summary": {
-      "zh-CN": "assetlinks.json 证书指纹为 32 字节大写十六进制冒号分隔。",
-      "en": "Verify 32-byte colon-separated uppercase SHA-256 fingerprint."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证签名指纹格式校验",
-        "en": "Understand and verify SHA-256 Fingerprint Format"
-      }
-    ],
-    "termIds": [
-      "term.security.android-app-links-assetlinks.sha256-fp"
-    ],
-    "exampleIds": [
-      "ex.security.android-app-links-assetlinks.sha256-fp.demo"
-    ],
-    "prerequisites": [
-      "security.android-app-links-assetlinks.auto-verify"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-app-links-assetlinks.sha256-fp.exercise"
-    ]
-  },
-  {
-    "id": "security.android-app-links-assetlinks.package-match",
-    "domain": "security",
+    "id": "security.android-app-links-assetlinks.relation",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "包名精确匹配",
-      "en": "Exact Package Name Match"
+      "zh-CN": "relation 字段与多域名关联"
     },
     "summary": {
-      "zh-CN": "校验远端 target.package_name 与本地 applicationId 一致。",
-      "en": "Ensure remote target.package_name matches local applicationId."
+      "zh-CN": "在 `assetlinks.json` 中，App Links 需要的声明关系是 `delegate_permission/common.handle_all_urls`；同一个域名下可以在数组里同时放 Debug 与 Release 签名指纹。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证包名精确匹配",
-        "en": "Understand and verify Exact Package Name Match"
+        "zh-CN": "`assetlinks.json` 中 App Links 对应的标准 `relation` 是什么？"
       }
     ],
     "termIds": [
-      "term.security.android-app-links-assetlinks.package-match"
+      "term.handle_all_urls",
+      "term.assetlinks.json",
+      "term.SHA-256"
     ],
     "exampleIds": [
-      "ex.security.android-app-links-assetlinks.package-match.demo"
-    ],
-    "prerequisites": [
-      "security.android-app-links-assetlinks.sha256-fp"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-app-links-assetlinks.package-match.exercise"
+      "ex.security.android-app-links-assetlinks.relation.drill"
     ]
   },
   {
-    "id": "security.android-app-links-assetlinks.relation-check",
-    "domain": "security",
+    "id": "security.android-app-links-assetlinks.verify-adb",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "relation 授权列表",
-      "en": "Relation Authorization"
+      "zh-CN": "使用 pm get-app-links 排查验证状态"
     },
     "summary": {
-      "zh-CN": "至少包含 delegate_permission/common.handle_all_urls。",
-      "en": "Require delegate_permission/common.handle_all_urls relation."
+      "zh-CN": "Android 12+ 提供了 `adb shell pm get-app-links <pkg>`，直接告诉你每个域名是 `verified` 还是失败错误码（如 `1024` 代表未能拉取或校验失败），无需瞎猜。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证relation 授权列表",
-        "en": "Understand and verify Relation Authorization"
+        "zh-CN": "为什么通过了 App Links 验证，路由层仍要把 Intent 参数当成不可信输入？"
       }
     ],
     "termIds": [
-      "term.security.android-app-links-assetlinks.relation-check"
+      "term.pm get-app-links",
+      "term.verified",
+      "term.Intent 安全"
     ],
     "exampleIds": [
-      "ex.security.android-app-links-assetlinks.relation-check.demo"
-    ],
-    "prerequisites": [
-      "security.android-app-links-assetlinks.package-match"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-app-links-assetlinks.relation-check.exercise"
-    ]
-  },
-  {
-    "id": "security.android-app-links-assetlinks.host-allowlist",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "可信 Host 白名单",
-      "en": "Trusted Host Allowlist"
-    },
-    "summary": {
-      "zh-CN": "防止开放重定向或恶意子域劫持 Deep Link。",
-      "en": "Allowlist verified hosts to prevent deep link hijacking."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证可信 Host 白名单",
-        "en": "Understand and verify Trusted Host Allowlist"
-      }
-    ],
-    "termIds": [
-      "term.security.android-app-links-assetlinks.host-allowlist"
-    ],
-    "exampleIds": [
-      "ex.security.android-app-links-assetlinks.host-allowlist.demo"
-    ],
-    "prerequisites": [
-      "security.android-app-links-assetlinks.relation-check"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-app-links-assetlinks.host-allowlist.exercise"
-    ]
-  },
-  {
-    "id": "security.android-app-links-assetlinks.fallback-web",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "校验失败安全回退",
-      "en": "Verification Failure Fallback"
-    },
-    "summary": {
-      "zh-CN": "校验未通过时回退至浏览器或应用内提示，不静默放行。",
-      "en": "Fallback safely when link verification fails instead of bypassing."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证校验失败安全回退",
-        "en": "Understand and verify Verification Failure Fallback"
-      }
-    ],
-    "termIds": [
-      "term.security.android-app-links-assetlinks.fallback-web"
-    ],
-    "exampleIds": [
-      "ex.security.android-app-links-assetlinks.fallback-web.demo"
-    ],
-    "prerequisites": [
-      "security.android-app-links-assetlinks.host-allowlist"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.security.android-app-links-assetlinks.fallback-web.exercise"
+      "ex.security.android-app-links-assetlinks.verify-adb.drill"
     ]
   }
 ]

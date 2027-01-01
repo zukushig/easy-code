@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-conscrypt.conscrypt-provider",
+    "title": "Conscrypt 与 BoringSSL 提供现代 TLS 1.3",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Conscrypt",
+      "BoringSSL",
+      "TLS 1.3"
+    ],
+    "hook": "Conscrypt 是 Google 基于 BoringSSL 的 Android Java 安全提供者（JSSE）。在较老 Android 系统上提前注册 Conscrypt，可统一启用现代 TLS 1.3 与安全密码套件。",
+    "predict": {
+      "language": "python",
+      "code": "tls = 'TLSv1.3'\nlegacy = {'TLSv1', 'TLSv1.1'}\nprint(tls not in legacy)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "TLS 1.0/1.1 已被废弃，现代应用应强制使用 TLS 1.2/1.3。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "TLSv1.3 不在废弃集合内。"
+        }
+      ]
+    },
+    "pitfall": "使用 `Security.insertProviderAt(Conscrypt.newProvider(), 1)` 前未考虑低端设备首次初始化耗时，应在后台启动阶段异步预热。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查协议列表 `['TLSv1', 'TLSv1.2', 'TLSv1.3']` 中推荐保留的安全版本数（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "TLSv1.2 与 TLSv1.3。"
+      ],
+      "solutionCode": "print(sum(1 for p in ['TLSv1', 'TLSv1.2', 'TLSv1.3'] if p in {'TLSv1.2', 'TLSv1.3'}))"
+    },
+    "review": {
+      "question": "Conscrypt 底层基于哪一个密码学实现库为 Android 提供 TLS 支持？",
+      "answer": "BoringSSL。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-conscrypt.hostname-verify",
+    "title": "严禁禁用 HostnameVerifier 绕过域名校验",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-tls-certificate-transparency.why-ct"
+    ],
+    "terms": [
+      "HostnameVerifier",
+      "MITM",
+      "SAN"
+    ],
+    "hook": "即使证书链本身合法受 CA 信任，若不核对证书中的 `SAN`（Subject Alternative Name）是否匹配目标域名，攻击者就能拿自己合法的 `evil.com` 证书来冒充你的 `api.example.com`。",
+    "predict": {
+      "language": "python",
+      "code": "cert_domain = 'evil.com'\ntarget_domain = 'api.example.com'\nprint(cert_domain == target_domain)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "域名不匹配必须立刻拒绝 TLS 握手。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "两者不同，属于典型中间人冒充。"
+        }
+      ]
+    },
+    "pitfall": "在 OkHttp 里写 `.hostnameVerifier { _, _ -> true }` 会直接触发 Google Play 安全告警甚至拒绝上架。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `['api.a.com', 'evil.com']` 中匹配目标 `'api.a.com'` 的条目数（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "仅 api.a.com 匹配。"
+      ],
+      "solutionCode": "print(sum(1 for d in ['api.a.com', 'evil.com'] if d == 'api.a.com'))"
+    },
+    "review": {
+      "question": "HTTPS 握手时已经验证了证书受可信 CA 签发，为何还必须做 Hostname Verification？",
+      "answer": "防止攻击者用一张自己合法申请的其他域名证书冒充目标服务域名。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-tls-conscrypt.tls13-rtt",
+    "title": "TLS 1.3 1-RTT 握手降低移动端首包延迟",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-tls-conscrypt.conscrypt-provider"
+    ],
+    "terms": [
+      "1-RTT",
+      "TLS 1.3",
+      "弱网提速"
+    ],
+    "hook": "TLS 1.2 需要 2 个 RTT 完成密钥协商，而 TLS 1.3 精简了过时密码套件并合并消息，仅需 **1 RTT** 即可开始发送加密请求，在移动蜂窝弱网下提速明显。",
+    "predict": {
+      "language": "python",
+      "code": "rtt_ms = 120\ntls12, tls13 = 2 * rtt_ms, 1 * rtt_ms\nprint(tls12 - tls13)",
+      "options": [
+        {
+          "label": "120",
+          "isCorrect": true,
+          "feedback": "弱网 RTT=120ms 时每次新连接直接省下 120ms 握手延迟。"
+        },
+        {
+          "label": "240",
+          "isCorrect": false,
+          "feedback": "差值为 240 - 120 = 120ms。"
+        }
+      ]
+    },
+    "pitfall": "盲目开启 TLS 1.3 `0-RTT` Early Data 给**非幂等**写接口（如 POST 支付），会面临重放攻击风险。",
+    "drill": {
+      "language": "python",
+      "prompt": "若单跳 RTT 为 `80ms`，TLS 1.3 相比 TLS 1.2 每次建连省下多少 ms（`80`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "2*80 - 1*80 = 80。"
+      ],
+      "solutionCode": "print(2 * 80 - 80)"
+    },
+    "review": {
+      "question": "为什么 TLS 1.3 的 `0-RTT` 模式只建议用于幂等只读请求？",
+      "answer": "0-RTT Early Data 没有完整的新鲜度往返保护，可能被攻击者重放执行。"
+    }
+  }
+]

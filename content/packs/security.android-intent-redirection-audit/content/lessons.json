@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-intent-redirection-audit.audit-untrusted",
+    "title": "把外部 Intent Extra 一律视为不可信输入",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Intent 重定向",
+      "越权",
+      "安全"
+    ],
+    "hook": "任何 `exported=true` 的 Activity/Receiver 接收到的 `Intent` 都可能被恶意 App 伪造，其中嵌套的 `Parcelable Intent` 绝不能原样 `startActivity()`。",
+    "predict": {
+      "language": "python",
+      "code": "is_exported = True\nprint('validate' if is_exported else 'internal')",
+      "options": [
+        {
+          "label": "validate",
+          "isCorrect": true,
+          "feedback": "导出组件必须对所有外部参数执行严格白名单校验。"
+        },
+        {
+          "label": "internal",
+          "isCorrect": false,
+          "feedback": "已对外暴露不可信任。"
+        }
+      ]
+    },
+    "pitfall": "只检查 `packageName == myPackage` 还不够——攻击者依然可以让你替他打开你 App 内部未导出的高危私有页（如调试控制台）。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `is_exported = False` 时组件默认访问范围（打印 `internal`）。",
+      "starterCode": "is_exported = False\nprint('validate')",
+      "expectedOutput": "internal\n",
+      "validationMode": "exact",
+      "hints": [
+        "未导出组件仅本应用可访问。"
+      ],
+      "solutionCode": "is_exported = False\nprint('validate' if is_exported else 'internal')"
+    },
+    "review": {
+      "question": "为什么 Intent 重定向校验只比对目标包名等于自己还不够安全？",
+      "answer": "因为攻击者依然可以借你的进程身份启动本应用内原本禁止外部访问的私有组件（如内部 WebView 或管理页）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-intent-redirection-audit.allowlist-class",
+    "title": "严格限定目标 Class 白名单",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-intent-redirection-audit.audit-untrusted"
+    ],
+    "terms": [
+      "白名单",
+      "ComponentName",
+      "安全"
+    ],
+    "hook": "不要用黑名单「禁止跳 AdminActivity」；正确做法是只维护允许外部跳转的少数公开页面白名单，其余一律丢弃并记录审计。",
+    "predict": {
+      "language": "python",
+      "code": "allow = {'HelpActivity', 'ShareActivity'}\nprint('HelpActivity' in allow)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "命中有界白名单才放行跳转。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "HelpActivity 在白名单内。"
+        }
+      ]
+    },
+    "pitfall": "黑名单方案只要以后新加了一个 `DebugActivity` 忘了补黑名单，立刻就新增一个高危漏洞。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查目标 `'DebugActivity'` 是否命中白名单 `{'Home', 'Help'}`（打印 `False`）。",
+      "starterCode": "allow, target = {'Home', 'Help'}, 'DebugActivity'\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "不在白名单内一律拒绝。"
+      ],
+      "solutionCode": "allow, target = {'Home', 'Help'}, 'DebugActivity'\nprint(target in allow)"
+    },
+    "review": {
+      "question": "防御 Intent 重定向为什么推荐「白名单」而不是「黑名单」？",
+      "answer": "白名单默认拒绝未知目标，后续新增任何敏感内部页面都不会意外暴露漏洞。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-intent-redirection-audit.strip-flags",
+    "title": "转发前剥离危险 URI 授权 Flag",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-intent-redirection-audit.allowlist-class"
+    ],
+    "terms": [
+      "FLAG_GRANT_READ_URI_PERMISSION",
+      "沙盒",
+      "安全"
+    ],
+    "hook": "转发外部 Intent 时若未剥离 `FLAG_GRANT_READ_URI_PERMISSION`，攻击者能诱导你把自家私有 `FileProvider` 里的数据库文件读取权限转授给他。",
+    "predict": {
+      "language": "python",
+      "code": "bad_flags = {'READ_URI', 'WRITE_URI'}\nincoming = {'NEW_TASK', 'READ_URI'}\nprint(sorted(incoming - bad_flags))",
+      "options": [
+        {
+          "label": "['NEW_TASK']",
+          "isCorrect": true,
+          "feedback": "安全剥离危险 URI 授权标志。"
+        },
+        {
+          "label": "['NEW_TASK', 'READ_URI']",
+          "isCorrect": false,
+          "feedback": "必须剔除 READ_URI。"
+        }
+      ]
+    },
+    "pitfall": "同时把 `FileProvider` 的 `paths.xml` 随手写成 `<root-path path=\".\" />` 等于把整个沙盒根目录敞开给外部读取。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算剥离 `{'READ_URI', 'WRITE_URI'}` 后 `{'NEW_TASK', 'WRITE_URI'}` 剩余安全标志数量（`1`）。",
+      "starterCode": "bad = {'READ_URI', 'WRITE_URI'}\ninc = {'NEW_TASK', 'WRITE_URI'}\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "差集仅剩 `{'NEW_TASK'}`。"
+      ],
+      "solutionCode": "bad = {'READ_URI', 'WRITE_URI'}\ninc = {'NEW_TASK', 'WRITE_URI'}\nprint(len(inc - bad))"
+    },
+    "review": {
+      "question": "配置 Android `FileProvider` 的 `paths.xml` 时应遵循什么原则？",
+      "answer": "最小目录暴露原则，仅声明确实需要对外分享的子目录（如 `cache/share/`），严禁使用根目录。"
+    }
+  }
+]

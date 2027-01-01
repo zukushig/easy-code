@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-ipc-aidl.one-copy",
+    "title": "Binder 为什么只需一次拷贝",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Binder",
+      "mmap",
+      "零拷贝"
+    ],
+    "hook": "传统管道/Socket 跨进程通信要经过「发送方用户态 → 内核 → 接收方用户态」两次拷贝；Binder 通过 `mmap` 把内核缓冲区同时映射到接收方用户态地址空间，因此只需一次 `copy_from_user`。",
+    "predict": {
+      "language": "text",
+      "code": "Pipe / Socket: 2 次数据拷贝\nBinder (mmap): 1 次数据拷贝",
+      "options": [
+        {
+          "label": "Binder 将接收方用户态与内核缓冲区映射到同一物理页",
+          "isCorrect": true,
+          "feedback": "因此无需再执行 copy_to_user。"
+        },
+        {
+          "label": "Binder 直接在两个进程用户态之间共享可写内存",
+          "isCorrect": false,
+          "feedback": "进程间仍通过内核驱动隔离与校验权限。"
+        },
+        {
+          "label": "Binder 不经过内核态",
+          "isCorrect": false,
+          "feedback": "所有事务仍经 /dev/binder 驱动调度。"
+        }
+      ]
+    },
+    "pitfall": "「一次拷贝」并不意味着可以传超大对象：普通异步/同步共享缓冲区上限约为 `1MB - 8KB`（异步单向事务仅占其中一半），塞大图会触发 `TransactionTooLargeException`。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出单次 Binder 进程常规事务缓冲区预算上限（单位 KB，写 `1016KB`）。",
+      "starterCode": "total_kb = 1024\nguard_kb = 8\nprint(f\"{0}KB\")",
+      "expectedOutput": "1016KB\n",
+      "validationMode": "contains",
+      "hints": [
+        "用 `total_kb - guard_kb` 替换 `0`。"
+      ],
+      "solutionCode": "total_kb = 1024\nguard_kb = 8\nprint(f\"{total_kb - guard_kb}KB\")"
+    },
+    "review": {
+      "question": "Binder 的「一次拷贝」省掉了哪一次？",
+      "answer": "通过 `mmap` 共享物理页，省掉了从内核缓冲区到接收方用户态的 `copy_to_user`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-ipc-aidl.aidl-proxy-stub",
+    "title": "AIDL 的 Proxy/Stub 与 transact",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-binder-ipc-aidl.one-copy"
+    ],
+    "terms": [
+      "AIDL",
+      "Stub",
+      "Proxy"
+    ],
+    "hook": "AIDL 编译后会生成 `Stub`（服务端）和 `Proxy`（客户端）：客户端调用接口方法时，`Proxy` 把参数序列化进 `Parcel`，调用 `transact()` 切入驱动，由服务端线程池的 `Stub.onTransact()` 反序列化执行。",
+    "predict": {
+      "language": "kotlin",
+      "code": "// 同一进程调用 Stub.asInterface(binder) 返回什么？\nval svc = ICalc.Stub.asInterface(binder)",
+      "options": [
+        {
+          "label": "直接返回本地 Stub 实例",
+          "isCorrect": true,
+          "feedback": "queryLocalInterface 命中后跳过 Parcel 序列化与 IPC。"
+        },
+        {
+          "label": "总是创建 Proxy 对象",
+          "isCorrect": false,
+          "feedback": "同进程无需跨进程开销。"
+        },
+        {
+          "label": "抛出 RemoteException",
+          "isCorrect": false,
+          "feedback": "本地绑定不会抛远程异常。"
+        }
+      ]
+    },
+    "pitfall": "客户端调用普通（同步）AIDL 方法时，当前线程会挂起等待服务端返回；在主线程调用慢 IPC 会直接触发 ANR。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "打印 AIDL 跨进程调用的 3 个标准阶段：`marshal -> transact -> onTransact`。",
+      "starterCode": "fun trace() {\n    println(\"todo\")\n}",
+      "expectedOutput": "marshal -> transact -> onTransact\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `todo` 替换为 `marshal -> transact -> onTransact`。"
+      ],
+      "solutionCode": "fun trace() {\n    println(\"marshal -> transact -> onTransact\")\n}"
+    },
+    "review": {
+      "question": "`Stub.asInterface(binder)` 在同进程和跨进程时分别返回什么？",
+      "answer": "同进程返回本地 `Stub` 实例，跨进程返回 `Proxy` 代理对象。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-ipc-aidl.oneway-parcel",
+    "title": "oneway 异步事务与大载荷规避",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-binder-ipc-aidl.aidl-proxy-stub"
+    ],
+    "terms": [
+      "oneway",
+      "ParcelFileDescriptor",
+      "SharedMemory"
+    ],
+    "hook": "`oneway` 声明的方法只投递到驱动就立即返回，不阻塞调用线程；但连续高频发 `oneway` 大包仍会把异步半区（约 512KB）打满。",
+    "predict": {
+      "language": "text",
+      "code": "传输 8MB 图片给另一个进程，推荐哪种方式？",
+      "options": [
+        {
+          "label": "传 ParcelFileDescriptor / SharedMemory 句柄",
+          "isCorrect": true,
+          "feedback": "Binder 只传轻量 fd，实际像素数据走共享内存。"
+        },
+        {
+          "label": "直接放进 ByteArray 通过 AIDL 传参",
+          "isCorrect": false,
+          "feedback": "会触发 TransactionTooLargeException。"
+        },
+        {
+          "label": "拆成 10 个 oneway 大包连续发送",
+          "isCorrect": false,
+          "feedback": "异步缓冲区更小，反而更容易溢出。"
+        }
+      ]
+    },
+    "pitfall": "`oneway` 方法不能有返回值或 `out`/`inout` 参数，且同一 `IBinder` 对象上服务端仍按 FIFO 顺序串行派发 `oneway` 事务。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出推荐跨进程传输大载荷的句柄类型名称（包含 `ParcelFileDescriptor`）。",
+      "starterCode": "fun recommendedHandle(): String = \"ByteArray\"",
+      "expectedOutput": "ParcelFileDescriptor\n",
+      "validationMode": "contains",
+      "hints": [
+        "将返回值从 `ByteArray` 改为 `ParcelFileDescriptor`。"
+      ],
+      "solutionCode": "fun recommendedHandle(): String = \"ParcelFileDescriptor\""
+    },
+    "review": {
+      "question": "跨进程传大图或大文件时，为什么优先使用 `ParcelFileDescriptor` 或 `SharedMemory`？",
+      "answer": "Binder 只传递轻量的文件描述符句柄，避开约 1MB 的事务缓冲区限制。"
+    }
+  }
+]

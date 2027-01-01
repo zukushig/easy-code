@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.columnar-vectorized.row-vs-col",
+    "title": "列存只读查询用到的列大幅省 I/O",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "列式存储",
+      "OLAP",
+      "I/O"
+    ],
+    "hook": "一张 `50` 列的宽表执行 `SELECT SUM(amount) FROM orders`：行存必须把整行 50 列全读出来；列存只读 `amount` 这 **1 列**，I/O 直接降几十倍。",
+    "predict": {
+      "language": "python",
+      "code": "cols = 50\nused = 1\nprint(int((cols - used) * 100 / cols))",
+      "options": [
+        {
+          "label": "98",
+          "isCorrect": true,
+          "feedback": "跳过 49 个无关列，省下约 98% 磁盘扫描。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "2% 是实际读取比例。"
+        }
+      ]
+    },
+    "pitfall": "把列存拿来做高频单行 `UPDATE / DELETE` 的 OLTP 订单事务会极其缓慢，因为改一行要拆散写几十个列文件。",
+    "drill": {
+      "language": "python",
+      "prompt": "一张 `20` 列的宽表只查 `3` 列，打印跳过的无关列占比百分比整数（`85`）。",
+      "starterCode": "total, used = 20, 3\nprint(0)",
+      "expectedOutput": "85\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int((20 - 3) * 100 / 20)`。"
+      ],
+      "solutionCode": "total, used = 20, 3\nprint(int((total - used) * 100 / total))"
+    },
+    "review": {
+      "question": "列式存储为什么天生比行式存储更容易高比例压缩？",
+      "answer": "同一列内的数据类型完全相同且数值/枚举高度重复，非常适合字典编码、RLE 和差值压缩。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.columnar-vectorized.rle-compress",
+    "title": "游程编码（RLE）压缩连续重复值",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.columnar-vectorized.row-vs-col"
+    ],
+    "terms": [
+      "RLE",
+      "列压缩",
+      "OLAP"
+    ],
+    "hook": "按地区或日期排序后的列常出现上千个连续相同的 `'CN'`。RLE 直接存成 `('CN', 1000)`，压缩比可达数十倍。",
+    "predict": {
+      "language": "python",
+      "code": "col = ['CN', 'CN', 'CN', 'US']\nprint([('CN', 3), ('US', 1)])",
+      "options": [
+        {
+          "label": "[('CN', 3), ('US', 1)]",
+          "isCorrect": true,
+          "feedback": "4 个元素压缩成 2 个 (值, 计数) 对。"
+        },
+        {
+          "label": "[('CN', 1)]",
+          "isCorrect": false,
+          "feedback": "统计连续出现次数。"
+        }
+      ]
+    },
+    "pitfall": "对完全随机打散的高基数列（如 UUID）做 RLE 不仅压不动，反而比原始数据膨胀一倍。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算有序列表 `['A', 'A', 'A', 'B', 'B']` 经 RLE 压缩后的段数（`2`）。",
+      "starterCode": "col = ['A', 'A', 'A', 'B', 'B']\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "相邻不同时 `runs += 1`。"
+      ],
+      "solutionCode": "col = ['A', 'A', 'A', 'B', 'B']\nruns = 1\nfor i in range(1, len(col)):\n    if col[i] != col[i - 1]:\n        runs += 1\nprint(runs)"
+    },
+    "review": {
+      "question": "对哪类列执行 RLE 编码压缩效果最好？",
+      "answer": "排序后连续重复率极高的低基数列（如国家、状态枚举、日期）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.columnar-vectorized.vectorized-batch",
+    "title": "向量化批量执行释放 CPU SIMD",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.columnar-vectorized.rle-compress"
+    ],
+    "terms": [
+      "向量化",
+      "SIMD",
+      "DuckDB"
+    ],
+    "hook": "传统火山模型逐行调用 `next()`，虚函数开销占大半；向量化引擎一次处理 `1024-2048` 行的连续列切片，让 CPU 分支预测与 SIMD 跑满。",
+    "predict": {
+      "language": "python",
+      "code": "rows, batch = 10000, 1000\nprint(rows // batch)",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "调用开销从 10000 次函数调用骤降为 10 次批处理。"
+        },
+        {
+          "label": "1000",
+          "isCorrect": false,
+          "feedback": "1000 是单批行数。"
+        }
+      ]
+    },
+    "pitfall": "批大小设得太大会把数据挤出 CPU L1/L2 缓存，反而拖慢聚合算子性能。",
+    "drill": {
+      "language": "python",
+      "prompt": "处理 `8192` 行、批大小 `1024` 时，向量化引擎只需几次批调用（`8`）？",
+      "starterCode": "rows, batch = 8192, 1024\nprint(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `rows // batch`。"
+      ],
+      "solutionCode": "rows, batch = 8192, 1024\nprint(rows // batch)"
+    },
+    "review": {
+      "question": "向量化执行相比逐行火山模型为什么快得多？",
+      "answer": "大幅摊销算子虚函数调用开销，并利用连续列数组提高 CPU 缓存命中率与 SIMD 指令并行度。"
+    }
+  }
+]

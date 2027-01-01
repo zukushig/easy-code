@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.nosql-graph.index-free-adj",
+    "title": "图数据库的免索引邻接",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "图数据库",
+      "免索引邻接",
+      "多跳查询"
+    ],
+    "hook": "每个节点直接存指向相邻边的物理指针，多跳遍历只与局部出度相关。",
+    "predict": {
+      "language": "text",
+      "code": "深层多跳关系查询中图数据库的核心优势是？",
+      "options": [
+        {
+          "label": "免索引邻接",
+          "isCorrect": true,
+          "feedback": "无需多次全表 JOIN。"
+        },
+        {
+          "label": "强一致财务总账",
+          "isCorrect": false,
+          "feedback": "财务总账优先关系库。"
+        }
+      ]
+    },
+    "pitfall": "别把扁平大日志和大 Blob 塞进图数据库。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出图数据库加速多跳遍历的核心特性（`index-free adjacency`）。",
+      "starterCode": "full-table-join",
+      "expectedOutput": "index-free adjacency\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `index-free adjacency`。"
+      ],
+      "solutionCode": "index-free adjacency"
+    },
+    "review": {
+      "question": "6 跳关系查询在关系库中有什么瓶颈？",
+      "answer": "多次自连接带来指数膨胀的中间结果集。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.nosql-graph.query-first",
+    "title": "NoSQL 按查询模式反范式建模",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.nosql-graph.index-free-adj"
+    ],
+    "terms": [
+      "Query-First",
+      "反范式",
+      "读写权衡"
+    ],
+    "hook": "NoSQL 通常按查询界面反范式冗余存储，一次点查拿回完整数据。",
+    "predict": {
+      "language": "text",
+      "code": "NoSQL 建模第一步先看什么？",
+      "options": [
+        {
+          "label": "核心读写查询模式（Access Patterns）",
+          "isCorrect": true,
+          "feedback": "数据结构服务于最高频路径。"
+        },
+        {
+          "label": "拆得越碎越好",
+          "isCorrect": false,
+          "feedback": "拆碎会逼出 N+1 查询。"
+        }
+      ]
+    },
+    "pitfall": "反范式代价是写入需同步维护多份副本。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出减少多表关联的常见策略名（`denormalization`）。",
+      "starterCode": "strict-5nf",
+      "expectedOutput": "denormalization\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `denormalization`。"
+      ],
+      "solutionCode": "denormalization"
+    },
+    "review": {
+      "question": "反范式建模在什么场景下难维护？",
+      "answer": "高频修改且要求多副本强一致时。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.nosql-graph.supernode",
+    "title": "警惕图里的超级节点",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.nosql-graph.query-first"
+    ],
+    "terms": [
+      "超级节点",
+      "热点",
+      "边裁剪"
+    ],
+    "hook": "千万粉大 V 两跳遍历会炸内存，必须限制跳数、`LIMIT` 或异步预计算。",
+    "predict": {
+      "language": "text",
+      "code": "处理超级节点最安全的查询策略是？",
+      "options": [
+        {
+          "label": "限制展开上限与跳数并按时间/权重裁剪",
+          "isCorrect": true,
+          "feedback": "避免扫穿千万条边。"
+        },
+        {
+          "label": "无限制返回全部邻居",
+          "isCorrect": false,
+          "feedback": "拖垮集群。"
+        }
+      ]
+    },
+    "pitfall": "图查询务必加上 `LIMIT` 和最大跳数约束（如 `*1..3`）。",
+    "drill": {
+      "language": "text",
+      "prompt": "给邻接展开加上最大跳数和 `LIMIT` 保护。",
+      "starterCode": "MATCH (a)-[:FOLLOWS*]->(b) RETURN b",
+      "expectedOutput": "LIMIT\n",
+      "validationMode": "contains",
+      "hints": [
+        "限制跳数 `*1..3` 并加上 `LIMIT 50`。"
+      ],
+      "solutionCode": "MATCH (a)-[:FOLLOWS*1..3]->(b) RETURN b LIMIT 50"
+    },
+    "review": {
+      "question": "为什么严禁无界变长路径匹配 `-[*]->`？",
+      "answer": "遇到环或超级节点时路径数会指数爆炸。"
+    }
+  }
+]

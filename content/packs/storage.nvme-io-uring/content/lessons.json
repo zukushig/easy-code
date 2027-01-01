@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "storage.nvme-io-uring.write-amp",
+    "title": "写放大（Write Amplification）折损 SSD 寿命",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SSD",
+      "写放大",
+      "NAND"
+    ],
+    "hook": "用户只改了 4KB 数据，但 SSD 必须按整个擦除块（MB 级）搬移垃圾回收，物理写入量远大于逻辑写入量（WA = 物理写 / 逻辑写）。",
+    "predict": {
+      "language": "python",
+      "code": "phys_gb, logic_gb = 300, 100\nprint(phys_gb // logic_gb)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "写放大系数 WA 为 3，SSD 擦写寿命消耗速度是逻辑写的 3 倍。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "未除以逻辑写入量。"
+        }
+      ]
+    },
+    "pitfall": "把 SSD 塞满到 98% 不留预留空间（Over-Provisioning）会让主控垃圾回收频繁搬移数据，写放大飙升且延迟暴涨。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算物理写入 `400GB`、逻辑写入 `160GB` 的写放大系数保留 1 位小数（`2.5`）。",
+      "starterCode": "phys, logic = 400, 160\nprint(0)",
+      "expectedOutput": "2.5\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `round(phys / logic, 1)`。"
+      ],
+      "solutionCode": "phys, logic = 400, 160\nprint(round(phys / logic, 1))"
+    },
+    "review": {
+      "question": "为什么 SSD 不建议长期用到 95% 以上满容量？",
+      "answer": "空闲块太少会导致主控垃圾回收（GC）频繁搬移有效页，急剧推高写放大和尾延迟。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "storage.nvme-io-uring.nvme-queues",
+    "title": "NVMe 多队列释放并行闪存带宽",
+    "difficulty": "intermediate",
+    "prereq": [
+      "storage.nvme-io-uring.write-amp"
+    ],
+    "terms": [
+      "NVMe",
+      "队列",
+      "IOPS"
+    ],
+    "hook": "老式 SATA 只有 1 条 32 深度的队列，早已被现代多核 CPU 堵死。NVMe 原生支持最多 `64K` 条独立队列，每核独占提交/完成队列无锁直通。",
+    "predict": {
+      "language": "python",
+      "code": "sata_q, nvme_q = 1, 64\nprint(nvme_q // sata_q)",
+      "options": [
+        {
+          "label": "64",
+          "isCorrect": true,
+          "feedback": "示例中 NVMe 并行队列数是单队列的 64 倍。"
+        },
+        {
+          "label": "32",
+          "isCorrect": false,
+          "feedback": "32 是 SATA 单队列深度。"
+        }
+      ]
+    },
+    "pitfall": "用单线程同步阻塞 `pread` 测一块 NVMe 磁盘永远跑不出标称百万级 IOPS，必须配合高队列深度异步并发。",
+    "drill": {
+      "language": "python",
+      "prompt": "若每个 CPU 核独占 1 对队列，`16` 核机器每个队列深度 `32`，打印总在途并发 I/O 上限（`512`）。",
+      "starterCode": "cores, depth = 16, 32\nprint(0)",
+      "expectedOutput": "512\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `cores * depth`。"
+      ],
+      "solutionCode": "cores, depth = 16, 32\nprint(cores * depth)"
+    },
+    "review": {
+      "question": "NVMe 相比传统 AHCI/SATA 在协议层的最大突破是什么？",
+      "answer": "大幅扩展并行队列数量与深度，消除全局锁竞争，直接匹配现代多核 CPU 与闪存芯片的高并发能力。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "storage.nvme-io-uring.io-uring",
+    "title": "io_uring 共享环形队列减少系统调用",
+    "difficulty": "intermediate",
+    "prereq": [
+      "storage.nvme-io-uring.nvme-queues"
+    ],
+    "terms": [
+      "io_uring",
+      "SQ/CQ",
+      "零拷贝"
+    ],
+    "hook": "传统 Linux 异步 I/O 每次提交和收割都要陷入内核态做系统调用。`io_uring` 在用户态与内核态之间共享 SQ/CQ 环形缓冲区，一次批量提交极大降低开销。",
+    "predict": {
+      "language": "python",
+      "code": "syscalls_old, syscalls_batch = 64, 1\nprint(syscalls_old - syscalls_batch)",
+      "options": [
+        {
+          "label": "63",
+          "isCorrect": true,
+          "feedback": "批量提交 64 个 I/O 请求省去了 63 次昂贵的系统调用上下文切换。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "批量模式只需要 1 次提交。"
+        }
+      ]
+    },
+    "pitfall": "未限制共享环提交队列深度盲目积压大量请求会占用过多内核内存并拉高单请求排队延迟。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 `100` 个 I/O 请求，每批 `25` 个批量提交，打印所需系统调用次数（`4`）。",
+      "starterCode": "total, batch = 100, 25\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `total // batch`。"
+      ],
+      "solutionCode": "total, batch = 100, 25\nprint(total // batch)"
+    },
+    "review": {
+      "question": "`io_uring` 通过哪两个共享环形队列在用户态与内核态间通信？",
+      "answer": "提交队列 SQ（Submission Queue）与完成队列 CQ（Completion Queue）。"
+    }
+  }
+]

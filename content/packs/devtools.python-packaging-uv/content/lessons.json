@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.python-packaging-uv.pyproject-toml-standard",
+    "title": "pyproject.toml 统一取代散落的 setup.py 与 requirements.txt",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "pyproject.toml",
+      "PEP 621",
+      "uv"
+    ],
+    "hook": "过去 Python 项目散落着 `setup.py`、`setup.cfg`、`MANIFEST.in`、`requirements.txt` 等一堆配置。现代标准 **PEP 621** 用一份声明式 **`pyproject.toml`** 统一管理项目元数据、依赖与工具链配置，告别执行任意 `setup.py` 代码的安全隐患。",
+    "predict": {
+      "language": "python",
+      "code": "legacy_files = ['setup.py', 'setup.cfg', 'requirements.txt']\nprint(len(legacy_files) - 1)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "收敛成一份 pyproject.toml 后少了 2 个冗余配置文件。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "仍需保留 1 个 pyproject.toml。"
+        }
+      ]
+    },
+    "pitfall": "库（Library）项目只在 `pyproject.toml` 声明兼容范围（如 `>=1.0`），而应用（Application）项目必须同时提交**锁文件 `uv.lock`** 保证可复现。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `pyproject.toml` 声明了 `4` 个运行时依赖和 `3` 个 `dev` 依赖，安装生产环境时共需安装几个直接依赖（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "生产环境跳过 dev 依赖组。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "现代 Python 打包中，库项目和应用项目在锁文件（如 `uv.lock`）提交策略上有何区别？",
+      "answer": "应用项目应提交锁文件确保每次构建环境字节级一致；库项目通常保持宽松版本范围以防下游依赖冲突。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.python-packaging-uv.uv-rust-speed-cache",
+    "title": "uv 用 Rust 并发解析 + 全局硬链接缓存提速 10~100 倍",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.python-packaging-uv.pyproject-toml-standard"
+    ],
+    "terms": [
+      "uv",
+      "PubGrub",
+      "硬链接缓存"
+    ],
+    "hook": "`uv` 把 pip、virtualenv、poetry 的核心流程用 **Rust** 重写，搭配 **PubGrub** 依赖解析器与 HTTP 并行下载。跨项目复用包时通过**硬链接 / CoW** 从全局缓存秒装进 `.venv`，既快又几乎不占双份磁盘空间。",
+    "predict": {
+      "language": "python",
+      "code": "pip_s, uv_s = 48, 2\nprint(pip_s // uv_s)",
+      "options": [
+        {
+          "label": "24",
+          "isCorrect": true,
+          "feedback": "冷/热缓存场景下 uv 相比传统 pip 常见 10x~100x 提速。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "48 // 2 = 24。"
+        }
+      ]
+    },
+    "pitfall": "如果缓存目录与目标 `.venv` 位于不同文件系统分区，OS 无法创建硬链接，uv 会自动回退为复制（或 ref link）。",
+    "drill": {
+      "language": "python",
+      "prompt": "本机有 `5` 个项目都依赖一个 `80 MB` 的科学计算包，借助硬链接共享同一份全局缓存，实际占用多少 `MB` 磁盘空间（`80`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "硬链接共享同一份 inode 数据，仅占 80 MB。"
+      ],
+      "solutionCode": "print(80)"
+    },
+    "review": {
+      "question": "为什么 `uv` 能在多项目各自创建独立 `.venv` 时既装得极快又节省磁盘空间？",
+      "answer": "使用全局包缓存并通过硬链接（或 Copy-on-Write）映射进各虚拟环境，避免重复下载和拷贝。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.python-packaging-uv.uv-run-ephemeral",
+    "title": "uv run --locked 与 PEP 723 单文件脚本内联依赖",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.python-packaging-uv.uv-rust-speed-cache"
+    ],
+    "terms": [
+      "uv run",
+      "--locked",
+      "PEP 723"
+    ],
+    "hook": "写个 30 行小工具脚本不想专门建 virtualenv？用 **PEP 723** 在脚本头部注释里声明 `# dependencies = [\"requests\"]`，直接 **`uv run tool.py`** 自动拉起临时隔离环境；CI 里用 **`uv run --locked`** 严防锁文件过期。",
+    "predict": {
+      "language": "python",
+      "code": "cmd = 'uv run --locked pytest'\nprint('--locked' in cmd)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "--locked 会在 lock 文件与 pyproject.toml 不一致时直接报错阻断 CI。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "该命令包含 --locked 校验参数。"
+        }
+      ]
+    },
+    "pitfall": "在 CI 流水线中切勿漏掉 `--locked` 或 `--frozen`，否则工具可能会悄悄重解析并升级依赖破坏可复现性。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个符合 PEP 723 规范的单文件 Python 脚本，运行前用户需要手工提前创建几个 virtualenv（`0`）。",
+      "starterCode": "print(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "uv run 会自动管理临时隔离环境，手工创建 0 个。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "在 CI 中执行 `uv run --locked` 的作用是什么？",
+      "answer": "强制校验 `uv.lock` 与 `pyproject.toml` 完全同步，若不一致则立即报错而不悄悄改动依赖版本。"
+    }
+  }
+]

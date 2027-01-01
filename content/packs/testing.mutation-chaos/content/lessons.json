@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "testing.mutation-chaos.mutation-score",
+    "title": "变异测试衡量断言有效性",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "变异测试",
+      "Killed",
+      "覆盖率"
+    ],
+    "hook": "100% 代码行覆盖率也可能毫无断言。变异测试故意把源码里的 `+` 改成 `-`、`<` 改成 `<=`，如果测试套件依然全绿（存活 Mutant），说明断言形同虚设。",
+    "predict": {
+      "language": "python",
+      "code": "killed, total = 8, 10\nprint(int(killed * 100 / total))",
+      "options": [
+        {
+          "label": "80",
+          "isCorrect": true,
+          "feedback": "变异得分 80%，说明有 2 个逻辑篡改未被现有测试抓住。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "20% 是存活变异体比例。"
+        }
+      ]
+    },
+    "pitfall": "全量对大仓库跑变异测试耗时极高，工程中通常只对新增 PR diff 或核心计费/风控模块做增量变异。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定杀死 `18` 个变异体、总计 `20` 个，打印变异得分百分比整数（`90`）。",
+      "starterCode": "killed, total = 18, 20\nprint(0)",
+      "expectedOutput": "90\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(killed * 100 / total)`。"
+      ],
+      "solutionCode": "killed, total = 18, 20\nprint(int(killed * 100 / total))"
+    },
+    "review": {
+      "question": "变异体「存活」（Survived）说明什么问题？",
+      "answer": "说明现有的单元测试断言不够严格，即使源码核心逻辑被篡改了测试依然错误地通过。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "testing.mutation-chaos.chaos-blast",
+    "title": "混沌工程控制爆炸半径",
+    "difficulty": "intermediate",
+    "prereq": [
+      "testing.mutation-chaos.mutation-score"
+    ],
+    "terms": [
+      "混沌工程",
+      "爆炸半径",
+      "容错演练"
+    ],
+    "hook": "混沌工程不是盲目拔生产网线。必须先写稳态假设（如 P99 `< 200ms`），从小比例金丝雀范围注入延迟/丢包，并随时保留一键止损开关（Abort Switch）。",
+    "predict": {
+      "language": "python",
+      "code": "target_pct, limit_pct = 5, 10\nprint('safe' if target_pct <= limit_pct else 'too_big')",
+      "options": [
+        {
+          "label": "safe",
+          "isCorrect": true,
+          "feedback": "注入范围 5% 处于预设安全上限 10% 内。"
+        },
+        {
+          "label": "too_big",
+          "isCorrect": false,
+          "feedback": "未超过上限。"
+        }
+      ]
+    },
+    "pitfall": "演练前没通知值班团队或没配自动中止熔断条件，容易把可控验证演变成真实线上事故。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `error_rate=0.08` 超过演练止损线 `0.05` 时是否立即中止（打印 `abort` 或 `continue`）。",
+      "starterCode": "err, stop = 0.08, 0.05\nprint('continue')",
+      "expectedOutput": "abort\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `err > stop`。"
+      ],
+      "solutionCode": "err, stop = 0.08, 0.05\nprint('abort' if err > stop else 'continue')"
+    },
+    "review": {
+      "question": "混沌演练开始前最重要的安全保障是什么？",
+      "answer": "明确的稳态指标、严格受限的爆炸半径以及随时自动/手动回滚的一键中止开关。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "testing.mutation-chaos.game-day",
+    "title": "GameDay 演练与故障复盘",
+    "difficulty": "intermediate",
+    "prereq": [
+      "testing.mutation-chaos.chaos-blast"
+    ],
+    "terms": [
+      "GameDay",
+      "Runbook",
+      "复盘"
+    ],
+    "hook": "真正宕机时再第一次翻应急手册（Runbook）往往手忙脚乱。定期组织团队做无责 GameDay 模拟故障注入，验证告警触达与恢复流程。",
+    "predict": {
+      "language": "python",
+      "code": "start_min, recover_min = 10, 22\nprint(recover_min - start_min)",
+      "options": [
+        {
+          "label": "12",
+          "isCorrect": true,
+          "feedback": "本次演练 MTTR（平均恢复时间）为 12 分钟。"
+        },
+        {
+          "label": "22",
+          "isCorrect": false,
+          "feedback": "22 是恢复完成时刻。"
+        }
+      ]
+    },
+    "pitfall": "复盘会变成「追责大会」只会让工程师隐瞒细节；对事不对人的无责复盘（Blameless Postmortem）才能修补系统盲区。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算三次演练恢复时长 `[10, 14, 12]` 的平均恢复时间 MTTR 整数（`12`）。",
+      "starterCode": "mttrs = [10, 14, 12]\nprint(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `sum(mttrs) // len(mttrs)`。"
+      ],
+      "solutionCode": "mttrs = [10, 14, 12]\nprint(sum(mttrs) // len(mttrs))"
+    },
+    "review": {
+      "question": "MTTR 代表什么指标？",
+      "answer": "Mean Time To Recovery（平均恢复时间），衡量系统故障从发生到完全恢复正常的平均耗时。"
+    }
+  }
+]

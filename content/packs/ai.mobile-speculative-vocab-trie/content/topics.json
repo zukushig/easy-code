@@ -1,176 +1,71 @@
 [
   {
-    "id": "vtrie.trie-node-prefix",
-    "domain": "ai",
+    "id": "ai.mobile-speculative-vocab-trie.trie-longest-match",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "前缀树 Trie 的公共前缀共享结构",
-      "en": "Shared Prefix Structure in Trie"
+      "zh-CN": "用紧凑 Trie 做 O(L) 最长前缀分词匹配"
     },
     "summary": {
-      "zh-CN": "将词表中的公共前缀合并为树路径，查询长度 L 的词元仅需 O(L) 次字符跳转，与词表总规模无关。",
-      "en": "Merging shared prefixes into a trie enables O(L) lookup independent of vocabulary size."
+      "zh-CN": "端侧词表常有 32k～128k 个 token。把词表编译成扁平连续数组的 **Trie（或 Double-Array Trie）** 后，扫过文本只需按字符走边即可在 `O(text_len)` 内找出最长候选 token，无需反复哈希切片。"
     },
     "objectives": [
       {
-        "zh-CN": "理解前缀树 Trie 的公共前缀共享结构的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Shared Prefix Structure in Trie"
+        "zh-CN": "移动端实现分词词表 Trie 时为什么建议用扁平 `IntArray` 而非对象节点指针？"
       }
     ],
     "termIds": [
-      "term.vtrie.prefix-trie"
+      "term.Trie",
+      "term.分词器",
+      "term.最长匹配"
     ],
     "exampleIds": [
-      "ex.vtrie.trie-node-prefix.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtrie.trie-node-prefix.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-speculative-vocab-trie.trie-longest-match.drill"
+    ]
   },
   {
-    "id": "vtrie.longest-prefix-match",
-    "domain": "ai",
-    "difficulty": "intermediate",
+    "id": "ai.mobile-speculative-vocab-trie.double-array-compact",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "贪心最长前缀匹配（MaxMatch）",
-      "en": "Greedy Longest-Prefix Matching"
+      "zh-CN": "Double-Array Trie 的 base / check 压缩数组"
     },
     "summary": {
-      "zh-CN": "从当前偏移向后沿 Trie 节点推进并记录最后一个终结符位置，实现单趟最长子词切分。",
-      "en": "Walk the trie from the current offset and record the last terminal node for MaxMatch."
+      "zh-CN": "Double-Array Trie 只用两个整数数组 **`base`** 和 **`check`**：从状态 `s` 输入字节 `c` 时，算 `t = base[s] + c`，只要 `check[t] == s` 就合法转移到 `t`，兼顾紧凑内存与 `O(1)` 极速查表。"
     },
     "objectives": [
       {
-        "zh-CN": "理解贪心最长前缀匹配（MaxMatch）的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Greedy Longest-Prefix Matching"
+        "zh-CN": "Double-Array Trie 中 `check[t] == s` 校验的作用是什么？"
       }
     ],
     "termIds": [
-      "term.vtrie.max-match"
+      "term.Double-Array Trie",
+      "term.base/check",
+      "term.O(1) 转移"
     ],
     "exampleIds": [
-      "ex.vtrie.longest-prefix-match.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtrie.longest-prefix-match.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-speculative-vocab-trie.double-array-compact.drill"
+    ]
   },
   {
-    "id": "vtrie.double-array-trie",
-    "domain": "ai",
-    "difficulty": "intermediate",
+    "id": "ai.mobile-speculative-vocab-trie.logit-mask-trie",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "双数组 Trie（Base/Check）紧凑内存布局",
-      "en": "Double-Array Trie Base/Check Layout"
+      "zh-CN": "结合词表 Trie 做受限解码（Logit Masking）"
     },
     "summary": {
-      "zh-CN": "用两个整型数组 base 与 check 替代指针对象树，消除 JVM 对象头开销并提升 CPU 缓存命中。",
-      "en": "Double-array tries replace pointer objects with base/check int arrays for cache locality."
+      "zh-CN": "当端侧助手需要从固定集合（如命令名、知识包 ID）中选择输出时，同步在 Trie 上走一步，只放行当前节点**有出边**的合法 token ID，其余全部 logit 置为 `-inf`，即可 100% 保证不会吐出非法 ID。"
     },
     "objectives": [
       {
-        "zh-CN": "理解双数组 Trie（Base/Check）紧凑内存布局的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Double-Array Trie Base/Check Layout"
+        "zh-CN": "用 Trie 配合 Logit Masking 做受限解码的核心收益是什么？"
       }
     ],
     "termIds": [
-      "term.vtrie.double-array-trie"
+      "term.Logit Masking",
+      "term.受限生成",
+      "term.零幻觉"
     ],
     "exampleIds": [
-      "ex.vtrie.double-array-trie.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtrie.double-array-trie.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "vtrie.subword-byte-fallback",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "未登录词的字节级回退（Byte Fallback）",
-      "en": "UTF-8 Byte Fallback for OOV"
-    },
-    "summary": {
-      "zh-CN": "遇到生僻符号或新术语时拆分为 UTF-8 字节 <0xNN> 词元，彻底消除 <unk> 信息丢失。",
-      "en": "Split unknown characters into UTF-8 byte tokens to eliminate <unk> information loss."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解未登录词的字节级回退（Byte Fallback）的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of UTF-8 Byte Fallback for OOV"
-      }
-    ],
-    "termIds": [
-      "term.vtrie.byte-fallback"
-    ],
-    "exampleIds": [
-      "ex.vtrie.subword-byte-fallback.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtrie.subword-byte-fallback.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "vtrie.term-autocomplete-dfs",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "输入法与搜索框前 K 条补全收集",
-      "en": "Top-K Autocomplete Prefix Traversal"
-    },
-    "summary": {
-      "zh-CN": "定位用户输入前缀对应的 Trie 节点后执行受限 DFS，可在 1 毫秒内返回前 5 个匹配术语。",
-      "en": "Locate the prefix node and run bounded DFS to return top-5 term completions under 1ms."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解输入法与搜索框前 K 条补全收集的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Top-K Autocomplete Prefix Traversal"
-      }
-    ],
-    "termIds": [
-      "term.vtrie.prefix-autocomplete"
-    ],
-    "exampleIds": [
-      "ex.vtrie.term-autocomplete-dfs.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtrie.term-autocomplete-dfs.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "vtrie.mmap-vocab-asset",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "词表二进制资产只读映射与零拷贝加载",
-      "en": "Read-Only Binary Vocab Loading"
-    },
-    "summary": {
-      "zh-CN": "将编译好的词表数组存放在 APK assets 中直接映射读取，避免启动时解析大体积 JSON 词典。",
-      "en": "Store precompiled vocab arrays in APK assets to skip startup JSON parsing."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解词表二进制资产只读映射与零拷贝加载的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Read-Only Binary Vocab Loading"
-      }
-    ],
-    "termIds": [
-      "term.vtrie.precompiled-vocab"
-    ],
-    "exampleIds": [
-      "ex.vtrie.mmap-vocab-asset.demo"
-    ],
-    "exerciseIds": [
-      "ex.vtrie.mmap-vocab-asset.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.ai.mobile-speculative-vocab-trie.logit-mask-trie.drill"
+    ]
   }
 ]

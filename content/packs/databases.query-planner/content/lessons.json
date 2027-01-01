@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.query-planner.join-algos",
+    "title": "三大连接算法：Nested Loop / Hash / Merge",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Hash Join",
+      "Merge Join",
+      "Nested Loop"
+    ],
+    "hook": "无索引大表等值连接走 **Hash Join**；两边已按连接键有序走 **Merge Join**。",
+    "predict": {
+      "language": "text",
+      "code": "两张千万行无索引大表按 user_id 等值 JOIN 最可能选？",
+      "options": [
+        {
+          "label": "Hash Join",
+          "isCorrect": true,
+          "feedback": "小表建哈希表，大表顺序扫探测。"
+        },
+        {
+          "label": "无索引 Nested Loop",
+          "isCorrect": false,
+          "feedback": "O(M*N) 极慢。"
+        }
+      ]
+    },
+    "pitfall": "`work_mem` 过小时 Hash Join 会溢出磁盘变慢。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出无索引大表等值连接最常用的算法名（`Hash Join`）。",
+      "starterCode": "Cartesian Product",
+      "expectedOutput": "Hash Join\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `Hash Join`。"
+      ],
+      "solutionCode": "Hash Join"
+    },
+    "review": {
+      "question": "两表已按连接键排序时哪种 JOIN 几乎不用建哈希表？",
+      "answer": "Sort-Merge Join。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.query-planner.explain-analyze",
+    "title": "EXPLAIN ANALYZE 核对真实行数",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.query-planner.join-algos"
+    ],
+    "terms": [
+      "EXPLAIN ANALYZE",
+      "基数估计",
+      "ANALYZE"
+    ],
+    "hook": "估计行数与实测行数相差百倍时，先跑 `ANALYZE` 更新统计信息。",
+    "predict": {
+      "language": "text",
+      "code": "EXPLAIN 和 EXPLAIN ANALYZE 的本质区别？",
+      "options": [
+        {
+          "label": "后者会真正执行 SQL 并给出实测耗时与行数",
+          "isCorrect": true,
+          "feedback": "写语句务必包在事务里 ROLLBACK！"
+        },
+        {
+          "label": "完全一样",
+          "isCorrect": false,
+          "feedback": "普通 EXPLAIN 不实际执行。"
+        }
+      ]
+    },
+    "pitfall": "对写语句跑 `EXPLAIN ANALYZE` 务必 `BEGIN; ... ROLLBACK;`。",
+    "drill": {
+      "language": "sql",
+      "prompt": "输出真正执行并显示实测行数的诊断命令（`EXPLAIN ANALYZE`）。",
+      "starterCode": "EXPLAIN SELECT 1;",
+      "expectedOutput": "EXPLAIN ANALYZE\n",
+      "validationMode": "contains",
+      "hints": [
+        "加上 `ANALYZE`。"
+      ],
+      "solutionCode": "EXPLAIN ANALYZE SELECT 1;"
+    },
+    "review": {
+      "question": "`Seq Scan` 一定比 `Index Scan` 慢吗？",
+      "answer": "不一定，读表里大部分行时顺序扫更快。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.query-planner.sargable",
+    "title": "让 WHERE 条件保持 SARGable",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.query-planner.explain-analyze"
+    ],
+    "terms": [
+      "SARGable",
+      "函数索引",
+      "范围查询"
+    ],
+    "hook": "不要把索引列包在函数里，改写成半开区间才能命中普通 B-Tree。",
+    "predict": {
+      "language": "sql",
+      "code": "-- B: WHERE created_at >= '2026-12-01' AND created_at < '2026-12-02'",
+      "options": [
+        {
+          "label": "B（区间改写）",
+          "isCorrect": true,
+          "feedback": "保持 SARGable。"
+        },
+        {
+          "label": "A（函数包裹列）",
+          "isCorrect": false,
+          "feedback": "无法走普通索引。"
+        }
+      ]
+    },
+    "pitfall": "前导通配符 `LIKE '%foo'` 同样无法走普通 B-Tree 前缀索引。",
+    "drill": {
+      "language": "sql",
+      "prompt": "改写为可走索引的半开区间（含 `>= '2026-01-01'`）。",
+      "starterCode": "SELECT id FROM orders WHERE YEAR(created_at) = 2026;",
+      "expectedOutput": ">= '2026-01-01'\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `created_at >= '2026-01-01' AND created_at < '2027-01-01'`。"
+      ],
+      "solutionCode": "SELECT id FROM orders WHERE created_at >= '2026-01-01' AND created_at < '2027-01-01';"
+    },
+    "review": {
+      "question": "为什么 `WHERE col + 1 = 10` 走不了 `col` 索引？",
+      "answer": "索引列被表达式包裹，应移项为 `WHERE col = 9`。"
+    }
+  }
+]

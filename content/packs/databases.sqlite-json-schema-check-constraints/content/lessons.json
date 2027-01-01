@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-json-schema-check-constraints.json-valid",
+    "title": "CHECK (json_valid(col)) 守住 JSON 格式边界",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "json_valid",
+      "CHECK",
+      "防御性存储"
+    ],
+    "hook": "向 TEXT 列写入 JSON 时加上 `CHECK (json_valid(payload))`，从存储层彻底拒绝残缺、带尾逗号或非法的脏 JSON 字符串。",
+    "predict": {
+      "language": "python",
+      "code": "import json\ntry:\n    json.loads('{\"a\": 1,}')\n    ok = True\nexcept ValueError:\n    ok = False\nprint(ok)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "标准 JSON 不允许尾逗号，会被 json_valid() 拦截。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "尾逗号会导致严格 JSON 解析失败。"
+        }
+      ]
+    },
+    "pitfall": "没有 `json_valid()` 约束，一旦某条脏数据混入，后续全表 `json_extract` 查询都会整句报错崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "用 Python `json.loads` 验证 `'{\"ok\": true}'` 是否合法（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "合法对象解析为 dict。"
+      ],
+      "solutionCode": "import json\nprint(isinstance(json.loads('{\"ok\": true}'), dict))"
+    },
+    "review": {
+      "question": "在 SQLite 存储 JSON 的 TEXT 列上添加 `CHECK (json_valid(col))` 的核心作用是什么？",
+      "answer": "防止非法或截断的脏字符串入库，避免后续全表 JSON 查询整体报错。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-json-schema-check-constraints.json-type-check",
+    "title": "用 json_type() 校验顶层与关键字段类型",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-json-schema-check-constraints.json-valid"
+    ],
+    "terms": [
+      "json_type",
+      "Schema 校验",
+      "字段契约"
+    ],
+    "hook": "仅靠 `json_valid()` 仍可能放进数字 `123` 或字符串 `'hello'`。补充 `CHECK (json_type(payload) = 'object' AND json_type(payload, '$.version') = 'integer')` 即可在 SQLite 里实现轻量级 Schema 门禁。",
+    "predict": {
+      "language": "python",
+      "code": "val = 2\nprint(type(val).__name__ == 'int')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "version 字段应为整数而非字符串 '2'。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "2 是整数。"
+        }
+      ]
+    },
+    "pitfall": "客户端误把版本号存成 `'2'` 而数据库期望 `integer`，排序时会按字典序把 `'10'` 排到 `'2'` 前面。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `json_type` 检查列表中 `'object'` 与 `'integer'` 共验证了几项约束（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "顶层类型 + version 字段类型。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "为何仅校验 `json_valid(col)` 不足以防止存入标量或数组？",
+      "answer": "因为合法 JSON 也包含数字、字符串和数组，需搭配 `json_type(col) = 'object'` 限定顶层结构。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-json-schema-check-constraints.partial-index",
+    "title": "生成列配合部分索引缩小索引体积",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-json-schema-check-constraints.json-type-check"
+    ],
+    "terms": [
+      "Partial Index",
+      "WHERE 子句",
+      "索引瘦身"
+    ],
+    "hook": "如果 95% 的记录都处于 `status = 'synced'`，只对 `WHERE status = 'pending'` 建部分索引，体积可缩至原来的 `1/20`，同时极大加快待同步队列拉取。",
+    "predict": {
+      "language": "python",
+      "code": "total = 10000\npending = 500\nprint(total // pending)",
+      "options": [
+        {
+          "label": "20",
+          "isCorrect": true,
+          "feedback": "部分索引仅覆盖 5% 的待处理行，索引体积缩小 20 倍。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "10000 / 500 = 20。"
+        }
+      ]
+    },
+    "pitfall": "查询语句的 `WHERE` 条件必须能被 SQLite 推导蕴含部分索引的过滤条件，否则不会命中该索引。",
+    "drill": {
+      "language": "python",
+      "prompt": "若全表 `2000` 行中只有 `40` 行需要重试同步，部分索引覆盖百分比整数是多少（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "40 / 2000 * 100 = 2。"
+      ],
+      "solutionCode": "print(int(40 / 2000 * 100))"
+    },
+    "review": {
+      "question": "针对只有极少数「待处理/未同步」行的队列查询，用什么索引比全表索引更省空间？",
+      "answer": "带 `WHERE status = 'pending'` 条件的部分索引（Partial Index）。"
+    }
+  }
+]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "res.bulkhead.pool",
-    "domain": "architecture",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "舱壁隔离（Bulkhead）防止慢依赖拖垮全站",
-      "en": "Bulkhead Resource Isolation"
-    },
-    "summary": {
-      "zh-CN": "像轮船水密舱一样，为不同下游或租户分配独立有界并发池；某个下游变慢只打满自己的舱室，不波及主站。",
-      "en": "Isolate per-dependency concurrency pools like ship bulkheads so one slow upstream cannot sink the app."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能实现独立限额的舱壁并发槽位检查",
-        "en": "Enforce per-dependency bulkhead concurrency caps"
-      }
-    ],
-    "termIds": [
-      "term.res-bulk"
-    ],
-    "exampleIds": [
-      "ex.res.bulkhead.pool.demo"
-    ],
-    "exerciseIds": [
-      "ex.res.bulkhead.pool.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "res.load.shedding",
-    "domain": "architecture",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "优先级负载丢弃（Load Shedding）保核心",
-      "en": "Priority-Based Load Shedding"
-    },
-    "summary": {
-      "zh-CN": "系统过载时与其全部超时一起雪崩，不如主动丢弃低优先级请求（如统计上报），全力保障高优先级核心路径。",
-      "en": "Under overload, shed low-priority traffic early so critical requests meet latency SLOs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能根据当前负载率决定放行哪些优先级等级",
-        "en": "Admit requests by priority under high load"
-      }
-    ],
-    "termIds": [
-      "term.res-shed"
-    ],
-    "exampleIds": [
-      "ex.res.load.shedding.demo"
-    ],
-    "exerciseIds": [
-      "ex.res.load.shedding.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "res.graceful.degrade",
-    "domain": "architecture",
+    "id": "architecture.resilience.circuit-breaker",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "优雅降级（Graceful Degradation）兜底",
-      "en": "Graceful Degradation & Fallbacks"
+      "zh-CN": "熔断器三态机（Closed/Open/Half-Open）"
     },
     "summary": {
-      "zh-CN": "个性化推荐或云端 AI 不可用时，无缝切换为静态热门列表或本地规则提示，用户仍可顺畅完成主流程。",
-      "en": "When non-essential dependencies fail, degrade seamlessly to cached or static fallbacks."
+      "zh-CN": "下游服务持续超时会占满上游线程池引发级联故障。熔断器在错误率超阈值时跳到 `Open` 快速失败，冷却后进 `Half-Open` 放行少量探针验证恢复。"
     },
     "objectives": [
       {
-        "zh-CN": "能实现多级兜底链：实时 -> 缓存 -> 内置静态默认值",
-        "en": "Implement live -> cache -> static fallback chain"
+        "zh-CN": "熔断器处于 Half-Open 状态时起什么作用？"
       }
     ],
     "termIds": [
-      "term.res-deg"
+      "term.熔断器",
+      "term.级联雪崩",
+      "term.Half-Open"
     ],
     "exampleIds": [
-      "ex.res.graceful.degrade.demo"
-    ],
-    "exerciseIds": [
-      "ex.res.graceful.degrade.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.architecture.resilience.circuit-breaker.drill"
+    ]
   },
   {
-    "id": "res.jitter.thundering",
-    "domain": "architecture",
+    "id": "architecture.resilience.bulkhead",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Full Jitter 全抖动退避防惊群效应",
-      "en": "Full-Jitter Backoff vs Thundering Herd"
+      "zh-CN": "舱壁隔离（Bulkhead）防资源耗尽"
     },
     "summary": {
-      "zh-CN": "所有客户端同时收到 503 后若按固定 2s/4s 重试，会形成同步波峰再次打死刚恢复的服务；加全随机抖动打散重试。",
-      "en": "Fixed exponential retries synchronize into thundering herds; Full Jitter randomizes [0, cap]."
+      "zh-CN": "借鉴船舱水密隔板设计：给推荐、支付、评论等不同依赖分配独立的线程池或信号量，某一个慢接口最多耗尽自己的隔舱，绝不会淹没核心交易链路。"
     },
     "objectives": [
       {
-        "zh-CN": "能用固定种子实现 Full Jitter 退避区间采样",
-        "en": "Sample Full-Jitter backoff in [0, min(cap, base*2^i)]"
+        "zh-CN": "舱壁隔离相比单纯设置超时有什么额外收益？"
       }
     ],
     "termIds": [
-      "term.res-jitt"
+      "term.舱壁模式",
+      "term.线程池隔离",
+      "term.容错"
     ],
     "exampleIds": [
-      "ex.res.jitter.thundering.demo"
-    ],
-    "exerciseIds": [
-      "ex.res.jitter.thundering.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.architecture.resilience.bulkhead.drill"
+    ]
   },
   {
-    "id": "res.retry.amplification",
-    "domain": "architecture",
+    "id": "architecture.resilience.load-shedding",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "多跳链路重试放大效应（Retry Amplification）",
-      "en": "Multi-Hop Retry Amplification"
+      "zh-CN": "过载保护与优先级卸载（Load Shedding）"
     },
     "summary": {
-      "zh-CN": "若 3 层调用链每层各自重试 3 次，最坏情况一次前端点击会放大为 3×3×3=27 次底层数据库请求！应在边缘重试。",
-      "en": "3 retries across 3 hops multiply into 27 backend attempts; retry at a single layer or enforce budgets."
+      "zh-CN": "当 CPU 或队列深度逼近系统拐点时，主动丢弃低优先级流量（如日志埋点、非核心推荐），确保登录、下单等高优请求保持正常延迟。"
     },
     "objectives": [
       {
-        "zh-CN": "能计算多层链路乘积放大倍数并校验预算上限",
-        "en": "Compute multi-hop retry amplification factor"
+        "zh-CN": "为什么过载时「早拒绝」比「排队慢慢处理」更好？"
       }
     ],
     "termIds": [
-      "term.res-amp"
+      "term.Load Shedding",
+      "term.过载保护",
+      "term.降级"
     ],
     "exampleIds": [
-      "ex.res.retry.amplification.demo"
-    ],
-    "exerciseIds": [
-      "ex.res.retry.amplification.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "res.cell.isolation",
-    "domain": "architecture",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "单元化架构（Cell-Based）限制故障爆炸半径",
-      "en": "Cell-Based Blast-Radius Isolation"
-    },
-    "summary": {
-      "zh-CN": "将所有用户按哈希切分到多个独立无共享单元（Cell），单个 Cell 宕机只影响 1/N 用户而非全站崩溃。",
-      "en": "Partition users into shared-nothing Cells so an outage in one Cell impacts only 1/N users."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能计算 N 个单元故障 1 个时的爆炸半径与健康用户路由",
-        "en": "Compute Cell blast radius and route healthy cells"
-      }
-    ],
-    "termIds": [
-      "term.res-cell"
-    ],
-    "exampleIds": [
-      "ex.res.cell.isolation.demo"
-    ],
-    "exerciseIds": [
-      "ex.res.cell.isolation.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.architecture.resilience.load-shedding.drill"
+    ]
   }
 ]

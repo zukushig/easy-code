@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "functional.fp.pure-fn",
+    "title": "纯函数与引用透明",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "纯函数",
+      "无副作用",
+      "可缓存"
+    ],
+    "hook": "纯函数满足两条铁律：相同输入永远返回相同输出，且不修改任何外部状态（无副作用）。这让它天然支持并发安全、单元测试与结果缓存（Memoization）。",
+    "predict": {
+      "language": "python",
+      "code": "def add(a, b): return a + b\nprint(add(2, 3) == add(2, 3))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "纯函数不依赖可变全局状态，多次调用完全一致。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "引用透明性恒成立。"
+        }
+      ]
+    },
+    "pitfall": "在列表转换里顺手 `append` 外部全局变量或修改入参对象，会制造极其隐蔽的顺序依赖 Bug。",
+    "drill": {
+      "language": "python",
+      "prompt": "实现不修改原列表 `nums = [3, 1, 2]` 的纯排序函数，打印排序后首元素与原列表首元素之差（`-2`）。",
+      "starterCode": "nums = [3, 1, 2]\nprint(0)",
+      "expectedOutput": "-2\n",
+      "validationMode": "exact",
+      "hints": [
+        "`sorted(nums)` 返回新列表且不改原 `nums`。"
+      ],
+      "solutionCode": "nums = [3, 1, 2]\ns = sorted(nums)\nprint(s[0] - nums[0])"
+    },
+    "review": {
+      "question": "为什么纯函数非常适合并发计算和 Memoization 缓存？",
+      "answer": "因为没有共享可变状态和外部副作用，结果完全由参数唯一决定，可以安全并行和复用。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "functional.fp.map-filter-reduce",
+    "title": "map / filter / reduce 数据流管道",
+    "difficulty": "intermediate",
+    "prereq": [
+      "functional.fp.pure-fn"
+    ],
+    "terms": [
+      "高阶函数",
+      "不可变",
+      "管道"
+    ],
+    "hook": "把「遍历 + if 判断 + 累加」拆解成清晰的 `map`（映射）、`filter`（过滤）、`reduce`（归约）管道，一眼看懂业务意图。",
+    "predict": {
+      "language": "python",
+      "code": "xs = [1, 2, 3, 4]\nprint(sum(x * 2 for x in xs if x % 2 == 0))",
+      "options": [
+        {
+          "label": "12",
+          "isCorrect": true,
+          "feedback": "先筛选偶数 [2, 4]，再各乘 2 得 [4, 8]，求和 12。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "未执行偶数过滤。"
+        }
+      ]
+    },
+    "pitfall": "在超大数据集上连续构建多层临时 `list` 会占用大量内存；Python 应优先用惰性生成器表达式逐个流式处理。",
+    "drill": {
+      "language": "python",
+      "prompt": "对 `[1, 2, 3, 4, 5]` 筛选奇数并求平方和（`35`）。",
+      "starterCode": "xs = [1, 2, 3, 4, 5]\nprint(0)",
+      "expectedOutput": "35\n",
+      "validationMode": "exact",
+      "hints": [
+        "奇数 `1, 3, 5` 的平方和 `1 + 9 + 25 = 35`。"
+      ],
+      "solutionCode": "xs = [1, 2, 3, 4, 5]\nprint(sum(x * x for x in xs if x % 2 == 1))"
+    },
+    "review": {
+      "question": "用生成器表达式替代嵌套列表推导有什么好处？",
+      "answer": "惰性逐元素求值，不需要一次性在内存中开辟中间临时列表。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "functional.fp.currying",
+    "title": "柯里化与偏函数复用配置",
+    "difficulty": "intermediate",
+    "prereq": [
+      "functional.fp.map-filter-reduce"
+    ],
+    "terms": [
+      "柯里化",
+      "偏函数",
+      "闭包"
+    ],
+    "hook": "把多参数函数 `tax(rate, price)` 固定住部分参数生成专用函数 `vat = partial(tax, 0.13)`，减少重复传参并提升组合复用度。",
+    "predict": {
+      "language": "python",
+      "code": "from functools import partial\ndef mul(a, b): return a * b\ndouble = partial(mul, 2)\nprint(double(7))",
+      "options": [
+        {
+          "label": "14",
+          "isCorrect": true,
+          "feedback": "固定首参数为 2 后直接调用 double(7) 得 14。"
+        },
+        {
+          "label": "9",
+          "isCorrect": false,
+          "feedback": "函数执行的是乘法。"
+        }
+      ]
+    },
+    "pitfall": "过度多层嵌套匿名 lambda 柯里化会让报错栈可读性极差；工程里适度使用 `partial` 即可。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用 `partial` 固定 `power(base, exp)` 的 `exp=2`，打印 `square(6)`（`36`）。",
+      "starterCode": "from functools import partial\ndef power(base, exp): return base ** exp\nprint(0)",
+      "expectedOutput": "36\n",
+      "validationMode": "exact",
+      "hints": [
+        "传关键字参数 `partial(power, exp=2)`。"
+      ],
+      "solutionCode": "from functools import partial\ndef power(base, exp): return base ** exp\nsquare = partial(power, exp=2)\nprint(square(6))"
+    },
+    "review": {
+      "question": "偏函数（Partial Application）在日常工程中的常见用途是什么？",
+      "answer": "预先绑定固定配置（如超时、前缀、税率或回调函数上下文），派生出更简洁的专用函数。"
+    }
+  }
+]

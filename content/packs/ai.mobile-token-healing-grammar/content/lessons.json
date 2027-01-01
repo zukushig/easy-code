@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-token-healing-grammar.prompt-boundary-split",
+    "title": "Token Healing 修复提示词边界的 BPE 切分错位",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "Token Healing",
+      "BPE 边界",
+      "回退重采样"
+    ],
+    "hook": "当你输入 `https://` 结尾让模型补全时，词表里本来有整体 token `://www`，但提示词硬切在 `:` 与 `//` 处，模型就被迫走偏路径。**Token Healing** 先回退末尾 1~2 个 token，用前缀约束重新对齐词表边界。",
+    "predict": {
+      "language": "python",
+      "code": "prompt = 'http://'\nbackup = 'http:'\nprint(len(prompt) - len(backup))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "回退末尾 2 个字符 '//' 后，再约束模型从完整词表中选择以 '//' 开头的新 token。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "示例回退掉了末尾两个 '/'。"
+        }
+      ]
+    },
+    "pitfall": "如果不做 Token Healing，JSON 键名、URL、代码补全在提示词边界处极易多出空格或拼错前缀。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果提示词被切分为 `8` 个 token，Token Healing 回退最后 `1` 个 token 后再重解码 `1` 个合法前缀 token，最终重采样前保留了几个原 prompt token（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "8 - 1 = 7。"
+      ],
+      "solutionCode": "print(8 - 1)"
+    },
+    "review": {
+      "question": "Token Healing 主要解决大模型续写时的什么隐蔽问题？",
+      "answer": "解决提示词结尾硬切分破坏 BPE/SentencePiece 正常词元边界导致的分布偏移与拼写异常。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-token-healing-grammar.gbnf-logit-mask",
+    "title": "GBNF 受限语法用 -inf 掩码保证 100% 合法 JSON",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-token-healing-grammar.prompt-boundary-split"
+    ],
+    "terms": [
+      "GBNF",
+      "Logit Masking",
+      "结构化输出"
+    ],
+    "hook": "光靠 Prompt 喊“请只输出 JSON”在小模型上总有概率翻车。llama.cpp 的 **GBNF 语法状态机** 在每一步采样前，把所有不符合当前语法规则的候选 token 的 logit 强制置为 **`-inf`**，从数学上保证输出 100% 可解析。",
+    "predict": {
+      "language": "python",
+      "code": "logits = [2.1, 3.5, 1.8]\nallowed = [True, False, True]\nmasked = [v if ok else float('-inf') for v, ok in zip(logits, allowed)]\nprint(masked.index(max(masked)))",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "原最高分 token 1 被掩码为 -inf 后，合法 token 0 (2.1) 当选。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "token 1 违反语法状态机，已被 -inf 排除。"
+        }
+      ]
+    },
+    "pitfall": "若 GBNF 规则写得过死或忘记允许可选空白符，端侧小模型可能把合法 token 掩到只剩极低概率的字符，反而影响语义质量。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果词表有 `32000` 个 token，当前 JSON 状态只允许 `{` 和 `[` 等 `12` 个 token，被置为 `-inf` 的 token 有多少个（`31988`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "31988\n",
+      "validationMode": "exact",
+      "hints": [
+        "32000 - 12 = 31988。"
+      ],
+      "solutionCode": "print(32000 - 12)"
+    },
+    "review": {
+      "question": "在端侧小模型上做结构化工具调用时，GBNF 约束解码相比事后正则修复有什么优势？",
+      "answer": "在采样阶段直接排除非法词元，一次性保证输出语法 100% 合法，省去重试推理耗时。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-token-healing-grammar.trie-mask-speedup",
+    "title": "预编译前缀树与位图缓存加速掩码计算",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-token-healing-grammar.gbnf-logit-mask"
+    ],
+    "terms": [
+      "Trie 剪枝",
+      "位图缓存",
+      "解码开销"
+    ],
+    "hook": "端侧词表动辄 128K token，若每吐一个字都把 128K 个字符串跑一遍语法状态机，CPU 会被掩码拖垮。工程上通常**提前构建词表 Trie 或缓存高频状态的合法 token 位图**，让掩码开销压到亚毫秒级。",
+    "predict": {
+      "language": "python",
+      "code": "decode_ms = 25\nmask_ms = 1.5\nprint(round(mask_ms / decode_ms * 100, 1))",
+      "options": [
+        {
+          "label": "6.0",
+          "isCorrect": true,
+          "feedback": "优化后的位图掩码仅占 25 ms 解码时间的 6%。"
+        },
+        {
+          "label": "15.0",
+          "isCorrect": false,
+          "feedback": "1.5 / 25 = 0.06，即 6.0%。"
+        }
+      ]
+    },
+    "pitfall": "若每次都把整份词表字符串做正则匹配而没有共享前缀剪枝，GBNF 掩码本身甚至可能比模型前向推理还慢。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用位图存储 `128000` 个 token 的合法性掩码（每 token 1 bit），需要多少字节（`16000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16000\n",
+      "validationMode": "exact",
+      "hints": [
+        "128000 / 8 = 16000 字节（约 15.6 KB）。"
+      ],
+      "solutionCode": "print(128000 // 8)"
+    },
+    "review": {
+      "question": "为什么受限解码在超大词表（如 128K）模型上通常需要借助 Trie 前缀树加速？",
+      "answer": "共享前缀只需校验一次状态转移；一旦前缀非法，即可整棵子树剪枝跳过成千上万个候选 token。"
+    }
+  }
+]

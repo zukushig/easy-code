@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.manacher-odd-even-palindrome.sentinel-transform",
+    "title": "插入分隔符统一奇偶回文",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Manacher",
+      "分隔符",
+      "奇偶统一"
+    ],
+    "hook": "将 `'abba'` 变换为 `'^#a#b#b#a#$'`，所有原本的奇回文与偶回文都变成了新串中的**奇回文**，且新串中回文半径 `p[i]` 直接等于原串最长回文长度。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'abba'\nt = '#'.join(list(s))\nprint(len('#' + t + '#'))",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "长度 N=4 插入分隔符后长度为 2N+1 = 9。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "两端也各有一个 '#'。"
+        }
+      ]
+    },
+    "pitfall": "首尾不加互不相同的哨兵字符（如 `^` 与 `$`），中心扩展 `while t[i+r] == t[i-r]` 时需要每轮额外做下标越界检查。",
+    "drill": {
+      "language": "python",
+      "prompt": "原串 `'aba'` 变换为 `'^#a#b#a#$'` 后的总长度是多少（`9`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "9\n",
+      "validationMode": "exact",
+      "hints": [
+        "2*3 + 3 = 9。"
+      ],
+      "solutionCode": "print(len('^#a#b#a#$'))"
+    },
+    "review": {
+      "question": "Manacher 算法在字符间插入 `#` 分隔符的目的是什么？",
+      "answer": "将奇数长度与偶数长度回文统一转化为以某个字符或 `#` 为中心的奇数长度回文。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.manacher-odd-even-palindrome.mirror-reuse",
+    "title": "镜像下标对称复用回文半径",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.manacher-odd-even-palindrome.sentinel-transform"
+    ],
+    "terms": [
+      "镜像点",
+      "最右边界 R",
+      "O(N)"
+    ],
+    "hook": "维护当前最右回文边界 `R` 与其中心 `C`。当扫描位置 `i < R` 时，可直接复用镜像点 `2*C - i` 的已知半径，并截断到 `R - i`，保证 `R` 单调右移实现严格 `O(N)`。",
+    "predict": {
+      "language": "python",
+      "code": "C, R, i = 5, 9, 7\nmirror = 2 * C - i\nprint(mirror, R - i)",
+      "options": [
+        {
+          "label": "3 2",
+          "isCorrect": true,
+          "feedback": "7 关于中心 5 的镜像是 3，距离右边界还剩 2。"
+        },
+        {
+          "label": "2 3",
+          "isCorrect": false,
+          "feedback": "2*5 - 7 = 3，9 - 7 = 2。"
+        }
+      ]
+    },
+    "pitfall": "复用镜像半径时忘记用 `min(p[mirror], R - i)` 截断，可能错误越界相信 `R` 之外尚未比较的字符。",
+    "drill": {
+      "language": "python",
+      "prompt": "若中心 `C=6`、右界 `R=11`、当前 `i=8`，`min(p[mirror]=5, R-i)` 初始值是多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "min(5, 11 - 8) = 3。"
+      ],
+      "solutionCode": "print(min(5, 11 - 8))"
+    },
+    "review": {
+      "question": "Manacher 算法中为何 `i` 的初始回文半径需要与 `R - i` 取最小值？",
+      "answer": "因为对称性仅在已知回文区间 `[2C-R, R]` 内部严格成立，超过 R 的部分仍需逐字符比较确认。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.manacher-odd-even-palindrome.extract-orig",
+    "title": "将扩展半径还原为原串起止下标",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.manacher-odd-even-palindrome.mirror-reuse"
+    ],
+    "terms": [
+      "坐标映射",
+      "最长回文",
+      "子串提取"
+    ],
+    "hook": "在带 `^` 的变换串中找到最大半径 `max_len` 及对应中心 `center_idx` 后，原串起始下标为 `(center_idx - max_len) // 2`。",
+    "predict": {
+      "language": "python",
+      "code": "center, max_len = 5, 4\nstart = (center - max_len) // 2\nprint(start)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "在 '^#a#b#b#a#$' 中 center=5, max_len=4，映射回原串起始下标 0。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "(5 - 4) // 2 = 0。"
+        }
+      ]
+    },
+    "pitfall": "如果变换串没有在最前面放 `^` 哨兵，直接套用 `(center - max_len) // 2` 会整体偏移错一位。",
+    "drill": {
+      "language": "python",
+      "prompt": "从原串 `'cabbad'`（长度 6）中找出最长回文子串的长度（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "最长回文为 'abba'。"
+      ],
+      "solutionCode": "s = 'cabbad'\nprint(max(len(s[i:j]) for i in range(len(s)) for j in range(i+1, len(s)+1) if s[i:j]==s[i:j][::-1]))"
+    },
+    "review": {
+      "question": "Manacher 算法的时间复杂度为何是严格线性的 O(N)？",
+      "answer": "每次成功向外扩展都会使全局最右边界 `R` 严格右移 1 位，而 `R` 最多移动 O(N) 次。"
+    }
+  }
+]

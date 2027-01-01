@@ -1,176 +1,71 @@
 [
   {
-    "id": "align.bradley-terry-rm",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Bradley-Terry 成对偏好奖励建模",
-      "en": "Bradley-Terry Reward Modeling"
-    },
-    "summary": {
-      "zh-CN": "奖励模型通过成对胜负样本 `(y_w, y_l)` 最大化 `sigma(r(y_w) - r(y_l))` 对数似然。",
-      "en": "Reward models maximize log-likelihood of sigmoid(r_win - r_lose) over preference pairs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "给定胜出与落败打分计算偏好损失值",
-        "en": "Compute Bradley-Terry pairwise preference loss"
-      }
-    ],
-    "termIds": [
-      "term.bradley-terry"
-    ],
-    "exampleIds": [
-      "ex.align.bradley-terry-rm.demo"
-    ],
-    "exerciseIds": [
-      "ex.align.bradley-terry-rm.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "align.ppo-clipped-kl",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "PPO 裁剪目标与参考模型 KL 惩罚",
-      "en": "PPO Clipped Surrogate & KL Penalty"
-    },
-    "summary": {
-      "zh-CN": "限制策略概率比在 `[1-eps, 1+eps]` 内并叠加对参考模型的 KL 惩罚，防止模型为刷高分崩坏语言能力。",
-      "en": "Clipping policy ratios and penalizing KL divergence from reference model prevents reward hacking."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算概率比裁剪后的 PPO 代理目标值",
-        "en": "Compute clipped PPO surrogate objective for a positive advantage"
-      }
-    ],
-    "termIds": [
-      "term.ppo-clip"
-    ],
-    "exampleIds": [
-      "ex.align.ppo-clipped-kl.demo"
-    ],
-    "exerciseIds": [
-      "ex.align.ppo-clipped-kl.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "align.dpo-loss",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "DPO 直接偏好优化（免显式 Reward Model）",
-      "en": "Direct Preference Optimization (DPO)"
-    },
-    "summary": {
-      "zh-CN": "利用闭式最优策略推导把奖励隐式表示为策略与参考模型的对数概率比，直接端到端优化。",
-      "en": "DPO reparameterizes reward using policy/reference log-ratios to optimize preferences directly."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算给定 `beta` 与对数概率差下的 DPO 隐式奖励边际",
-        "en": "Compute DPO implicit reward margin and loss"
-      }
-    ],
-    "termIds": [
-      "term.dpo"
-    ],
-    "exampleIds": [
-      "ex.align.dpo-loss.demo"
-    ],
-    "exerciseIds": [
-      "ex.align.dpo-loss.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "align.grpo-advantage",
-    "domain": "ai",
+    "id": "ai.rlhf-grpo-alignment.ppo-four-models",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "GRPO 组内相对优势（免 Critic 网络）",
-      "en": "GRPO Group Relative Advantage"
+      "zh-CN": "PPO 对齐的显存开销与 KL 散度约束"
     },
     "summary": {
-      "zh-CN": "对同一提示采样 G 个回答并用组内奖励均值与标准差归一化得到优势，彻底省去庞大 Critic 显存。",
-      "en": "GRPO normalizes rewards across G sampled completions per prompt, eliminating the Critic model."
+      "zh-CN": "经典 RLHF PPO 训练通常要同时在显存驻留 **4 个模型**：策略模型（Actor）、参考模型（Ref）、奖励模型（Reward）和价值网络（Critic）。奖励上加 **KL 散度惩罚**防止模型为了讨好打分器而崩坏成胡言乱语（Reward Hacking）。"
     },
     "objectives": [
       {
-        "zh-CN": "对一组 4 个采样奖励计算标准化组内相对优势",
-        "en": "Normalize group rewards into GRPO relative advantages"
+        "zh-CN": "RLHF 训练中引入相对参考模型的 KL 散度惩罚项是为了防止什么？"
       }
     ],
     "termIds": [
-      "term.grpo"
+      "term.RLHF",
+      "term.PPO",
+      "term.KL 散度"
     ],
     "exampleIds": [
-      "ex.align.grpo-advantage.demo"
-    ],
-    "exerciseIds": [
-      "ex.align.grpo-advantage.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.rlhf-grpo-alignment.ppo-four-models.drill"
+    ]
   },
   {
-    "id": "align.best-of-n-bon",
-    "domain": "ai",
-    "difficulty": "beginner",
+    "id": "ai.rlhf-grpo-alignment.dpo-no-rm",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "Best-of-N 拒绝采样与推理时扩展",
-      "en": "Best-of-N Rejection Sampling"
+      "zh-CN": "DPO 绕过独立奖励模型直接拟合偏好对"
     },
     "summary": {
-      "zh-CN": "推理或数据蒸馏阶段生成 N 个候选并由验证器/奖励模型择优，形成高质量 SFT 蒸馏闭环。",
-      "en": "Sampling N candidates and selecting the highest-scoring response scales test-time quality."
+      "zh-CN": "**DPO（Direct Preference Optimization）** 通过数学推导消除了显式奖励模型与在线采样，直接拿离线标注好的 `(prompt, chosen, rejected)` 偏好对做分类风格损失训练，稳定且显存减半。"
     },
     "objectives": [
       {
-        "zh-CN": "从 4 个候选输出中选出通过单测且奖励分最高的答案",
-        "en": "Select highest-scoring verified candidate from Best-of-4"
+        "zh-CN": "DPO 相比传统 RLHF PPO 最大的工程简化是什么？"
       }
     ],
     "termIds": [
-      "term.best-of-n"
+      "term.DPO",
+      "term.偏好对",
+      "term.chosen/rejected"
     ],
     "exampleIds": [
-      "ex.align.best-of-n-bon.demo"
-    ],
-    "exerciseIds": [
-      "ex.align.best-of-n-bon.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.rlhf-grpo-alignment.dpo-no-rm.drill"
+    ]
   },
   {
-    "id": "align.constitutional-critique",
-    "domain": "ai",
-    "difficulty": "intermediate",
+    "id": "ai.rlhf-grpo-alignment.grpo-group-adv",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "Constitutional AI 原则自省修订",
-      "en": "Constitutional AI Critique-Revision"
+      "zh-CN": "GRPO 组内相对优势免去 Critic 价值网络"
     },
     "summary": {
-      "zh-CN": "依据显式安全与诚实原则清单让模型自检草稿缺陷并生成修订版，构造自动化 RLAIF 偏好对。",
-      "en": "Models critique and revise drafts against explicit principles to synthesize RLAIF pairs."
+      "zh-CN": "**GRPO（Group Relative Policy Optimization）** 对同一个问题采样一组 `G` 个回答（如数学/代码题，可直接用编译器或测试验证对错），直接用**组内得分的均值与标准差**估算每个回答的优势值，彻底省掉庞大的 Critic 网络。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟原则检查过滤违规草稿并产出修订通过标记",
-        "en": "Filter draft violations against constitution rules"
+        "zh-CN": "GRPO 是如何摆脱 PPO 中显存占大头的 Critic（Value）网络的？"
       }
     ],
     "termIds": [
-      "term.rlaif"
+      "term.GRPO",
+      "term.组内归一化",
+      "term.可验证奖励"
     ],
     "exampleIds": [
-      "ex.align.constitutional-critique.demo"
-    ],
-    "exerciseIds": [
-      "ex.align.constitutional-critique.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.rlhf-grpo-alignment.grpo-group-adv.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.strings-trie-suffix.trie-prefix-count",
+    "title": "Trie 树统计前缀出现频次",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Trie 树",
+      "前缀计数",
+      "公共前缀共享"
+    ],
+    "hook": "10 万条词条做“以 `cod` 开头有几个词？”如果逐条 `startswith` 太慢。**Trie（字典树）**把相同前缀合并成共享路径，沿路顺手维护 `pass_count`，查询只跟前缀长度 $L$ 有关。",
+    "predict": {
+      "language": "python",
+      "code": "words = ['code', 'codex', 'cat']\nprefix = 'cod'\nprint(sum(w.startswith(prefix) for w in words))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "'code' 和 'codex' 都经过节点 c->o->d。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "'cat' 在第 2 层走向 'a'，不经过 'o'。"
+        }
+      ]
+    },
+    "pitfall": "在 Trie 中删除词条时如果只减 `pass_count` 或清 `is_end` 而不清理空子树，高频增删后会产生大量僵尸节点浪费内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "词表 `['app', 'apple', 'apt', 'bat']` 中，沿着路径 `'ap'` 的 `pass_count` 是多少。",
+      "starterCode": "words = ['app', 'apple', 'apt', 'bat']\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "'app'、'apple'、'apt' 共 3 个。"
+      ],
+      "solutionCode": "words = ['app', 'apple', 'apt', 'bat']\nprint(sum(w.startswith('ap') for w in words))"
+    },
+    "review": {
+      "question": "Trie 树查询某个前缀是否存在或有多少个匹配词时，时间复杂度取决于什么？",
+      "answer": "仅取决于**前缀本身的长度 `L`**，与字典中存储的单词总数几乎无关。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.strings-trie-suffix.suffix-array-concept",
+    "title": "后缀数组（SA）：给所有后缀排好字典序",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.strings-trie-suffix.trie-prefix-count"
+    ],
+    "terms": [
+      "后缀数组",
+      "SA",
+      "字典序"
+    ],
+    "hook": "把一个字符串的所有后缀拿出来按字典序排个名，得到的起始下标数组就是**后缀数组 `sa`**。因为相同子串必然是某个后缀的前缀，查子串瞬间变成**在 `sa` 上二分搜索**！",
+    "predict": {
+      "language": "python",
+      "code": "s = 'banana'\nsa = sorted(range(len(s)), key=lambda i: s[i:])\nprint(sa[0], s[sa[0]:])",
+      "options": [
+        {
+          "label": "5 a",
+          "isCorrect": true,
+          "feedback": "字典序最小的后缀是下标 5 的 'a'。"
+        },
+        {
+          "label": "0 banana",
+          "isCorrect": false,
+          "feedback": "'b' 比 'a' 大，'banana' 排在后面。"
+        }
+      ]
+    },
+    "pitfall": "直接调用语言内置 `sorted(..., key=lambda i: s[i:])` 在长文本下是 `O(n^2 log n)` 会爆内存和时间；实际工程必须用**倍增（Manber-Myers）或 SA-IS** 构造。",
+    "drill": {
+      "language": "python",
+      "prompt": "字符串 `'aba'` 的所有后缀按字典序排序后，最小的后缀起始下标 `sa[0]` 是多少（若两个以 `'a'` 开头，更短的 `'a'` 更小）。",
+      "starterCode": "s = 'aba'\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "'a'(2) < 'aba'(0) < 'ba'(1)。"
+      ],
+      "solutionCode": "s = 'aba'\nsa = sorted(range(len(s)), key=lambda i: s[i:])\nprint(sa[0])"
+    },
+    "review": {
+      "question": "为什么在后缀数组 `sa` 上可以使用二分搜索来查找任意模式串是否出现？",
+      "answer": "因为 `sa` 中所有后缀已按字典序有序排列，而目标模式串若存在则必然是某个后缀的前缀，所有匹配后缀必然聚成连续一段。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.strings-trie-suffix.kasai-distinct-substrings",
+    "title": "用 LCP 数组扣重统计本质不同子串数",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.strings-trie-suffix.suffix-array-concept"
+    ],
+    "terms": [
+      "LCP 数组",
+      "本质不同子串",
+      "Kasai 算法"
+    ],
+    "hook": "长度 $n$ 的字符串共有 $n(n+1)/2$ 个子串（含重复）。只要减去相邻排序后缀的**最长公共前缀之和 $\\sum \\text{lcp}[i]$**，剩下的就是**本质不同子串总数**！",
+    "predict": {
+      "language": "python",
+      "code": "s = 'abab'\nn = len(s)\ntotal = n * (n + 1) // 2\n# 排序后缀: ab(2), abab(0), b(3), bab(1) -> LCP: 2, 0, 1\nprint(total - (2 + 0 + 1))",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "10 个总子串减去 3 个重复前缀 = 7 个本质不同子串。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "未减去相邻后缀重合的 LCP。"
+        }
+      ]
+    },
+    "pitfall": "统计所有子串时通常不包含空串；如果题目明确把空串也计入本质不同子串，结果需要再 `+1`。",
+    "drill": {
+      "language": "python",
+      "prompt": "字符串 `'aaa'`（`n=3`）总子串数为 `6`，排序后缀 `'a', 'aa', 'aaa'` 的相邻 LCP 为 `1` 和 `2`，打印本质不同非空子串数。",
+      "starterCode": "n = 3\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "只有 'a'、'aa'、'aaa' 这 3 个本质不同非空子串。"
+      ],
+      "solutionCode": "n = 3\nprint(n * (n + 1) // 2 - (1 + 2))"
+    },
+    "review": {
+      "question": "已知字符串长度 `n` 与其后缀数组的相邻 `lcp` 数组，如何计算本质不同非空子串个数？",
+      "answer": "用总子串数 `n * (n + 1) / 2` 减去所有相邻后缀的 `lcp` 之和。"
+    }
+  }
+]

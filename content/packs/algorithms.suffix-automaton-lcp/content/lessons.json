@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.suffix-automaton-lcp.sam-endpos-equivalence",
+    "title": "后缀自动机（SAM）与 endpos 等价类",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "后缀自动机",
+      "endpos",
+      "状态数上界"
+    ],
+    "hook": "一个长度 $n$ 的字符串有 $O(n^2)$ 个子串，但**后缀自动机（SAM）**却能用最多 **`2n - 1` 个状态**和 **`3n - 4` 条转移边**收下全部子串！秘诀是把**结束位置集合 `endpos` 完全相同**的子串合并成同一个状态。",
+    "predict": {
+      "language": "python",
+      "code": "n = 5\nmax_states = 2 * n - 1\nprint(max_states)",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "对于 n >= 2，SAM 的状态数严格不超过 2n - 1 = 9。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "2n - 1 = 9。"
+        }
+      ]
+    },
+    "pitfall": "写 SAM 模板时数组必须开到 **`2 * n` 以上**（通常 `2 * n + 5`），因为节点编号从 1 开始且每次分裂 `clone` 会额外多出 1 个状态。",
+    "drill": {
+      "language": "python",
+      "prompt": "对于长度 `n = 10` 的字符串，后缀自动机最多拥有多少个状态（`2*n - 1`）。",
+      "starterCode": "n = 10\nprint(0)",
+      "expectedOutput": "19\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 * 10 - 1 = 19。"
+      ],
+      "solutionCode": "n = 10\nprint(2 * n - 1)"
+    },
+    "review": {
+      "question": "为什么后缀自动机（SAM）只需要线性个状态就能表示一个字符串的所有 `O(n^2)` 个子串？",
+      "answer": "因为它将所有拥有相同结束位置集合（`endpos`）的子串归并到同一个状态节点中。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.suffix-automaton-lcp.sam-distinct-substrings",
+    "title": "用 len[u] - len[link[u]] 统计本质不同子串",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.suffix-automaton-lcp.sam-endpos-equivalence"
+    ],
+    "terms": [
+      "后缀链接",
+      "suffix link",
+      "本质不同子串"
+    ],
+    "hook": "SAM 中每个状态 `u` 代表一段连续长度的子串区间 `(len[link[u]], len[u]]`，因此全部非空本质不同子串数量直接等于 **`sum(len[u] - len[link[u]])`**，连 `sa` 和 `lcp` 都不需要！",
+    "predict": {
+      "language": "python",
+      "code": "state_lens = [2, 4]\nlink_lens = [0, 2]\nprint(sum(a - b for a, b in zip(state_lens, link_lens)))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "(2 - 0) + (4 - 2) = 4 个本质不同子串。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "需要减去后缀链接父状态已经覆盖的长度。"
+        }
+      ]
+    },
+    "pitfall": "构造 SAM 统计出现次数时，**只有非克隆（非 `clone`）新建的主状态**才把 `cnt[u]` 初始化为 `1`；克隆节点初始化为 `0`，最后沿 `link` 树自底向上累加。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某个 SAM 状态 `len[u] = 7`，其后缀链接父节点 `len[link[u]] = 3`，该状态独占多少个本质不同子串。",
+      "starterCode": "lu, lp = 7, 3\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "长度 4, 5, 6, 7 共 7 - 3 = 4 个。"
+      ],
+      "solutionCode": "lu, lp = 7, 3\nprint(lu - lp)"
+    },
+    "review": {
+      "question": "在 SAM 的后缀链接（suffix link）树上统计每个子串的出现次数时，克隆节点（clone）的初始计数应该设为多少？",
+      "answer": "设为 `0`，避免把原字符串前缀的结束位置重复计入。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.suffix-automaton-lcp.kasai-lcp-relation",
+    "title": "SAM 后缀链接树与反转串后缀树的等价性",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.suffix-automaton-lcp.sam-distinct-substrings"
+    ],
+    "terms": [
+      "LCP",
+      "反转串",
+      "后缀树"
+    ],
+    "hook": "一个神奇的对偶结论：字符串 `S` 的 **SAM 后缀链接树（link tree）**，正好等价于**反转串 `rev(S)` 的压缩后缀树**！两个状态的 LCA 的 `len` 值就是它们对应前缀的**最长公共后缀（LCS）**。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'abac'\nrev_s = s[::-1]\nprint(rev_s)",
+      "options": [
+        {
+          "label": "caba",
+          "isCorrect": true,
+          "feedback": "将 'abac' 反转后得到的字符串是 'caba'。"
+        },
+        {
+          "label": "abac",
+          "isCorrect": false,
+          "feedback": "s[::-1] 会将字符顺序完全逆置。"
+        }
+      ]
+    },
+    "pitfall": "因此求“两子串最长公共**前缀（LCP）**”时，只需把原串**倒过来**建 SAM 后求对应节点在 `link` 树上的 LCA 即可，不要直接拿正向 SAM 当后缀树用。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果将 `'coding'` 反转用于建立正向等价后缀树，打印反转后的字符串。",
+      "starterCode": "s = 'coding'\nprint('')",
+      "expectedOutput": "gnidoc\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用切片 s[::-1]。"
+      ],
+      "solutionCode": "s = 'coding'\nprint(s[::-1])"
+    },
+    "review": {
+      "question": "如果想用 SAM 的 `link` 树求原串任意两个后缀的最长公共前缀（LCP），应该如何建 SAM？",
+      "answer": "把原字符串**反转**后再建立 SAM，此时两原后缀对应节点在 `link` 树上 LCA 的 `len` 即为它们的 LCP 长度。"
+    }
+  }
+]

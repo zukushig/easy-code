@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.lru-doubly-linked-cache.why-both",
+    "title": "哈希表 + 双向链表双结构互补",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "LRU",
+      "HashMap",
+      "Doubly Linked List"
+    ],
+    "hook": "单用哈希表无法 `O(1)` 淘汰最久未用项，单用链表又需要 `O(N)` 查找键。把两者结合：哈希表存 `key -> node`，双向链表按最近使用时间排列，即可实现 `get` 与 `put` 双 `O(1)`。",
+    "predict": {
+      "language": "python",
+      "code": "from collections import OrderedDict\nc = OrderedDict([('a', 1), ('b', 2)])\nc.move_to_end('a')\nprint(next(iter(c)))",
+      "options": [
+        {
+          "label": "b",
+          "isCorrect": true,
+          "feedback": "'a' 被移动到最新端后，头部最久未用项变成 'b'。"
+        },
+        {
+          "label": "a",
+          "isCorrect": false,
+          "feedback": "move_to_end 把 'a' 刷新到末尾。"
+        }
+      ]
+    },
+    "pitfall": "使用单向链表而不是双向链表，删除中间节点时必须从头扫描找前驱，退化为 `O(N)`。",
+    "drill": {
+      "language": "python",
+      "prompt": "容量为 `2` 的 LRU 依次 put(1), put(2), get(1), put(3)，被淘汰的键是（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "get(1) 刷新了 1，最旧的是 2。"
+      ],
+      "solutionCode": "from collections import OrderedDict\nc = OrderedDict()\nc[1]=1; c[2]=2; c.move_to_end(1); c[3]=3\nprint(c.popitem(last=False)[0])"
+    },
+    "review": {
+      "question": "LRU 缓存同时使用哈希表和双向链表各自承担什么职责？",
+      "answer": "哈希表提供 O(1) 按键定位节点，双向链表提供 O(1) 删除节点与移动至头部。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.lru-doubly-linked-cache.sentinel-nodes",
+    "title": "Dummy 哨兵头尾节点消除空指针特判",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.lru-doubly-linked-cache.why-both"
+    ],
+    "terms": [
+      "Dummy Node",
+      "哨兵节点",
+      "边界简化"
+    ],
+    "hook": "初始化空的 `head` 与 `tail` 两个哨兵节点互指后，任何真实节点的插入和删除都必然存在非空的 `prev` 与 `next`，彻底消除繁琐的空表/单节点分支。",
+    "predict": {
+      "language": "python",
+      "code": "sentinels = 2\nreal_nodes = 3\nprint(sentinels + real_nodes)",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "加上首尾 2 个哨兵节点共 5 个链表节点对象。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "哨兵节点常驻不存业务数据。"
+        }
+      ]
+    },
+    "pitfall": "淘汰尾部节点时误把 `tail` 哨兵本身或 `head` 哨兵当成真实数据删掉并 `del map[key]`。",
+    "drill": {
+      "language": "python",
+      "prompt": "双向链表维护 `head <-> A <-> B <-> tail`，删除 `A` 时更新几条指针链接（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "head.next = B 与 B.prev = head。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "手写 LRU 双向链表时引入 dummy head/tail 哨兵节点的最大好处是什么？",
+      "answer": "保证任意增删节点的前驱后继永不为 null，大幅简化边界代码并减少空指针 Bug。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.lru-doubly-linked-cache.put-existing",
+    "title": "put 更新已存在键时别误触发淘汰",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.lru-doubly-linked-cache.sentinel-nodes"
+    ],
+    "terms": [
+      "缓存更新",
+      "容量校验",
+      "O(1)淘汰"
+    ],
+    "hook": "`put(key, val)` 若发现 `key` 已在缓存中，只需覆盖 `val` 并移到最新端，**绝对不能**再执行容量超限淘汰。",
+    "predict": {
+      "language": "python",
+      "code": "cap = 2\nkeys = {'a', 'b'}\nupdating_existing = 'a' in keys\nprint(len(keys) > cap and not updating_existing)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "更新已有键不会增加缓存条目数。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "'a' 已存在，无需淘汰。"
+        }
+      ]
+    },
+    "pitfall": "在 `removeNode(old)` 时忘记先检查是否真的是新键，或者忘记从 `map` 同步删除被淘汰节点对应的键，会导致内存泄漏。",
+    "drill": {
+      "language": "python",
+      "prompt": "容量为 `2` 且已存 `{'a', 'b'}`，执行 `put('a', 99)` 后缓存大小是多少（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "更新键不增加长度。"
+      ],
+      "solutionCode": "d = {'a': 1, 'b': 2}; d['a'] = 99\nprint(len(d))"
+    },
+    "review": {
+      "question": "LRU 淘汰尾部真实节点时必须同步执行的两个动作是什么？",
+      "answer": "从双向链表摘除该节点，并同步从哈希表中 delete 该节点的 key。"
+    }
+  }
+]

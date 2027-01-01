@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.ai.paged-kv-cache-serving.logical-to-physical.demo",
+    "id": "ex.ai.paged-kv-cache-serving.fragmentation.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "逻辑块到物理块映射示例",
-      "en": "Logical-to-Physical Block Mapping Demo"
+      "zh-CN": "连续预分配显存导致的内部与外部碎片 · 微练"
     },
     "explanation": {
-      "zh-CN": "将连续的 Token 逻辑块映射到非连续物理槽位。",
-      "en": "Map contiguous logical token blocks to non-contiguous slots."
+      "zh-CN": "如果每块 Block 存 `16` 个 token，一段长度为 `50` 个 token 的序列需要分配几个物理 Block（`4`）。"
     },
-    "code": "block_size = 16\ntok_idx = 35\nprint(tok_idx // block_size, tok_idx % block_size)",
-    "expectedOutput": "2 3\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "4\n"
   },
   {
-    "id": "ex.ai.paged-kv-cache-serving.logical-to-physical.exercise",
+    "id": "ex.ai.paged-kv-cache-serving.copy-on-write-share.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "逻辑块到物理块映射练习",
-      "en": "Logical-to-Physical Block Mapping Exercise"
+      "zh-CN": "物理 Block 引用计数支持并行采样零拷贝共享 · 微练"
     },
     "explanation": {
-      "zh-CN": "验证逻辑块到物理块映射的计算结果。",
-      "en": "Verify calculation for Logical-to-Physical Block Mapping."
+      "zh-CN": "若 Prompt 占 `20` 个物理 Block，`n=5` 并行采样共享后共省下多少个重复 Block（`80`）。"
     },
-    "code": "print((16 * 3) + 5)",
-    "expectedOutput": "53\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "80\n"
   },
   {
-    "id": "ex.ai.paged-kv-cache-serving.block-table-alloc.demo",
+    "id": "ex.ai.paged-kv-cache-serving.preemption-swap.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "块表动态分配示例",
-      "en": "Block Table Allocation Demo"
+      "zh-CN": "显存打满时的抢占策略：Recompute vs Swap · 微练"
     },
     "explanation": {
-      "zh-CN": "按需为请求分配物理块，减少显存内部碎片。",
-      "en": "Allocate physical blocks on demand to curb fragmentation."
+      "zh-CN": "显存池共 `100` 个 Block，已分配 `92` 个，最多还能同时接纳几个需占 `4` 块的新请求（`2`）。"
     },
-    "code": "free_pool = [0, 1, 2, 3]\nalloc = [free_pool.pop(0) for _ in range(2)]\nprint(alloc, len(free_pool))",
-    "expectedOutput": "[0, 1] 2\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.paged-kv-cache-serving.block-table-alloc.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "块表动态分配练习",
-      "en": "Block Table Allocation Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证块表动态分配的计算结果。",
-      "en": "Verify calculation for Block Table Allocation."
-    },
-    "code": "print(16 - (21 % 16))",
-    "expectedOutput": "11\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.paged-kv-cache-serving.copy-on-write.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "写时复制前缀共享示例",
-      "en": "Copy-on-Write Prefix Sharing Demo"
-    },
-    "explanation": {
-      "zh-CN": "多个请求共享系统提示词物理块并维护引用计数。",
-      "en": "Share system prompt blocks with reference counts."
-    },
-    "code": "ref = {7: 1}\nref[7] += 1\nprint(ref[7])",
-    "expectedOutput": "2\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.paged-kv-cache-serving.copy-on-write.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "写时复制前缀共享练习",
-      "en": "Copy-on-Write Prefix Sharing Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证写时复制前缀共享的计算结果。",
-      "en": "Verify calculation for Copy-on-Write Prefix Sharing."
-    },
-    "code": "print(2 > 1)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.paged-kv-cache-serving.eviction-lru.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "空闲槽位 LRU 回收示例",
-      "en": "LRU Block Eviction Demo"
-    },
-    "explanation": {
-      "zh-CN": "内存紧张时优先回收最久未访问的缓存块。",
-      "en": "Evict least-recently-used blocks under memory pressure."
-    },
-    "code": "lru = [4, 2, 9]\nlru.remove(2); lru.append(2)\nprint(lru[0])",
-    "expectedOutput": "4\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.paged-kv-cache-serving.eviction-lru.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "空闲槽位 LRU 回收练习",
-      "en": "LRU Block Eviction Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证空闲槽位 LRU 回收的计算结果。",
-      "en": "Verify calculation for LRU Block Eviction."
-    },
-    "code": "print(len([4, 9, 2]))",
-    "expectedOutput": "3\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.paged-kv-cache-serving.fragmentation-rate.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "显存碎片率计算示例",
-      "en": "Memory Fragmentation Calculation Demo"
-    },
-    "explanation": {
-      "zh-CN": "对比传统连续分配与分页分配的浪费比例。",
-      "en": "Compare wasted memory between contiguous and paged pools."
-    },
-    "code": "used, cap = 37, 48\nprint(round((cap - used) / cap, 2))",
-    "expectedOutput": "0.23\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.paged-kv-cache-serving.fragmentation-rate.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "显存碎片率计算练习",
-      "en": "Memory Fragmentation Calculation Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证显存碎片率计算的计算结果。",
-      "en": "Verify calculation for Memory Fragmentation Calculation."
-    },
-    "code": "print(48 - 37)",
-    "expectedOutput": "11\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.paged-kv-cache-serving.preemption-budget.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "抢占式批处理预算示例",
-      "en": "Preemption Batch Budget Demo"
-    },
-    "explanation": {
-      "zh-CN": "当并发 KV 块超出上限时按优先级暂停低优请求。",
-      "en": "Preempt lower-priority sequences when block budget fills."
-    },
-    "code": "budget, need = 10, [4, 4, 5]\nkept = []\nfor n in need:\n    if sum(kept) + n <= budget: kept.append(n)\nprint(kept)",
-    "expectedOutput": "[4, 4]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.ai.paged-kv-cache-serving.preemption-budget.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "抢占式批处理预算练习",
-      "en": "Preemption Batch Budget Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证抢占式批处理预算的计算结果。",
-      "en": "Verify calculation for Preemption Batch Budget."
-    },
-    "code": "print(sum([4, 4]))",
-    "expectedOutput": "8\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "2\n"
   }
 ]

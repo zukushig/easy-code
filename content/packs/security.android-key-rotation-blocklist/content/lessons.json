@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-key-rotation-blocklist.key-version",
+    "title": "密文头嵌入 key_id 支持无痛轮换",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "密钥轮换",
+      "key_id",
+      "加密"
+    ],
+    "hook": "不要把全库加密数据一次性全量解密重加密再切密钥。给每条密文前面加上 `key_id`（如 `k2:<iv>:<ct>`），读取时按 ID 找旧密钥解密，写入时一律用最新密钥。",
+    "predict": {
+      "language": "python",
+      "code": "cipher = 'k2:iv99:data'\nprint(cipher.split(':')[0])",
+      "options": [
+        {
+          "label": "k2",
+          "isCorrect": true,
+          "feedback": "解析头部 key_id=k2，精准匹配对应版本密钥解密。"
+        },
+        {
+          "label": "iv99",
+          "isCorrect": false,
+          "feedback": "第二段才是 IV。"
+        }
+      ]
+    },
+    "pitfall": "轮换上线当天就急着删掉 `k1` 旧密钥，会导致所有老数据瞬间永久变成无法解开的乱码。",
+    "drill": {
+      "language": "python",
+      "prompt": "解析 `'k3:ab:cd'` 提取当前使用的密钥版本号（`k3`）。",
+      "starterCode": "c = 'k3:ab:cd'\nprint('')",
+      "expectedOutput": "k3\n",
+      "validationMode": "exact",
+      "hints": [
+        "取 `c.split(':')[0]`。"
+      ],
+      "solutionCode": "c = 'k3:ab:cd'\nprint(c.split(':')[0])"
+    },
+    "review": {
+      "question": "为什么密文格式里嵌入 `key_id` 版本前缀能实现零停机密钥轮换？",
+      "answer": "允许新旧密钥在过渡期内并存，平滑读旧写新，等旧密文全部迁移或过期后再安全下线旧密钥。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-key-rotation-blocklist.blocklist-revoke",
+    "title": "服务端黑名单快速吊销泄露密钥/证书",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-key-rotation-blocklist.key-version"
+    ],
+    "terms": [
+      "吊销",
+      "黑名单",
+      "安全响应"
+    ],
+    "hook": "一旦怀疑某个客户端签名密钥或 API Key 泄露，绝不能只等它自然过期；必须在服务端维护热更新吊销列表（Blocklist）秒级拉黑。",
+    "predict": {
+      "language": "python",
+      "code": "revoked = {'kid_old'}\nprint('reject' if 'kid_old' in revoked else 'accept')",
+      "options": [
+        {
+          "label": "reject",
+          "isCorrect": true,
+          "feedback": "命中吊销黑名单，立即拒绝请求。"
+        },
+        {
+          "label": "accept",
+          "isCorrect": false,
+          "feedback": "已被拉黑的凭证不能放行。"
+        }
+      ]
+    },
+    "pitfall": "客户端缓存了吊销列表太久（如 7 天）会让泄露密钥在一周内依然畅通无阻。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查请求密钥 `'kid_new'` 在吊销集 `{'kid_old'}` 中是否合法放行（打印 `accept`）。",
+      "starterCode": "revoked, kid = {'kid_old'}, 'kid_new'\nprint('reject')",
+      "expectedOutput": "accept\n",
+      "validationMode": "exact",
+      "hints": [
+        "不在黑名单内放行。"
+      ],
+      "solutionCode": "revoked, kid = {'kid_old'}, 'kid_new'\nprint('reject' if kid in revoked else 'accept')"
+    },
+    "review": {
+      "question": "密钥吊销黑名单（Blocklist）相比缩短 JWT 过期时间有什么互补作用？",
+      "answer": "短 TTL 控制日常风险窗口，黑名单提供发现泄露后秒级紧急止损能力。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-key-rotation-blocklist.grace-window",
+    "title": "轮换保留合理过渡重叠期",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-key-rotation-blocklist.blocklist-revoke"
+    ],
+    "terms": [
+      "重叠期",
+      "轮换",
+      "运维"
+    ],
+    "hook": "发新密钥 `k2` 后，保留 `k1` 验证通道一段时间（如 24 小时），覆盖仍持旧令牌的在线用户，避免全员集体被迫掉线。",
+    "predict": {
+      "language": "python",
+      "code": "active = {'k1', 'k2'}\nprint(len(active))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "重叠期内新旧密钥同时被信任。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "不能瞬间切断旧密钥。"
+        }
+      ]
+    },
+    "pitfall": "过渡期无限延长永远不摘掉 `k1`，会导致弱密钥或已泄露隐患永久留存。",
+    "drill": {
+      "language": "python",
+      "prompt": "过渡期结束下线 `'k1'` 后，`{'k1', 'k2'}` 剩余活跃密钥数（`1`）。",
+      "starterCode": "active = {'k1', 'k2'}\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "移除 `'k1'` 后打印 `len(active)`。"
+      ],
+      "solutionCode": "active = {'k1', 'k2'}\nactive.discard('k1')\nprint(len(active))"
+    },
+    "review": {
+      "question": "密钥轮换时为什么不能立刻删除上一代旧密钥？",
+      "answer": "需要留出重叠宽限期（Grace Window）让存量在途请求与未刷新老客户端平滑过渡。"
+    }
+  }
+]

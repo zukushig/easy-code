@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "android.performance-baseline.baseline-aot",
+    "title": "Baseline Profiles 预编译热点路径",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Baseline Profile",
+      "ART",
+      "AOT"
+    ],
+    "hook": "Android App 安装后默认边解释执行边收集热点再后台编译。附带 Baseline Profile 后，系统会在安装阶段就提前 AOT 编译首屏与滑动关键方法，冷启动通常快 20%-30%。",
+    "predict": {
+      "language": "python",
+      "code": "before, after = 1000, 750\nprint(int((before - after) * 100 / before))",
+      "options": [
+        {
+          "label": "25",
+          "isCorrect": true,
+          "feedback": "冷启动耗时从 1000ms 降至 750ms，提速 25%。"
+        },
+        {
+          "label": "75",
+          "isCorrect": false,
+          "feedback": "75% 是优化后残留占比。"
+        }
+      ]
+    },
+    "pitfall": "生成的 `baseline-prof.txt` 忘了随 Release AAB 一起校验或被构建脚本覆盖，会让性能收益悄悄退化为 0。",
+    "drill": {
+      "language": "python",
+      "prompt": "若冷启动从 `800ms` 降到 `600ms`，打印提速百分比整数（`25`）。",
+      "starterCode": "before, after = 800, 600\nprint(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int((before - after) * 100 / before)`。"
+      ],
+      "solutionCode": "before, after = 800, 600\nprint(int((before - after) * 100 / before))"
+    },
+    "review": {
+      "question": "Baseline Profile 在什么时候生效？",
+      "answer": "在 App 安装/更新时由 ART 虚拟机引导提前 AOT 编译标记的热点类和方法，让用户第一次打开就流畅。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.performance-baseline.r8-minify",
+    "title": "R8 收缩、混淆与 Full Mode",
+    "difficulty": "intermediate",
+    "prereq": [
+      "android.performance-baseline.baseline-aot"
+    ],
+    "terms": [
+      "R8",
+      "APK 体积",
+      "Keep 规则"
+    ],
+    "hook": "R8 在构建期执行树摇（Tree Shaking）删掉无用代码、内联短方法并缩短符号名，能同时缩小 APK 体积和提升运行期局部性。",
+    "predict": {
+      "language": "python",
+      "code": "raw_mb, r8_mb = 40, 26\nprint(raw_mb - r8_mb)",
+      "options": [
+        {
+          "label": "14",
+          "isCorrect": true,
+          "feedback": "开启 R8 裁剪后直接减少 14MB 安装包体积。"
+        },
+        {
+          "label": "26",
+          "isCorrect": false,
+          "feedback": "26MB 是优化后体积。"
+        }
+      ]
+    },
+    "pitfall": "在 `proguard-rules.pro` 里随手写 `-keep class com.company.** { *; }` 会彻底废掉 R8 的裁剪与优化能力。",
+    "drill": {
+      "language": "python",
+      "prompt": "原代码方法 `5000` 个、R8 裁剪掉 `1800` 个，打印最终保留方法数（`3200`）。",
+      "starterCode": "total, removed = 5000, 1800\nprint(0)",
+      "expectedOutput": "3200\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `total - removed`。"
+      ],
+      "solutionCode": "total, removed = 5000, 1800\nprint(total - removed)"
+    },
+    "review": {
+      "question": "为什么不建议用宽泛的 `-keep class ** { *; }` 规则？",
+      "answer": "宽泛规则会禁止 R8 移除死代码和做内联优化，既让包体臃肿也丧失运行时性能收益。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.performance-baseline.macrobenchmark",
+    "title": "Macrobenchmark 量化回归门禁",
+    "difficulty": "intermediate",
+    "prereq": [
+      "android.performance-baseline.r8-minify"
+    ],
+    "terms": [
+      "Macrobenchmark",
+      "P50/P90",
+      "CI"
+    ],
+    "hook": "性能调优靠「体感」最不可靠。Macrobenchmark 在真机 Release 包上反复冷启动采样，输出稳定的 P50/P90/P99 耗时分布。",
+    "predict": {
+      "language": "python",
+      "code": "samples = sorted([420, 390, 410, 800, 400])\nprint(samples[len(samples)//2])",
+      "options": [
+        {
+          "label": "410",
+          "isCorrect": true,
+          "feedback": "P50 中位数有效屏蔽单次 800ms 毛刺干扰。"
+        },
+        {
+          "label": "800",
+          "isCorrect": false,
+          "feedback": "800 是极端离群值。"
+        }
+      ]
+    },
+    "pitfall": "拿 Debug 包（关闭 R8、带调试钩子）跑出来的启动基准完全失真，不能用于评估线上真实体验。",
+    "drill": {
+      "language": "python",
+      "prompt": "求排序后冷启动样本 `[350, 360, 370, 380, 900]` 的中位数 P50（`370`）。",
+      "starterCode": "s = [350, 360, 370, 380, 900]\nprint(0)",
+      "expectedOutput": "370\n",
+      "validationMode": "exact",
+      "hints": [
+        "取排序后中间元素 `s[len(s)//2]`。"
+      ],
+      "solutionCode": "s = sorted([350, 360, 370, 380, 900])\nprint(s[len(s)//2])"
+    },
+    "review": {
+      "question": "运行 Macrobenchmark 为什么必须使用 Release（或专用 non-debuggable）构建变体？",
+      "answer": "因为 Debug 包未开启 R8 且 ART 运行模式完全不同，无法反映真实用户设备上的性能。"
+    }
+  }
+]

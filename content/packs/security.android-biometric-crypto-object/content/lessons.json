@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-crypto-object.why-crypto-object",
+    "title": "为什么仅靠 onAuthenticationSucceeded 回调不够安全",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "BiometricPrompt",
+      "CryptoObject",
+      "Frida"
+    ],
+    "hook": "如果代码只是等 `onAuthenticationSucceeded()` 返回就设 `isUnlocked = true`，攻击者在已 Root 设备上用 Frida Hook 一下回调就能直接绕过生物识别；绑定 `CryptoObject` 后，**不通过真机生物核验，硬件 Keystore 根本不会吐出可解密密钥**。",
+    "predict": {
+      "language": "text",
+      "code": "高敏感本地解密场景（如解锁私钥或本地密文库），应该使用哪种认证方式？",
+      "options": [
+        {
+          "label": "BiometricPrompt + CryptoObject（BIOMETRIC_STRONG）",
+          "isCorrect": true,
+          "feedback": "由硬件安全模块强制门禁密码学操作。"
+        },
+        {
+          "label": "仅在 onAuthenticationSucceeded 里改布尔标记",
+          "isCorrect": false,
+          "feedback": "容易被动态 Hook 绕过。"
+        },
+        {
+          "label": "把用户 PIN 明文保存在 SharedPreferences",
+          "isCorrect": false,
+          "feedback": "严重安全隐患。"
+        }
+      ]
+    },
+    "pitfall": "`CryptoObject` 只支持强生物识别（`BIOMETRIC_STRONG`，即 Class 3）；弱生物识别（如普通 2D 人脸）不能用于解锁受硬件保护的密钥。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出配合 `BiometricPrompt` 防止回调被 Hook 绕过的强绑定对象名（`CryptoObject`）。",
+      "starterCode": "fun secureWrapper(): String = \"BooleanFlag\"",
+      "expectedOutput": "CryptoObject\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `\"BooleanFlag\"` 改为 `\"CryptoObject\"`。"
+      ],
+      "solutionCode": "fun secureWrapper(): String = \"CryptoObject\""
+    },
+    "review": {
+      "question": "为什么高敏业务不要只靠 `onAuthenticationSucceeded()` 的成功回调做鉴权？",
+      "answer": "纯布尔回调在 Root/Frida 环境下易被篡改绕过；绑定 `CryptoObject` 能让硬件 Keystore 直接守住解密密钥。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-crypto-object.invalidate-enroll",
+    "title": "新增指纹后自动失效旧密钥",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-biometric-crypto-object.why-crypto-object"
+    ],
+    "terms": [
+      "setInvalidatedByBiometricEnrollment",
+      "Keystore",
+      "密钥失效"
+    ],
+    "hook": "如果他人借用手机并录入了新指纹，未开启失效策略的旧密钥仍会被新指纹解开；生成密钥时设置 `setInvalidatedByBiometricEnrollment(true)`，一旦生物特征变更，旧密钥自动作废并要求重新登录校验。",
+    "predict": {
+      "language": "kotlin",
+      "code": "val builder = KeyGenParameterSpec.Builder(\"k\", PURPOSE_ENCRYPT or PURPOSE_DECRYPT)\n    .setUserAuthenticationRequired(true)\n    .setInvalidatedByBiometricEnrollment(true)",
+      "options": [
+        {
+          "label": "用户新增指纹后再次解密会抛 KeyPermanentlyInvalidatedException",
+          "isCorrect": true,
+          "feedback": "业务应捕获该异常并引导用户重新验证后重建密钥。"
+        },
+        {
+          "label": "旧密钥继续正常解密",
+          "isCorrect": false,
+          "feedback": "设 true 的目的就是阻止新录入特征沿用旧密钥。"
+        },
+        {
+          "label": "自动把数据清空删除",
+          "isCorrect": false,
+          "feedback": "系统只作废密钥，如何回退由 App 决定。"
+        }
+      ]
+    },
+    "pitfall": "上线前一定要实际测一次「系统设置里新增一枚指纹 → 回到 App 解密」，确保 `KeyPermanentlyInvalidatedException` 被优雅捕获，而不是直接闪退。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "把密钥参数从 `false` 改为 `true`，确保新增指纹后自动作废旧密钥。",
+      "starterCode": "spec.setInvalidatedByBiometricEnrollment(false)",
+      "expectedOutput": "setInvalidatedByBiometricEnrollment(true)\n",
+      "validationMode": "contains",
+      "hints": [
+        "把参数从 `false` 改为 `true`。"
+      ],
+      "solutionCode": "spec.setInvalidatedByBiometricEnrollment(true)"
+    },
+    "review": {
+      "question": "捕获到 `KeyPermanentlyInvalidatedException` 时，App 应该怎么处理？",
+      "answer": "提示生物特征已变更，引导用户通过主密码/二次认证重新登录后重新生成绑定密钥。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-biometric-crypto-object.strong-auth",
+    "title": "AUTHENTICATOR 与 BIOMETRIC_STRONG 约束",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-biometric-crypto-object.invalidate-enroll"
+    ],
+    "terms": [
+      "BIOMETRIC_STRONG",
+      "Class 3",
+      "setAllowedAuthenticators"
+    ],
+    "hook": "Android 定义了三档生物识别强度，只有满足 `BIOMETRIC_STRONG`（Class 3）的传感器才允许结合 `CryptoObject` 使用；调用 `BiometricPrompt.PromptInfo.Builder` 时显式声明 `setAllowedAuthenticators(BIOMETRIC_STRONG)` 可避免误放行低强度方式。",
+    "predict": {
+      "language": "text",
+      "code": "关于 BIOMETRIC_STRONG 的说法，哪项正确？",
+      "options": [
+        {
+          "label": "支持绑定 CryptoObject 执行硬件保护的加解密/签名",
+          "isCorrect": true,
+          "feedback": "达到 Class 3 误识率与活体标准。"
+        },
+        {
+          "label": "包含所有前置 2D 刷脸摄像头",
+          "isCorrect": false,
+          "feedback": "多数 2D 刷脸仅属于 BIOMETRIC_WEAK。"
+        },
+        {
+          "label": "只能在 Android 15 使用",
+          "isCorrect": false,
+          "feedback": "BiometricPrompt 自 AndroidX 兼容支持多版本。"
+        }
+      ]
+    },
+    "pitfall": "不要同时把 `setNegativeButtonText(...)` 和 `DEVICE_CREDENTIAL` 一起配置进同一个 `PromptInfo`——这在运行时会直接抛出 `IllegalArgumentException`。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出支持绑定 `CryptoObject` 的强生物识别常量名（`BIOMETRIC_STRONG`）。",
+      "starterCode": "val auth = \"BIOMETRIC_WEAK\"",
+      "expectedOutput": "BIOMETRIC_STRONG\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `\"BIOMETRIC_WEAK\"` 改为 `\"BIOMETRIC_STRONG\"`。"
+      ],
+      "solutionCode": "val auth = \"BIOMETRIC_STRONG\""
+    },
+    "review": {
+      "question": "为什么 `CryptoObject` 必须搭配 `BIOMETRIC_STRONG` 而不是 `BIOMETRIC_WEAK`？",
+      "answer": "只有强生物识别（Class 3）满足 Android 对硬件 Keystore 密钥解锁的误识率与防伪安全等级要求。"
+    }
+  }
+]

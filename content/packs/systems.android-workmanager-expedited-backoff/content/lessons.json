@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-workmanager-expedited-backoff.backoff-policy",
+    "title": "EXPONENTIAL 指数退避防止雪崩重试",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "BackoffPolicy.EXPONENTIAL",
+      "Retry",
+      "雪崩"
+    ],
+    "hook": "当同步任务遇到服务端 `5xx` 或临时断网时返回 `Result.retry()`，配合 `BackoffPolicy.EXPONENTIAL` 按 `10s -> 20s -> 40s -> 80s...` 拉开重试间隔，避免客户端集体打垮服务器。",
+    "predict": {
+      "language": "python",
+      "code": "delay = 10\nfor _ in range(3):\n    delay *= 2\nprint(delay)",
+      "options": [
+        {
+          "label": "80",
+          "isCorrect": true,
+          "feedback": "第 1/2/3/4 次等待基数分别为 10/20/40/80 秒。"
+        },
+        {
+          "label": "40",
+          "isCorrect": false,
+          "feedback": "乘以 2 三次得到 80。"
+        }
+      ]
+    },
+    "pitfall": "对确定性客户端错误（如 `401 未授权` 或 `404 文件不存在`）也返回 `Result.retry()`，只会让无效请求无限重试白白耗电。",
+    "drill": {
+      "language": "python",
+      "prompt": "初始退避 `30s`，指数退避 2 次后的间隔是多少秒（`120`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "120\n",
+      "validationMode": "exact",
+      "hints": [
+        "30 * 4 = 120。"
+      ],
+      "solutionCode": "print(30 * (2 ** 2))"
+    },
+    "review": {
+      "question": "Worker 遇到 HTTP 400 参数错误时应该返回 `Result.retry()` 还是 `Result.failure()`？",
+      "answer": "`Result.failure()`，因为确定性错误重试不会成功。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-workmanager-expedited-backoff.max-retry-cap",
+    "title": "runAttemptCount 限制最大重试次数",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-workmanager-expedited-backoff.backoff-policy"
+    ],
+    "terms": [
+      "runAttemptCount",
+      "最大重试",
+      "死信处理"
+    ],
+    "hook": "在 `doWork()` 中检查 `if (runAttemptCount >= 5) return Result.failure()`，防止某些异常任务永久躺在 WorkManager 数据库里反复空转。",
+    "predict": {
+      "language": "python",
+      "code": "attempt = 5\nprint('fail' if attempt >= 5 else 'retry')",
+      "options": [
+        {
+          "label": "fail",
+          "isCorrect": true,
+          "feedback": "到达最大重试次数上限后应果断放弃并记录诊断日志。"
+        },
+        {
+          "label": "retry",
+          "isCorrect": false,
+          "feedback": "attempt 已达上限 5。"
+        }
+      ]
+    },
+    "pitfall": "以为设置了 `BackoffPolicy` 就自动有重试上限；实际上不检查 `runAttemptCount` 会一直重试直至达到系统最长退避上限。",
+    "drill": {
+      "language": "python",
+      "prompt": "若允许最多重试 `3` 次（attempt 0, 1, 2），当 `runAttemptCount=3` 时应返回 `fail` 还是 `retry`（`fail`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "fail\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 >= 3 触发上限。"
+      ],
+      "solutionCode": "print('fail' if 3 >= 3 else 'retry')"
+    },
+    "review": {
+      "question": "WorkManager 中通过哪一内置属性判断当前任务已重试了多少次？",
+      "answer": "`runAttemptCount`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-workmanager-expedited-backoff.idempotency-key",
+    "title": "重试任务必须保证服务端幂等",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-workmanager-expedited-backoff.max-retry-cap"
+    ],
+    "terms": [
+      "幂等键",
+      "At-least-once",
+      "去重"
+    ],
+    "hook": "WorkManager 提供的是**至少一次（At-least-once）**执行语义。若上传请求在服务端已落库但响应包丢在半路，下次重试必须在 Header 带上同一 `Idempotency-Key` 防止重复扣款或产生双份记录。",
+    "predict": {
+      "language": "python",
+      "code": "seen = {'req-99'}\nreq_id = 'req-99'\nprint('skip_dup' if req_id in seen else 'process')",
+      "options": [
+        {
+          "label": "skip_dup",
+          "isCorrect": true,
+          "feedback": "相同幂等键二次到达时直接返回首次结果，不重复执行副作用。"
+        },
+        {
+          "label": "process",
+          "isCorrect": false,
+          "feedback": "'req-99' 已存在于已处理集合中。"
+        }
+      ]
+    },
+    "pitfall": "在 `doWork()` 内部每次重试时现生成一个随机 UUID 当幂等键，彻底丧失跨重试去重作用。",
+    "drill": {
+      "language": "python",
+      "prompt": "将幂等键存入 `inputData` 后重试 3 次，服务端实际应创建几条订单记录（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "幂等性保证最多产生 1 条。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "为什么 WorkManager 任务提交的幂等键必须提前生成并放进 `inputData`？",
+      "answer": "确保多次重试携带完全相同的幂等标识，而不是每次重试重新随机生成。"
+    }
+  }
+]

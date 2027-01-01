@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-search-index-budget.shard-by-domain",
+    "title": "按领域分片构建索引降低首开内存峰值",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "索引分片",
+      "按需加载",
+      "内存预算"
+    ],
+    "hook": "随着知识包突破 500 个，把所有全文倒排表塞进单个巨型 JSON 文件会让移动端搜索首开反序列化卡顿数秒。按领域拆分为多个紧凑分片（Shard），按需懒加载并配合 LRU 卸载，冷启动丝滑如初。",
+    "predict": {
+      "language": "python",
+      "code": "total_mb, shards = 12, 6\nprint(total_mb // shards)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "均分为 6 个领域分片后，每次仅需按需加载 2MB 分片。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "不需要一口气全部反序列化进内存。"
+        }
+      ]
+    },
+    "pitfall": "每个知识包各自散落一个小索引文件也不理想——上千次小文件 `open/read` 的随机 I/O 同样很慢；宜聚合成数十个中等分片。",
+    "drill": {
+      "language": "python",
+      "prompt": "若总索引 `15` MB 拆成 `5` 个均匀分片，单次进入某个领域只需载入多少 MB（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "15 // 5 = 3。"
+      ],
+      "solutionCode": "print(15 // 5)"
+    },
+    "review": {
+      "question": "离线搜索索引为什么既不建议合成单个巨型文件，也不建议拆成几千个 1KB 碎片？",
+      "answer": "单巨文件首开内存和解析耗时过高；过多碎片文件会产生高昂的移动闪存随机 I/O 开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-search-index-budget.prefix-bloom-skip",
+    "title": "前置轻量布隆过滤器快速跳过无匹配分片",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-search-index-budget.shard-by-domain"
+    ],
+    "terms": [
+      "布隆过滤器",
+      "分片裁剪",
+      "跨包搜索"
+    ],
+    "hook": "用户搜生僻术语时，不必把 6 个分片全部加载进内存翻一遍。给每个分片挂一个几 KB 的 **Bloom Filter** 摘要，先在内存里过滤掉「绝对不含该词」的分片，大幅减少磁盘读取。",
+    "predict": {
+      "language": "python",
+      "code": "shards, skipped = 8, 6\nloaded = shards - skipped\nprint(loaded)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "前置过滤跳过 6 个无关分片，仅需真实加载 2 个分片。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "布隆过滤器能排除绝大部分不包含目标词的分片。"
+        }
+      ]
+    },
+    "pitfall": "布隆过滤器存在极小假阳性（可能多读 1 个无关分片），但**绝无假阴性**，因此不会漏搜真正匹配的文档。",
+    "drill": {
+      "language": "python",
+      "prompt": "共 `10` 个索引分片，布隆过滤器直接排除了 `7` 个不可能命中的分片，只需从磁盘打开几个（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 - 7 = 3。"
+      ],
+      "solutionCode": "print(10 - 7)"
+    },
+    "review": {
+      "question": "用布隆过滤器为离线索引分片做预过滤，会不会因为误判而漏掉真正包含关键词的分片？",
+      "answer": "不会。布隆过滤器只有极小概率假阳性（多读一次分片），没有假阴性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-search-index-budget.size-regression-gate",
+    "title": "CI 索引膨胀率告警与字段瘦身门禁",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-search-index-budget.prefix-bloom-skip"
+    ],
+    "terms": [
+      "体积门禁",
+      "CI",
+      "停用词裁剪"
+    ],
+    "hook": "给离线检索索引定硬预算（如索引体积不超过正文原始文本的 35%）。构建 CI 自动统计并对比上一版本，若因误索引 HTML 标签或停用词导致暴涨，直接红灯阻断合并。",
+    "predict": {
+      "language": "python",
+      "code": "body_mb, idx_mb = 10, 4.5\nprint(idx_mb / body_mb <= 0.35)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "索引占比达 45%，超出 35% 预算红线，CI 应阻断。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "4.5 / 10 = 0.45 > 0.35。"
+        }
+      ]
+    },
+    "pitfall": "忘记在构建索引前剥离 Markdown/代码块语法噪声或过滤超长乱码 token，会把索引悄无声息撑大一倍。",
+    "drill": {
+      "language": "python",
+      "prompt": "正文总体积 `20` MB，索引体积上限设为正文的 `30%`，索引最大允许占多少 MB（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 * 0.3 = 6。"
+      ],
+      "solutionCode": "print(20 * 30 // 100)"
+    },
+    "review": {
+      "question": "在离线知识库构建 CI 中，限制检索索引占正文体积的比例门禁主要防止什么？",
+      "answer": "防止误把停用词、标签噪声或冗余正文塞进索引导致 APK/离线包体积失控膨胀。"
+    }
+  }
+]

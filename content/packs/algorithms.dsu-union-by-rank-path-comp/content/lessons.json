@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dsu-union-by-rank-path-comp.path-comp",
+    "title": "路径压缩扁平化父指针",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "DSU",
+      "路径压缩",
+      "find"
+    ],
+    "hook": "在 `find(x)` 递归回溯时把沿途节点的 `parent` 直接挂到根节点上，让后续查询几乎一步到位。",
+    "predict": {
+      "language": "python",
+      "code": "parent = [0, 0, 1, 2]\ndef find(x):\n    if parent[x] != x:\n        parent[x] = find(parent[x])\n    return parent[x]\nprint(find(3), parent[2])",
+      "options": [
+        {
+          "label": "0 0",
+          "isCorrect": true,
+          "feedback": "回溯后 2 直接指向根节点 0。"
+        },
+        {
+          "label": "0 1",
+          "isCorrect": false,
+          "feedback": "路径压缩会把沿途节点全部重挂到根。"
+        }
+      ]
+    },
+    "pitfall": "图规模极大且退化成链时，递归版 `find` 可能触发栈溢出，改用迭代版或按秩合并更稳。",
+    "drill": {
+      "language": "python",
+      "prompt": "补全路径压缩，输出 `find(3)` 结果 `0`。",
+      "starterCode": "parent = [0, 0, 1, 2]\ndef find(x):\n    return x\nprint(find(3))",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "判断 `parent[x] != x` 并递归更新 `parent[x] = find(parent[x])`。"
+      ],
+      "solutionCode": "parent = [0, 0, 1, 2]\ndef find(x):\n    if parent[x] != x:\n        parent[x] = find(parent[x])\n    return parent[x]\nprint(find(3))"
+    },
+    "review": {
+      "question": "同时使用路径压缩与按秩合并后，单次操作均摊复杂度是多少？",
+      "answer": "反阿克曼函数 $O(\\alpha(n))$，工程上可视作常数时间。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dsu-union-by-rank-path-comp.union-rank",
+    "title": "按秩/按大小合并防止树退化",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.dsu-union-by-rank-path-comp.path-comp"
+    ],
+    "terms": [
+      "按秩合并",
+      "Union",
+      "树高"
+    ],
+    "hook": "合并两棵树时永远把矮树（小树）挂到高树（大树）下面，保证树高不超过 $O(\\log n)$。",
+    "predict": {
+      "language": "python",
+      "code": "rank = [0, 2]\nprint(rank[0] < rank[1])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "矮树挂在高树下，整体树高完全不变。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "只有等高时新根 rank + 1。"
+        }
+      ]
+    },
+    "pitfall": "合并前必须先检查 `ra == rb`；若已在同一集合还相加 `size`，连通块大小会翻倍！",
+    "drill": {
+      "language": "python",
+      "prompt": "修复合并函数避免重复相加 `size`，输出 `size[0]`（预期 `2`）。",
+      "starterCode": "parent = [0, 1]; size = [1, 1]\ndef union(a, b):\n    size[a] += size[b]; parent[b] = a\nunion(0, 1); union(0, 0)\nprint(size[0])",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "先求根 `ra, rb`，若 `ra == rb` 直接 `return`。"
+      ],
+      "solutionCode": "parent = [0, 1]; size = [1, 1]\ndef find(x):\n    return x if parent[x]==x else find(parent[x])\ndef union(a, b):\n    ra, rb = find(a), find(b)\n    if ra == rb: return\n    size[ra] += size[rb]; parent[rb] = ra\nunion(0, 1); union(0, 0)\nprint(size[0])"
+    },
+    "review": {
+      "question": "两棵树合并时，什么时候新根的 `rank` 需要 `+1`？",
+      "answer": "仅当两棵树合并前的 `rank` 相等时。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dsu-union-by-rank-path-comp.components",
+    "title": "维护连通分量计数",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.dsu-union-by-rank-path-comp.union-rank"
+    ],
+    "terms": [
+      "连通分量",
+      "DSU",
+      "图论"
+    ],
+    "hook": "初始化 `components = n`；每当 `union(a, b)` 真正合并了两个不同集合，就执行 `components -= 1`。",
+    "predict": {
+      "language": "python",
+      "code": "n = 4; comps = n\ncomps -= 2\nprint(comps)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "(0,2) 已在同集合，只有前两次真正合并。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "无效合并不会减少连通分量。"
+        }
+      ]
+    },
+    "pitfall": "不要忘了重复边/自环：只有 `ra != rb` 才递减 `components`。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计 `n=4` 添加边 `[(0,1), (2,3), (0,1)]` 后的连通分量数（预期 `2`）。",
+      "starterCode": "n = 4; parent = list(range(n)); comps = n\ndef find(x): return x if parent[x]==x else find(parent[x])\nfor u, v in [(0,1),(2,3),(0,1)]:\n    ru, rv = find(u), find(v)\n    parent[rv] = ru; comps -= 1\nprint(comps)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "加上 `if ru != rv:` 判断后再合并并减 1。"
+      ],
+      "solutionCode": "n = 4; parent = list(range(n)); comps = n\ndef find(x): return x if parent[x]==x else find(parent[x])\nfor u, v in [(0,1),(2,3),(0,1)]:\n    ru, rv = find(u), find(v)\n    if ru != rv:\n        parent[rv] = ru; comps -= 1\nprint(comps)"
+    },
+    "review": {
+      "question": "为什么并查集能高效判断无向图新增一条边是否成环？",
+      "answer": "如果 `find(u) == find(v)`，说明两点已连通，加边必然成环。"
+    }
+  }
+]

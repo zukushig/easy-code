@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.kotlin-coroutines-flow.structured-concurrency",
+    "title": "结构化并发：父作用域取消自动级联清理子协程",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "结构化并发",
+      "CoroutineScope",
+      "CancellationException"
+    ],
+    "hook": "Android 切走页面时，用 `viewModelScope` 启动的所有子协程会被**自动取消**，彻底杜绝网络请求回来时更新已销毁界面的内存泄漏与崩溃。切记永远别随便用 `GlobalScope`。",
+    "predict": {
+      "language": "python",
+      "code": "child_jobs = 3\nparent_cancelled = True\nactive = 0 if parent_cancelled else child_jobs\nprint(active)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "结构化并发确保父取消时 3 个子协程全部级联取消。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "子协程不会在父作用域销毁后成为孤儿任务。"
+        }
+      ]
+    },
+    "pitfall": "写 `catch (e: Exception)` 时顺手吞掉了 `CancellationException` 且未重新抛出，会直接破坏协程取消传播机制。",
+    "drill": {
+      "language": "python",
+      "prompt": "父 `viewModelScope` 下同时启动了 `4` 个并行网络协程，用户退出页面触发取消后仍应活跃的有几个（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "全部级联取消归零。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "在 Kotlin 协程里写 `try { ... } catch (e: Exception)` 为什么必须小心 `CancellationException`？",
+      "answer": "吞掉 `CancellationException` 会阻断结构化并发的取消信号传播，导致协程泄漏。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.kotlin-coroutines-flow.cold-vs-hot-flow",
+    "title": "冷流（Flow）按需启动 vs 热流（StateFlow）共享状态",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.kotlin-coroutines-flow.structured-concurrency"
+    ],
+    "terms": [
+      "Flow",
+      "StateFlow",
+      "conflated"
+    ],
+    "hook": "普通 **`Flow` 是冷流**：不调用 `collect` 就不执行，且每个订阅者独立重跑一遍。**`StateFlow` 是热流**：始终持有最新单一状态值并自带去重（值相同不重复发射），最适合 UI 状态建模。",
+    "predict": {
+      "language": "python",
+      "code": "states = ['loading', 'loading', 'ready']\nemits = 1 + sum(1 for a, b in zip(states, states[1:]) if a != b)\nprint(emits)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "StateFlow 自带 distinctUntilChanged，连续两次 'loading' 只发射 1 次。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "重复的 'loading' 会被自动合并去重。"
+        }
+      ]
+    },
+    "pitfall": "在 `StateFlow` 里原地修改一个可变 `MutableList` 再赋值回去，引用相同（`equals` 为真）会导致 UI 完全收不到刷新通知。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个 `StateFlow` 依次被赋值为 `[1, 1, 2, 2, 2, 3]`，订阅者实际收到几次状态更新（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "去重后为 1 -> 2 -> 3 共 3 次。"
+      ],
+      "solutionCode": "s = [1, 1, 2, 2, 2, 3]\nprint(1 + sum(1 for a, b in zip(s, s[1:]) if a != b))"
+    },
+    "review": {
+      "question": "为什么不建议把可变 `MutableList` 直接塞进 `StateFlow` 原地修改？",
+      "answer": "`StateFlow` 通过 `equals` 过滤重复值，原地修改同一对象引用会被误判为状态未变而跳过 UI 更新。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.kotlin-coroutines-flow.dispatchers-main-safe",
+    "title": "Main-Safe 约定与 Dispatchers.IO / Default 分工",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.kotlin-coroutines-flow.cold-vs-hot-flow"
+    ],
+    "terms": [
+      "Dispatchers.IO",
+      "Dispatchers.Default",
+      "Main-Safe"
+    ],
+    "hook": "Kotlin 推荐所有 `suspend` 函数遵循 **Main-Safe**：调用方无需操心线程，数据库/网络内部自行 `withContext(Dispatchers.IO)`，大段 JSON 解析/算法排序用 `Dispatchers.Default`。",
+    "predict": {
+      "language": "python",
+      "code": "task = 'sqlite_query'\ndisp = 'IO' if 'sqlite' in task else 'Default'\nprint(disp)",
+      "options": [
+        {
+          "label": "IO",
+          "isCorrect": true,
+          "feedback": "阻塞式磁盘与网络 I/O 应切换至 Dispatchers.IO 线程池。"
+        },
+        {
+          "label": "Default",
+          "isCorrect": false,
+          "feedback": "Default 专为 CPU 密集型计算保留。"
+        }
+      ]
+    },
+    "pitfall": "把阻塞式 `readBytes()` 或数据库查询放进 `Dispatchers.Default`（大小通常仅等于 CPU 核数），极易把计算池彻底堵死。",
+    "drill": {
+      "language": "python",
+      "prompt": "三类常见调度器：`Main`（UI）、`IO`（磁盘/网络）、`Default`（CPU 计算），共几个（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "Main / IO / Default 共 3 个。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "为什么不应该把大量阻塞型磁盘/网络请求放进 `Dispatchers.Default`？",
+      "answer": "`Dispatchers.Default` 线程数受限于 CPU 核心数，阻塞 I/O 会占满线程导致其他纯计算协程饿死。"
+    }
+  }
+]

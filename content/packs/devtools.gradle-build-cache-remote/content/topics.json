@@ -1,176 +1,71 @@
 [
   {
-    "id": "gbcr.task-cache-key",
-    "domain": "devtools",
+    "id": "devtools.gradle-build-cache-remote.cache-key-inputs",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Task 输入输出指纹与 Cache Key 计算",
-      "en": "Task Fingerprinting & Cache Key Hashing"
+      "zh-CN": "Build Cache 按任务输入哈希键精准命中跨分支复用产物"
     },
     "summary": {
-      "zh-CN": "Gradle 对任务输入属性、注解类型与类路径字节码计算 SHA-256，命中缓存时直接复原输出目录。",
-      "en": "Gradle hashes task inputs, annotations, and classpath bytecode into a key to reuse outputs."
+      "zh-CN": "普通的 `UP-TO-DATE` 只能复用上一次没变过的输出；你切个分支再切回来就失效了。**Gradle Build Cache** 对每个可缓存任务的**全部输入与依赖 classpath 计算哈希键**，只要曾经算过，直接从缓存解包（`FROM-CACHE`）。"
     },
     "objectives": [
       {
-        "zh-CN": "理解Task 输入输出指纹与 Cache Key 计算的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Task Fingerprinting & Cache Key Hashing"
+        "zh-CN": "Gradle 任务日志中的 `UP-TO-DATE` 和 `FROM-CACHE` 有什么本质区别？"
       }
     ],
     "termIds": [
-      "term.gbcr.build-cache-key"
+      "term.Build Cache",
+      "term.Cache Key",
+      "term.UP-TO-DATE"
     ],
     "exampleIds": [
-      "ex.gbcr.task-cache-key.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.task-cache-key.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.gradle-build-cache-remote.cache-key-inputs.drill"
+    ]
   },
   {
-    "id": "gbcr.classpath-normalization",
-    "domain": "devtools",
+    "id": "devtools.gradle-build-cache-remote.remote-cache-push-ci",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "IgnoreEmptyDirectories 与类路径规范化",
-      "en": "Classpath & PathSensitivity Normalization"
+      "zh-CN": "远程缓存黄金法则：仅 CI 主干允许 Push，开发机只 Pull"
     },
     "summary": {
-      "zh-CN": "使用 PathSensitivity.RELATIVE 避免不同开发者或 CI 工作目录绝对路径差异导致缓存失效。",
-      "en": "Use PathSensitivity.RELATIVE so differing absolute checkout paths never bust remote caches."
+      "zh-CN": "如果让每个开发者的笔记本都往团队远程缓存里 `push`，不仅浪费上行带宽，还可能因为某台机器环境脏掉把**损坏缓存污染给全员**。标准配置是：**`isPush = isCI`**（仅受信任的 CI 构建推送），开发者只 `pull` 加速。"
     },
     "objectives": [
       {
-        "zh-CN": "理解IgnoreEmptyDirectories 与类路径规范化的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Classpath & PathSensitivity Normalization"
+        "zh-CN": "团队搭建 Gradle 远程 Build Cache 时，为什么通常只允许 CI 服务器写入（`isPush = true`）？"
       }
     ],
     "termIds": [
-      "term.gbcr.path-sensitivity"
+      "term.远程缓存",
+      "term.isPush",
+      "term.缓存投毒"
     ],
     "exampleIds": [
-      "ex.gbcr.classpath-normalization.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.classpath-normalization.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.devtools.gradle-build-cache-remote.remote-cache-push-ci.drill"
+    ]
   },
   {
-    "id": "gbcr.remote-http-cache",
-    "domain": "devtools",
+    "id": "devtools.gradle-build-cache-remote.configuration-cache",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "HttpBuildCache 只读/读写权限分离策略",
-      "en": "HttpBuildCache Read/Write CI Separation"
+      "zh-CN": "开启 Configuration Cache 跳过重复的脚本配置阶段"
     },
     "summary": {
-      "zh-CN": "本地开发机配置 isPush = false 只拉取不污染远端缓存，仅受控 CI 主干分支开启推送。",
-      "en": "Keep developer machines read-only (isPush = false) and let only CI push to the remote cache."
+      "zh-CN": "每次跑 `./gradlew test` 即使全命中缓存，Gradle 仍要花好几秒重新解析几十个 `build.gradle.kts`。在 `gradle.properties` 开启 **`org.gradle.configuration-cache=true`** 直接序列化缓存整个**任务依赖图**，增量构建秒起！"
     },
     "objectives": [
       {
-        "zh-CN": "理解HttpBuildCache 只读/读写权限分离策略的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of HttpBuildCache Read/Write CI Separation"
+        "zh-CN": "Gradle 的 `Configuration Cache` 与普通 `Build Cache` 分别缓存的是什么？"
       }
     ],
     "termIds": [
-      "term.gbcr.http-build-cache"
+      "term.Configuration Cache",
+      "term.任务图",
+      "term.gradle.properties"
     ],
     "exampleIds": [
-      "ex.gbcr.remote-http-cache.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.remote-http-cache.exercise"
-    ],
-    "estimatedMinutes": 25
-  },
-  {
-    "id": "gbcr.cache-miss-diagnostics",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Build Scan 与任务缓存未命中归因",
-      "en": "Diagnosing Cache Misses via Build Scans"
-    },
-    "summary": {
-      "zh-CN": "比对两次构建的输入快照差异，快速定位时间戳常量、BuildConfig 随机数等缓存杀手。",
-      "en": "Diff input snapshots across builds to catch timestamps or random BuildConfig fields breaking cache."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Build Scan 与任务缓存未命中归因的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Diagnosing Cache Misses via Build Scans"
-      }
-    ],
-    "termIds": [
-      "term.gbcr.cache-miss"
-    ],
-    "exampleIds": [
-      "ex.gbcr.cache-miss-diagnostics.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.cache-miss-diagnostics.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gbcr.configuration-cache-pair",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Configuration Cache 与 Build Cache 协同",
-      "en": "Pairing Configuration Cache & Build Cache"
-    },
-    "summary": {
-      "zh-CN": "Configuration Cache 跳过配置阶段任务图重建，Build Cache 跳过执行阶段编译，实现双重提速。",
-      "en": "Configuration Cache skips task graph construction while Build Cache skips task execution."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Configuration Cache 与 Build Cache 协同的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Pairing Configuration Cache & Build Cache"
-      }
-    ],
-    "termIds": [
-      "term.gbcr.configuration-cache"
-    ],
-    "exampleIds": [
-      "ex.gbcr.configuration-cache-pair.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.configuration-cache-pair.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "gbcr.local-cache-retention",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "本地缓存 LRU 清理与磁盘预算控制",
-      "en": "Local Cache Retention & Disk Budgeting"
-    },
-    "summary": {
-      "zh-CN": "在 init.gradle.kts 中设置 removeUnusedEntriesAfterDays，防止长期构建撑爆 CI 磁盘。",
-      "en": "Configure removeUnusedEntriesAfterDays in settings.gradle.kts to bound local cache disk usage."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解本地缓存 LRU 清理与磁盘预算控制的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Local Cache Retention & Disk Budgeting"
-      }
-    ],
-    "termIds": [
-      "term.gbcr.cache-retention"
-    ],
-    "exampleIds": [
-      "ex.gbcr.local-cache-retention.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.local-cache-retention.exercise"
-    ],
-    "estimatedMinutes": 25
+      "ex.devtools.gradle-build-cache-remote.configuration-cache.drill"
+    ]
   }
 ]

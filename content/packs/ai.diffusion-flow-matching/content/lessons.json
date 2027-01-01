@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.diffusion-flow-matching.forward-noise",
+    "title": "前向加噪与逆向去噪的直觉",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Diffusion",
+      "去噪",
+      "高斯噪声"
+    ],
+    "hook": "扩散模型不强求一步凭空画出高清图片，而是先把真实图片一步步加噪成纯高斯噪声，再训练网络学会「每一步把噪声往真实分布拉回一点点」。",
+    "predict": {
+      "language": "python",
+      "code": "# 线性插值构造 t=0.0 (噪声) 到 t=1.0 (清晰图像)\ndef lerp(x0, x1, t):\n    return (1 - t) * x0 + t * x1\n\nprint(lerp(0.0, 10.0, 0.25))",
+      "options": [
+        {
+          "label": "2.5",
+          "isCorrect": true,
+          "feedback": "t=0.25 时保留 75% 噪声端 x0 与 25% 目标端 x1。"
+        },
+        {
+          "label": "7.5",
+          "isCorrect": false,
+          "feedback": "那是 t=0.75 的位置。"
+        },
+        {
+          "label": "5.0",
+          "isCorrect": false,
+          "feedback": "那是 t=0.5 的中点。"
+        }
+      ]
+    },
+    "pitfall": "采样步数并非越多越好：过多步数会线性拉长延迟与显存带宽开销，现代流匹配/一致性蒸馏模型往往只需十几到几十步。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `lerp(0.0, 10.0, 0.8)` 的值并打印。",
+      "starterCode": "def lerp(x0, x1, t):\n    return t * x0 + (1 - t) * x1\n\nprint(lerp(0.0, 10.0, 0.8))",
+      "expectedOutput": "8.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "修正权重顺序为 `(1 - t) * x0 + t * x1`。"
+      ],
+      "solutionCode": "def lerp(x0, x1, t):\n    return (1 - t) * x0 + t * x1\n\nprint(lerp(0.0, 10.0, 0.8))"
+    },
+    "review": {
+      "question": "扩散/流匹配模型为什么能比单步生成更稳定地合成高分辨率图像？",
+      "answer": "它把困难的全局生成拆解为一系列局部、易学习的渐进式去噪/传输步骤。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.diffusion-flow-matching.velocity-field",
+    "title": "流匹配为什么直接预测直线速度场",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.diffusion-flow-matching.forward-noise"
+    ],
+    "terms": [
+      "Flow Matching",
+      "Velocity Field",
+      "ODE"
+    ],
+    "hook": "传统扩散轨迹常是弯弯曲曲的随机路径，采样必须走很多小碎步；Rectified Flow / Flow Matching 用最简单的直线插值 $x_t = (1-t)x_0 + t x_1$，直接回归恒定速度目标 $v = x_1 - x_0$，推理采样更直更快。",
+    "predict": {
+      "language": "python",
+      "code": "x0, x1 = 2.0, 10.0\nv = x1 - x0\nprint(v)",
+      "options": [
+        {
+          "label": "8.0",
+          "isCorrect": true,
+          "feedback": "直线传输的恒定速度向量就是终点减起点。"
+        },
+        {
+          "label": "12.0",
+          "isCorrect": false,
+          "feedback": "不能把起点和终点相加。"
+        },
+        {
+          "label": "6.0",
+          "isCorrect": false,
+          "feedback": "那是中点坐标，不是速度向量。"
+        }
+      ]
+    },
+    "pitfall": "采样方向一定要与训练约定对齐：若定义 `t=0` 为噪声、`t=1` 为数据，欧拉积分每步要**加** `+ dt * v`；若定义相反，符号就必须取反。",
+    "drill": {
+      "language": "python",
+      "prompt": "用一步欧拉更新 `x_next = x + dt * v`，计算从 `x = 1.0`、速度 `v = 4.0`、步长 `dt = 0.5` 出发的新状态。",
+      "starterCode": "x, v, dt = 1.0, 4.0, 0.5\nprint(x - dt * v)",
+      "expectedOutput": "3.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `x - dt * v` 改为 `x + dt * v`。"
+      ],
+      "solutionCode": "x, v, dt = 1.0, 4.0, 0.5\nprint(x + dt * v)"
+    },
+    "review": {
+      "question": "在线性 Flow Matching 中，给定噪声 $x_0$ 和目标数据 $x_1$，训练回归的速度目标是什么？",
+      "answer": "$v = x_1 - x_0$。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.diffusion-flow-matching.cfg",
+    "title": "无分类器引导（CFG）的忠实度-多样性权衡",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.diffusion-flow-matching.velocity-field"
+    ],
+    "terms": [
+      "CFG",
+      "Guidance Scale",
+      "条件生成"
+    ],
+    "hook": "CFG（Classifier-Free Guidance）把「有文本条件预测」和「空条件预测」做外推：$v_{\\text{cfg}} = v_{\\text{uncond}} + s \\cdot (v_{\\text{cond}} - v_{\\text{uncond}})$。`s` 越大越听话，但过大会导致色彩过饱和或伪影。",
+    "predict": {
+      "language": "python",
+      "code": "v_uncond, v_cond = 2.0, 5.0\ns = 2.0\nprint(v_uncond + s * (v_cond - v_uncond))",
+      "options": [
+        {
+          "label": "8.0",
+          "isCorrect": true,
+          "feedback": "在无条件基础上朝有条件方向放大 2 倍差值。"
+        },
+        {
+          "label": "5.0",
+          "isCorrect": false,
+          "feedback": "当 s = 1.0 时才会恰好等于 v_cond。"
+        },
+        {
+          "label": "3.5",
+          "isCorrect": false,
+          "feedback": "CFG 不是简单取平均。"
+        }
+      ]
+    },
+    "pitfall": "`s = 0` 会完全退化为无条件生成；通常需要在文本对齐度与画面自然度之间寻找合适区间，而不是盲目拉高 `s`。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `v_uncond = 1.0`、`v_cond = 3.0`、`s = 3.0` 时的 CFG 引导输出。",
+      "starterCode": "v_uncond, v_cond, s = 1.0, 3.0, 3.0\nprint(v_uncond + (v_cond - v_uncond))",
+      "expectedOutput": "7.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "差值前乘上引导系数 `s *`。"
+      ],
+      "solutionCode": "v_uncond, v_cond, s = 1.0, 3.0, 3.0\nprint(v_uncond + s * (v_cond - v_uncond))"
+    },
+    "review": {
+      "question": "CFG 引导系数 `s` 设得过高通常会带来什么副作用？",
+      "answer": "画面容易过饱和、对比度过强、出现伪影或多样性显著下降。"
+    }
+  }
+]

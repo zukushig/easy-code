@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-tfidf-keyword-match.tf-and-idf",
+    "title": "词频 TF 与逆文档频率 IDF 的平衡",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "TF",
+      "IDF",
+      "关键词"
+    ],
+    "hook": "TF-IDF 用两个指标给词打分：**TF** 衡量词在当前文档出现的频繁程度；**IDF** 压低「的、是、我们」等在几乎所有文档里都出现的常见词权重。",
+    "predict": {
+      "language": "python",
+      "code": "tf = 3 / 10\nidf = 2.0\nprint(round(tf * idf, 2))",
+      "options": [
+        {
+          "label": "0.6",
+          "isCorrect": true,
+          "feedback": "TF-IDF 得分等于 TF 与 IDF 的乘积 0.3 * 2.0 = 0.6。"
+        },
+        {
+          "label": "2.3",
+          "isCorrect": false,
+          "feedback": "两者是相乘关系而不是相加。"
+        }
+      ]
+    },
+    "pitfall": "分母 `df` 为 0 时会除零报错，工程上通常用平滑公式 `log((N + 1) / (df + 1)) + 1`。",
+    "drill": {
+      "language": "python",
+      "prompt": "文档共 `20` 个词，关键词出现 `5` 次，若其 `IDF = 4`，则 `TF-IDF` 得分是多少（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "(5 / 20) * 4 = 1.0。"
+      ],
+      "solutionCode": "print(int((5 / 20) * 4))"
+    },
+    "review": {
+      "question": "为什么仅靠词频 TF 无法准确提取文章关键词？",
+      "answer": "因为高频停用词和领域通用词 TF 很高，必须用 IDF 惩罚广泛出现的词。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-tfidf-keyword-match.l2-cosine-match",
+    "title": "L2 归一化稀疏向量与点积相似度",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-tfidf-keyword-match.tf-and-idf"
+    ],
+    "terms": [
+      "稀疏向量",
+      "L2 归一化",
+      "余弦相似度"
+    ],
+    "hook": "在端侧离线检索中，预先将每个文档的 TF-IDF 稀疏向量做 **L2 归一化**，查询时只需遍历重合词表算一次点积，即可得到精确的余弦相似度，无需加载大模型。",
+    "predict": {
+      "language": "python",
+      "code": "q = {'sqlite': 0.8, 'wal': 0.6}\nd = {'sqlite': 0.6, 'wal': 0.8}\nscore = sum(q[k] * d.get(k, 0) for k in q)\nprint(round(score, 2))",
+      "options": [
+        {
+          "label": "0.96",
+          "isCorrect": true,
+          "feedback": "两个单位向量点积 0.8*0.6 + 0.6*0.8 = 0.96。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "权重顺序不同，夹角略大于 0。"
+        }
+      ]
+    },
+    "pitfall": "如果不做长度归一化，长文档因为包含词数多会在点积上天然碾压短而精准的笔记。",
+    "drill": {
+      "language": "python",
+      "prompt": "若向量 `[3, 4]` 的 L2 范数为 `5`，其放大 `100` 倍后各分量之和 `60 + 80` 是多少（`140`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "140\n",
+      "validationMode": "exact",
+      "hints": [
+        "60 + 80 = 140。"
+      ],
+      "solutionCode": "print(60 + 80)"
+    },
+    "review": {
+      "question": "向量做完 L2 归一化后，余弦相似度计算可以简化成什么？",
+      "answer": "简化为两个向量的直接点积。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-tfidf-keyword-match.mobile-inverted-index",
+    "title": "倒排表剪枝与毫秒级热点匹配",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-tfidf-keyword-match.l2-cosine-match"
+    ],
+    "terms": [
+      "倒排索引",
+      "Top-K",
+      "离线检索"
+    ],
+    "hook": "端侧笔记或知识库哪怕有数千条，直接全量遍历向量也偏慢。给 TF-IDF 权重建立倒排表后，查询只访问命中词的文档列表并累加得分，毫秒级返回 Top-K 热点条目。",
+    "predict": {
+      "language": "python",
+      "code": "docs_total = 5000\ncandidate_docs = 40\nprint(docs_total // candidate_docs)",
+      "options": [
+        {
+          "label": "125",
+          "isCorrect": true,
+          "feedback": "倒排索引把候选集缩小了 125 倍。"
+        },
+        {
+          "label": "40",
+          "isCorrect": false,
+          "feedback": "候选集本身是 40 篇。"
+        }
+      ]
+    },
+    "pitfall": "在端侧存储完整词典向量（稠密数组）会浪费大量内存，必须按 `term -> [(doc_id, weight)]` 稀疏存放。",
+    "drill": {
+      "language": "python",
+      "prompt": "总共 `10000` 篇文档，查询词只出现在 `25` 篇文档的倒排链表中，需要计算得分的文档占比是万分之几（`25`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "25 / 10000 即万分之 25。"
+      ],
+      "solutionCode": "print(25)"
+    },
+    "review": {
+      "question": "端侧 TF-IDF 检索引擎为什么要配合倒排索引使用？",
+      "answer": "只对包含查询词的候选文档做得分累加，避免扫描全量文档。"
+    }
+  }
+]

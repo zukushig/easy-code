@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rag-hybrid-rerank.why-hybrid",
+    "title": "关键词（BM25）与语义向量互补召回",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Hybrid RAG",
+      "BM25",
+      "Dense Retrieval"
+    ],
+    "hook": "语义向量擅长理解同义改写，但对精确错误码（如 `SQLITE_BUSY`）或 API 符号常抓瞎；BM25 恰恰相反。端侧将 FTS5 与向量检索双路并行召回，可兼得两者优势。",
+    "predict": {
+      "language": "python",
+      "code": "bm25 = ['d1', 'd2']\nvec = ['d2', 'd3']\nprint(len(set(bm25) | set(vec)))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "两路候选并集共 3 篇不同文档进入融合重排。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "d2 在两路都被召回，去重后共 3 篇。"
+        }
+      ]
+    },
+    "pitfall": "直接把 BM25 负分和余弦相似度 `[-1, 1]` 相加融合，两套量纲完全不同会导致其中一路彻底淹没另一路。",
+    "drill": {
+      "language": "python",
+      "prompt": "BM25 召回 `{'a', 'b', 'c'}`，向量召回 `{'b', 'c', 'd'}`，求并集文档数（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "并集为 {a, b, c, d}。"
+      ],
+      "solutionCode": "print(len({'a', 'b', 'c'} | {'b', 'c', 'd'}))"
+    },
+    "review": {
+      "question": "为什么代码/技术文档 RAG 仅靠稠密向量检索往往不如混合检索？",
+      "answer": "稠密向量容易模糊精确的函数名、错误码和版本标识符，BM25 能精准补齐这类字面匹配。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rag-hybrid-rerank.rrf-formula",
+    "title": "Reciprocal Rank Fusion（RRF）免归一化融合",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-rag-hybrid-rerank.why-hybrid"
+    ],
+    "terms": [
+      "RRF",
+      "k=60",
+      "倒数排名"
+    ],
+    "hook": "RRF 完全抛开不可比的原始分数，只用各路排名计算 `score(d) = Σ 1 / (k + rank)`（经典常数 `k = 60`）。同时在两路都排靠前的文档自然得分最高。",
+    "predict": {
+      "language": "python",
+      "code": "k = 60\nboth_top1 = 1/(k+1) + 1/(k+1)\nonly_one = 1/(k+1)\nprint(round(both_top1 / only_one))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "双路均排第 1 的 RRF 分数恰好是单路第 1 的 2 倍。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "两路得分相加为 2/(k+1)。"
+        }
+      ]
+    },
+    "pitfall": "把 `rank` 从 0 开始且 `k=0` 会直接触发除零错误；标准 RRF 的 `rank` 从 1 开始且 `k` 取 60 左右平滑头部。",
+    "drill": {
+      "language": "python",
+      "prompt": "取 `k=60`，计算某文档在两路均排名第 `1` 时的 RRF 总分并保留 4 位小数（`0.0328`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0.0328\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 / 61 ≈ 0.0328。"
+      ],
+      "solutionCode": "print(round(2 / (60 + 1), 4))"
+    },
+    "review": {
+      "question": "RRF（Reciprocal Rank Fusion）相比直接加权原始分数的最大优点是什么？",
+      "answer": "无需关心不同检索器打分的量纲与分布差异，只需排名即可稳健融合。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rag-hybrid-rerank.context-dedup",
+    "title": "重排后上下文预算裁剪与去重",
+    "difficulty": "beginner",
+    "prereq": [
+      "ai.mobile-rag-hybrid-rerank.rrf-formula"
+    ],
+    "terms": [
+      "Token 预算",
+      "去重",
+      "Prompt 组装"
+    ],
+    "hook": "端侧小模型上下文窗口宝贵（常 2K–4K）。将 RRF Top-K 切片按顺序填入，同时跳过重叠度过高的相邻重复切片，把宝贵预算留给最多样的高价值证据。",
+    "predict": {
+      "language": "python",
+      "code": "budget = 500\nchunks = [200, 220, 150]\nused = 0; kept = 0\nfor c in chunks:\n    if used + c <= budget:\n        used += c; kept += 1\nprint(kept)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "前两块共 420 <= 500，第 3 块会超支被裁剪。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "200 + 220 + 150 = 570 > 500。"
+        }
+      ]
+    },
+    "pitfall": "超出上下文窗口硬塞进端侧模型会触发静默截断，可能直接切掉用户最后真正的问题。",
+    "drill": {
+      "language": "python",
+      "prompt": "预算 `600` token，预留 `150` 给回答和问题，最多留给 RAG 证据多少 token（`450`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "450\n",
+      "validationMode": "exact",
+      "hints": [
+        "600 - 150 = 450。"
+      ],
+      "solutionCode": "print(600 - 150)"
+    },
+    "review": {
+      "question": "组装 RAG Prompt 时为何必须先预留系统指令、用户问题与输出 token 预算？",
+      "answer": "防止检索切片挤占窗口导致末尾的用户问题被静默截断。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-ipc-ashmem.shared-mem",
+    "title": "SharedMemory 跨进程零拷贝传大图",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SharedMemory",
+      "mmap",
+      "fd"
+    ],
+    "hook": "用 `SharedMemory.create()` 申请共享内存并只把文件描述符句柄经 Binder 传给对端。",
+    "predict": {
+      "language": "text",
+      "code": "跨进程传 12MB 位图时，实际走 Binder 总线的载荷大小是？",
+      "options": [
+        {
+          "label": "仅轻量的文件描述符句柄",
+          "isCorrect": true,
+          "feedback": "真正像素数据通过共享物理页访问。"
+        },
+        {
+          "label": "完整 12MB 字节数组",
+          "isCorrect": false,
+          "feedback": "会触发 TransactionTooLargeException。"
+        }
+      ]
+    },
+    "pitfall": "Android 10+ 优先用公开 API `android.os.SharedMemory`。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出推荐用于跨进程共享大块内存的公开类名（`SharedMemory`）。",
+      "starterCode": "val cls = \"ByteArray\"",
+      "expectedOutput": "SharedMemory\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `SharedMemory`。"
+      ],
+      "solutionCode": "val cls = \"SharedMemory\""
+    },
+    "review": {
+      "question": "接收端只需要读数据时，有什么加固手段？",
+      "answer": "调用 `setProtect(OsConstants.PROT_READ)` 设为只读。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-ipc-ashmem.close-fd",
+    "title": "映射完及时 close() 避免 FD 泄漏",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-ipc-ashmem.shared-mem"
+    ],
+    "terms": [
+      "FD 泄漏",
+      "close",
+      "EMFILE"
+    ],
+    "hook": "共享内存句柄用完不 `close()`，泄漏耗尽上限后连网络和数据库打开都会失败。",
+    "predict": {
+      "language": "text",
+      "code": "FD 泄漏耗尽上限后最常见的症状是？",
+      "options": [
+        {
+          "label": "Too many open files (EMFILE)",
+          "isCorrect": true,
+          "feedback": "需用 use / finally 成对关闭。"
+        },
+        {
+          "label": "字体变小",
+          "isCorrect": false,
+          "feedback": "完全无关。"
+        }
+      ]
+    },
+    "pitfall": "用 Kotlin 的 `.use { ... }` 块确保异常路径也能自动关闭句柄。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 Kotlin 确保资源自动关闭的扩展函数名（`use`）。",
+      "starterCode": "sharedMemory.leak()",
+      "expectedOutput": ".use\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `sharedMemory.use { }`。"
+      ],
+      "solutionCode": "sharedMemory.use { }"
+    },
+    "review": {
+      "question": "传完 `SharedMemory` 后为什么对端偶发映射失败？",
+      "answer": "常因发送端在描述符 dup 传递完成前过早关闭导致句柄失效。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-ipc-ashmem.death-recipient",
+    "title": "DeathRecipient 感知对端进程死亡",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-ipc-ashmem.close-fd"
+    ],
+    "terms": [
+      "linkToDeath",
+      "DeathRecipient",
+      "重连"
+    ],
+    "hook": "客户端通过 `binder.linkToDeath(recipient, 0)` 注册死亡通知，第一时间清理失效代理。",
+    "predict": {
+      "language": "text",
+      "code": "远端 Binder 服务被系统杀死时，最可靠的感知机制是？",
+      "options": [
+        {
+          "label": "linkToDeath 回调（binderDied）",
+          "isCorrect": true,
+          "feedback": "由内核驱动即时推送。"
+        },
+        {
+          "label": "每秒轮询",
+          "isCorrect": false,
+          "feedback": "耗电且有延迟。"
+        }
+      ]
+    },
+    "pitfall": "收到 `binderDied()` 后记得先 `unlinkToDeath` 解除旧绑定。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出注册远端 Binder 进程死亡监听的方法名（`linkToDeath`）。",
+      "starterCode": "binder.pollAlive()",
+      "expectedOutput": "linkToDeath\n",
+      "validationMode": "contains",
+      "hints": [
+        "使用 `binder.linkToDeath(recipient, 0)`。"
+      ],
+      "solutionCode": "binder.linkToDeath(recipient, 0)"
+    },
+    "review": {
+      "question": "`binderDied()` 回调运行在哪个线程？",
+      "answer": "运行在客户端 Binder 线程池中，更新 UI 前需切回主线程。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profiles-cloud.cloud-profiles",
+    "title": "Play 云端 Profiles 聚合真实大众热点",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Cloud Profiles",
+      "Google Play",
+      "ART"
+    ],
+    "hook": "App 上架 Google Play 后，系统会匿名汇总大量真实用户的启动热点生成云端 Profile；而内置 **Baseline Profile** 负责填补「新版本刚发布零数据期」的空白。",
+    "predict": {
+      "language": "python",
+      "code": "phase = 'day_0'\nprint('baseline' if phase == 'day_0' else 'cloud')",
+      "options": [
+        {
+          "label": "baseline",
+          "isCorrect": true,
+          "feedback": "发版第 0 天尚无云端数据，靠随包 Baseline Profile 立即提速。"
+        },
+        {
+          "label": "cloud",
+          "isCorrect": false,
+          "feedback": "云端数据需积累数天才会下发。"
+        }
+      ]
+    },
+    "pitfall": "误以为「只要上了 Google Play 就不用配 Baseline Profile」——每次周更发新版，最先升级的核心忠实用户反而每次都要忍受慢启动。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查发版 `day_14` 后主要依靠哪类 Profile 覆盖长尾热点（打印 `cloud`）。",
+      "starterCode": "phase = 'day_14'\nprint('baseline')",
+      "expectedOutput": "cloud\n",
+      "validationMode": "exact",
+      "hints": [
+        "稳定期可获云端聚合加持。"
+      ],
+      "solutionCode": "phase = 'day_14'\nprint('baseline' if phase == 'day_0' else 'cloud')"
+    },
+    "review": {
+      "question": "随包 Baseline Profile 与 Google Play Cloud Profiles 如何互补？",
+      "answer": "Baseline Profile 让发版第一天的首批用户就享受到预编译加速；Cloud Profiles 在运行中不断补充真实大众路径。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profiles-cloud.dex-verify",
+    "title": "安装期 dexopt 状态核查命令",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-baseline-profiles-cloud.cloud-profiles"
+    ],
+    "terms": [
+      "dumpsys",
+      "adb",
+      "speed-profile"
+    ],
+    "hook": "连接真机执行 `adb shell dumpsys package dexopt <pkg>`，看到 `status=speed-profile` 就说明 Profile 已经真正生效编译。",
+    "predict": {
+      "language": "python",
+      "code": "status = 'speed-profile'\nprint('active' if status == 'speed-profile' else 'check')",
+      "options": [
+        {
+          "label": "active",
+          "isCorrect": true,
+          "feedback": "ART 已按 Profile 完成热点 AOT 预编译。"
+        },
+        {
+          "label": "check",
+          "isCorrect": false,
+          "feedback": "若显示 verify 或 run-from-apk 说明未生效。"
+        }
+      ]
+    },
+    "pitfall": "看到 `status=verify` 却没排查就以为自己优化已经上线，实际上一行代码都没被预编译。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查状态 `'verify'` 的诊断结论（打印 `check`）。",
+      "starterCode": "status = 'verify'\nprint('active')",
+      "expectedOutput": "check\n",
+      "validationMode": "exact",
+      "hints": [
+        "非 `speed-profile` 需排查。"
+      ],
+      "solutionCode": "status = 'verify'\nprint('active' if status == 'speed-profile' else 'check')"
+    },
+    "review": {
+      "question": "在真机上看到 `dexopt` 状态为 `speed-profile` 代表什么？",
+      "answer": "说明 ART 虚拟机已经依据 Baseline/Cloud Profile 成功预编译了 App 的核心热点方法。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-profiles-cloud.release-cadence",
+    "title": "每次大版本重构后定期重采 Profile",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-baseline-profiles-cloud.dex-verify"
+    ],
+    "terms": [
+      "CI/CD",
+      "维护",
+      "性能"
+    ],
+    "hook": "随着首页改版与导航重构，老旧的 Baseline Profile 命中率会逐季下降；把它挂在每周夜间 CI 或大版本发版前自动重跑刷新。",
+    "predict": {
+      "language": "python",
+      "code": "hit_rate = 62\nprint('refresh' if hit_rate < 80 else 'ok')",
+      "options": [
+        {
+          "label": "refresh",
+          "isCorrect": true,
+          "feedback": "规则命中率跌破 80%，应立即重新录制更新。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "已低于门槛。"
+        }
+      ]
+    },
+    "pitfall": "一年前写死的旧 Profile 随着重构删改了大量类，不仅白占包体还错过新首页的全部核心路径。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `hit_rate = 91` 时维护状态（打印 `ok`）。",
+      "starterCode": "hit_rate = 91\nprint('refresh')",
+      "expectedOutput": "ok\n",
+      "validationMode": "exact",
+      "hints": [
+        "高于 80% 保持健康。"
+      ],
+      "solutionCode": "hit_rate = 91\nprint('refresh' if hit_rate < 80 else 'ok')"
+    },
+    "review": {
+      "question": "为什么建议在 CI 中定期自动重新生成 Baseline Profile？",
+      "answer": "防止随业务迭代、类名变更和页面重构导致预编译规则逐步失效、冷启动悄然退化。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-quantization.asym-quant",
+    "title": "非对称量化（scale + zero_point）贴合偏态分布",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "非对称量化",
+      "zero_point",
+      "动态范围"
+    ],
+    "hook": "如果某组 Key/Value 激活明显偏向正值或负值，对称量化会浪费一半编码桶；非对称量化额外引入 `zero_point`，把 `[min_val, max_val]` 完整映射满 `[0, 255]`。",
+    "predict": {
+      "language": "python",
+      "code": "min_v, max_v = 0.0, 2.55\nscale = (max_v - min_v) / 255\nprint(round(scale, 3))",
+      "options": [
+        {
+          "label": "0.01",
+          "isCorrect": true,
+          "feedback": "(2.55 - 0.0) / 255 = 0.01，充分利用了全部 256 个桶。"
+        },
+        {
+          "label": "0.02",
+          "isCorrect": false,
+          "feedback": "对称量化才需要以 0 为中心浪费负半轴。"
+        }
+      ]
+    },
+    "pitfall": "非对称反量化多出一次减去 `zero_point` 的运算，在不支持相应指令的旧 NPU 上需实测对比是否划算。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `min_v=1.0, max_v=3.55`，区间跨度 `max_v - min_v` 是多少（`2.55`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2.55\n",
+      "validationMode": "exact",
+      "hints": [
+        "3.55 - 1.0 = 2.55。"
+      ],
+      "solutionCode": "print(round(3.55 - 1.0, 2))"
+    },
+    "review": {
+      "question": "非对称量化相比对称量化在什么数据分布下更有精度优势？",
+      "answer": "当激活值分布显著偏离 0（例如单侧非负或严重偏态）时，能更充分利用量化码字。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-quantization.k-vs-v-quant",
+    "title": "K 按通道量化、V 按 token 量化的敏感差异",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-kv-cache-quantization.asym-quant"
+    ],
+    "terms": [
+      "Per-Channel Key",
+      "Per-Token Value",
+      "KIVI"
+    ],
+    "hook": "研究（如 KIVI）发现 Key 张量常在固定**通道**出现大幅离群值，而 Value 张量在各 **token** 内部更平滑。因此 K 宜按 channel 量化、V 宜按 token 量化。",
+    "predict": {
+      "language": "python",
+      "code": "strategy = {'K': 'per_channel', 'V': 'per_token'}\nprint(strategy['K'])",
+      "options": [
+        {
+          "label": "per_channel",
+          "isCorrect": true,
+          "feedback": "Key 固定通道离群明显，按通道量化误差最小。"
+        },
+        {
+          "label": "per_token",
+          "isCorrect": false,
+          "feedback": "Value 更适合按 token 量化。"
+        }
+      ]
+    },
+    "pitfall": "对 K 和 V 无差别套用同一种粗粒度张量级量化，低比特（INT4/INT2）下困惑度会急剧恶化。",
+    "drill": {
+      "language": "python",
+      "prompt": "查表 `{'K': 'channel', 'V': 'token'}` 返回 Value 张量推荐量化维度（`token`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "token\n",
+      "validationMode": "exact",
+      "hints": [
+        "取出键 'V' 对应值。"
+      ],
+      "solutionCode": "print({'K': 'channel', 'V': 'token'}['V'])"
+    },
+    "review": {
+      "question": "KIVI 等低比特 KV Cache 量化算法为何区分对待 Key 和 Value 的量化轴？",
+      "answer": "Key 的离群值主要沿通道（channel）固定分布，而 Value 更适合沿 token 维度分组量化。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-quantization.ppl-eval",
+    "title": "量化前后用长文本困惑度（PPL）回归验收",
+    "difficulty": "beginner",
+    "prereq": [
+      "ai.mobile-kv-cache-quantization.k-vs-v-quant"
+    ],
+    "terms": [
+      "Perplexity",
+      "回归测试",
+      "精度底线"
+    ],
+    "hook": "每次调整 KV Cache 比特宽或组大小后，必须在长文本基准集上对比 FP16 与量化版的困惑度（PPL）增量及「大海捞针」召回率，确认在可接受损失内。",
+    "predict": {
+      "language": "python",
+      "code": "ppl_fp16, ppl_int8 = 6.20, 6.25\nprint(round(ppl_int8 - ppl_fp16, 2))",
+      "options": [
+        {
+          "label": "0.05",
+          "isCorrect": true,
+          "feedback": "PPL 仅微升 0.05，属于典型的几乎无损 INT8 表现。"
+        },
+        {
+          "label": "0.5",
+          "isCorrect": false,
+          "feedback": "6.25 - 6.20 = 0.05。"
+        }
+      ]
+    },
+    "pitfall": "只用一两句短问候语（\"你好\"）测试量化质量，根本测不出长上下文 KV 累积误差导致的崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "FP16 PPL 为 `10.0`，量化后若允许最多上涨 `2%`，最高可接受 PPL 是多少（`10.2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10.2\n",
+      "validationMode": "exact",
+      "hints": [
+        "10.0 * 1.02 = 10.2。"
+      ],
+      "solutionCode": "print(round(10.0 * 1.02, 1))"
+    },
+    "review": {
+      "question": "为什么验证 KV Cache 量化精度必须使用长上下文测试而非短问答？",
+      "answer": "短序列下 KV 误差几乎不显现，只有在数千 token 长序列上累积误差与注意力稀释才会充分暴露。"
+    }
+  }
+]

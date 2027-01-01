@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.aho-corasick-trie-automaton.trie-build",
+    "title": "前缀共享压缩词典内存",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Trie",
+      "前缀压缩",
+      "自动机"
+    ],
+    "hook": "词表 `['he', 'her', 'hers']` 只需共用一条 `h -> e` 路径，显著节省节点内存并让字符跳转达到 `O(1)` 查表。",
+    "predict": {
+      "language": "python",
+      "code": "words = ['he', 'her', 'hers']\nprint(len(set(w[:2] for w in words)))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "三个词完全共享同一个前两字符前缀 `he`。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "公共前缀合并为 1 条路径。"
+        }
+      ]
+    },
+    "pitfall": "为每个 Trie 节点直接分配 65536 长度的 Unicode 固定数组会爆内存；中文词库应改用 `dict` 或双数组 Trie（DAT）。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `['cat', 'car', 'cap']` 共享的前缀长度（`2`）。",
+      "starterCode": "words = ['cat', 'car', 'cap']\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "公共前缀 `'ca'` 长度为 `2`。"
+      ],
+      "solutionCode": "words = ['cat', 'car', 'cap']\ni = 0\nwhile all(i < len(w) and w[i] == words[0][i] for w in words):\n    i += 1\nprint(i)"
+    },
+    "review": {
+      "question": "中文敏感词过滤建 Trie 时为什么通常不用定长数组存子节点？",
+      "answer": "Unicode 字符集庞大，定长数组会极度稀疏浪费内存，改用哈希映射或双数组 Trie 更紧凑。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.aho-corasick-trie-automaton.goto-fail",
+    "title": "补全转移表转为严格 DFA 加速",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.aho-corasick-trie-automaton.trie-build"
+    ],
+    "terms": [
+      "DFA",
+      "Trie 图",
+      "零回溯"
+    ],
+    "hook": "在线匹配时如果每失配一次都要沿 `fail` 链表向上跳好几层，极端情况会稍慢。构建期直接把缺失边填成 `fail` 节点的对应出边（Trie 图），运行期每字符**严格 1 次查表**。",
+    "predict": {
+      "language": "python",
+      "code": "# 补全后每个字符只需查表 1 次\ntext_len = 1000\nprint(text_len)",
+      "options": [
+        {
+          "label": "1000",
+          "isCorrect": true,
+          "feedback": "文本长度 1000，状态转移恰好执行 1000 次。"
+        },
+        {
+          "label": "2000",
+          "isCorrect": false,
+          "feedback": "补全成 DFA 后无回跳。"
+        }
+      ]
+    },
+    "pitfall": "超大字符集直接暴力补全所有空出边会指数膨胀内存，只适合 ASCII/小字母表。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知文本长度 `500`、每字符 DFA 查表 `1` 次，打印总查表次数（`500`）。",
+      "starterCode": "n = 500\nprint(0)",
+      "expectedOutput": "500\n",
+      "validationMode": "exact",
+      "hints": [
+        "每个字符严格 1 次查表。"
+      ],
+      "solutionCode": "n = 500\nprint(n)"
+    },
+    "review": {
+      "question": "AC 自动机补全成 Trie 图（DFA）后有什么好处？",
+      "answer": "消除运行时沿 `fail` 指针循环回跳，使每个输入字符严格只做一次查表转移。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.aho-corasick-trie-automaton.audit-perf",
+    "title": "批量内容审核的吞吐优势",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.aho-corasick-trie-automaton.goto-fail"
+    ],
+    "terms": [
+      "内容审核",
+      "WAF",
+      "流式匹配"
+    ],
+    "hook": "AC 自动机支持边读网络流边匹配，无需把整篇几百 MB 日志一次性全加载进内存，非常适合 WAF 规则与敏感词实时网关。",
+    "predict": {
+      "language": "python",
+      "code": "chunks = ['ab', 'cd']\nprint(''.join(chunks))",
+      "options": [
+        {
+          "label": "abcd",
+          "isCorrect": true,
+          "feedback": "只需保留当前状态整数即可跨分片无缝接续匹配。"
+        },
+        {
+          "label": "ab",
+          "isCorrect": false,
+          "feedback": "状态可跨块保留。"
+        }
+      ]
+    },
+    "pitfall": "跨 chunk 边界的敏感词如果每次切块都把自动机状态重置回根节点 `0`，会漏掉刚好被劈成两半的词。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查跨分片文本 `['co', 'de']` 合并是否匹配 `'code'`（打印 `True`）。",
+      "starterCode": "chunks = ['co', 'de']\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "跨块保留自动机状态等效于无缝扫描拼接串。"
+      ],
+      "solutionCode": "chunks = ['co', 'de']\nprint('code' in ''.join(chunks))"
+    },
+    "review": {
+      "question": "流式分片匹配时为什么不能在每块结束时把自动机状态重置为 0？",
+      "answer": "否则恰好横跨两个分片边界的目标词会被腰斩漏检。"
+    }
+  }
+]

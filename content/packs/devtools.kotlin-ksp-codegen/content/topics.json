@@ -1,176 +1,71 @@
 [
   {
-    "id": "ksp.isolating-incremental",
-    "domain": "compilers",
+    "id": "devtools.kotlin-ksp-codegen.ksp-vs-kapt-speed",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "KSP Isolating vs Aggregating 增量模型",
-      "en": "KSP Isolating vs Aggregating"
+      "zh-CN": "KSP 直读 Kotlin 语法树，跳过 kapt 的 Java Stub 损耗"
     },
     "summary": {
-      "zh-CN": "Isolating 处理器每个输出文件仅依赖单个源文件，修改一个文件仅重编译受影响产物而非全量重跑。",
-      "en": "Isolating outputs depend on a single source file, keeping incremental rebuilds tiny."
+      "zh-CN": "老式 `kapt` 为了复用 Java 注解处理器，必须先把所有 Kotlin 文件生成一份沉重的 **Java Stub**，拖慢编译近一倍。**KSP** 直接消费 Kotlin 编译器原生符号模型，没有 Stub 中间层，典型工程编译提速 **2 倍**。"
     },
     "objectives": [
       {
-        "zh-CN": "给定变更源文件集合筛选 Isolating 模式需重生成的输出文件",
-        "en": "Determine affected isolating outputs when one source file changes"
+        "zh-CN": "KSP 相比 kapt 为什么能带来显著的 Kotlin 编译提速？"
       }
     ],
     "termIds": [
-      "term.ksp-isolating"
+      "term.KSP",
+      "term.kapt",
+      "term.Java Stub"
     ],
     "exampleIds": [
-      "ex.ksp.isolating-incremental.demo"
-    ],
-    "exerciseIds": [
-      "ex.ksp.isolating-incremental.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.kotlin-ksp-codegen.ksp-vs-kapt-speed.drill"
+    ]
   },
   {
-    "id": "ksp.multi-round",
-    "domain": "compilers",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "KSP 多轮（Multi-Round）符号延迟解析",
-      "en": "KSP Multi-Round Deferral"
-    },
-    "summary": {
-      "zh-CN": "第 1 轮遇到尚未生成的跨模块类型时返回 `deferred` 列表，待第 2 轮新源码生成后再继续处理。",
-      "en": "Unresolved symbols defer to the next KSP round until earlier generators emit them."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟两轮 KSP 解析直到待处理符号队列清空",
-        "en": "Simulate two-round KSP deferral until resolved"
-      }
-    ],
-    "termIds": [
-      "term.ksp-deferral"
-    ],
-    "exampleIds": [
-      "ex.ksp.multi-round.demo"
-    ],
-    "exerciseIds": [
-      "ex.ksp.multi-round.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ksp.visitor-ast",
-    "domain": "compilers",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "KSVisitor 符号树访问者模式",
-      "en": "KSVisitor Symbol Traversal"
-    },
-    "summary": {
-      "zh-CN": "通过 `KSVisitorVoid` 遍历类、属性与注解参数，避免直接耦合脆弱的 javac 内部 AST。",
-      "en": "Traverse classes, properties, and annotations cleanly via KSP's KSVisitor."
-    },
-    "objectives": [
-      {
-        "zh-CN": "从类声明字典提取带有 `@Entity` 注解的字段名列表",
-        "en": "Extract fields from an @Entity-annotated class symbol"
-      }
-    ],
-    "termIds": [
-      "term.ksvisitor"
-    ],
-    "exampleIds": [
-      "ex.ksp.visitor-ast.demo"
-    ],
-    "exerciseIds": [
-      "ex.ksp.visitor-ast.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ksp.kotlinpoet-emit",
-    "domain": "compilers",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "KotlinPoet 声明式源码安全生成",
-      "en": "KotlinPoet Structured Emission"
-    },
-    "summary": {
-      "zh-CN": "用 KotlinPoet 构建 `FileSpec`/`TypeSpec`/`FunSpec` 自动管理 `import` 与缩进，杜绝手拼字符串语法错误。",
-      "en": "KotlinPoet builds TypeSpec/FunSpec trees with automatic imports and escaping."
-    },
-    "objectives": [
-      {
-        "zh-CN": "根据函数名与返回类型生成规范 Kotlin 签名字符串",
-        "en": "Emit a Kotlin function signature from spec metadata"
-      }
-    ],
-    "termIds": [
-      "term.kotlinpoet"
-    ],
-    "exampleIds": [
-      "ex.ksp.kotlinpoet-emit.demo"
-    ],
-    "exerciseIds": [
-      "ex.ksp.kotlinpoet-emit.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ksp.k2-fir",
-    "domain": "compilers",
+    "id": "devtools.kotlin-ksp-codegen.incremental-isolating",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "KSP2 与 Kotlin K2 FIR 前端提速",
-      "en": "KSP2 & Kotlin K2 FIR Frontend"
+      "zh-CN": "Isolating vs Aggregating 决定 KSP 增量重编范围"
     },
     "summary": {
-      "zh-CN": "KSP2 直接对接 Kotlin K2 前端中间表示（FIR），脱离旧版 KAPT Java Stub 生成，编译耗时显著下降。",
-      "en": "KSP2 runs directly atop Kotlin K2 FIR without generating slow Java stubs like KAPT."
+      "zh-CN": "调用 `codeGenerator.createNewFile(Dependencies(aggregating, *sources), ...)` 时，**`aggregating = false`（隔离模式）**表示该生成文件只依赖传入的源文件；改一个文件只需重生成它自己。若误设为 `true`，改一行就会触发全模块重生成。"
     },
     "objectives": [
       {
-        "zh-CN": "对比 KAPT 生成 Java Stub 与 KSP2 直读 FIR 的阶段数差异",
-        "en": "Compare pipeline stage counts of KAPT vs KSP2"
+        "zh-CN": "KSP 处理器调用 `Dependencies(aggregating, ...)` 时，什么时候必须设为 `aggregating = true`？"
       }
     ],
     "termIds": [
-      "term.ksp2-k2"
+      "term.Dependencies",
+      "term.aggregating",
+      "term.增量编译"
     ],
     "exampleIds": [
-      "ex.ksp.k2-fir.demo"
-    ],
-    "exerciseIds": [
-      "ex.ksp.k2-fir.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.kotlin-ksp-codegen.incremental-isolating.drill"
+    ]
   },
   {
-    "id": "ksp.di-graph-validate",
-    "domain": "compilers",
-    "difficulty": "intermediate",
+    "id": "devtools.kotlin-ksp-codegen.multi-round-defer",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "编译期依赖注入有向图环路检测",
-      "en": "Compile-Time DI Cycle Check"
+      "zh-CN": "多轮处理（Multi-Round）延后未就绪符号"
     },
     "summary": {
-      "zh-CN": "Dagger/Hilt/Kotlin-Inject 在编译期将 `@Inject` 依赖建图并做拓扑检测，提前拦截循环依赖。",
-      "en": "Compile-time DI processors validate dependency DAGs to catch cycles before runtime."
+      "zh-CN": "如果类 A 的注解引用了另一个处理器**本轮还没来得及生成**的类型 B，直接读取 B 的字段会拿到 `ErrorType`。正确写法是在 `process()` 中用 `symbol.validate()` 检查，未就绪的符号直接 `return deferred` 等下一轮再处理。"
     },
     "objectives": [
       {
-        "zh-CN": "对 3 节点依赖图执行 DFS 三色环路检测",
-        "en": "Detect cycle in a 3-node DI graph via 3-color DFS"
+        "zh-CN": "KSP 的 `process()` 方法为什么要返回未通过 `validate()` 的符号列表？"
       }
     ],
     "termIds": [
-      "term.di-cycle-check"
+      "term.Multi-Round",
+      "term.validate()",
+      "term.deferred"
     ],
     "exampleIds": [
-      "ex.ksp.di-graph-validate.demo"
-    ],
-    "exerciseIds": [
-      "ex.ksp.di-graph-validate.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.kotlin-ksp-codegen.multi-round-defer.drill"
+    ]
   }
 ]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "samx.endpos-equivalence",
-    "domain": "algorithms",
+    "id": "algorithms.suffix-automaton-sam.sam-compact-states",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "Endpos 结束位置集合与等价类压缩",
-      "en": "Endpos Equivalence Classes"
+      "zh-CN": "SAM 用不超过 2N - 1 个状态浓缩全部 O(N^2) 个子串"
     },
     "summary": {
-      "zh-CN": "将具有完全相同出现结束位置集合的所有子串压缩到同一 SAM 状态，状态数不超过 2N - 1。",
-      "en": "Substrings sharing the exact same endpos set merge into one state, bounding states to <= 2N - 1."
+      "zh-CN": "长度 `N` 的字符串有多达 `N(N+1)/2` 个子串，但**后缀自动机（SAM）**把出现位置集合（**`endpos`**）完全相同的子串合并为同一个状态节点，数学证明状态数永远不超过 **`2N - 1`**，转移边不超过 **`3N - 4`**！"
     },
     "objectives": [
       {
-        "zh-CN": "理解Endpos 结束位置集合与等价类压缩的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Endpos Equivalence Classes"
+        "zh-CN": "后缀自动机（SAM）为什么能够把数量高达 `O(N^2)` 的子串压缩到仅 `O(N)` 个状态中？"
       }
     ],
     "termIds": [
-      "term.samx.endpos-set"
+      "term.SAM",
+      "term.endpos 等价类",
+      "term.2N-1"
     ],
     "exampleIds": [
-      "ex.samx.endpos-equivalence.demo"
-    ],
-    "exerciseIds": [
-      "ex.samx.endpos-equivalence.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.algorithms.suffix-automaton-sam.sam-compact-states.drill"
+    ]
   },
   {
-    "id": "samx.suffix-link-tree",
-    "domain": "algorithms",
+    "id": "algorithms.suffix-automaton-sam.sam-distinct-substrings",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "Suffix Link（link）构成反后缀树结构",
-      "en": "Suffix Link Parent Tree"
+      "zh-CN": "一行公式 sum(len[v] - len[link[v]]) 统计不同子串总数"
     },
     "summary": {
-      "zh-CN": "每个状态的 link 指针指向其最长真后缀所属的更高层等价类，所有 link 构成一棵以根为起点树。",
-      "en": "Each state's suffix link points to its longest suffix outside the class, forming a tree."
+      "zh-CN": "每个 SAM 状态 `v` 恰好代表长度在 **`(len[link[v]], len[v]]`** 区间内的一批连续后缀。把所有非源点状态的区间宽度 **`len[v] - len[link[v]]`** 加起来，**`O(N)`** 就算出全局不同非空子串总数！"
     },
     "objectives": [
       {
-        "zh-CN": "理解Suffix Link（link）构成反后缀树结构的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Suffix Link Parent Tree"
+        "zh-CN": "在 SAM 状态 `v` 中，`len[v] - len[link[v]]` 精确代表什么？"
       }
     ],
     "termIds": [
-      "term.samx.suffix-link"
+      "term.len[v]",
+      "term.suffix link",
+      "term.子串计数"
     ],
     "exampleIds": [
-      "ex.samx.suffix-link-tree.demo"
-    ],
-    "exerciseIds": [
-      "ex.samx.suffix-link-tree.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.algorithms.suffix-automaton-sam.sam-distinct-substrings.drill"
+    ]
   },
   {
-    "id": "samx.state-substring-count",
-    "domain": "algorithms",
+    "id": "algorithms.suffix-automaton-sam.sam-occurrence-parent-tree",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "单状态贡献 len[u] - len[link[u]] 个子串",
-      "en": "Distinct Substrings per State"
+      "zh-CN": "沿着 Parent Tree 自底向上求和得到子串出现次数"
     },
     "summary": {
-      "zh-CN": "每个状态 u 精准代表长度在 [len[link[u]] + 1, len[u]] 区间内的连续子串，总和即为本质不同子串数。",
-      "en": "State u represents exactly len[u] - len[link[u]] distinct substrings."
+      "zh-CN": "构造 SAM 时只给每次新延伸出的实状态初始 `cnt = 1`（克隆节点 `cnt = 0`）。随后按 `len` 从大到小把 `cnt[v]` 累加回 `cnt[link[v]]`，**任意子串的出现次数**都能在状态匹配完后 `O(1)` 读出！"
     },
     "objectives": [
       {
-        "zh-CN": "理解单状态贡献 len[u] - len[link[u]] 个子串的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Distinct Substrings per State"
+        "zh-CN": "在 SAM 上统计子串出现次数时，为什么克隆节点（clone state）的初始 `cnt` 必须设为 `0`？"
       }
     ],
     "termIds": [
-      "term.samx.distinct-substrings"
+      "term.Parent Tree",
+      "term.拓扑序 DP",
+      "term.出现频次"
     ],
     "exampleIds": [
-      "ex.samx.state-substring-count.demo"
-    ],
-    "exerciseIds": [
-      "ex.samx.state-substring-count.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "samx.sam-clone-split",
-    "domain": "algorithms",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "在线扩展时的状态分裂（Clone）操作",
-      "en": "State Cloning on Online Extension"
-    },
-    "summary": {
-      "zh-CN": "当沿 p 的转移目标 q 不满足 len[p] + 1 == len[q] 时，克隆 q 并重连后缀链以保持等价类纯洁性。",
-      "en": "When len[p] + 1 != len[q], clone q to split the equivalence class cleanly."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解在线扩展时的状态分裂（Clone）操作的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of State Cloning on Online Extension"
-      }
-    ],
-    "termIds": [
-      "term.samx.sam-clone"
-    ],
-    "exampleIds": [
-      "ex.samx.sam-clone-split.demo"
-    ],
-    "exerciseIds": [
-      "ex.samx.sam-clone-split.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "samx.longest-common-substring",
-    "domain": "algorithms",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "双串最长公共子串的 O(N + M) 求解",
-      "en": "O(N + M) Longest Common Substring"
-    },
-    "summary": {
-      "zh-CN": "对串 A 建好 SAM 后把串 B 放上去跑匹配（无路则跳 link），记录各状态历史最大匹配长度。",
-      "en": "Build SAM on string A and stream string B across transitions and suffix links for LCS."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解双串最长公共子串的 O(N + M) 求解的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of O(N + M) Longest Common Substring"
-      }
-    ],
-    "termIds": [
-      "term.samx.sam-lcs"
-    ],
-    "exampleIds": [
-      "ex.samx.longest-common-substring.demo"
-    ],
-    "exerciseIds": [
-      "ex.samx.longest-common-substring.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "samx.occurrence-count-dp",
-    "domain": "algorithms",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "拓扑序自底向上累加子串出现次数",
-      "en": "Counting Occurrences via Topological DP"
-    },
-    "summary": {
-      "zh-CN": "非克隆新建状态初始 cnt=1，按 len 从大到小把 cnt[u] 累加到 cnt[link[u]] 即可得每个子串出现频次。",
-      "en": "Initialize non-cloned states to cnt=1 and propagate counts up suffix links by descending len."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解拓扑序自底向上累加子串出现次数的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Counting Occurrences via Topological DP"
-      }
-    ],
-    "termIds": [
-      "term.samx.cnt-dp"
-    ],
-    "exampleIds": [
-      "ex.samx.occurrence-count-dp.demo"
-    ],
-    "exerciseIds": [
-      "ex.samx.occurrence-count-dp.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.algorithms.suffix-automaton-sam.sam-occurrence-parent-tree.drill"
+    ]
   }
 ]

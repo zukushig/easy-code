@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "data.streaming-kafka.partition-key",
+    "title": "Partition 分区键保序",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Kafka",
+      "Partition",
+      "保序"
+    ],
+    "hook": "Kafka 不保证全局严格顺序，只保证**单个 Partition 内**消息追加有序。按 `user_id` 或 `order_id` 做哈希分区可确保同一实体的状态变更按序到达。",
+    "predict": {
+      "language": "python",
+      "code": "print(hash('order_1') % 3 == hash('order_1') % 3)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "同一 key 每次哈希落入同一 Partition，天然保序。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "确定性哈希映射结果一致。"
+        }
+      ]
+    },
+    "pitfall": "分区数扩容后直接对新分区数取模会打乱历史 key 与分区的映射关系，导致短期乱序。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `key_num = 17` 在 `4` 个分区中的目标分区号（`17 % 4`，打印 `1`）。",
+      "starterCode": "key_num, parts = 17, 4\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `key_num % parts`。"
+      ],
+      "solutionCode": "key_num, parts = 17, 4\nprint(key_num % parts)"
+    },
+    "review": {
+      "question": "一个消费组内如果消费者数量大于 Topic 分区数会怎样？",
+      "answer": "多余的消费者会处于完全空闲（Idle）状态，因为每个 Partition 同一时刻最多只能分配给组内一个消费者。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "data.streaming-kafka.consumer-lag",
+    "title": "Consumer Lag 与位点提交",
+    "difficulty": "intermediate",
+    "prereq": [
+      "data.streaming-kafka.partition-key"
+    ],
+    "terms": [
+      "Offset",
+      "Consumer Lag",
+      "Rebalance"
+    ],
+    "hook": "Consumer Lag = 最新生产位点（Log End Offset）- 当前消费组已提交位点。它是监控实时链路是否堆积的最核心指标。",
+    "predict": {
+      "language": "python",
+      "code": "leo, committed = 1050, 980\nprint(leo - committed)",
+      "options": [
+        {
+          "label": "70",
+          "isCorrect": true,
+          "feedback": "当前仍有 70 条消息尚未被消费组提交处理。"
+        },
+        {
+          "label": "980",
+          "isCorrect": false,
+          "feedback": "980 是已处理完成的位点。"
+        }
+      ]
+    },
+    "pitfall": "先自动提交 Offset 再处理业务，一旦进程在处理途中崩溃就会永久丢消息；必须改成业务落库后再手动提交。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定各分区 Lag `[12, 0, 45, 3]`，打印整个 Topic 的总积压消息数（`60`）。",
+      "starterCode": "lags = [12, 0, 45, 3]\nprint(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "对列表求和 `sum(lags)`。"
+      ],
+      "solutionCode": "lags = [12, 0, 45, 3]\nprint(sum(lags))"
+    },
+    "review": {
+      "question": "为什么生产环境普遍关闭 `enable.auto.commit`？",
+      "answer": "避免业务尚未执行成功就提前提交 Offset 导致消息丢失，改由业务确认后手动提交实现 At-least-once。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "data.streaming-kafka.isr-acks",
+    "title": "ISR 副本集与 acks=all 持久性",
+    "difficulty": "intermediate",
+    "prereq": [
+      "data.streaming-kafka.consumer-lag"
+    ],
+    "terms": [
+      "ISR",
+      "acks=all",
+      "高可靠"
+    ],
+    "hook": "Leader 维护与自己保持同步的副本列表（ISR）。生产者设置 `acks=all` 时，必须等 ISR 内所有副本都写入成功才返回确认，彻底防止单机磁盘故障丢数。",
+    "predict": {
+      "language": "python",
+      "code": "isr_size, min_isr = 2, 2\nprint('ok' if isr_size >= min_isr else 'reject')",
+      "options": [
+        {
+          "label": "ok",
+          "isCorrect": true,
+          "feedback": "当前同步副本数 2 满足 min.insync.replicas=2。"
+        },
+        {
+          "label": "reject",
+          "isCorrect": false,
+          "feedback": "已达到最低要求。"
+        }
+      ]
+    },
+    "pitfall": "只设 `acks=all` 却不配 `min.insync.replicas >= 2`，当所有 Follower 掉线 ISR 只剩 Leader 自己时写入依然会成功，丧失容灾保护。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `isr_size=1, min_isr=2` 时 Broker 的响应（打印 `reject`）。",
+      "starterCode": "isr_size, min_isr = 1, 2\nprint('ok')",
+      "expectedOutput": "reject\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `isr_size >= min_isr`。"
+      ],
+      "solutionCode": "isr_size, min_isr = 1, 2\nprint('ok' if isr_size >= min_isr else 'reject')"
+    },
+    "review": {
+      "question": "`acks=all` 必须配合哪个 Broker 参数才能真正防丢数据？",
+      "answer": "`min.insync.replicas`（通常设为 2），否则 ISR 缩水到仅剩 Leader 时仍会放行无备份写入。"
+    }
+  }
+]

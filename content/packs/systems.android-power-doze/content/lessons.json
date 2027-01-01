@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-power-doze.doze-windows",
+    "title": "Doze 深睡与维护窗口机制",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Doze Mode",
+      "Maintenance Window",
+      "功耗治理"
+    ],
+    "hook": "设备息屏、拔电且静止一段时间后会进入 Doze 模式，暂停后台网络、WakeLock 和普通闹钟；系统仅按指数拉长的间隔短暂开启**维护窗口**统一放行挂起任务。",
+    "predict": {
+      "language": "python",
+      "code": "doze_active = True\nis_maint_window = False\nprint(not doze_active or is_maint_window)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "Doze 期间非维护窗口会屏蔽普通后台网络访问。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "必须等到维护窗口开启才允许常规后台联网。"
+        }
+      ]
+    },
+    "pitfall": "在后台循环持有 `PARTIAL_WAKE_LOCK` 或频繁重试失败的网络请求，会在亮屏与唤醒窗口期间急剧拉高耗电。",
+    "drill": {
+      "language": "python",
+      "prompt": "若维护窗口间隔按 1h, 2h, 4h 递增，3 个窗口累计间隔多少小时（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "1 + 2 + 4 = 7。"
+      ],
+      "solutionCode": "print(1 + 2 + 4)"
+    },
+    "review": {
+      "question": "Android Doze 模式开启维护窗口的目的是什么？",
+      "answer": "将多个应用的后台网络和任务集中批处理执行，减少无线电和 CPU 反复唤醒次数。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-power-doze.standby-buckets",
+    "title": "App Standby Buckets 省电桶配额",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-power-doze.doze-windows"
+    ],
+    "terms": [
+      "Standby Bucket",
+      "ACTIVE",
+      "RARE"
+    ],
+    "hook": "Android 9+ 根据用户近期使用频率将应用分为 `ACTIVE`、`WORKING_SET`、`FREQUENT`、`RARE` 与 `RESTRICTED` 五个省电桶，越久没打开的应用后台任务配额越严苛。",
+    "predict": {
+      "language": "python",
+      "code": "quotas = {'ACTIVE': 10, 'WORKING_SET': 6, 'RARE': 1}\nprint(quotas['ACTIVE'] - quotas['RARE'])",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "活跃应用与罕用应用的后台唤醒配额差距巨大。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "10 - 1 = 9。"
+        }
+      ]
+    },
+    "pitfall": "在开发机上连着 USB 调试（充电状态）测试后台任务永远处于豁免态，上线后在用户 `RARE` 桶里才会暴露延迟问题。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `['ACTIVE', 'RARE']` 中哪一个桶的后台联网配额更严格（`RARE`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "RARE\n",
+      "validationMode": "exact",
+      "hints": [
+        "RARE 是罕用桶。"
+      ],
+      "solutionCode": "print('RARE')"
+    },
+    "review": {
+      "question": "为什么开发测试时后台同步很准时，但普通用户设备上常延迟数小时？",
+      "answer": "调试机常插电且应用刚打开过处于 ACTIVE 桶，而普通用户长时间不打开会降级到 RARE/RESTRICTED 桶。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-power-doze.wakelock-timeout",
+    "title": "WakeLock 超时保护与配对释放",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-power-doze.doze-windows"
+    ],
+    "terms": [
+      "WakeLock",
+      "acquire(timeout)",
+      "电量泄漏"
+    ],
+    "hook": "若确需使用 `WakeLock`，必须调用带超时的 `acquire(timeoutMs)` 并在 `finally` 中安全释放，防止异常中断导致 CPU 永久无法休眠。",
+    "predict": {
+      "language": "python",
+      "code": "timeout_ms = 60_000\nprint(timeout_ms // 1000)",
+      "options": [
+        {
+          "label": "60",
+          "isCorrect": true,
+          "feedback": "60,000 毫秒等于 60 秒安全超时上限。"
+        },
+        {
+          "label": "600",
+          "isCorrect": false,
+          "feedback": "除以 1000 等于 60。"
+        }
+      ]
+    },
+    "pitfall": "无参 `wakeLock.acquire()` 是移动端最常见的电量杀手之一，一旦代码路径提前 return 未释放，手机一晚上就能掉电大半。",
+    "drill": {
+      "language": "python",
+      "prompt": "将 2 分钟的安全超时换算为毫秒（`120000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "120000\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 * 60 * 1000。"
+      ],
+      "solutionCode": "print(2 * 60 * 1000)"
+    },
+    "review": {
+      "question": "调用 WakeLock.acquire 时为什么强烈建议传入超时参数？",
+      "answer": "即使发生未捕获异常或逻辑遗漏未能调用 release，系统也会在超时后强制释放锁。"
+    }
+  }
+]

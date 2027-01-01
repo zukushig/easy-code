@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.systems.linux-timerfd-periodic-wake.monotonic-clk.demo",
+    "id": "ex.systems.linux-timerfd-periodic-wake.timerfd-as-fd.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "CLOCK_MONOTONIC 单调时钟示例",
-      "en": "CLOCK_MONOTONIC Choice Demo"
+      "zh-CN": "timerfd 把定时器抽象为可读文件描述符 · 微练"
     },
     "explanation": {
-      "zh-CN": "优先使用单调时钟避免 NTP 校时或夏令时导致定时跳变。",
-      "en": "Use CLOCK_MONOTONIC so wall-clock jumps never skew timers."
+      "zh-CN": "每隔 `250 ms` 触发一次心跳定时器，`1` 秒内会触发几次（`4`）。"
     },
-    "code": "clk = 'CLOCK_MONOTONIC'\nprint(clk != 'CLOCK_REALTIME')",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "4\n"
   },
   {
-    "id": "ex.systems.linux-timerfd-periodic-wake.monotonic-clk.exercise",
+    "id": "ex.systems.linux-timerfd-periodic-wake.uint64-expiration-count.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "CLOCK_MONOTONIC 单调时钟练习",
-      "en": "CLOCK_MONOTONIC Choice Exercise"
+      "zh-CN": "read() timerfd 返回 8 字节 uint64 累计超时次数 · 微练"
     },
     "explanation": {
-      "zh-CN": "运行并核对CLOCK_MONOTONIC 单调时钟输出。",
-      "en": "Run and verify output for CLOCK_MONOTONIC Choice."
+      "zh-CN": "如果 `timerfd` 周期为 `100 ms`，事件循环被阻塞 `750 ms` 后恢复，单次 `read()` 读出的累计超时次数 `exp` 是多少（`7`）。"
     },
-    "code": "print('MONOTONIC' in 'CLOCK_MONOTONIC')",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "7\n"
   },
   {
-    "id": "ex.systems.linux-timerfd-periodic-wake.itimerspec.demo",
+    "id": "ex.systems.linux-timerfd-periodic-wake.timerfd-disarm-zero.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "初始延迟与周期结构示例",
-      "en": "itimerspec Fields Demo"
+      "zh-CN": "用 it_value=0 取消定时并避免无效唤醒（省电） · 微练"
     },
     "explanation": {
-      "zh-CN": "it_value 控制首次触发，it_interval 控制后续重复周期。",
-      "en": "it_value sets first expiration; it_interval sets repeat period."
+      "zh-CN": "一个空闲服务若将原本每秒唤醒 `10` 次的周期 `timerfd` 停用，`1` 分钟内减少多少次无谓的 CPU 唤醒（`600`）。"
     },
-    "code": "first_ms, interval_ms = 500, 1000\nprint([first_ms + i * interval_ms for i in range(3)])",
-    "expectedOutput": "[500, 1500, 2500]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-timerfd-periodic-wake.itimerspec.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "初始延迟与周期结构练习",
-      "en": "itimerspec Fields Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对初始延迟与周期结构输出。",
-      "en": "Run and verify output for itimerspec Fields."
-    },
-    "code": "print(500 + 2 * 1000)",
-    "expectedOutput": "2500\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-timerfd-periodic-wake.uint64-exp.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "读取 uint64 过期次数示例",
-      "en": "Read uint64 Expiration Count Demo"
-    },
-    "explanation": {
-      "zh-CN": "触发后必须 read 8 字节计数器获取错过的触发累计次数。",
-      "en": "Read the 8-byte uint64 counter to clear readiness and catch misses."
-    },
-    "code": "import struct\nb = struct.pack('<Q', 3)\nprint(struct.unpack('<Q', b)[0])",
-    "expectedOutput": "3\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-timerfd-periodic-wake.uint64-exp.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "读取 uint64 过期次数练习",
-      "en": "Read uint64 Expiration Count Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对读取 uint64 过期次数输出。",
-      "en": "Run and verify output for Read uint64 Expiration Count."
-    },
-    "code": "import struct\nprint(struct.calcsize('<Q'))",
-    "expectedOutput": "8\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-timerfd-periodic-wake.epoll-unify.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "与 epoll 统一复用示例",
-      "en": "Unified epoll Integration Demo"
-    },
-    "explanation": {
-      "zh-CN": "timerfd 本身是文件描述符，可直接加入 epoll 与 IO 统一等待。",
-      "en": "Register timerfd inside epoll alongside sockets and pipes."
-    },
-    "code": "fds = {'sock': 4, 'timer': 5}\nprint('timer' in fds)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-timerfd-periodic-wake.epoll-unify.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "与 epoll 统一复用练习",
-      "en": "Unified epoll Integration Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对与 epoll 统一复用输出。",
-      "en": "Run and verify output for Unified epoll Integration."
-    },
-    "code": "print(len({'sock': 4, 'timer': 5}))",
-    "expectedOutput": "2\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-timerfd-periodic-wake.nonblock-cloexec.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "TFD_NONBLOCK 与 TFD_CLOEXEC示例",
-      "en": "Nonblock & Cloexec Flags Demo"
-    },
-    "explanation": {
-      "zh-CN": "创建时附加非阻塞与 exec 自动关闭标志防止描述符泄漏。",
-      "en": "Set TFD_NONBLOCK and TFD_CLOEXEC on creation to avoid leaks."
-    },
-    "code": "flags = {'TFD_NONBLOCK', 'TFD_CLOEXEC'}\nprint(len(flags) == 2)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-timerfd-periodic-wake.nonblock-cloexec.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "TFD_NONBLOCK 与 TFD_CLOEXEC练习",
-      "en": "Nonblock & Cloexec Flags Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对TFD_NONBLOCK 与 TFD_CLOEXEC输出。",
-      "en": "Run and verify output for Nonblock & Cloexec Flags."
-    },
-    "code": "print('TFD_CLOEXEC' in {'TFD_CLOEXEC'})",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-timerfd-periodic-wake.coalesce-ticks.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "合并唤醒节能示例",
-      "en": "Coalesced Wakeup Savings Demo"
-    },
-    "explanation": {
-      "zh-CN": "合并高频微任务到单一周期窗口减少 CPU 唤醒功耗。",
-      "en": "Coalesce periodic tasks into fewer ticks to save battery."
-    },
-    "code": "separate, coalesced = 60, 12\nprint(round((1 - coalesced / separate) * 100, 1))",
-    "expectedOutput": "80.0\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-timerfd-periodic-wake.coalesce-ticks.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "合并唤醒节能练习",
-      "en": "Coalesced Wakeup Savings Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对合并唤醒节能输出。",
-      "en": "Run and verify output for Coalesced Wakeup Savings."
-    },
-    "code": "print(60 // 12)",
-    "expectedOutput": "5\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "600\n"
   }
 ]

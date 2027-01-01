@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-flag-secure-screenshot.flag-secure",
+    "title": "FLAG_SECURE 同时防截屏、录屏与后台缩略图",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "FLAG_SECURE",
+      "隐私",
+      "Android"
+    ],
+    "hook": "在支付密码页、助记词页、私钥展示页加上 `window.addFlags(FLAG_SECURE)`，系统会同时拦截截屏、录屏（变黑屏），并把最近任务卡片里的快照遮罩保护。",
+    "predict": {
+      "language": "python",
+      "code": "flags = {'FLAG_SECURE'}\nprint('FLAG_SECURE' in flags)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "三重防护（截屏/录屏/多任务快照）同时生效。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "已开启该标志。"
+        }
+      ]
+    },
+    "pitfall": "只在 `Activity` 设了 `FLAG_SECURE`，忘了同样在弹出的独立 `Dialog / BottomSheet` 窗口上设置，攻击者仍能截取弹窗里的敏感验证码。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查窗口标志集 `{'FLAG_KEEP_SCREEN_ON'}` 是否已保护截屏（打印 `False`）。",
+      "starterCode": "flags = {'FLAG_KEEP_SCREEN_ON'}\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "缺少 `'FLAG_SECURE'`。"
+      ],
+      "solutionCode": "flags = {'FLAG_KEEP_SCREEN_ON'}\nprint('FLAG_SECURE' in flags)"
+    },
+    "review": {
+      "question": "`FLAG_SECURE` 除了阻止用户手动截屏，还顺带保护了哪两个场景？",
+      "answer": "防止录屏/投屏泄密，以及防止多任务最近应用列表（Recents）缓存明文界面缩略图。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-flag-secure-screenshot.scoped-toggle",
+    "title": "仅在敏感页面启用并记得退出时清除",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-flag-secure-screenshot.flag-secure"
+    ],
+    "terms": [
+      "FLAG_SECURE",
+      "UX",
+      "Activity"
+    ],
+    "hook": "单 Activity（Compose）架构下如果一进支付页加了 `FLAG_SECURE` 却忘了在离开时 `clearFlags`，会导致用户回到普通首页也再也截不了屏。",
+    "predict": {
+      "language": "python",
+      "code": "on_secret_page = False\nprint('clear' if not on_secret_page else 'set')",
+      "options": [
+        {
+          "label": "clear",
+          "isCorrect": true,
+          "feedback": "离开敏感页立即恢复允许截屏的正常体验。"
+        },
+        {
+          "label": "set",
+          "isCorrect": false,
+          "feedback": "只有敏感页期间保持开启。"
+        }
+      ]
+    },
+    "pitfall": "用 `DisposableEffect` 绑定页面生命周期开启和清除最不容易遗漏。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查进入密钥查看页 `on_secret_page = True` 时的窗口策略（打印 `set`）。",
+      "starterCode": "secret = True\nprint('clear')",
+      "expectedOutput": "set\n",
+      "validationMode": "exact",
+      "hints": [
+        "敏感页期间开启标志。"
+      ],
+      "solutionCode": "secret = True\nprint('set' if secret else 'clear')"
+    },
+    "review": {
+      "question": "单 Activity Compose 应用中管理 `FLAG_SECURE` 最不易漏清的做法是什么？",
+      "answer": "在敏感 Composable 内用 `DisposableEffect` 进入时 `addFlags`、`onDispose` 时 `clearFlags`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-flag-secure-screenshot.screen-detect",
+    "title": "Android 14+ 截屏回调告知而非硬挡",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-flag-secure-screenshot.scoped-toggle"
+    ],
+    "terms": [
+      "Android 14",
+      "截屏检测",
+      "UX"
+    ],
+    "hook": "对于普通社交聊天或非极端机密页，与其一刀切黑屏惹恼用户，不如用 Android 14 官方 `ScreenCaptureCallback` 在用户截屏后礼貌提示风险。",
+    "predict": {
+      "language": "python",
+      "code": "sdk = 34\nprint('callback_api' if sdk >= 34 else 'legacy')",
+      "options": [
+        {
+          "label": "callback_api",
+          "isCorrect": true,
+          "feedback": "API 34+ 提供官方无存储权限的截屏检测回调。"
+        },
+        {
+          "label": "legacy",
+          "isCorrect": false,
+          "feedback": "低于 34 无此官方回调。"
+        }
+      ]
+    },
+    "pitfall": "为了检测截屏去监听 `MediaStore` 图片变化既延迟高、又需要申请高危相册权限，在商店审核极易被拒。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `sdk = 32` 是否原生支持官方 `ScreenCaptureCallback`（打印 `False`）。",
+      "starterCode": "sdk = 32\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "需 `sdk >= 34`。"
+      ],
+      "solutionCode": "sdk = 32\nprint(sdk >= 34)"
+    },
+    "review": {
+      "question": "Android 14 `registerScreenCaptureCallback` 相比旧式监听相册方案最大的好处是什么？",
+      "answer": "无需申请任何存储/相册权限，低延迟且隐私合规。"
+    }
+  }
+]

@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.devtools.android-offline-tts-cache.cache-key-hash.demo",
+    "id": "ex.devtools.android-offline-tts-cache.content-key-cache.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "缓存键内容哈希示例",
-      "en": "Content-Hash Cache Key Demo"
+      "zh-CN": "按文本哈希 + 音色 + 语速生成确定性缓存键 · 微练"
     },
     "explanation": {
-      "zh-CN": "用文本、语速与音色拼装哈希作为稳定缓存键。",
-      "en": "Hash text, rate, and voice into a deterministic cache key."
+      "zh-CN": "完整 TTS 缓存键至少包含 `文本`、`音色 ID`、`语速`、`采样率` 共几个维度（`4`）。"
     },
-    "code": "import hashlib\nkey = hashlib.sha256(b'zh:1.0:codetree').hexdigest()[:12]\nprint(len(key))",
-    "expectedOutput": "12\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "4\n"
   },
   {
-    "id": "ex.devtools.android-offline-tts-cache.cache-key-hash.exercise",
+    "id": "ex.devtools.android-offline-tts-cache.lru-storage-cap.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "缓存键内容哈希练习",
-      "en": "Content-Hash Cache Key Exercise"
+      "zh-CN": "cacheDir 存放与 LRU 容量上限自动淘汰 · 微练"
     },
     "explanation": {
-      "zh-CN": "运行并核对缓存键内容哈希输出。",
-      "en": "Run and verify output for Content-Hash Cache Key."
+      "zh-CN": "缓存上限 `80` MB，当前已用 `75` MB，新写入 `12` MB 音频后至少应淘汰多少 MB 旧文件（`7`）。"
     },
-    "code": "import hashlib\nprint(hashlib.sha256(b'a').hexdigest() == hashlib.sha256(b'a').hexdigest())",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "7\n"
   },
   {
-    "id": "ex.devtools.android-offline-tts-cache.size-cap.demo",
+    "id": "ex.devtools.android-offline-tts-cache.atomic-write-temp.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "缓存目录上限示例",
-      "en": "Cache Directory Cap Demo"
+      "zh-CN": "临时文件写入完成后再 rename 防半截音频 · 微练"
     },
     "explanation": {
-      "zh-CN": "限制离线音频缓存总字节数防止挤占学习包空间。",
-      "en": "Cap total TTS audio cache bytes to protect offline storage."
+      "zh-CN": "合成 `20` 句语音时第 `17` 句被杀进程中断，正式缓存目录里新增的损坏音频有几句（`0`）。"
     },
-    "code": "clips_mb = [4.0, 6.5, 5.5]\nprint(sum(clips_mb) <= 32.0)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-offline-tts-cache.size-cap.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "缓存目录上限练习",
-      "en": "Cache Directory Cap Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对缓存目录上限输出。",
-      "en": "Run and verify output for Cache Directory Cap."
-    },
-    "code": "print(sum([4.0, 6.5, 5.5]))",
-    "expectedOutput": "16.0\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-offline-tts-cache.lru-evict.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "LRU 淘汰最旧音频示例",
-      "en": "LRU Audio Eviction Demo"
-    },
-    "explanation": {
-      "zh-CN": "超限时优先清理最久未播放的语音片段。",
-      "en": "Evict least-recently-played audio clips when over budget."
-    },
-    "code": "items = [('t1', 10), ('t2', 3), ('t3', 8)]\nprint(min(items, key=lambda x: x[1])[0])",
-    "expectedOutput": "t2\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-offline-tts-cache.lru-evict.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "LRU 淘汰最旧音频练习",
-      "en": "LRU Audio Eviction Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对LRU 淘汰最旧音频输出。",
-      "en": "Run and verify output for LRU Audio Eviction."
-    },
-    "code": "print(sorted([10, 3, 8])[0])",
-    "expectedOutput": "3\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-offline-tts-cache.ttl-cleanup.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "过期条目清理示例",
-      "en": "TTL Entry Cleanup Demo"
-    },
-    "explanation": {
-      "zh-CN": "定期清除超过最大保留天数的临时朗读文件。",
-      "en": "Purge cached clips older than the configured retention TTL."
-    },
-    "code": "ages = [5, 12, 31, 45]\nprint([a for a in ages if a > 30])",
-    "expectedOutput": "[31, 45]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-offline-tts-cache.ttl-cleanup.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "过期条目清理练习",
-      "en": "TTL Entry Cleanup Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对过期条目清理输出。",
-      "en": "Run and verify output for TTL Entry Cleanup."
-    },
-    "code": "print(sum(1 for a in [5, 12, 31, 45] if a <= 30))",
-    "expectedOutput": "2\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-offline-tts-cache.sample-rate.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "采样率与码率估算示例",
-      "en": "Sample Rate Size Estimate Demo"
-    },
-    "explanation": {
-      "zh-CN": "估算单条术语音频占用空间便于提前规划预算。",
-      "en": "Estimate per-term audio size from duration and bitrate."
-    },
-    "code": "kbps, sec = 24, 10\nprint(kbps * sec // 8)",
-    "expectedOutput": "30\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-offline-tts-cache.sample-rate.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "采样率与码率估算练习",
-      "en": "Sample Rate Size Estimate Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对采样率与码率估算输出。",
-      "en": "Run and verify output for Sample Rate Size Estimate."
-    },
-    "code": "print(24 * 10 // 8 <= 64)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-offline-tts-cache.offline-gate.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "发布前门禁校验示例",
-      "en": "Offline TTS Gate Policy Demo"
-    },
-    "explanation": {
-      "zh-CN": "同时约束缓存上限、单条时长与无网络回退开关。",
-      "en": "Enforce cache cap, clip duration limit, and offline fallback."
-    },
-    "code": "def ok(mb, sec): return mb <= 32.0 and sec <= 60\nprint(ok(16.0, 12), ok(40.0, 12))",
-    "expectedOutput": "True False\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.devtools.android-offline-tts-cache.offline-gate.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "发布前门禁校验练习",
-      "en": "Offline TTS Gate Policy Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对发布前门禁校验输出。",
-      "en": "Run and verify output for Offline TTS Gate Policy."
-    },
-    "code": "print(16.0 <= 32.0 and 12 <= 60)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "0\n"
   }
 ]

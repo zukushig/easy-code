@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-window-cte-analytics.running-total-frame",
+    "title": "滑动窗口帧（ROWS BETWEEN）做滚动累计",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "窗口帧",
+      "ROWS BETWEEN",
+      "滚动均值"
+    ],
+    "hook": "端侧统计最近 3 天刷题累计或 7 日移动平均，不必把几万行拉回 Dart/Kotlin 循环算。SQLite 的 **`SUM() OVER (ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)`** 一条 SQL 就能算完。",
+    "predict": {
+      "language": "python",
+      "code": "vals = [10, 20, 30, 40]\nwin3 = [sum(vals[max(0, i-2):i+1]) for i in range(len(vals))]\nprint(win3[-1])",
+      "options": [
+        {
+          "label": "90",
+          "isCorrect": true,
+          "feedback": "最后 3 个值为 20 + 30 + 40 = 90。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "窗口帧限制为当前行与前 2 行，不包含第 0 行的 10。"
+        }
+      ]
+    },
+    "pitfall": "`ROWS` 按物理行偏移计算，而默认 `RANGE` 按排序键值合并并列行（ties）；做“最近 N 条记录”时务必显式写 **`ROWS`**。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定日学习分钟数 `[15, 30, 45, 60]`，计算索引 2（第 3 天）往前包含自身的 3 天累计和。",
+      "starterCode": "vals = [15, 30, 45, 60]\nprint(0)",
+      "expectedOutput": "90\n",
+      "validationMode": "exact",
+      "hints": [
+        "15 + 30 + 45 = 90。"
+      ],
+      "solutionCode": "vals = [15, 30, 45, 60]\nprint(sum(vals[0:3]))"
+    },
+    "review": {
+      "question": "在 SQLite 窗口函数中，统计“最近 N 条”时为什么推荐显式使用 `ROWS BETWEEN` 而不是默认的 `RANGE`？",
+      "answer": "`ROWS` 严格按行计数，而 `RANGE` 会把排序键相同的多行视为同一组一起纳入，可能导致窗口大小超出 N。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-window-cte-analytics.cte-gap-filling",
+    "title": "递归 CTE 生成连续日期轴补齐零值天",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-window-cte-analytics.running-total-frame"
+    ],
+    "terms": [
+      "递归 CTE",
+      "日期补零",
+      "LEFT JOIN"
+    ],
+    "hook": "画连续学习热力图时，没打开 App 的那天数据库里**根本没有记录**。用 `WITH RECURSIVE dates(d) AS (...)` 生成连续日期骨架，再 `LEFT JOIN` 学习日志表即可优雅补 `0`。",
+    "predict": {
+      "language": "python",
+      "code": "days = ['01', '02', '03', '04']\nlogged = {'01': 20, '04': 15}\nfilled = [logged.get(d, 0) for d in days]\nprint(filled.count(0))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "02 和 03 两天没有记录，补齐后为两个 0。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "LEFT JOIN 配合 COALESCE 会把缺失日期填为 0。"
+        }
+      ]
+    },
+    "pitfall": "SQLite 递归 CTE 中，终止条件（如 `WHERE d < end_date`）必须放在递归分支里且单调逼近，否则会触发无限递归耗尽内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果日期骨架共 `7` 天，而用户只在其中 `4` 天有学习记录，补齐后有多少天的数值为 `0`。",
+      "starterCode": "total, active = 7, 4\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "7 - 4 = 3。"
+      ],
+      "solutionCode": "total, active = 7, 4\nprint(total - active)"
+    },
+    "review": {
+      "question": "用递归 CTE 生成连续日期轴并与日志表做 `LEFT JOIN` 后，通常配合哪个函数把空值转为 `0`？",
+      "answer": "使用 `COALESCE(minutes, 0)` 将未匹配日期的 `NULL` 转换为 `0`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-window-cte-analytics.lag-streak-calculation",
+    "title": "LAG 与 Islands 算法计算最长连续打卡",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.sqlite-window-cte-analytics.cte-gap-filling"
+    ],
+    "terms": [
+      "Gaps and Islands",
+      "ROW_NUMBER",
+      "连续打卡"
+    ],
+    "hook": "经典的 **Gaps and Islands** 技巧：把每个活跃日期减去它在有序序列里的 `ROW_NUMBER()`。只要连续不断，差值永远相等，直接 `GROUP BY` 就能算出最长连胜天数。",
+    "predict": {
+      "language": "python",
+      "code": "days = [1, 2, 3, 6, 7]\ngrps = [d - (i + 1) for i, d in enumerate(days)]\nprint(grps)",
+      "options": [
+        {
+          "label": "[0, 0, 0, 2, 2]",
+          "isCorrect": true,
+          "feedback": "前 3 天差值都是 0（同一段连续），后 2 天差值都是 2（另一段）。"
+        },
+        {
+          "label": "[1, 2, 3, 4, 5]",
+          "isCorrect": false,
+          "feedback": "那是行号本身，未用日期减去行号。"
+        }
+      ]
+    },
+    "pitfall": "在把日期相减做分组前，务必先用 `SELECT DISTINCT study_date` 去重；同一天多条记录会让 `ROW_NUMBER()` 错位破坏连续性判断。",
+    "drill": {
+      "language": "python",
+      "prompt": "某用户去重后的活跃日序为 `[10, 11, 12, 13, 18, 19]`，打印最长连续打卡天数。",
+      "starterCode": "days = [10, 11, 12, 13, 18, 19]\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "10、11、12、13 构成最长一段，长度为 4。"
+      ],
+      "solutionCode": "days = [10, 11, 12, 13, 18, 19]\nfrom collections import Counter\ngrps = [d - (i + 1) for i, d in enumerate(days)]\nprint(max(Counter(grps).values()))"
+    },
+    "review": {
+      "question": "Gaps and Islands 计算连续打卡时，为什么必须在 `ROW_NUMBER()` 之前先对日期去重？",
+      "answer": "如果同一天存在多条学习记录，行号会多增而日期不变，导致同一连续区间的差值不再恒定。"
+    }
+  }
+]

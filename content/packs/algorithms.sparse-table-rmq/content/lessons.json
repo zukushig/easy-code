@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.sparse-table-rmq.idempotent-rmq",
+    "title": "幂等操作让 ST 表重叠覆盖 O(1) 查区间最值",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Sparse Table",
+      "RMQ",
+      "幂等性"
+    ],
+    "hook": "`min(x, x) = x`、`gcd(x, x) = x` 这类**幂等操作**不怕区间重叠。ST 表预处理每个起点长度为 `2^k` 的最值后，查询任意 `[l, r]` 只需取左对齐和右对齐两段重叠的 `2^k` 块求 `min`，严格 **`O(1)`**。",
+    "predict": {
+      "language": "python",
+      "code": "arr = [4, 2, 7, 1, 5, 3]\nl, r = 1, 4\nk = (r - l + 1).bit_length() - 1\nspan = 1 << k\nprint(min(min(arr[l:l+span]), min(arr[r-span+1:r+1])))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "两段长度 4 的重叠区间完整覆盖 [1,4]，求得最小值 1。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "下标 3 的元素为 1，是该区间最小值。"
+        }
+      ]
+    },
+    "pitfall": "区间求和**不是**幂等操作（重叠部分会被加两次），因此普通 ST 表不能用于 `O(1)` 区间求和。",
+    "drill": {
+      "language": "python",
+      "prompt": "查询闭区间 `[2, 11]`（长度 `10`），ST 表选用的最大 2 的幂跨度 `2^k <= 10` 是多少（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "长度 10 对应的最大 2 的幂是 8。"
+      ],
+      "solutionCode": "print(1 << ((11 - 2 + 1).bit_length() - 1))"
+    },
+    "review": {
+      "question": "为什么 ST 表可以 `O(1)` 查询区间最小值，却不能直接 `O(1)` 查询区间和？",
+      "answer": "因为最小值满足幂等性（两段区间重叠不影响结果），而加法不满足幂等性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.sparse-table-rmq.st-build-dp",
+    "title": "倍增 DP 预处理 O(N log N) 构建 ST 表",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.sparse-table-rmq.idempotent-rmq"
+    ],
+    "terms": [
+      "倍增",
+      "O(N log N)",
+      "静态数组"
+    ],
+    "hook": "构建 ST 表时，长度为 `2^k` 的区间刚好由左右两半长度为 `2^(k-1)` 的子区间拼成：`st[k][i] = min(st[k-1][i], st[k-1][i + (1 << (k-1))])`。",
+    "predict": {
+      "language": "python",
+      "code": "n = 16\nlevels = n.bit_length()\nprint(levels)",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "覆盖长度 1, 2, 4, 8, 16 共需 5 层倍增表。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "别忘了第 0 层（长度 2^0 = 1）。"
+        }
+      ]
+    },
+    "pitfall": "ST 表仅适合**静态只读数组**；只要数组需要频繁单点修改，就应换用线段树或树状数组。",
+    "drill": {
+      "language": "python",
+      "prompt": "长度为 `100` 的数组建立 ST 表，最大可用 `k` 满足 `2^k <= 100`，`k` 等于多少（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "2^6 = 64 <= 100 < 128。"
+      ],
+      "solutionCode": "print((100).bit_length() - 1)"
+    },
+    "review": {
+      "question": "ST 表预处理完毕后，如果原数组发生一次单点修改，维护成本如何？",
+      "answer": "成本很高（需重算受影响的多层区间），因此 ST 表只适合静态数组。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.sparse-table-rmq.cartesian-tree",
+    "title": "笛卡尔树：中序还原原数组、满足堆序",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.sparse-table-rmq.st-build-dp"
+    ],
+    "terms": [
+      "笛卡尔树",
+      "单调栈建树",
+      "LCA"
+    ],
+    "hook": "笛卡尔树同时满足两个性质：**按中序遍历还原原数组顺序**，且**父节点值小于等于子节点值（小根堆）**。借助单调栈可 `O(N)` 建树，任意 `[l, r]` 的 RMQ 等价于节点 `l` 与 `r` 的 LCA。",
+    "predict": {
+      "language": "python",
+      "code": "arr = [5, 1, 4, 2, 6]\nroot_val = min(arr)\nprint(root_val)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "小根笛卡尔树的根节点必然是整个数组的最小值 1。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "5 是首元素，不是最小值。"
+        }
+      ]
+    },
+    "pitfall": "用单调栈建笛卡尔树时，弹出的最后一个元素应当挂成新节点的**左子树**，否则会破坏中序顺序。",
+    "drill": {
+      "language": "python",
+      "prompt": "数组 `[9, 3, 7, 1, 8, 12]` 构造的小根笛卡尔树根节点下标是多少（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "最小值 1 位于下标 3。"
+      ],
+      "solutionCode": "a = [9, 3, 7, 1, 8, 12]\nprint(a.index(min(a)))"
+    },
+    "review": {
+      "question": "利用单调栈构建一棵含 `N` 个元素的笛卡尔树，时间复杂度是多少？",
+      "answer": "`O(N)`（每个元素最多入栈和出栈一次）。"
+    }
+  }
+]

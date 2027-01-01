@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.jvm-bytecode-gc.stack-machine",
+    "title": "基于操作数栈的 JVM 字节码执行模型",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "操作数栈",
+      "局部变量表",
+      "Bytecode"
+    ],
+    "hook": "JVM 字节码是典型的**栈式虚拟机**指令：例如 `iadd` 指令不需要写寄存器名，它直接从当前栈帧的操作数栈顶弹出两个 `int`，相加后再把结果压回栈顶。",
+    "predict": {
+      "language": "python",
+      "code": "stack = []\nstack.append(3)  # iconst_3\nstack.append(7)  # bipush 7\nb, a = stack.pop(), stack.pop()\nstack.append(a + b)  # iadd\nprint(stack[-1])",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "弹出 7 和 3 相加后把 10 压回操作数栈顶。"
+        },
+        {
+          "label": "7",
+          "isCorrect": false,
+          "feedback": "iadd 会将两个操作数求和压栈。"
+        }
+      ]
+    },
+    "pitfall": "在循环里盲目装箱（`Integer` 替代 `int`）会产生大量临时对象字节码调用，加剧 Young GC 压力。",
+    "drill": {
+      "language": "python",
+      "prompt": "执行 `iconst_5`、`iconst_4`、`imul` 后，操作数栈顶的整数是多少（`20`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 * 4 = 20。"
+      ],
+      "solutionCode": "print(5 * 4)"
+    },
+    "review": {
+      "question": "JVM 字节码指令 `iadd` 的操作数从哪里获取？",
+      "answer": "从当前方法栈帧的操作数栈顶弹出两个 `int` 值，结果再压回栈顶。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.jvm-bytecode-gc.generational-gc",
+    "title": "分代假说与 Eden / Survivor 复制回收",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.jvm-bytecode-gc.stack-machine"
+    ],
+    "terms": [
+      "分代假说",
+      "Young GC",
+      "晋升"
+    ],
+    "hook": "绝大多数对象「朝生夕死」。分代 GC 把新对象分配在 **Eden** 区，Minor GC 时只需把极少数存活对象复制到 Survivor 区（无需扫描死对象），熬过多次回收的老对象再晋升到老年代。",
+    "predict": {
+      "language": "python",
+      "code": "eden_mb = 100\nsurvived_mb = 5\nprint(eden_mb - survived_mb)",
+      "options": [
+        {
+          "label": "95",
+          "isCorrect": true,
+          "feedback": "95% 的短命对象在 Minor GC 中直接被整体回收。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "5MB 是存活下来需要复制的对象大小。"
+        }
+      ]
+    },
+    "pitfall": "Survivor 区太小会让存活对象提前「动态年龄判定」过早晋升到老年代，引发频繁 Full GC。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `Eden` 区共 `200` MB，一次 Young GC 只有 `10` MB 对象存活，实际需复制的数据占比是百分之几（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 / 200 * 100 = 5。"
+      ],
+      "solutionCode": "print(10 * 100 // 200)"
+    },
+    "review": {
+      "question": "为什么 Young GC 复制算法在年轻代效率非常高？",
+      "answer": "因为年轻代绝大部分对象已死亡，复制算法只需搬运极少数存活对象。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.jvm-bytecode-gc.stw-safepoint",
+    "title": "STW（Stop-The-World）与 ZGC/G1 低延迟目标",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.jvm-bytecode-gc.generational-gc"
+    ],
+    "terms": [
+      "STW",
+      "G1",
+      "ZGC"
+    ],
+    "hook": "根扫描和引用重定位阶段常需暂停应用线程到达 **Safepoint**（即 STW）。现代收集器 **G1** 把堆切成 Region 并设定目标停顿时间（如 `-XX:MaxGCPauseMillis=200`），而 **ZGC** 借助染色指针与读屏障将停顿压到毫秒级以下。",
+    "predict": {
+      "language": "python",
+      "code": "pause_target_ms = 200\nactual_ms = 35\nprint(actual_ms <= pause_target_ms)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "本次 G1 混合回收停顿 35ms，满足 200ms 软目标。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "35ms 远低于 200ms 目标。"
+        }
+      ]
+    },
+    "pitfall": "把 `MaxGCPauseMillis` 设得过小（如 5ms），G1 每次只能收极少 Region，最终回收跟不上分配速度反而退化成 Full GC。",
+    "drill": {
+      "language": "python",
+      "prompt": "G1 将 `4096` MB 堆均匀划分为每个 `16` MB 的 Region，总共有多少个 Region（`256`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "256\n",
+      "validationMode": "exact",
+      "hints": [
+        "4096 // 16 = 256。"
+      ],
+      "solutionCode": "print(4096 // 16)"
+    },
+    "review": {
+      "question": "ZGC 能在超大堆上把 STW 停顿时间压到亚毫秒级，依赖哪两项核心技术？",
+      "answer": "染色指针（Colored Pointers）与读屏障（Load Barriers）实现并发标记和并发转移。"
+    }
+  }
+]

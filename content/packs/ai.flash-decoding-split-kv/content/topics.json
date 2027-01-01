@@ -1,192 +1,71 @@
 [
   {
-    "id": "ai.flash-decoding-split-kv.split-chunks",
-    "domain": "ai-inference",
+    "id": "ai.flash-decoding-split-kv.why-split",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "KV 序列分块并行",
-      "en": "KV Sequence Chunking"
+      "zh-CN": "为什么单请求长上下文解码吃不满 GPU"
     },
     "summary": {
-      "zh-CN": "将长上下文 KV 切分为多个并行块提升解码阶段 GPU 占用率。",
-      "en": "Split long KV context into chunks to boost decode occupancy."
+      "zh-CN": "Decode 阶段每步只输入 `1` 个 Query token，batch 小时并行度只剩 `batch * heads`，大量 SM 核心空转；Flash-Decoding 沿着**序列长度（KV）**切块并行算局部注意力，把 GPU 吃满。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证KV 序列分块并行",
-        "en": "Understand and verify KV Sequence Chunking"
+        "zh-CN": "为什么长上下文、小 batch 的 Decode 阶段需要 Split-KV？"
       }
     ],
     "termIds": [
-      "term.ai.flash-decoding-split-kv.split-chunks"
+      "term.Flash-Decoding",
+      "term.Split-KV",
+      "term.GPU 占用率"
     ],
     "exampleIds": [
-      "ex.ai.flash-decoding-split-kv.split-chunks.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.flash-decoding-split-kv.split-chunks.exercise"
+      "ex.ai.flash-decoding-split-kv.why-split.drill"
     ]
   },
   {
-    "id": "ai.flash-decoding-split-kv.local-max",
-    "domain": "ai-inference",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "局部最大 Logit 稳定化",
-      "en": "Local Max Logit"
-    },
-    "summary": {
-      "zh-CN": "每个分块先减去块内最大值，避免指数运算数值上溢。",
-      "en": "Subtract chunk maximum before exp to prevent float overflow."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证局部最大 Logit 稳定化",
-        "en": "Understand and verify Local Max Logit"
-      }
-    ],
-    "termIds": [
-      "term.ai.flash-decoding-split-kv.local-max"
-    ],
-    "exampleIds": [
-      "ex.ai.flash-decoding-split-kv.local-max.demo"
-    ],
-    "prerequisites": [
-      "ai.flash-decoding-split-kv.split-chunks"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.flash-decoding-split-kv.local-max.exercise"
-    ]
-  },
-  {
-    "id": "ai.flash-decoding-split-kv.logsumexp-merge",
-    "domain": "ai-inference",
+    "id": "ai.flash-decoding-split-kv.online-softmax",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "LogSumExp 在线归约",
-      "en": "Online LogSumExp Merge"
+      "zh-CN": "Online Softmax 与 logsumexp 合并"
     },
     "summary": {
-      "zh-CN": "利用各块 (max, sum_exp) 精确还原全局 softmax 分母。",
-      "en": "Merge per-chunk (max, sum_exp) for exact global softmax."
+      "zh-CN": "不同 KV 分块各自算出局部输出 `o_i` 和局部最大值/分母（等价于 `logsumexp`，记作 `lse_i`）；最终 Reduce 时只要用 `m = max(lse_i)` 重新缩放权重就能做到**与整段一次算完全等价**且不溢出。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证LogSumExp 在线归约",
-        "en": "Understand and verify Online LogSumExp Merge"
+        "zh-CN": "Flash-Decoding 的 Reduce 阶段为什么必须保存每个分块的 `logsumexp`（或 `(max, sum_exp)`）？"
       }
     ],
     "termIds": [
-      "term.ai.flash-decoding-split-kv.logsumexp-merge"
+      "term.Online Softmax",
+      "term.logsumexp",
+      "term.数值稳定"
     ],
     "exampleIds": [
-      "ex.ai.flash-decoding-split-kv.logsumexp-merge.demo"
-    ],
-    "prerequisites": [
-      "ai.flash-decoding-split-kv.local-max"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.flash-decoding-split-kv.logsumexp-merge.exercise"
+      "ex.ai.flash-decoding-split-kv.online-softmax.drill"
     ]
   },
   {
-    "id": "ai.flash-decoding-split-kv.weighted-combine",
-    "domain": "ai-inference",
+    "id": "ai.flash-decoding-split-kv.memory-bound",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "局部输出加权合并",
-      "en": "Weighted Output Merge"
+      "zh-CN": "为什么 Decode 是显存带宽受限（Memory-Bound）"
     },
     "summary": {
-      "zh-CN": "按归一化权重缩放并累加各分块的注意力输出向量。",
-      "en": "Scale and sum partial outputs by normalized chunk weights."
+      "zh-CN": "Decode 每生成 1 个 token，却要把整段历史 KV Cache 从显存搬进来做很少的乘加运算；瓶颈在于**显存搬运速度**而不是浮点算力。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证局部输出加权合并",
-        "en": "Understand and verify Weighted Output Merge"
+        "zh-CN": "为什么给 KV Cache 做量化和 GQA 对 Decode 提速特别明显？"
       }
     ],
     "termIds": [
-      "term.ai.flash-decoding-split-kv.weighted-combine"
+      "term.Memory-Bound",
+      "term.Roofline",
+      "term.算术强度"
     ],
     "exampleIds": [
-      "ex.ai.flash-decoding-split-kv.weighted-combine.demo"
-    ],
-    "prerequisites": [
-      "ai.flash-decoding-split-kv.logsumexp-merge"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.flash-decoding-split-kv.weighted-combine.exercise"
-    ]
-  },
-  {
-    "id": "ai.flash-decoding-split-kv.sm-occupancy",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "流处理器占用率评估",
-      "en": "SM Occupancy Gain"
-    },
-    "summary": {
-      "zh-CN": "对比单块串行与多块并行时活跃线程块数量变化。",
-      "en": "Compare active thread block count before and after KV splitting."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证流处理器占用率评估",
-        "en": "Understand and verify SM Occupancy Gain"
-      }
-    ],
-    "termIds": [
-      "term.ai.flash-decoding-split-kv.sm-occupancy"
-    ],
-    "exampleIds": [
-      "ex.ai.flash-decoding-split-kv.sm-occupancy.demo"
-    ],
-    "prerequisites": [
-      "ai.flash-decoding-split-kv.weighted-combine"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.flash-decoding-split-kv.sm-occupancy.exercise"
-    ]
-  },
-  {
-    "id": "ai.flash-decoding-split-kv.memory-bandwidth",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "访存带宽上限校验",
-      "en": "Memory Bandwidth Bound"
-    },
-    "summary": {
-      "zh-CN": "解码阶段受 KV 读取带宽主导，按字节数估算最小耗时。",
-      "en": "Estimate minimal decode step time from KV read bytes and bandwidth."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证访存带宽上限校验",
-        "en": "Understand and verify Memory Bandwidth Bound"
-      }
-    ],
-    "termIds": [
-      "term.ai.flash-decoding-split-kv.memory-bandwidth"
-    ],
-    "exampleIds": [
-      "ex.ai.flash-decoding-split-kv.memory-bandwidth.demo"
-    ],
-    "prerequisites": [
-      "ai.flash-decoding-split-kv.sm-occupancy"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.flash-decoding-split-kv.memory-bandwidth.exercise"
+      "ex.ai.flash-decoding-split-kv.memory-bound.drill"
     ]
   }
 ]

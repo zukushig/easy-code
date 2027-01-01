@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-aab-split-delivery.aab-vs-apk",
+    "title": "AAB 上传格式 vs 分发 APK",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "AAB",
+      "bundletool",
+      "Play Store"
+    ],
+    "hook": "AAB 是给应用商店的「组装蓝图」而非直接安装的 APK；商店会用 `bundletool` 按目标设备的 ABI、分辨率和语言裁剪出最小分片集合。",
+    "predict": {
+      "language": "text",
+      "code": "为什么 AAB 文件不能直接用 adb install 装到手机？",
+      "options": [
+        {
+          "label": "AAB 是发布中间格式，需经 bundletool 生成设备对应的 split APKs",
+          "isCorrect": true,
+          "feedback": "Play Store 负责按设备下发最小分片。"
+        },
+        {
+          "label": "AAB 已经没有代码",
+          "isCorrect": false,
+          "feedback": "AAB 包含完整编译产物。"
+        }
+      ]
+    },
+    "pitfall": "本地测试 AAB 时用 `bundletool build-apks` + `install-apks`，提前验证按需资源与语言分片是否缺失。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出 Google 官方用于本地把 AAB 转成可安装 split APK 集合的工具名（`bundletool`）。",
+      "starterCode": "echo 'zipalign app.aab'",
+      "expectedOutput": "bundletool\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `bundletool`。"
+      ],
+      "solutionCode": "echo 'bundletool build-apks --bundle=app.aab --output=app.apks'"
+    },
+    "review": {
+      "question": "AAB 分发如何同时降低下载流量和开发维护多渠道包的复杂度？",
+      "answer": "只需构建上传一个 AAB，由商店动态组合生成各机型最小安装集。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-aab-split-delivery.on-demand",
+    "title": "Play Feature Delivery 按需下发大模块",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-aab-split-delivery.aab-vs-apk"
+    ],
+    "terms": [
+      "Dynamic Feature",
+      "按需加载",
+      "SplitCompat"
+    ],
+    "hook": "把 AR 滤镜、离线大模型词库等低频重功能拆成按需下载模块（`on-demand`），首装体积瘦身，真正点开时再拉取。",
+    "predict": {
+      "language": "text",
+      "code": "把低频大功能拆成 on-demand 动态模块的最大好处是？",
+      "options": [
+        {
+          "label": "显著降低所有新用户的首装下载体积",
+          "isCorrect": true,
+          "feedback": "提升安装转化率。"
+        },
+        {
+          "label": "永久免费免流量",
+          "isCorrect": false,
+          "feedback": "用到该模块时仍需下载。"
+        }
+      ]
+    },
+    "pitfall": "模块依赖方向与普通库相反：**动态特性模块依赖 `app` base 模块**，而非 `app` 依赖它。",
+    "drill": {
+      "language": "xml",
+      "prompt": "输出动态功能模块按需下载策略配置值（`on-demand`）。",
+      "starterCode": "<dist:delivery><dist:install-time /></dist:delivery>",
+      "expectedOutput": "on-demand\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `<dist:on-demand />`。"
+      ],
+      "solutionCode": "<dist:delivery><dist:on-demand /></dist:delivery>"
+    },
+    "review": {
+      "question": "动态功能模块和普通 Android Library 的 Gradle 依赖方向有什么不同？",
+      "answer": "动态模块反向依赖 base `app` 模块。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-aab-split-delivery.language-split",
+    "title": "动态语言切换与 language split 注意点",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-aab-split-delivery.on-demand"
+    ],
+    "terms": [
+      "split-apk",
+      "Locale",
+      "多语言"
+    ],
+    "hook": "启用 AAB 语言分片后，用户机子上默认只装了系统当前语言资源；若 App 内自带「一键切英文/日文」，必须关闭语言按需裁剪或提前通过 Play Core 拉取目标语言包。",
+    "predict": {
+      "language": "text",
+      "code": "App 允许用户在应用内自由切换未安装在系统里的语言时，AAB 常见坑是？",
+      "options": [
+        {
+          "label": "目标语言资源未被下发导致文案退回默认语言",
+          "isCorrect": true,
+          "feedback": "可配置 bundle.language.enableSplit = false 或动态拉取。"
+        },
+        {
+          "label": "手机自动重启",
+          "isCorrect": false,
+          "feedback": "只会缺资源回退。"
+        }
+      ]
+    },
+    "pitfall": "若文案体量本身不大（几百 KB），直接设置 `enableSplit = false` 最省心可靠。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出在 Gradle 中保留全部语言资源、避免应用内切语言缺包的开关（`enableSplit = false`）。",
+      "starterCode": "language { enableSplit = true }",
+      "expectedOutput": "enableSplit = false\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `enableSplit = false`。"
+      ],
+      "solutionCode": "language { enableSplit = false }"
+    },
+    "review": {
+      "question": "为什么开启语言分片前要检查产品是否提供「应用内手动切换语言」？",
+      "answer": "否则只含系统语言资源会导致应用内切换后出现中英混杂。"
+    }
+  }
+]

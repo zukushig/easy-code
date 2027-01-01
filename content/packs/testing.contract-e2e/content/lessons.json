@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "testing.contract-e2e.consumer-contract",
+    "title": "消费者驱动契约测试（CDC）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "契约测试",
+      "Pact",
+      "微服务"
+    ],
+    "hook": "微服务各自单测全绿，联调却因字段名改了挂掉。消费者先声明「我依赖哪些字段与类型」（Contract），提供方在 CI 里自动校验该契约，秒级发现破坏性变更。",
+    "predict": {
+      "language": "python",
+      "code": "req = {'id', 'name'}\nresp = {'id': 1, 'name': 'A', 'extra': True}\nprint(req.issubset(resp.keys()))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "多返回 extra 字段兼容，必需字段全部存在。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "必需字段 id 与 name 均存在。"
+        }
+      ]
+    },
+    "pitfall": "把全量响应体做严格相等断言会让后端一加新字段就把所有前端 CI 打挂；契约应只校验消费者真正读取的字段。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查必需集合 `{'id', 'price'}` 是否被返回键 `{'id', 'cost'}` 满足（打印 `False`）。",
+      "starterCode": "req = {'id', 'price'}\nresp = {'id': 1, 'cost': 9}\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `req.issubset(resp.keys())`。"
+      ],
+      "solutionCode": "req = {'id', 'price'}\nresp = {'id': 1, 'cost': 9}\nprint(req.issubset(resp.keys()))"
+    },
+    "review": {
+      "question": "契约测试相比全链路 E2E 测试的优势是什么？",
+      "answer": "运行快、无需同时拉起所有真实微服务环境，且能精准定位是哪个字段违约。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "testing.contract-e2e.fakes-vs-mocks",
+    "title": "Fake 替身 vs 脆弱 Mock",
+    "difficulty": "intermediate",
+    "prereq": [
+      "testing.contract-e2e.consumer-contract"
+    ],
+    "terms": [
+      "Fake",
+      "Mock",
+      "重构"
+    ],
+    "hook": "过度 Mock 内部调用细节（`verify(repo.save).called_once_with(...)`）会在你合法重构代码时疯狂报错。优先用轻量的内存 Fake 实现验证**外部行为结果**。",
+    "predict": {
+      "language": "python",
+      "code": "fake_db = {}\nfake_db['k1'] = 'v1'\nprint(fake_db.get('k1'))",
+      "options": [
+        {
+          "label": "v1",
+          "isCorrect": true,
+          "feedback": "内存 Fake 模拟真实存储契约，不耦合内部调用次数。"
+        },
+        {
+          "label": "None",
+          "isCorrect": false,
+          "feedback": "已写入键值对 k1->v1。"
+        }
+      ]
+    },
+    "pitfall": "测试里 Mock 了不存在于真实实现的方法返回值，会让单测全部虚绿而生产环境一跑就崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟内存 Fake 列表存储 `[1, 2]`，写入 `3` 后打印存储总条数（`3`）。",
+      "starterCode": "fake = [1, 2]\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "调用 `fake.append(3)` 后打印 `len(fake)`。"
+      ],
+      "solutionCode": "fake = [1, 2]\nfake.append(3)\nprint(len(fake))"
+    },
+    "review": {
+      "question": "为什么过度 Mock 被称为「脆弱测试」？",
+      "answer": "因为它绑定了实现步骤而非对外可观察结果，任何无害的内部重构都会导致测试误报失败。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "testing.contract-e2e.flaky-quarantine",
+    "title": "Flaky 测试隔离与显式等待",
+    "difficulty": "intermediate",
+    "prereq": [
+      "testing.contract-e2e.fakes-vs-mocks"
+    ],
+    "terms": [
+      "Flaky",
+      "E2E",
+      "显式等待"
+    ],
+    "hook": "E2E 测试里写 `sleep(2)` 既拖慢 CI 又在机器稍卡时随机失败（Flaky）。应改为基于条件轮询的显式等待（Wait Until Ready），并对顽固偶发用例自动隔离告警。",
+    "predict": {
+      "language": "python",
+      "code": "flaky_runs = [True, False, True]\nprint(any(flaky_runs) and not all(flaky_runs))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "同一次代码有时过有时挂，属于典型 Flaky 测试。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "存在 True 与 False 混合。"
+        }
+      ]
+    },
+    "pitfall": "给 Flaky 测试无限加自动重试（Retry 5）只会掩盖真实并发竞态 Bug 并大幅拖慢流水线反馈速度。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断结果列表 `[True, True, True]` 是否为稳定通过（打印 `True`）。",
+      "starterCode": "runs = [True, True, True]\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `all(runs)`。"
+      ],
+      "solutionCode": "runs = [True, True, True]\nprint(all(runs))"
+    },
+    "review": {
+      "question": "消灭 E2E 测试随机失败最有效的编码习惯是什么？",
+      "answer": "杜绝硬编码 `sleep()`，全部改为等待具体 DOM/状态条件就绪，并保证测试间数据完全隔离。"
+    }
+  }
+]

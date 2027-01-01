@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.hardware-cpu.cache-line-locality",
+    "title": "64B 缓存行与空间局部性（行优先遍历）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Cache Line",
+      "空间局部性",
+      "Row-Major"
+    ],
+    "hook": "CPU 读内存不是按 1 字节取，而是整条 **64 字节缓存行**加载进 L1 Cache。C/Python 等行优先语言按行遍历二维数组能连续命中缓存，按列跳着读则每次都触发 Cache Miss。",
+    "predict": {
+      "language": "python",
+      "code": "cache_line = 64\nint32_bytes = 4\nprint(cache_line // int32_bytes)",
+      "options": [
+        {
+          "label": "16",
+          "isCorrect": true,
+          "feedback": "一次缓存行加载会顺带把相邻 16 个 32 位整数搬进 L1。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "64 / 4 = 16。"
+        }
+      ]
+    },
+    "pitfall": "在多核高频写入场景中，两个无关变量碰巧落在同一条 64B 缓存行里会产生「伪共享（False Sharing）」，导致核间反复刷失效。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条 `64` 字节的缓存行可以同时装下多少个 `8` 字节的 `double`（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "64 // 8 = 8。"
+      ],
+      "solutionCode": "print(64 // 8)"
+    },
+    "review": {
+      "question": "什么是多线程编程里的「伪共享（False Sharing）」？",
+      "answer": "不同线程高频修改各自独立的变量，但它们刚好位于同一条 64B CPU 缓存行上，引起缓存一致性协议反复抖动。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.hardware-cpu.branch-prediction",
+    "title": "分支预测失败惩罚与无分支技巧",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.hardware-cpu.cache-line-locality"
+    ],
+    "terms": [
+      "分支预测",
+      "流水线冲刷",
+      "有序数据"
+    ],
+    "hook": "现代 CPU 通过深流水线和分支预测器提前取指。遍历**已排序**数组做 `if (x >= 128)` 分支预测命中率接近 100%；而在完全随机数组上预测失败率接近 50%，每次猜错都要冲刷流水线白等十几个周期。",
+    "predict": {
+      "language": "python",
+      "code": "miss_penalty = 15\nmisses = 100\nprint(miss_penalty * misses)",
+      "options": [
+        {
+          "label": "1500",
+          "isCorrect": true,
+          "feedback": "100 次分支预测失败累计白白损失 1500 个 CPU 周期。"
+        },
+        {
+          "label": "115",
+          "isCorrect": false,
+          "feedback": "总惩罚是次数与单次惩罚相乘。"
+        }
+      ]
+    },
+    "pitfall": "在极热循环中用难以预测的随机布尔分支处理简单赋值，不如直接用位运算或条件传送指令（`cmov`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某热循环共 `1000` 次迭代，预测失败率从 `50%` 降到 `2%`，减少了多少次流水线冲刷（`480`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "480\n",
+      "validationMode": "exact",
+      "hints": [
+        "500 - 20 = 480。"
+      ],
+      "solutionCode": "print(500 - 20)"
+    },
+    "review": {
+      "question": "为什么同样的 `if (a[i] >= 128)` 循环在排序后的数组上会比随机数组快得多？",
+      "answer": "有序数组上的分支结果高度连续可预测，大幅降低了 CPU 分支预测失败引发的流水线冲刷。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.hardware-cpu.simd-vectorization",
+    "title": "SIMD 单指令多数据成倍提升向量吞吐",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.hardware-cpu.branch-prediction"
+    ],
+    "terms": [
+      "SIMD",
+      "NEON",
+      "AVX2"
+    ],
+    "hook": "ARM NEON（128-bit）或 x86 AVX2（256-bit）寄存器允许一条指令同时对 4 个或 8 个 `float` 做乘加，非常适合端侧音频、图像和向量余弦相似度加速。",
+    "predict": {
+      "language": "python",
+      "code": "reg_bits = 256\nfp32_bits = 32\nprint(reg_bits // fp32_bits)",
+      "options": [
+        {
+          "label": "8",
+          "isCorrect": true,
+          "feedback": "AVX2 256 位寄存器一次可并行处理 8 个 float32。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "4 个 float32 对应 128 位 NEON/SSE。"
+        }
+      ]
+    },
+    "pitfall": "循环内存在跨迭代的数据依赖或非连续指针跳转时，编译器无法安全做自动向量化。",
+    "drill": {
+      "language": "python",
+      "prompt": "手机常见的 ARM NEON 向量寄存器宽度是 `128` bit，一次能同时处理多少个 `16` bit 的 `int16`（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "128 // 16 = 8。"
+      ],
+      "solutionCode": "print(128 // 16)"
+    },
+    "review": {
+      "question": "端侧 CPU 计算向量点积时，ARM NEON（128-bit）一次最多同时处理几个 `float32`？",
+      "answer": "4 个（`128 / 32 = 4`）。"
+    }
+  }
+]

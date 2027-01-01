@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-perfetto-trace-profiling.choreographer-jank",
+    "title": "定位 Choreographer#doFrame 三阶段耗时",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "doFrame",
+      "measure/layout/draw",
+      "Perfetto"
+    ],
+    "hook": "在 Perfetto 中展开 `Choreographer#doFrame`，逐段查看 `input`、`animation`、`traversal`（measure/layout/draw）三阶段，即可一眼分辨掉帧是卡在点击计算、布局嵌套还是绘制。",
+    "predict": {
+      "language": "python",
+      "code": "stages = {'input': 1, 'anim': 2, 'traversal': 19}\nprint(max(stages, key=stages.get))",
+      "options": [
+        {
+          "label": "traversal",
+          "isCorrect": true,
+          "feedback": "traversal 阶段耗费 19ms，是典型的布局或绘制瓶颈。"
+        },
+        {
+          "label": "input",
+          "isCorrect": false,
+          "feedback": "input 仅占 1ms。"
+        }
+      ]
+    },
+    "pitfall": "只看 UI 主线程耗时而忽略 `RenderThread` 的 `DrawFrame` / GPU `SwapBuffers`，会漏掉大阴影/模糊滤镜导致的 GPU 掉帧。",
+    "drill": {
+      "language": "python",
+      "prompt": "某帧 `input=2ms, anim=3ms, traversal=15ms`，主线程总耗时多少 ms（`20`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 + 3 + 15 = 20。"
+      ],
+      "solutionCode": "print(2 + 3 + 15)"
+    },
+    "review": {
+      "question": "Perfetto 中 `Choreographer#doFrame` 的 `traversal` 阶段包含哪三个核心操作？",
+      "answer": "Measure（测量）、Layout（布局）与 Draw（录制绘制指令）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-perfetto-trace-profiling.frame-timeline",
+    "title": "Actual vs Expected Timeline 识别谁导致掉帧",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-perfetto-trace-profiling.choreographer-jank"
+    ],
+    "terms": [
+      "Frame Timeline",
+      "App Deadline Missed",
+      "SurfaceFlinger"
+    ],
+    "hook": "Android 12+ 的 Perfetto **Frame Timeline** 轨道直接用红色标出 `App Deadline Missed`（应用自身超时）或 `Buffer Stuffing`（缓冲区拥堵），免去人肉对齐 VSync。",
+    "predict": {
+      "language": "python",
+      "code": "jank_type = 'App Deadline Missed'\nprint('App' in jank_type)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "明确归因为应用自身渲染或主线程超时。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "包含 App 归因标记。"
+        }
+      ]
+    },
+    "pitfall": "把所有掉帧都归咎于自己代码，结果看 Frame Timeline 发现是 `SurfaceFlinger CPU Deadline Missed`（系统合成器过载）。",
+    "drill": {
+      "language": "python",
+      "prompt": "采样 100 帧中有 `3` 帧标记为掉帧，计算流畅帧率百分比整数（`97`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "97\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 - 3 = 97。"
+      ],
+      "solutionCode": "print(100 - 3)"
+    },
+    "review": {
+      "question": "Perfetto Frame Timeline 中看到红色 `App Deadline Missed` 代表什么？",
+      "answer": "应用自身的 UI 线程或 RenderThread 未能在 VSync 截止期前完成该帧提交。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-perfetto-trace-profiling.binder-blocking",
+    "title": "排查主线程同步 Binder 阻塞",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-perfetto-trace-profiling.frame-timeline"
+    ],
+    "terms": [
+      "Binder transaction",
+      "主线程阻塞",
+      "ANR"
+    ],
+    "hook": "主线程发起同步 `binder transaction`（如查 SharedPreferences 提交、包管理器或系统服务）时会被动挂起等待 `system_server` 回复，在 Perfetto 中表现为长睡眠切片。",
+    "predict": {
+      "language": "python",
+      "code": "wait_ms = 120\nprint(wait_ms > 16.67)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "120ms 同步 Binder 调用会直接导致连续掉 7 帧以上。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "120 远超单帧预算 16.67ms。"
+        }
+      ]
+    },
+    "pitfall": "在 `onBindViewHolder` 或 Compose 组件函数体里频繁调用 `PackageManager` 或 `ContentResolver`，导致滚动时连续触发主线程 Binder 卡顿。",
+    "drill": {
+      "language": "python",
+      "prompt": "120ms 阻塞在 60Hz（约 16.67ms/帧）下至少造成连续掉几帧（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "int(120 / 16.67) = 7。"
+      ],
+      "solutionCode": "print(int(120 / 16.67))"
+    },
+    "review": {
+      "question": "发现主线程切片呈现 Sleeping 且下层是 `binder transaction` 时应如何优化？",
+      "answer": "将跨进程查询移到后台 IO 线程或做内存缓存，避免在 UI 绘制路径上同步调用系统服务。"
+    }
+  }
+]

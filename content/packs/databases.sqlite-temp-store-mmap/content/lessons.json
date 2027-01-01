@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-temp-store-mmap.temp-store-memory",
+    "title": "temp_store = MEMORY 让排序与临时表远离磁盘",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "temp_store",
+      "ORDER BY",
+      "临时表"
+    ],
+    "hook": "当 `GROUP BY`、`ORDER BY` 或子查询无法走索引时，SQLite 需要创建临时 B-Tree。设置 `PRAGMA temp_store = MEMORY;`（等价于 `2`）把临时表与排序缓冲留在内存里，避免移动端闪存抖动。",
+    "predict": {
+      "language": "python",
+      "code": "modes = {0: 'DEFAULT', 1: 'FILE', 2: 'MEMORY'}\nprint(modes[2])",
+      "options": [
+        {
+          "label": "MEMORY",
+          "isCorrect": true,
+          "feedback": "temp_store = 2 等价于 MEMORY 模式。"
+        },
+        {
+          "label": "FILE",
+          "isCorrect": false,
+          "feedback": "1 才是强制落临时文件 FILE。"
+        }
+      ]
+    },
+    "pitfall": "在内存极其紧张的设备（如低配容器）上对百万行大结果集排序开启 `MEMORY`，可能直接推高 OOM 风险。",
+    "drill": {
+      "language": "python",
+      "prompt": "`PRAGMA temp_store = MEMORY` 对应的整数取值是多少（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "0=DEFAULT, 1=FILE, 2=MEMORY。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "开启 `PRAGMA temp_store = MEMORY` 主要优化哪些 SQL 操作？",
+      "answer": "无法利用索引的 `ORDER BY`、`GROUP BY`、临时索引和 CTE 中间结果表。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-temp-store-mmap.mmap-cap",
+    "title": "合理设置 mmap_size 上限避免地址空间耗尽",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-temp-store-mmap.temp-store-memory"
+    ],
+    "terms": [
+      "mmap_size",
+      "虚拟内存",
+      "64位"
+    ],
+    "hook": "`mmap_size` 只是上限，SQLite 不会映射超出文件真实大小的字节。在 64 位 Android/Linux 上常设 128MB～256MB；而在 32 位老设备上应谨慎设小或设为 `0` 关闭。",
+    "predict": {
+      "language": "python",
+      "code": "file_mb, mmap_cap_mb = 40, 256\nactual_mapped = min(file_mb, mmap_cap_mb)\nprint(actual_mapped)",
+      "options": [
+        {
+          "label": "40",
+          "isCorrect": true,
+          "feedback": "实际映射大小不超过数据库文件本身 40MB。"
+        },
+        {
+          "label": "256",
+          "isCorrect": false,
+          "feedback": "256MB 只是映射上限。"
+        }
+      ]
+    },
+    "pitfall": "同时打开 50 个 SQLite 连接并在 32 位进程里各配大 `mmap_size`，会迅速挤占虚拟地址空间。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果数据库文件 `90` MB，配置 `mmap_size = 64` MB，还有多少 MB 末尾数据需走常规 `read()`（`26`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "26\n",
+      "validationMode": "exact",
+      "hints": [
+        "90 - 64 = 26。"
+      ],
+      "solutionCode": "print(90 - 64)"
+    },
+    "review": {
+      "question": "数据库文件只有 20MB 时，把 `PRAGMA mmap_size` 设为 256MB 会立刻占满 256MB 内存吗？",
+      "answer": "不会，实际映射上限不会超过数据库文件的真实大小（20MB），且按缺页按需载入。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-temp-store-mmap.read-only-connection",
+    "title": "为离线知识库启用只读连接池提升并发",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-temp-store-mmap.mmap-cap"
+    ],
+    "terms": [
+      "SQLITE_OPEN_READONLY",
+      "并发读",
+      "immutable"
+    ],
+    "hook": "像 CodeTree 这种纯只读随包下发的知识库，打开时传 `READONLY` 配合 `mmap_size` 不仅杜绝意外写入，还能省掉锁文件协商，多线程并发查词极快。",
+    "predict": {
+      "language": "python",
+      "code": "writers, readers = 0, 8\nprint('lock_free' if writers == 0 else 'wal_needed')",
+      "options": [
+        {
+          "label": "lock_free",
+          "isCorrect": true,
+          "feedback": "纯只读离线库无写者，并发读零写锁竞争。"
+        },
+        {
+          "label": "wal_needed",
+          "isCorrect": false,
+          "feedback": "writers 为 0 时无需写锁协调。"
+        }
+      ]
+    },
+    "pitfall": "对仍有写入的库误加 URI 参数 `immutable=1`，会导致读不到其他连接的新增提交甚至触发损坏报错。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个只读离线知识库被 `6` 个工作线程同时查询，需要几把写锁（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "纯只读库零写锁。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "SQLite URI 参数 `immutable=1` 只能在什么前提下安全使用？",
+      "answer": "数据库文件绝对不会被任何进程或线程修改（如只读随包资产或归档库）。"
+    }
+  }
+]

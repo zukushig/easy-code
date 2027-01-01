@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-query-planner.eqp-basics",
+    "title": "用 EXPLAIN QUERY PLAN 识别全表扫描",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "EXPLAIN QUERY PLAN",
+      "SCAN",
+      "SEARCH"
+    ],
+    "hook": "优化慢 SQL 前先跑 `EXPLAIN QUERY PLAN SELECT ...`。看到 `SCAN table` 说明正在全表逐行扫描；看到 `SEARCH table USING INDEX ...` 说明成功走上了 B-Tree 索引定位。",
+    "predict": {
+      "language": "python",
+      "code": "rows = 50000\n# 索引定位近似 log2(50000) ≈ 16 次比较\nprint(rows > 16)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "B-Tree SEARCH 定位远快于 5 万行全表 SCAN。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "16 远远小于 50000。"
+        }
+      ]
+    },
+    "pitfall": "在 `WHERE` 列上套函数（如 `LOWER(title) = 'abc'`）会直接让普通 B-Tree 索引失效退回 `SCAN`。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条原本全表扫描 `10000` 行的查询加索引后只读 `14` 行，扫描行数大约少了多少（`9986`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "9986\n",
+      "validationMode": "exact",
+      "hints": [
+        "10000 - 14 = 9986。"
+      ],
+      "solutionCode": "print(10000 - 14)"
+    },
+    "review": {
+      "question": "在 `EXPLAIN QUERY PLAN` 输出中，`SCAN` 与 `SEARCH` 分别代表什么？",
+      "answer": "`SCAN` 表示顺序全表或全索引扫描，`SEARCH` 表示借助索引精确或范围定位。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-query-planner.covering-index",
+    "title": "覆盖索引彻底省去回表查找",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-query-planner.eqp-basics"
+    ],
+    "terms": [
+      "覆盖索引",
+      "回表",
+      "COVERING INDEX"
+    ],
+    "hook": "当 `SELECT` 所需的所有列都已包含在同一个二级索引里时，执行计划会显示 `USING COVERING INDEX`，直接从索引页返回结果，省掉逐行回主表 B-Tree 查数据的随机 I/O。",
+    "predict": {
+      "language": "python",
+      "code": "matched_rows = 200\nlookups_normal = matched_rows\nlookups_covering = 0\nprint(lookups_normal - lookups_covering)",
+      "options": [
+        {
+          "label": "200",
+          "isCorrect": true,
+          "feedback": "覆盖索引直接省去 200 次主表回表 I/O。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "普通索引每命中一行都要回主表一次。"
+        }
+      ]
+    },
+    "pitfall": "把长文本正文大字段塞进覆盖索引会让索引体积膨胀数倍，反而拖慢写入并挤占页缓存。",
+    "drill": {
+      "language": "python",
+      "prompt": "查询返回 `50` 行，每行回表耗时 `2` 次页读，改用覆盖索引后省下多少次主表页读（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 * 2 = 100。"
+      ],
+      "solutionCode": "print(50 * 2)"
+    },
+    "review": {
+      "question": "执行计划中出现 `USING COVERING INDEX` 意味着省去了哪一步操作？",
+      "answer": "省去了根据 rowid 回到主表 B-Tree 读取额外字段的「回表」操作。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-query-planner.analyze-stat1",
+    "title": "ANALYZE 与 sqlite_stat1 帮优化器选准索引",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-query-planner.covering-index"
+    ],
+    "terms": [
+      "ANALYZE",
+      "sqlite_stat1",
+      "选择性"
+    ],
+    "hook": "SQLite 不会自动实时统计各列基数。大批量导入数据后跑一次 `ANALYZE`（或 `PRAGMA optimize`），把分布写入 `sqlite_stat1`，优化器就能避开低选择性列（如只有 0/1 的布尔列）而选中高区分度索引。",
+    "predict": {
+      "language": "python",
+      "code": "distinct_user = 10000\ndistinct_flag = 2\nprint(distinct_user // distinct_flag)",
+      "options": [
+        {
+          "label": "5000",
+          "isCorrect": true,
+          "feedback": "user_id 区分度比布尔标志位高 5000 倍，索引效果好得多。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "2 是布尔标志位的取值种数。"
+        }
+      ]
+    },
+    "pitfall": "在空表上提前跑 `ANALYZE` 会记录过期的小表统计，生产数据灌入后记得重新执行 `PRAGMA optimize`。",
+    "drill": {
+      "language": "python",
+      "prompt": "某表共 `2000` 行，列 `status` 只有 `4` 种取值，平均每个取值对应多少行（`500`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "500\n",
+      "validationMode": "exact",
+      "hints": [
+        "2000 // 4 = 500。"
+      ],
+      "solutionCode": "print(2000 // 4)"
+    },
+    "review": {
+      "question": "SQLite 关闭连接前建议执行 `PRAGMA optimize` 的目的是什么？",
+      "answer": "按需自动更新发生变化表上的 `sqlite_stat1` 统计信息，帮助查询优化器选准索引。"
+    }
+  }
+]

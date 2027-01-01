@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "quant.risk-pricing.max-drawdown",
+    "title": "最大回撤（Max Drawdown）度量亏损痛感",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "量化",
+      "最大回撤",
+      "风控"
+    ],
+    "hook": "亏 `50%` 需要涨 **`100%`** 才能回本！最大回撤衡量净值从历史最高点跌到后续最低点的最大百分比跌幅。",
+    "predict": {
+      "language": "python",
+      "code": "loss = 0.5\nprint(round(loss / (1 - loss), 1))",
+      "options": [
+        {
+          "label": "1.0",
+          "isCorrect": true,
+          "feedback": "亏 50% 后需要翻倍（+100%）才能回到原点。"
+        },
+        {
+          "label": "0.5",
+          "isCorrect": false,
+          "feedback": "跌后基数变小，回本涨幅远大于跌幅。"
+        }
+      ]
+    },
+    "pitfall": "只看策略年化收益率而不看最大回撤和夏普比率，往往把高杠杆赌博误判成优秀模型。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算账户从 `100` 跌到 `80` 时的回撤百分比整数（`20`）以及回本所需涨幅百分比整数（`25`），用空格拼接打印（`20 25`）。",
+      "starterCode": "peak, trough = 100, 80\nprint('')",
+      "expectedOutput": "20 25\n",
+      "validationMode": "exact",
+      "hints": [
+        "分别相对 `peak` 与 `trough` 计算。"
+      ],
+      "solutionCode": "peak, trough = 100, 80\ndd = int((peak - trough) * 100 / peak)\nrec = int((peak - trough) * 100 / trough)\nprint(f'{dd} {rec}')"
+    },
+    "review": {
+      "question": "为什么亏损 20% 后回本需要的涨幅大于 20%？",
+      "answer": "因为下跌后的本金基数缩小到了 80%，需要上涨 20/80 = 25% 才能回到 100。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "quant.risk-pricing.kelly-fraction",
+    "title": "凯利公式与半凯利控制波动",
+    "difficulty": "intermediate",
+    "prereq": [
+      "quant.risk-pricing.max-drawdown"
+    ],
+    "terms": [
+      "凯利公式",
+      "仓位管理",
+      "期望值"
+    ],
+    "hook": "正期望策略押注过多照样破产。凯利公式 `f* = (b*p - q) / b` 给出长期复利最大化仓位；实盘常用「半凯利」大幅压低波动风险。",
+    "predict": {
+      "language": "python",
+      "code": "p, q, b = 0.6, 0.4, 1.0\nprint(round((b * p - q) / b, 1))",
+      "options": [
+        {
+          "label": "0.2",
+          "isCorrect": true,
+          "feedback": "胜率 60%、赔率 1:1 时理论最优押注比例为 20%。"
+        },
+        {
+          "label": "0.6",
+          "isCorrect": false,
+          "feedback": "直接押 60% 会显著增加破产回撤风险。"
+        }
+      ]
+    },
+    "pitfall": "对胜率估计稍有高估就满仓套用全凯利，实际复利反而会断崖下滑甚至爆仓。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `p=0.5, q=0.5, b=2.0` 时的凯利最优仓位百分比整数（`25`）。",
+      "starterCode": "p, q, b = 0.5, 0.5, 2.0\nprint(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `(2*0.5 - 0.5) / 2 = 0.25`。"
+      ],
+      "solutionCode": "p, q, b = 0.5, 0.5, 2.0\nprint(int(((b * p - q) / b) * 100))"
+    },
+    "review": {
+      "question": "为什么量化实盘经常用「半凯利」而非「全凯利」？",
+      "answer": "因为真实胜率与赔率存在估计误差，半凯利只需牺牲极少理论增速就能显著降低回撤波动。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "quant.risk-pricing.lookahead-bias",
+    "title": "回测严禁未来函数（Look-Ahead Bias）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "quant.risk-pricing.kelly-fraction"
+    ],
+    "terms": [
+      "回测",
+      "未来函数",
+      "量化"
+    ],
+    "hook": "用今天的收盘价决定今天开盘买入，回测曲线美如画、实盘上线亏到怀疑人生。特征计算必须严格只使用当前时刻**之前**已落定的历史数据。",
+    "predict": {
+      "language": "python",
+      "code": "idx, sig_idx = 5, 4\nprint('valid' if sig_idx < idx else 'leak')",
+      "options": [
+        {
+          "label": "valid",
+          "isCorrect": true,
+          "feedback": "决策第 5 天只引用第 4 天已知信号，无未来函数。"
+        },
+        {
+          "label": "leak",
+          "isCorrect": false,
+          "feedback": "4 < 5 合规。"
+        }
+      ]
+    },
+    "pitfall": "把已经退市股票从历史股票池里剔除（幸存者偏差）同样会让历史回测收益虚高。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `trade_day=10, feature_day=10` 是否存在同日未来信息泄漏（打印 `leak`）。",
+      "starterCode": "trade_day, feat_day = 10, 10\nprint('valid')",
+      "expectedOutput": "leak\n",
+      "validationMode": "exact",
+      "hints": [
+        "严格要求 `feat_day < trade_day`。"
+      ],
+      "solutionCode": "trade_day, feat_day = 10, 10\nprint('valid' if feat_day < trade_day else 'leak')"
+    },
+    "review": {
+      "question": "回测报告里最常见的两个致命作弊陷阱是什么？",
+      "answer": "未来函数（用了决策时刻尚未知晓的数据）与幸存者偏差（忽略历史退市/失败标的）。"
+    }
+  }
+]

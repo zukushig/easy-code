@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.randomized-lasvegas.las-vegas-vs-mc",
+    "title": "拉斯维加斯（必定正确）vs 蒙特卡洛（随机时间确定）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Las Vegas",
+      "Monte Carlo",
+      "随机化"
+    ],
+    "hook": "随机化算法分两派：**拉斯维加斯**（如随机快排）保证结果一定正确，但运行时间是随机的；**蒙特卡洛**（如布隆过滤器、Miller-Rabin 素性测试）保证时间有界，但允许极小概率出错。",
+    "predict": {
+      "language": "python",
+      "code": "error_single = 0.25\nrounds = 4\nprint(round(error_single ** rounds * 100, 2))",
+      "options": [
+        {
+          "label": "0.39",
+          "isCorrect": true,
+          "feedback": "蒙特卡洛独立重复 4 轮后，误判概率降至 0.25^4 ≈ 0.39%。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "独立试验误判概率是相乘指数衰减。"
+        }
+      ]
+    },
+    "pitfall": "在密码学或安全场景中使用固定种子（如 `random.seed(42)`）会让随机算法完全丧失抗攻击性。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果单轮蒙特卡洛检测出错率为 `1/2`，连续独立运行 `10` 轮后出错率分母是多少（`1024`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1024\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 ** 10 = 1024。"
+      ],
+      "solutionCode": "print(2 ** 10)"
+    },
+    "review": {
+      "question": "随机快排属于拉斯维加斯算法还是蒙特卡洛算法？",
+      "answer": "拉斯维加斯算法（结果始终 100% 正确，期望时间 `O(N log N)`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.randomized-lasvegas.skip-list-levels",
+    "title": "跳表多层概率索引替代复杂红黑树旋转",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.randomized-lasvegas.las-vegas-vs-mc"
+    ],
+    "terms": [
+      "Skip List",
+      "Redis ZSet",
+      "期望 O(log N)"
+    ],
+    "hook": "跳表在有序链表上方维护多层稀疏索引，节点每次以概率 `p`（常用 1/2 或 1/4）晋升到上一层。无需红黑树复杂的左旋右旋，就能做到期望 `O(log N)` 查找与高效范围扫描。",
+    "predict": {
+      "language": "python",
+      "code": "n = 1024\n# p=0.5 时每层节点减半\nexpected_top_levels = 10\nprint(n // (2 ** expected_top_levels))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "1024 个节点以 1/2 概率晋升约 10 层到达顶层。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "1024 // 1024 = 1。"
+        }
+      ]
+    },
+    "pitfall": "必须为跳表设定合理的 `MAX_LEVEL`（如 32），防止极端小概率随机数导致内存暴涨。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果跳表晋升概率 `p=1/4`、底层有 `256` 个节点，第 2 层（晋升两次）期望有多少个节点（`16`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "256 / 16 = 16。"
+      ],
+      "solutionCode": "print(256 // 4 // 4)"
+    },
+    "review": {
+      "question": "为什么 Redis 有序集合（ZSet）选用跳表而不是红黑树？",
+      "answer": "跳表实现更简单、区间范围扫描天然顺链遍历高效，且无复杂树旋转平衡开销。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.randomized-lasvegas.lsh-buckets",
+    "title": "局部敏感哈希 LSH 近似找相似文档",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.randomized-lasvegas.skip-list-levels"
+    ],
+    "terms": [
+      "LSH",
+      "MinHash",
+      "近似去重"
+    ],
+    "hook": "普通哈希（SHA-256）追求雪崩效应——改一个字哈希全变；**局部敏感哈希（LSH）**恰恰相反，让相似文本大概率落入同一个桶，从而用接近 `O(N)` 找出海量语料中的近似重复文章。",
+    "predict": {
+      "language": "python",
+      "code": "n_docs = 1000\npairs_bruteforce = n_docs * (n_docs - 1) // 2\nprint(pairs_bruteforce)",
+      "options": [
+        {
+          "label": "499500",
+          "isCorrect": true,
+          "feedback": "两两暴力比对需要近 50 万次，LSH 分桶可大幅缩减候选对。"
+        },
+        {
+          "label": "1000000",
+          "isCorrect": false,
+          "feedback": "无序对需要除以 2。"
+        }
+      ]
+    },
+    "pitfall": "LSH 的条带数 `b` 与每带行数 `r` 需按业务容忍度权衡：增大 `b` 提升召回但增加误报候选。",
+    "drill": {
+      "language": "python",
+      "prompt": "把 MinHash 签名分成 `b=20` 条带，每条带含 `r=5` 个哈希值，签名总长度是多少（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 * 5 = 100。"
+      ],
+      "solutionCode": "print(20 * 5)"
+    },
+    "review": {
+      "question": "LSH（局部敏感哈希）与 SHA-256 等密码学哈希的核心设计目标有何不同？",
+      "answer": "密码学哈希要求微小改动输出巨变；LSH 要求相似输入大概率产生相同或相近桶号。"
+    }
+  }
+]

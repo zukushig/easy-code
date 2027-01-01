@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "design.patterns.strategy-pattern",
+    "title": "策略模式消灭膨胀的 if/elif 分支",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "策略模式",
+      "开闭原则",
+      "解耦"
+    ],
+    "hook": "把不同折扣、支付渠道、排序算法封装成同签名的函数/对象放进字典映射。新增渠道只需多加一条注册项，无需改动核心调度代码。",
+    "predict": {
+      "language": "python",
+      "code": "strats = {'vip': lambda x: x * 0.8, 'std': lambda x: x}\nprint(int(strats['vip'](100)))",
+      "options": [
+        {
+          "label": "80",
+          "isCorrect": true,
+          "feedback": "查表直接命中 vip 策略函数计算 8 折。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "100 对应的是 std 策略。"
+        }
+      ]
+    },
+    "pitfall": "只有 2 个固定不变的简单分支强行套 5 个抽象类和工厂，属于典型的过度设计。",
+    "drill": {
+      "language": "python",
+      "prompt": "从策略映射 `{'half': lambda x: x // 2, 'full': lambda x: x}` 中调用 `'half'` 处理 `50`（`25`）。",
+      "starterCode": "strats = {'half': lambda x: x // 2, 'full': lambda x: x}\nprint(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "调用 `strats['half'](50)`。"
+      ],
+      "solutionCode": "strats = {'half': lambda x: x // 2, 'full': lambda x: x}\nprint(strats['half'](50))"
+    },
+    "review": {
+      "question": "策略模式主要遵循了 SOLID 中的哪条原则？",
+      "answer": "开闭原则（对扩展开放、对修改关闭）——新增策略无需修改现有调用方分支逻辑。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "design.patterns.observer-pubsub",
+    "title": "观察者模式解耦状态变更与副作用",
+    "difficulty": "intermediate",
+    "prereq": [
+      "design.patterns.strategy-pattern"
+    ],
+    "terms": [
+      "观察者",
+      "Pub/Sub",
+      "解耦"
+    ],
+    "hook": "订单支付成功后要发短信、加积分、通知仓库。用观察者订阅事件，支付核心服务只需喊一声「已支付」，完全不用 import 后续所有业务。",
+    "predict": {
+      "language": "python",
+      "code": "subs = [lambda x: x + 'sms', lambda x: x + 'pts']\nprint([fn('ok:') for fn in subs])",
+      "options": [
+        {
+          "label": "['ok:sms', 'ok:pts']",
+          "isCorrect": true,
+          "feedback": "所有订阅者依次独立响应同一事件。"
+        },
+        {
+          "label": "['ok:sms']",
+          "isCorrect": false,
+          "feedback": "两个订阅者都会被通知。"
+        }
+      ]
+    },
+    "pitfall": "页面/对象销毁时忘记注销监听器（Unsubscribe）会导致经典内存泄漏与幽灵重复触发。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计向 3 个订阅者 `[1, 2, 3]` 广播事件后，收到回调的总次数（`3`）。",
+      "starterCode": "subs = [1, 2, 3]\ncount = 0\nprint(count)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "遍历 `subs` 计数。"
+      ],
+      "solutionCode": "subs = [1, 2, 3]\ncount = 0\nfor _ in subs:\n    count += 1\nprint(count)"
+    },
+    "review": {
+      "question": "观察者模式最容易漏掉导致内存泄漏的步骤是什么？",
+      "answer": "订阅方在生命周期结束时忘记取消订阅（Unsubscribe），被发布者长期持有引用无法回收。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "design.patterns.adapter-pattern",
+    "title": "适配器模式隔离第三方 SDK 变更",
+    "difficulty": "intermediate",
+    "prereq": [
+      "design.patterns.observer-pubsub"
+    ],
+    "terms": [
+      "适配器",
+      "防腐层",
+      "解耦"
+    ],
+    "hook": "不要把第三方支付/AI SDK 的原始字段名散落满项目。包一层薄薄的 Adapter 转成自己领域接口，将来换供应商只需重写这一个文件。",
+    "predict": {
+      "language": "python",
+      "code": "raw = {'amt_cents': 500}\nprint(raw['amt_cents'] // 100)",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "适配器把第三方分单位统一转换成领域元单位 5。"
+        },
+        {
+          "label": "500",
+          "isCorrect": false,
+          "feedback": "未做单位换算。"
+        }
+      ]
+    },
+    "pitfall": "在适配器里塞进复杂业务规则会把隔离层变成混乱的第二套业务中心。",
+    "drill": {
+      "language": "python",
+      "prompt": "将第三方字段 `{'user_name': 'lin'}` 适配成内部格式并打印 `'lin'`。",
+      "starterCode": "raw = {'user_name': 'lin'}\nprint('')",
+      "expectedOutput": "lin\n",
+      "validationMode": "exact",
+      "hints": [
+        "映射到 `'name'` 后打印。"
+      ],
+      "solutionCode": "raw = {'user_name': 'lin'}\nadapted = {'name': raw['user_name']}\nprint(adapted['name'])"
+    },
+    "review": {
+      "question": "为什么要在第三方 SDK 外面套一层适配器（防腐层）？",
+      "answer": "隔离外部 API 结构变化对内部核心代码的冲击，方便随时替换供应商或在单测中 mock 替换。"
+    }
+  }
+]

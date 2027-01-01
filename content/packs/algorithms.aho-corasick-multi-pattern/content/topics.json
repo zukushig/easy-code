@@ -1,176 +1,71 @@
 [
   {
-    "id": "ahoc.ac-trie-construction",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
+    "id": "algorithms.aho-corasick-multi-pattern.trie-base",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "多关键词插入构建 AC 基础 Trie 树",
-      "en": "Building Base Trie for Multiple Keywords"
+      "zh-CN": "用 Trie 树合并多模式串公共前缀"
     },
     "summary": {
-      "zh-CN": "将全部科技热点标签（如 kotlin、sqlite、r8）一次性插入同一棵 Trie，共享相同前缀节点。",
-      "en": "Insert all target keywords into a single Trie once to share common prefixes."
+      "zh-CN": "敏感词过滤如果拿 1 万个词逐个跑 KMP，扫描成本是 $O(k \\cdot n)$；AC 自动机先把所有模式串塞进一棵 Trie，让文本只需**单趟扫描** $O(n + \\text{matches})$。"
     },
     "objectives": [
       {
-        "zh-CN": "理解多关键词插入构建 AC 基础 Trie 树的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Building Base Trie for Multiple Keywords"
+        "zh-CN": "在 Trie 中为什么不能只用「叶子节点」判断模式串结束？"
       }
     ],
     "termIds": [
-      "term.ahoc.goto-function"
+      "term.Aho-Corasick",
+      "term.Trie",
+      "term.多模式匹配"
     ],
     "exampleIds": [
-      "ex.ahoc.ac-trie-construction.demo"
-    ],
-    "exerciseIds": [
-      "ex.ahoc.ac-trie-construction.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.algorithms.aho-corasick-multi-pattern.trie-base.drill"
+    ]
   },
   {
-    "id": "ahoc.bfs-failure-links",
-    "domain": "algorithms",
+    "id": "algorithms.aho-corasick-multi-pattern.fail-pointer",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "按层 BFS 构造失败指针（Failure Link）",
-      "en": "Constructing Failure Links via BFS"
+      "zh-CN": "BFS 构建 Fail 失配指针"
     },
     "summary": {
-      "zh-CN": "当当前节点无对应字符出边时，沿失败指针回退到最长真后缀所在状态，避免文本指针回溯。",
-      "en": "On mismatch, follow failure links to the longest proper suffix state without backtracking text."
+      "zh-CN": "AC 自动机的 `fail` 指针就像 KMP 的 `next` 数组，只不过对象是「整棵 Trie」：它指向当前节点字符串在 Trie 中存在的**最长真后缀**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解按层 BFS 构造失败指针（Failure Link）的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Constructing Failure Links via BFS"
+        "zh-CN": "AC 自动机中节点 `u` 的 `fail` 指针语义是什么？"
       }
     ],
     "termIds": [
-      "term.ahoc.failure-link"
+      "term.Fail 指针",
+      "term.BFS",
+      "term.Aho-Corasick"
     ],
     "exampleIds": [
-      "ex.ahoc.bfs-failure-links.demo"
-    ],
-    "exerciseIds": [
-      "ex.ahoc.bfs-failure-links.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.algorithms.aho-corasick-multi-pattern.fail-pointer.drill"
+    ]
   },
   {
-    "id": "ahoc.output-link-dict-suffix",
-    "domain": "algorithms",
+    "id": "algorithms.aho-corasick-multi-pattern.output-chain",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "输出指针收集全部重叠后缀模式串",
-      "en": "Output Links for Overlapping Matches"
+      "zh-CN": "失配链上的嵌套命中与拓扑汇总"
     },
     "summary": {
-      "zh-CN": "若节点 A 的失败链上存在终结模式 B（如 'android' 包含 'and'），通过输出链一次报出全部命中。",
-      "en": "Follow dictionary suffix/output links so overlapping patterns like 'and' inside 'android' both report."
+      "zh-CN": "扫描文本 `hers` 到达 `s` 节点时，不仅命中 `hers`，顺着 `fail` 链向上走还可能同时命中 `she` 或 `he`；统计词频时只需在节点上记命中数，最后按 BFS 逆序（拓扑序）汇总即可，避免每次匹配沿链爬到根导致退化到 $O(n^2)$。"
     },
     "objectives": [
       {
-        "zh-CN": "理解输出指针收集全部重叠后缀模式串的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Output Links for Overlapping Matches"
+        "zh-CN": "大规模统计词频时，如何避免 AC 自动机反复沿 `fail` 链爬回根节点导致超时？"
       }
     ],
     "termIds": [
-      "term.ahoc.output-link"
+      "term.输出链",
+      "term.字典后缀",
+      "term.敏感词过滤"
     ],
     "exampleIds": [
-      "ex.ahoc.output-link-dict-suffix.demo"
-    ],
-    "exerciseIds": [
-      "ex.ahoc.output-link-dict-suffix.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "ahoc.linear-scan-complexity",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "O(N + sum(L) + Z) 单趟线性扫描",
-      "en": "Linear O(N + sum(L) + Z) Text Scan"
-    },
-    "summary": {
-      "zh-CN": "无论词典中有 10 个还是 5,000 个技术术语，扫描长度为 N 的科技新闻正文只需单趟线性时间。",
-      "en": "Scanning a text of length N runs in linear time regardless of whether the dict has 10 or 5,000 terms."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解O(N + sum(L) + Z) 单趟线性扫描的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Linear O(N + sum(L) + Z) Text Scan"
-      }
-    ],
-    "termIds": [
-      "term.ahoc.linear-scan"
-    ],
-    "exampleIds": [
-      "ex.ahoc.linear-scan-complexity.demo"
-    ],
-    "exerciseIds": [
-      "ex.ahoc.linear-scan-complexity.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "ahoc.word-boundary-postfilter",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "技术词边界校验避免子串误匹配",
-      "en": "Word-Boundary Filter Avoiding False Hits"
-    },
-    "summary": {
-      "zh-CN": "匹配到短词 'ai' 或 'r8' 时检查前后字符是否为字母数字，防止把 'main' 误判为命中 'ai'。",
-      "en": "Verify non-alphanumeric boundaries around short matches so 'main' does not trigger 'ai'."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解技术词边界校验避免子串误匹配的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Word-Boundary Filter Avoiding False Hits"
-      }
-    ],
-    "termIds": [
-      "term.ahoc.word-boundary"
-    ],
-    "exampleIds": [
-      "ex.ahoc.word-boundary-postfilter.demo"
-    ],
-    "exerciseIds": [
-      "ex.ahoc.word-boundary-postfilter.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "ahoc.hotspot-pack-tagging",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "利用 AC 自动机实时标注科技热点知识包",
-      "en": "Real-Time Hotspot Tagging with AC"
-    },
-    "summary": {
-      "zh-CN": "将 380+ 知识包的关键词编译为 AC 自动机，端侧拉取新闻标题后毫秒级完成知识树节点推荐。",
-      "en": "Compile keywords from 380+ packs into an AC automaton to tag incoming tech news in milliseconds."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解利用 AC 自动机实时标注科技热点知识包的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Real-Time Hotspot Tagging with AC"
-      }
-    ],
-    "termIds": [
-      "term.ahoc.hotspot-tagging"
-    ],
-    "exampleIds": [
-      "ex.ahoc.hotspot-pack-tagging.demo"
-    ],
-    "exerciseIds": [
-      "ex.ahoc.hotspot-pack-tagging.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.algorithms.aho-corasick-multi-pattern.output-chain.drill"
+    ]
   }
 ]

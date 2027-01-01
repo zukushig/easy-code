@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-datastore-preferences-atomic.vs-sharedprefs",
+    "title": "为什么 DataStore 替代了 SharedPreferences",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "DataStore",
+      "SharedPreferences",
+      "ANR"
+    ],
+    "hook": "`SharedPreferences.apply()` 虽是异步的，但在 Activity `onStop`/`onPause` 时系统会强制等待所有未落盘写入完成，容易酿成主线程 ANR；DataStore 基于协程与 `Flow`，全程在 IO 调度器上执行原子文件替换。",
+    "predict": {
+      "language": "text",
+      "code": "关于 Preferences DataStore 的特点，哪项正确？",
+      "options": [
+        {
+          "label": "通过 Flow 暴露数据并在后台线程原子写入",
+          "isCorrect": true,
+          "feedback": "消除主线程阻塞与部分写入损坏风险。"
+        },
+        {
+          "label": "提供同步阻塞的 getString() API",
+          "isCorrect": false,
+          "feedback": "官方刻意不鼓励主线程同步读盘。"
+        },
+        {
+          "label": "天然适合保存 500MB 视频文件",
+          "isCorrect": false,
+          "feedback": "小键值对才放 DataStore，大对象走文件或数据库。"
+        }
+      ]
+    },
+    "pitfall": "绝对不要在同一个进程内为同一个文件名创建多个 `DataStore` 实例，否则会直接抛出 `IllegalStateException: There are multiple DataStores active`。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 Jetpack DataStore 用于安全更新键值且保证事务原子性的挂起函数名（`edit`）。",
+      "starterCode": "dataStore.setSync { }",
+      "expectedOutput": "dataStore.edit\n",
+      "validationMode": "contains",
+      "hints": [
+        "使用 `dataStore.edit { ... }`。"
+      ],
+      "solutionCode": "dataStore.edit { prefs -> prefs[KEY] = 1 }"
+    },
+    "review": {
+      "question": "为什么同一进程内对同一个 DataStore 文件必须保持单例？",
+      "answer": "多实例并发读写同一个 backing file 会破坏文件锁与一致性，DataStore 会直接抛异常拒绝。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-datastore-preferences-atomic.io-exception",
+    "title": "用 catch 处理 Flow 的 IOException",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-datastore-preferences-atomic.vs-sharedprefs"
+    ],
+    "terms": [
+      "IOException",
+      "Flow.catch",
+      "emptyPreferences"
+    ],
+    "hook": "读盘可能遭遇存储空间异常或损坏，DataStore 读取的 `Flow` 会向上抛 `IOException`；在 `.map` 前用 `.catch` 捕获并返回 `emptyPreferences()`，能避免 UI 直接崩溃。",
+    "predict": {
+      "language": "kotlin",
+      "code": "val flow = dataStore.data\n    .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }",
+      "options": [
+        {
+          "label": "仅吞掉预期的 IOException，非预期异常继续上抛",
+          "isCorrect": true,
+          "feedback": "不掩盖真正的编程错误。"
+        },
+        {
+          "label": "吞掉所有 Throwable",
+          "isCorrect": false,
+          "feedback": "会把 CancellationException 也吃掉破坏协程取消。"
+        },
+        {
+          "label": "只在 Release 生效",
+          "isCorrect": false,
+          "feedback": "Debug 和 Release 都会按此处理。"
+        }
+      ]
+    },
+    "pitfall": "切记不要在 `catch` 里吞掉 `CancellationException`，务必精确匹配 `IOException`。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 `Flow.catch` 中安全降级为空配置使用的工厂函数名（`emptyPreferences`）。",
+      "starterCode": "emit(null)",
+      "expectedOutput": "emptyPreferences\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `emit(emptyPreferences())`。"
+      ],
+      "solutionCode": "emit(emptyPreferences())"
+    },
+    "review": {
+      "question": "在读取 `dataStore.data` 的 `.catch` 块里，为什么不能吞掉非 `IOException` 异常？",
+      "answer": "防止误吞协程取消信号（`CancellationException`）或其他代码缺陷。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-datastore-preferences-atomic.atomic-write",
+    "title": "原子替换写入：先写临时文件再 rename",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-datastore-preferences-atomic.io-exception"
+    ],
+    "terms": [
+      "原子写入",
+      "rename",
+      "崩溃一致性"
+    ],
+    "hook": "直接覆盖写入原文件时，如果写到一半手机断电或被强杀，原文件就会变成残缺垃圾；DataStore 先把完整新内容写入 `.tmp` 文件并刷盘，再调用 POSIX `rename` 原子替换。",
+    "predict": {
+      "language": "text",
+      "code": "写配置文件时「先写 tmp 再 rename 覆盖原文件」主要防什么？",
+      "options": [
+        {
+          "label": "写一半崩溃导致原文件损坏（撕裂写入）",
+          "isCorrect": true,
+          "feedback": "要么仍是完整的旧文件，要么是完整的新文件。"
+        },
+        {
+          "label": "节省一半磁盘空间",
+          "isCorrect": false,
+          "feedback": "写入瞬间需要临时保存两份内容。"
+        },
+        {
+          "label": "加密文件内容",
+          "isCorrect": false,
+          "feedback": "原子替换保护完整性，不负责加密。"
+        }
+      ]
+    },
+    "pitfall": "临时文件必须放在与目标文件**同一个文件系统/分区**下，跨挂载点 `rename` 会失败退化成拷贝。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出避免写入中断损坏原文件的 POSIX 原子操作名（`rename`）。",
+      "starterCode": "op = \"truncate\"\nprint(op)",
+      "expectedOutput": "rename\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `\"truncate\"` 改为 `\"rename\"`。"
+      ],
+      "solutionCode": "op = \"rename\"\nprint(op)"
+    },
+    "review": {
+      "question": "实现原子文件落盘时，临时文件为什么必须和目标文件位于同一分区？",
+      "answer": "只有同一文件系统内的 `rename` 才是 O(1) 原子元数据切换。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-navigation-deeplink.serializable-route",
+    "title": "用 @Serializable 对象替代字符串路径拼接",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Navigation Compose",
+      "@Serializable",
+      "类型安全"
+    ],
+    "hook": "旧版 Navigation 用 `\"lesson/{id}?tab={tab}\"` 字符串拼接极易拼错参数名或漏传类型；Navigation Compose 2.8+ 原生支持 `@Serializable data class LessonRoute(val id: String)` 实现编译期类型校验。",
+    "predict": {
+      "language": "python",
+      "code": "route = {'id': 'alg.bfs', 'tab': 1}\nprint(type(route['tab']).__name__)",
+      "options": [
+        {
+          "label": "int",
+          "isCorrect": true,
+          "feedback": "参数自动保持强类型 int，免去手动 getString 再 toInt。"
+        },
+        {
+          "label": "str",
+          "isCorrect": false,
+          "feedback": "类型安全路由保留原生字段类型。"
+        }
+      ]
+    },
+    "pitfall": "路由参数里塞入超长整个对象 JSON 或大 Bitmap，会撑爆 Android `Binder` 事务 1 MB 限制触发 `TransactionTooLargeException`；应只传轻量 ID。",
+    "drill": {
+      "language": "python",
+      "prompt": "在路由 `LessonRoute(packId='ai.rag', lessonIdx=2)` 中，参数个数是多少（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "packId 与 lessonIdx 共 2 个。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "为什么不应把整个大型数据模型序列化放进 Navigation 路由参数里？",
+      "answer": "Android SavedState/Binder 事务存在约 1 MB 上限，传大对象极易崩溃；应只传唯一 ID 再从仓库读取。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-navigation-deeplink.deeplink-pattern",
+    "title": "navDeepLink 自动绑定外部 URI 到强类型路由",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-navigation-deeplink.serializable-route"
+    ],
+    "terms": [
+      "navDeepLink",
+      "basePath",
+      "URI 解析"
+    ],
+    "hook": "通过 `navDeepLink<LessonRoute>(basePath = \"codetree://lesson\")` 即可让系统把外部链接自动反序列化为强类型 `LessonRoute` 实例并直接路由进目标页。",
+    "predict": {
+      "language": "python",
+      "code": "uri = 'codetree://lesson/ai.rag/2'\nprint(uri.split('/')[-1])",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "路径参数被自动提取并映射到对应的字段。"
+        },
+        {
+          "label": "ai.rag",
+          "isCorrect": false,
+          "feedback": "[-1] 取最后一段 '2'。"
+        }
+      ]
+    },
+    "pitfall": "Manifest 里的 `<intent-filter>` scheme/host 与代码里的 `basePath` 不一致，点击外部链接根本唤不起 App。",
+    "drill": {
+      "language": "python",
+      "prompt": "验证 `'codetree://lesson/123'` 是否以 `'codetree://lesson/'` 开头（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "startswith 判断。"
+      ],
+      "solutionCode": "print('codetree://lesson/123'.startswith('codetree://lesson/'))"
+    },
+    "review": {
+      "question": "配置 Compose Navigation Deep Link 时除了写代码 `navDeepLink` 还必须在何处登记？",
+      "answer": "在 `AndroidManifest.xml` 对应 Activity 下配置匹配的 `<intent-filter>`（action/category/data）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-navigation-deeplink.pop-up-to",
+    "title": "launchSingleTop 与 popUpTo 避免返回栈堆积",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-navigation-deeplink.deeplink-pattern"
+    ],
+    "terms": [
+      "launchSingleTop",
+      "popUpTo",
+      "Back Stack"
+    ],
+    "hook": "底部 Tab 切换时必须搭配 `popUpTo(startDest) { saveState = true }`、`launchSingleTop = true` 与 `restoreState = true`，防止用户点 10 次 Tab 后要连按 10 次返回键。",
+    "predict": {
+      "language": "python",
+      "code": "stack = ['Home']\nnext_tab = 'Home'\nif stack[-1] != next_tab: stack.append(next_tab)\nprint(len(stack))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "launchSingleTop 防止在栈顶重复压入同一个页面实例。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "栈顶已为 Home，不会重复 push。"
+        }
+      ]
+    },
+    "pitfall": "忘记 `saveState/restoreState`，每次切 Tab 都会把列表滚动位置与输入框草稿清空重置。",
+    "drill": {
+      "language": "python",
+      "prompt": "底栏有 5 个 Tab，若配合 `popUpTo` + `saveState` 反复点击 100 次，栈深最多保持几层（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "起始 Home + 当前选中的 1 个 Tab。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "Compose 底部导航栏切换 Tab 时通常需要组合哪三个 NavOptions 选项？",
+      "answer": "`popUpTo(startDestination) { saveState = true }`、`launchSingleTop = true` 与 `restoreState = true`。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-decoding-draft.draft-verify-loop",
+    "title": "草稿模型起草与目标模型并行验证",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "投机采样",
+      "草稿模型",
+      "并行验证"
+    ],
+    "hook": "端侧 LLM 自回归解码受限于显存带宽：每吐 1 个 token 都要把权重完整读一遍。**投机采样**先用极小草稿模型快速猜出 $K$ 个候选 token，再让大模型**一次前向并行验证**全部 $K+1$ 个位置。",
+    "predict": {
+      "language": "python",
+      "code": "K = 4\naccepted = 3\n# 总计一次验证产出的有效 token 数 = 接受数 + 1 个修正/奖励 token\nprint(accepted + 1)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "接受 3 个草稿 token 后，大模型还会给出第 4 个位置的新 token。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "即使只有 3 个草稿被接受，目标模型在首个分歧位置仍会产出 1 个新 token。"
+        }
+      ]
+    },
+    "pitfall": "端侧投机采样只有当草稿模型与目标模型**共享同一份分词器（Tokenizer）词表**时才能直接比较 logits 概率分布；否则必须做跨词表对齐，开销会抵消加速比。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果草稿长度 `K=5` 且 5 个草稿 token 全部被接受，一次目标模型前向验证共能产出几个新 token。",
+      "starterCode": "K = 5\nprint(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 个被接受的草稿加上大模型额外预测的 1 个 bonus token，共 K+1。"
+      ],
+      "solutionCode": "K = 5\nprint(K + 1)"
+    },
+    "review": {
+      "question": "为什么投机采样在内存带宽受限（Memory-bound）的端侧推理上能带来加速？",
+      "answer": "目标模型一次前向同时验证 K+1 个 token 的算力增量极小，却把权重读取次数压缩了最多 K+1 倍。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-decoding-draft.acceptance-criterion",
+    "title": "拒绝采样接受率与分布无损保证",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-speculative-decoding-draft.draft-verify-loop"
+    ],
+    "terms": [
+      "拒绝采样",
+      "接受率",
+      "无损加速"
+    ],
+    "hook": "草稿 token $x$ 的接受概率为 $\\min(1, p(x)/q(x))$（$p$ 为大模型，$q$ 为草稿模型）。若被拒绝，则从残差分布 $\\text{norm}(\\max(0, p - q))$ 重采样，严格保证最终输出分布与大模型**完全一致**。",
+    "predict": {
+      "language": "python",
+      "code": "p, q = 0.3, 0.6\naccept_prob = min(1.0, p / q)\nprint(round(accept_prob, 2))",
+      "options": [
+        {
+          "label": "0.5",
+          "isCorrect": true,
+          "feedback": "min(1.0, 0.3 / 0.6) = 0.5。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "当草稿模型高估该 token（q > p）时，接受概率会小于 1。"
+        }
+      ]
+    },
+    "pitfall": "在极低温度或贪心解码（`temperature=0`）下不要强行套用随机拒绝采样，直接比对 `argmax(p) == x` 即可获得更高有效接受率。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设大模型概率 `p=0.8`、草稿概率 `q=0.4`，计算 `min(1.0, p / q)` 并打印结果。",
+      "starterCode": "p, q = 0.8, 0.4\nprint(0.0)",
+      "expectedOutput": "1.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "因为 p >= q，比值大于 1，会被 min 截断为 1.0。"
+      ],
+      "solutionCode": "p, q = 0.8, 0.4\nprint(min(1.0, p / q))"
+    },
+    "review": {
+      "question": "当草稿 token 被拒绝时，应该从哪个分布重新采样修正 token 才能保证输出分布严格无损？",
+      "answer": "从归一化后的正残差分布 `norm(max(0, p - q))` 中重采样。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-speculative-decoding-draft.kv-cache-rollback",
+    "title": "KV Cache 回滚与端侧热预算权衡",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-speculative-decoding-draft.acceptance-criterion"
+    ],
+    "terms": [
+      "KV Cache 回滚",
+      "动态草稿长度",
+      "热节流"
+    ],
+    "hook": "一旦第 $j$ 个草稿 token 被拒绝，大模型与草稿模型必须**立刻丢弃 $j$ 之后的 KV Cache 槽位**，将游标回退到有效长度，防止脏状态污染下一轮注意力。",
+    "predict": {
+      "language": "python",
+      "code": "kv_len = 100\nK = 4\naccepted = 1\n# 丢弃未接受的 3 个草稿，加上新生成的 1 个 token\nnew_kv_len = kv_len + accepted + 1\nprint(new_kv_len)",
+      "options": [
+        {
+          "label": "102",
+          "isCorrect": true,
+          "feedback": "有效推进量为接受数 1 + 修正 token 1 = 2。"
+        },
+        {
+          "label": "104",
+          "isCorrect": false,
+          "feedback": "未接受的草稿 token 必须从 KV Cache 游标中回滚丢弃。"
+        }
+      ]
+    },
+    "pitfall": "在端侧连续触发高拒绝率（例如创意写作或生僻语言）时，草稿开销反而会让首字后延迟变慢并加剧发热；应根据滑动平均接受率**动态把 `K` 降为 0**（临时退回普通解码）。",
+    "drill": {
+      "language": "python",
+      "prompt": "原 KV 长度 `50`，草稿 `K=4`，实际接受 `2` 个，打印回滚并写入修正 token 后的有效长度。",
+      "starterCode": "kv_len, accepted = 50, 2\nprint(0)",
+      "expectedOutput": "53\n",
+      "validationMode": "exact",
+      "hints": [
+        "50 + 2 个接受 + 1 个修正/奖励 token。"
+      ],
+      "solutionCode": "kv_len, accepted = 50, 2\nprint(kv_len + accepted + 1)"
+    },
+    "review": {
+      "question": "在端侧长文本生成中，如何避免低接受率场景下投机采样带来的负优化？",
+      "answer": "监控近期滑动窗口接受率，当预期加速比低于 1 时动态缩短草稿步长 K 或暂时关闭草稿模型。"
+    }
+  }
+]

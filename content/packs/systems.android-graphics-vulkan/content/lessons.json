@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-graphics-vulkan.render-thread",
+    "title": "RenderThread 如何解耦主线程与 GPU 提交",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "RenderThread",
+      "DisplayList",
+      "双缓冲"
+    ],
+    "hook": "早期 Android 由主线程亲自把 OpenGL 指令发给 GPU，稍微卡一下动画就停住；引入 `RenderThread` 后，主线程只需录制轻量的 `DisplayList`，真正的 GPU 渲染与动画推进交给独立渲染线程。",
+    "predict": {
+      "language": "text",
+      "code": "引入独立 RenderThread 后，主线程在每一帧的职责主要是？",
+      "options": [
+        {
+          "label": "执行布局测量并录制轻量 DisplayList，同步给 RenderThread",
+          "isCorrect": true,
+          "feedback": "减少主线程直接等待 GPU 的时间。"
+        },
+        {
+          "label": "直接逐像素软光栅化绘制",
+          "isCorrect": false,
+          "feedback": "GPU 仍负责最终硬件光栅化。"
+        },
+        {
+          "label": "负责网络 TCP 握手",
+          "isCorrect": false,
+          "feedback": "主线程不做阻塞 I/O。"
+        }
+      ]
+    },
+    "pitfall": "`RenderThread` 虽然独立，但每一帧末尾主线程和渲染线程仍需短暂同步（`Sync` 阶段）交换最新的显示列表。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "输出 Android 负责把 DisplayList 异步提交给 GPU 的线程名（`RenderThread`）。",
+      "starterCode": "val threadName = \"MainNetworkThread\"",
+      "expectedOutput": "RenderThread\n",
+      "validationMode": "contains",
+      "hints": [
+        "把线程名改为 `\"RenderThread\"`。"
+      ],
+      "solutionCode": "val threadName = \"RenderThread\""
+    },
+    "review": {
+      "question": "`RenderThread` 相比全由主线程提交 GPU 命令的优势是什么？",
+      "answer": "将绘制命令录制与 GPU 提交解耦，并允许部分属性动画在主线程短暂繁忙时继续流畅运行。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-graphics-vulkan.explicit-vulkan",
+    "title": "Vulkan 显式管线与多线程命令录制",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-graphics-vulkan.render-thread"
+    ],
+    "terms": [
+      "Vulkan",
+      "Command Buffer",
+      "PSO"
+    ],
+    "hook": "OpenGL ES 依赖全局隐式状态机，驱动在运行时还要猜状态变化并偷偷重编 Shader；Vulkan 把状态提前固化成不可变的 `Pipeline State Object (PSO)`，并允许**多线程并行录制 Command Buffer**。",
+    "predict": {
+      "language": "text",
+      "code": "Vulkan 相比 OpenGL ES 降低 CPU 驱动开销的关键设计是？",
+      "options": [
+        {
+          "label": "显式管线状态（PSO）与预编译 SPIR-V，消除隐式状态猜测",
+          "isCorrect": true,
+          "feedback": "驱动更薄、多线程扩展性更好。"
+        },
+        {
+          "label": "完全不需要管理内存同步",
+          "isCorrect": false,
+          "feedback": "Vulkan 需要开发者显式管理 Barrier/Fence。"
+        },
+        {
+          "label": "只能在模拟器运行",
+          "isCorrect": false,
+          "feedback": "主流 Android 手机已广泛支持 Vulkan。"
+        }
+      ]
+    },
+    "pitfall": "Vulkan 不会替你隐藏同步错误；读写同一张纹理或缓冲区时漏掉内存屏障（Pipeline Barrier），画面会在不同 GPU 厂商上出现偶发闪烁或撕裂。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出 Vulkan 使用的中间字节码着色器格式名（`SPIR-V`）。",
+      "starterCode": "format = GLSL-text",
+      "expectedOutput": "SPIR-V\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `GLSL-text` 改为 `SPIR-V`。"
+      ],
+      "solutionCode": "format = SPIR-V"
+    },
+    "review": {
+      "question": "为什么 Vulkan 的 CPU 绘制提交开销通常低于 OpenGL ES？",
+      "answer": "Vulkan 使用显式 PSO 与预编译 SPIR-V，并支持多线程录制 Command Buffer，大幅减少驱动运行时状态校验。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-graphics-vulkan.triple-buffer",
+    "title": "双缓冲 vs 三缓冲消除偶发掉帧",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-graphics-vulkan.explicit-vulkan"
+    ],
+    "terms": [
+      "三缓冲",
+      "BufferQueue",
+      "VSync"
+    ],
+    "hook": "双缓冲下如果 GPU 偶发渲染慢了一丁点错过 VSync，CPU 下一帧只能干等屏幕释放缓冲区；加到**三缓冲**后，CPU 可以提前准备下一帧，有效缓解偶发卡顿（但略微增加 1 帧输入延迟与显存）。",
+    "predict": {
+      "language": "text",
+      "code": "开启三缓冲（Triple Buffering）的主要权衡是什么？",
+      "options": [
+        {
+          "label": "降低偶发超时导致的连续掉帧，但增加一份缓冲区显存与潜在延迟",
+          "isCorrect": true,
+          "feedback": "并非零成本魔法。"
+        },
+        {
+          "label": "显存占用减少一半",
+          "isCorrect": false,
+          "feedback": "需要多一块前台/后备缓冲区。"
+        },
+        {
+          "label": "让 GPU 计算速度翻倍",
+          "isCorrect": false,
+          "feedback": "只是平滑帧流水线抖动。"
+        }
+      ]
+    },
+    "pitfall": "如果应用**每一帧**都稳定超预算，三缓冲救不了帧率，反而只会让触摸响应固定慢上两帧，必须回到源头优化渲染负载。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出三缓冲在面对偶发超时帧时的缓冲槽位总数量（`3`）。",
+      "starterCode": "buffers = 2\nprint(buffers)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `2` 改为 `3`。"
+      ],
+      "solutionCode": "buffers = 3\nprint(buffers)"
+    },
+    "review": {
+      "question": "为什么三缓冲能缓解「偶发掉帧」，却救不了「持续帧率不足」？",
+      "answer": "偶发超时可靠多一帧缓冲吸收抖动；持续超时会导致队列长期满载，反而放大输入延迟。"
+    }
+  }
+]

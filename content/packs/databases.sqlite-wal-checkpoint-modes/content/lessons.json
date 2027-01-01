@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-wal-checkpoint-modes.four-modes",
+    "title": "PASSIVE / FULL / RESTART / TRUNCATE 四种模式",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "wal_checkpoint",
+      "PASSIVE",
+      "TRUNCATE"
+    ],
+    "hook": "SQLite 的 `PRAGMA wal_checkpoint(MODE)` 有四种渐进强度的模式：**`PASSIVE`** 绝不阻塞读者尽力而为；**`FULL`** 等当前写完并尝试刷完日志；**`RESTART`** 还会等旧读者结束以便重置 WAL 起点；**`TRUNCATE`** 最后把 `-wal` 文件截断为 0 字节。",
+    "predict": {
+      "language": "python",
+      "code": "modes = ['PASSIVE', 'FULL', 'RESTART', 'TRUNCATE']\nprint(modes[-1])",
+      "options": [
+        {
+          "label": "TRUNCATE",
+          "isCorrect": true,
+          "feedback": "只有 TRUNCATE 模式会顺带把磁盘上的 -wal 文件截断归零。"
+        },
+        {
+          "label": "PASSIVE",
+          "isCorrect": false,
+          "feedback": "PASSIVE 尽力回写但不截断文件。"
+        }
+      ]
+    },
+    "pitfall": "在高并发读写在线路径上频繁强跑 `TRUNCATE` checkpoint，会阻塞所有读写造成尖刺卡顿。",
+    "drill": {
+      "language": "python",
+      "prompt": "SQLite 提供的 `wal_checkpoint` 共有几种模式（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "PASSIVE、FULL、RESTART、TRUNCATE 共 4 种。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "哪种 `PRAGMA wal_checkpoint` 模式最适合在线业务运行期低干扰调用？",
+      "answer": "`PASSIVE`（不等待任何活跃读者或写者，能刷多少刷多少）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-wal-checkpoint-modes.auto-checkpoint",
+    "title": "wal_autocheckpoint 默认 1000 页自动触发",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-wal-checkpoint-modes.four-modes"
+    ],
+    "terms": [
+      "wal_autocheckpoint",
+      "4MB",
+      "写放大"
+    ],
+    "hook": "SQLite 默认设置 `wal_autocheckpoint = 1000`（当 `page_size=4KB` 时约 4MB），每当 `-wal` 日志攒够 1000 页就会自动在某个提交事务结尾触发一次 `PASSIVE` checkpoint。",
+    "predict": {
+      "language": "python",
+      "code": "pages, page_kb = 1000, 4\nprint(pages * page_kb)",
+      "options": [
+        {
+          "label": "4000",
+          "isCorrect": true,
+          "feedback": "默认 1000 个 4KB 页约为 4000KB（~4MB）。"
+        },
+        {
+          "label": "1000",
+          "isCorrect": false,
+          "feedback": "需乘以每页 4KB。"
+        }
+      ]
+    },
+    "pitfall": "如果把 `wal_autocheckpoint` 设为 `0` 关闭自动触发，却又没自己定期调度手动 checkpoint，`-wal` 文件会无限增长。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `page_size=4KB` 且调大 `wal_autocheckpoint=2000`，每次触发阈值约为多少 KB（`8000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8000\n",
+      "validationMode": "exact",
+      "hints": [
+        "2000 * 4 = 8000。"
+      ],
+      "solutionCode": "print(2000 * 4)"
+    },
+    "review": {
+      "question": "为什么关闭 `wal_autocheckpoint=0` 时必须自行在后台调度 checkpoint？",
+      "answer": "否则 `-wal` 日志永远不会合并回主库，导致磁盘膨胀与读性能退化。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-wal-checkpoint-modes.busy-check",
+    "title": "检查返回的 (busy, log, checkpointed) 三元组",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-wal-checkpoint-modes.auto-checkpoint"
+    ],
+    "terms": [
+      "busy 标志",
+      "长事务",
+      "监控告警"
+    ],
+    "hook": "执行 `PRAGMA wal_checkpoint(TRUNCATE)` 会返回 3 个整数：`(busy, log, checkpointed)`。只要 `busy == 1`，说明有其他活跃连接拦住了完整回收，切勿假定 `-wal` 已经被清空。",
+    "predict": {
+      "language": "python",
+      "code": "busy, log, ckpt = 1, 500, 320\nremaining = log - ckpt\nprint(busy, remaining)",
+      "options": [
+        {
+          "label": "1 180",
+          "isCorrect": true,
+          "feedback": "busy=1 表示被并发连接阻挡，仍有 180 页未能回写。"
+        },
+        {
+          "label": "0 0",
+          "isCorrect": false,
+          "feedback": "500 - 320 = 180。"
+        }
+      ]
+    },
+    "pitfall": "脚本只执行了 `wal_checkpoint` SQL 却完全忽略返回的 `busy` 标志，以为文件已缩零其实根本没成功。",
+    "drill": {
+      "language": "python",
+      "prompt": "checkpoint 返回 `(busy=1, log=800, checkpointed=650)`，还有多少页滞留在 `-wal`（`150`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "150\n",
+      "validationMode": "exact",
+      "hints": [
+        "800 - 650 = 150。"
+      ],
+      "solutionCode": "print(800 - 650)"
+    },
+    "review": {
+      "question": "`PRAGMA wal_checkpoint` 返回的第一个字段 `busy` 等于 `1` 表示什么？",
+      "answer": "表示由于存在活跃的并发读或写连接，checkpoint 未能完整完成。"
+    }
+  }
+]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "wmbk.unique-periodic-work",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.android-workmanager-expedited-backoff.backoff-policy",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "enqueueUniquePeriodicWork 防止重复注册",
-      "en": "Deduplicating Periodic Tasks"
+      "zh-CN": "EXPONENTIAL 指数退避防止雪崩重试"
     },
     "summary": {
-      "zh-CN": "使用 KEEP 或 UPDATE 策略注册唯一名称 HotspotPeriodicSync，避免每次冷启动叠加多个重复周期任务。",
-      "en": "Use enqueueUniquePeriodicWork with KEEP/UPDATE so cold starts never stack duplicate workers."
+      "zh-CN": "当同步任务遇到服务端 `5xx` 或临时断网时返回 `Result.retry()`，配合 `BackoffPolicy.EXPONENTIAL` 按 `10s -> 20s -> 40s -> 80s...` 拉开重试间隔，避免客户端集体打垮服务器。"
     },
     "objectives": [
       {
-        "zh-CN": "理解enqueueUniquePeriodicWork 防止重复注册的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Deduplicating Periodic Tasks"
+        "zh-CN": "Worker 遇到 HTTP 400 参数错误时应该返回 `Result.retry()` 还是 `Result.failure()`？"
       }
     ],
     "termIds": [
-      "term.wmbk.unique-work"
+      "term.BackoffPolicy.EXPONENTIAL",
+      "term.Retry",
+      "term.雪崩"
     ],
     "exampleIds": [
-      "ex.wmbk.unique-periodic-work.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmbk.unique-periodic-work.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-workmanager-expedited-backoff.backoff-policy.drill"
+    ]
   },
   {
-    "id": "wmbk.exponential-backoff-delay",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.android-workmanager-expedited-backoff.max-retry-cap",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "EXPONENTIAL 指数退避延迟与 5 小时封顶",
-      "en": "Exponential Backoff & 5-Hour Cap"
+      "zh-CN": "runAttemptCount 限制最大重试次数"
     },
     "summary": {
-      "zh-CN": "网络抖动返回 Result.retry() 时按 initialDelay * 2^(attempt-1) 退避，系统自动封顶在 5 小时内。",
-      "en": "Result.retry() backs off by initialDelay * 2^(attempt-1) up to WorkManager's 5-hour cap."
+      "zh-CN": "在 `doWork()` 中检查 `if (runAttemptCount >= 5) return Result.failure()`，防止某些异常任务永久躺在 WorkManager 数据库里反复空转。"
     },
     "objectives": [
       {
-        "zh-CN": "理解EXPONENTIAL 指数退避延迟与 5 小时封顶的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Exponential Backoff & 5-Hour Cap"
+        "zh-CN": "WorkManager 中通过哪一内置属性判断当前任务已重试了多少次？"
       }
     ],
     "termIds": [
-      "term.wmbk.exp-backoff"
+      "term.runAttemptCount",
+      "term.最大重试",
+      "term.死信处理"
     ],
     "exampleIds": [
-      "ex.wmbk.exponential-backoff-delay.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmbk.exponential-backoff-delay.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-workmanager-expedited-backoff.max-retry-cap.drill"
+    ]
   },
   {
-    "id": "wmbk.expedited-out-of-quota",
-    "domain": "systems",
+    "id": "systems.android-workmanager-expedited-backoff.idempotency-key",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST",
-      "en": "Out-of-Quota Fallback Policy"
+      "zh-CN": "重试任务必须保证服务端幂等"
     },
     "summary": {
-      "zh-CN": "当加急配额耗尽时选择降级为普通后台任务继续排队，而非直接抛出异常丢弃用户操作。",
-      "en": "Fall back to RUN_AS_NON_EXPEDITED_WORK_REQUEST when expedited quota runs out."
+      "zh-CN": "WorkManager 提供的是**至少一次（At-least-once）**执行语义。若上传请求在服务端已落库但响应包丢在半路，下次重试必须在 Header 带上同一 `Idempotency-Key` 防止重复扣款或产生双份记录。"
     },
     "objectives": [
       {
-        "zh-CN": "理解OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Out-of-Quota Fallback Policy"
+        "zh-CN": "为什么 WorkManager 任务提交的幂等键必须提前生成并放进 `inputData`？"
       }
     ],
     "termIds": [
-      "term.wmbk.out-of-quota"
+      "term.幂等键",
+      "term.At-least-once",
+      "term.去重"
     ],
     "exampleIds": [
-      "ex.wmbk.expedited-out-of-quota.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmbk.expedited-out-of-quota.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "wmbk.run-attempt-count-cap",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "runAttemptCount 上限保护避免无限重试耗电",
-      "en": "Capping runAttemptCount to Save Battery"
-    },
-    "summary": {
-      "zh-CN": "在 doWork() 中检查 runAttemptCount >= 5 时返回 Result.failure() 并记录诊断日志，防止死循环耗电。",
-      "en": "Return Result.failure() when runAttemptCount >= 5 to stop endless battery-draining retries."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解runAttemptCount 上限保护避免无限重试耗电的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Capping runAttemptCount to Save Battery"
-      }
-    ],
-    "termIds": [
-      "term.wmbk.attempt-cap"
-    ],
-    "exampleIds": [
-      "ex.wmbk.run-attempt-count-cap.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmbk.run-attempt-count-cap.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "wmbk.work-constraints-battery",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "NetworkType.CONNECTED 与电量约束组合",
-      "en": "Combining Network & Battery Constraints"
-    },
-    "summary": {
-      "zh-CN": "将 requiresBatteryNotLow=true 与 NetworkType.CONNECTED 绑定，确保热点抓取不在低电量时唤醒射频。",
-      "en": "Combine requiresBatteryNotLow and CONNECTED network constraints before waking radios."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解NetworkType.CONNECTED 与电量约束组合的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Combining Network & Battery Constraints"
-      }
-    ],
-    "termIds": [
-      "term.wmbk.work-constraints"
-    ],
-    "exampleIds": [
-      "ex.wmbk.work-constraints-battery.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmbk.work-constraints-battery.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "wmbk.workmanager-testing-driver",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "TestListenableWorkerBuilder 与 WorkManagerTestInitHelper",
-      "en": "Deterministic Worker Unit Testing"
-    },
-    "summary": {
-      "zh-CN": "测试中用 synchronous executor 驱动 WorkManager 并通过 TestDriver 手动触发约束满足与周期推进。",
-      "en": "Use TestDriver in tests to satisfy constraints and trigger periodic workers deterministically."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解TestListenableWorkerBuilder 与 WorkManagerTestInitHelper的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Deterministic Worker Unit Testing"
-      }
-    ],
-    "termIds": [
-      "term.wmbk.test-driver"
-    ],
-    "exampleIds": [
-      "ex.wmbk.workmanager-testing-driver.demo"
-    ],
-    "exerciseIds": [
-      "ex.wmbk.workmanager-testing-driver.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.systems.android-workmanager-expedited-backoff.idempotency-key.drill"
+    ]
   }
 ]

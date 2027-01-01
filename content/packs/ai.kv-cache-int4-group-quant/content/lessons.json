@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.kv-cache-int4-group-quant.group-quant",
+    "title": "为什么分组量化比整张量量化精度高",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "INT4",
+      "分组量化",
+      "离群值"
+    ],
+    "hook": "如果整张 KV 张量共用同一个缩放因子 `scale`，只要里面混进一个 `100.0` 的离群值，其余正常值（`0.1` 左右）全会被压扁成 `0`；**分组量化**每 `64` 或 `128` 个元素独立算一个 `scale`，把离群值影响锁死在小组内。",
+    "predict": {
+      "language": "python",
+      "code": "# 16 个元素的对称 INT4 量化（范围 -7..7），若 max_abs=14.0\nmax_abs = 14.0\nscale = max_abs / 7.0\nprint(scale)",
+      "options": [
+        {
+          "label": "2.0",
+          "isCorrect": true,
+          "feedback": "每个量化步长对应原始浮点值 2.0。"
+        },
+        {
+          "label": "7.0",
+          "isCorrect": false,
+          "feedback": "scale = max_abs / 7。"
+        },
+        {
+          "label": "0.5",
+          "isCorrect": false,
+          "feedback": "别把分子分母颠倒。"
+        }
+      ]
+    },
+    "pitfall": "`INT4` 只有 16 个离散刻度，若 `scale` 算成 `0`（全零小组），除零会导致整组直接变成 `NaN`——必须加极小值保护 `max(scale, 1e-8)`。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `max_abs = 21.0` 在对称 INT4（最大刻度 `7`）下的 `scale` 并打印（预期 `3.0`）。",
+      "starterCode": "max_abs = 21.0\nprint(max_abs / 15.0)",
+      "expectedOutput": "3.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "对称 INT4 正向最大刻度是 `7.0`。"
+      ],
+      "solutionCode": "max_abs = 21.0\nprint(max_abs / 7.0)"
+    },
+    "review": {
+      "question": "为什么 KV Cache 量化通常采用分组（per-group）而不是整张量共用一个 `scale`？",
+      "answer": "局部离群值只会影响自己所在的小组，不会拖垮整张张量的量化分辨率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.kv-cache-int4-group-quant.compression-ratio",
+    "title": "INT4 量化压缩率计算（含元数据开销）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.kv-cache-int4-group-quant.group-quant"
+    ],
+    "terms": [
+      "压缩比",
+      "metadata",
+      "FP16"
+    ],
+    "hook": "很多人口算「FP16 变 INT4 = 4 倍压缩」，其实每组还要额外存一个 FP16 `scale`（及可选零点 `zero_point`），真实压缩比会略低于 4 倍（例如 `group_size=64` 时约为 `3.76x`）。",
+    "predict": {
+      "language": "python",
+      "code": "# group_size=64: 原 FP16 占 64*16=1024 bits; INT4+FP16 scale 占 64*4+16=272 bits\nprint(round(1024 / 272, 2))",
+      "options": [
+        {
+          "label": "3.76",
+          "isCorrect": true,
+          "feedback": "元数据 scale 让实际压缩比略低于理论 4.0x。"
+        },
+        {
+          "label": "4.0",
+          "isCorrect": false,
+          "feedback": "忽略了每组 scale 的 16 bits 开销。"
+        },
+        {
+          "label": "2.0",
+          "isCorrect": false,
+          "feedback": "64*4=256，远小于 512。"
+        }
+      ]
+    },
+    "pitfall": "分组越细（如 `group_size=16`），精度越好，但 `scale` 元数据占比迅速上升，省显存收益随之下降。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `group_size = 128` 仅存 `INT4` 数值与每组 1 个 `FP16 scale` 的有效压缩比（保留 2 位小数，预期 `3.88`）。",
+      "starterCode": "orig = 128 * 16\nquant = 128 * 4\nprint(round(orig / quant, 2))",
+      "expectedOutput": "3.88\n",
+      "validationMode": "exact",
+      "hints": [
+        "在分母 `quant` 里加上每组 scale 的 `16` bits。"
+      ],
+      "solutionCode": "orig = 128 * 16\nquant = 128 * 4 + 16\nprint(round(orig / quant, 2))"
+    },
+    "review": {
+      "question": "把 `group_size` 从 128 缩小到 32，精度和显存压缩比会怎么变化？",
+      "answer": "量化误差降低（精度更好），但 `scale` 元数据变多导致有效压缩比下降。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.kv-cache-int4-group-quant.dequant-error",
+    "title": "反量化误差与长上下文累积效应",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.kv-cache-int4-group-quant.compression-ratio"
+    ],
+    "terms": [
+      "反量化",
+      "量化误差",
+      "Sink Token"
+    ],
+    "hook": "量化后再乘回 `scale` 恢复浮点称为**反量化**；在超长上下文中，开头少数「Attention Sink」token 权重极大，对其保持 FP16 高精度、其余历史 token 用 INT4，往往能用极小开销稳住输出质量。",
+    "predict": {
+      "language": "python",
+      "code": "x = 5.3\nscale = 1.0\nq = max(-7, min(7, round(x / scale)))\nx_hat = q * scale\nprint(round(abs(x - x_hat), 1))",
+      "options": [
+        {
+          "label": "0.3",
+          "isCorrect": true,
+          "feedback": "取整引入了 0.3 的单元素反量化误差。"
+        },
+        {
+          "label": "0.0",
+          "isCorrect": false,
+          "feedback": "round(5.3) = 5，与 5.3 存在舍入差。"
+        },
+        {
+          "label": "5.0",
+          "isCorrect": false,
+          "feedback": "反量化后 x_hat = 5.0。"
+        }
+      ]
+    },
+    "pitfall": "对 Key（K）和 Value（V）敏感度不同：通常 K 的离群通道更明显，往往需要更细的分组或按通道量化策略。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `x = 6.6` 在 `scale = 2.0` 对称 INT4 量化-反量化后的绝对误差（保留 1 位小数，预期 `0.6`）。",
+      "starterCode": "x, scale = 6.6, 2.0\nq = max(-7, min(7, round(x / scale)))\nx_hat = q * scale\nprint(round(x_hat, 1))",
+      "expectedOutput": "0.6\n",
+      "validationMode": "exact",
+      "hints": [
+        "把输出改为 `round(abs(x - x_hat), 1)`。"
+      ],
+      "solutionCode": "x, scale = 6.6, 2.0\nq = max(-7, min(7, round(x / scale)))\nx_hat = q * scale\nprint(round(abs(x - x_hat), 1))"
+    },
+    "review": {
+      "question": "为什么 KV Cache 量化里常对开头少数 Sink Token 保留高精度（如 FP16）？",
+      "answer": "这些 token 承担了不成比例的注意力权重，对其量化会产生放大的全局分布漂移。"
+    }
+  }
+]

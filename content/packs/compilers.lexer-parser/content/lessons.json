@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "compilers.lexer-parser.tokenizer",
+    "title": "手写词法扫描器（Lexer）切分 Token",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Lexer",
+      "Token",
+      "正则"
+    ],
+    "hook": "词法分析把原始字符流归并成带类型的 Token 序列（如关键字、标识符、数字、运算符），同时过滤空白与注释，简化后续语法解析器的负担。",
+    "predict": {
+      "language": "python",
+      "code": "import re\nprint(re.findall(r'\\d+|[+\\-*]|[a-zA-Z_]+', 'x = 12 + y'))",
+      "options": [
+        {
+          "label": "['x', '12', '+', 'y']",
+          "isCorrect": true,
+          "feedback": "未匹配 `=` 与空格，其余依次切出。"
+        },
+        {
+          "label": "['x', '=', '12', '+', 'y']",
+          "isCorrect": false,
+          "feedback": "正则中没有包含 `=` 字符。"
+        }
+      ]
+    },
+    "pitfall": "词法分析若忽略最长匹配原则（Maximal Munch），会把 `==` 拆成两个 `=`、把 `>=` 拆成 `>` 和 `=`；复合运算符必须放在单字符规则前面。",
+    "drill": {
+      "language": "python",
+      "prompt": "用正则提取 `'a+34*b'` 中所有标识符与数字 Token，用逗号拼接（`a,34,b`）。",
+      "starterCode": "import re\ns = 'a+34*b'\nprint('')",
+      "expectedOutput": "a,34,b\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `re.findall(r'[a-zA-Z_]+|\\d+', s)`。"
+      ],
+      "solutionCode": "import re\ns = 'a+34*b'\nprint(','.join(re.findall(r'[a-zA-Z_]+|\\d+', s)))"
+    },
+    "review": {
+      "question": "为什么需要把词法分析和语法分析拆成两个阶段？",
+      "answer": "关注点分离：词法阶段处理空白、注释、编码与字面量细节，语法阶段只需关注结构与优先级规则，代码更简洁高效。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compilers.lexer-parser.recursive-descent",
+    "title": "递归下降解析表达优先级",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compilers.lexer-parser.tokenizer"
+    ],
+    "terms": [
+      "递归下降",
+      "AST",
+      "优先级"
+    ],
+    "hook": "递归下降解析器通过函数调用层级自然编码运算符优先级：`expr` 解析 `+`/`-`，内部调用 `term` 解析 `*`/`/`，确保 `1 + 2 * 3` 先结合乘法。",
+    "predict": {
+      "language": "python",
+      "code": "tokens = ['1', '+', '2', '*', '3']\npos = 0\ndef parse_term():\n    global pos\n    v = int(tokens[pos]); pos += 1\n    while pos < len(tokens) and tokens[pos] == '*':\n        pos += 1; v *= int(tokens[pos]); pos += 1\n    return v\ndef parse_expr():\n    global pos\n    v = parse_term()\n    while pos < len(tokens) and tokens[pos] == '+':\n        pos += 1; v += parse_term()\n    return v\nprint(parse_expr())",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "`parse_term` 先算 `2*3=6`，再与 `1` 相加得 7。"
+        },
+        {
+          "label": "9",
+          "isCorrect": false,
+          "feedback": "如果先算 `1+2` 则违背了乘法优先级。"
+        }
+      ]
+    },
+    "pitfall": "直接写左递归文法（如 `expr -> expr + term`）会导致递归下降解析器无限递归栈溢出，必须改写成 `while` 循环或右递归形式。",
+    "drill": {
+      "language": "python",
+      "prompt": "用支持 `+` 与 `*` 的简单优先级计算，求出 `'2+3*4'` 的结果（打印 `14`）。",
+      "starterCode": "s = '2+3*4'\nprint(0)",
+      "expectedOutput": "14\n",
+      "validationMode": "exact",
+      "hints": [
+        "先按 `+` 拆分，再把每组乘法相乘后求和。"
+      ],
+      "solutionCode": "s = '2+3*4'\nprint(sum(eval('*'.join(p.split('*'))) for p in s.split('+')))"
+    },
+    "review": {
+      "question": "为什么递归下降无法直接处理左递归文法？",
+      "answer": "因为函数在消耗任何 Token 之前就会立即再次调用自身，触发无限递归（StackOverflow）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compilers.lexer-parser.ast-walk",
+    "title": "抽象语法树（AST）后序求值",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compilers.lexer-parser.recursive-descent"
+    ],
+    "terms": [
+      "AST",
+      "后序遍历",
+      "解释器"
+    ],
+    "hook": "解析生成的 AST 是一棵树：叶子是字面量，内部节点是运算符。通过递归后序遍历先求左右子树的值，再应用当前节点运算符即可完成解释执行。",
+    "predict": {
+      "language": "python",
+      "code": "def eval_ast(node):\n    if isinstance(node, int):\n        return node\n    op, l, r = node\n    return eval_ast(l) + eval_ast(r) if op == '+' else eval_ast(l) * eval_ast(r)\nprint(eval_ast(('+', 2, ('*', 3, 4))))",
+      "options": [
+        {
+          "label": "14",
+          "isCorrect": true,
+          "feedback": "先计算右子树 `3*4=12`，再加 `2` 得到 14。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "误把优先级当作左结合。"
+        }
+      ]
+    },
+    "pitfall": "AST 里只保留语义结构，不再保留括号与空白；若要构建代码格式化工具（Formatter）或 IDE 重构工具，则需要保留全部 Trivia 的 CST（具体语法树）。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 AST 节点 `('*', ('+', 2, 3), 4)` 的值并打印（`20`）。",
+      "starterCode": "node = ('*', ('+', 2, 3), 4)\nprint(0)",
+      "expectedOutput": "20\n",
+      "validationMode": "exact",
+      "hints": [
+        "后序递归：先算左右子节点再应用 `op`。"
+      ],
+      "solutionCode": "def eval_ast(n):\n    if isinstance(n, int): return n\n    op, l, r = n\n    return eval_ast(l) + eval_ast(r) if op == '+' else eval_ast(l) * eval_ast(r)\nnode = ('*', ('+', 2, 3), 4)\nprint(eval_ast(node))"
+    },
+    "review": {
+      "question": "AST 和 CST（具体语法树）的主要区别是什么？",
+      "answer": "AST 丢弃括号、分号、空白等纯粹语法细节只留语义结构；CST 完整保留源码每个 Token 与格式信息。"
+    }
+  }
+]

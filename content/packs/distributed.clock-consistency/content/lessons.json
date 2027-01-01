@@ -1,0 +1,146 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "distributed.clock-consistency.lamport",
+    "title": "Lamport 逻辑时钟的偏序更新",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Lamport",
+      "偏序",
+      "逻辑时钟"
+    ],
+    "hook": "物理时钟存在漂移，分布式节点无法直接用本地时间戳判断先后。Lamport 时钟用单调整数捕捉 happens-before 偏序：本地事件 `c += 1`，接收消息时 `c = max(c, msg_ts) + 1`。",
+    "predict": {
+      "language": "python",
+      "code": "local_c, msg_ts = 2, 5\nlocal_c = max(local_c, msg_ts) + 1\nprint(local_c)",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "取 max(2, 5) + 1 得到 6，保证接收事件晚于发送事件。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "仅本地加 1 会导致接收时间戳早于发送时间戳。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "未在取最大值后递增 1。"
+        }
+      ]
+    },
+    "pitfall": "Lamport 时钟满足 `a -> b => L(a) < L(b)`，但反之不成立：无法仅凭 `L(a) < L(b)` 断定两个事件一定存在因果关系（可能是并发事件）。",
+    "drill": {
+      "language": "python",
+      "prompt": "实现节点收到时间戳 `msg_ts = 7`、本地时钟 `local_c = 4` 后的新时钟值并打印（`8`）。",
+      "starterCode": "local_c, msg_ts = 4, 7\nprint(local_c)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "公式为 `max(local_c, msg_ts) + 1`。"
+      ],
+      "solutionCode": "local_c, msg_ts = 4, 7\nlocal_c = max(local_c, msg_ts) + 1\nprint(local_c)"
+    },
+    "review": {
+      "question": "Lamport 时钟能区分因果关系和并发关系吗？",
+      "answer": "不能。它只能保证因果事件有严格的大小关系，无法反向判定是否并发，区分并发需要向量时钟（Vector Clock）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.clock-consistency.vector",
+    "title": "向量时钟判定并发冲突",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.clock-consistency.lamport"
+    ],
+    "terms": [
+      "Vector Clock",
+      "并发",
+      "冲突检测"
+    ],
+    "hook": "向量时钟为 `N` 个节点维护长度为 `N` 的整数数组。若向量 `A` 的每一项都 `<= B` 且至少一项 `< B`，则 `A` 先于 `B`；若双方各有更大项，则它们是并发写冲突。",
+    "predict": {
+      "language": "python",
+      "code": "a, b = [2, 1], [1, 2]\na_le_b = all(x <= y for x, y in zip(a, b))\nb_le_a = all(y <= x for x, y in zip(a, b))\nprint(not a_le_b and not b_le_a)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "双方各有更大分量，互相不可比较，属于并发冲突。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "[2,1] 与 [1,2] 并不存在全分量偏序。"
+        }
+      ]
+    },
+    "pitfall": "向量时钟的空间与消息开销随节点数 `O(N)` 线性增长，因此在超大规模客户端场景通常需要裁剪（Dotted Version Vectors）或改用物理混合时钟（HLC）。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断向量 `a = [1, 3]` 与 `b = [2, 3]` 是否并发（打印 `False`）。",
+      "starterCode": "a, b = [1, 3], [2, 3]\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较两个方向是否都存在 `x <= y` 全成立。"
+      ],
+      "solutionCode": "a, b = [1, 3], [2, 3]\nprint(not all(x <= y for x, y in zip(a, b)) and not all(y <= x for x, y in zip(a, b)))"
+    },
+    "review": {
+      "question": "向量时钟在什么情况下需要触发业务冲突合并？",
+      "answer": "当两个版本向量互相不可比较（既不 `A <= B` 也不 `B <= A`）时，说明产生了并发写入，需要 LWW 或 CRDT/业务合并。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "distributed.clock-consistency.linearizability",
+    "title": "线性一致性与最终一致性权衡",
+    "difficulty": "intermediate",
+    "prereq": [
+      "distributed.clock-consistency.vector"
+    ],
+    "terms": [
+      "线性一致性",
+      "CAP",
+      "最终一致性"
+    ],
+    "hook": "线性一致性（Linearizability）要求系统看起来像只有一份副本，读操作一旦返回新值，后续任何读都必须看到不旧于它的值；最终一致性则允许短暂旧读以换取可用性与低延迟。",
+    "predict": {
+      "language": "python",
+      "code": "events = ['write(1)_start', 'write(1)_end', 'read()->0']\nprint('violation' if events[-1].endswith('0') else 'ok')",
+      "options": [
+        {
+          "label": "violation",
+          "isCorrect": true,
+          "feedback": "写操作已结束后，后续读仍返回旧值 0，违反线性一致性。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "只有在读与写时间区间重叠时，返回旧值才合法。"
+        }
+      ]
+    },
+    "pitfall": "把「顺序一致性」与「线性一致性」混为一谈：顺序一致性不要求尊重真实挂钟时间，只要存在一个全局一致的逻辑顺序即可；线性一致性还必须遵守实时先后。",
+    "drill": {
+      "language": "python",
+      "prompt": "给出写后读状态 `last_written = 42, read_val = 42`，检查是否满足线性一致性（打印 `ok`）。",
+      "starterCode": "last_written, read_val = 42, 42\nprint('check')",
+      "expectedOutput": "ok\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `read_val == last_written`。"
+      ],
+      "solutionCode": "last_written, read_val = 42, 42\nprint('ok' if read_val == last_written else 'stale')"
+    },
+    "review": {
+      "question": "为什么分布式锁通常要求线性一致性存储（如 etcd/ZooKeeper）？",
+      "answer": "因为锁的状态变更必须全局实时唯一可见，若读到陈旧锁状态会导致双主/互斥失效。"
+    }
+  }
+]

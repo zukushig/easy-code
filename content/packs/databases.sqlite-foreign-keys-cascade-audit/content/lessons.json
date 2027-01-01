@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-foreign-keys-cascade-audit.pragma-fk",
+    "title": "PRAGMA foreign_keys = ON 默认关闭陷阱",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "foreign_keys",
+      "连接级",
+      "SQLite"
+    ],
+    "hook": "出于历史兼容性考虑，SQLite **默认关闭**外键约束强制检查。即使建表写了 `REFERENCES parent(id)`，不在每个新连接上执行 `PRAGMA foreign_keys = ON;` 就不会生效。",
+    "predict": {
+      "language": "python",
+      "code": "fk_enabled = False\nprint('enforced' if fk_enabled else 'ignored')",
+      "options": [
+        {
+          "label": "ignored",
+          "isCorrect": true,
+          "feedback": "未显式开启 PRAGMA foreign_keys 时声明的外键会被忽略。"
+        },
+        {
+          "label": "enforced",
+          "isCorrect": false,
+          "feedback": "SQLite 默认不强制检查外键。"
+        }
+      ]
+    },
+    "pitfall": "在连接池中只给主连接执行了一次 `PRAGMA foreign_keys = ON;`，其他工作线程新建的连接依然处于关闭状态。",
+    "drill": {
+      "language": "python",
+      "prompt": "若连接池有 4 个连接，全部都要强制外键检查需执行几次 PRAGMA（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "每个连接都要单独开启。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "在 SQLite 中建表时声明了 REFERENCES 外键，为何仍能插入不存在的父 ID？",
+      "answer": "因为 SQLite 默认关闭外键强制执行，必须在每个连接上显式运行 PRAGMA foreign_keys = ON。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-foreign-keys-cascade-audit.cascade-index",
+    "title": "ON DELETE CASCADE 与子表索引",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-foreign-keys-cascade-audit.pragma-fk"
+    ],
+    "terms": [
+      "ON DELETE CASCADE",
+      "级联删除",
+      "子表索引"
+    ],
+    "hook": "删除父表记录时，`ON DELETE CASCADE` 会自动删除所有引用它的子表行。SQLite 不会自动为外键列创建索引，子表数据量大时删除父行会退化为全表扫描。",
+    "predict": {
+      "language": "python",
+      "code": "parent = {1}\nchildren = [(10, 1), (11, 1), (12, 2)]\nremain = [c for c in children if c[1] != 1]\nprint(len(remain))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "父行 1 删除后级联清掉 (10,1) 与 (11,1)，仅剩 (12,2)。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "级联删除会同步清理引用它的子行。"
+        }
+      ]
+    },
+    "pitfall": "误对核心历史审计表使用 `ON DELETE CASCADE`，一次误删父账号就会连带永久蒸发全部账单或日志。",
+    "drill": {
+      "language": "python",
+      "prompt": "子表共有 5 行，其中 3 行引用被删父行，级联删除后子表剩几行（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 - 3 = 2。"
+      ],
+      "solutionCode": "print(5 - 3)"
+    },
+    "review": {
+      "question": "使用 ON DELETE CASCADE 时为什么建议给子表外键列手动建索引？",
+      "answer": "SQLite 不会自动索引外键列，无索引时每次删除父行都要全表扫描子表。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-foreign-keys-cascade-audit.orphan-audit",
+    "title": "PRAGMA foreign_key_check 审计孤立行",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-foreign-keys-cascade-audit.pragma-fk"
+    ],
+    "terms": [
+      "foreign_key_check",
+      "孤立行",
+      "数据修复"
+    ],
+    "hook": "从旧版未开外键的数据库升级后，先运行 `PRAGMA foreign_key_check;` 找出所有违反引用完整性的孤立子行，清理完毕再开启强约束。",
+    "predict": {
+      "language": "python",
+      "code": "parents = {1, 2}\nchildren = [1, 2, 99]\norphans = [x for x in children if x not in parents]\nprint(orphans)",
+      "options": [
+        {
+          "label": "[99]",
+          "isCorrect": true,
+          "feedback": "父 ID 99 不存在，属于孤立行。"
+        },
+        {
+          "label": "[]",
+          "isCorrect": false,
+          "feedback": "99 没有对应的父记录。"
+        }
+      ]
+    },
+    "pitfall": "在存在历史孤立行的库上直接打开外键约束进行全表迁移，会在执行到关联更新时突然抛 `FOREIGN KEY constraint failed`。",
+    "drill": {
+      "language": "python",
+      "prompt": "父表 ID `{10, 20}`，子表引用 `[10, 30, 20, 40]`，统计孤立行数量（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "30 和 40 不在父表集合中。"
+      ],
+      "solutionCode": "p = {10, 20}\nprint(sum(1 for x in [10, 30, 20, 40] if x not in p))"
+    },
+    "review": {
+      "question": "SQLite 提供的哪条内置命令可以一次性扫描全库的外键违规行？",
+      "answer": "PRAGMA foreign_key_check;"
+    }
+  }
+]

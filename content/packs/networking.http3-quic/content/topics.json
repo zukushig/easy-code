@@ -1,176 +1,71 @@
 [
   {
-    "id": "quic.cid.routing",
-    "domain": "networking",
+    "id": "networking.http3-quic.udp-hol",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "QUIC 连接 ID 与四元组解耦",
-      "en": "QUIC Connection ID Routing"
+      "zh-CN": "基于 UDP 消除跨流队头阻塞"
     },
     "summary": {
-      "zh-CN": "QUIC 用 Connection ID 标识连接，即使客户端从 Wi-Fi 切到 5G 仍可继续传输。",
-      "en": "QUIC identifies sessions by Connection ID rather than 4-tuple."
+      "zh-CN": "QUIC 运行在 UDP 之上，在用户态独立管理每条 Stream 的可靠重传。当 Stream 1 丢包重传时，Stream 2 的数据依然可以立即交付给应用层。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟客户端 IP 变化后仍命中同一连接上下文",
-        "en": "Route packet by CID after client IP change"
+        "zh-CN": "HTTP/3 为什么选择建立在 UDP 而不是改造 TCP？"
       }
     ],
     "termIds": [
-      "term.quic-cid"
+      "term.QUIC",
+      "term.HTTP/3",
+      "term.队头阻塞"
     ],
     "exampleIds": [
-      "ex.quic.cid.routing.demo"
-    ],
-    "exerciseIds": [
-      "ex.quic.cid.routing.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.networking.http3-quic.udp-hol.drill"
+    ]
   },
   {
-    "id": "quic.zero.rtt",
-    "domain": "networking",
+    "id": "networking.http3-quic.zero-rtt",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "0-RTT 会话票据重放窗口校验",
-      "en": "0-RTT Ticket & Replay Window"
+      "zh-CN": "1-RTT 握手与 0-RTT 复连"
     },
     "summary": {
-      "zh-CN": "0-RTT 允许首包携带幂等请求数据，但必须防重放并限制非幂等操作。",
-      "en": "0-RTT sends early data in first flight with replay-window checks."
+      "zh-CN": "QUIC 把传输握手和 TLS 1.3 加密握手合并：首次连接只需 1-RTT（相比 TCP+TLS1.2 的 3-RTT），重连会话甚至可在首包直接携带应用数据（0-RTT）。"
     },
     "objectives": [
       {
-        "zh-CN": "实现基于时间戳窗口与已见票据集合的 0-RTT 校验",
-        "en": "Validate 0-RTT early data against replay window"
+        "zh-CN": "0-RTT 请求面临什么安全风险？"
       }
     ],
     "termIds": [
-      "term.quic-0rtt"
+      "term.TLS 1.3",
+      "term.0-RTT",
+      "term.Handshake"
     ],
     "exampleIds": [
-      "ex.quic.zero.rtt.demo"
-    ],
-    "exerciseIds": [
-      "ex.quic.zero.rtt.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.networking.http3-quic.zero-rtt.drill"
+    ]
   },
   {
-    "id": "quic.stream.hol",
-    "domain": "networking",
+    "id": "networking.http3-quic.conn-migration",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "独立流复用消除传输层队头阻塞",
-      "en": "Independent Streams Eliminate HOL Blocking"
+      "zh-CN": "Connection ID 无缝网络切换"
     },
     "summary": {
-      "zh-CN": "单条流丢包只暂停该流重组，其余已完整到达的流可立即交付应用层。",
-      "en": "Packet loss on one QUIC stream does not stall other ready streams."
+      "zh-CN": "手机从 Wi-Fi 切到 5G 时源 IP 会变，传统 TCP 四元组立即断连。QUIC 用随机生成的 Connection ID 标识会话，IP 改变后连接依然不断。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟流 0 丢包时流 4 仍可立即交付",
-        "en": "Deliver stream 4 even while stream 0 waits for retransmit"
+        "zh-CN": "QUIC 的连接迁移对移动端 App 有什么实际意义？"
       }
     ],
     "termIds": [
-      "term.quic-hol"
+      "term.CID",
+      "term.连接迁移",
+      "term.弱网"
     ],
     "exampleIds": [
-      "ex.quic.stream.hol.demo"
-    ],
-    "exerciseIds": [
-      "ex.quic.stream.hol.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "quic.qpack.static",
-    "domain": "networking",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "QPACK 静态表头部压缩编码",
-      "en": "QPACK Static Table Header Encoding"
-    },
-    "summary": {
-      "zh-CN": "HTTP/3 使用 QPACK 静态索引表代替明文高频头部字符串，显著减小首包体积。",
-      "en": "QPACK maps common HTTP headers to compact static table indices."
-    },
-    "objectives": [
-      {
-        "zh-CN": "实现简化的 QPACK 静态表索引编解码",
-        "en": "Encode/decode HTTP headers via QPACK static indices"
-      }
-    ],
-    "termIds": [
-      "term.quic-qpack"
-    ],
-    "exampleIds": [
-      "ex.quic.qpack.static.demo"
-    ],
-    "exerciseIds": [
-      "ex.quic.qpack.static.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "quic.cc.aimd",
-    "domain": "networking",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "拥塞窗口 AIMD 演进模拟",
-      "en": "Congestion Window AIMD Simulation"
-    },
-    "summary": {
-      "zh-CN": "确认无丢包时窗口线性增长，发生丢包时窗口乘性减半以快速退让带宽。",
-      "en": "Additive increase on ACK and multiplicative decrease on loss."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟 4 个 RTT 周期内的 cwnd 变化",
-        "en": "Simulate cwnd across ACK and loss events"
-      }
-    ],
-    "termIds": [
-      "term.quic-cc"
-    ],
-    "exampleIds": [
-      "ex.quic.cc.aimd.demo"
-    ],
-    "exerciseIds": [
-      "ex.quic.cc.aimd.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "quic.migration.challenge",
-    "domain": "networking",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "连接迁移 PATH_CHALLENGE 路径验证",
-      "en": "Connection Migration PATH_CHALLENGE"
-    },
-    "summary": {
-      "zh-CN": "服务端向新地址发送随机挑战字节，收到匹配的 PATH_RESPONSE 后才切换发送路径。",
-      "en": "Verify peer reachability on new address with PATH_CHALLENGE/RESPONSE."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验新网络路径的挑战响应令牌",
-        "en": "Verify PATH_RESPONSE token before switching path"
-      }
-    ],
-    "termIds": [
-      "term.quic-migration"
-    ],
-    "exampleIds": [
-      "ex.quic.migration.challenge.demo"
-    ],
-    "exerciseIds": [
-      "ex.quic.migration.challenge.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.networking.http3-quic.conn-migration.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.multimodal-vlm-audio.vit-patch-tokens",
+    "title": "ViT 把图片切成 Patch 方块转换成“视觉词元”",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "ViT",
+      "Patch Token",
+      "VLM"
+    ],
+    "hook": "视觉大模型（VLM）怎么“看图”？先由 ViT 编码器把 `224 x 224` 图像切成 `14 x 14` 的小方块（Patch），每块线性投影成一个向量——整张图就变成了 **`16 x 16 = 256` 个视觉 token**，再通过 Projector 拼进 LLM 当文本 token 一起读！",
+    "predict": {
+      "language": "python",
+      "code": "img, patch = 336, 14\ntokens = (img // patch) ** 2\nprint(tokens)",
+      "options": [
+        {
+          "label": "576",
+          "isCorrect": true,
+          "feedback": "(336/14)^2 = 24^2 = 576 个视觉 token。"
+        },
+        {
+          "label": "24",
+          "isCorrect": false,
+          "feedback": "别忘了宽高二维都需要切分，是 24 * 24 = 576。"
+        }
+      ]
+    },
+    "pitfall": "一张高分辨率 4K 截图如果直接原图切 Patch，会炸出**上万个视觉 token**瞬间撑爆端侧 KV Cache；必须配合动态分块与 **Token Merging** 压缩。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果输入图像尺寸为 `448 x 448`，Patch 大小 `16 x 16`，一共产生多少个视觉 token（`784`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "784\n",
+      "validationMode": "exact",
+      "hints": [
+        "28 * 28 = 784。"
+      ],
+      "solutionCode": "print((448 // 16) ** 2)"
+    },
+    "review": {
+      "question": "多模态大模型中视觉 Projector（连接器）模块的作用是什么？",
+      "answer": "将视觉编码器（ViT）输出的图像特征向量对齐映射到语言模型（LLM）能够理解的文本词嵌入维度与语义空间。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.multimodal-vlm-audio.audio-tokenizer-discrete",
+    "title": "音频离散编码（RVQ）让大模型原生听懂语气与笑声",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.multimodal-vlm-audio.vit-patch-tokens"
+    ],
+    "terms": [
+      "RVQ",
+      "Audio Token",
+      "端到端语音"
+    ],
+    "hook": "传统“语音 -> ASR 文字 -> LLM -> TTS 语音”链路丢光了情绪、停顿与口音，还多出 1 秒延迟。现代原生多模态模型用 **RVQ 神经音频编码器**把声音压成离散音频 token，直接与文本共享自回归预测。",
+    "predict": {
+      "language": "python",
+      "code": "fps, secs = 50, 4\nprint(fps * secs)",
+      "options": [
+        {
+          "label": "200",
+          "isCorrect": true,
+          "feedback": "50 Hz 帧率下 4 秒音频对应 200 个基础时间步 token。"
+        },
+        {
+          "label": "54",
+          "isCorrect": false,
+          "feedback": "50 * 4 = 200。"
+        }
+      ]
+    },
+    "pitfall": "多层残差向量量化（RVQ）的码本层数越多音质越好，但序列长度也会成倍增加（需交错或延迟模式并行预测）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果音频 codec 每秒输出 `25` 帧、每帧 `4` 层码本，一段 `5` 秒语音总计多少个离散码本 token（`500`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "500\n",
+      "validationMode": "exact",
+      "hints": [
+        "25 * 4 * 5 = 500。"
+      ],
+      "solutionCode": "print(25 * 4 * 5)"
+    },
+    "review": {
+      "question": "端到端原生多模态语音模型相比级联（ASR -> LLM -> TTS）方案有哪些核心优势？",
+      "answer": "保留了语气、情绪、环境音等非文字副语言信息，并大幅降低端到端对话响应延迟。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.multimodal-vlm-audio.visual-token-pruning",
+    "title": "剔除纯背景冗余视觉 Token 让 VLM 首字推理翻倍",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.multimodal-vlm-audio.audio-tokenizer-discrete"
+    ],
+    "terms": [
+      "Token Pruning",
+      "背景冗余",
+      "TTFT 加速"
+    ],
+    "hook": "一张照片里往往有 60%+ 是纯白墙或蓝天背景。在进入 LLM 中深层前，按注意力重要性丢弃或合并相似的冗余视觉 token，几乎**零掉点**就能把 Prefill 首字耗时压到一半！",
+    "predict": {
+      "language": "python",
+      "code": "orig, pruned_ratio = 576, 0.5\nprint(int(orig * pruned_ratio))",
+      "options": [
+        {
+          "label": "288",
+          "isCorrect": true,
+          "feedback": "剪枝 50% 后仅剩 288 个高信息量视觉 token 进入后续层。"
+        },
+        {
+          "label": "576",
+          "isCorrect": false,
+          "feedback": "剪枝会显著缩减进入 LLM 的视觉 token 数量。"
+        }
+      ]
+    },
+    "pitfall": "涉及 **OCR 小字识别**或精密 UI 点击定位的任务，过度剪枝可能误删关键小文字块，需动态调低剪枝率。",
+    "drill": {
+      "language": "python",
+      "prompt": "一张含 `1000` 个视觉 token 的图片，若经 Token Pruning 丢掉 `60%` 背景块，保留多少个 token（`400`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "400\n",
+      "validationMode": "exact",
+      "hints": [
+        "1000 * (1 - 0.6) = 400。"
+      ],
+      "solutionCode": "print(int(1000 * 0.4))"
+    },
+    "review": {
+      "question": "对多模态大模型执行激进的视觉 Token 剪枝时，哪类任务最容易受到负面影响？",
+      "answer": "密集小字 OCR 文档识别、图表小数字读取或精细 GUI 像素定位任务。"
+    }
+  }
+]

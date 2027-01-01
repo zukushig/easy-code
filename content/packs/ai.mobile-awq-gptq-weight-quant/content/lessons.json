@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-awq-gptq-weight-quant.salient-weights",
+    "title": "AWQ：保护 1% 显著权重通道",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "AWQ",
+      "激活感知",
+      "INT4"
+    ],
+    "hook": "依据校准集激活幅值保护那 1% 关键通道，压到 INT4 几乎不掉精度。",
+    "predict": {
+      "language": "text",
+      "code": "AWQ 决定哪些权重通道更重要主要依据什么？",
+      "options": [
+        {
+          "label": "校准数据的激活幅值（Activation）",
+          "isCorrect": true,
+          "feedback": "而非单纯看权重绝对值。"
+        },
+        {
+          "label": "文件行号",
+          "isCorrect": false,
+          "feedback": "与存储顺序无关。"
+        }
+      ]
+    },
+    "pitfall": "等效缩放把显著通道放大后再量化，推理不引入混合精度分支。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 AWQ 识别显著权重通道依赖的信号名（`activation`）。",
+      "starterCode": "signal = 'filename'",
+      "expectedOutput": "activation\n",
+      "validationMode": "exact",
+      "hints": [
+        "改为 `'activation'`。"
+      ],
+      "solutionCode": "signal = 'activation'"
+    },
+    "review": {
+      "question": "为什么 AWQ 叫 Activation-aware Weight Quantization？",
+      "answer": "它根据输入激活分布来保护关键通道。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-awq-gptq-weight-quant.gptq-hessian",
+    "title": "GPTQ：逐列量化并补偿误差",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-awq-gptq-weight-quant.salient-weights"
+    ],
+    "terms": [
+      "GPTQ",
+      "Hessian",
+      "误差补偿"
+    ],
+    "hook": "GPTQ 近似计算 Hessian，每量化一列就用剩余未量化列把误差补偿回去。",
+    "predict": {
+      "language": "text",
+      "code": "GPTQ 相比简单四舍五入（RTN）最核心的改进是？",
+      "options": [
+        {
+          "label": "量化后动态补偿剩余权重误差",
+          "isCorrect": true,
+          "feedback": "大幅减轻低比特下的累积退化。"
+        },
+        {
+          "label": "把模型改成随机权重",
+          "isCorrect": false,
+          "feedback": "完全相反。"
+        }
+      ]
+    },
+    "pitfall": "校准集语言/领域与上线业务不搭会导致低比特精度明显下滑。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 GPTQ 指导误差补偿方向的关键矩阵名（`Hessian`）。",
+      "starterCode": "mat = 'Identity'",
+      "expectedOutput": "Hessian\n",
+      "validationMode": "exact",
+      "hints": [
+        "改为 `'Hessian'`。"
+      ],
+      "solutionCode": "mat = 'Hessian'"
+    },
+    "review": {
+      "question": "为什么量化校准集要贴近目标业务分布？",
+      "answer": "误差补偿与缩放统计量都由校准集激活得出。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-awq-gptq-weight-quant.w4a16",
+    "title": "W4A16 混合推理：权重 4 位、激活 16 位",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-awq-gptq-weight-quant.gptq-hessian"
+    ],
+    "terms": [
+      "W4A16",
+      "Memory-Bound",
+      "端侧推理"
+    ],
+    "hook": "权重 4-bit 省 4 倍带宽，算子寄存器里解包为 FP16 与激活乘加，兼顾速度与精度。",
+    "predict": {
+      "language": "python",
+      "code": "print(round(4.0 * 0.5, 1))",
+      "options": [
+        {
+          "label": "2.0",
+          "isCorrect": true,
+          "feedback": "4B 参数 4-bit 约需 2GB 权重内存。"
+        },
+        {
+          "label": "8.0",
+          "isCorrect": false,
+          "feedback": "8GB 是 FP16 大小。"
+        }
+      ]
+    },
+    "pitfall": "估算总内存要加上 KV Cache 与运行时工作区。",
+    "drill": {
+      "language": "python",
+      "prompt": "估算 8B 参数模型在纯 4-bit 下的理论权重体积（GB，预期 `4.0`）。",
+      "starterCode": "params_b = 8.0\nprint(params_b * 2.0)",
+      "expectedOutput": "4.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "INT4 每参数占 `0.5` 字节。"
+      ],
+      "solutionCode": "params_b = 8.0\nprint(params_b * 0.5)"
+    },
+    "review": {
+      "question": "W4A16 对 LLM 哪个阶段收益最大？",
+      "answer": "显存带宽受限的 Decode 阶段。"
+    }
+  }
+]

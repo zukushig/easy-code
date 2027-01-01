@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-preview-screenshot.golden-baseline",
+    "title": "Golden 基准图与像素回归门禁",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Golden Image",
+      "截图测试",
+      "UI 回归"
+    ],
+    "hook": "截图回归测试先为 `@Preview` 渲染并提交一套 Golden 基准图；每次 CI 改动重新渲染后逐像素比对，把间距偏移、颜色错乱或文字截断提前拦截在 PR 阶段。",
+    "predict": {
+      "language": "python",
+      "code": "diff_pixels = 0\ntotal_pixels = 10000\nprint(diff_pixels / total_pixels == 0.0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "差异像素占比为 0%，UI 与基准图完全一致。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "diff_pixels 为 0。"
+        }
+      ]
+    },
+    "pitfall": "直接在本地 macOS/Windows 与 Linux CI 间混用基准图，可能因为字体抗锯齿库差异导致大量误报；应统一在同环境容器或相同渲染器下生成。",
+    "drill": {
+      "language": "python",
+      "prompt": "10000 个像素中有 `25` 个像素不同，计算差异百分比（`0.25`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0.25\n",
+      "validationMode": "exact",
+      "hints": [
+        "25 / 10000 * 100。"
+      ],
+      "solutionCode": "print(25 / 10000 * 100)"
+    },
+    "review": {
+      "question": "跨操作系统生成 Compose 截图测试 Golden 图容易遇到什么问题？",
+      "answer": "不同平台的字体渲染与抗锯齿细微差异可能导致像素级误报失败。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-preview-screenshot.diff-threshold",
+    "title": "差异阈值与动态时钟冻结",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-compose-preview-screenshot.golden-baseline"
+    ],
+    "terms": [
+      "容忍阈值",
+      "固定数据",
+      "确定性"
+    ],
+    "hook": "设置极小的抗锯齿容忍阈值（如 `0.1%`）能减少无意义抖动；同时 `@Preview` 中必须注入固定时间、固定随机数与静态头像，杜绝每次运行都必然失败的 Flaky 截图。",
+    "predict": {
+      "language": "python",
+      "code": "diff_pct = 0.08\nthreshold = 0.10\nprint(diff_pct <= threshold)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "0.08% 落在 0.10% 容忍阈值内，门禁放行。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "0.08 <= 0.10 成立。"
+        }
+      ]
+    },
+    "pitfall": "把容忍阈值放宽到 `5%` 甚至更高，会让图标丢失、按钮文字消失等严重视觉 Bug 悄悄蒙混过关。",
+    "drill": {
+      "language": "python",
+      "prompt": "阈值为 `0.5%`，实际差异 `0.6%` 时，输出 `fail` 否则 `pass`（`fail`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "fail\n",
+      "validationMode": "exact",
+      "hints": [
+        "0.6 > 0.5。"
+      ],
+      "solutionCode": "print('pass' if 0.6 <= 0.5 else 'fail')"
+    },
+    "review": {
+      "question": "为什么截图回归测试里的 `@Preview` 禁止直接读取 `System.currentTimeMillis()`？",
+      "answer": "实时变化的时钟会让每次渲染出来的画面都不同，导致测试永远失败（flaky）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-compose-preview-screenshot.matrix-coverage",
+    "title": "深浅色与大字体多态矩阵覆盖",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-compose-preview-screenshot.diff-threshold"
+    ],
+    "terms": [
+      "Dark Mode",
+      "Font Scale",
+      "Multipreview"
+    ],
+    "hook": "利用 `@Preview` 多配置组合同时生成浅色/深色主题与 `fontScale = 1.5f` 大字体截图，一次 PR 即可验证暗黑对比度和无障碍文字是否溢出裁剪。",
+    "predict": {
+      "language": "python",
+      "code": "themes = 2\nfont_scales = 3\nprint(themes * font_scales)",
+      "options": [
+        {
+          "label": "6",
+          "isCorrect": true,
+          "feedback": "2 种主题 × 3 种字体缩放共生成 6 张回归截图。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "组合数量是相乘而非相加。"
+        }
+      ]
+    },
+    "pitfall": "给所有几百个组件都做全维度笛卡尔积截图会让 CI 时长和仓库二进制体积剧增；建议对核心设计系统组件做全矩阵，业务页抽样关键状态。",
+    "drill": {
+      "language": "python",
+      "prompt": "2 种语言 × 2 种主题 × 2 种字体大小共生成几张截图（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 * 2 * 2 = 8。"
+      ],
+      "solutionCode": "print(2 * 2 * 2)"
+    },
+    "review": {
+      "question": "截图测试中加入 `fontScale = 1.5f` 配置主要为了提前拦截什么问题？",
+      "answer": "拦截无障碍大字体模式下按钮换行、文本截断或固定高度容器溢出。"
+    }
+  }
+]

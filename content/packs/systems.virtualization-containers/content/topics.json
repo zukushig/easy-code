@@ -1,176 +1,71 @@
 [
   {
-    "id": "virt.namespace.pid",
-    "domain": "systems",
+    "id": "systems.virtualization-containers.vm-vs-container-stack",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "PID Namespace 进程视图隔离",
-      "en": "PID Namespace Process Isolation"
+      "zh-CN": "虚拟机与容器在抽象层上的根本区别"
     },
     "summary": {
-      "zh-CN": "容器内首进程视自身 PID 为 1，而宿主机视角仍映射为独立全局 PID。",
-      "en": "Inside the namespace init sees PID 1 while host tracks global PID."
+      "zh-CN": "虚拟机通过 **Hypervisor** 虚拟出一整套硬件并跑**独立 Guest OS 内核**；容器直接复用宿主机内核，用进程隔离原语实现轻量打包，因此启动速度从**几十秒缩到几百毫秒**。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟宿主机与容器命名空间 PID 映射表",
-        "en": "Map host PIDs to container namespace PIDs"
+        "zh-CN": "面对运行不可信第三方代码的在线评测沙箱，为什么通常不能仅依赖默认 Docker 容器？"
       }
     ],
     "termIds": [
-      "term.virt-namespace"
+      "term.虚拟机",
+      "term.容器",
+      "term.Hypervisor"
     ],
     "exampleIds": [
-      "ex.virt.namespace.pid.demo"
-    ],
-    "exerciseIds": [
-      "ex.virt.namespace.pid.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.virtualization-containers.vm-vs-container-stack.drill"
+    ]
   },
   {
-    "id": "virt.cgroups.mem",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Cgroups v2 内存硬限与 OOM 判定",
-      "en": "Cgroups v2 Memory Hard Limit"
-    },
-    "summary": {
-      "zh-CN": "当工作集加页缓存超过 memory.max 硬限时，内核触发 OOM Killer 终止超限进程。",
-      "en": "Trigger OOM when memory usage exceeds cgroup memory.max limit."
-    },
-    "objectives": [
-      {
-        "zh-CN": "检查进程内存申请是否触发 cgroup memory.max 限制",
-        "en": "Check if allocation breaches cgroup memory.max"
-      }
-    ],
-    "termIds": [
-      "term.virt-cgroups"
-    ],
-    "exampleIds": [
-      "ex.virt.cgroups.mem.demo"
-    ],
-    "exerciseIds": [
-      "ex.virt.cgroups.mem.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "virt.overlayfs.cow",
-    "domain": "systems",
+    "id": "systems.virtualization-containers.seccomp-capabilities",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "OverlayFS 联合挂载与写时复制",
-      "en": "OverlayFS Union Mount & CoW"
+      "zh-CN": "收紧攻击面：Capabilities 最小特权与 Seccomp"
     },
     "summary": {
-      "zh-CN": "只读 Lower 层共享镜像，修改文件时复制到可写 Upper 层并覆盖合并视图。",
-      "en": "Share read-only lower layers and copy-on-write edits to upper layer."
+      "zh-CN": "容器里的 `root` 并不是全能的：Docker 会默认剥离 `CAP_SYS_ADMIN` 等高危能力，并用 **seccomp-bpf** 过滤掉几十个高风险系统调用，把逃逸难度抬高几个量级。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟读取 Lower/Upper 联合视图及写入遮蔽",
-        "en": "Simulate OverlayFS lower/upper merge and whiteout"
+        "zh-CN": "在生产容器配置中，为什么应严格避免使用 `--privileged` 标志？"
       }
     ],
     "termIds": [
-      "term.virt-overlayfs"
+      "term.Capabilities",
+      "term.seccomp",
+      "term.最小特权"
     ],
     "exampleIds": [
-      "ex.virt.overlayfs.cow.demo"
-    ],
-    "exerciseIds": [
-      "ex.virt.overlayfs.cow.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.virtualization-containers.seccomp-capabilities.drill"
+    ]
   },
   {
-    "id": "virt.seccomp.bpf",
-    "domain": "systems",
+    "id": "systems.virtualization-containers.microvm-middle-ground",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Seccomp 系统调用白名单过滤",
-      "en": "Seccomp Syscall Allowlist Filter"
+      "zh-CN": "MicroVM（Firecracker）：兼得强隔离与快启动"
     },
     "summary": {
-      "zh-CN": "沙盒进程仅允许调用白名单内的系统调用，禁用危险内核接口。",
-      "en": "Allow only whitelisted syscalls inside sandboxed containers."
+      "zh-CN": "Serverless 云函数既要硬件级虚拟化隔离，又要求毫秒级冷启动。**Firecracker** 砍掉软驱、USB、BIOS 等历史包袱，仅保留极简 `virtio` 设备，让每个独立内核微虚拟机在 **~125ms 内**起飞。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 Seccomp 拦截未授权的 kexec_load 系统调用",
-        "en": "Block unauthorized syscall with Seccomp allowlist"
+        "zh-CN": "Firecracker 这类 MicroVM 是如何做到同时具备虚拟机级隔离与接近容器的启动速度？"
       }
     ],
     "termIds": [
-      "term.virt-seccomp"
+      "term.Firecracker",
+      "term.MicroVM",
+      "term.Serverless"
     ],
     "exampleIds": [
-      "ex.virt.seccomp.bpf.demo"
-    ],
-    "exerciseIds": [
-      "ex.virt.seccomp.bpf.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "virt.caps.drop",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Linux Capabilities 最小权限裁剪",
-      "en": "Linux Capabilities Least Privilege"
-    },
-    "summary": {
-      "zh-CN": "剥离全部 root 特权后仅按需授予如 CAP_NET_BIND_SERVICE 等细粒度能力。",
-      "en": "Drop all root capabilities and grant only minimal required bits."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算剥离默认权限后仅保留网络绑定能力的集合",
-        "en": "Drop capabilities and retain only CAP_NET_BIND_SERVICE"
-      }
-    ],
-    "termIds": [
-      "term.virt-caps"
-    ],
-    "exampleIds": [
-      "ex.virt.caps.drop.demo"
-    ],
-    "exerciseIds": [
-      "ex.virt.caps.drop.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "virt.kvm.balloon",
-    "domain": "systems",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "KVM Virtio-Balloon 客户机内存回收",
-      "en": "KVM Virtio-Balloon Memory Reclaim"
-    },
-    "summary": {
-      "zh-CN": "宿主机内存吃紧时通知客户机膨胀气球驱动占用空闲页，将物理页归还宿主机。",
-      "en": "Inflate guest balloon driver to reclaim idle pages for host."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算气球膨胀前后客户机可用内存与回收页数",
-        "en": "Compute guest available memory after balloon inflation"
-      }
-    ],
-    "termIds": [
-      "term.virt-balloon"
-    ],
-    "exampleIds": [
-      "ex.virt.kvm.balloon.demo"
-    ],
-    "exerciseIds": [
-      "ex.virt.kvm.balloon.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.virtualization-containers.microvm-middle-ground.drill"
+    ]
   }
 ]

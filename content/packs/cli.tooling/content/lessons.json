@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "cli.tooling.argparse-flags",
+    "title": "参数校验与 --help 自文档",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "CLI",
+      "argparse",
+      "UX"
+    ],
+    "hook": "好用的 CLI 工具从不需要用户翻 Wiki 查参数：支持 `--help`、`--version`、清晰的必填项校验以及非零退出码反馈错误。",
+    "predict": {
+      "language": "python",
+      "code": "flags = ['--input', '--dry-run']\nprint('--dry-run' in flags)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "提供 --dry-run 让用户在真正改写前预览影响。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "示例包含 --dry-run。"
+        }
+      ]
+    },
+    "pitfall": "破坏性批量删除/迁移脚本不提供 `--dry-run` 预演模式，手滑少写一个路径参数就会酿成灾难。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查参数列表 `['--env', 'prod', '--dry-run']` 是否处于演练模式（打印 `True`）。",
+      "starterCode": "argv = ['--env', 'prod', '--dry-run']\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `'--dry-run' in argv`。"
+      ],
+      "solutionCode": "argv = ['--env', 'prod', '--dry-run']\nprint('--dry-run' in argv)"
+    },
+    "review": {
+      "question": "为什么批处理脚本强烈建议提供 `--dry-run` 选项？",
+      "answer": "允许使用者在产生真实不可逆副作用前安全预览将要修改或删除的精确目标列表。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cli.tooling.json-output",
+    "title": "支持 --json 方便脚本与 CI 管道集成",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cli.tooling.argparse-flags"
+    ],
+    "terms": [
+      "JSON",
+      "CLI",
+      "自动化"
+    ],
+    "hook": "人类看彩色表格很舒服，但其他程序和 CI 很难用正则抓彩色 ANSI 表格。提供 `--json` 输出结构化数据让工具能无缝接入自动化生态。",
+    "predict": {
+      "language": "python",
+      "code": "import json\nprint(json.dumps({'ok': True}))",
+      "options": [
+        {
+          "label": "{\"ok\": true}",
+          "isCorrect": true,
+          "feedback": "纯净 JSON 方便下游 jq/Python 直接解析。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "JSON 布尔值为小写 true。"
+        }
+      ]
+    },
+    "pitfall": "开启 `--json` 模式后仍往 `stdout` 混打印进度条动画，会直接让下游解析器报 `JSONDecodeError`。",
+    "drill": {
+      "language": "python",
+      "prompt": "用 `json.dumps({'count': 5}, separators=(',', ':'))` 输出紧凑 JSON（`{\"count\":5}`）。",
+      "starterCode": "import json\ndata = {'count': 5}\nprint('')",
+      "expectedOutput": "{\"count\":5}\n",
+      "validationMode": "exact",
+      "hints": [
+        "指定 `separators=(',', ':')`。"
+      ],
+      "solutionCode": "import json\ndata = {'count': 5}\nprint(json.dumps(data, separators=(',', ':')))"
+    },
+    "review": {
+      "question": "设计现代 CLI 时为什么要同时照顾「人读」与「机读」输出？",
+      "answer": "彩色摘要方便终端交互，纯净 `--json` 方便被 CI、脚本和 AI Agent 可靠解析串联。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cli.tooling.exit-codes",
+    "title": "语义化退出码与信号优雅中断",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cli.tooling.json-output"
+    ],
+    "terms": [
+      "退出码",
+      "SIGINT",
+      "自动化"
+    ],
+    "hook": "在自动化脚本里不要只打印一行 `ERROR` 然后安静返回 `0`——CI 会以为这一步成功了继续往下发布。",
+    "predict": {
+      "language": "python",
+      "code": "errors = 2\ncode = 1 if errors > 0 else 0\nprint(code)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "存在错误时必须返回非零退出码阻断 CI。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "返回 0 会误导流水线继续执行。"
+        }
+      ]
+    },
+    "pitfall": "捕获 `KeyboardInterrupt` 后吞掉异常不做清理退出，可能留下锁文件或半截损坏产物。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `passed=True` 时应返回的标准 POSIX 退出码（`0`）。",
+      "starterCode": "passed = True\nprint(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "成功返回 `0`。"
+      ],
+      "solutionCode": "passed = True\nprint(0 if passed else 1)"
+    },
+    "review": {
+      "question": "如果校验脚本发现问题但依然 `exit 0`，CI 流水线会怎样？",
+      "answer": "CI 只认进程退出码判断成败，会误以为校验通过并放行有问题的代码上线。"
+    }
+  }
+]

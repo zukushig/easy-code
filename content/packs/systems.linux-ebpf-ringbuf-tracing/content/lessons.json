@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-ebpf-ringbuf-tracing.ringbuf-vs-perfbuf",
+    "title": "为何 RingBuf 取代了 Per-CPU PerfBuf",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "eBPF RingBuf",
+      "PerfBuf",
+      "跨核有序"
+    ],
+    "hook": "老式 `perf_buffer` 给每个 CPU 核单独开一块环形缓冲，不仅浪费内存，还无法保证跨核事件的时间顺序。Linux 5.8 引入的 **`BPF_MAP_TYPE_RINGBUF`** 共享单一缓冲，内存利用率更高且天然全局有序。",
+    "predict": {
+      "language": "python",
+      "code": "cpus, per_cpu_mb, shared_mb = 8, 4, 8\nprint(cpus * per_cpu_mb > shared_mb)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "8 核各开 4MB 需要 32MB，而共享 RingBuf 只需 8MB 即可应对突发。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "共享缓冲池能把各核空闲容量池化复用。"
+        }
+      ]
+    },
+    "pitfall": "在极高并发吞吐场景下，如果所有 CPU 核同时高频抢占同一个全局 RingBuf 自旋锁，反而可能出现锁竞争；需要按压测结果权衡 buffer 大小与采样率。",
+    "drill": {
+      "language": "python",
+      "prompt": "一台 `16` 核机器若改用 Per-CPU 每核 `2` MB 缓冲，总内存消耗为多少 MB。",
+      "starterCode": "cpus, mb = 16, 2\nprint(0)",
+      "expectedOutput": "32\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 * 2。"
+      ],
+      "solutionCode": "cpus, mb = 16, 2\nprint(cpus * mb)"
+    },
+    "review": {
+      "question": "相比 Per-CPU 的 `perf_buffer`，eBPF `ringbuf` 的两个核心优势是什么？",
+      "answer": "跨 CPU 共享内存减少浪费，且支持严格保持事件提交的全局时间顺序。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-ebpf-ringbuf-tracing.reserve-submit-zero-copy",
+    "title": "reserve/submit 原地零拷贝写入",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linux-ebpf-ringbuf-tracing.ringbuf-vs-perfbuf"
+    ],
+    "terms": [
+      "bpf_ringbuf_reserve",
+      "bpf_ringbuf_submit",
+      "零拷贝"
+    ],
+    "hook": "传统方式要先在受限的 512 字节 eBPF 栈上拼好结构体，再 `copy` 到缓冲。`ringbuf` 允许先 **`reserve()`** 一块空间直接在里面填字段，填完 **`submit()`**（或中途 **`discard()`**）实现零拷贝。",
+    "predict": {
+      "language": "python",
+      "code": "reserved = True\nkeep_event = False\naction = 'submit' if keep_event else 'discard'\nprint(action)",
+      "options": [
+        {
+          "label": "discard",
+          "isCorrect": true,
+          "feedback": "如果提前发现事件无需上报，必须调用 discard 归还预留槽位。"
+        },
+        {
+          "label": "submit",
+          "isCorrect": false,
+          "feedback": "discard 可避免把无效事件推送给用户态消费者。"
+        }
+      ]
+    },
+    "pitfall": "eBPF 验证器（Verifier）会**严格静态追踪**每一条返回非空指针的 `bpf_ringbuf_reserve` 路径：任何一个提前 `return` 分支忘了调用 `submit` 或 `discard` 都会直接拒绝加载！",
+    "drill": {
+      "language": "python",
+      "prompt": "eBPF 程序标准栈空间上限是 `512` 字节，若一个追踪事件结构体大小 `1024` 字节，是否必须通过 `ringbuf_reserve` 或 Per-CPU 数组分配（打印 `True`/`False`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "1024 字节超过了 eBPF 512 字节的栈上限。"
+      ],
+      "solutionCode": "print(1024 > 512)"
+    },
+    "review": {
+      "question": "在 eBPF 程序中，调用 `bpf_ringbuf_reserve()` 成功拿到指针后，验证器要求必须满足什么契约？",
+      "answer": "在程序退出前的每一条控制流分支上，都必须配对调用 `bpf_ringbuf_submit()` 或 `bpf_ringbuf_discard()`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-ebpf-ringbuf-tracing.epoll-consumer-wakeup",
+    "title": "自适应唤醒（BPF_RB_NO_WAKEUP）降低上下文切换",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linux-ebpf-ringbuf-tracing.reserve-submit-zero-copy"
+    ],
+    "terms": [
+      "epoll",
+      "自适应唤醒",
+      "批处理消费"
+    ],
+    "hook": "每秒产生 10 万条追踪事件时，每条都发中断唤醒用户态进程会拖垮系统。RingBuf 默认采用**自适应唤醒**：用户态还在忙着读队列时，内核跳过重复唤醒，批量一次性拉走。",
+    "predict": {
+      "language": "python",
+      "code": "events = 10000\nbatch_size = 100\nwakeups = events // batch_size\nprint(wakeups)",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "每 100 条批量消费一次，只需 100 次唤醒。"
+        },
+        {
+          "label": "10000",
+          "isCorrect": false,
+          "feedback": "逐条唤醒会带来 100 倍的调度开销。"
+        }
+      ]
+    },
+    "pitfall": "若用户态消费者进程长时间阻塞或没及时调用 `ring_buffer__poll`，RingBuf 会满并开始**静默丢包**；务必统计并监控 `reserve` 返回 `NULL` 的丢弃计数。",
+    "drill": {
+      "language": "python",
+      "prompt": "缓冲总量 `1000` 个槽位，当消费落后导致 `reserve` 失败了 `15` 次，打印实际成功提交的事件数。",
+      "starterCode": "total_attempts, dropped = 1000, 15\nprint(0)",
+      "expectedOutput": "985\n",
+      "validationMode": "exact",
+      "hints": [
+        "1000 - 15。"
+      ],
+      "solutionCode": "total_attempts, dropped = 1000, 15\nprint(total_attempts - dropped)"
+    },
+    "review": {
+      "question": "当 eBPF RingBuf 的用户态消费者来不及读取导致缓冲区写满时，内核端 `bpf_ringbuf_reserve()` 会如何表现？",
+      "answer": "不会阻塞内核路径，而是直接返回 `NULL`（丢弃该事件），因此必须记录丢弃计数器用于告警。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-bm25-weights.column-weights",
+    "title": "为 title 与 body 分配不同 BM25 权重",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "bm25",
+      "列权重",
+      "相关性"
+    ],
+    "hook": "搜索知识卡片时，标题命中通常比正文末尾命中重要得多。给 `bm25(docs, 5.0, 1.0)` 传入与列顺序对应的权重，即可将标题匹配结果显著顶到前列。",
+    "predict": {
+      "language": "python",
+      "code": "title_hit = -1.2 * 5.0\nbody_hit = -2.0 * 1.0\nprint(title_hit < body_hit)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "-6.0 < -2.0，标题加权后排序明显更靠前。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "FTS5 中数值越负相关性越高。"
+        }
+      ]
+    },
+    "pitfall": "权重参数数量必须与 FTS5 表的列数严格一致，少传或多传会直接报错。",
+    "drill": {
+      "language": "python",
+      "prompt": "标题权重 `4.0`、标签权重 `2.0`、正文权重 `1.0`，共需传入几个权重参数（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "每列对应 1 个权重。"
+      ],
+      "solutionCode": "print(len([4.0, 2.0, 1.0]))"
+    },
+    "review": {
+      "question": "SQLite FTS5 中 `bm25(docs, 5.0, 1.0)` 两个浮点数的顺序依据什么？",
+      "answer": "严格对应 FTS5 虚表定义时的列声明顺序。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-bm25-weights.snippet-highlight",
+    "title": "snippet() 提取摘要与安全高亮",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-fts5-bm25-weights.column-weights"
+    ],
+    "terms": [
+      "snippet()",
+      "highlight()",
+      "摘要截断"
+    ],
+    "hook": "无需在应用层把整篇长文读出来再写正则截取摘要：FTS5 内置 `snippet(docs, 1, '[', ']', '...', 12)` 可直接返回命中词周边 12 个词的片段并包裹高亮标记。",
+    "predict": {
+      "language": "python",
+      "code": "res = 'learn [SQLite] fast...'\nprint('[SQLite]' in res)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "snippet() 自动在命中词两端插入自定义起止标记。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "标记 '[' 与 ']' 已包裹 SQLite。"
+        }
+      ]
+    },
+    "pitfall": "在 WebView 中把 `<b>` 高亮片段用 `innerHTML` 直接渲染且未转义正文原内容，会引入 XSS 注入漏洞；推荐用纯文本哨兵标记在客户端原生富文本中着色。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用起止标记 `<<` 与 `>>` 高亮关键词 `'fts'`（`<<fts>>`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "<<fts>>\n",
+      "validationMode": "exact",
+      "hints": [
+        "拼接前后标记与关键词。"
+      ],
+      "solutionCode": "print('<<' + 'fts' + '>>')"
+    },
+    "review": {
+      "question": "为什么推荐给 snippet() 传入无 HTML 语义的自定义分隔符再由 UI 富文本着色？",
+      "answer": "避免正文自带的尖括号/脚本内容引发 HTML 渲染混乱或 XSS 安全风险。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-fts5-bm25-weights.prefix-index",
+    "title": "prefix='2 3' 加速输入即搜",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-fts5-bm25-weights.snippet-highlight"
+    ],
+    "terms": [
+      "prefix",
+      "输入即搜",
+      "前缀匹配"
+    ],
+    "hook": "建表时加上 `prefix='2 3'`，FTS5 会为长度为 2 和 3 的前缀预建加速索引，用户输入 `sq*` 做即时联想搜索时延迟大幅降低。",
+    "predict": {
+      "language": "python",
+      "code": "query = 'sql'\nprint(query + '*')",
+      "options": [
+        {
+          "label": "sql*",
+          "isCorrect": true,
+          "feedback": "FTS5 中使用后缀星号 * 表达前缀匹配查询。"
+        },
+        {
+          "label": "*sql",
+          "isCorrect": false,
+          "feedback": "FTS5 不支持前置通配符 *sql。"
+        }
+      ]
+    },
+    "pitfall": "误以为 FTS5 支持 `%sql%` 或前置 `*sql`，实际只有后缀前缀匹配受索引原生加速。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `['sq*', 'sqlite']` 中有几个是 FTS5 前缀查询（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计以 * 结尾的查询。"
+      ],
+      "solutionCode": "print(sum(1 for q in ['sq*', 'sqlite'] if q.endswith('*')))"
+    },
+    "review": {
+      "question": "FTS5 建表参数 `prefix='2 3'` 优化的是哪类搜索体验？",
+      "answer": "优化输入即搜（typeahead）场景下的 2–3 字符前缀通配查询速度。"
+    }
+  }
+]

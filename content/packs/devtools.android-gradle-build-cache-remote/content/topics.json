@@ -1,176 +1,71 @@
 [
   {
-    "id": "gbcr.cacheable-task-inputs-outputs",
-    "domain": "devtools",
-    "difficulty": "intermediate",
+    "id": "devtools.android-gradle-build-cache-remote.cache-key",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "@CacheableTask 输入注解与 PathSensitivity",
-      "en": "@CacheableTask & PathSensitivity"
+      "zh-CN": "Build Cache 哈希键与任务复用"
     },
     "summary": {
-      "zh-CN": "用 PathSensitivity.RELATIVE 替代 ABSOLUTE，避免不同 CI 机器路径破坏缓存命中。",
-      "en": "Use PathSensitivity.RELATIVE instead of ABSOLUTE so CI checkout paths share cache keys."
+      "zh-CN": "Gradle Build Cache 会对每个可缓存任务的输入文件、参数与工具链版本计算哈希键。只要键完全命中，就跳过重编直接拉取产物并打印 `FROM-CACHE`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解@CacheableTask 输入注解与 PathSensitivity的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of @CacheableTask & PathSensitivity"
+        "zh-CN": "为什么把实时时间戳或 Git commit hash 塞进全局 BuildConfig 会毁掉构建缓存？"
       }
     ],
     "termIds": [
-      "term.gbcr.path-sensitivity"
+      "term.Build Cache",
+      "term.Cache Key",
+      "term.FROM-CACHE"
     ],
     "exampleIds": [
-      "ex.gbcr.cacheable-task-inputs-outputs.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.cacheable-task-inputs-outputs.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-gradle-build-cache-remote.cache-key.drill"
+    ]
   },
   {
-    "id": "gbcr.normalization-runtime-classpath",
-    "domain": "devtools",
+    "id": "devtools.android-gradle-build-cache-remote.path-sensitivity",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "类路径归一化忽略时间戳与构建号",
-      "en": "Runtime Classpath Normalization"
+      "zh-CN": "RELATIVE 路径敏感性实现跨机命中"
     },
     "summary": {
-      "zh-CN": "配置 runtimeClasspathNormalization 过滤 META-INF 构建时间戳以稳定下游缓存键。",
-      "en": "Normalize META-INF build timestamps out of classpath inputs to stabilize cache keys."
+      "zh-CN": "不同开发机或 CI runner 的项目根路径各不相同。自定义 Gradle Task 声明输入时必须加 `@PathSensitive(PathSensitivity.RELATIVE)`，才能在路径不同时依然命中远程缓存。"
     },
     "objectives": [
       {
-        "zh-CN": "理解类路径归一化忽略时间戳与构建号的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Runtime Classpath Normalization"
+        "zh-CN": "自定义 Gradle Task 想跨不同机器共享远程缓存时，输入文件应标什么路径敏感度？"
       }
     ],
     "termIds": [
-      "term.gbcr.classpath-norm"
+      "term.PathSensitivity.RELATIVE",
+      "term.可重定位性",
+      "term.CI"
     ],
     "exampleIds": [
-      "ex.gbcr.normalization-runtime-classpath.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.normalization-runtime-classpath.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-gradle-build-cache-remote.path-sensitivity.drill"
+    ]
   },
   {
-    "id": "gbcr.remote-http-cache-push-pull",
-    "domain": "devtools",
-    "difficulty": "intermediate",
+    "id": "devtools.android-gradle-build-cache-remote.push-pull-roles",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "CI 只写远程缓存与本地只读拉取分工",
-      "en": "CI Push vs Local Pull-Only Cache"
+      "zh-CN": "CI 写缓存、本地只读拉取的分权模型"
     },
     "summary": {
-      "zh-CN": "本地开发机仅配置 push = false 拉取缓存，由受控 CI 节点负责写入远程缓存。",
-      "en": "Configure developer machines as pull-only while trusted CI jobs push to remote cache."
+      "zh-CN": "远程构建缓存应配置为 **仅 CI 主干构建 `isPush = true`**，开发者本地机器保持 `isPush = false`（只读拉取），避免脏环境或被污染产物反向投毒团队。"
     },
     "objectives": [
       {
-        "zh-CN": "理解CI 只写远程缓存与本地只读拉取分工的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of CI Push vs Local Pull-Only Cache"
+        "zh-CN": "远程 Gradle 构建缓存为什么通常只允许 CI 主干开启 `isPush = true`？"
       }
     ],
     "termIds": [
-      "term.gbcr.remote-cache"
+      "term.isPush",
+      "term.CI 写入",
+      "term.安全隔离"
     ],
     "exampleIds": [
-      "ex.gbcr.remote-http-cache-push-pull.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.remote-http-cache-push-pull.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gbcr.build-scan-cache-miss-diff",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Build Scan 对比两次构建的 Input Hash 差异",
-      "en": "Comparing Input Hashes in Build Scan"
-    },
-    "summary": {
-      "zh-CN": "对比非命中任务的输入属性哈希，快速定位注入了当前时间的 BuildConfig 字段。",
-      "en": "Compare task input hashes across builds to catch volatile timestamps in BuildConfig."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Build Scan 对比两次构建的 Input Hash 差异的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Comparing Input Hashes in Build Scan"
-      }
-    ],
-    "termIds": [
-      "term.gbcr.build-scan"
-    ],
-    "exampleIds": [
-      "ex.gbcr.build-scan-cache-miss-diff.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.build-scan-cache-miss-diff.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gbcr.configuration-cache-isolation",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Configuration Cache 禁止配置期读取环境变量",
-      "en": "Configuration Cache Input Providers"
-    },
-    "summary": {
-      "zh-CN": "使用 providers.environmentVariable() 延迟跟踪外部变量变化并安全复用配置图。",
-      "en": "Use providers.environmentVariable() so Gradle tracks external changes safely."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Configuration Cache 禁止配置期读取环境变量的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Configuration Cache Input Providers"
-      }
-    ],
-    "termIds": [
-      "term.gbcr.config-cache"
-    ],
-    "exampleIds": [
-      "ex.gbcr.configuration-cache-isolation.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.configuration-cache-isolation.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gbcr.overlapping-outputs-disable-cache",
-    "domain": "devtools",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "多任务重叠输出目录导致缓存失效诊断",
-      "en": "Overlapping Outputs Cache Invalidation"
-    },
-    "summary": {
-      "zh-CN": "若两个任务写入同一输出目录，Gradle 会自动禁用缓存以防状态污染。",
-      "en": "Gradle disables caching whenever two tasks write into overlapping output directories."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解多任务重叠输出目录导致缓存失效诊断的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Overlapping Outputs Cache Invalidation"
-      }
-    ],
-    "termIds": [
-      "term.gbcr.overlapping-outputs"
-    ],
-    "exampleIds": [
-      "ex.gbcr.overlapping-outputs-disable-cache.demo"
-    ],
-    "exerciseIds": [
-      "ex.gbcr.overlapping-outputs-disable-cache.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.android-gradle-build-cache-remote.push-pull-roles.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.graph-shortest-paths.zero-one-bfs",
+    "title": "0-1 BFS 双端队列 O(V+E) 最短路",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "0-1 BFS",
+      "deque",
+      "零权边"
+    ],
+    "hook": "当边权只取 `0` 或 `1` 时，无需使用 `O(E log V)` 的堆优化 Dijkstra：用双端队列 `deque`，走 0 权边从队头 `appendleft` 插入，走 1 权边从队尾 `append` 插入，即可线性时间求最短路。",
+    "predict": {
+      "language": "python",
+      "code": "from collections import deque\ndq = deque([1])\ndq.appendleft(2)\ndq.append(3)\nprint(dq.popleft())",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "0 权边推入队头，保持队列单调非递减。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "1 已被新推入队头的 2 排到后面。"
+        }
+      ]
+    },
+    "pitfall": "若不判断 `new_dist < dist[v]` 就反复把 0 权邻接点塞进队头，遇到 0 权环时会陷入死循环。",
+    "drill": {
+      "language": "python",
+      "prompt": "双端队列初始 `[0]`，依次队头压 `1`、队尾压 `2`，弹出队头的值是（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "appendleft 会将元素放到最左侧。"
+      ],
+      "solutionCode": "from collections import deque\ndq = deque([0])\ndq.appendleft(1)\ndq.append(2)\nprint(dq.popleft())"
+    },
+    "review": {
+      "question": "0-1 BFS 相比 Dijkstra 降低了哪部分时间开销？",
+      "answer": "省去了优先队列堆操作的 O(log V) 开销，实现严格 O(V + E) 线性时间。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.graph-shortest-paths.floyd-warshall",
+    "title": "Floyd-Warshall 全源最短路三重循环",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.graph-shortest-paths.zero-one-bfs"
+    ],
+    "terms": [
+      "Floyd",
+      "中转点 k",
+      "全源最短路"
+    ],
+    "hook": "Floyd 用三重循环 `for k: for i: for j:` 尝试通过中转点 `k` 松弛 `dist[i][j]`，代码仅 5 行，适合节点数 `N <= 500` 的稠密图全源最短路查询。",
+    "predict": {
+      "language": "python",
+      "code": "d = [[0, 10, 3], [10, 0, 2], [3, 2, 0]]\nprint(min(d[0][1], d[0][2] + d[2][1]))",
+      "options": [
+        {
+          "label": "5",
+          "isCorrect": true,
+          "feedback": "经中转点 2 的路径 3 + 2 = 5，短于直连 10。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "松弛后会被更短路径 5 覆盖。"
+        }
+      ]
+    },
+    "pitfall": "将中转点 `k` 写在最内层循环是经典错误，会导致部分多跳中转路径无法被完整传递。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `dist[0][2]=4, dist[2][1]=3, dist[0][1]=9`，经 `k=2` 松弛后的 `dist[0][1]` 是多少（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "min(9, 4 + 3) = 7。"
+      ],
+      "solutionCode": "print(min(9, 4 + 3))"
+    },
+    "review": {
+      "question": "Floyd 算法三重循环中必须把哪一个下标放在最外层？",
+      "answer": "中转顶点 `k` 必须放在最外层。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.graph-shortest-paths.johnson-reweight",
+    "title": "Johnson 重赋权处理负权边",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.graph-shortest-paths.floyd-warshall"
+    ],
+    "terms": [
+      "Johnson",
+      "势能函数",
+      "负权边"
+    ],
+    "hook": "稀疏图含负权边但无负环时，Johnson 算法先用 Bellman-Ford 算出各点势能 `h[u]`，把边权重映射为非负的 `w' = w + h[u] - h[v]`，再对每个点跑 Dijkstra，总耗时 `O(VE log V)`。",
+    "predict": {
+      "language": "python",
+      "code": "w, hu, hv = -2, 5, 1\nprint(w + hu - hv >= 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "-2 + 5 - 1 = 2 >= 0，成功消除了负权边。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "重赋权公式保证了 w' >= 0。"
+        }
+      ]
+    },
+    "pitfall": "忘记在最终输出时把结果还原为 `d(u,v) = d'(u,v) - h[u] + h[v]`，会导致返回的是偏移后的伪距离。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知 `w' = 4, h[u] = 5, h[v] = 2`，还原真实路径长度 `w' - h[u] + h[v]`（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 - 5 + 2 = 1。"
+      ],
+      "solutionCode": "print(4 - 5 + 2)"
+    },
+    "review": {
+      "question": "Johnson 重赋权 `w + h[u] - h[v]` 为什么不会改变任意两点间的最短路径？",
+      "answer": "因为一条从 s 到 t 的路径中所有中间点的势能会正负抵消，总差值仅取决于固定的 h[s] - h[t]。"
+    }
+  }
+]

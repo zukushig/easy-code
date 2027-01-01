@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "bitops.encoding.utf8-bytes",
+    "title": "UTF-8 变长编码与中文 3 字节",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "UTF-8",
+      "Unicode",
+      "编码"
+    ],
+    "hook": "UTF-8 完美兼容 ASCII（1 字节），常用汉字占 `3` 字节，Emoji 占 `4` 字节。**永远不要用字符数直接当字节数**分配缓冲区或计算数据库列宽。",
+    "predict": {
+      "language": "python",
+      "code": "s = 'Hi猫'\nprint(len(s), len(s.encode('utf-8')))",
+      "options": [
+        {
+          "label": "3 5",
+          "isCorrect": true,
+          "feedback": "3 个字符在 UTF-8 下占 1+1+3 = 5 字节。"
+        },
+        {
+          "label": "3 3",
+          "isCorrect": false,
+          "feedback": "汉字在 UTF-8 中占 3 字节。"
+        }
+      ]
+    },
+    "pitfall": "按字节索引直接强行截断 UTF-8 字符串会把某个汉字劈成半截，产生 `U+FFFD` 乱码替换符。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算字符串 `'代码A'` 的 UTF-8 字节长度（`7`）。",
+      "starterCode": "s = '代码A'\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `len(s.encode('utf-8'))`。"
+      ],
+      "solutionCode": "s = '代码A'\nprint(len(s.encode('utf-8')))"
+    },
+    "review": {
+      "question": "为什么 MySQL 推荐用 `utf8mb4` 而不是老旧的 `utf8`（utf8mb3）？",
+      "answer": "老旧 `utf8` 最多只存 3 字节，遇到 4 字节 Emoji 或生僻字会直接报错截断。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "bitops.encoding.base64-overhead",
+    "title": "Base64 编码带来 33% 体积膨胀",
+    "difficulty": "intermediate",
+    "prereq": [
+      "bitops.encoding.utf8-bytes"
+    ],
+    "terms": [
+      "Base64",
+      "编码",
+      "膨胀率"
+    ],
+    "hook": "Base64 把每 `3` 字节（24 bit）拆成 `4` 个可打印 ASCII 字符（各 6 bit），让二进制数据能安全穿越纯文本 JSON/HTTP，代价是体积固定膨胀约 `33%`。",
+    "predict": {
+      "language": "python",
+      "code": "import base64\nprint(len(base64.b64encode(b'abc')))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "3 字节原数据编码后固定变为 4 字节。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "Base64 按 3:4 比例膨胀。"
+        }
+      ]
+    },
+    "pitfall": "把几 MB 的大图或音视频直接 Base64 塞进 JSON 响应里，既多耗 33% 带宽也阻塞浏览器 JSON 解析主线程。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `90` 字节原始数据经过 Base64 编码后的长度（`120`）。",
+      "starterCode": "raw_len = 90\nprint(0)",
+      "expectedOutput": "120\n",
+      "validationMode": "exact",
+      "hints": [
+        "公式为 `(n + 2) // 3 * 4`。"
+      ],
+      "solutionCode": "raw_len = 90\nprint((raw_len + 2) // 3 * 4)"
+    },
+    "review": {
+      "question": "Base64 是一种加密算法吗？",
+      "answer": "不是！它只是可逆的二进制转文本编码，没有任何保密性，任何人都能瞬间解码。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "bitops.encoding.xor-toggle",
+    "title": "异或 XOR 实现零额外空间翻转与校验",
+    "difficulty": "intermediate",
+    "prereq": [
+      "bitops.encoding.base64-overhead"
+    ],
+    "terms": [
+      "XOR",
+      "位掩码",
+      "标志位"
+    ],
+    "hook": "XOR 满足 `a ^ b ^ b == a`，常用于轻量状态切换、位掩码开关以及简单奇偶校验。",
+    "predict": {
+      "language": "python",
+      "code": "x = 42\nprint(x ^ 7 ^ 7)",
+      "options": [
+        {
+          "label": "42",
+          "isCorrect": true,
+          "feedback": "同一掩码异或两次完全还原原值。"
+        },
+        {
+          "label": "7",
+          "isCorrect": false,
+          "feedback": "两次异或相互抵消。"
+        }
+      ]
+    },
+    "pitfall": "直接拿单一固定密钥反复 XOR 当「密码」极其脆弱，统计频率或已知明文瞬间就能还原密钥。",
+    "drill": {
+      "language": "python",
+      "prompt": "用 XOR 计算整数数组 `[5, 9, 5, 7, 9]` 中唯一只出现一次的数字（`7`）。",
+      "starterCode": "nums = [5, 9, 5, 7, 9]\nprint(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "全部元素依次异或，成对出现的会相互抵消为 0。"
+      ],
+      "solutionCode": "nums = [5, 9, 5, 7, 9]\nres = 0\nfor n in nums:\n    res ^= n\nprint(res)"
+    },
+    "review": {
+      "question": "为什么 XOR 两次相同的值一定还原为原值？",
+      "answer": "因为 `b ^ b == 0` 且 `a ^ 0 == a`。"
+    }
+  }
+]

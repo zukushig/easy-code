@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.federated-learning-mobile.fedavg",
+    "title": "FedAvg：数据不出端，只上传模型更新",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "联邦学习",
+      "FedAvg",
+      "隐私保护"
+    ],
+    "hook": "输入法联想和健康建议不想把用户的原始聊天/数据上传云端；联邦学习让手机在本地算完梯度/权重增量 $\\Delta w$，服务端按样本数加权平均（FedAvg）合成下一轮全局模型。",
+    "predict": {
+      "language": "python",
+      "code": "# 两个客户端：A 有 100 条样本更新 1.0，B 有 300 条样本更新 5.0\nn_a, w_a = 100, 1.0\nn_b, w_b = 300, 5.0\nprint((n_a * w_a + n_b * w_b) / (n_a + n_b))",
+      "options": [
+        {
+          "label": "4.0",
+          "isCorrect": true,
+          "feedback": "按样本量加权平均，样本多的客户端贡献权重更大。"
+        },
+        {
+          "label": "3.0",
+          "isCorrect": false,
+          "feedback": "简单算术平均忽略了客户端样本量差异。"
+        },
+        {
+          "label": "5.0",
+          "isCorrect": false,
+          "feedback": "A 的 100 条样本同样参与平均。"
+        }
+      ]
+    },
+    "pitfall": "「原始数据不出端」不等于「零隐私风险」：如果不加安全聚合与噪声，攻击者仍可能从精细梯度中反推出敏感样本特征。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `n_a=200, w_a=2.0` 与 `n_b=600, w_b=6.0` 的 FedAvg 加权平均（预期 `5.0`）。",
+      "starterCode": "n_a, w_a = 200, 2.0\nn_b, w_b = 600, 6.0\nprint((w_a + w_b) / 2)",
+      "expectedOutput": "5.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "用样本数加权 `(n_a * w_a + n_b * w_b) / (n_a + n_b)`。"
+      ],
+      "solutionCode": "n_a, w_a = 200, 2.0\nn_b, w_b = 600, 6.0\nprint((n_a * w_a + n_b * w_b) / (n_a + n_b))"
+    },
+    "review": {
+      "question": "FedAvg 为什么按客户端样本数加权平均，而不是简单等权平均？",
+      "answer": "防止只有少量样本的噪声设备拉偏全局模型梯度方向。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.federated-learning-mobile.clip-noise",
+    "title": "梯度裁剪 + 高斯噪声实现差分隐私",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.federated-learning-mobile.fedavg"
+    ],
+    "terms": [
+      "差分隐私",
+      "梯度裁剪",
+      "ε 预算"
+    ],
+    "hook": "差分隐私（DP）保证「某个用户的数据在不在训练集里，最终模型输出几乎无法区分」；工程上就两步：先把每个客户端更新的范数**裁剪**到上限 $C$（限制最大影响），再加入与 $C$ 成比例的高斯噪声。",
+    "predict": {
+      "language": "python",
+      "code": "def clip(val, bound=2.0):\n    return max(-bound, min(bound, val))\n\nprint(clip(10.0), clip(-5.0))",
+      "options": [
+        {
+          "label": "2.0 -2.0",
+          "isCorrect": true,
+          "feedback": "极端离群更新被限制在 [-bound, bound] 内，防止单用户特征暴露。"
+        },
+        {
+          "label": "10.0 -5.0",
+          "isCorrect": false,
+          "feedback": "未裁剪的值会把敏感信息放大。"
+        },
+        {
+          "label": "0.0 0.0",
+          "isCorrect": false,
+          "feedback": "裁剪只限制幅值上限，不清零有效方向。"
+        }
+      ]
+    },
+    "pitfall": "若只加噪声不做裁剪，单个异常大更新完全可以穿透噪声把用户特征暴露出去。",
+    "drill": {
+      "language": "python",
+      "prompt": "把裁剪函数修复为将超过 `bound = 3.0` 的 `val = 8.0` 压到 `3.0`。",
+      "starterCode": "val, bound = 8.0, 3.0\nprint(max(val, bound))",
+      "expectedOutput": "3.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "上限裁剪应该用 `min(val, bound)` 而不是 `max`。"
+      ],
+      "solutionCode": "val, bound = 8.0, 3.0\nprint(min(val, bound))"
+    },
+    "review": {
+      "question": "差分隐私 SGD（DP-SGD）中为什么必须先「裁剪梯度」再「加噪声」？",
+      "answer": "裁剪能锁定单个样本/用户的最大敏感度 $C$，从而让后续添加的噪声量有严格数学依据。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.federated-learning-mobile.constraints",
+    "title": "移动端训练约束：充电、Wi-Fi 与空闲",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.federated-learning-mobile.clip-noise"
+    ],
+    "terms": [
+      "端侧训练",
+      "Wi-Fi",
+      "设备空闲"
+    ],
+    "hook": "手机不是数据中心 GPU：如果在用户用流量刷视频时偷偷跑联邦训练，既掉电发烫又烧流量；必须同时满足**充电中、连接 Wi-Fi、设备空闲**三项条件再触发。",
+    "predict": {
+      "language": "text",
+      "code": "移动端联邦学习最应该在哪种设备状态下触发本地训练？",
+      "options": [
+        {
+          "label": "充电中 + 非计费 Wi-Fi + 屏幕空闲",
+          "isCorrect": true,
+          "feedback": "兼顾用户续航、流量与发热体验。"
+        },
+        {
+          "label": "低电量 5% 蜂窝流量下",
+          "isCorrect": false,
+          "feedback": "会严重损害用户体验。"
+        },
+        {
+          "label": "任意时刻前台抢占 CPU",
+          "isCorrect": false,
+          "feedback": "会导致 UI 掉帧卡顿。"
+        }
+      ]
+    },
+    "pitfall": "不同设备的训练速度相差数倍，联邦调度要有「掉队者超时丢弃」策略，避免一个老机型卡死整轮聚合。",
+    "drill": {
+      "language": "python",
+      "prompt": "修改触发判断，使三项约束全部满足时才返回 `True`。",
+      "starterCode": "def can_train(charging, wifi, idle):\n    return charging or wifi or idle\n\nprint(can_train(True, False, True))",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `or` 改为 `and`。"
+      ],
+      "solutionCode": "def can_train(charging, wifi, idle):\n    return charging and wifi and idle\n\nprint(can_train(True, False, True))"
+    },
+    "review": {
+      "question": "移动端联邦学习通常要同时满足哪三个执行条件？",
+      "answer": "充电中、连接非计费 Wi-Fi 以及设备空闲。"
+    }
+  }
+]

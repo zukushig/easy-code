@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.evals-benchmarks.pass-at-k",
+    "title": "pass@k 衡量代码生成采样成功率",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "LLM 评测",
+      "pass@k",
+      "代码生成"
+    ],
+    "hook": "大模型一次写对代码的概率叫 `pass@1`；允许采样 `k` 次至少有 1 次通过全部单元测试的概率叫 `pass@k`。",
+    "predict": {
+      "language": "python",
+      "code": "p1 = 0.5\nprint(round(1 - (1 - p1) ** 2, 2))",
+      "options": [
+        {
+          "label": "0.75",
+          "isCorrect": true,
+          "feedback": "两次独立采样至少一次成功的概率为 1 - 0.5^2 = 0.75。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "概率不能简单线性相加。"
+        }
+      ]
+    },
+    "pitfall": "在评测集里泄漏了训练集原题（Data Contamination），会导致公开榜分数虚高而真实业务一塌糊涂。",
+    "drill": {
+      "language": "python",
+      "prompt": "若单次成功率 `p = 0.5`，计算独立采样 `3` 次至少成功一次的概率保留 3 位小数（`0.875`）。",
+      "starterCode": "p = 0.5\nprint(0.0)",
+      "expectedOutput": "0.875\n",
+      "validationMode": "exact",
+      "hints": [
+        "公式为 `1 - (1 - p)^3`。"
+      ],
+      "solutionCode": "p = 0.5\nprint(round(1 - (1 - p) ** 3, 3))"
+    },
+    "review": {
+      "question": "代码大模型基准里的 `pass@1` 和 `pass@5` 分别代表什么？",
+      "answer": "生成 1 次即通过全部测试的概率，以及独立生成 5 次至少有 1 次通过的概率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.evals-benchmarks.llm-judge",
+    "title": "LLM-as-a-Judge 识别位置偏差",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.evals-benchmarks.pass-at-k"
+    ],
+    "terms": [
+      "LLM-as-a-Judge",
+      "位置偏差",
+      "评估"
+    ],
+    "hook": "用强模型自动给弱模型答案打分省时省力，但裁判模型常偏爱排在**第一个**（Position Bias）或写得**更啰嗦**（Verbosity Bias）的答案。",
+    "predict": {
+      "language": "python",
+      "code": "# 交换 A/B 顺序两次都选 A 才算稳健胜出\nrun1, run2 = 'A', 'A'\nprint('consistent' if run1 == run2 else 'position_bias')",
+      "options": [
+        {
+          "label": "consistent",
+          "isCorrect": true,
+          "feedback": "互换位置后结论一致，排除位置偏差。"
+        },
+        {
+          "label": "position_bias",
+          "isCorrect": false,
+          "feedback": "两次结果相同。"
+        }
+      ]
+    },
+    "pitfall": "评委模型给自己同家族模型生成的答案打高分（Self-Enhancement Bias），必须引入人工金标抽检校准。",
+    "drill": {
+      "language": "python",
+      "prompt": "若互换顺序后第 1 次判 `'A'` 胜、第 2 次判 `'B'` 胜，打印结论（`position_bias`）。",
+      "starterCode": "r1, r2 = 'A', 'B'\nprint('consistent')",
+      "expectedOutput": "position_bias\n",
+      "validationMode": "exact",
+      "hints": [
+        "两次结果不一致说明存在位置偏差。"
+      ],
+      "solutionCode": "r1, r2 = 'A', 'B'\nprint('consistent' if r1 == r2 else 'position_bias')"
+    },
+    "review": {
+      "question": "怎么缓解 LLM-as-a-Judge 评估时的位置偏差（Position Bias）？",
+      "answer": "把候选答案 A 和 B 互换位置各评一次，只采信前后一致的胜负结论。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.evals-benchmarks.golden-regress",
+    "title": "黄金测试集护航 Prompt 迭代防回归",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.evals-benchmarks.llm-judge"
+    ],
+    "terms": [
+      "Prompt",
+      "回归测试",
+      "Eval"
+    ],
+    "hook": "改了一句 Prompt 修好 A 场景，却悄悄搞砸了 5 个老场景。维护 50-200 条代表性黄金用例每次改动自动跑一遍，比肉眼试 2 条靠谱百倍。",
+    "predict": {
+      "language": "python",
+      "code": "before, after = 92, 88\nprint('regress' if after < before else 'ok')",
+      "options": [
+        {
+          "label": "regress",
+          "isCorrect": true,
+          "feedback": "通过率从 92% 掉到 88%，拦截本次退化 Prompt。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "指标已明显下降。"
+        }
+      ]
+    },
+    "pitfall": "只用「感觉这次回答更流畅了」做主观上线决策，无法量化准确率、格式合规率与幻觉率的退化。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算总用例 `50` 条、通过 `47` 条时的黄金集通过率百分比整数（`94`）。",
+      "starterCode": "total, passed = 50, 47\nprint(0)",
+      "expectedOutput": "94\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int(passed * 100 / total)`。"
+      ],
+      "solutionCode": "total, passed = 50, 47\nprint(int(passed * 100 / total))"
+    },
+    "review": {
+      "question": "迭代 Prompt 或更换底层模型前最该先建立什么？",
+      "answer": "覆盖核心场景与边缘失败案例的自动化黄金评测集（Golden Dataset）。"
+    }
+  }
+]

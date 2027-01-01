@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "android.performance.frame-budget",
+    "title": "16.6ms 与 8.3ms 帧预算卡顿",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Jank",
+      "帧率",
+      "Choreographer"
+    ],
+    "hook": "60Hz 屏幕每帧预算约 `16.6ms`，120Hz 高刷屏压缩到 `8.3ms`。只要主线程在单帧内做了耗时解析或频繁分配对象，就会丢帧掉卡（Jank）。",
+    "predict": {
+      "language": "python",
+      "code": "print(round(1000 / 120, 1))",
+      "options": [
+        {
+          "label": "8.3",
+          "isCorrect": true,
+          "feedback": "120Hz 刷新率下每帧只有 8.3ms 完成布局绘制。"
+        },
+        {
+          "label": "16.6",
+          "isCorrect": false,
+          "feedback": "16.6ms 对应的是 60Hz。"
+        }
+      ]
+    },
+    "pitfall": "在 `onDraw` 或 Compose 渲染热路径里新建 `Paint`、`Path` 或执行 JSON 反序列化会疯狂触发 GC 导致周期性卡顿。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `90Hz` 屏幕单帧整数预算毫秒数（`1000 // 90`，打印 `11`）。",
+      "starterCode": "hz = 90\nprint(0)",
+      "expectedOutput": "11\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `1000 // hz`。"
+      ],
+      "solutionCode": "hz = 90\nprint(1000 // hz)"
+    },
+    "review": {
+      "question": "为什么 120Hz 设备上的掉帧比 60Hz 更容易被感知？",
+      "answer": "每帧时间预算直接减半到 8.3ms，任何主线程超过 8ms 的抖动都会打断流畅帧节奏。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.performance.startup-lazy",
+    "title": "冷启动关键路径裁剪与延迟初始化",
+    "difficulty": "intermediate",
+    "prereq": [
+      "android.performance.frame-budget"
+    ],
+    "terms": [
+      "冷启动",
+      "TTID",
+      "Lazy Init"
+    ],
+    "hook": "冷启动 `Application.onCreate()` 里的每一行同步代码都会直接推迟首屏出现（TTID）。埋点、推送、图片预热等非首屏 SDK 应全部推迟到首帧渲染之后。",
+    "predict": {
+      "language": "python",
+      "code": "startup_ms = 600 - 220\nprint(startup_ms)",
+      "options": [
+        {
+          "label": "380",
+          "isCorrect": true,
+          "feedback": "移出 220ms 的非关键 SDK 后冷启动降至 380ms。"
+        },
+        {
+          "label": "600",
+          "isCorrect": false,
+          "feedback": "未扣除延迟初始化省下的耗时。"
+        }
+      ]
+    },
+    "pitfall": "在 `ContentProvider.onCreate()` 里偷跑初始化逻辑实际上比 `Application.onCreate()` 执行得更早，会严重拖慢冷启动。",
+    "drill": {
+      "language": "python",
+      "prompt": "从启动任务 `[('auth', 80, True), ('ads', 150, False), ('ui', 120, True)]` 中累加首屏必需任务耗时（`200`）。",
+      "starterCode": "tasks = [('auth', 80, True), ('ads', 150, False), ('ui', 120, True)]\nprint(0)",
+      "expectedOutput": "200\n",
+      "validationMode": "exact",
+      "hints": [
+        "只求和 `req == True` 的任务耗时。"
+      ],
+      "solutionCode": "tasks = [('auth', 80, True), ('ads', 150, False), ('ui', 120, True)]\nprint(sum(ms for _, ms, req in tasks if req))"
+    },
+    "review": {
+      "question": "TTID 和 TTFD 两个启动指标分别衡量什么？",
+      "answer": "TTID 是首帧显示时间（Initial Display），TTFD 是首屏内容完全加载可交互时间（Full Display）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.performance.bitmap-mem",
+    "title": "Bitmap 像素内存公式与下采样",
+    "difficulty": "intermediate",
+    "prereq": [
+      "android.performance.startup-lazy"
+    ],
+    "terms": [
+      "Bitmap",
+      "OOM",
+      "inSampleSize"
+    ],
+    "hook": "一张 `4000×3000` 的 `ARGB_8888`（4 字节/像素）原图加载进内存占 `48MB`！给小缩略图显示原图会瞬间引爆 OOM，必须按展示尺寸做下采样。",
+    "predict": {
+      "language": "python",
+      "code": "w, h, bpp = 1000, 1000, 4\nprint(w * h * bpp // (1024 * 1024))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "4,000,000 字节整除 1,048,576 得到 3MB（约 3.81MB）。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "未乘以每像素 4 字节。"
+        }
+      ]
+    },
+    "pitfall": "直接拿图片磁盘 JPEG 文件大小（如 800KB）估算内存占用是大错特错——解码后是未压缩像素点阵。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `2048×2048`、`ARGB_8888`（4 字节/像素）图片占用的精确 MB 数（`16`）。",
+      "starterCode": "w, h, bpp = 2048, 2048, 4\nprint(0)",
+      "expectedOutput": "16\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `w * h * bpp // (1024 * 1024)`。"
+      ],
+      "solutionCode": "w, h, bpp = 2048, 2048, 4\nprint(w * h * bpp // (1024 * 1024))"
+    },
+    "review": {
+      "question": "为什么 1MB 的 JPG 照片加载到内存里可能变成几十 MB？",
+      "answer": "磁盘上的 JPG 是有损压缩流，解码到 Bitmap 后必须展开成完整宽×高×4 字节（ARGB_8888）的原始像素矩阵。"
+    }
+  }
+]

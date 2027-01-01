@@ -1,176 +1,71 @@
 [
   {
-    "id": "pinc.nonce-entropy-length",
-    "domain": "security",
-    "difficulty": "intermediate",
+    "id": "security.android-safetynet-play-integrity-nonce.nonce-entropy",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "高熵随机 Nonce 生成与 Base64URL 编码",
-      "en": "High-Entropy Nonce Generation"
+      "zh-CN": "高熵随机 Nonce 与长度要求"
     },
     "summary": {
-      "zh-CN": "Play Integrity 要求 Nonce 为 16~500 字节的 Base64URL 编码串，至少需包含 128 位密码学随机熵。",
-      "en": "Play Integrity nonces must be Base64URL strings (16-500 bytes) with >=128 bits of entropy."
+      "zh-CN": "Play Integrity Classic API 的 `nonce` 必须使用密码学安全随机数生成器（CSPRNG）生成，长度至少 16 字节（Base64url 编码后无非法换行或填充问题），确保不可预测。"
     },
     "objectives": [
       {
-        "zh-CN": "理解高熵随机 Nonce 生成与 Base64URL 编码的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of High-Entropy Nonce Generation"
+        "zh-CN": "生成安全 Nonce 时为什么必须使用 CSPRNG（如 SecureRandom）而非普通伪随机数？"
       }
     ],
     "termIds": [
-      "term.pinc.crypto-nonce"
+      "term.CSPRNG",
+      "term.Nonce",
+      "term.防碰撞"
     ],
     "exampleIds": [
-      "ex.pinc.nonce-entropy-length.demo"
-    ],
-    "exerciseIds": [
-      "ex.pinc.nonce-entropy-length.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.security.android-safetynet-play-integrity-nonce.nonce-entropy.drill"
+    ]
   },
   {
-    "id": "pinc.request-hash-binding",
-    "domain": "security",
+    "id": "security.android-safetynet-play-integrity-nonce.single-use-consume",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "将请求体 SHA-256 绑定至 Nonce",
-      "en": "Binding Request Hash into Nonce"
+      "zh-CN": "服务端一次性消费与 TTL 过期"
     },
     "summary": {
-      "zh-CN": "把业务动作与请求参数摘要连同随机盐值一并编码进 Nonce，防止有效令牌被移花接木到其他请求。",
-      "en": "Hash action and request parameters with random salt into the nonce to prevent token swapping."
+      "zh-CN": "服务端收到令牌后必须执行**原子检查并删除**（如 Redis `GETDEL`）该 nonce，同时校验 `timestampMillis` 未超过允许时间窗（如 2 分钟），彻底封死重放窗口。"
     },
     "objectives": [
       {
-        "zh-CN": "理解将请求体 SHA-256 绑定至 Nonce的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Binding Request Hash into Nonce"
+        "zh-CN": "服务端消费 Play Integrity Nonce 时为什么要用原子 `GETDEL` 而不是先查后删？"
       }
     ],
     "termIds": [
-      "term.pinc.request-binding"
+      "term.一次性消费",
+      "term.TTL",
+      "term.原子删除"
     ],
     "exampleIds": [
-      "ex.pinc.request-hash-binding.demo"
-    ],
-    "exerciseIds": [
-      "ex.pinc.request-hash-binding.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.security.android-safetynet-play-integrity-nonce.single-use-consume.drill"
+    ]
   },
   {
-    "id": "pinc.single-use-replay-cache",
-    "domain": "security",
-    "difficulty": "intermediate",
+    "id": "security.android-safetynet-play-integrity-nonce.package-mismatch",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "服务端一次性 Nonce 消费与防重放",
-      "en": "Single-Use Nonce Replay Cache"
+      "zh-CN": "同步核对包名与签名摘要"
     },
     "summary": {
-      "zh-CN": "服务端验证令牌成功后立即将该 Nonce 标记为已消费，拒绝任何重复提交相同令牌的请求。",
-      "en": "Mark each verified nonce as consumed on the server to reject replayed integrity tokens."
+      "zh-CN": "除 `nonce` 外，服务端还必须验证返回载荷里的 `requestPackageName` 与官方包名一致、签名证书 SHA-256 摘要匹配正式版指纹，防止套壳盗版包借壳调用。"
     },
     "objectives": [
       {
-        "zh-CN": "理解服务端一次性 Nonce 消费与防重放的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Single-Use Nonce Replay Cache"
+        "zh-CN": "Play Integrity 服务端验签为何在包名之外还必须核对签名证书 SHA-256？"
       }
     ],
     "termIds": [
-      "term.pinc.replay-cache"
+      "term.packageName",
+      "term.certificateSha256Digest",
+      "term.防重签"
     ],
     "exampleIds": [
-      "ex.pinc.single-use-replay-cache.demo"
-    ],
-    "exerciseIds": [
-      "ex.pinc.single-use-replay-cache.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "pinc.timestamp-ttl-window",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "令牌签发时间戳与 TTL 过期窗口",
-      "en": "Token Timestamp & TTL Window"
-    },
-    "summary": {
-      "zh-CN": "校验解密载荷中的 timestampMillis 与服务端当前时间差值，超过 5 分钟直接判为过期。",
-      "en": "Reject integrity payloads whose timestampMillis drifts beyond the allowed TTL window."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解令牌签发时间戳与 TTL 过期窗口的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Token Timestamp & TTL Window"
-      }
-    ],
-    "termIds": [
-      "term.pinc.token-ttl"
-    ],
-    "exampleIds": [
-      "ex.pinc.timestamp-ttl-window.demo"
-    ],
-    "exerciseIds": [
-      "ex.pinc.timestamp-ttl-window.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "pinc.package-verdict-check",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "包名与签名证书摘要一致性校验",
-      "en": "Package Name & Signing Cert Match"
-    },
-    "summary": {
-      "zh-CN": "服务端必须核对载荷中的 requestPackageName 与 certificateSha256Digest，拦截二次打包盗版。",
-      "en": "Server verification must match requestPackageName and certificateSha256Digest against release keys."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解包名与签名证书摘要一致性校验的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Package Name & Signing Cert Match"
-      }
-    ],
-    "termIds": [
-      "term.pinc.cert-digest"
-    ],
-    "exampleIds": [
-      "ex.pinc.package-verdict-check.demo"
-    ],
-    "exerciseIds": [
-      "ex.pinc.package-verdict-check.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "pinc.classic-vs-standard-api",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Classic 与 Standard 预热令牌模式选择",
-      "en": "Classic vs Standard Integrity Requests"
-    },
-    "summary": {
-      "zh-CN": "Standard 模式提前 prepareIntegrityToken 降低延迟，高频接口调用耗时可从秒级降至百毫秒。",
-      "en": "Standard mode pre-warms the integrity provider to cut per-request latency."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解Classic 与 Standard 预热令牌模式选择的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Classic vs Standard Integrity Requests"
-      }
-    ],
-    "termIds": [
-      "term.pinc.standard-integrity"
-    ],
-    "exampleIds": [
-      "ex.pinc.classic-vs-standard-api.demo"
-    ],
-    "exerciseIds": [
-      "ex.pinc.classic-vs-standard-api.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.security.android-safetynet-play-integrity-nonce.package-mismatch.drill"
+    ]
   }
 ]

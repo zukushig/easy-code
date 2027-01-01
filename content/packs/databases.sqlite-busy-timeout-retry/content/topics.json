@@ -1,192 +1,71 @@
 [
   {
-    "id": "databases.sqlite-busy-timeout-retry.busy-pragma",
-    "domain": "databases",
+    "id": "databases.sqlite-busy-timeout-retry.sqlite-busy",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "busy_timeout 毫秒设置",
-      "en": "PRAGMA busy_timeout"
+      "zh-CN": "单写者模型与 SQLITE_BUSY 触发"
     },
     "summary": {
-      "zh-CN": "在打开连接后立即设置等待窗口，缓解短暂并发写锁。",
-      "en": "Configure busy_timeout on open to absorb brief lock spikes."
+      "zh-CN": "即使开启了 WAL 模式允许读写并发，SQLite 同一时刻依然只允许一个写事务。第二个连接尝试同时写入且未设置等待超时时，会立即抛出 `SQLITE_BUSY` 错误。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证busy_timeout 毫秒设置",
-        "en": "Understand and verify PRAGMA busy_timeout"
+        "zh-CN": "开启 WAL 模式后是否允许两个连接同时执行写入？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-busy-timeout-retry.busy-pragma"
+      "term.SQLITE_BUSY",
+      "term.单写者",
+      "term.WAL"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-busy-timeout-retry.busy-pragma.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-busy-timeout-retry.busy-pragma.exercise"
+      "ex.databases.sqlite-busy-timeout-retry.sqlite-busy.drill"
     ]
   },
   {
-    "id": "databases.sqlite-busy-timeout-retry.wal-concurrent",
-    "domain": "databases",
+    "id": "databases.sqlite-busy-timeout-retry.busy-timeout",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "WAL 读写并发模型",
-      "en": "WAL Reader/Writer Concurrency"
+      "zh-CN": "PRAGMA busy_timeout 配置与边界"
     },
     "summary": {
-      "zh-CN": "WAL 模式下读与写互不阻塞，仅写与写之间需要排队。",
-      "en": "WAL lets readers proceed concurrently with a single writer."
+      "zh-CN": "`PRAGMA busy_timeout = 5000;` 让 SQLite 在遇锁时按递增间隔自动重试最多 5 秒。它是连接级设置，每个新打开的数据库连接都必须单独设置。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证WAL 读写并发模型",
-        "en": "Understand and verify WAL Reader/Writer Concurrency"
+        "zh-CN": "为什么事务一开始就可能出现不等待 busy_timeout 直接报错的情况？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-busy-timeout-retry.wal-concurrent"
+      "term.busy_timeout",
+      "term.自旋退避",
+      "term.连接级"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-busy-timeout-retry.wal-concurrent.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-busy-timeout-retry.busy-pragma"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-busy-timeout-retry.wal-concurrent.exercise"
+      "ex.databases.sqlite-busy-timeout-retry.busy-timeout.drill"
     ]
   },
   {
-    "id": "databases.sqlite-busy-timeout-retry.exp-backoff",
-    "domain": "databases",
+    "id": "databases.sqlite-busy-timeout-retry.begin-immediate",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "指数退避加抖动",
-      "en": "Exponential Backoff"
+      "zh-CN": "BEGIN IMMEDIATE 与指数退避重试"
     },
     "summary": {
-      "zh-CN": "遇到 SQLITE_BUSY 时按 2^attempt 递增延迟避免惊群。",
-      "en": "Multiply retry delay exponentially to avoid lock storms."
+      "zh-CN": "对确定要写入的事务显式使用 `BEGIN IMMEDIATE` 在开头直接申请写锁，可避免读升级死锁；应用层配合带随机抖动的指数退避（如 20/40/80ms）能进一步平滑尖峰竞争。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证指数退避加抖动",
-        "en": "Understand and verify Exponential Backoff"
+        "zh-CN": "使用 BEGIN IMMEDIATE 相比默认 BEGIN DEFERRED 有什么好处？"
       }
     ],
     "termIds": [
-      "term.databases.sqlite-busy-timeout-retry.exp-backoff"
+      "term.BEGIN IMMEDIATE",
+      "term.指数退避",
+      "term.抖动"
     ],
     "exampleIds": [
-      "ex.databases.sqlite-busy-timeout-retry.exp-backoff.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-busy-timeout-retry.wal-concurrent"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-busy-timeout-retry.exp-backoff.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-busy-timeout-retry.max-retries",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "重试上限防死循环",
-      "en": "Max Retry Bound"
-    },
-    "summary": {
-      "zh-CN": "达到最大重试次数后立即抛回可诊断错误并提示用户。",
-      "en": "Cap retry attempts and surface a clear error when exhausted."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证重试上限防死循环",
-        "en": "Understand and verify Max Retry Bound"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-busy-timeout-retry.max-retries"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-busy-timeout-retry.max-retries.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-busy-timeout-retry.exp-backoff"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-busy-timeout-retry.max-retries.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-busy-timeout-retry.immediate-tx",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "BEGIN IMMEDIATE 预取写锁",
-      "en": "BEGIN IMMEDIATE Lock"
-    },
-    "summary": {
-      "zh-CN": "写事务一开始即申请保留锁，减少中途升级死锁概率。",
-      "en": "Acquire RESERVED lock upfront to prevent upgrade deadlocks."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证BEGIN IMMEDIATE 预取写锁",
-        "en": "Understand and verify BEGIN IMMEDIATE Lock"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-busy-timeout-retry.immediate-tx"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-busy-timeout-retry.immediate-tx.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-busy-timeout-retry.max-retries"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-busy-timeout-retry.immediate-tx.exercise"
-    ]
-  },
-  {
-    "id": "databases.sqlite-busy-timeout-retry.keep-tx-short",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "短事务原则",
-      "en": "Short Transaction Rule"
-    },
-    "summary": {
-      "zh-CN": "禁止在持有写锁期间执行网络请求或耗时计算。",
-      "en": "Keep network and heavy compute strictly outside write locks."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证短事务原则",
-        "en": "Understand and verify Short Transaction Rule"
-      }
-    ],
-    "termIds": [
-      "term.databases.sqlite-busy-timeout-retry.keep-tx-short"
-    ],
-    "exampleIds": [
-      "ex.databases.sqlite-busy-timeout-retry.keep-tx-short.demo"
-    ],
-    "prerequisites": [
-      "databases.sqlite-busy-timeout-retry.immediate-tx"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.databases.sqlite-busy-timeout-retry.keep-tx-short.exercise"
+      "ex.databases.sqlite-busy-timeout-retry.begin-immediate.drill"
     ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-sqlite-vacuum-budget.freelist-not-shrunk",
+    "title": "DELETE 不会自动缩小 .db 文件，只会留下空闲页",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "freelist_count",
+      "碎片率",
+      "VACUUM"
+    ],
+    "hook": "离线知识库删掉 50 MB 旧缓存后，用户去手机设置里看 App 占用空间居然**纹丝不动**！因为 SQLite 的 `DELETE` 只是把页标记为内部 **freelist 空闲页** 等待复用，不执行 `VACUUM` 就不会归还磁盘。",
+    "predict": {
+      "language": "python",
+      "code": "total_pages, free_pages = 1000, 400\nfrag_pct = free_pages * 100 // total_pages\nprint(frag_pct)",
+      "options": [
+        {
+          "label": "40",
+          "isCorrect": true,
+          "feedback": "空闲页占比已达 40%，满足后台整理回收阈值。"
+        },
+        {
+          "label": "60",
+          "isCorrect": false,
+          "feedback": "60% 是当前仍在使用的有效页占比。"
+        }
+      ]
+    },
+    "pitfall": "在低电量或每次 App 启动时无脑跑 `VACUUM` 会卡死主线程并加速闪存磨损；应设阈值（如 `freelist > 25%` 且 `> 10 MB`）才在充电空闲时执行。",
+    "drill": {
+      "language": "python",
+      "prompt": "某 SQLite 数据库 `page_count = 8000`、`freelist_count = 2400`，页大小 `4 KB`，可回收的空闲空间约多少 `KB`（`9600`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "9600\n",
+      "validationMode": "exact",
+      "hints": [
+        "2400 * 4 = 9600 KB。"
+      ],
+      "solutionCode": "print(2400 * 4)"
+    },
+    "review": {
+      "question": "为什么在 SQLite 中删除大量数据后，数据库文件的磁盘体积往往不会立即变小？",
+      "answer": "SQLite 默认将被释放的页放入内部 `freelist` 留给后续写入复用，而非立刻截断文件归还操作系统。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-sqlite-vacuum-budget.vacuum-temp-disk-2x",
+    "title": "全量 VACUUM 需约 2 倍临时空间，执行前务必先查余量",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-sqlite-vacuum-budget.freelist-not-shrunk"
+    ],
+    "terms": [
+      "临时空间",
+      "SQLITE_FULL",
+      "WorkManager"
+    ],
+    "hook": "`VACUUM` 本质是把全库有效行重新拷贝进一个全新的临时库文件再原子替换。因此执行前手机可用磁盘空间必须至少大于 **`2 * 当前库体积`**，否则半途炸出 `SQLITE_FULL` 失败。",
+    "predict": {
+      "language": "python",
+      "code": "db_mb, free_mb = 120, 180\ncan_vacuum = free_mb >= 2 * db_mb\nprint(can_vacuum)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "180 MB < 240 MB 安全预算，强行执行全量 VACUUM 风险过高。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "可用空间应至少覆盖约 2 倍当前数据库体积。"
+        }
+      ]
+    },
+    "pitfall": "在存储紧张的低端机上，更推荐建库时就启用 **`PRAGMA auto_vacuum = INCREMENTAL`**，平时按批小口归还空闲页。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果离线数据库大小 `80 MB`，安全触发全量 `VACUUM` 前要求设备至少剩余多少 `MB` 可用空间（按 2 倍算）（`160`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "160\n",
+      "validationMode": "exact",
+      "hints": [
+        "80 * 2 = 160 MB。"
+      ],
+      "solutionCode": "print(80 * 2)"
+    },
+    "review": {
+      "question": "为什么 Android 离线应用在触发全量 SQLite `VACUUM` 前需要检查可用存储空间？",
+      "answer": "`VACUUM` 会在重构期间生成整库的临时副本，空间不足时会导致 `SQLITE_FULL` 异常失败。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-sqlite-vacuum-budget.incremental-vacuum-budget",
+    "title": "用 incremental_vacuum(N) 分批整理并严控耗时预算",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-sqlite-vacuum-budget.vacuum-temp-disk-2x"
+    ],
+    "terms": [
+      "incremental_vacuum",
+      "充电空闲",
+      "分批回收"
+    ],
+    "hook": "启用 `auto_vacuum = INCREMENTAL` 后，后台 `WorkManager`（约束：充电 + 空闲）每次只调用 **`PRAGMA incremental_vacuum(200)`** 回收 200 页，既不用双倍临时空间，也绝不长时间占住写锁阻塞前台。",
+    "predict": {
+      "language": "python",
+      "code": "freelist, batch = 1000, 250\nprint(freelist // batch)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "每批温和回收 250 页，分 4 个空闲窗口即可平滑清理完毕。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "1000 // 250 = 4 批。"
+        }
+      ]
+    },
+    "pitfall": "注意 `PRAGMA auto_vacuum = INCREMENTAL` **必须在创建第一张表之前设置**（或之后补跑一次全量 `VACUUM` 才能切换模式）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果每次 `incremental_vacuum(100)` 回收 `100` 个 `4 KB` 页，单批归还多少 `KB` 空间（`400`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "400\n",
+      "validationMode": "exact",
+      "hints": [
+        "100 * 4 = 400 KB。"
+      ],
+      "solutionCode": "print(100 * 4)"
+    },
+    "review": {
+      "question": "`PRAGMA auto_vacuum = INCREMENTAL` 相比普通全量 `VACUUM` 有什么优势？",
+      "answer": "可以按页数上限分批渐进回收空闲页，避免全库锁死和双倍临时磁盘空间需求。"
+    }
+  }
+]

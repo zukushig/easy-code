@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.redis-cluster-resp.hash-slots",
+    "title": "16384 个哈希槽与分片路由",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Redis Cluster",
+      "Hash Slot",
+      "CRC16"
+    ],
+    "hook": "Redis Cluster 固定划分 `16384` 个哈希槽，按 `CRC16(key) % 16384` 映射。",
+    "predict": {
+      "language": "python",
+      "code": "print(16384 == 2 ** 14)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "心跳携带全量槽位图仅占 2KB。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "16384 = 2^14。"
+        }
+      ]
+    },
+    "pitfall": "跨槽多键操作需用 `{user123}:profile` 的 Hash Tag 钉在同一槽。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 Redis Cluster 固定的哈希槽总数（`16384`）。",
+      "starterCode": "slots = 1024\nprint(slots)",
+      "expectedOutput": "16384\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `1024` 改为 `16384`。"
+      ],
+      "solutionCode": "slots = 16384\nprint(slots)"
+    },
+    "review": {
+      "question": "`{user:42}:cart` 的花括号起什么作用？",
+      "answer": "Hash Tag：只对花括号内子串做 CRC16，保证相关键落在同一槽内。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.redis-cluster-resp.bigkey",
+    "title": "警惕 BigKey 与阻塞主线程",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.redis-cluster-resp.hash-slots"
+    ],
+    "terms": [
+      "BigKey",
+      "UNLINK",
+      "单线程"
+    ],
+    "hook": "删超大 Key 改用异步 `UNLINK`，遍历改用 `SCAN` 替代 `KEYS *`。",
+    "predict": {
+      "language": "text",
+      "code": "生产清理超大 Hash Key 哪条命令更安全？",
+      "options": [
+        {
+          "label": "UNLINK",
+          "isCorrect": true,
+          "feedback": "把大内存释放放到后台线程异步执行。"
+        },
+        {
+          "label": "KEYS * 配 DEL",
+          "isCorrect": false,
+          "feedback": "两步都会阻塞主线程。"
+        }
+      ]
+    },
+    "pitfall": "发现单个集合元素过万或字符串过百 KB 应尽早拆分或设 TTL。",
+    "drill": {
+      "language": "text",
+      "prompt": "输出 Redis 异步删除大 Key 的命令（`UNLINK`）。",
+      "starterCode": "DEL my_big_hash",
+      "expectedOutput": "UNLINK\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `DEL` 改为 `UNLINK`。"
+      ],
+      "solutionCode": "UNLINK my_big_hash"
+    },
+    "review": {
+      "question": "为什么生产 Redis 禁用 `KEYS *`？",
+      "answer": "全量阻塞单线程扫描键空间，易引发请求超时雪崩。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.redis-cluster-resp.cache-aside",
+    "title": "Cache-Aside 旁路缓存防穿透/雪崩",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.redis-cluster-resp.bigkey"
+    ],
+    "terms": [
+      "Cache-Aside",
+      "随机 TTL",
+      "空值缓存"
+    ],
+    "hook": "写时先更新 DB 再删缓存；TTL 加随机抖动防雪崩，空占位防穿透。",
+    "predict": {
+      "language": "text",
+      "code": "给过期时间加上随机抖动主要防什么？",
+      "options": [
+        {
+          "label": "缓存雪崩",
+          "isCorrect": true,
+          "feedback": "防止大量热点 Key 同一秒集体失效。"
+        },
+        {
+          "label": "SQL 语法错误",
+          "isCorrect": false,
+          "feedback": "无关。"
+        }
+      ]
+    },
+    "pitfall": "优先「先改库、再删缓存」，缩小并发读写脏窗口。",
+    "drill": {
+      "language": "python",
+      "prompt": "给 `ttl = 3600` 加抖动 `jitter = 45`，输出最终 TTL（`3645`）。",
+      "starterCode": "ttl, jitter = 3600, 45\nprint(ttl)",
+      "expectedOutput": "3645\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `ttl + jitter`。"
+      ],
+      "solutionCode": "ttl, jitter = 3600, 45\nprint(ttl + jitter)"
+    },
+    "review": {
+      "question": "「穿透」与「雪崩」的区别？",
+      "answer": "穿透是查不存在的数据直击 DB；雪崩是大量缓存同时失效打垮 DB。"
+    }
+  }
+]

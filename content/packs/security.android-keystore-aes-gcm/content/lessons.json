@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-aes-gcm.keystore-hw",
+    "title": "密钥生成于 TEE/StrongBox 永不导出明文",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Keystore",
+      "StrongBox",
+      "Android"
+    ],
+    "hook": "把 AES 密钥硬编码在代码或 `SharedPreferences` 里，反编译一秒就被扒光。放进 Android Keystore 后，私钥/主密钥硬件隔离，**连本 App 自己也读不到明文**。",
+    "predict": {
+      "language": "python",
+      "code": "exportable = False\nprint('hw_protected' if not exportable else 'exposed')",
+      "options": [
+        {
+          "label": "hw_protected",
+          "isCorrect": true,
+          "feedback": "密钥材料被锁在硬件安全模块内不可导出。"
+        },
+        {
+          "label": "exposed",
+          "isCorrect": false,
+          "feedback": "不可导出才安全。"
+        }
+      ]
+    },
+    "pitfall": "为了图省事把 Keystore 的别名写成可预测常量却不检查 StrongBox 降级兼容性，在无专用芯片老机上会抛异常。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `exportable = True` 的硬编码密钥安全评级（打印 `exposed`）。",
+      "starterCode": "exp = True\nprint('hw_protected')",
+      "expectedOutput": "exposed\n",
+      "validationMode": "exact",
+      "hints": [
+        "可导出的明文密钥存在泄露风险。"
+      ],
+      "solutionCode": "exp = True\nprint('hw_protected' if not exp else 'exposed')"
+    },
+    "review": {
+      "question": "Android Keystore 相比把密钥放 `BuildConfig` 或 `strings.xml` 的本质安全提升是什么？",
+      "answer": "密钥保存在 TEE/StrongBox 硬件隔离区中永不离开安全环境，即使手机被逆向反编译也拿不到明文密钥。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-aes-gcm.gcm-tag",
+    "title": "AES-GCM 同时提供加密与防篡改 Tag",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-keystore-aes-gcm.keystore-hw"
+    ],
+    "terms": [
+      "AES-GCM",
+      "AEAD",
+      "防篡改"
+    ],
+    "hook": "老式 AES-CBC 只管加密不管防篡改（易遭 Padding Oracle 攻击）。现代移动端一律使用 `AES/GCM/NoPadding`，密文被改 1 个比特解密直接抛认证异常。",
+    "predict": {
+      "language": "python",
+      "code": "tag_ok = False\nprint('reject' if not tag_ok else 'plain')",
+      "options": [
+        {
+          "label": "reject",
+          "isCorrect": true,
+          "feedback": "GCM 认证标签校验失败，立即丢弃被篡改密文。"
+        },
+        {
+          "label": "plain",
+          "isCorrect": false,
+          "feedback": "校验失败绝不能输出明文。"
+        }
+      ]
+    },
+    "pitfall": "解密时使用自定义固定全零 IV（如 `byteArrayOf(0, 0, ...)`）会让 AES-GCM 安全性归零；每次加密必须让 Keystore 自动生成随机 12 字节 IV。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `tag_ok = True` 时解密行为（打印 `plain`）。",
+      "starterCode": "tag_ok = True\nprint('reject')",
+      "expectedOutput": "plain\n",
+      "validationMode": "exact",
+      "hints": [
+        "标签校验通过后输出明文。"
+      ],
+      "solutionCode": "tag_ok = True\nprint('plain' if tag_ok else 'reject')"
+    },
+    "review": {
+      "question": "Android Keystore 使用 `AES-GCM` 时 IV（Nonce）应由谁生成？",
+      "answer": "由 Keystore/Cipher 每次加密时自动生成全新的随机 12 字节 IV，并随密文一起明文保存用于解密。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-keystore-aes-gcm.memory-fallback",
+    "title": "安全存储失败时绝不静默退回明文落盘",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-keystore-aes-gcm.gcm-tag"
+    ],
+    "terms": [
+      "降级安全",
+      "EncryptedSharedPreferences",
+      "Fail-Closed"
+    ],
+    "hook": "部分定制 ROM 的 Keystore 偶发异常时，宁可让敏感 API Key **仅驻留内存并明确提示用户**，也绝不能静默退回明文写入普通磁盘文件！",
+    "predict": {
+      "language": "python",
+      "code": "ks_ok = False\nprint('memory_only' if not ks_ok else 'persist')",
+      "options": [
+        {
+          "label": "memory_only",
+          "isCorrect": true,
+          "feedback": "Fail-Closed 策略：安全存储异常时绝不落盘明文。"
+        },
+        {
+          "label": "persist",
+          "isCorrect": false,
+          "feedback": "不能静默写明文。"
+        }
+      ]
+    },
+    "pitfall": "在 `catch` 块里悄悄写回普通 `SharedPreferences` 会让用户误以为密钥已加密保存。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `ks_ok = True` 时存储策略（打印 `persist`）。",
+      "starterCode": "ks_ok = True\nprint('memory_only')",
+      "expectedOutput": "persist\n",
+      "validationMode": "exact",
+      "hints": [
+        "安全存储正常时可持久化密文。"
+      ],
+      "solutionCode": "ks_ok = True\nprint('persist' if ks_ok else 'memory_only')"
+    },
+    "review": {
+      "question": "当 Android Keystore 初始化偶发失败时，保存用户 API Key 的正确安全策略是什么？",
+      "answer": "Fail-Closed：绝不静默明文落盘，改为仅内存暂存并向用户弹出明确提示。"
+    }
+  }
+]

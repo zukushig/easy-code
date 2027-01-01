@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.wal-recovery.wal-rule-durability",
+    "title": "WAL 铁律：数据页落盘前，对应日志必须先 fsync 落盘",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "WAL",
+      "fsync",
+      "Steal/No-Force"
+    ],
+    "hook": "每次事务提交都把随机散落的数据页刷回主文件太慢了。**预写日志（WAL）**只需顺序追加一条日志并 **`fsync` 落盘**即可立刻向客户端返回“提交成功”，主数据页可以慢慢异步刷回。",
+    "predict": {
+      "language": "python",
+      "code": "order = ['write_log_fsync', 'commit_ack', 'flush_dirty_page']\nprint(order[0])",
+      "options": [
+        {
+          "label": "write_log_fsync",
+          "isCorrect": true,
+          "feedback": "日志先持久化是崩溃后还能重放（Redo）已提交事务的唯一保证。"
+        },
+        {
+          "label": "flush_dirty_page",
+          "isCorrect": false,
+          "feedback": "WAL 不强制提交时立刻把随机脏页刷盘（No-Force）。"
+        }
+      ]
+    },
+    "pitfall": "若数据库配置了关闭 `fsync`（如 SQLite `synchronous=OFF`），一旦操作系统断电或崩溃，已返回成功的最新事务可能**整段蒸发甚至毁库**。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果数据库开启了组提交（Group Commit），把 `16` 个并发事务合并成 `1` 次 `fsync`，相比逐一刷盘减少了多少次磁盘 `fsync`（`15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 - 1 = 15 次。"
+      ],
+      "solutionCode": "print(16 - 1)"
+    },
+    "review": {
+      "question": "WAL 协议允许的 `Steal / No-Force` 缓冲池策略分别是什么意思？",
+      "answer": "`Steal` 允许未提交事务的脏页提前刷盘（靠 Undo 回滚保证原子性）；`No-Force` 允许已提交事务的数据页不立刻刷盘（靠 Redo 日志重放保证持久性）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.wal-recovery.aries-three-phases",
+    "title": "ARIES 崩溃恢复三部曲：Analysis、Redo、Undo",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.wal-recovery.wal-rule-durability"
+    ],
+    "terms": [
+      "ARIES",
+      "Redo 重放",
+      "Undo 回滚"
+    ],
+    "hook": "数据库突然断电重启后，经典的 **ARIES 算法**分三步精准复原现场：**1. Analysis** 从最近 checkpoint 扫日志找出脏页表与未提交活跃事务；**2. Redo** 从最早 `recLSN` **重演历史**（包含未提交页）；**3. Undo** 逆序回滚所有崩溃时未提交的事务。",
+    "predict": {
+      "language": "python",
+      "code": "phases = ['Analysis', 'Redo', 'Undo']\nprint(phases[1])",
+      "options": [
+        {
+          "label": "Redo",
+          "isCorrect": true,
+          "feedback": "第二步是 Redo 重演历史，第三步才是 Undo 逆序回滚未提交事务。"
+        },
+        {
+          "label": "Undo",
+          "isCorrect": false,
+          "feedback": "Undo 必须在 Redo 将磁盘恢复到崩溃瞬间状态之后再执行。"
+        }
+      ]
+    },
+    "pitfall": "若误把顺序颠倒成先 Undo 再 Redo，刚回滚掉的未提交修改可能会在随后的 Redo 阶段又被错误重放回来。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某事务在崩溃前已写入 3 条记录（LSN `10, 12, 15`）但尚未写 `COMMIT`，Undo 阶段必须按照逆序先撤销哪个 LSN（`15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "Undo 必须按从新到旧的逆序回滚，先撤销 15。"
+      ],
+      "solutionCode": "print(15)"
+    },
+    "review": {
+      "question": "ARIES 恢复过程中，Redo 阶段为什么被称为“重演历史（Repeating History）”？",
+      "answer": "它不仅重放已提交事务的日志，也一并重放崩溃时未提交事务的修改，先精准还原崩溃瞬间的内存/磁盘状态，再交由 Undo 统一回滚。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.wal-recovery.lsn-idempotent-redo",
+    "title": "用 pageLSN 对比 logLSN 保证 Redo 重放严格幂等",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.wal-recovery.aries-three-phases"
+    ],
+    "terms": [
+      "LSN",
+      "pageLSN",
+      "幂等恢复"
+    ],
+    "hook": "万一数据库在**崩溃恢复途中又断电了**怎么办？每个数据页头部都记录了最后一次更新它的日志号 **`pageLSN`**。重放某条日志时只要 **`pageLSN >= logLSN`** 就直接跳过，保证无论重启恢复多少次结果都**严格幂等**。",
+    "predict": {
+      "language": "python",
+      "code": "page_lsn, log_lsn = 42, 38\nshould_redo = log_lsn > page_lsn\nprint(should_redo)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "该页已经包含 LSN 42 的更新，跳过旧日志 LSN 38。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "只有 log_lsn > page_lsn 时才需要重放。"
+        }
+      ]
+    },
+    "pitfall": "在 Undo 回滚过程中数据库会追加写入 **CLR（补偿日志记录）**，确保哪怕回滚途中再次断电也不会重复回滚同一操作。",
+    "drill": {
+      "language": "python",
+      "prompt": "某数据页当前 `pageLSN = 100`，待扫日志的 LSN 分别为 `[95, 100, 104, 108]`，实际需要执行 Redo 重放的有几条（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "只有 104 和 108 大于 100，共 2 条。"
+      ],
+      "solutionCode": "print(sum(1 for lsn in [95, 100, 104, 108] if lsn > 100))"
+    },
+    "review": {
+      "question": "数据库数据页头部记录的 `pageLSN` 在崩溃恢复中起什么关键作用？",
+      "answer": "用于判断某条 WAL 日志的修改是否已反映在该页上，从而跳过已应用记录，实现安全幂等的 Redo 重放。"
+    }
+  }
+]

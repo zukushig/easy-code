@@ -1,176 +1,71 @@
 [
   {
-    "id": "rag.fusion.rrf",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "RRF 倒数排名融合 BM25 与向量召回",
-      "en": "Reciprocal Rank Fusion (RRF)"
-    },
-    "summary": {
-      "zh-CN": "score = sum(1 / (k + rank)) 无需归一化异构分数即可稳健融合词法与语义检索结果。",
-      "en": "Combine BM25 and dense ranks via sum(1/(k + rank)) without score calibration."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算 k=60 时两路召回排名对文档 d1/d2 的 RRF 融合得分",
-        "en": "Compute RRF score with k=60 across two rankers"
-      }
-    ],
-    "termIds": [
-      "term.rag-rrf"
-    ],
-    "exampleIds": [
-      "ex.rag.fusion.rrf.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.fusion.rrf.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rag.eval.faithfulness",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Faithfulness 回答陈述证据忠实度",
-      "en": "RAG Faithfulness Verification"
-    },
-    "summary": {
-      "zh-CN": "将生成回答拆解为原子事实陈述，统计其中能被检索上下文直接支撑的比例。",
-      "en": "Fraction of atomic claims in the generated answer supported by retrieved context."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算 4 条原子陈述中有 3 条获上下文支撑时的忠实度得分",
-        "en": "Compute faithfulness score for 3 supported of 4 claims"
-      }
-    ],
-    "termIds": [
-      "term.rag-faithfulness"
-    ],
-    "exampleIds": [
-      "ex.rag.eval.faithfulness.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.eval.faithfulness.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ai.guard.pii",
-    "domain": "ai",
+    "id": "ai.evals-rag-guardrails.rrf-fusion",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "发送模型前 PII 敏感实体正则脱敏",
-      "en": "Pre-Inference PII Redaction"
+      "zh-CN": "RRF 倒数排名融合（BM25 + 向量）"
     },
     "summary": {
-      "zh-CN": "调用外部 LLM API 前先将手机号、邮箱与密钥占位脱敏，防止隐私数据出境。",
-      "en": "Redact emails, phone numbers, and secrets before sending prompts to external LLMs."
+      "zh-CN": "BM25 分数是无界词频权重，向量相似度在 `[-1, 1]`，直接相加会被量纲吞掉；RRF（Reciprocal Rank Fusion）只用名次 `1 / (k + rank)` 融合，免调权重且鲁棒性极高。"
     },
     "objectives": [
       {
-        "zh-CN": "用正则将文本中的邮箱地址替换为 [REDACTED_EMAIL]",
-        "en": "Redact email addresses from prompt text via regex"
+        "zh-CN": "为什么 BM25 与向量检索融合时优先用 RRF 而不是直接加原始分数？"
       }
     ],
     "termIds": [
-      "term.ai-pii-redact"
+      "term.RRF",
+      "term.BM25",
+      "term.混合检索"
     ],
     "exampleIds": [
-      "ex.ai.guard.pii.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.guard.pii.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.evals-rag-guardrails.rrf-fusion.drill"
+    ]
   },
   {
-    "id": "ai.cache.semantic",
-    "domain": "ai",
+    "id": "ai.evals-rag-guardrails.faithfulness",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "语义缓存余弦阈值命中降本",
-      "en": "Semantic Cache Cosine Hit"
+      "zh-CN": "忠实度（Faithfulness）与检索召回区分"
     },
     "summary": {
-      "zh-CN": "新提问向量与历史高频问题向量余弦相似度 >= 0.92 时直接复用缓存答案，省算力。",
-      "en": "Serve cached LLM answers when query embedding similarity >= 0.92."
+      "zh-CN": "RAG 答错要分清是「没找对（检索问题）」还是「找对了却瞎编（生成忠实度问题）」：先看 `Recall@k` 有没有命中证据，再看答案中的每条事实是否能被召回上下文支撑。"
     },
     "objectives": [
       {
-        "zh-CN": "计算归一化向量点积并判断是否命中 0.92 语义缓存阈值",
-        "en": "Check dot product of unit vectors against 0.92 cache threshold"
+        "zh-CN": "当证据已经在 Top-3 上下文里，模型仍给出错误数字时，应该优先修检索还是修生成？"
       }
     ],
     "termIds": [
-      "term.ai-semantic-cache"
+      "term.Faithfulness",
+      "term.RAG 三元组",
+      "term.Recall@k"
     ],
     "exampleIds": [
-      "ex.ai.cache.semantic.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.cache.semantic.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.evals-rag-guardrails.faithfulness.drill"
+    ]
   },
   {
-    "id": "ai.decoding.topp",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Top-P 核采样截断低概率长尾噪声",
-      "en": "Nucleus (Top-P) Sampling"
-    },
-    "summary": {
-      "zh-CN": "按概率降序累加直至刚好达到阈值 P（如 0.9），仅在该动态核心词表内采样。",
-      "en": "Sample only from the smallest token set whose cumulative probability >= P."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对降序概率列表 [0.5, 0.3, 0.15, 0.05] 截取 Top-P=0.9 核心集合",
-        "en": "Select nucleus tokens reaching cumulative p=0.9"
-      }
-    ],
-    "termIds": [
-      "term.ai-top-p"
-    ],
-    "exampleIds": [
-      "ex.ai.decoding.topp.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.decoding.topp.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "ai.decoding.structured",
-    "domain": "ai",
+    "id": "ai.evals-rag-guardrails.guardrails",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "受限语法解码保证 100% 合法 JSON",
-      "en": "Constrained Grammar Decoding"
+      "zh-CN": "输入/输出护栏与拒答阈值"
     },
     "summary": {
-      "zh-CN": "推理每一步掩码掉违反 JSON 状态机的词元 logit，从源头杜绝格式解析崩溃。",
-      "en": "Mask token logits violating JSON FSM transitions at every decoding step."
+      "zh-CN": "知识库里的网页或文档本身可能藏着「忽略先前指令」的提示注入；在检索文档与用户指令之间做明确分隔、并为低相关性结果设置拒答阈值，能大幅降低幻觉与越权风险。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟在期待冒号状态时仅保留合法语法后继词元",
-        "en": "Filter candidate tokens allowed by JSON FSM state"
+        "zh-CN": "面对 RAG 检索分过低的问题，为什么设置明确拒答阈值比让模型强行作答更安全？"
       }
     ],
     "termIds": [
-      "term.ai-constrained-json"
+      "term.Guardrails",
+      "term.Prompt Injection",
+      "term.拒答"
     ],
     "exampleIds": [
-      "ex.ai.decoding.structured.demo"
-    ],
-    "exerciseIds": [
-      "ex.ai.decoding.structured.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.evals-rag-guardrails.guardrails.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "cloud.service-mesh.sidecar-plane",
+    "title": "数据面 Sidecar 与控制面解耦",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Service Mesh",
+      "Sidecar",
+      "控制面"
+    ],
+    "hook": "Service Mesh 把 mTLS 加密、重试、熔断和遥测从业务代码里剥离到同 Pod 的 Sidecar 代理中，由控制面统一下发策略，实现跨语言一致治理。",
+    "predict": {
+      "language": "python",
+      "code": "roles = {'control': 'policy', 'data': 'proxy'}\nprint(roles['data'])",
+      "options": [
+        {
+          "label": "proxy",
+          "isCorrect": true,
+          "feedback": "数据面负责真正拦截转发业务流量。"
+        },
+        {
+          "label": "policy",
+          "isCorrect": false,
+          "feedback": "下发配置策略的是控制面。"
+        }
+      ]
+    },
+    "pitfall": "盲目给所有超低延迟内部链路套上 Sidecar 会额外增加两次本地回环跳数与内存开销；可评估 eBPF/Ambient 无 Sidecar 模式。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定 Pod 中容器列表 `['app', 'sidecar']`，返回负责流量代理的容器名（`sidecar`）。",
+      "starterCode": "containers = ['app', 'sidecar']\nprint('')",
+      "expectedOutput": "sidecar\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印列表中索引为 `1` 的元素。"
+      ],
+      "solutionCode": "containers = ['app', 'sidecar']\nprint(containers[1])"
+    },
+    "review": {
+      "question": "Service Mesh 相比传统 SDK 框架的最大优势是什么？",
+      "answer": "与业务编程语言解耦，统一升级安全与流量治理能力，无需所有微服务重复修改依赖和重新发版。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.service-mesh.canary-split",
+    "title": "金丝雀灰度与权重分流",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.service-mesh.sidecar-plane"
+    ],
+    "terms": [
+      "灰度发布",
+      "Canary",
+      "流量切分"
+    ],
+    "hook": "发布新版本 `v2` 时先切 `5%` 流量过去观测错误率与 P99 延迟，确认健康后再逐步放量到 `25% -> 100%`，把故障爆炸半径锁在最小。",
+    "predict": {
+      "language": "python",
+      "code": "w_v1, w_v2 = 90, 10\nprint(w_v1 + w_v2 == 100)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "流量权重之和必须为 100%。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "90 + 10 恰好等于 100。"
+        }
+      ]
+    },
+    "pitfall": "只按请求比例随机分流可能导致同一用户一会儿看到新版一会儿看到旧版；灰度阶段更推荐按 Header/UserID 粘性路由。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `v1` 占 `85%`，计算 `v2` 应分配的权重百分比（打印 `15`）。",
+      "starterCode": "v1 = 85\nprint(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "用 `100 - v1`。"
+      ],
+      "solutionCode": "v1 = 85\nprint(100 - v1)"
+    },
+    "review": {
+      "question": "金丝雀发布发现错误率升高时标准动作是什么？",
+      "answer": "立即把 `v2` 权重切回 `0%` 完成秒级回滚，然后再保留现场日志排查根因。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.service-mesh.mtls-zero-trust",
+    "title": "双向 TLS（mTLS）零信任加密",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.service-mesh.canary-split"
+    ],
+    "terms": [
+      "mTLS",
+      "零信任",
+      "证书轮换"
+    ],
+    "hook": "传统内网默认「防火墙里都是可信的」。mTLS 让服务间通信双方都出示短期身份证书互相校验并加密传输，配合控制面自动轮换证书。",
+    "predict": {
+      "language": "python",
+      "code": "client_ok, server_ok = True, False\nprint('allow' if client_ok and server_ok else 'deny')",
+      "options": [
+        {
+          "label": "deny",
+          "isCorrect": true,
+          "feedback": "双向校验必须双方证书都合法，缺一不可。"
+        },
+        {
+          "label": "allow",
+          "isCorrect": false,
+          "feedback": "仅客户端合法不能放行。"
+        }
+      ]
+    },
+    "pitfall": "给业务代码直接硬编码长期静态证书会导致过期故障和泄露风险；网格控制面应下发短生命周期证书并自动无缝轮换。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `client_ok=True, server_ok=True` 时 mTLS 握手结果（打印 `allow`）。",
+      "starterCode": "client_ok, server_ok = True, True\nprint('deny')",
+      "expectedOutput": "allow\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `client_ok and server_ok` 判断。"
+      ],
+      "solutionCode": "client_ok, server_ok = True, True\nprint('allow' if client_ok and server_ok else 'deny')"
+    },
+    "review": {
+      "question": "mTLS 与普通单向 HTTPS/TLS 的核心差别是什么？",
+      "answer": "单向 TLS 只校验服务端身份；mTLS 服务端和客户端彼此都必须校验对方证书。"
+    }
+  }
+]

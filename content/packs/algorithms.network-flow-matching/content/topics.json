@@ -1,176 +1,71 @@
 [
   {
-    "id": "flow.edmonds-karp",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Edmonds-Karp 最短增广路最大流",
-      "en": "Edmonds-Karp Max-Flow"
-    },
-    "summary": {
-      "zh-CN": "在残量网络中反复用 BFS 寻找边数最少的增广路并更新反向边，时间复杂度 O(V E^2)。",
-      "en": "Repeatedly find shortest augmenting paths in the residual graph via BFS in O(V E^2)."
-    },
-    "objectives": [
-      {
-        "zh-CN": "求解 4 节点有向网络从源点 0 到汇点 3 的最大流",
-        "en": "Compute max flow from node 0 to 3 on a 4-node network"
-      }
-    ],
-    "termIds": [
-      "term.edmonds-karp"
-    ],
-    "exampleIds": [
-      "ex.flow.edmonds-karp.demo"
-    ],
-    "exerciseIds": [
-      "ex.flow.edmonds-karp.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "flow.dinic-level-graph",
-    "domain": "algorithms",
+    "id": "algorithms.network-flow-matching.residual-graph-aug",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "Dinic 分层图与阻塞流",
-      "en": "Dinic Level Graph & Blocking Flow"
+      "zh-CN": "残量网络与反向边赋予网络流“反悔”能力"
     },
     "summary": {
-      "zh-CN": "先用 BFS 构建最短路分层图，再通过多路增广 DFS 一次推满阻塞流并结合当前弧优化。",
-      "en": "Dinic builds a BFS level graph and pushes blocking flows via DFS with current-arc pointers."
+      "zh-CN": "贪心找增广路可能会选错路径，但网络流通过给每条边 `(u, v)` 配一条初始容量为 `0` 的**反向边 `(v, u)`**，沿增广路推送流量 `f` 时同步 `cap(u,v) -= f`、`cap(v,u) += f`，让后续路径可以“撤回”先前的分配。"
     },
     "objectives": [
       {
-        "zh-CN": "使用 BFS 构造残量网络各节点的分层深度",
-        "en": "Build BFS level depths from source in a residual graph"
+        "zh-CN": "在最大流算法的残量网络中，反向边的物理意义是什么？"
       }
     ],
     "termIds": [
-      "term.dinic-algorithm"
+      "term.残量网络",
+      "term.增广路",
+      "term.反向边"
     ],
     "exampleIds": [
-      "ex.flow.dinic-level-graph.demo"
-    ],
-    "exerciseIds": [
-      "ex.flow.dinic-level-graph.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.network-flow-matching.residual-graph-aug.drill"
+    ]
   },
   {
-    "id": "flow.min-cut-duality",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "最大流最小割定理与割边提取",
-      "en": "Max-Flow Min-Cut Duality"
-    },
-    "summary": {
-      "zh-CN": "最大流等于最小 s-t 割容量；从源点在残量网络 BFS 可达点集 S 与不可达点集 T 间即为最小割。",
-      "en": "Max flow equals min s-t cut capacity; edges from reachable S to unreachable T form a min cut."
-    },
-    "objectives": [
-      {
-        "zh-CN": "给定最终残量网络提取源点可达集 S 与最小割边",
-        "en": "Extract reachable set S and min-cut edges from residual graph"
-      }
-    ],
-    "termIds": [
-      "term.min-cut"
-    ],
-    "exampleIds": [
-      "ex.flow.min-cut-duality.demo"
-    ],
-    "exerciseIds": [
-      "ex.flow.min-cut-duality.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "flow.bipartite-kuhn",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "二分图最大匹配（匈牙利算法）",
-      "en": "Bipartite Matching (Kuhn)"
-    },
-    "summary": {
-      "zh-CN": "通过寻找交替路（未匹配边与已匹配边交替）不断扩增二分图匹配边数。",
-      "en": "Find augmenting alternating paths to maximize matched pairs in a bipartite graph."
-    },
-    "objectives": [
-      {
-        "zh-CN": "求 3 个左侧节点与 3 个右侧节点的最大二分匹配数",
-        "en": "Compute maximum bipartite matching for 3 left nodes"
-      }
-    ],
-    "termIds": [
-      "term.bipartite-matching"
-    ],
-    "exampleIds": [
-      "ex.flow.bipartite-kuhn.demo"
-    ],
-    "exerciseIds": [
-      "ex.flow.bipartite-kuhn.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "flow.min-cost-max-flow",
-    "domain": "algorithms",
+    "id": "algorithms.network-flow-matching.max-flow-min-cut",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "最小费用最大流（MCMF）",
-      "en": "Min-Cost Max-Flow (MCMF)"
+      "zh-CN": "最大流最小割定理：瓶颈容量决定吞吐上限"
     },
     "summary": {
-      "zh-CN": "每条边带单位流费用，每次沿费用最小的增广路推流，反向边取负费用以支持反悔。",
-      "en": "Push flow along minimum-cost augmenting paths with negated reverse-edge costs."
+      "zh-CN": "将源点 `S` 与汇点 `T` 切分为两个集合 `(A, B)`，从 `A` 跨向 `B` 的总容量称为**割容量**。最大流最小割定理指出：**任意网络的最大流严格等于最小割容量**。Dinic 通过 BFS 分层图 + 多路增广将复杂度压到 `O(V^2 E)`。"
     },
     "objectives": [
       {
-        "zh-CN": "选择两条并联路径中费用更优的方案推送 2 单位流量",
-        "en": "Route 2 units of flow along the cheaper parallel path"
+        "zh-CN": "计算最小割容量时，从 `T` 侧指回 `S` 侧的边是否计入割容量？"
       }
     ],
     "termIds": [
-      "term.mcmf"
+      "term.最大流最小割",
+      "term.Dinic",
+      "term.层次图"
     ],
     "exampleIds": [
-      "ex.flow.min-cost-max-flow.demo"
-    ],
-    "exerciseIds": [
-      "ex.flow.min-cost-max-flow.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.network-flow-matching.max-flow-min-cut.drill"
+    ]
   },
   {
-    "id": "flow.halls-marriage",
-    "domain": "algorithms",
+    "id": "algorithms.network-flow-matching.bipartite-hungarian",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "霍尔定理（Hall's Marriage Theorem）",
-      "en": "Hall's Marriage Theorem"
+      "zh-CN": "二分图最大匹配与匈牙利算法增广"
     },
     "summary": {
-      "zh-CN": "二分图存在左侧完备匹配的充要条件是：任意左侧子集 S 的邻域大小 |N(S)| >= |S|。",
-      "en": "A left-perfect matching exists iff every subset S has neighborhood |N(S)| >= |S|."
+      "zh-CN": "任务分配、广告位匹配等二分图问题可以建超级源汇、容量全为 `1` 转成最大流（用 Dinic 仅 `O(E sqrt(V))`）；也可以直接用**匈牙利算法**逐个为左侧点寻找交替增广路。"
     },
     "objectives": [
       {
-        "zh-CN": "枚举所有非空子集检验霍尔条件是否成立",
-        "en": "Check Hall's condition over all non-empty left subsets"
+        "zh-CN": "二分图最大匹配与最小点覆盖之间满足什么经典定理？"
       }
     ],
     "termIds": [
-      "term.halls-theorem"
+      "term.二分图匹配",
+      "term.匈牙利算法",
+      "term.Kőnig 定理"
     ],
     "exampleIds": [
-      "ex.flow.halls-marriage.demo"
-    ],
-    "exerciseIds": [
-      "ex.flow.halls-marriage.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.network-flow-matching.bipartite-hungarian.drill"
+    ]
   }
 ]

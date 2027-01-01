@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.virtualization-containers.vm-vs-container-stack",
+    "title": "虚拟机与容器在抽象层上的根本区别",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "虚拟机",
+      "容器",
+      "Hypervisor"
+    ],
+    "hook": "虚拟机通过 **Hypervisor** 虚拟出一整套硬件并跑**独立 Guest OS 内核**；容器直接复用宿主机内核，用进程隔离原语实现轻量打包，因此启动速度从**几十秒缩到几百毫秒**。",
+    "predict": {
+      "language": "python",
+      "code": "vm_boot_ms = 25000\ncontainer_boot_ms = 250\nprint(vm_boot_ms // container_boot_ms)",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "示例场景下容器启动速度快 100 倍。"
+        },
+        {
+          "label": "10",
+          "isCorrect": false,
+          "feedback": "25000 / 250 = 100。"
+        }
+      ]
+    },
+    "pitfall": "多租户不受信代码（例如在线代码评测沙箱）如果**只靠裸容器**跑在共享内核上，一旦遇到内核提权漏洞就可能发生逃逸；应叠加强隔离（如 gVisor / Firecracker）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 1 台物理机跑 4 台各需 `512` MB Guest OS 开销的虚拟机，光系统内核冗余内存就占多少 MB。",
+      "starterCode": "vms, os_mb = 4, 512\nprint(0)",
+      "expectedOutput": "2048\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 * 512 = 2048。"
+      ],
+      "solutionCode": "vms, os_mb = 4, 512\nprint(vms * os_mb)"
+    },
+    "review": {
+      "question": "面对运行不可信第三方代码的在线评测沙箱，为什么通常不能仅依赖默认 Docker 容器？",
+      "answer": "默认容器共享宿主机内核，系统调用攻击面较大；高风险场景需要 MicroVM（如 Firecracker）或用户态内核（如 gVisor）隔离。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.virtualization-containers.seccomp-capabilities",
+    "title": "收紧攻击面：Capabilities 最小特权与 Seccomp",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.virtualization-containers.vm-vs-container-stack"
+    ],
+    "terms": [
+      "Capabilities",
+      "seccomp",
+      "最小特权"
+    ],
+    "hook": "容器里的 `root` 并不是全能的：Docker 会默认剥离 `CAP_SYS_ADMIN` 等高危能力，并用 **seccomp-bpf** 过滤掉几十个高风险系统调用，把逃逸难度抬高几个量级。",
+    "predict": {
+      "language": "python",
+      "code": "blocked = {'kexec_load', 'reboot', 'ptrace'}\nprint('reboot' in blocked)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "普通业务容器无需调用 reboot，应由 seccomp 直接拒绝。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "reboot 属于典型高危宿主机影响系统调用。"
+        }
+      ]
+    },
+    "pitfall": "排障时千万不要习惯性给生产容器加 **`--privileged`**，它相当于把所有 Capabilities 和设备节点全盘交出，几乎等价于关闭容器隔离。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某镜像原本授予 `14` 个 Linux Capabilities，收紧为只读 Web 服务只需 `2` 个，共移除了几个多余权限。",
+      "starterCode": "before, after = 14, 2\nprint(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "14 - 2 = 12。"
+      ],
+      "solutionCode": "before, after = 14, 2\nprint(before - after)"
+    },
+    "review": {
+      "question": "在生产容器配置中，为什么应严格避免使用 `--privileged` 标志？",
+      "answer": "它会授予容器几乎全部宿主机 Capabilities 和设备访问权，使容器隔离形同虚设。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.virtualization-containers.microvm-middle-ground",
+    "title": "MicroVM（Firecracker）：兼得强隔离与快启动",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.virtualization-containers.seccomp-capabilities"
+    ],
+    "terms": [
+      "Firecracker",
+      "MicroVM",
+      "Serverless"
+    ],
+    "hook": "Serverless 云函数既要硬件级虚拟化隔离，又要求毫秒级冷启动。**Firecracker** 砍掉软驱、USB、BIOS 等历史包袱，仅保留极简 `virtio` 设备，让每个独立内核微虚拟机在 **~125ms 内**起飞。",
+    "predict": {
+      "language": "python",
+      "code": "legacy_devices = 20\nmicrovm_devices = 4\nprint(legacy_devices > microvm_devices)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "大幅裁剪虚拟设备模型是微虚拟机低内存、快启动的关键。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "传统 QEMU 模拟大量历史外设带来显著启动与安全面开销。"
+        }
+      ]
+    },
+    "pitfall": "MicroVM 虽然隔离强，但宿主机必须支持硬件虚拟化（Linux `/dev/kvm`）；在不支持嵌套虚拟化的廉价云主机里无法直接运行。",
+    "drill": {
+      "language": "python",
+      "prompt": "每台 MicroVM 内存开销仅约 `5` MB，在 `1` GB（`1024` MB）预算内最多可容纳多少台微虚拟机的基础开销（整除）。",
+      "starterCode": "print(1024 // 5)",
+      "expectedOutput": "204\n",
+      "validationMode": "exact",
+      "hints": [
+        "1024 // 5 = 204。"
+      ],
+      "solutionCode": "print(1024 // 5)"
+    },
+    "review": {
+      "question": "Firecracker 这类 MicroVM 是如何做到同时具备虚拟机级隔离与接近容器的启动速度？",
+      "answer": "复用 Linux KVM 硬件虚拟化，同时彻底移除了 BIOS、PCI 等冗余传统外设模拟，仅保留极简 virtio 接口。"
+    }
+  }
+]

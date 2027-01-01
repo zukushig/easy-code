@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-proguard-r8-mapping.r8-phases",
+    "title": "R8 裁剪、优化与混淆三阶段",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "R8",
+      "Tree Shaking",
+      "isMinifyEnabled"
+    ],
+    "hook": "开启 `isMinifyEnabled = true` 后，R8 会统一执行代码裁剪（移除未引用类/方法）、字节码优化（内联/常量折叠）和名称混淆（缩短标识符），显著缩小 DEX 体积并提升执行效率。",
+    "predict": {
+      "language": "python",
+      "code": "orig_mb, shrunk_mb = 61.7, 51.0\nprint(round(orig_mb - shrunk_mb, 1))",
+      "options": [
+        {
+          "label": "10.7",
+          "isCorrect": true,
+          "feedback": "61.7 MB 降至 51.0 MB，体积缩减 10.7 MB。"
+        },
+        {
+          "label": "9.7",
+          "isCorrect": false,
+          "feedback": "61.7 - 51.0 = 10.7。"
+        }
+      ]
+    },
+    "pitfall": "通过反射或 Gson/序列化框架访问的 POJO 字段若未加 `@Keep` 或 proguard keep 规则，在 release 包中可能被 R8 误删或改名导致运行时解析为空。",
+    "drill": {
+      "language": "python",
+      "prompt": "DEX 方法数从 `64000` 裁剪掉 `25%` 后剩余多少（`48000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "48000\n",
+      "validationMode": "exact",
+      "hints": [
+        "64000 * 0.75 = 48000。"
+      ],
+      "solutionCode": "print(int(64000 * 0.75))"
+    },
+    "review": {
+      "question": "为什么 Debug 包运行正常但 Release 包 JSON 解析突然全为空？",
+      "answer": "通常是 R8 混淆或裁剪了仅靠反射访问的字段/构造函数，缺少对应的 keep 规则。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-proguard-r8-mapping.mapping-retrace",
+    "title": "mapping.txt 归档与 retrace 反混淆",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.android-baseline-proguard-r8-mapping.r8-phases"
+    ],
+    "terms": [
+      "mapping.txt",
+      "retrace",
+      "崩溃堆栈"
+    ],
+    "hook": "每次正式构建 R8 都会生成唯一的 `build/outputs/mapping/release/mapping.txt`。必须按版本号归档该文件，才能在收到线上混淆堆栈 `a.b.c()` 时用 `retrace` 精确还原源码行号。",
+    "predict": {
+      "language": "python",
+      "code": "m = {'a.b': 'com.app.Parser.parse'}\nprint(m['a.b'])",
+      "options": [
+        {
+          "label": "com.app.Parser.parse",
+          "isCorrect": true,
+          "feedback": "mapping.txt 记录混淆符号到原始类/方法的映射关系。"
+        },
+        {
+          "label": "a.b",
+          "isCorrect": false,
+          "feedback": "需要通过字典查表还原。"
+        }
+      ]
+    },
+    "pitfall": "混淆映射文件只对生成它的那一次构建有效；丢失后几乎无法精确还原该版本的线上崩溃堆栈。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用映射 `{'x.a': 'LoginActivity', 'y.b': 'TokenStore'}` 还原 `'y.b'`（`TokenStore`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "TokenStore\n",
+      "validationMode": "exact",
+      "hints": [
+        "直接查表输出。"
+      ],
+      "solutionCode": "m = {'x.a': 'LoginActivity', 'y.b': 'TokenStore'}\nprint(m['y.b'])"
+    },
+    "review": {
+      "question": "为什么每次 CI 发布 Release 包都要同时上传 mapping.txt？",
+      "answer": "因为每次构建产生的混淆符号可能不同，必须用同次构建的 mapping.txt 才能还原线上堆栈。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.android-baseline-proguard-r8-mapping.keep-minimal",
+    "title": "编写最小化 keep 规则避免体积反弹",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.android-baseline-proguard-r8-mapping.r8-phases"
+    ],
+    "terms": [
+      "proguard-rules.pro",
+      "keepclassmembers",
+      "精准保留"
+    ],
+    "hook": "避免使用 `-keep class com.example.** { *; }` 这种一刀切规则；应优先使用 `-keepclassmembers` 仅保留必要字段或通过注解 `@Keep` 精确限定范围。",
+    "predict": {
+      "language": "python",
+      "code": "broad = 1200\nprecise = 45\nprint(broad - precise)",
+      "options": [
+        {
+          "label": "1155",
+          "isCorrect": true,
+          "feedback": "精准 keep 规则比通配大范围 keep 少锁定 1155 个类。"
+        },
+        {
+          "label": "1200",
+          "isCorrect": false,
+          "feedback": "需要减去精准规则保留的 45 个类。"
+        }
+      ]
+    },
+    "pitfall": "在多模块库中传递过度宽泛的 `consumerProguardFiles` 会让宿主 App 的 R8 压缩率大幅下降。",
+    "drill": {
+      "language": "python",
+      "prompt": "若全包 keep 会阻止 `400` 个类裁剪，精确标注后仅保留 `12` 个类，多释放多少个类（`388`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "388\n",
+      "validationMode": "exact",
+      "hints": [
+        "400 - 12 = 388。"
+      ],
+      "solutionCode": "print(400 - 12)"
+    },
+    "review": {
+      "question": "为什么不建议用 `-keep class ** { *; }` 来快速修复混淆崩溃？",
+      "answer": "这会让 R8 彻底丧失裁剪和优化能力，导致包体暴涨、启动变慢且代码毫无混淆保护。"
+    }
+  }
+]

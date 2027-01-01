@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-zip-path-traversal-guard.zip-slip-attack",
+    "title": "识别 Zip Slip 恶意条目名（../）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Zip Slip",
+      "路径穿越",
+      "canonicalPath"
+    ],
+    "hook": "如果解压 Zip 时直接拼接 `File(destDir, entry.name)`，攻击者可把条目名伪造成 `../../databases/app.db`，覆盖应用私有目录里的任意关键文件（即 **Zip Slip** 漏洞）。",
+    "predict": {
+      "language": "python",
+      "code": "entry = '../../lib/evil.so'\nprint('..' in entry)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "包含 .. 的压缩包条目名具有明显目录穿越特征。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "该路径里包含两次 .. 上级目录跳转。"
+        }
+      ]
+    },
+    "pitfall": "只做字符串 `replace('../', '')` 并不安全（如 `....//` 替换一次后会变成 `../`），必须依赖系统规范化路径校验。",
+    "drill": {
+      "language": "python",
+      "prompt": "校验 `canonicalDest.startsWith(canonicalRoot + '/')`，若根路径长度 `12`、加分隔符后总前缀长度是多少（`13`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "13\n",
+      "validationMode": "exact",
+      "hints": [
+        "12 + 1 = 13。"
+      ],
+      "solutionCode": "print(12 + 1)"
+    },
+    "review": {
+      "question": "为什么修复 Zip Slip 不能只靠简单字符串替换 `../`？",
+      "answer": "双写变形（如 `....//`）或 URL/斜杠混合编码可绕过简单替换；应使用规范路径 `canonicalPath` 前缀校验。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-zip-path-traversal-guard.zip-bomb-quota",
+    "title": "解压字节配额防 Zip Bomb 磁盘耗尽",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-zip-path-traversal-guard.zip-slip-attack"
+    ],
+    "terms": [
+      "Zip Bomb",
+      "膨胀率",
+      "硬上限"
+    ],
+    "hook": "仅数十 KB 的高压缩率 Zip 炸弹解压后可达数十 GB。安全解压器必须边读流边累加**实际写入字节数**，并同时限制最大条目数与最大膨胀率，超额立刻中止并删除半成品。",
+    "predict": {
+      "language": "python",
+      "code": "compressed = 100 * 1024\nuncompressed = 50 * 1024 * 1024\nprint(uncompressed // compressed)",
+      "options": [
+        {
+          "label": "512",
+          "isCorrect": true,
+          "feedback": "膨胀率高达 512 倍，明显超出正常离线包阈值。"
+        },
+        {
+          "label": "50",
+          "isCorrect": false,
+          "feedback": "50MB / 100KB = 512。"
+        }
+      ]
+    },
+    "pitfall": "只信任 `entry.size` 头部元数据是不安全的，攻击者可以伪造该字段；必须按真实读取到的字节流计数。",
+    "drill": {
+      "language": "python",
+      "prompt": "某压缩包头声明大小 `100` 字节，但实际解压流读到了 `1048576` 字节（1MB），两者差多少字节（`1048476`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1048476\n",
+      "validationMode": "exact",
+      "hints": [
+        "1048576 - 100 = 1048476。"
+      ],
+      "solutionCode": "print(1048576 - 100)"
+    },
+    "review": {
+      "question": "防 Zip Bomb 计数时为什么不能只检查 `ZipEntry.getSize()`？",
+      "answer": "压缩包头部声明的解压大小可被攻击者伪造，必须以流式实际读取的字节数为准。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-zip-path-traversal-guard.atomic-unpack-swap",
+    "title": "临时目录解压校验后原子切换",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-zip-path-traversal-guard.zip-bomb-quota"
+    ],
+    "terms": [
+      "原子切换",
+      "staging 目录",
+      "回滚"
+    ],
+    "hook": "切勿直接往线上正式目录解压覆盖。应当先在独立临时目录 `staging/` 完成全部解压、路径校验和 SHA-256 校验，通过后再整体重命名替换目标目录，失败则整目录清理。",
+    "predict": {
+      "language": "python",
+      "code": "sha_ok, quota_ok = True, False\ncan_swap = sha_ok and quota_ok\nprint(can_swap)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "任一安全校验失败都禁止切换，确保正式目录不被污染。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "quota_ok 为 False，不能执行切换。"
+        }
+      ]
+    },
+    "pitfall": "直接解压到正式目录时，一旦中途失败或校验未过，会留下损坏且新旧混杂的脏数据。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个包含 `12` 个文件的包在解压第 `9` 个文件时触发配额超限并清理临时目录，正式目录被污染的文件数是几个（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "所有写入都在临时目录中进行，正式目录不受影响。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "离线包解压为什么要先写到 `staging/` 临时目录再原子替换？",
+      "answer": "确保解压失败或校验未通过时不会污染或覆盖现有的可用版本。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.formal-tla-verify.state-space",
+    "title": "用状态机与不变量（Invariant）抓并发漏洞",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "TLA+",
+      "Invariant",
+      "状态空间"
+    ],
+    "hook": "分布式协议的死锁和双主漏洞往往藏在极罕见的交错时序里，单元测试很难撞见。TLA+ 把系统写成状态集合与转移动作，由模型检测器 TLC 穷举所有交错路径，验证**不变量**（如「同一任期最多一个 Leader」）是否始终成立。",
+    "predict": {
+      "language": "python",
+      "code": "leaders_in_term = 1\ninvariant_ok = leaders_in_term <= 1\nprint(invariant_ok)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "安全不变量要求任意可达状态中同一任期 Leader 数 <= 1。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "1 <= 1 满足不变量。"
+        }
+      ]
+    },
+    "pitfall": "状态变量取值范围设得太大（如 10 个节点、无限消息队列）会引发状态空间爆炸，模型应尽量抽象到最小复现规模（常为 3 节点）。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `3` 个布尔状态变量互相独立组合，总状态空间有多少种状态（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "2^3 = 8。"
+      ],
+      "solutionCode": "print(2 ** 3)"
+    },
+    "review": {
+      "question": "TLA+ 中 Safety 不变量检查的是什么？",
+      "answer": "系统在所有可达状态转移路径上都「绝不会发生坏事」（如双主、余额为负）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.formal-tla-verify.safety-vs-liveness",
+    "title": "安全性（Safety）vs 活性（Liveness）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.formal-tla-verify.state-space"
+    ],
+    "terms": [
+      "Safety",
+      "Liveness",
+      "死锁"
+    ],
+    "hook": "形式化性质分两类：**Safety** 说「坏事永远不会发生」（如不出现脏读）；**Liveness** 说「好事最终一定会发生」（如请求最终会完成）。一个永远什么都不做的系统满足 Safety，却违反 Liveness。",
+    "predict": {
+      "language": "python",
+      "code": "bad_happened = False\ngood_happened = False\nprint('safety_only' if (not bad_happened and not good_happened) else 'both')",
+      "options": [
+        {
+          "label": "safety_only",
+          "isCorrect": true,
+          "feedback": "死锁或停机不会做错事（Safety 成立），但永远推进不了（Liveness 失败）。"
+        },
+        {
+          "label": "both",
+          "isCorrect": false,
+          "feedback": "good_happened 为 False，活性未满足。"
+        }
+      ]
+    },
+    "pitfall": "只写了 Safety 属性却忘了检查 Liveness，可能会对一个会永久卡死的协议盲目放行。",
+    "drill": {
+      "language": "python",
+      "prompt": "用 `1` 代表 Safety、`2` 代表 Liveness，两者合在一起共需要关注几类核心性质（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "Safety 与 Liveness 共 2 类。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "一个彻底死锁的系统是否满足 Safety（安全性）？",
+      "answer": "通常满足（它什么坏事也没做），但违反 Liveness（好事永远不会发生）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.formal-tla-verify.counterexample-trace",
+    "title": "根据 TLC 反例轨迹定位最小复现步骤",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.formal-tla-verify.safety-vs-liveness"
+    ],
+    "terms": [
+      "反例轨迹",
+      "TLC",
+      "最小复现"
+    ],
+    "hook": "一旦某个状态违反了不变量，TLC 会用 BFS 给出**最短的反例执行轨迹**（State 1 -> State 2 -> ... -> 违例态），让你在写第一行生产代码前就能直接看到交错 Bug 的根因。",
+    "predict": {
+      "language": "python",
+      "code": "steps_trace = ['init', 'send_a', 'crash_b', 'dual_leader']\nprint(len(steps_trace) - 1)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "从初始态出发经过 3 步状态转移即触发双主违例。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "4 是状态个数，转移步数为 3。"
+        }
+      ]
+    },
+    "pitfall": "TLA+ 规范验证通过只能说明**设计模型**正确，仍需通过测试确保真实代码实现了该规范。",
+    "drill": {
+      "language": "python",
+      "prompt": "若反例轨迹包含 `6` 个连续状态（含初始态），它对应几次状态转移动作（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "6 - 1 = 5。"
+      ],
+      "solutionCode": "print(6 - 1)"
+    },
+    "review": {
+      "question": "为什么说 TLA+ 验证通过不等于上线代码绝对无 Bug？",
+      "answer": "TLA+ 验证的是抽象设计规范，真实工程实现仍可能存在编码偏差、环境故障或模型未覆盖的细节。"
+    }
+  }
+]

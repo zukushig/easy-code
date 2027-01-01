@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.kernel-scheduling.vruntime-cfs",
+    "title": "CFS 完全公平调度器与虚拟运行时间 vruntime",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "CFS",
+      "vruntime",
+      "红黑树"
+    ],
+    "hook": "Linux 经典的完全公平调度器（CFS）用红黑树按**虚拟运行时间 `vruntime`** 排序所有就绪线程：每次挑选最左侧（`vruntime` 最小、最「委屈」）的任务上 CPU 执行。",
+    "predict": {
+      "language": "python",
+      "code": "vruntimes = {'t1': 120, 't2': 45, 't3': 90}\nnext_task = min(vruntimes, key=vruntimes.get)\nprint(next_task)",
+      "options": [
+        {
+          "label": "t2",
+          "isCorrect": true,
+          "feedback": "t2 的 vruntime 最小（45），被 CFS 优先调度执行。"
+        },
+        {
+          "label": "t1",
+          "isCorrect": false,
+          "feedback": "t1 已消耗最多虚拟时间。"
+        }
+      ]
+    },
+    "pitfall": "I/O 密集型线程醒来时如果 `vruntime` 被直接保留为极小历史值，可能霸占 CPU 饿死批处理任务；内核会做 `min_vruntime` 补偿对齐。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `t1` 权重是 `t2` 的 `2` 倍，两者实际同样运行了 `20ms`，`t1` 的 `vruntime` 增量只有 `t2` 的一半（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "权重越高，vruntime 涨得越慢。"
+      ],
+      "solutionCode": "print(20 // 2)"
+    },
+    "review": {
+      "question": "Linux CFS 调度器每次从红黑树中选择哪个就绪任务执行？",
+      "answer": "最左侧节点，即虚拟运行时间 `vruntime` 最小的任务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.kernel-scheduling.nice-weight",
+    "title": "nice 值与进程 CPU 时间片权重分配",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.kernel-scheduling.vruntime-cfs"
+    ],
+    "terms": [
+      "nice",
+      "优先级",
+      "权重"
+    ],
+    "hook": "Linux `nice` 值范围是 `-20`（最高优先级）到 `+19`（最低优先级）。注意数字**越小优先级越高**——后台离线压缩任务调高 `nice`（如 `nice -n 10`）可礼让前台服务。",
+    "predict": {
+      "language": "python",
+      "code": "nice_fg, nice_bg = -5, 10\nprint('fg' if nice_fg < nice_bg else 'bg')",
+      "options": [
+        {
+          "label": "fg",
+          "isCorrect": true,
+          "feedback": "nice 值越小优先级越高，-5 优于 10。"
+        },
+        {
+          "label": "bg",
+          "isCorrect": false,
+          "feedback": "不要把 nice 数值当成正相关优先级。"
+        }
+      ]
+    },
+    "pitfall": "误把高优先级进程设成 `nice = +19`，结果越繁忙越抢不到 CPU 时间片。",
+    "drill": {
+      "language": "python",
+      "prompt": "Linux `nice` 取值范围从 `-20` 到 `+19`，一共有多少个整数级别（`40`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "40\n",
+      "validationMode": "exact",
+      "hints": [
+        "19 - (-20) + 1 = 40。"
+      ],
+      "solutionCode": "print(19 - (-20) + 1)"
+    },
+    "review": {
+      "question": "在 Linux 中 `nice` 值为 `-10` 和 `+10` 的两个进程，哪个获得更高的 CPU 调度权重？",
+      "answer": "`-10`（`nice` 值越小优先级越高）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.kernel-scheduling.context-switch-cost",
+    "title": "上下文切换的隐性成本与线程池规模",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.kernel-scheduling.nice-weight"
+    ],
+    "terms": [
+      "上下文切换",
+      "TLB 失效",
+      "CPU 密集型"
+    ],
+    "hook": "线程切换不只是保存寄存器，更贵的是**冷掉 CPU 缓存和刷新 TLB**。对于纯 CPU 密集型任务，把线程数开到 100（远超核数）只会疯狂切换拖慢总吞吐。",
+    "predict": {
+      "language": "python",
+      "code": "cores = 8\n# CPU 密集型经验值 ≈ 核数 (或 +1)\nprint(cores + 1)",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "8 核 CPU 密集型池通常设为 8～9 线程即可吃满算力。"
+        },
+        {
+          "label": "80",
+          "isCorrect": false,
+          "feedback": "过多线程只会引入无意义的上下文切换开销。"
+        }
+      ]
+    },
+    "pitfall": "把阻塞 I/O 任务（等数据库/HTTP）塞进只有几线程的 CPU 计算池里，会把整池线程瞬间堵死。",
+    "drill": {
+      "language": "python",
+      "prompt": "一台 `4` 核机器若同时跑 `4` 个满载纯计算线程，理论比跑 `40` 个竞争切换更少；两者线程差值是多少（`36`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "36\n",
+      "validationMode": "exact",
+      "hints": [
+        "40 - 4 = 36。"
+      ],
+      "solutionCode": "print(40 - 4)"
+    },
+    "review": {
+      "question": "为什么纯 CPU 密集型线程池大小通常设置为接近 CPU 核心数？",
+      "answer": "避免远超核心数的可运行线程引发频繁上下文切换和 L1/L2 缓存抖动。"
+    }
+  }
+]

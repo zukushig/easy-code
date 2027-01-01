@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.lora-quantization.lora-rank",
+    "title": "LoRA 低秩适配器冻结主权重",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "LoRA",
+      "微调",
+      "低秩矩阵"
+    ],
+    "hook": "全量微调 7B 参数模型需要昂贵多卡集群。LoRA 冻结原始权重 `W`，只在旁边挂两个极小的低秩矩阵 `A(d×r)` 与 `B(r×k)`（如 `r=8`），训练参数量骤降 `99%`！",
+    "predict": {
+      "language": "python",
+      "code": "d, r = 4096, 8\nprint(d * d, 2 * d * r)",
+      "options": [
+        {
+          "label": "16777216 65536",
+          "isCorrect": true,
+          "feedback": "只需训练 6.5 万参数而非 1677 万。"
+        },
+        {
+          "label": "65536 16777216",
+          "isCorrect": false,
+          "feedback": "顺序相反。"
+        }
+      ]
+    },
+    "pitfall": "把 LoRA rank `r` 设得过大（如 256）在只有几百条样本的小数据集上会迅速过拟合且丢失基座通用能力。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `d=1024, r=4` 时单层 LoRA 参数量 `2 * d * r`（`8192`）。",
+      "starterCode": "d, r = 1024, 4\nprint(0)",
+      "expectedOutput": "8192\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `2 * d * r`。"
+      ],
+      "solutionCode": "d, r = 1024, 4\nprint(2 * d * r)"
+    },
+    "review": {
+      "question": "LoRA 部署上线时相比全量微调有什么「零推理延迟开销」技巧？",
+      "answer": "直接把训练好的 `B × A` 矩阵加回冻结原权重 `W' = W + BA` 合并保存，推理结构完全不变。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.lora-quantization.quant-mem",
+    "title": "INT4 量化将显存压缩约 4 倍",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.lora-quantization.lora-rank"
+    ],
+    "terms": [
+      "量化",
+      "FP16",
+      "INT4"
+    ],
+    "hook": "FP16 每个参数占 2 字节（7B 模型仅权重就需 `14GB`）；量化成 INT4 后每参数占 `0.5` 字节，只需约 **`3.5GB`** 即可塞进消费级显卡或手机内存。",
+    "predict": {
+      "language": "python",
+      "code": "params_b = 7\nprint(params_b * 2, params_b * 0.5)",
+      "options": [
+        {
+          "label": "14 3.5",
+          "isCorrect": true,
+          "feedback": "INT4 权重量化将 7B 模型显存从 14GB 压缩到约 3.5GB。"
+        },
+        {
+          "label": "3.5 14",
+          "isCorrect": false,
+          "feedback": "顺序相反。"
+        }
+      ]
+    },
+    "pitfall": "量化只压低了静态权重体积，若忘了限制上下文 KV Cache 精度与长度，长对话依然会把手机内存挤爆。",
+    "drill": {
+      "language": "python",
+      "prompt": "估算 `8B` 模型在 FP16（2B/参数）与 INT4（0.5B/参数）下节省的显存 GB 数（`12`）。",
+      "starterCode": "b = 8\nprint(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "`16 - 4 = 12`。"
+      ],
+      "solutionCode": "b = 8\nprint(int(b * 2 - b * 0.5))"
+    },
+    "review": {
+      "question": "QLoRA 的核心组合思路是什么？",
+      "answer": "用 4-bit（NF4）量化冻结基座大模型以极度省显存，同时在高精度下仅训练轻量 LoRA 适配器。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.lora-quantization.zero-init",
+    "title": "LoRA B 矩阵零初始化保障起步稳定",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.lora-quantization.quant-mem"
+    ],
+    "terms": [
+      "LoRA",
+      "初始化",
+      "训练稳定"
+    ],
+    "hook": "训练第 0 步时把矩阵 `B` 全初始化为 `0`，确保 `ΔW = B·A = 0`——模型初始输出与原基座 100% 完全一致，防止随机噪声毁掉预训练知识。",
+    "predict": {
+      "language": "python",
+      "code": "b_init = 0\na_init = 0.5\nprint(b_init * a_init)",
+      "options": [
+        {
+          "label": "0.0",
+          "isCorrect": true,
+          "feedback": "第 0 步增量为 0，平滑承接预训练权重。"
+        },
+        {
+          "label": "0.5",
+          "isCorrect": false,
+          "feedback": "乘以 0 结果恒为 0。"
+        }
+      ]
+    },
+    "pitfall": "若同时把 `A` 和 `B` 都初始化为 `0`，反向传播梯度全变成 `0`，LoRA 将永远学不动。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `scale = alpha / r` 在 `alpha=16, r=8` 时的缩放系数整数（`2`）。",
+      "starterCode": "alpha, r = 16, 8\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `alpha // r`。"
+      ],
+      "solutionCode": "alpha, r = 16, 8\nprint(alpha // r)"
+    },
+    "review": {
+      "question": "为什么 LoRA 通常把 `A` 随机初始化、把 `B` 全零初始化？",
+      "answer": "保证训练起点 `B·A = 0` 不破坏原模型能力，同时 `A` 非零能让 `B` 在第一步就拿到有效非零梯度。"
+    }
+  }
+]

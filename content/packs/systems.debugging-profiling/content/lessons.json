@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.debugging-profiling.sampling-overhead",
+    "title": "采样剖析 vs 插桩剖析开销",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "采样剖析",
+      "perf",
+      "低开销"
+    ],
+    "hook": "生产环境排查 CPU 瓶颈通常采用**采样剖析**（如 Linux `perf` 按 99Hz 定期抓调用栈）。相比每次函数进出都打点的插桩剖析，采样开销通常只有 1%～3%，且 99Hz 可避免与 100Hz 定时任务共振。",
+    "predict": {
+      "language": "python",
+      "code": "freq_hz = 99\nseconds = 10\nprint(freq_hz * seconds)",
+      "options": [
+        {
+          "label": "990",
+          "isCorrect": true,
+          "feedback": "以 99Hz 采样 10 秒可收集约 990 个调用栈样本。"
+        },
+        {
+          "label": "1000",
+          "isCorrect": false,
+          "feedback": "这里频率特意选了 99Hz 避开整百周期对齐。"
+        }
+      ]
+    },
+    "pitfall": "使用 100Hz 采样周期性 10ms 定时器任务，可能每次都正好采到同一行代码导致严重偏差。",
+    "drill": {
+      "language": "python",
+      "prompt": "若单核 CPU 以 `99Hz` 采样持续 `30` 秒，总共约采集多少个样本（`2970`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2970\n",
+      "validationMode": "exact",
+      "hints": [
+        "99 * 30 = 2970。"
+      ],
+      "solutionCode": "print(99 * 30)"
+    },
+    "review": {
+      "question": "为什么 `perf record` 常推荐 `-F 99` 而不是 `-F 100`？",
+      "answer": "避免采样频率与系统常见的 100Hz/10ms 定时周期锁相共振，减少统计偏差。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.debugging-profiling.reading-flamegraph",
+    "title": "读懂火焰图的宽度与平顶",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.debugging-profiling.sampling-overhead"
+    ],
+    "terms": [
+      "FlameGraph",
+      "Self Time",
+      "平顶"
+    ],
+    "hook": "火焰图纵轴表示**调用栈深度**（底是入口，顶是叶子），横轴按字母序排列、**宽度代表采样占比**（不是时间先后）。排查热点重点看顶端又宽又平的「平顶」，它意味着该函数自身耗费大量 CPU。",
+    "predict": {
+      "language": "python",
+      "code": "total_samples = 1000\nleaf_samples = 380\nprint(round(leaf_samples / total_samples * 100))",
+      "options": [
+        {
+          "label": "38",
+          "isCorrect": true,
+          "feedback": "该叶子函数占总 CPU 采样的 38%。"
+        },
+        {
+          "label": "62",
+          "isCorrect": false,
+          "feedback": "62% 是其余函数占比。"
+        }
+      ]
+    },
+    "pitfall": "把火焰图横轴误读成时间轴（以为左边的函数先执行、右边的后执行）是初学者最常见误区。",
+    "drill": {
+      "language": "python",
+      "prompt": "某函数总占比 `45%`，其直接调用的子函数占比 `40%`，那么它自身的 Self Time 占比是多少（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "45 - 40 = 5。"
+      ],
+      "solutionCode": "print(45 - 40)"
+    },
+    "review": {
+      "question": "火焰图的横轴代表时间顺序吗？",
+      "answer": "不代表。横轴只代表采样次数占比（合并同名帧后按字母排序）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.debugging-profiling.off-cpu-analysis",
+    "title": "On-CPU 与 Off-CPU 阻塞排查",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.debugging-profiling.reading-flamegraph"
+    ],
+    "terms": [
+      "Off-CPU",
+      "锁竞争",
+      "I/O 等待"
+    ],
+    "hook": "接口延迟高但 CPU 利用率只有 10%，说明瓶颈在 **Off-CPU**（线程在等锁、磁盘 I/O、网络或调度器）。此时需要结合 Off-CPU 火焰图定位阻塞在哪个等待点。",
+    "predict": {
+      "language": "python",
+      "code": "latency_ms = 200\non_cpu_ms = 18\nprint(latency_ms - on_cpu_ms)",
+      "options": [
+        {
+          "label": "182",
+          "isCorrect": true,
+          "feedback": "高达 182ms 花在 Off-CPU 等待上。"
+        },
+        {
+          "label": "18",
+          "isCorrect": false,
+          "feedback": "18ms 是实际在 CPU 上执行的时间。"
+        }
+      ]
+    },
+    "pitfall": "面对低 CPU 高延迟服务只盯着 On-CPU `perf` 火焰图，永远找不到真正的锁等待或慢磁盘根因。",
+    "drill": {
+      "language": "python",
+      "prompt": "一次请求总耗时 `150ms`，其中 On-CPU 执行 `15ms`，Off-CPU 阻塞时间占总耗时的百分比是多少（`90`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "90\n",
+      "validationMode": "exact",
+      "hints": [
+        "135 / 150 * 100 = 90。"
+      ],
+      "solutionCode": "print((150 - 15) * 100 // 150)"
+    },
+    "review": {
+      "question": "当服务响应很慢但 CPU 利用率很低时，应优先做哪类剖析？",
+      "answer": "Off-CPU 剖析（定位锁竞争、I/O 等待、sleep 或调度延迟）。"
+    }
+  }
+]

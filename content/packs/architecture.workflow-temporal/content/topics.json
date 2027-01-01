@@ -1,176 +1,71 @@
 [
   {
-    "id": "wf.replay.deterministic",
-    "domain": "architecture",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "确定性事件历史重放与副作用隔离",
-      "en": "Deterministic Event History Replay"
-    },
-    "summary": {
-      "zh-CN": "Worker 重启后重跑工作流代码，遇到已完成的 Activity 直接从历史事件回填结果而不重发请求。",
-      "en": "On restart, replay skips completed Activities by reading recorded history events."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟重放历史事件跳过已执行的 step1 并仅执行未完成的 step2",
-        "en": "Replay event history to skip step1 and execute only step2"
-      }
-    ],
-    "termIds": [
-      "term.wf-replay"
-    ],
-    "exampleIds": [
-      "ex.wf.replay.deterministic.demo"
-    ],
-    "exerciseIds": [
-      "ex.wf.replay.deterministic.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wf.saga.compensate",
-    "domain": "architecture",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Saga LIFO 逆序补偿事务栈",
-      "en": "Saga LIFO Compensation Stack"
-    },
-    "summary": {
-      "zh-CN": "每成功执行一步正向操作即向补偿栈压入逆向撤销动作，失败时按后进先出依次回滚。",
-      "en": "Push undo actions onto a stack on each forward step; pop in reverse on failure."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟扣款与锁库存成功后发券失败的逆序补偿序列",
-        "en": "Run LIFO Saga compensations when third step fails"
-      }
-    ],
-    "termIds": [
-      "term.wf-saga"
-    ],
-    "exampleIds": [
-      "ex.wf.saga.compensate.demo"
-    ],
-    "exerciseIds": [
-      "ex.wf.saga.compensate.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wf.activity.heartbeat",
-    "domain": "architecture",
+    "id": "architecture.workflow-temporal.event-history",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "长耗时 Activity 心跳续约与断点接力",
-      "en": "Activity Heartbeats & Progress"
+      "zh-CN": "事件历史与确定性重放（Replay）"
     },
     "summary": {
-      "zh-CN": "长任务定期上报心跳与已处理偏移量，Worker 宕机后新接手实例可从上次进度续跑。",
-      "en": "Long activities report heartbeat checkpoints so replacements resume mid-way."
+      "zh-CN": "Temporal 把工作流的每一步执行结果持久化为追加事件历史（Event History）。Worker 崩溃重启后，只需从头确定性重放代码并直接复用历史结果即可续跑。"
     },
     "objectives": [
       {
-        "zh-CN": "检测超时未上报心跳的实例并从最近 checkpoint 恢复",
-        "en": "Detect expired heartbeat and resume from saved checkpoint"
+        "zh-CN": "为什么外部 I/O 必须放进 Activity 而不是直接写在 Workflow 里？"
       }
     ],
     "termIds": [
-      "term.wf-heartbeat"
+      "term.Temporal",
+      "term.事件历史",
+      "term.确定性重放"
     ],
     "exampleIds": [
-      "ex.wf.activity.heartbeat.demo"
-    ],
-    "exerciseIds": [
-      "ex.wf.activity.heartbeat.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.architecture.workflow-temporal.event-history.drill"
+    ]
   },
   {
-    "id": "wf.retry.jitter",
-    "domain": "architecture",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "指数退避与 Full Jitter 防惊群重打",
-      "en": "Exponential Backoff with Cap"
-    },
-    "summary": {
-      "zh-CN": "重试间隔按 base * 2^attempt 指数拉长并设最大上限，加入随机抖动分散并发冲击。",
-      "en": "Grow retry delay exponentially up to a cap with jitter to avoid thundering herds."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算初始 2s、上限 30s 在前 5 次失败的退避延迟序列",
-        "en": "Compute capped exponential backoff sequence for 5 retries"
-      }
-    ],
-    "termIds": [
-      "term.wf-backoff"
-    ],
-    "exampleIds": [
-      "ex.wf.retry.jitter.demo"
-    ],
-    "exerciseIds": [
-      "ex.wf.retry.jitter.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wf.child.policy",
-    "domain": "architecture",
+    "id": "architecture.workflow-temporal.activity-retry",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "子工作流父关闭策略 ParentClosePolicy",
-      "en": "Child Workflow ParentClosePolicy"
+      "zh-CN": "Activity 心跳与退避重试"
     },
     "summary": {
-      "zh-CN": "父流程结束或取消时，可配置 TERMINATE 级联终止子流程或 ABANDON 允许其独立跑完。",
-      "en": "Configure TERMINATE to cascade cancellation or ABANDON to detach child runs."
+      "zh-CN": "长耗时 Activity（如视频转码）需要定期发送心跳（Heartbeat），若 Worker 失联则引擎能立刻感知超时并调度其他 Worker 重试。"
     },
     "objectives": [
       {
-        "zh-CN": "根据子流程策略字典模拟父流程关闭后的存活子流程列表",
-        "en": "Determine surviving child workflows after parent closes"
+        "zh-CN": "Activity 心跳除了保活还能携带什么？"
       }
     ],
     "termIds": [
-      "term.wf-parent-policy"
+      "term.Activity",
+      "term.Heartbeat",
+      "term.超时"
     ],
     "exampleIds": [
-      "ex.wf.child.policy.demo"
-    ],
-    "exerciseIds": [
-      "ex.wf.child.policy.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.architecture.workflow-temporal.activity-retry.drill"
+    ]
   },
   {
-    "id": "wf.signal.query",
-    "domain": "architecture",
+    "id": "architecture.workflow-temporal.signal-query",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Signal 异步状态变更与 Query 只读探查",
-      "en": "Signals (Mutate) vs Queries (Read-Only)"
+      "zh-CN": "Signal 唤醒与人工审批长流程"
     },
     "summary": {
-      "zh-CN": "Signal 写入事件历史驱动状态迁移（如审批通过）；Query 只读检查内存态绝不修改历史。",
-      "en": "Signals mutate state via event history; Queries inspect state without side effects."
+      "zh-CN": "工作流可以在内存之外「休眠」几天甚至几个月而不占线程；通过外部 Signal（如支付回调、主管审批）即可精准唤醒推进下一状态。"
     },
     "objectives": [
       {
-        "zh-CN": "按序处理审批 Signal 后响应只读状态 Query",
-        "en": "Apply approval Signal then serve read-only Query"
+        "zh-CN": "Signal 和 Query 在工作流引擎中的本质区别是什么？"
       }
     ],
     "termIds": [
-      "term.wf-signal-query"
+      "term.Signal",
+      "term.Query",
+      "term.长周期流程"
     ],
     "exampleIds": [
-      "ex.wf.signal.query.demo"
-    ],
-    "exerciseIds": [
-      "ex.wf.signal.query.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.architecture.workflow-temporal.signal-query.drill"
+    ]
   }
 ]

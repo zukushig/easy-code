@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-predictive-back-insets.edge-to-edge-default",
+    "title": "Android 15 默认强制 Edge-to-Edge 铺满屏幕",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Edge-to-Edge",
+      "targetSdk 35",
+      "WindowInsets"
+    ],
+    "hook": "目标版本升到 Android 15（API 35）后，系统默认让应用内容延伸到状态栏和导航栏背后。必须消费 `WindowInsets`（systemBars / ime）给按钮和正文留出安全内边距。",
+    "predict": {
+      "language": "python",
+      "code": "target_sdk = 35\nprint(target_sdk >= 35)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "targetSdk 35 默认强制启用 Edge-to-Edge。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "API 35 及以上必须主动适配 WindowInsets。"
+        }
+      ]
+    },
+    "pitfall": "底部操作栏未加 `navigationBarsPadding()`，在手势条或三键导航栏机型上提交按钮会被系统栏直接遮挡无法点击。",
+    "drill": {
+      "language": "python",
+      "prompt": "屏幕高度 `2400px`，状态栏 `80px`，导航栏 `60px`，可用安全内容高度多少 px（`2260`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2260\n",
+      "validationMode": "exact",
+      "hints": [
+        "2400 - 80 - 60。"
+      ],
+      "solutionCode": "print(2400 - 80 - 60)"
+    },
+    "review": {
+      "question": "升级 targetSdk 到 35 后页面顶部标题被状态栏盖住通常是什么原因？",
+      "answer": "Android 15 默认开启 Edge-to-Edge，应用未为顶栏消费 statusBars / displayCutout WindowInsets。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-predictive-back-insets.consume-insets",
+    "title": "避免双重叠加消费 Insets",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-predictive-back-insets.edge-to-edge-default"
+    ],
+    "terms": [
+      "consumeWindowInsets",
+      "Scaffold",
+      "innerPadding"
+    ],
+    "hook": "在 Jetpack Compose 中使用 `Scaffold` 时，外层已经把状态栏/导航栏内边距放进 `innerPadding`。若子组件再额外调用 `systemBarsPadding()`，就会出现双倍空白条。",
+    "predict": {
+      "language": "python",
+      "code": "bar_h = 48\ndouble_pad = bar_h + bar_h\nprint(double_pad)",
+      "options": [
+        {
+          "label": "96",
+          "isCorrect": true,
+          "feedback": "双重应用 insets 会导致多余的 48dp 空白间隙。"
+        },
+        {
+          "label": "48",
+          "isCorrect": false,
+          "feedback": "两处都未consume时会叠加到 96。"
+        }
+      ]
+    },
+    "pitfall": "在 `LazyColumn` 上直接用 `padding(innerPadding)` 而不是 `contentPadding = innerPadding`，会导致列表滚动时底部被生硬裁切而非沉浸式穿过导航栏。",
+    "drill": {
+      "language": "python",
+      "prompt": "顶栏已消费 `24dp` 状态栏高度后，子视图剩余应消费的顶部状态栏高度是多少（`0`）。",
+      "starterCode": "print(99)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "已被父布局消费后为 0。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "在 Compose LazyColumn 中推荐怎么传递 Scaffold 的 innerPadding？",
+      "answer": "传给 `contentPadding` 参数，这样内容静止时不遮挡且滚动时能沉浸穿过系统栏。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-predictive-back-insets.ime-padding",
+    "title": "软键盘 IME Insets 与平滑避让",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-predictive-back-insets.consume-insets"
+    ],
+    "terms": [
+      "imePadding",
+      "WindowInsets.ime",
+      "输入法避让"
+    ],
+    "hook": "对话输入框或代码编辑器页面开启 Edge-to-Edge 后，给底部输入栏应用 `imePadding()` 可让输入框随软键盘动画同步贴合上浮，不遮挡发送按钮。",
+    "predict": {
+      "language": "python",
+      "code": "nav_h, ime_h = 48, 300\nprint(max(nav_h, ime_h))",
+      "options": [
+        {
+          "label": "300",
+          "isCorrect": true,
+          "feedback": "键盘弹出时底部只需避让两者较大值 300，而非相加 348。"
+        },
+        {
+          "label": "348",
+          "isCorrect": false,
+          "feedback": "软键盘本身已覆盖导航栏，不应简单相加。"
+        }
+      ]
+    },
+    "pitfall": "同时写 `.navigationBarsPadding().imePadding()` 且未 consume 时，键盘弹起后输入框上方会悬空多出一截导航栏高度的空白。",
+    "drill": {
+      "language": "python",
+      "prompt": "导航栏 `40dp`、键盘 `280dp`，联合避让 `union(ime, navBars)` 的高度是多少 dp（`280`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "280\n",
+      "validationMode": "exact",
+      "hints": [
+        "取最大值即可。"
+      ],
+      "solutionCode": "print(max(40, 280))"
+    },
+    "review": {
+      "question": "为何组合底部导航栏和软键盘内边距时通常使用 union（取最大值）？",
+      "answer": "因为软键盘弹出时已经遮盖了底部导航栏区域，叠加两者会导致输入框悬浮过高。"
+    }
+  }
+]

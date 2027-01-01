@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.fenwick-tree-bit-range.inversion-count",
+    "title": "归并/树状数组统计逆序对",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "逆序对",
+      "BIT",
+      "离散化"
+    ],
+    "hook": "数组中满足 `i < j` 且 `a[i] > a[j]` 的元素对称为逆序对，用来衡量序列「有多乱」。用树状数组按值域统计已出现的更大元素数，总耗时 `O(N log N)`。",
+    "predict": {
+      "language": "python",
+      "code": "a = [3, 1, 2]\ninvs = sum(1 for i in range(3) for j in range(i+1, 3) if a[i] > a[j])\nprint(invs)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "逆序对为 (3, 1) 与 (3, 2)，共 2 对。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "(1, 2) 顺序合法。"
+        }
+      ]
+    },
+    "pitfall": "计算逆序对个数时忘记用 64 位整数（在 `N=10^5` 完全逆序时总数达 `N*(N-1)/2 ≈ 5×10^9`），会直接溢出 32 位 int。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计 `[4, 2, 1, 3]` 中的逆序对总数（`4`）。",
+      "starterCode": "a = [4, 2, 1, 3]\nprint(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "(4,2), (4,1), (4,3), (2,1) 共 4 对。"
+      ],
+      "solutionCode": "a = [4, 2, 1, 3]\nprint(sum(1 for i in range(len(a)) for j in range(i + 1, len(a)) if a[i] > a[j]))"
+    },
+    "review": {
+      "question": "当数组长度达 10 万且完全逆序时，逆序对总数大约是什么量级？",
+      "answer": "约 `N*(N-1)/2 ≈ 5×10^9`，超出 32 位有符号整数上限，必须使用 64 位整数累加。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.fenwick-tree-bit-range.diff-array",
+    "title": "差分数组结合 BIT 实现区间加与单点查",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.fenwick-tree-bit-range.inversion-count"
+    ],
+    "terms": [
+      "差分数组",
+      "区间修改",
+      "BIT"
+    ],
+    "hook": "要在区间 `[l, r]` 每个位置加上 `v`，只需在差分树状数组里执行 `add(l, +v)` 和 `add(r + 1, -v)`，把 `O(N)` 区间修改降到 `O(log N)`。",
+    "predict": {
+      "language": "python",
+      "code": "diff = [0] * 6\ndiff[1] += 5; diff[4] -= 5\nprint(sum(diff[:3]), sum(diff[:5]))",
+      "options": [
+        {
+          "label": "5 0",
+          "isCorrect": true,
+          "feedback": "[1, 3] 区间加了 5，到了位置 4 自动抵消归零。"
+        },
+        {
+          "label": "5 5",
+          "isCorrect": false,
+          "feedback": "r+1 处减去 5 阻止继续传播。"
+        }
+      ]
+    },
+    "pitfall": "忘了对 `r + 1 <= n` 做越界检查或数组多开 1 格，会在更新到右端边界时数组越界。",
+    "drill": {
+      "language": "python",
+      "prompt": "对全零数组 `[0,0,0,0]` 在闭区间 `[1, 2]`（0-indexed）加 `3` 后打印位置 `1` 与 `3` 之和（`3`）。",
+      "starterCode": "diff = [0] * 5\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "位置 1 值为 3，位置 3 值为 0。"
+      ],
+      "solutionCode": "diff = [0] * 5\ndiff[1] += 3\ndiff[3] -= 3\nprint(sum(diff[:2]) + sum(diff[:4]))"
+    },
+    "review": {
+      "question": "差分数组为什么把 `[l, r]` 加 `v` 变成只需修改两个端点？",
+      "answer": "因为原数组等于差分数组的前缀和，在 `l` 加 `v` 影响 `[l, end]`，在 `r+1` 减 `v` 恰好抵消 `[r+1, end]`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.fenwick-tree-bit-range.coord-compress",
+    "title": "值域离散化消除稀疏空间浪费",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.fenwick-tree-bit-range.diff-array"
+    ],
+    "terms": [
+      "离散化",
+      "排序去重",
+      "BIT"
+    ],
+    "hook": "遇到 `[1000000000, 5, 1000000000]` 这类跨度极大但元素很少的数据，先排序去重映射到 `1..K` 排名，既省内存又无缝喂给树状数组。",
+    "predict": {
+      "language": "python",
+      "code": "arr = [100, 5, 100]\nuniq = sorted(set(arr))\nrank = {v: i + 1 for i, v in enumerate(uniq)}\nprint([rank[x] for x in arr])",
+      "options": [
+        {
+          "label": "[2, 1, 2]",
+          "isCorrect": true,
+          "feedback": "映射为 1-indexed 紧凑排名，保留相对大小关系。"
+        },
+        {
+          "label": "[1, 0, 1]",
+          "isCorrect": false,
+          "feedback": "树状数组排名通常从 1 开始。"
+        }
+      ]
+    },
+    "pitfall": "忘记 `set()` 去重直接映射下标，会导致相同数值得到不同排名破坏相等性。",
+    "drill": {
+      "language": "python",
+      "prompt": "把 `[90, 10, 50, 10]` 离散化为 1-indexed 排名，打印最大元素 `90` 的排名（`3`）。",
+      "starterCode": "arr = [90, 10, 50, 10]\nprint(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "去重排序后是 `[10, 50, 90]`。"
+      ],
+      "solutionCode": "arr = [90, 10, 50, 10]\nuniq = sorted(set(arr))\nrank = {v: i + 1 for i, v in enumerate(uniq)}\nprint(rank[90])"
+    },
+    "review": {
+      "question": "离散化（Coordinate Compression）保留了原数据的什么性质？",
+      "answer": "严格保留了元素之间的大小顺序与相等关系，同时把稀疏大值域压进紧凑的 `1..K`。"
+    }
+  }
+]

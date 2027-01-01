@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-strongbox-attestation.se-chip",
+    "title": "StrongBox 独立安全芯片（SE）信任根",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "StrongBox",
+      "Secure Element",
+      "防物理篡改"
+    ],
+    "hook": "普通 TEE 与主 CPU 共享同一块 SoC，StrongBox 则运行在独立封装的防篡改安全芯片（SE）上，具备独立电源/时钟监测，能抵御侧信道与部分物理攻击。",
+    "predict": {
+      "language": "python",
+      "code": "tier = {'Software': 0, 'TEE': 1, 'StrongBox': 2}\nprint(tier['StrongBox'] > tier['TEE'])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "StrongBox 是 Android Keystore 体系中最高硬件安全等级。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "2 > 1。"
+        }
+      ]
+    },
+    "pitfall": "StrongBox 计算能力远低于主 CPU，不要拿它对几 MB 大文件做逐块加解密；正确模式是仅用 StrongBox 保护根密钥，再由信封加密高速处理大数据。",
+    "drill": {
+      "language": "python",
+      "prompt": "比较三级安全评分 `{'Software': 0, 'TEE': 1, 'StrongBox': 2}`，返回 `StrongBox` 分数（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "查表取出 StrongBox。"
+      ],
+      "solutionCode": "print({'Software': 0, 'TEE': 1, 'StrongBox': 2}['StrongBox'])"
+    },
+    "review": {
+      "question": "为何不直接用 StrongBox 安全芯片高频加解密大体积文件？",
+      "answer": "StrongBox 是低功耗独立安全芯片，吞吐量较低；应只用于保护小体积根密钥或签名操作。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-strongbox-attestation.keymint-version",
+    "title": "KeyMint 与 Attestation 证书版本演进",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-strongbox-attestation.se-chip"
+    ],
+    "terms": [
+      "KeyMint",
+      "Keymaster",
+      "attestationVersion"
+    ],
+    "hook": "服务端解析 ASN.1 证明扩展时需同时兼容老版本 `Keymaster` 与新版本 `KeyMint`（`attestationVersion` 随 Android 版本递增），避免新机发布后解析器直接抛异常。",
+    "predict": {
+      "language": "python",
+      "code": "supported_versions = {3, 4, 100, 200, 300}\nprint(200 in supported_versions)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "解析器需要兼容历史 Keymaster 与新一代 KeyMint 版本号。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "200 在支持集合内。"
+        }
+      ]
+    },
+    "pitfall": "硬编码 `if (attestationVersion != 4) reject()`，只要用户换了新系统版本的旗舰机就会全量验证失败。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断版本 `300` 是否大于等于 `100`（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "300 >= 100。"
+      ],
+      "solutionCode": "print(300 >= 100)"
+    },
+    "review": {
+      "question": "为什么服务端验证 StrongBox 证明证书时不能把 `attestationVersion` 写死为单个常量？",
+      "answer": "随着 Android 与 KeyMint 迭代，新设备会签发更高版本的证明扩展。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-strongbox-attestation.user-auth-binding",
+    "title": "生物识别绑定 setUserAuthenticationRequired",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-strongbox-attestation.se-chip"
+    ],
+    "terms": [
+      "BiometricPrompt",
+      "setUserAuthenticationRequired",
+      "密钥解锁"
+    ],
+    "hook": "启用 `setUserAuthenticationRequired(true)` 并绑定 `BiometricPrompt.CryptoObject` 后，私钥只有在硬件验证通过用户指纹/面容时才会放行签名，而非仅靠 UI 弹窗布尔回调。",
+    "predict": {
+      "language": "python",
+      "code": "bio_verified = False\nprint('sign' if bio_verified else 'deny')",
+      "options": [
+        {
+          "label": "deny",
+          "isCorrect": true,
+          "feedback": "未经过硬件级生物认证前 Keystore 直接拒绝签名。"
+        },
+        {
+          "label": "sign",
+          "isCorrect": false,
+          "feedback": "bio_verified 为 False。"
+        }
+      ]
+    },
+    "pitfall": "仅调 `BiometricPrompt` 不传 `CryptoObject` 就自行认为用户已认证，攻击者通过 Frida 强改 `onAuthenticationSucceeded` 即可零成本绕过。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `bio_verified=True` 时，硬件密钥门控返回什么（`sign`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "sign\n",
+      "validationMode": "exact",
+      "hints": [
+        "认证通过返回 sign。"
+      ],
+      "solutionCode": "print('sign' if True else 'deny')"
+    },
+    "review": {
+      "question": "调用 BiometricPrompt 时为何高安全场景必须绑定 `CryptoObject`？",
+      "answer": "将生物识别结果与硬件 Keystore 解锁强绑定，防止攻击者仅 Hook 成功回调绕过认证。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-app-links-intent.verified-applink",
+    "title": "App Links autoVerify 防深度链接劫持",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "App Links",
+      "assetlinks.json",
+      "Android"
+    ],
+    "hook": "普通自定义 Scheme（如 `myapp://`）任何恶意 App 都能抢注拦截。Android App Links 通过 HTTPS 域名下 `/.well-known/assetlinks.json` 校验签名，确保只有官方 App 能拉起。",
+    "predict": {
+      "language": "python",
+      "code": "domain_ok, sig_ok = True, True\nprint('verified' if domain_ok and sig_ok else 'prompt')",
+      "options": [
+        {
+          "label": "verified",
+          "isCorrect": true,
+          "feedback": "域名与签名指纹双匹配，系统直接无缝唤起官方 App。"
+        },
+        {
+          "label": "prompt",
+          "isCorrect": false,
+          "feedback": "双条件均为 True。"
+        }
+      ]
+    },
+    "pitfall": "上线换用了新的 Play App Signing 证书却忘了更新网站 `assetlinks.json` 里的 SHA-256 指纹，所有深度链接会立刻失效弹回浏览器。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `domain_ok=True, sig_ok=False` 时的验证结果（打印 `prompt`）。",
+      "starterCode": "domain_ok, sig_ok = True, False\nprint('verified')",
+      "expectedOutput": "prompt\n",
+      "validationMode": "exact",
+      "hints": [
+        "指纹不匹配无法自动验证。"
+      ],
+      "solutionCode": "domain_ok, sig_ok = True, False\nprint('verified' if domain_ok and sig_ok else 'prompt')"
+    },
+    "review": {
+      "question": "Android App Links 相比普通自定义 URI Scheme 安全在哪里？",
+      "answer": "通过 HTTPS 域名和包签名 SHA-256 双向校验所有权，防止第三方恶意 App 冒名劫持链接。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-app-links-intent.intent-redirect",
+    "title": "禁止无校验转发外部 Intent 重定向",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-app-links-intent.verified-applink"
+    ],
+    "terms": [
+      "Intent 劫持",
+      "exported",
+      "安全"
+    ],
+    "hook": "导出组件若直接从外部 Intent 里取出嵌套的 `next_intent` 并调用 `startActivity(next_intent)`，攻击者就能借你 App 的高权限打开原本私有的页面。",
+    "predict": {
+      "language": "python",
+      "code": "allowed = {'MainActivity'}\ntarget = 'SecretAdmin'\nprint('block' if target not in allowed else 'allow')",
+      "options": [
+        {
+          "label": "block",
+          "isCorrect": true,
+          "feedback": "不在页面白名单内，拒绝转发防止越权。"
+        },
+        {
+          "label": "allow",
+          "isCorrect": false,
+          "feedback": "非白名单目标。"
+        }
+      ]
+    },
+    "pitfall": "内部页面随手设成 `android:exported=\"true\"` 会把原本仅限 App 内部使用的敏感界面暴露给全手机任意应用。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查目标页面 `'Home'` 在白名单 `{'Home', 'About'}` 中的处理结论（打印 `allow`）。",
+      "starterCode": "allowed, target = {'Home', 'About'}, 'Home'\nprint('block')",
+      "expectedOutput": "allow\n",
+      "validationMode": "exact",
+      "hints": [
+        "白名单命中放行。"
+      ],
+      "solutionCode": "allowed, target = {'Home', 'About'}, 'Home'\nprint('allow' if target in allowed else 'block')"
+    },
+    "review": {
+      "question": "Android 12+ 为什么强制要求带 `<intent-filter>` 的组件显式声明 `android:exported`？",
+      "answer": "消除默认隐式导出导致组件意外暴露给外部应用的攻击面。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-app-links-intent.pending-immutable",
+    "title": "PendingIntent 强制 FLAG_IMMUTABLE",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-app-links-intent.intent-redirect"
+    ],
+    "terms": [
+      "PendingIntent",
+      "安全",
+      "Android 12+"
+    ],
+    "hook": "把未设 `FLAG_IMMUTABLE` 的 `PendingIntent` 交给外部通知或第三方 App，对方可以篡改里面的 Action 或 Extra 伪造操作。",
+    "predict": {
+      "language": "python",
+      "code": "flag = 'IMMUTABLE'\nprint(flag == 'IMMUTABLE')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "不可变标志防止外部接收方篡改 Intent 目标与载荷。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "示例显式为 IMMUTABLE。"
+        }
+      ]
+    },
+    "pitfall": "确实需要系统（如通知快速回复）填文本时才允许 `FLAG_MUTABLE`，且务必写死显式目标组件 `ComponentName`。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查标志 `'MUTABLE'` 是否为默认推荐安全值（打印 `False`）。",
+      "starterCode": "flag = 'MUTABLE'\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "默认应选 `FLAG_IMMUTABLE`。"
+      ],
+      "solutionCode": "flag = 'MUTABLE'\nprint(flag == 'IMMUTABLE')"
+    },
+    "review": {
+      "question": "Android 通知栏或闹钟使用的 `PendingIntent` 默认推荐哪个 Flag？",
+      "answer": "`PendingIntent.FLAG_IMMUTABLE`，除非有明确的外部填充需求。"
+    }
+  }
+]

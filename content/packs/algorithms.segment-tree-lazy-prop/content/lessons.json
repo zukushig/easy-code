@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.segment-tree-lazy-prop.node-layout",
+    "title": "堆式编号与 4N 数组空间上界",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "线段树",
+      "4N 空间",
+      "完全二叉树"
+    ],
+    "hook": "递归线段树常用 `idx*2` 和 `idx*2+1` 作为左右子节点。由于区间长度 `N` 未必是 2 的幂，底层可能留出空洞，工程上统一开 **`4 * N`** 数组保证绝不越界。",
+    "predict": {
+      "language": "python",
+      "code": "n = 10\nprint(4 * n)",
+      "options": [
+        {
+          "label": "40",
+          "isCorrect": true,
+          "feedback": "标准堆式线段树数组容量开 4 * N = 40 最安全。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "2 * N 在递归堆式编号下容易下标越界。"
+        }
+      ]
+    },
+    "pitfall": "递归线段树只开 `2 * N` 数组，当 `N` 刚好略大于 2 的幂（如 `N=10` 或 `17`）时立刻触发越界踩内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "若原序列长度 `N = 250`，按经验开安全大小的堆式线段树数组需要多大（`1000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1000\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 * 250 = 1000。"
+      ],
+      "solutionCode": "print(4 * 250)"
+    },
+    "review": {
+      "question": "为什么递归堆式编号的线段树通常要分配 `4 * N` 大小的数组？",
+      "answer": "因为 `N` 不是 2 的幂时树高会多一层且存在编号空洞，最大节点下标可能超过 `2 * N` 但不超过 `4 * N`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.segment-tree-lazy-prop.lazy-pushdown",
+    "title": "懒惰标记（Lazy Tag）把区间修改压至 O(log N)",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.segment-tree-lazy-prop.node-layout"
+    ],
+    "terms": [
+      "Lazy Tag",
+      "pushdown",
+      "区间加"
+    ],
+    "hook": "区间加如果一路更新到叶子，每次都是 `O(N)`。加上 **Lazy Tag** 后，只要当前节点区间被修改范围完全覆盖，就只更新该节点的和与 `lazy[idx]` 后直接返回；只有后续需要拆开访问子节点时才执行 `pushdown` 下传。",
+    "predict": {
+      "language": "python",
+      "code": "seg_len = 5\nadd_val = 4\ndelta_sum = seg_len * add_val\nprint(delta_sum)",
+      "options": [
+        {
+          "label": "20",
+          "isCorrect": true,
+          "feedback": "长度 5 的区间每个元素加 4，节点总和增加 5 * 4 = 20。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "总和必须乘以节点覆盖的区间长度。"
+        }
+      ]
+    },
+    "pitfall": "`pushdown` 完毕后忘记把父节点的 `lazy[idx]` 清零，会导致下次访问时重复下传加倍。",
+    "drill": {
+      "language": "python",
+      "prompt": "某线段树节点覆盖 `[3, 9]`（共 `7` 个元素），整段区间加 `6`，节点区间和增加多少（`42`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "42\n",
+      "validationMode": "exact",
+      "hints": [
+        "7 * 6 = 42。"
+      ],
+      "solutionCode": "print((9 - 3 + 1) * 6)"
+    },
+    "review": {
+      "question": "线段树 `pushdown` 下传懒标记后，最后一步千万不能忘记什么？",
+      "answer": "将当前父节点的懒标记清零（重置为单位元）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.segment-tree-lazy-prop.tag-composition",
+    "title": "复合标记（先乘后加）的顺序约束",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.segment-tree-lazy-prop.lazy-pushdown"
+    ],
+    "terms": [
+      "先乘后加",
+      "标记合并",
+      "pushup"
+    ],
+    "hook": "同时支持「区间乘 `m`」和「区间加 `a`」时，统一把节点变换维护为仿射函数 `x -> mul * x + add`。下传时必须**先乘后加**：子节点的 `mul *= p_mul`、`add = add * p_mul + p_add`。",
+    "predict": {
+      "language": "python",
+      "code": "x, add, mul = 5, 2, 3\n# 先乘后加的等价变换：对 (x) 先加 2 得 7，再乘 3 得 21\nnew_add = add * mul\nprint(x * mul + new_add)",
+      "options": [
+        {
+          "label": "21",
+          "isCorrect": true,
+          "feedback": "乘标记作用在既有区间和上时，必须同步放大原有的 add 标记。"
+        },
+        {
+          "label": "17",
+          "isCorrect": false,
+          "feedback": "漏乘 add 标记会少算 2 * (3 - 1) = 4。"
+        }
+      ]
+    },
+    "pitfall": "区间乘更新时只更新了 `mul` 标记而忘记同步把 `add` 也乘以 `k`，结果必定错误。",
+    "drill": {
+      "language": "python",
+      "prompt": "若节点原状态表示 `2 * x + 3`，现在对整段再乘以 `4`，新的 `add` 标记值是多少（`12`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "3 * 4 = 12。"
+      ],
+      "solutionCode": "print(3 * 4)"
+    },
+    "review": {
+      "question": "线段树同时维护区间乘和区间加时，新来一个区间乘 `k` 要同步修改哪个旧标记？",
+      "answer": "必须同步把已有的加法懒标记 `add` 也乘以 `k`。"
+    }
+  }
+]

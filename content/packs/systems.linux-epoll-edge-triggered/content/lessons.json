@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-epoll-edge-triggered.epoll-rbtree-rdllist",
+    "title": "epoll 用红黑树管注册 fd、就绪链表 O(1) 返回活跃连接",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "epoll",
+      "select/poll",
+      "就绪链表"
+    ],
+    "hook": "老式 `select/poll` 每次调用都要把 **10 万个 fd** 全量拷进内核再线性扫一遍（`O(N)`）。**`epoll`** 在内核维护一棵**红黑树**登记所有监听 fd，网卡中断触发回调时直接塞进**就绪链表 `rdllist`**，每次 `epoll_wait()` 只返回真正有事的连接！",
+    "predict": {
+      "language": "python",
+      "code": "total_conns, active = 100000, 12\nprint(active)",
+      "options": [
+        {
+          "label": "12",
+          "isCorrect": true,
+          "feedback": "epoll_wait 只需拷贝并返回这 12 个活跃连接，复杂度正比于活跃数。"
+        },
+        {
+          "label": "100000",
+          "isCorrect": false,
+          "feedback": "select/poll 才会每次全量扫描 10 万个连接。"
+        }
+      ]
+    },
+    "pitfall": "别忘了 `epoll` 监控的 fd 在 `close()` 前通常应先注意多 dup 句柄残留问题：只要还有另一个 dup fd 指向同一底层打开文件描述，它就不会自动移出 `epoll`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 10 万长连接里同一瞬间只有 `50` 个有数据到达，相比 `poll` 扫描全量 `100000` 个，`epoll_wait` 返回处理数少了多少倍（`2000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2000\n",
+      "validationMode": "exact",
+      "hints": [
+        "100000 // 50 = 2000 倍。"
+      ],
+      "solutionCode": "print(100000 // 50)"
+    },
+    "review": {
+      "question": "在高并发大量空闲连接（C10K/C100K）场景下，`epoll` 相比 `select/poll` 最核心的性能优势是什么？",
+      "answer": "无需每次轮询重复拷贝和扫描全部注册的 fd，通过回调就绪链表只返回活跃事件（复杂度 `O(active)`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-epoll-edge-triggered.lt-vs-et-drain",
+    "title": "ET 边缘触发铁律：配 O_NONBLOCK 并循环 read 直到 EAGAIN",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linux-epoll-edge-triggered.epoll-rbtree-rdllist"
+    ],
+    "terms": [
+      "EPOLLET",
+      "O_NONBLOCK",
+      "EAGAIN"
+    ],
+    "hook": "水平触发（LT）只要缓冲区还有数据就会反复喊你；**边缘触发（`EPOLLET`）**只在状态**“从空变有”的一瞬间通知 1 次**！因此你必须把 socket 设为 **`O_NONBLOCK`**，并在 `while` 循环里一口气读干，直到返回 **`EAGAIN` / `EWOULDBLOCK`**。",
+    "predict": {
+      "language": "python",
+      "code": "buf_bytes, read_chunk = 2500, 1024\nreads = (buf_bytes + read_chunk - 1) // read_chunk\nprint(reads)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "ET 模式下必须连续读 3 次（1024+1024+452）再多读 1 次见 EAGAIN 才停。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "只读 1024 字节就停，剩下的 1476 字节在 ET 下再也不会收到通知。"
+        }
+      ]
+    },
+    "pitfall": "在 ET 模式下如果忘了给 socket 设 **`O_NONBLOCK`**，最后一次“再读一次试探 EAGAIN”会直接把整个事件循环线程永久卡死！",
+    "drill": {
+      "language": "python",
+      "prompt": "如果内核接收缓冲有 `4000` 字节到达，应用单次 `read` 上限 `1500` 字节，ET 模式下读完所有数据至少需要调用几次 `read`（含最后返回 `EAGAIN` 那次）（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "1500 + 1500 + 1000 + EAGAIN = 4 次。"
+      ],
+      "solutionCode": "print((4000 + 1500 - 1) // 1500 + 1)"
+    },
+    "review": {
+      "question": "使用 `epoll` 的边缘触发模式（`EPOLLET`）时，为什么必须配合非阻塞 fd 且循环读到 `EAGAIN`？",
+      "answer": "因为内核只在数据新到达时通知一次；不一次读空就会丢失剩余数据通知，不用非阻塞则探底时会阻塞整个事件循环。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-epoll-edge-triggered.epoll-oneshot-multithread",
+    "title": "多线程共享 epoll 时用 EPOLLONESHOT 防同一连接被并发撕裂",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linux-epoll-edge-triggered.lt-vs-et-drain"
+    ],
+    "terms": [
+      "EPOLLONESHOT",
+      "竞态条件",
+      "工作线程池"
+    ],
+    "hook": "工作线程 A 正在处理连接 5 的前半包，此时后半包抵达，内核可能把同一个连接 5 又唤醒并派发给线程 B，导致**两个线程同时读写同一个 socket 乱序崩溃**！加上 **`EPOLLONESHOT`** 保证触发一次后立即静音，等线程 A 处理完再 `epoll_ctl(MOD)` 重新武装。",
+    "predict": {
+      "language": "python",
+      "code": "oneshot = True\nprint(1 if oneshot else 2)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "EPOLLONESHOT 确保任意时刻同一连接最多被 1 个工作线程处理。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "无 ONESHOT 时可能被两个线程同时拿到。"
+        }
+      ]
+    },
+    "pitfall": "使用 `EPOLLONESHOT` 时，工作线程在正常返回或提前遇到协议错误退出前，必须明确记得重新 `MOD` 武装或 `close` 连接。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果工作线程处理完一个 `EPOLLONESHOT` 事件后忘记重新调用 `epoll_ctl(EPOLL_CTL_MOD)`，该连接后续还会再触发事件吗（输出 `0` 表示不会）（`0`）。",
+      "starterCode": "print(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "ONESHOT 触发一次即失效，必须显式重新武装。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "多线程模型下给 `epoll` 事件加上 `EPOLLONESHOT` 解决了什么问题？",
+      "answer": "防止同一条 socket 连接在新数据到达时被同时分配给多个工作线程并行读写，避免报文乱序和竞态。"
+    }
+  }
+]

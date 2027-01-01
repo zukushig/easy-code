@@ -1,176 +1,71 @@
 [
   {
-    "id": "tee.tpm.pcr",
-    "domain": "security",
+    "id": "security.hardware-tee.tee-trust-boundary",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "TPM PCR 链式不可逆度量扩展",
-      "en": "TPM PCR Extend Chain"
+      "zh-CN": "REE（普通环境）与 TEE（安全世界）硬件隔离"
     },
     "summary": {
-      "zh-CN": "PCR_new = H(PCR_old || measurement)，启动阶段只能扩展不可覆盖，忠实记录启动链。",
-      "en": "PCR_new = H(PCR_old || measurement) creates an append-only boot integrity chain."
+      "zh-CN": "Android 手机即使整机被 Root，硬件级 **TEE**（如 ARM TrustZone / StrongBox）仍与普通 Android 系统（REE）物理隔离。签名私钥永不离开安全芯片，只能送进待签摘要拿回签名结果。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟对全零初始 PCR 依次扩展 bootloader 与 kernel 哈希",
-        "en": "Simulate two-step SHA-256 PCR extend chain"
+        "zh-CN": "Android 硬件 Keystore/TEE 如何在设备已 Root 的情况下依然保护私钥不被直接导出？"
       }
     ],
     "termIds": [
-      "term.tee-pcr"
+      "term.TEE",
+      "term.TrustZone",
+      "term.REE"
     ],
     "exampleIds": [
-      "ex.tee.tpm.pcr.demo"
-    ],
-    "exerciseIds": [
-      "ex.tee.tpm.pcr.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.hardware-tee.tee-trust-boundary.drill"
+    ]
   },
   {
-    "id": "tee.attestation.remote",
-    "domain": "security",
+    "id": "security.hardware-tee.tcb-minimal",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "远程证明 Remote Attestation 校验",
-      "en": "Remote Attestation Verification"
+      "zh-CN": "最小化可信计算基（TCB）减少安全漏洞面"
     },
     "summary": {
-      "zh-CN": "飞地将代码度量值与服务端随机 Nonce 一起由硬件私钥签名，证明运行在正版 TEE 中。",
-      "en": "Hardware signs enclave measurement + server nonce to prove genuine TEE."
+      "zh-CN": "放进 TEE 的代码越多，引入缓冲区溢出或侧信道漏洞的风险就越高。工程原则是**把 TCB（可信计算基）压到最小**——只把密码运算、证书核验、密钥解封放进 TEE，其余 UI 与网络全留在普通世界。"
     },
     "objectives": [
       {
-        "zh-CN": "校验证明报告中的代码度量与挑战 Nonce 均匹配预期",
-        "en": "Verify attestation quote matches expected measurement and nonce"
+        "zh-CN": "为什么应该尽可能缩小放入 TEE 飞地内的可信计算基（TCB）？"
       }
     ],
     "termIds": [
-      "term.tee-attestation"
+      "term.TCB",
+      "term.攻击面",
+      "term.最小权限"
     ],
     "exampleIds": [
-      "ex.tee.attestation.remote.demo"
-    ],
-    "exerciseIds": [
-      "ex.tee.attestation.remote.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.hardware-tee.tcb-minimal.drill"
+    ]
   },
   {
-    "id": "tee.enclave.isolation",
-    "domain": "security",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "机密计算飞地内存加密边界",
-      "en": "Confidential Enclave Memory Encryption"
-    },
-    "summary": {
-      "zh-CN": "飞地内存页由 CPU 内存控制器透明加密，宿主机 OS 与 Hypervisor 仅能读到密文。",
-      "en": "CPU memory controller encrypts enclave pages so host OS sees only ciphertext."
-    },
-    "objectives": [
-      {
-        "zh-CN": "验证高特权宿主机内核态读取飞地页时仅获密文标志",
-        "en": "Verify host OS access to enclave memory returns encrypted view"
-      }
-    ],
-    "termIds": [
-      "term.tee-enclave"
-    ],
-    "exampleIds": [
-      "ex.tee.enclave.isolation.demo"
-    ],
-    "exerciseIds": [
-      "ex.tee.enclave.isolation.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tee.rollback.monotonic",
-    "domain": "security",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "单调递增计数器防状态回滚攻击",
-      "en": "Monotonic Counter Rollback Defense"
-    },
-    "summary": {
-      "zh-CN": "持久化密钥或密封数据需绑定硬件单调计数器，拒绝加载版本号小于当前值的旧快照。",
-      "en": "Bind sealed state to hardware monotonic counter to reject stale snapshot replays."
-    },
-    "objectives": [
-      {
-        "zh-CN": "拦截版本号 4 小于硬件当前计数器 5 的回滚加载请求",
-        "en": "Reject sealed state with version 4 when hardware counter is 5"
-      }
-    ],
-    "termIds": [
-      "term.tee-rollback"
-    ],
-    "exampleIds": [
-      "ex.tee.rollback.monotonic.demo"
-    ],
-    "exerciseIds": [
-      "ex.tee.rollback.monotonic.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tee.keystore.nonexport",
-    "domain": "security",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Android Keystore 硬件不可导出密钥",
-      "en": "Hardware-Backed Non-Exportable Keys"
-    },
-    "summary": {
-      "zh-CN": "密钥在 StrongBox/TEE 内部生成且永不离开安全芯片，应用仅传入明文/密文请求加解密。",
-      "en": "Keys generated inside TEE/StrongBox never leave hardware; app invokes crypto ops."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验密钥属性包含 nonExportable 且存储在 StrongBox",
-        "en": "Verify key policy enforces StrongBox non-exportable storage"
-      }
-    ],
-    "termIds": [
-      "term.tee-keystore"
-    ],
-    "exampleIds": [
-      "ex.tee.keystore.nonexport.demo"
-    ],
-    "exerciseIds": [
-      "ex.tee.keystore.nonexport.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "tee.sidechannel.consttime",
-    "domain": "security",
+    "id": "security.hardware-tee.side-channel-aware",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "恒定时间比较防御计时侧信道",
-      "en": "Constant-Time Comparison"
+      "zh-CN": "防时序与缓存侧信道：使用恒定时间比较"
     },
     "summary": {
-      "zh-CN": "普通 == 会在首个不匹配字节提前返回，泄露耗时差；恒定时间比较需遍历全部字节。",
-      "en": "Short-circuit == leaks byte positions via timing; XOR all bytes in constant time."
+      "zh-CN": "普通字符串 `a == b` 在第一个不匹配字节处立刻提前返回，攻击者通过统计微秒级耗时差即可逐字节猜出 HMAC 签名。TEE 与密码代码必须使用**恒定时间比较**（如 `hmac.compare_digest`）。"
     },
     "objectives": [
       {
-        "zh-CN": "使用 hmac.compare_digest / 全字节异或累积实现恒定时间比对",
-        "en": "Implement constant-time byte comparison via XOR accumulation"
+        "zh-CN": "校验 HMAC 签名或令牌哈希时，为什么必须用 `compare_digest` 而不是普通 `==`？"
       }
     ],
     "termIds": [
-      "term.tee-constant-time"
+      "term.恒定时间",
+      "term.侧信道",
+      "term.hmac.compare_digest"
     ],
     "exampleIds": [
-      "ex.tee.sidechannel.consttime.demo"
-    ],
-    "exerciseIds": [
-      "ex.tee.sidechannel.consttime.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.security.hardware-tee.side-channel-aware.drill"
+    ]
   }
 ]

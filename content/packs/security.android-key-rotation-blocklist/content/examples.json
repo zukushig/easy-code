@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.security.android-key-rotation-blocklist.key-version-tag.demo",
+    "id": "ex.security.android-key-rotation-blocklist.key-version.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "密钥版本标识示例",
-      "en": "Key Version Tagging Demo"
+      "zh-CN": "密文头嵌入 key_id 支持无痛轮换 · 微练"
     },
     "explanation": {
-      "zh-CN": "在密文头嵌入 keyVersion 以支持平滑多版本并行解密。",
-      "en": "Embed keyVersion in ciphertext header for smooth rotation."
+      "zh-CN": "解析 `'k3:ab:cd'` 提取当前使用的密钥版本号（`k3`）。"
     },
-    "code": "hdr = 'v2:nonce:ct'\nprint(hdr.split(':')[0])",
-    "expectedOutput": "v2\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "c = 'k3:ab:cd'\nprint('')",
+    "expectedOutput": "k3\n"
   },
   {
-    "id": "ex.security.android-key-rotation-blocklist.key-version-tag.exercise",
+    "id": "ex.security.android-key-rotation-blocklist.blocklist-revoke.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "密钥版本标识练习",
-      "en": "Key Version Tagging Exercise"
+      "zh-CN": "服务端黑名单快速吊销泄露密钥/证书 · 微练"
     },
     "explanation": {
-      "zh-CN": "运行并核对密钥版本标识输出。",
-      "en": "Run and verify output for Key Version Tagging."
+      "zh-CN": "检查请求密钥 `'kid_new'` 在吊销集 `{'kid_old'}` 中是否合法放行（打印 `accept`）。"
     },
-    "code": "print('v2:abc'.startswith('v2:'))",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "revoked, kid = {'kid_old'}, 'kid_new'\nprint('reject')",
+    "expectedOutput": "accept\n"
   },
   {
-    "id": "ex.security.android-key-rotation-blocklist.grace-window.demo",
+    "id": "ex.security.android-key-rotation-blocklist.grace-window.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "轮换宽限窗口示例",
-      "en": "Rotation Grace Window Demo"
+      "zh-CN": "轮换保留合理过渡重叠期 · 微练"
     },
     "explanation": {
-      "zh-CN": "旧密钥在宽限期内仅允许解密验证，禁止用于新签发。",
-      "en": "Old keys remain decrypt-only during the rotation grace window."
+      "zh-CN": "过渡期结束下线 `'k1'` 后，`{'k1', 'k2'}` 剩余活跃密钥数（`1`）。"
     },
-    "code": "def can_sign(is_active, is_revoked): return is_active and not is_revoked\nprint(can_sign(True, False), can_sign(False, False))",
-    "expectedOutput": "True False\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.security.android-key-rotation-blocklist.grace-window.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "轮换宽限窗口练习",
-      "en": "Rotation Grace Window Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对轮换宽限窗口输出。",
-      "en": "Run and verify output for Rotation Grace Window."
-    },
-    "code": "print(not False)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.security.android-key-rotation-blocklist.blocklist-lookup.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "吊销指纹集合查找示例",
-      "en": "Revoked Fingerprint Lookup Demo"
-    },
-    "explanation": {
-      "zh-CN": "使用规范化小写 SHA-256 指纹快速拦截已泄露密钥。",
-      "en": "Match normalized lowercase SHA-256 fingerprints in blocklist."
-    },
-    "code": "blocked = {'deadbeef'}\nprint('DEADBEEF'.lower() in blocked)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.security.android-key-rotation-blocklist.blocklist-lookup.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "吊销指纹集合查找练习",
-      "en": "Revoked Fingerprint Lookup Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对吊销指纹集合查找输出。",
-      "en": "Run and verify output for Revoked Fingerprint Lookup."
-    },
-    "code": "print('deadbeef' in {'deadbeef', 'cafebabe'})",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.security.android-key-rotation-blocklist.monotonic-seq.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "黑名单单调递增序列示例",
-      "en": "Monotonic Blocklist Seq Demo"
-    },
-    "explanation": {
-      "zh-CN": "拒绝低于本地已应用序号的陈旧黑名单，防回滚攻击。",
-      "en": "Reject stale blocklists with lower sequence numbers."
-    },
-    "code": "def accept(local_seq, remote_seq): return remote_seq > local_seq\nprint(accept(10, 12), accept(10, 9))",
-    "expectedOutput": "True False\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.security.android-key-rotation-blocklist.monotonic-seq.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "黑名单单调递增序列练习",
-      "en": "Monotonic Blocklist Seq Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对黑名单单调递增序列输出。",
-      "en": "Run and verify output for Monotonic Blocklist Seq."
-    },
-    "code": "print(12 > 10)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.security.android-key-rotation-blocklist.ttl-expiry.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "策略过期兜底示例",
-      "en": "Policy TTL Expiry Demo"
-    },
-    "explanation": {
-      "zh-CN": "黑名单超过离线最大有效期后触发强提示刷新。",
-      "en": "Prompt refresh once offline blocklist exceeds max TTL."
-    },
-    "code": "age_days, max_days = 15, 14\nprint(age_days > max_days)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.security.android-key-rotation-blocklist.ttl-expiry.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "策略过期兜底练习",
-      "en": "Policy TTL Expiry Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对策略过期兜底输出。",
-      "en": "Run and verify output for Policy TTL Expiry."
-    },
-    "code": "print(15 - 14)",
-    "expectedOutput": "1\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.security.android-key-rotation-blocklist.reencrypt-plan.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "本地数据重加密批次示例",
-      "en": "Re-encryption Batching Demo"
-    },
-    "explanation": {
-      "zh-CN": "分批将旧版本密钥加密的条目迁移至当前活跃密钥。",
-      "en": "Migrate legacy encrypted records in small resumable batches."
-    },
-    "code": "total, batch = 250, 100\nprint((total + batch - 1) // batch)",
-    "expectedOutput": "3\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.security.android-key-rotation-blocklist.reencrypt-plan.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "本地数据重加密批次练习",
-      "en": "Re-encryption Batching Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对本地数据重加密批次输出。",
-      "en": "Run and verify output for Re-encryption Batching."
-    },
-    "code": "print(250 // 100 + 1)",
-    "expectedOutput": "3\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "active = {'k1', 'k2'}\nprint(0)",
+    "expectedOutput": "1\n"
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-mount-namespace-pivot-root.mount-ns-isolation",
+    "title": "Mount Namespace 给进程独立的挂载点视图",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "CLONE_NEWNS",
+      "Mount Namespace",
+      "MS_PRIVATE"
+    ],
+    "hook": "Linux 容器的文件系统隔离从 **Mount Namespace（`CLONE_NEWNS`）** 开始。但现代 systemd 默认将根挂载设为 `shared`，进入新命名空间后必须先把挂载传播设为 **`MS_PRIVATE`**，否则容器内的 mount/umount 会泄漏回宿主机！",
+    "predict": {
+      "language": "python",
+      "code": "is_private = True\nleaks_to_host = not is_private\nprint(leaks_to_host)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "设为 MS_PRIVATE 后挂载变更严格局限在当前命名空间内。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "只有在 shared 传播模式下才会泄漏回宿主机。"
+        }
+      ]
+    },
+    "pitfall": "忘了在 `unshare(CLONE_NEWNS)` 后执行 `mount(None, \"/\", None, MS_REC|MS_PRIVATE, None)`，卸载 `/proc` 可能把宿主机搞瘫。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果宿主机原本有 `10` 个挂载点，容器私有多挂了 `3` 个隔离挂载且设为 `MS_PRIVATE`，宿主机可见的挂载点仍是几个（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "MS_PRIVATE 阻断向宿主机传播。"
+      ],
+      "solutionCode": "print(10)"
+    },
+    "review": {
+      "question": "进入新的 Linux Mount Namespace 后，为什么通常第一步就把 `/` 改为 `MS_PRIVATE`？",
+      "answer": "阻止命名空间内部的新挂载或卸载操作通过默认的 `shared` 传播机制影响宿主机。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-mount-namespace-pivot-root.pivot-vs-chroot",
+    "title": "pivot_root 彻底卸载旧根，远比 chroot 安全",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linux-mount-namespace-pivot-root.mount-ns-isolation"
+    ],
+    "terms": [
+      "pivot_root",
+      "chroot",
+      "旧根卸载"
+    ],
+    "hook": "`chroot` 只改了进程看到 `/` 的路径名，特权进程仍可通过已打开的旧目录 fd 逃逸。**`pivot_root(new_root, put_old)`** 会真正切换整个命名空间的根挂载，随后 `umount2` 彻底卸载旧根，彻底断绝逃逸路径。",
+    "predict": {
+      "language": "python",
+      "code": "old_root_unmounted = True\nprint('isolated' if old_root_unmounted else 'escapable')",
+      "options": [
+        {
+          "label": "isolated",
+          "isCorrect": true,
+          "feedback": "卸载 put_old 后容器进程完全看不到宿主机原根文件系统。"
+        },
+        {
+          "label": "escapable",
+          "isCorrect": false,
+          "feedback": "旧根已被卸载移除。"
+        }
+      ]
+    },
+    "pitfall": "`pivot_root` 要求 `new_root` 本身必须是一个**挂载点**，常见技巧是先对 `new_root` 执行一次自己到自己的 bind mount。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用 `pivot_root` 切换新根共需 `bind_mount` -> `pivot_root` -> `chdir('/')` -> `umount(old_root)` 几个核心步骤（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "上述共 4 个步骤。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "容器运行时为什么优先使用 `pivot_root` 而不是 `chroot` 来切换根文件系统？",
+      "answer": "`pivot_root` 可以真正替换命名空间根挂载并卸载旧根文件系统，防止进程利用旧目录引用逃逸。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-mount-namespace-pivot-root.readonly-rootfs",
+    "title": "只读根文件系统 + tmpfs 最小化写入面",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.linux-mount-namespace-pivot-root.pivot-vs-chroot"
+    ],
+    "terms": [
+      "Read-Only RootFS",
+      "tmpfs",
+      "加固"
+    ],
+    "hook": "生产容器推荐挂载只读根文件系统（`--read-only`），只对确实需要临时写的目录（如 `/tmp`）单独挂一个受大小限制的 `tmpfs`，即使遭遇 RCE 也难以篡改系统二进制或持久化植马。",
+    "predict": {
+      "language": "python",
+      "code": "writable_dirs = ['/tmp']\nprint(len(writable_dirs))",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "仅最小化开放 /tmp 临时目录可写，根文件系统全程只读。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "tmpfs 提供 1 个受限临时可写目录。"
+        }
+      ]
+    },
+    "pitfall": "给 `tmpfs` 不设 `size=` 上限时，容器往 `/tmp` 写爆会直接消耗宿主机物理内存。",
+    "drill": {
+      "language": "python",
+      "prompt": "为只读容器挂载 `tmpfs` 时限制 `size=64m`，若临时写入 `10` MB，还剩多少 MB 配额（`54`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "54\n",
+      "validationMode": "exact",
+      "hints": [
+        "64 - 10 = 54。"
+      ],
+      "solutionCode": "print(64 - 10)"
+    },
+    "review": {
+      "question": "容器开启只读根文件系统后，如果应用必须写临时文件应如何安全配置？",
+      "answer": "仅为所需路径（如 `/tmp`）单独挂载带 `size` 限制的 `tmpfs` 内存盘。"
+    }
+  }
+]

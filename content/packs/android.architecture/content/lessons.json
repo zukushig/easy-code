@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "android.arch.udf",
+    "title": "单向数据流（UDF）：状态向下、事件向上",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "UDF",
+      "ViewModel",
+      "UiState"
+    ],
+    "hook": "在单向数据流里，UI 只消费只读的 `UiState`，用户交互作为事件向上发给 `ViewModel` 统一变更，状态来源唯一且可追溯。",
+    "predict": {
+      "language": "kotlin",
+      "code": "data class UiState(val loading: Boolean = false, val count: Int = 0)\nval next = UiState().copy(count = 1)\nprintln(next.count)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "copy 生成不可变新状态对象，count 更新为 1。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "next.count 已被替换为 1。"
+        }
+      ]
+    },
+    "pitfall": "不要在 Composable 或 Activity 里直接暴露可变 `MutableStateFlow`，对外只暴露只读 `StateFlow`。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "写出单向数据流的英文简称。",
+      "starterCode": "UDF",
+      "expectedOutput": "UDF\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `UDF`。"
+      ]
+    },
+    "review": {
+      "question": "ViewModel 对外暴露状态流时为什么要用只读 `StateFlow`？",
+      "answer": "保证单一可信数据源（SSOT），防止 UI 层绕过 ViewModel 随意修改状态。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.arch.repository",
+    "title": "Repository 层隔离网络、缓存与 UI",
+    "difficulty": "intermediate",
+    "prereq": [
+      "android.arch.udf"
+    ],
+    "terms": [
+      "Repository",
+      "SSOT",
+      "离线优先"
+    ],
+    "hook": "ViewModel 不该关心数据来自 Retrofit、Room 还是内置 JSON；统一交给 Repository 封装「先读本地缓存，再按需刷新远端」。",
+    "predict": {
+      "language": "kotlin",
+      "code": "fun loadPack(cache: String?, remote: String) = cache ?: remote\nprintln(loadPack(\"local\", \"network\"))",
+      "options": [
+        {
+          "label": "local",
+          "isCorrect": true,
+          "feedback": "优先命中本地缓存，实现离线优先与秒开。"
+        },
+        {
+          "label": "network",
+          "isCorrect": false,
+          "feedback": "cache 非空时 Elvis 不会回落到右侧 remote。"
+        }
+      ]
+    },
+    "pitfall": "不要让 UI 层直接持有 SQL/HTTP 异常类型；在 Repository 层把底层异常统一映射为清晰的领域错误模型。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "模拟缓存缺失（`null`）时回退读取 `remote`，输出 `network`。",
+      "starterCode": "fun loadPack(cache: String?, remote: String) = cache ?: remote\nfun main() { println(loadPack(\"local\", \"network\")) }",
+      "expectedOutput": "network\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `\"local\"` 改为 `null`。"
+      ],
+      "solutionCode": "fun loadPack(cache: String?, remote: String) = cache ?: remote\nfun main() { println(loadPack(null, \"network\")) }"
+    },
+    "review": {
+      "question": "离线优先架构中，Repository 层的核心职责是什么？",
+      "answer": "屏蔽网络与本地数据源细节，统一协调缓存/同步策略并向 ViewModel 暴露单一可信数据。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "android.arch.process-death",
+    "title": "用 SavedStateHandle 应对后台进程被杀",
+    "difficulty": "intermediate",
+    "prereq": [
+      "android.arch.repository"
+    ],
+    "terms": [
+      "SavedStateHandle",
+      "进程重建",
+      "ViewModel"
+    ],
+    "hook": "`ViewModel` 能活过屏幕旋转，但**活不过系统后台杀进程**；搜索词、当前筛选 Tab 等轻量状态应放进 `SavedStateHandle` 序列化保留。",
+    "predict": {
+      "language": "kotlin",
+      "code": "val state = mapOf(\"query\" to \"kotlin\")\nprintln(state[\"query\"])",
+      "options": [
+        {
+          "label": "kotlin",
+          "isCorrect": true,
+          "feedback": "键值对恢复后可无缝还原用户输入。"
+        },
+        {
+          "label": "null",
+          "isCorrect": false,
+          "feedback": "键 query 存在于 map 中。"
+        }
+      ]
+    },
+    "pitfall": "`SavedStateHandle` 底层走 Bundle，只适合存小型轻量数据（如 ID、查询词），绝不要塞大图或大列表 JSON。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "写出能帮 `ViewModel` 跨越系统进程被杀保留轻量状态的组件名。",
+      "starterCode": "ViewModel",
+      "expectedOutput": "SavedStateHandle\n",
+      "validationMode": "exact",
+      "hints": [
+        "答案是 `SavedStateHandle`。"
+      ],
+      "solutionCode": "SavedStateHandle"
+    },
+    "review": {
+      "question": "`ViewModel` 能在系统后台杀进程后自动保留内存字段吗？",
+      "answer": "不能，它只跨越配置变更（如旋转）；跨进程重建需依赖 `SavedStateHandle` 或持久化存储。"
+    }
+  }
+]

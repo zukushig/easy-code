@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.oauth-oidc.oauth-vs-oidc",
+    "title": "OAuth 管授权（Access Token），OIDC 管认证（ID Token）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "OAuth 2.1",
+      "OIDC",
+      "ID Token"
+    ],
+    "hook": "很多人把两者混为一谈：**OAuth 2.1** 解决的是“允许这个 App 替我读网盘文件”（**授权**，发 Access Token）；**OIDC** 叠在 OAuth 之上解决“我是谁”（**身份认证**，额外发签名 JWT 格式的 **ID Token**）。",
+    "predict": {
+      "language": "python",
+      "code": "tokens = {'access_token': 'API 授权', 'id_token': '用户身份'}\nprint('id_token' in tokens)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "OIDC 在标准 OAuth 流程上新增了表示用户身份的 id_token。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "ID Token 正是 OIDC 身份层的核心产物。"
+        }
+      ]
+    },
+    "pitfall": "客户端**绝不要把 Access Token 当作登录凭证发给自己的后端做身份识别**，后端应该校验的是专用的 **ID Token**（且核验 `iss`、`aud`、`exp` 与签名）。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个客户端只需调用第三方云盘 API 读取照片而不需要在本站登录建号，只需要请求 `access_token`（无需 `openid` scope），需要的令牌种类数是几种（`1`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "纯授权只需要 1 种：access_token。"
+      ],
+      "solutionCode": "print(1)"
+    },
+    "review": {
+      "question": "OAuth 2.1 与 OpenID Connect（OIDC）分别解决什么问题？",
+      "answer": "OAuth 2.1 负责委托授权（能访问什么资源），OIDC 在其之上负责身份认证（当前登录用户是谁）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.oauth-oidc.pkce-mandatory-21",
+    "title": "OAuth 2.1 全面强制 PKCE 并彻底废除隐式模式",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.oauth-oidc.oauth-vs-oidc"
+    ],
+    "terms": [
+      "PKCE",
+      "code_verifier",
+      "code_challenge"
+    ],
+    "hook": "移动端/SPA 没法安全藏住 `client_secret`，一旦授权码 `code` 被恶意 App 通过自定义 scheme 劫持就会被换走令牌。**PKCE** 在发起授权时先生成随机 **`code_verifier`** 并传其 SHA-256 摘要 **`code_challenge`**；换 token 时必须出示原值证明“是同一个人”。",
+    "predict": {
+      "language": "python",
+      "code": "import hashlib, base64\nv = b'random_verifier_123'\nc = base64.urlsafe_b64encode(hashlib.sha256(v).digest()).rstrip(b'=').decode()\nprint(len(c))",
+      "options": [
+        {
+          "label": "43",
+          "isCorrect": true,
+          "feedback": "SHA-256 的 32 字节摘要经 Base64URL 去填充编码后长度恒为 43。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "64 是 Hex 编码长度，Base64URL 编码是 43 个字符。"
+        }
+      ]
+    },
+    "pitfall": "在 OAuth 2.1 中，**隐式授权模式（Implicit Flow）与密码模式（ROPC）均已被正式废弃**；另外必须用 `S256` 方式而不要用明文 `plain`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某攻击者截获了授权码 `code`，但不知道客户端本地内存保存的 `code_verifier`，他能否成功换取 Access Token（输出 `0` 表示不能）（`0`）。",
+      "starterCode": "print(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "缺少匹配的 code_verifier，令牌端点会直接拒绝。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "OAuth 2.1 强制所有客户端（包括机密客户端）使用 PKCE 的主要目的是什么？",
+      "answer": "防止授权码在重定向途中被恶意程序截获后用于重放换取令牌，彻底消除授权码注入与拦截攻击。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.oauth-oidc.state-csrf-protection",
+    "title": "state 参数防登录 CSRF，nonce 参数防 ID Token 重放",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.oauth-oidc.pkce-mandatory-21"
+    ],
+    "terms": [
+      "state",
+      "nonce",
+      "CSRF 防御"
+    ],
+    "hook": "授权回调时有两道不可省略的随机令牌：**`state`** 绑定当前浏览器会话与回调请求，防止攻击者诱导你绑定他的账号（**登录 CSRF**）；**`nonce`** 签进 ID Token 内部，防止重放旧令牌。",
+    "predict": {
+      "language": "python",
+      "code": "sent_state, recv_state = 'st_abc', 'st_xyz'\nprint(sent_state == recv_state)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "state 不一致时必须立即丢弃该回调请求并报错。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "两者不同，存在 CSRF 攻击嫌疑。"
+        }
+      ]
+    },
+    "pitfall": "重定向 URL（`redirect_uri`）在服务端必须做**精确字符串全等匹配**，绝不允许通配符或前缀匹配。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 OAuth 授权请求同时携带 `state` 和 OIDC `nonce`，回调验证阶段至少需核验几个随机防伪值（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "state 与 nonce 共 2 个。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "OAuth 授权请求中的 `state` 参数主要防御什么类型的攻击？",
+      "answer": "防御登录/绑定 CSRF（跨站请求伪造），确保回调的授权码确实对应当前用户主动发起的那次请求。"
+    }
+  }
+]

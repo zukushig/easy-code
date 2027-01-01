@@ -1,176 +1,71 @@
 [
   {
-    "id": "wincte.row-number-partition",
-    "domain": "databases",
+    "id": "databases.sqlite-window-cte-analytics.running-total-frame",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "ROW_NUMBER / DENSE_RANK 分区组内排名",
-      "en": "ROW_NUMBER & DENSE_RANK Partitioning"
+      "zh-CN": "滑动窗口帧（ROWS BETWEEN）做滚动累计"
     },
     "summary": {
-      "zh-CN": "使用 PARTITION BY domain ORDER BY score DESC 在单次扫描中提取每个领域 Top-N 主题。",
-      "en": "Extract Top-N topics per domain in a single scan with PARTITION BY and ORDER BY."
+      "zh-CN": "端侧统计最近 3 天刷题累计或 7 日移动平均，不必把几万行拉回 Dart/Kotlin 循环算。SQLite 的 **`SUM() OVER (ORDER BY day ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)`** 一条 SQL 就能算完。"
     },
     "objectives": [
       {
-        "zh-CN": "理解ROW_NUMBER / DENSE_RANK 分区组内排名的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of ROW_NUMBER & DENSE_RANK Partitioning"
+        "zh-CN": "在 SQLite 窗口函数中，统计“最近 N 条”时为什么推荐显式使用 `ROWS BETWEEN` 而不是默认的 `RANGE`？"
       }
     ],
     "termIds": [
-      "term.wincte.partition-by"
+      "term.窗口帧",
+      "term.ROWS BETWEEN",
+      "term.滚动均值"
     ],
     "exampleIds": [
-      "ex.wincte.row-number-partition.demo"
-    ],
-    "exerciseIds": [
-      "ex.wincte.row-number-partition.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-window-cte-analytics.running-total-frame.drill"
+    ]
   },
   {
-    "id": "wincte.running-sum-rows-frame",
-    "domain": "databases",
+    "id": "databases.sqlite-window-cte-analytics.cte-gap-filling",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "ROWS BETWEEN 滑动窗口与累计求和",
-      "en": "ROWS BETWEEN Sliding Frame & Running Sum"
+      "zh-CN": "递归 CTE 生成连续日期轴补齐零值天"
     },
     "summary": {
-      "zh-CN": "显式指定 ROWS BETWEEN 6 PRECEDING AND CURRENT ROW 计算近 7 日离线学习时长移动均值。",
-      "en": "Specify ROWS BETWEEN 6 PRECEDING AND CURRENT ROW for 7-day moving study averages."
+      "zh-CN": "画连续学习热力图时，没打开 App 的那天数据库里**根本没有记录**。用 `WITH RECURSIVE dates(d) AS (...)` 生成连续日期骨架，再 `LEFT JOIN` 学习日志表即可优雅补 `0`。"
     },
     "objectives": [
       {
-        "zh-CN": "理解ROWS BETWEEN 滑动窗口与累计求和的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of ROWS BETWEEN Sliding Frame & Running Sum"
+        "zh-CN": "用递归 CTE 生成连续日期轴并与日志表做 `LEFT JOIN` 后，通常配合哪个函数把空值转为 `0`？"
       }
     ],
     "termIds": [
-      "term.wincte.rows-frame"
+      "term.递归 CTE",
+      "term.日期补零",
+      "term.LEFT JOIN"
     ],
     "exampleIds": [
-      "ex.wincte.running-sum-rows-frame.demo"
-    ],
-    "exerciseIds": [
-      "ex.wincte.running-sum-rows-frame.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-window-cte-analytics.cte-gap-filling.drill"
+    ]
   },
   {
-    "id": "wincte.lag-lead-session-gap",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "LAG / LEAD 邻行对比与会话断连识别",
-      "en": "LAG / LEAD Session Gap Detection"
-    },
-    "summary": {
-      "zh-CN": "通过 LAG(ts) 计算相邻两次学习事件的时间间隔，超过 30 分钟则切分为新学习会话。",
-      "en": "Compute inter-event gaps via LAG(ts) and split sessions when gap exceeds 30 minutes."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解LAG / LEAD 邻行对比与会话断连识别的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of LAG / LEAD Session Gap Detection"
-      }
-    ],
-    "termIds": [
-      "term.wincte.lag-lead"
-    ],
-    "exampleIds": [
-      "ex.wincte.lag-lead-session-gap.demo"
-    ],
-    "exerciseIds": [
-      "ex.wincte.lag-lead-session-gap.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "wincte.recursive-cte-dag",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "WITH RECURSIVE 递归查询知识图谱祖先链",
-      "en": "WITH RECURSIVE DAG Ancestor Traversal"
-    },
-    "summary": {
-      "zh-CN": "利用递归 CTE 沿 edges 表向上追溯某主题的全部前置依赖节点并限制最大深度防环。",
-      "en": "Traverse prerequisite chains upward in edges using WITH RECURSIVE with depth guards."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解WITH RECURSIVE 递归查询知识图谱祖先链的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of WITH RECURSIVE DAG Ancestor Traversal"
-      }
-    ],
-    "termIds": [
-      "term.wincte.recursive-cte"
-    ],
-    "exampleIds": [
-      "ex.wincte.recursive-cte-dag.demo"
-    ],
-    "exerciseIds": [
-      "ex.wincte.recursive-cte-dag.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "wincte.filter-where-conditional",
-    "domain": "databases",
+    "id": "databases.sqlite-window-cte-analytics.lag-streak-calculation",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "FILTER (WHERE ...) 单遍多维度条件聚合",
-      "en": "FILTER (WHERE ...) Single-Pass Pivot"
+      "zh-CN": "LAG 与 Islands 算法计算最长连续打卡"
     },
     "summary": {
-      "zh-CN": "在 COUNT(*) FILTER (WHERE status='mastered') 中单次扫描同时统计未开始、学习中与已掌握数。",
-      "en": "Use COUNT(*) FILTER (WHERE ...) to compute multiple status counts in one table scan."
+      "zh-CN": "经典的 **Gaps and Islands** 技巧：把每个活跃日期减去它在有序序列里的 `ROW_NUMBER()`。只要连续不断，差值永远相等，直接 `GROUP BY` 就能算出最长连胜天数。"
     },
     "objectives": [
       {
-        "zh-CN": "理解FILTER (WHERE ...) 单遍多维度条件聚合的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of FILTER (WHERE ...) Single-Pass Pivot"
+        "zh-CN": "Gaps and Islands 计算连续打卡时，为什么必须在 `ROW_NUMBER()` 之前先对日期去重？"
       }
     ],
     "termIds": [
-      "term.wincte.filter-clause"
+      "term.Gaps and Islands",
+      "term.ROW_NUMBER",
+      "term.连续打卡"
     ],
     "exampleIds": [
-      "ex.wincte.filter-where-conditional.demo"
-    ],
-    "exerciseIds": [
-      "ex.wincte.filter-where-conditional.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "wincte.covering-index-window-sort",
-    "domain": "databases",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "复合索引消除窗口排序临时 B-Tree",
-      "en": "Covering Index Eliminating Window Temp B-Tree"
-    },
-    "summary": {
-      "zh-CN": "为 (domain, score DESC) 建立覆盖索引，使 EXPLAIN QUERY PLAN 不再出现 USE TEMP B-TREE。",
-      "en": "Create a covering index on (domain, score DESC) to avoid USE TEMP B-TREE in window sorts."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解复合索引消除窗口排序临时 B-Tree的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Covering Index Eliminating Window Temp B-Tree"
-      }
-    ],
-    "termIds": [
-      "term.wincte.temp-btree"
-    ],
-    "exampleIds": [
-      "ex.wincte.covering-index-window-sort.demo"
-    ],
-    "exerciseIds": [
-      "ex.wincte.covering-index-window-sort.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-window-cte-analytics.lag-streak-calculation.drill"
+    ]
   }
 ]

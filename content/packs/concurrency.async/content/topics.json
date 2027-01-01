@@ -1,176 +1,71 @@
 [
   {
-    "id": "conc.process-thread",
-    "domain": "concurrency",
+    "id": "concurrency.async.race-condition",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "进程、线程与协程对比",
-      "en": "Processes, Threads & Coroutines"
+      "zh-CN": "竞态条件与临界区原子化"
     },
     "summary": {
-      "zh-CN": "进程像独立厨房（内存隔离），线程像同厨房里的多位厨师（共享灶台需防抢勺），协程则是单厨师按时间片高效切换。",
-      "en": "Processes are separate kitchens, threads share one kitchen (needing locks), coroutines switch tasks cooperatively."
+      "zh-CN": "`count += 1` 看似一行代码，底层实为「读 -> 加 1 -> 写」三步。多线程交错执行会导致丢更新，必须加互斥锁或改用原子指令保护。"
     },
     "objectives": [
       {
-        "zh-CN": "能按隔离性与切换开销选择进程/线程/协程",
-        "en": "Choose process, thread, or coroutine by isolation and cost"
+        "zh-CN": "为什么 `with lock:` 比手动 `acquire()/release()` 更安全？"
       }
     ],
     "termIds": [
-      "term.conc-thread"
+      "term.竞态条件",
+      "term.临界区",
+      "term.Lock"
     ],
     "exampleIds": [
-      "ex.ca.pt.demo"
-    ],
-    "exerciseIds": [
-      "ex.ca.pt.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.concurrency.async.race-condition.drill"
+    ]
   },
   {
-    "id": "conc.race-mutex",
-    "domain": "concurrency",
+    "id": "concurrency.async.deadlock-order",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "竞态条件与互斥锁 Lock",
-      "en": "Race Conditions & Mutex Locks"
+      "zh-CN": "统一加锁顺序消灭死锁"
     },
     "summary": {
-      "zh-CN": "两个线程同时给计数器 +1 可能互相覆盖；Mutex 互斥锁像洗手间门锁，拿到钥匙才能进门改共享状态。",
-      "en": "Concurrent += 1 can lose updates; a Mutex lock ensures only one thread mutates shared state at a time."
+      "zh-CN": "线程 1 持锁 A 等锁 B，线程 2 持锁 B 等锁 A，双方永远互等形成死锁。只需规定全项目一律按「ID 从小到大」顺序加锁，即可彻底打破循环等待。"
     },
     "objectives": [
       {
-        "zh-CN": "能用 with lock: 保护临界区写入",
-        "en": "Protect critical sections using with lock:"
+        "zh-CN": "死锁产生的四个必要条件中，统一加锁顺序打破的是哪一个？"
       }
     ],
     "termIds": [
-      "term.conc-lock"
+      "term.死锁",
+      "term.加锁顺序",
+      "term.Coffman"
     ],
     "exampleIds": [
-      "ex.ca.lock.demo"
-    ],
-    "exerciseIds": [
-      "ex.ca.lock.exercise"
-    ],
-    "estimatedMinutes": 18
+      "ex.concurrency.async.deadlock-order.drill"
+    ]
   },
   {
-    "id": "conc.asyncio-gather",
-    "domain": "concurrency",
+    "id": "concurrency.async.async-gather",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "async/await 与并发 gather",
-      "en": "asyncio & Concurrent gather"
+      "zh-CN": "并发 asyncio.gather 压低总耗时"
     },
     "summary": {
-      "zh-CN": "顺序 await 三次耗时各 1 秒要等 3 秒；用 asyncio.gather 同时发出三个任务，总耗时只需 1 秒。",
-      "en": "Sequential awaits add up; asyncio.gather runs independent coroutines concurrently in one round-trip."
+      "zh-CN": "三个各自耗时 100ms 的网络请求若按顺序 `await` 需要 `300ms`；用 `asyncio.gather` 并发发起只需约 `max(100,100,100) = 100ms`。"
     },
     "objectives": [
       {
-        "zh-CN": "能用 asyncio.gather 并发拉取多个包清单",
-        "en": "Run concurrent coroutines with asyncio.gather"
+        "zh-CN": "什么类型的任务适合用 `asyncio`，什么类型不适合？"
       }
     ],
     "termIds": [
-      "term.conc-async"
+      "term.async",
+      "term.gather",
+      "term.I/O 并发"
     ],
     "exampleIds": [
-      "ex.ca.async.demo"
-    ],
-    "exerciseIds": [
-      "ex.ca.async.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "conc.thread-pool",
-    "domain": "concurrency",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "线程池 ThreadPoolExecutor",
-      "en": "ThreadPoolExecutor"
-    },
-    "summary": {
-      "zh-CN": "频繁新建销毁线程很贵，线程池像常驻快递车队：固定 max_workers 数量，复用工人批量处理任务。",
-      "en": "ThreadPoolExecutor reuses a bounded fleet of workers instead of spawning threads per task."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能用 ThreadPoolExecutor.map 并发计算哈希",
-        "en": "Map tasks over ThreadPoolExecutor"
-      }
-    ],
-    "termIds": [
-      "term.conc-pool"
-    ],
-    "exampleIds": [
-      "ex.ca.pool.demo"
-    ],
-    "exerciseIds": [
-      "ex.ca.pool.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "conc.timeout-cancel",
-    "domain": "concurrency",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "超时控制与协作式取消",
-      "en": "Timeouts & Cooperative Cancellation"
-    },
-    "summary": {
-      "zh-CN": "所有网络请求与沙箱命令必须设超时：asyncio.wait_for 到点自动抛 TimeoutError 并取消卡死协程。",
-      "en": "Every network call or sandbox command needs a deadline; wait_for cancels stalled coroutines cleanly."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能为异步任务设置超时并安全捕获取消",
-        "en": "Enforce timeouts with asyncio.wait_for"
-      }
-    ],
-    "termIds": [
-      "term.conc-cancel"
-    ],
-    "exampleIds": [
-      "ex.ca.to.demo"
-    ],
-    "exerciseIds": [
-      "ex.ca.to.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "conc.deadlock-avoid",
-    "domain": "concurrency",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "死锁成因与固定加锁顺序",
-      "en": "Deadlocks & Lock Ordering"
-    },
-    "summary": {
-      "zh-CN": "甲拿着 A 等 B、乙拿着 B 等 A 就会永久僵死；只要全员约定永远「先锁 A 再锁 B」，循环等待立刻破除。",
-      "en": "A holding L1 waiting for L2 while B holds L2 waiting for L1 deadlocks; strict lock ordering prevents it."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能通过全局固定加锁顺序消除死锁",
-        "en": "Eliminate deadlocks via canonical lock ordering"
-      }
-    ],
-    "termIds": [
-      "term.conc-dead"
-    ],
-    "exampleIds": [
-      "ex.ca.dead.demo"
-    ],
-    "exerciseIds": [
-      "ex.ca.dead.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.concurrency.async.async-gather.drill"
+    ]
   }
 ]

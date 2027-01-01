@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.speech-asr-vad-mobile.vad-gate-battery",
+    "title": "前置轻量 VAD 静音过滤砍掉 70% 无效推理",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "VAD",
+      "静音门控",
+      "端侧省电"
+    ],
+    "hook": "用户录一段语音指令或会议记录，往往大半时间是停顿和环境噪音。先跑一个极小的 **VAD（语音活动检测，如 Silero VAD）** 只把真正含人声的片段送给 ASR 模型，既省电量又大幅减少“幻觉乱吐字”。",
+    "predict": {
+      "language": "python",
+      "code": "total_s, speech_s = 60, 18\nprint(round((1 - speech_s / total_s) * 100))",
+      "options": [
+        {
+          "label": "70",
+          "isCorrect": true,
+          "feedback": "VAD 过滤掉了 42 秒静音片段，直接省去 70% 的重模型 ASR 推理。"
+        },
+        {
+          "label": "30",
+          "isCorrect": false,
+          "feedback": "30% 是实际送去识别的人声占比。"
+        }
+      ]
+    },
+    "pitfall": "VAD 切段时务必在前后各留 **`150~300 ms` 缓冲垫（padding）**，否则容易把句首辅音和句尾轻音削掉导致漏字。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `16 kHz` 单声道语音每 `32 ms` 切一帧，每帧包含多少个采样点（`512`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "512\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 * 32 = 512。"
+      ],
+      "solutionCode": "print(16000 * 32 // 1000)"
+    },
+    "review": {
+      "question": "在端侧 ASR 流水线中，VAD 切分语音片段时为什么要加前后 padding？",
+      "answer": "避免语音起始处的弱辅音或结尾处的尾音被硬截断，保护识别准确率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.speech-asr-vad-mobile.mel-spectrogram-features",
+    "title": "Log-Mel 梅尔频谱贴合人耳对数听觉感知",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.speech-asr-vad-mobile.vad-gate-battery"
+    ],
+    "terms": [
+      "Log-Mel",
+      "STFT",
+      "梅尔刻度"
+    ],
+    "hook": "人耳对低频音高变化很敏感，对高频变化迟钝。ASR 模型很少直接吞原始波形，而是先做 **STFT 短时傅里叶变换**，再经过 **Mel 三角滤波器组**（通常 80 维）并取对数压缩动态范围。",
+    "predict": {
+      "language": "python",
+      "code": "hop_ms, dur_ms = 10, 1000\nprint(dur_ms // hop_ms)",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "帧移 10 ms 时，1 秒语音生成 100 帧梅尔频谱。"
+        },
+        {
+          "label": "50",
+          "isCorrect": false,
+          "feedback": "1000 / 10 = 100 帧。"
+        }
+      ]
+    },
+    "pitfall": "训练与端侧推理必须严格对齐采样率（如 16kHz）、窗长、帧移、Mel 维数与归一化方式，差一项准确率就会暴跌。",
+    "drill": {
+      "language": "python",
+      "prompt": "一段 `3` 秒语音按 `10 ms` 帧移提取 `80` 维 Mel 特征，得到的特征矩阵总元素数是多少（`24000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "24000\n",
+      "validationMode": "exact",
+      "hints": [
+        "300 帧 * 80 维 = 24000。"
+      ],
+      "solutionCode": "print((3000 // 10) * 80)"
+    },
+    "review": {
+      "question": "Mel 频谱相比线性 STFT 频谱在语音识别上有什么优势？",
+      "answer": "梅尔刻度在低频更密、高频更疏，契合人耳感知特性并有效压缩了特征维度。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.speech-asr-vad-mobile.ctc-collapse-blank",
+    "title": "CTC 折叠规则：去重合并再剔除空白符 <blank>",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.speech-asr-vad-mobile.mel-spectrogram-features"
+    ],
+    "terms": [
+      "CTC",
+      "blank token",
+      "对齐"
+    ],
+    "hook": "语音帧率远高于字数，且每个音拉长几帧因人而异。**CTC** 允许每帧独立输出字符或特殊 **`<blank>`**（`_`）：解码时先**把连续相同字符合并成一个**，再**删掉所有 `_`**，完美解决“无需逐帧手工对齐”以及 `book` 里连续两个 `o` 的难题（`b_oo_o_k -> book`）。",
+    "predict": {
+      "language": "python",
+      "code": "raw = ['c', 'c', '_', 'a', 'a', '_', 't']\ncollapsed = []\nfor ch in raw:\n    if not collapsed or collapsed[-1] != ch:\n        collapsed.append(ch)\nprint(''.join(x for x in collapsed if x != '_'))",
+      "options": [
+        {
+          "label": "cat",
+          "isCorrect": true,
+          "feedback": "先去相邻重复得 c_a_t，再删除 '_' 得 cat。"
+        },
+        {
+          "label": "ccaat",
+          "isCorrect": false,
+          "feedback": "CTC 第一步必须合并连续相同的帧输出。"
+        }
+      ]
+    },
+    "pitfall": "若把顺序搞反（先删 `_` 再去重），`'o_o'` 会被错误塌缩成单个 `'o'`，把 `book` 拼成 `bok`！",
+    "drill": {
+      "language": "python",
+      "prompt": "对 CTC 原始帧序列 `['b', '_', 'o', 'o', '_', 'o', 'k']` 执行正确折叠，输出最终字符串长度（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "正确结果为 'book'，长度为 4。"
+      ],
+      "solutionCode": "raw = ['b', '_', 'o', 'o', '_', 'o', 'k']\nc = []\nfor x in raw:\n    if not c or c[-1] != x: c.append(x)\nprint(len(''.join(x for x in c if x != '_')))"
+    },
+    "review": {
+      "question": "CTC 解码中 `<blank>` 符号除了表示静音外，还有什么不可或缺的作用？",
+      "answer": "分隔真实连续相同的字符（如 `book` 中的两个 `o`），防止它们在去重折叠时被误合并为一个。"
+    }
+  }
+]

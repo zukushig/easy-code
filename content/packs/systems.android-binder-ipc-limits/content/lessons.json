@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-ipc-limits.one-mb-cap",
+    "title": "Binder 进程共享约 1MB 异步事务缓冲区",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Binder",
+      "IPC",
+      "1MB 限制"
+    ],
+    "hook": "Android 每个进程的 Binder 映射区上限约 `1MB`（准确为 `1MB - 8KB`），而且是**当前进程所有并发 IPC 事务共享**的！塞大图或大列表直接触发 `TransactionTooLargeException`。",
+    "predict": {
+      "language": "python",
+      "code": "limit_kb = 1024\nused_kb = 600\nprint(limit_kb - used_kb)",
+      "options": [
+        {
+          "label": "424",
+          "isCorrect": true,
+          "feedback": "当前并发只剩约 424KB 共享预算。"
+        },
+        {
+          "label": "1024",
+          "isCorrect": false,
+          "feedback": "缓冲区并非单次独占。"
+        }
+      ]
+    },
+    "pitfall": "以为单个 `Intent` 只要 `< 1MB` 就绝对安全——多个后台并发事务同时进行时，两笔 600KB 就会一起爆仓。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知进程 Binder 缓冲区 `1024KB`，已有两笔并发事务 `400KB` 和 `450KB`，判断再发 `200KB` 是否超限（打印 `overflow`）。",
+      "starterCode": "limit, used, new_tx = 1024, 400 + 450, 200\nprint('ok')",
+      "expectedOutput": "overflow\n",
+      "validationMode": "exact",
+      "hints": [
+        "检查 `used + new_tx > limit`。"
+      ],
+      "solutionCode": "limit, used, new_tx = 1024, 400 + 450, 200\nprint('overflow' if used + new_tx > limit else 'ok')"
+    },
+    "review": {
+      "question": "为什么 `TransactionTooLargeException` 有时会在单个并不算大的 Intent 上偶发崩溃？",
+      "answer": "因为 1MB 事务缓冲区是整个进程内所有并发 Binder 调用共享的，多个中等载荷叠加也会超限。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-ipc-limits.pass-uri",
+    "title": "大载荷改传 URI / 文件描述符而非字节数组",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-binder-ipc-limits.one-mb-cap"
+    ],
+    "terms": [
+      "ContentUri",
+      "FD",
+      "零拷贝"
+    ],
+    "hook": "跨进程传递照片、音频或大 JSON 时，绝不要塞进 `Bundle/Intent`。正确做法是写进缓存/数据库后只传递轻量 `Uri` 或 `ParcelFileDescriptor`。",
+    "predict": {
+      "language": "python",
+      "code": "raw_kb, uri_kb = 4096, 1\nprint(raw_kb - uri_kb)",
+      "options": [
+        {
+          "label": "4095",
+          "isCorrect": true,
+          "feedback": "只传 URI 引用省下了 4MB 跨进程拷贝与崩溃风险。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "1KB 是 URI 大小。"
+        }
+      ]
+    },
+    "pitfall": "在 `Activity.onSaveInstanceState()` 里塞入整张列表数据，退后台时系统会直接报 `TransactionTooLargeException` 闪退。",
+    "drill": {
+      "language": "python",
+      "prompt": "比较直传 `2048KB` 图片字节与传 `1KB` URI，打印节省比例整数百分比（`99`）。",
+      "starterCode": "raw, uri = 2048, 1\nprint(0)",
+      "expectedOutput": "99\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int((raw - uri) * 100 / raw)`。"
+      ],
+      "solutionCode": "raw, uri = 2048, 1\nprint(int((raw - uri) * 100 / raw))"
+    },
+    "review": {
+      "question": "Android `onSaveInstanceState(Bundle)` 应该只存什么数据？",
+      "answer": "只存极轻量的 UI 状态标识（如 ID、滚动偏移、选中 tab），大数据一律落盘/数据库或用 ViewModel 恢复。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-binder-ipc-limits.one-copy",
+    "title": "Binder 单次拷贝 vs 传统 IPC 两次拷贝",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-binder-ipc-limits.pass-uri"
+    ],
+    "terms": [
+      "mmap",
+      "零拷贝",
+      "内核"
+    ],
+    "hook": "管道/Socket 需要「用户空间 -> 内核 -> 目标用户空间」2 次拷贝。Binder 借用 `mmap` 映射同一块物理内存，只需**1 次拷贝**就能完成跨进程交付。",
+    "predict": {
+      "language": "python",
+      "code": "pipe_copies, binder_copies = 2, 1\nprint(pipe_copies - binder_copies)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "Binder 依靠内核 mmap 少做 1 次内存拷贝。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "传统管道才是 2 次。"
+        }
+      ]
+    },
+    "pitfall": "误以为 Binder 是「彻底 0 次拷贝」——数据从发送方用户态拷到内核映射缓冲区仍需 1 次拷贝（只有共享内存 Ashmem 才接近零拷贝）。",
+    "drill": {
+      "language": "python",
+      "prompt": "传输 `100` 次数据时，Binder 相比传统 2 次拷贝 IPC 少执行了多少次拷贝（`100`）？",
+      "starterCode": "n = 100\nprint(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "每次少 1 次拷贝。"
+      ],
+      "solutionCode": "n = 100\nprint(n * (2 - 1))"
+    },
+    "review": {
+      "question": "Binder 跨进程通信比传统 Linux 管道少的那 1 次拷贝是如何省下来的？",
+      "answer": "接收方进程的用户态虚拟地址与内核缓冲区通过 `mmap` 映射到同一物理页，写进内核即对接收方直接可见。"
+    }
+  }
+]

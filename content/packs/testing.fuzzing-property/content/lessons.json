@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "testing.fuzzing-property.coverage-guided",
+    "title": "覆盖率引导模糊测试（Fuzzing）",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Fuzzing",
+      "覆盖率",
+      "崩溃捕获"
+    ],
+    "hook": "传统单测只能想到自己写下的那几个输入。模糊测试不断变异输入并保留能触发**新代码分支**的种子，自动深挖越界、除零与解析崩溃。",
+    "predict": {
+      "language": "python",
+      "code": "seen = {1, 2}\nnew_cov = {2, 3}\nprint(len(new_cov - seen) > 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "触发了未见过的分支 3，该变异输入会被加入语料库。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "集合差集为 {3}。"
+        }
+      ]
+    },
+    "pitfall": "fuzz target 函数里若包含磁盘 I/O 或随机数，会让变异吞吐量暴跌且无法稳定复现崩溃用例。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算旧覆盖集合 `{1, 2, 3}` 遇到新路径 `{2, 3, 4, 5}` 时新增覆盖分支数（`2`）。",
+      "starterCode": "seen = {1, 2, 3}\nnew_cov = {2, 3, 4, 5}\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `len(new_cov - seen)`。"
+      ],
+      "solutionCode": "seen = {1, 2, 3}\nnew_cov = {2, 3, 4, 5}\nprint(len(new_cov - seen))"
+    },
+    "review": {
+      "question": "覆盖率引导 Fuzzer 决定「是否保留某个变异输入」的标准是什么？",
+      "answer": "该输入是否探索到了语料库里此前从未命中过的新代码基本块或分支边。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "testing.fuzzing-property.property-invariant",
+    "title": "基于性质验证不变量（Invariant）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "testing.fuzzing-property.coverage-guided"
+    ],
+    "terms": [
+      "Property Testing",
+      "不变量",
+      "往返一致"
+    ],
+    "hook": "相比手写 `add(2,3)==5`，性质测试断言「任意输入都必须满足的数学规律」，例如：`decode(encode(x)) == x` 或 `sorted(xs)` 的长度与元素不变。",
+    "predict": {
+      "language": "python",
+      "code": "xs = [3, 1, 2]\nprint(len(sorted(xs)) == len(xs))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "排序绝不增删元素。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "排序前后的长度完全相同。"
+        }
+      ]
+    },
+    "pitfall": "在测试里把被测代码逻辑原封不动抄一遍当断言等于自己证自己；性质必须来自更高层的数学/业务约束。",
+    "drill": {
+      "language": "python",
+      "prompt": "验证任意列表 `xs = [5, 2, 5, 1]` 排序后最小值等于原列表最小值（打印 `True`）。",
+      "starterCode": "xs = [5, 2, 5, 1]\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `sorted(xs)[0] == min(xs)`。"
+      ],
+      "solutionCode": "xs = [5, 2, 5, 1]\nprint(sorted(xs)[0] == min(xs))"
+    },
+    "review": {
+      "question": "列举一个序列编解码器最经典的 Property 测试断言？",
+      "answer": "往返一致性（Round-trip）：对于任意合法输入 `x`，`decode(encode(x)) == x`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "testing.fuzzing-property.shrinking",
+    "title": "自动缩减（Shrinking）定位最小反例",
+    "difficulty": "intermediate",
+    "prereq": [
+      "testing.fuzzing-property.property-invariant"
+    ],
+    "terms": [
+      "Shrinking",
+      "最小反例",
+      "调试"
+    ],
+    "hook": "随机测试跑出一个 500 字符的崩溃字符串很难排查。Shrinking 会自动逐步删减输入，把失败样例压成最短最小反例（如 `\"a\\x00\"`）。",
+    "predict": {
+      "language": "python",
+      "code": "cases = ['abcdef', 'abc', 'a']\nprint(min(cases, key=len))",
+      "options": [
+        {
+          "label": "a",
+          "isCorrect": true,
+          "feedback": "缩减后的最小反例最容易一眼定位根因。"
+        },
+        {
+          "label": "abcdef",
+          "isCorrect": false,
+          "feedback": "最长样例难以调试。"
+        }
+      ]
+    },
+    "pitfall": "找不到最小反例时若不保存随机种子（Seed），团队成员本地将无法稳定复现这次随机发现的 Bug。",
+    "drill": {
+      "language": "python",
+      "prompt": "在复现失败的候选列表 `['hello_world', 'hi', 'h!']` 中打印长度最小的反例（`hi`）。",
+      "starterCode": "fails = ['hello_world', 'hi', 'h!']\nprint('')",
+      "expectedOutput": "hi\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `min(fails, key=len)`。"
+      ],
+      "solutionCode": "fails = ['hello_world', 'hi', 'h!']\nprint(min(fails, key=len))"
+    },
+    "review": {
+      "question": "性质测试发现失败后为什么要做 Shrinking？",
+      "answer": "自动剥离无关噪音，保留刚好能触发 Bug 的最小输入，大幅缩短定位和修复时间。"
+    }
+  }
+]

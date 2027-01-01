@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.compilers-jit.tiered-comp",
+    "title": "分层编译：解释器 → 基线 → 优化 JIT",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "JIT",
+      "分层编译",
+      "热点代码"
+    ],
+    "hook": "现代 VM（JVM/ART/V8）不在启动时把所有代码都重优化一遍，而是先解释执行收集类型与分支统计，仅对高频调用的**热点方法**触发深度优化 JIT 编译。",
+    "predict": {
+      "language": "python",
+      "code": "tiers = ['interpreter', 'baseline_jit', 'optimizing_jit']\nprint(tiers[-1])",
+      "options": [
+        {
+          "label": "optimizing_jit",
+          "isCorrect": true,
+          "feedback": "热点代码经统计剖析后才会进入最耗时的优化编译层。"
+        },
+        {
+          "label": "interpreter",
+          "isCorrect": false,
+          "feedback": "解释器负责冷启动快速响应。"
+        }
+      ]
+    },
+    "pitfall": "拿刚冷启动第 1 次循环的耗时去评估 JIT 语言峰值性能，往往测到的是解释器预热开销而不是稳态速度。",
+    "drill": {
+      "language": "python",
+      "prompt": "方法调用阈值为 `1000` 次，已调用 `1200` 次是否触发 JIT（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "1200 >= 1000。"
+      ],
+      "solutionCode": "print(1200 >= 1000)"
+    },
+    "review": {
+      "question": "现代运行时采用分层编译（Tiered Compilation）的核心权衡是什么？",
+      "answer": "兼顾冷启动速度（解释执行/快速编译）与稳态热点代码峰值性能（深度优化编译）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.compilers-jit.inline-cache",
+    "title": "内联缓存（IC）加速动态属性查找",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.compilers-jit.tiered-comp"
+    ],
+    "terms": [
+      "Inline Cache",
+      "单态",
+      "多态"
+    ],
+    "hook": "JS/Python 等动态语言属性查找很慢。JIT 用内联缓存记住某行代码上次遇到的对象隐藏类（Shape）及字段偏移，若始终只有 1 种形状（单态），直接变成一次指针偏移读取。",
+    "predict": {
+      "language": "python",
+      "code": "shapes_seen = 1\nprint('monomorphic' if shapes_seen == 1 else 'megamorphic')",
+      "options": [
+        {
+          "label": "monomorphic",
+          "isCorrect": true,
+          "feedback": "单态内联缓存是动态语言最快路径。"
+        },
+        {
+          "label": "megamorphic",
+          "isCorrect": false,
+          "feedback": "仅见过 1 种对象结构。"
+        }
+      ]
+    },
+    "pitfall": "在热点函数里随意混传属性顺序不一致的临时对象，会让缓存退化为超多态（megamorphic）并直接跌回慢速字典查表。",
+    "drill": {
+      "language": "python",
+      "prompt": "单态缓存耗时 `1` ns，字典查表耗时 `25` ns，快了多少倍（`25`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "25\n",
+      "validationMode": "exact",
+      "hints": [
+        "25 / 1 = 25。"
+      ],
+      "solutionCode": "print(25 // 1)"
+    },
+    "review": {
+      "question": "内联缓存（Inline Cache）为何最偏爱对象结构保持稳定的单态（monomorphic）调用点？",
+      "answer": "单态只需一次极简的隐藏类指针比对，命中后即可直接按固定偏移读写内存。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.compilers-jit.deopt",
+    "title": "投机优化与去优化（Deoptimization）回退",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.compilers-jit.inline-cache"
+    ],
+    "terms": [
+      "Speculative Opt",
+      "Deopt",
+      "Guard"
+    ],
+    "hook": "JIT 基于历史观察做大胆假设（如「参数总是整数」）。一旦某次调用违背假设（传了浮点数），守护检查（Guard）失败会触发**去优化**，安全回退解释器恢复执行。",
+    "predict": {
+      "language": "python",
+      "code": "assumed_type = 'int'\nactual_type = 'float'\nprint('deopt' if assumed_type != actual_type else 'fast_path')",
+      "options": [
+        {
+          "label": "deopt",
+          "isCorrect": true,
+          "feedback": "假设被打破时立即回退到通用解释执行以保语义正确。"
+        },
+        {
+          "label": "fast_path",
+          "isCorrect": false,
+          "feedback": "类型不匹配必须触发去优化。"
+        }
+      ]
+    },
+    "pitfall": "在热点循环里反复交替改变变量类型会造成「编译 → 去优化 → 重编译」抖动，吞吐量大幅下降。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `assumed='str'` 与 `actual='str'` 时走哪条路径（`fast_path`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "fast_path\n",
+      "validationMode": "exact",
+      "hints": [
+        "类型一致走快路径。"
+      ],
+      "solutionCode": "print('deopt' if 'str' != 'str' else 'fast_path')"
+    },
+    "review": {
+      "question": "JIT 投机优化中插入类型 Guard 并在失败时执行 Deoptimization 的目的是什么？",
+      "answer": "在确保程序语义 100% 正确的前提下，让绝大多数常见情况跑在极快的机器码快路径上。"
+    }
+  }
+]

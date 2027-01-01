@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "data.pipelines-etl.etl-vs-elt",
+    "title": "ETL vs ELT 现代云数仓范式",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "ETL",
+      "ELT",
+      "dbt"
+    ],
+    "hook": "传统 ETL 先在昂贵中间件转换再入库；现代云数仓（Snowflake/BigQuery/DuckDB）算力廉价弹性，流行先把原始数据原样 Load 进去再用 SQL/dbt 做 Transform。",
+    "predict": {
+      "language": "python",
+      "code": "flow = {'ELT': ['Extract', 'Load', 'Transform']}\nprint(flow['ELT'][1])",
+      "options": [
+        {
+          "label": "Load",
+          "isCorrect": true,
+          "feedback": "ELT 先原样落地数据湖/数仓，再做清洗建模。"
+        },
+        {
+          "label": "Transform",
+          "isCorrect": false,
+          "feedback": "Transform 排在最后一步。"
+        }
+      ]
+    },
+    "pitfall": "ELT 把脏数据直接加载进生产表而不分 Raw/Staging/Mart 分层，会导致下游报表直接查到重复或格式错误记录。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印 `'Extract->Load->Transform'` 按 `->` 拆分后的最后阶段名（`Transform`）。",
+      "starterCode": "s = 'Extract->Load->Transform'\nprint('')",
+      "expectedOutput": "Transform\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `s.split('->')[-1]`。"
+      ],
+      "solutionCode": "s = 'Extract->Load->Transform'\nprint(s.split('->')[-1])"
+    },
+    "review": {
+      "question": "ELT 相比传统 ETL 最大优势是什么？",
+      "answer": "保留原始全量数据随时可重算历史逻辑，并充分利用现代云数仓的弹性分布式 SQL 算力。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "data.pipelines-etl.idempotent-backfill",
+    "title": "幂等回刷（Idempotent Backfill）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "data.pipelines-etl.etl-vs-elt"
+    ],
+    "terms": [
+      "幂等性",
+      "回刷",
+      "分区覆盖"
+    ],
+    "hook": "数据管道重跑昨天任务绝不能让昨天的订单额翻倍。标准做法是按日期分区写入时采用 `INSERT OVERWRITE` 原子替换整个分区，而非无脑 `APPEND`。",
+    "predict": {
+      "language": "python",
+      "code": "part = {'2027-01-01': 100}\npart['2027-01-01'] = 100\nprint(part['2027-01-01'])",
+      "options": [
+        {
+          "label": "100",
+          "isCorrect": true,
+          "feedback": "覆盖写重跑任意次结果依然保持 100。"
+        },
+        {
+          "label": "200",
+          "isCorrect": false,
+          "feedback": "追加写才会导致翻倍。"
+        }
+      ]
+    },
+    "pitfall": "任务中途失败留下半截分区文件会污染下游 BI；必须先写临时目录，全部校验通过后再原子切换分区。",
+    "drill": {
+      "language": "python",
+      "prompt": "模拟按天覆盖写字典 `data = {'d1': 50}`，重跑 `'d1'` 得到新值 `60` 后打印总和（`60`）。",
+      "starterCode": "data = {'d1': 50}\nprint(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "直接覆盖 `data['d1'] = 60` 后求和。"
+      ],
+      "solutionCode": "data = {'d1': 50}\ndata['d1'] = 60\nprint(sum(data.values()))"
+    },
+    "review": {
+      "question": "为什么数据管道任务必须设计成幂等？",
+      "answer": "因为网络抖动、重算回刷和上游修正每天都在发生，幂等保证重跑安全无重复脏数据。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "data.pipelines-etl.data-quality-gate",
+    "title": "数据质量断言闸门（DQ Gate）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "data.pipelines-etl.idempotent-backfill"
+    ],
+    "terms": [
+      "数据质量",
+      "空值率",
+      "熔断"
+    ],
+    "hook": "在 Staging -> Mart 之间设置硬性断言（主键唯一、空值率 `< 1%`、行数跌幅 `< 20%`），一旦触发立刻阻断下游发布并告警。",
+    "predict": {
+      "language": "python",
+      "code": "nulls, total = 5, 100\nprint('fail' if nulls / total > 0.01 else 'pass')",
+      "options": [
+        {
+          "label": "fail",
+          "isCorrect": true,
+          "feedback": "空值率 5% 超过 1% 阈值，阻止脏数据污染下游报表。"
+        },
+        {
+          "label": "pass",
+          "isCorrect": false,
+          "feedback": "已超出阈值。"
+        }
+      ]
+    },
+    "pitfall": "只在事后靠业务同事发现「大盘突然掉零」才补救损失巨大；DQ 闸门必须嵌入 DAG 作为上游强依赖。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `nulls=1, total=200` 时在阈值 `0.01` 下的质检结果（打印 `pass`）。",
+      "starterCode": "nulls, total = 1, 200\nprint('fail')",
+      "expectedOutput": "pass\n",
+      "validationMode": "exact",
+      "hints": [
+        "比较 `nulls / total > 0.01`。"
+      ],
+      "solutionCode": "nulls, total = 1, 200\nprint('fail' if nulls / total > 0.01 else 'pass')"
+    },
+    "review": {
+      "question": "列举 3 个最常见的数仓数据质量断言？",
+      "answer": "主键非空且唯一、枚举值合法性校验、以及日环比行数波动阈值检查。"
+    }
+  }
+]

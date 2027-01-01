@@ -1,192 +1,71 @@
 [
   {
-    "id": "systems.linux-epoll-edge-triggered.et-vs-lt",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "ET 边缘触发与 LT 水平触发",
-      "en": "Edge vs Level Triggered"
-    },
-    "summary": {
-      "zh-CN": "LT 只要缓冲区非空就会重复通知，ET 仅在状态变化时触发一次。",
-      "en": "LT notifies while ready; ET notifies once per state transition."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证ET 边缘触发与 LT 水平触发",
-        "en": "Understand and verify Edge vs Level Triggered"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-epoll-edge-triggered.et-vs-lt"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-epoll-edge-triggered.et-vs-lt.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-epoll-edge-triggered.et-vs-lt.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-epoll-edge-triggered.nonblock-fd",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "O_NONBLOCK 强制非阻塞",
-      "en": "Mandatory O_NONBLOCK"
-    },
-    "summary": {
-      "zh-CN": "边缘触发模式下必须配合非阻塞描述符避免读循环永久卡死。",
-      "en": "Always pair ET descriptors with O_NONBLOCK to prevent hangs."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证O_NONBLOCK 强制非阻塞",
-        "en": "Understand and verify Mandatory O_NONBLOCK"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-epoll-edge-triggered.nonblock-fd"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-epoll-edge-triggered.nonblock-fd.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-epoll-edge-triggered.et-vs-lt"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-epoll-edge-triggered.nonblock-fd.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-epoll-edge-triggered.drain-eagain",
-    "domain": "systems",
+    "id": "systems.linux-epoll-edge-triggered.epoll-rbtree-rdllist",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "循环读尽直至 EAGAIN",
-      "en": "Drain Until EAGAIN"
+      "zh-CN": "epoll 用红黑树管注册 fd、就绪链表 O(1) 返回活跃连接"
     },
     "summary": {
-      "zh-CN": "每次收到可读事件后需循环 read 直至返回 EAGAIN/EWOULDBLOCK。",
-      "en": "Loop reads until EAGAIN so no bytes remain stranded in kernel."
+      "zh-CN": "老式 `select/poll` 每次调用都要把 **10 万个 fd** 全量拷进内核再线性扫一遍（`O(N)`）。**`epoll`** 在内核维护一棵**红黑树**登记所有监听 fd，网卡中断触发回调时直接塞进**就绪链表 `rdllist`**，每次 `epoll_wait()` 只返回真正有事的连接！"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证循环读尽直至 EAGAIN",
-        "en": "Understand and verify Drain Until EAGAIN"
+        "zh-CN": "在高并发大量空闲连接（C10K/C100K）场景下，`epoll` 相比 `select/poll` 最核心的性能优势是什么？"
       }
     ],
     "termIds": [
-      "term.systems.linux-epoll-edge-triggered.drain-eagain"
+      "term.epoll",
+      "term.select/poll",
+      "term.就绪链表"
     ],
     "exampleIds": [
-      "ex.systems.linux-epoll-edge-triggered.drain-eagain.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-epoll-edge-triggered.nonblock-fd"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-epoll-edge-triggered.drain-eagain.exercise"
+      "ex.systems.linux-epoll-edge-triggered.epoll-rbtree-rdllist.drill"
     ]
   },
   {
-    "id": "systems.linux-epoll-edge-triggered.max-events",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.linux-epoll-edge-triggered.lt-vs-et-drain",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "epoll_wait 批量事件上限",
-      "en": "epoll_wait Batch Cap"
+      "zh-CN": "ET 边缘触发铁律：配 O_NONBLOCK 并循环 read 直到 EAGAIN"
     },
     "summary": {
-      "zh-CN": "按固定数组容量批量接收就绪事件减少系统调用切换。",
-      "en": "Reap ready events in bounded batches to amortize syscalls."
+      "zh-CN": "水平触发（LT）只要缓冲区还有数据就会反复喊你；**边缘触发（`EPOLLET`）**只在状态**“从空变有”的一瞬间通知 1 次**！因此你必须把 socket 设为 **`O_NONBLOCK`**，并在 `while` 循环里一口气读干，直到返回 **`EAGAIN` / `EWOULDBLOCK`**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证epoll_wait 批量事件上限",
-        "en": "Understand and verify epoll_wait Batch Cap"
+        "zh-CN": "使用 `epoll` 的边缘触发模式（`EPOLLET`）时，为什么必须配合非阻塞 fd 且循环读到 `EAGAIN`？"
       }
     ],
     "termIds": [
-      "term.systems.linux-epoll-edge-triggered.max-events"
+      "term.EPOLLET",
+      "term.O_NONBLOCK",
+      "term.EAGAIN"
     ],
     "exampleIds": [
-      "ex.systems.linux-epoll-edge-triggered.max-events.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-epoll-edge-triggered.drain-eagain"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-epoll-edge-triggered.max-events.exercise"
+      "ex.systems.linux-epoll-edge-triggered.lt-vs-et-drain.drill"
     ]
   },
   {
-    "id": "systems.linux-epoll-edge-triggered.oneshot-sync",
-    "domain": "systems",
-    "difficulty": "intermediate",
+    "id": "systems.linux-epoll-edge-triggered.epoll-oneshot-multithread",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "EPOLLONESHOT 并发防重入",
-      "en": "EPOLLONESHOT Guard"
+      "zh-CN": "多线程共享 epoll 时用 EPOLLONESHOT 防同一连接被并发撕裂"
     },
     "summary": {
-      "zh-CN": "多线程处理时启用 ONESHOT 确保同一连接不会被两线程同时读。",
-      "en": "Use EPOLLONESHOT to stop two workers racing on one socket."
+      "zh-CN": "工作线程 A 正在处理连接 5 的前半包，此时后半包抵达，内核可能把同一个连接 5 又唤醒并派发给线程 B，导致**两个线程同时读写同一个 socket 乱序崩溃**！加上 **`EPOLLONESHOT`** 保证触发一次后立即静音，等线程 A 处理完再 `epoll_ctl(MOD)` 重新武装。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证EPOLLONESHOT 并发防重入",
-        "en": "Understand and verify EPOLLONESHOT Guard"
+        "zh-CN": "多线程模型下给 `epoll` 事件加上 `EPOLLONESHOT` 解决了什么问题？"
       }
     ],
     "termIds": [
-      "term.systems.linux-epoll-edge-triggered.oneshot-sync"
+      "term.EPOLLONESHOT",
+      "term.竞态条件",
+      "term.工作线程池"
     ],
     "exampleIds": [
-      "ex.systems.linux-epoll-edge-triggered.oneshot-sync.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-epoll-edge-triggered.max-events"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-epoll-edge-triggered.oneshot-sync.exercise"
-    ]
-  },
-  {
-    "id": "systems.linux-epoll-edge-triggered.starvation-cap",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "单连接读配额防饥饿",
-      "en": "Fairness Read Quota"
-    },
-    "summary": {
-      "zh-CN": "为超大数据流设置单轮读取字节上限保证其他连接响应。",
-      "en": "Bound bytes read per turn to avoid starving sibling descriptors."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证单连接读配额防饥饿",
-        "en": "Understand and verify Fairness Read Quota"
-      }
-    ],
-    "termIds": [
-      "term.systems.linux-epoll-edge-triggered.starvation-cap"
-    ],
-    "exampleIds": [
-      "ex.systems.linux-epoll-edge-triggered.starvation-cap.demo"
-    ],
-    "prerequisites": [
-      "systems.linux-epoll-edge-triggered.oneshot-sync"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.systems.linux-epoll-edge-triggered.starvation-cap.exercise"
+      "ex.systems.linux-epoll-edge-triggered.epoll-oneshot-multithread.drill"
     ]
   }
 ]

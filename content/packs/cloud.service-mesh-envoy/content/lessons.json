@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "cloud.service-mesh-envoy.envoy-lds-cds",
+    "title": "Envoy Listener / Route / Cluster 链路",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Envoy",
+      "LDS",
+      "CDS"
+    ],
+    "hook": "Envoy 把请求转发拆成四层配置：`Listener`(监听端口) -> `Route`(匹配路径) -> `Cluster`(逻辑服务组) -> `Endpoint`(真实 Pod IP)。",
+    "predict": {
+      "language": "python",
+      "code": "chain = ['Listener', 'Route', 'Cluster', 'Endpoint']\nprint(len(chain))",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "标准的 Envoy 四级动态发现链路。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "缺少 Route 与 Cluster 抽象层。"
+        }
+      ]
+    },
+    "pitfall": "将 Endpoint IP 直接硬编码进静态 YAML 会让 Kubernetes Pod 扩缩容时流量打到死节点；必须由控制面通过 EDS 动态推送。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 Envoy 配置链路中位于 `'Route'` 和 `'Endpoint'` 之间的层级名（`Cluster`）。",
+      "starterCode": "chain = ['Listener', 'Route', 'Cluster', 'Endpoint']\nprint('')",
+      "expectedOutput": "Cluster\n",
+      "validationMode": "exact",
+      "hints": [
+        "取 `chain[2]`。"
+      ],
+      "solutionCode": "chain = ['Listener', 'Route', 'Cluster', 'Endpoint']\nprint(chain[2])"
+    },
+    "review": {
+      "question": "LDS、RDS、CDS、EDS 分别对应 Envoy 的哪四类资源？",
+      "answer": "分别是 Listener、Route、Cluster 和 Endpoint 的动态发现服务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.service-mesh-envoy.xds-push",
+    "title": "xDS 最终一致性与增量推送",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.service-mesh-envoy.envoy-lds-cds"
+    ],
+    "terms": [
+      "xDS",
+      "Delta xDS",
+      "gRPC"
+    ],
+    "hook": "控制面通过长连接 gRPC 流（xDS API）向成百上千个 Envoy 推送最新路由与节点表。增量 xDS（Delta xDS）只下发变更资源，极大降低控制面 CPU 和带宽。",
+    "predict": {
+      "language": "python",
+      "code": "all_eps = 1000\nchanged_eps = 5\nprint(all_eps - changed_eps)",
+      "options": [
+        {
+          "label": "995",
+          "isCorrect": true,
+          "feedback": "Delta xDS 每次变动少推送 995 条未变更条目。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "那是实际发生变化的条目数。"
+        }
+      ]
+    },
+    "pitfall": "控制面短暂挂掉不会立刻让已有流量中断（Envoy 继续用内存旧配置工作），但新扩缩容的 Pod 无法被及时摘除或加入。",
+    "drill": {
+      "language": "python",
+      "prompt": "若有 `500` 个 Endpoint、本次变更 `20` 个，打印 Delta 相对全量节省的推送占比百分比整数（`96`）。",
+      "starterCode": "total, changed = 500, 20\nprint(0)",
+      "expectedOutput": "96\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `int((total - changed) * 100 / total)`。"
+      ],
+      "solutionCode": "total, changed = 500, 20\nprint(int((total - changed) * 100 / total))"
+    },
+    "review": {
+      "question": "控制面宕机瞬间 Envoy 数据面会立即断流吗？",
+      "answer": "不会，Envoy 会继续基于本地已缓存的 xDS 快照转发流量，直到控制面恢复同步。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.service-mesh-envoy.outlier-detection",
+    "title": "Outlier Detection 异常节点被动摘除",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.service-mesh-envoy.xds-push"
+    ],
+    "terms": [
+      "Outlier Detection",
+      "被动健康检查",
+      "Envoy"
+    ],
+    "hook": "主动健康检查按固定周期发探针，反应慢。Envoy 的 Outlier Detection 直接在真实请求里统计连续 5xx 次数，一旦超标立即临时摘除故障实例。",
+    "predict": {
+      "language": "python",
+      "code": "consec_5xx, limit = 5, 5\nprint('eject' if consec_5xx >= limit else 'keep')",
+      "options": [
+        {
+          "label": "eject",
+          "isCorrect": true,
+          "feedback": "连续 5xx 达到阈值 5，立即临时摘除该实例。"
+        },
+        {
+          "label": "keep",
+          "isCorrect": false,
+          "feedback": "条件使用 `>=`，达到阈值即触发摘除。"
+        }
+      ]
+    },
+    "pitfall": "未设置 `max_ejection_percent` 上限可能导致网络抖动时误把集群里 100% 节点全部摘除，瞬间造成全站不可用。",
+    "drill": {
+      "language": "python",
+      "prompt": "节点连续错误 `[2, 6, 4]`、摘除阈值 `5`，统计应被摘除的节点数（`1`）。",
+      "starterCode": "errs = [2, 6, 4]\nlimit = 5\nprint(0)",
+      "expectedOutput": "1\n",
+      "validationMode": "exact",
+      "hints": [
+        "统计 `e >= limit` 的数量。"
+      ],
+      "solutionCode": "errs = [2, 6, 4]\nlimit = 5\nprint(sum(1 for e in errs if e >= limit))"
+    },
+    "review": {
+      "question": "为什么必须配置 `max_ejection_percent`？",
+      "answer": "防止偶发全局抖动或下游雪崩导致所有实例都被同时摘除，形成「雪崩式自杀」。"
+    }
+  }
+]

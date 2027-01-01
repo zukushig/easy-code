@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "git.collab.revert-vs-reset",
+    "title": "revert 与 reset 的协作差异",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "git revert",
+      "git reset",
+      "提交历史"
+    ],
+    "hook": "`revert` 通过新增一条反向提交来抵消改动，不改写历史；`reset --hard` 会直接移动指针并抹掉后续提交。",
+    "predict": {
+      "language": "bash",
+      "code": "# 公共 main 分支上要回滚已推送的错误提交\ngit revert <commit-hash>",
+      "options": [
+        {
+          "label": "新增一条反向提交，团队无需强推",
+          "isCorrect": true,
+          "feedback": "revert 保留历史，安全适用于共享分支。"
+        },
+        {
+          "label": "删除原提交，需要 push --force",
+          "isCorrect": false,
+          "feedback": "那是 reset 改写历史后的行为。"
+        }
+      ]
+    },
+    "pitfall": "在共享分支上尽量不要用 `reset --hard` + `push --force`，否则容易覆盖队友已拉取的工作。",
+    "drill": {
+      "language": "bash",
+      "prompt": "写出共享分支安全回滚提交的子命令名。",
+      "starterCode": "git revert",
+      "expectedOutput": "git revert\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `git revert`。"
+      ]
+    },
+    "review": {
+      "question": "回滚已经推送到公共 `main` 分支的提交，优先用 `revert` 还是 `reset`？",
+      "answer": "优先用 `revert`，因为它通过新增反向提交保留完整历史，无需强推。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "git.algo.binary-search",
+    "title": "二分查找防溢出 mid 计算",
+    "difficulty": "beginner",
+    "prereq": [
+      "git.collab.revert-vs-reset"
+    ],
+    "terms": [
+      "二分查找",
+      "时间复杂度",
+      "整数溢出"
+    ],
+    "hook": "有序数组查找用二分可以把 `O(n)` 压到 `O(log n)`；写 `mid = lo + (hi - lo) / 2` 可以避免 `lo + hi` 在定长整型语言中溢出。",
+    "predict": {
+      "language": "python",
+      "code": "lo, hi = 0, 9\nmid = lo + (hi - lo) // 2\nprint(mid)",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "(9 - 0) // 2 等于 4。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "整除 // 会向下取整。"
+        }
+      ]
+    },
+    "pitfall": "死循环高发点是边界更新不一致：确定闭区间 `[lo, hi]` 后，收缩时必须分别写成 `lo = mid + 1` 和 `hi = mid - 1`。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算区间 `[2, 8]` 的中点索引并打印 `5`。",
+      "starterCode": "lo, hi = 2, 8\nmid = 0\nprint(mid)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用 `lo + (hi - lo) // 2`。"
+      ],
+      "solutionCode": "lo, hi = 2, 8\nmid = lo + (hi - lo) // 2\nprint(mid)"
+    },
+    "review": {
+      "question": "为什么推荐 `lo + (hi - lo) / 2` 而不是 `(lo + hi) / 2`？",
+      "answer": "避免在定长整数类型中因 `lo + hi` 超过上限导致溢出。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "git.algo.two-sum",
+    "title": "哈希表把两数之和从 O(n²) 降到 O(n)",
+    "difficulty": "beginner",
+    "prereq": [
+      "git.algo.binary-search"
+    ],
+    "terms": [
+      "哈希表",
+      "空间换时间",
+      "两数之和"
+    ],
+    "hook": "与其双层循环暴力找另一半，不如边遍历边用字典记住「看过的值 -> 下标」，每次 `O(1)` 查 `target - x`。",
+    "predict": {
+      "language": "python",
+      "code": "nums, target = [2, 7, 11], 9\nseen = {2: 0}\nprint(target - 7 in seen)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "9 - 7 = 2 已在 seen 字典中。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "键 2 已经存入 seen。"
+        }
+      ]
+    },
+    "pitfall": "先查 `target - x in seen`，查不到再写入 `seen[x] = i`，避免同一元素被自己匹配两次（如 `target = 6, x = 3`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印 `seen` 中 `target - 7` 对应的下标 `0`。",
+      "starterCode": "seen = {2: 0}\ntarget = 9\nprint(-1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "改为 `print(seen[target - 7])`。"
+      ],
+      "solutionCode": "seen = {2: 0}\ntarget = 9\nprint(seen[target - 7])"
+    },
+    "review": {
+      "question": "两数之和单遍哈希法为什么要「先查询再插入」？",
+      "answer": "防止当前元素与自身重复配对。"
+    }
+  }
+]

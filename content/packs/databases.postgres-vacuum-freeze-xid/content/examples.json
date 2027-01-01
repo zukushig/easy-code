@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.xid-modulo.demo",
+    "id": "ex.databases.postgres-vacuum-freeze-xid.dead-tuples.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "32 位事务 ID 模比较示例",
-      "en": "32-bit XID Modulo Comparison Demo"
+      "zh-CN": "MVCC 产生死元组需要 VACUUM 回收 · 微练"
     },
     "explanation": {
-      "zh-CN": "使用无符号模 2^31 差值判断事务先后。",
-      "en": "Compare 32-bit XIDs using signed 31-bit distance."
+      "zh-CN": "若表有 `3000` 活行与 `1000` 死行，打印死元组占比百分比整数（`25`）。"
     },
-    "code": "diff = (10 - 5) & 0xFFFFFFFF\nprint(diff < (1 << 31))",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "live, dead = 3000, 1000\nprint(0)",
+    "expectedOutput": "25\n"
   },
   {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.xid-modulo.exercise",
+    "id": "ex.databases.postgres-vacuum-freeze-xid.xid-wrap.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "32 位事务 ID 模比较练习",
-      "en": "32-bit XID Modulo Comparison Exercise"
+      "zh-CN": "32 位事务 ID（XID）约 20 亿回卷风险 · 微练"
     },
     "explanation": {
-      "zh-CN": "验证32 位事务 ID 模比较的计算结果。",
-      "en": "Verify calculation for 32-bit XID Modulo Comparison."
+      "zh-CN": "检查 `age=1_900_000_000` 是否超过告警线 `1_500_000_000`（打印 `alert`）。"
     },
-    "code": "print(1 << 31)",
-    "expectedOutput": "2147483648\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "age, warn = 1_900_000_000, 1_500_000_000\nprint('ok')",
+    "expectedOutput": "alert\n"
   },
   {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.dead-tuples.demo",
+    "id": "ex.databases.postgres-vacuum-freeze-xid.autovac-tune.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "死元组膨胀估算示例",
-      "en": "Dead Tuple Bloat Estimate Demo"
+      "zh-CN": "给超大表调低 autovacuum 触发比例 · 微练"
     },
     "explanation": {
-      "zh-CN": "计算 UPDATE/DELETE 后待回收的死元组占比。",
-      "en": "Compute ratio of dead tuples awaiting reclamation."
+      "zh-CN": "将 `scale` 降至 `0.01` 后，计算 `10_000_000` 行表触发 autovacuum 的死行数（`100000`）。"
     },
-    "code": "live, dead = 800, 200\nprint(round(dead / (live + dead), 2))",
-    "expectedOutput": "0.2\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.dead-tuples.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "死元组膨胀估算练习",
-      "en": "Dead Tuple Bloat Estimate Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证死元组膨胀估算的计算结果。",
-      "en": "Verify calculation for Dead Tuple Bloat Estimate."
-    },
-    "code": "print(800 + 200)",
-    "expectedOutput": "1000\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.autovacuum-threshold.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "Autovacuum 触发阈值示例",
-      "en": "Autovacuum Trigger Threshold Demo"
-    },
-    "explanation": {
-      "zh-CN": "按基础阈值加缩放因子判断是否启动清理。",
-      "en": "Trigger cleanup when dead tuples exceed base + scale * live."
-    },
-    "code": "base, scale, live = 50, 0.2, 1000\nprint(base + int(scale * live))",
-    "expectedOutput": "250\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.autovacuum-threshold.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "Autovacuum 触发阈值练习",
-      "en": "Autovacuum Trigger Threshold Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证Autovacuum 触发阈值的计算结果。",
-      "en": "Verify calculation for Autovacuum Trigger Threshold."
-    },
-    "code": "print(260 > 250)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.freeze-age.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "冻结年龄计算示例",
-      "en": "Freeze Age Calculation Demo"
-    },
-    "explanation": {
-      "zh-CN": "监测 relfrozenxid 距当前事务 ID 的年龄。",
-      "en": "Track age between relfrozenxid and current XID."
-    },
-    "code": "cur, frozen = 2500000, 500000\nprint(cur - frozen)",
-    "expectedOutput": "2000000\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.freeze-age.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "冻结年龄计算练习",
-      "en": "Freeze Age Calculation Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证冻结年龄计算的计算结果。",
-      "en": "Verify calculation for Freeze Age Calculation."
-    },
-    "code": "print((2500000 - 500000) >= 2000000)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.visibility-map.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "可见性映射位图示例",
-      "en": "Visibility Map Bitmap Demo"
-    },
-    "explanation": {
-      "zh-CN": "跳过全可见且已冻结的数据页以加速扫描。",
-      "en": "Skip all-visible frozen pages to speed up vacuum."
-    },
-    "code": "pages = [True, False, True, True]\nprint(pages.count(True))",
-    "expectedOutput": "3\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.visibility-map.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "可见性映射位图练习",
-      "en": "Visibility Map Bitmap Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证可见性映射位图的计算结果。",
-      "en": "Verify calculation for Visibility Map Bitmap."
-    },
-    "code": "print([True, False, True, True].count(False))",
-    "expectedOutput": "1\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.fsm-reuse.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "空闲空间映射复用示例",
-      "en": "Free Space Map Reuse Demo"
-    },
-    "explanation": {
-      "zh-CN": "优先将新元组写入空闲字节足够的已有页。",
-      "en": "Place new tuples on existing pages with free space."
-    },
-    "code": "fsm = [120, 900, 400]\nprint([i for i, b in enumerate(fsm) if b >= 350])",
-    "expectedOutput": "[1, 2]\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.databases.postgres-vacuum-freeze-xid.fsm-reuse.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "空闲空间映射复用练习",
-      "en": "Free Space Map Reuse Exercise"
-    },
-    "explanation": {
-      "zh-CN": "验证空闲空间映射复用的计算结果。",
-      "en": "Verify calculation for Free Space Map Reuse."
-    },
-    "code": "print(max([120, 900, 400]))",
-    "expectedOutput": "900\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "rows, scale = 10_000_000, 0.01\nprint(0)",
+    "expectedOutput": "100000\n"
   }
 ]

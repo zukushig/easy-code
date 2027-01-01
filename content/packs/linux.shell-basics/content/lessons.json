@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "linux.shell-basics.pipe-compose",
+    "title": "管道 | 与退出码 $? 串联工具",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Pipe",
+      "stdout",
+      "退出码"
+    ],
+    "hook": "Unix 哲学倡导「每个程序只做好一件事，用文本流管道串联」。命令成功返回退出码 `0`，非零代表失败。",
+    "predict": {
+      "language": "python",
+      "code": "exit_code = 0\nprint('ok' if exit_code == 0 else 'fail')",
+      "options": [
+        {
+          "label": "ok",
+          "isCorrect": true,
+          "feedback": "POSIX 约定退出码 0 表示执行成功。"
+        },
+        {
+          "label": "fail",
+          "isCorrect": false,
+          "feedback": "0 代表无错误。"
+        }
+      ]
+    },
+    "pitfall": "在 Bash 里写 `cmd1 | cmd2` 默认只看 `cmd2` 的退出码；脚本开头应加 `set -euo pipefail` 避免上游失败被静默吞掉。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查管道各阶段退出码 `[0, 1, 0]` 按 `pipefail` 语义是否算整体失败（打印 `True`）。",
+      "starterCode": "codes = [0, 1, 0]\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "只要有任意 `c != 0` 即失败。"
+      ],
+      "solutionCode": "codes = [0, 1, 0]\nprint(any(c != 0 for c in codes))"
+    },
+    "review": {
+      "question": "Shell 脚本开头加上 `set -euo pipefail` 有什么保护作用？",
+      "answer": "遇错即停（`-e`）、未定义变量报错（`-u`）、管道中任意命令失败即判定整条管道失败（`pipefail`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "linux.shell-basics.chmod-bits",
+    "title": "八进制权限位（r=4, w=2, x=1）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "linux.shell-basics.pipe-compose"
+    ],
+    "terms": [
+      "chmod",
+      "权限位",
+      "最小权限"
+    ],
+    "hook": "Linux 文件权限分 Owner / Group / Others 三组，每组用 `r(4)+w(2)+x(1)` 相加得出八进制数：`755` 即 `rwxr-xr-x`。",
+    "predict": {
+      "language": "python",
+      "code": "print(4 + 2 + 1, 4 + 1)",
+      "options": [
+        {
+          "label": "7 5",
+          "isCorrect": true,
+          "feedback": "7 代表 rwx，5 代表 r-x。"
+        },
+        {
+          "label": "6 4",
+          "isCorrect": false,
+          "feedback": "6 代表 rw-，4 代表 r--。"
+        }
+      ]
+    },
+    "pitfall": "遇到权限报错图省事直接 `chmod 777` 会让所有本地账号都能任意篡改或执行该文件，属于高危安全隐患。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算仅允许所有者读写（`rw-`）且其他人无权限的文件八进制数字（`600`）。",
+      "starterCode": "owner = 4 + 2\ngroup = 0\nother = 0\nprint('')",
+      "expectedOutput": "600\n",
+      "validationMode": "exact",
+      "hints": [
+        "拼接三位八进制数字 `'600'`。"
+      ],
+      "solutionCode": "owner = 4 + 2\ngroup = 0\nother = 0\nprint(f'{owner}{group}{other}')"
+    },
+    "review": {
+      "question": "SSH 私钥文件通常必须设成什么权限？",
+      "answer": "`600`（仅所有者可读写），否则 OpenSSH 客户端会拒绝使用该私钥。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "linux.shell-basics.stdout-stderr",
+    "title": "标准输出 stdout 与 stderr 分流",
+    "difficulty": "intermediate",
+    "prereq": [
+      "linux.shell-basics.chmod-bits"
+    ],
+    "terms": [
+      "stdout",
+      "stderr",
+      "重定向"
+    ],
+    "hook": "正常的程序结果写入 `stdout (fd=1)`，报错和诊断日志写入 `stderr (fd=2)`。分开后既能把数据安全传给管道 `|`，又不污染 JSON 解析。",
+    "predict": {
+      "language": "python",
+      "code": "streams = {1: 'stdout', 2: 'stderr'}\nprint(streams[2])",
+      "options": [
+        {
+          "label": "stderr",
+          "isCorrect": true,
+          "feedback": "文件描述符 2 专用于错误和日志输出。"
+        },
+        {
+          "label": "stdout",
+          "isCorrect": false,
+          "feedback": "fd 1 是标准输出。"
+        }
+      ]
+    },
+    "pitfall": "把调试日志 `print(...)` 全打进 `stdout` 会让下游 `jq` 或脚本解析器直接炸掉。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 `{0: 'stdin', 1: 'stdout', 2: 'stderr'}` 中打印管道默认读取的流名（`stdout`）。",
+      "starterCode": "streams = {0: 'stdin', 1: 'stdout', 2: 'stderr'}\nprint('')",
+      "expectedOutput": "stdout\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `streams[1]`。"
+      ],
+      "solutionCode": "streams = {0: 'stdin', 1: 'stdout', 2: 'stderr'}\nprint(streams[1])"
+    },
+    "review": {
+      "question": "CLI 工具为什么要把报错信息和日志打印到 `stderr` 而不是 `stdout`？",
+      "answer": "避免污染可以被管道串联或重定向解析的结构化输出（如 JSON/CSV）。"
+    }
+  }
+]

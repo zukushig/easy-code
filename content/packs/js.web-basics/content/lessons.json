@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "js.basics.closure-loop",
+    "title": "let 块级作用域与 var 的区别",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "块级作用域",
+      "var",
+      "let"
+    ],
+    "hook": "`let` 和 `const` 把变量关在最近的 `{}` 花括号里，而 `var` 会穿透 `for` 和 `if` 泄漏到整个函数作用域。",
+    "predict": {
+      "language": "javascript",
+      "code": "const fns = [];\nfor (let i = 0; i < 3; i++) fns.push(() => i);\nconsole.log(fns[0](), fns[2]());",
+      "options": [
+        {
+          "label": "0 2",
+          "isCorrect": true,
+          "feedback": "let 在每次循环迭代都会创建独立的词法绑定。"
+        },
+        {
+          "label": "3 3",
+          "isCorrect": false,
+          "feedback": "只有使用 var 才会让所有闭包共享同一个最终值为 3 的变量。"
+        }
+      ]
+    },
+    "pitfall": "现代 JS 中应默认使用 `const`，需要重新赋值时再用 `let`，避免使用 `var`。",
+    "drill": {
+      "language": "javascript",
+      "prompt": "使用 `const` 声明数组并打印其长度 `3`。",
+      "starterCode": "const nums = [1, 2, 3];\nconsole.log(0);",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `0` 改成 `nums.length`。"
+      ]
+    },
+    "review": {
+      "question": "为什么 `for (let i = 0; ...)` 中的闭包能各自记住不同的 `i`？",
+      "answer": "因为 `let` 会在每次循环迭代时创建独立的块级绑定。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "js.basics.destructuring",
+    "title": "解构赋值与默认值生效条件",
+    "difficulty": "beginner",
+    "prereq": [
+      "js.basics.closure-loop"
+    ],
+    "terms": [
+      "解构赋值",
+      "undefined",
+      "null"
+    ],
+    "hook": "对象解构的默认值只在属性值严格等于 `undefined` 时触发，遇到 `null` 时默认值**不会**生效。",
+    "predict": {
+      "language": "javascript",
+      "code": "const { a = 10, b = 20 } = { a: null, b: undefined };\nconsole.log(a, b);",
+      "options": [
+        {
+          "label": "null 20",
+          "isCorrect": true,
+          "feedback": "null 不是 undefined，所以 a 保持 null，b 使用默认值 20。"
+        },
+        {
+          "label": "10 20",
+          "isCorrect": false,
+          "feedback": "解构默认值不会替换 null。"
+        }
+      ]
+    },
+    "pitfall": "接口字段经常返回 `null` 表示空值，如果想同时兜底 `null` 和 `undefined`，应使用空值合并操作符 `??`。",
+    "drill": {
+      "language": "javascript",
+      "prompt": "用 `??` 为 `const title = null` 设置默认值 `'CodeTree'` 并打印。",
+      "starterCode": "const title = null;\nconsole.log(title);",
+      "expectedOutput": "CodeTree\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `title` 改成 `title ?? 'CodeTree'`。"
+      ],
+      "solutionCode": "const title = null;\nconsole.log(title ?? 'CodeTree');"
+    },
+    "review": {
+      "question": "解构赋值 `{ x = 1 } = { x: null }` 中 `x` 的值是什么？",
+      "answer": "`null`，因为默认值仅在严格等于 `undefined` 时生效。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "js.basics.async-await",
+    "title": "async/await 与 try-catch 错误捕获",
+    "difficulty": "intermediate",
+    "prereq": [
+      "js.basics.destructuring"
+    ],
+    "terms": [
+      "async",
+      "await",
+      "Promise"
+    ],
+    "hook": "`async/await` 把链式 `.then().catch()` 写成同步一样的顺序代码；被 `reject` 的 Promise 在 `await` 处会变成可被 `try/catch` 捕获的异常。",
+    "predict": {
+      "language": "javascript",
+      "code": "async function run() {\n  try {\n    await Promise.reject('boom');\n    return 'ok';\n  } catch (e) {\n    return `caught:${e}`;\n  }\n}\nrun().then(console.log);",
+      "options": [
+        {
+          "label": "caught:boom",
+          "isCorrect": true,
+          "feedback": "await 遇到 rejected Promise 会抛出 reject 原因，被 catch 捕获。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "抛出异常后不会继续执行 return 'ok'。"
+        }
+      ]
+    },
+    "pitfall": "如果在 `try` 块里直接 `return promise` 而忘了写 `await`，该 Promise 后续的 reject 将不会被当前的 `catch` 捕获！",
+    "drill": {
+      "language": "javascript",
+      "prompt": "补全返回值，使异步函数 `ok()` resolve 后输出 `done`。",
+      "starterCode": "async function ok() { return ''; }\nok().then(console.log);",
+      "expectedOutput": "done\n",
+      "validationMode": "exact",
+      "hints": [
+        "将空字符串改为 `'done'`。"
+      ],
+      "solutionCode": "async function ok() { return 'done'; }\nok().then(console.log);"
+    },
+    "review": {
+      "question": "`try { return fetch(...); } catch (e) {}` 能捕获网络错误吗？",
+      "answer": "不能，必须写成 `return await fetch(...)` 才能被当前 `catch` 捕获。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.spatial-geohash.z-order-curve",
+    "title": "Geohash 经纬度交替二分编码成一维字符串",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Geohash",
+      "Base32",
+      "Z-Order"
+    ],
+    "hook": "Geohash 把二维地球经纬度交替二分（偶位经度、奇位纬度）交错成比特流，每 5 bit 映射为 1 个 Base32 字符。**前缀越长，代表网格越小**，可以直接走普通 B-Tree 前缀索引找附近点。",
+    "predict": {
+      "language": "python",
+      "code": "chars = 6\nbits = chars * 5\nprint(bits)",
+      "options": [
+        {
+          "label": "30",
+          "isCorrect": true,
+          "feedback": "6 位 Geohash 包含 6 * 5 = 30 个二分比特（经纬各 15 位）。"
+        },
+        {
+          "label": "24",
+          "isCorrect": false,
+          "feedback": "Base32 每个字符编码 5 bit，不是 4 bit。"
+        }
+      ]
+    },
+    "pitfall": "仅查当前单个 Geohash 网格会漏掉紧贴网格边缘另一侧只有几米远的目标！正确做法是**同时查询自身 + 周围 8 个相邻网格**。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个 5 位 Geohash 共 `25` bit，经纬度各自最多分到了几个 bit（取小者）（`12`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12\n",
+      "validationMode": "exact",
+      "hints": [
+        "25 bit 分给经度 13 位、纬度 12 位。"
+      ],
+      "solutionCode": "print(25 // 2)"
+    },
+    "review": {
+      "question": "使用 Geohash 查询附近地点时，为什么要同时查当前网格和周围 8 个邻居网格？",
+      "answer": "避免目标点恰好落在相邻网格的边界线上而被单前缀查询漏掉。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.spatial-geohash.neighbor-nine",
+    "title": "九宫格粗筛 + 精确球面距离过滤",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.spatial-geohash.z-order-curve"
+    ],
+    "terms": [
+      "九宫格",
+      "粗筛",
+      "误召回"
+    ],
+    "hook": "Geohash 网格是矩形且随纬度变形。先用九宫格前缀把百万级 POI 压缩到几十个候选，再在内存算真实球面距离剔除超出圆半径的角落点。",
+    "predict": {
+      "language": "python",
+      "code": "neighbors = 8\nself_cell = 1\nprint(neighbors + self_cell)",
+      "options": [
+        {
+          "label": "9",
+          "isCorrect": true,
+          "feedback": "自身 1 格 + 8 邻格共需查询 9 个前缀。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "别忘了包含当前点所在的自身网格。"
+        }
+      ]
+    },
+    "pitfall": "高纬度地区经度网格变得极窄，直接拿赤道经验精度长度去选 Geohash 位数可能召回过少。",
+    "drill": {
+      "language": "python",
+      "prompt": "一次九宫格查询返回了 `45` 个候选点，精排后 `12` 个落在真实半径内，过滤掉了多少个边角误召回点（`33`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "33\n",
+      "validationMode": "exact",
+      "hints": [
+        "45 - 12 = 33。"
+      ],
+      "solutionCode": "print(45 - 12)"
+    },
+    "review": {
+      "question": "Geohash 九宫格查询返回的候选集，为什么还要再做一次精确球面距离计算？",
+      "answer": "因为矩形九宫格覆盖面积大于目标圆且边角点可能超出查询半径，需要精算并按距离排序。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.spatial-geohash.quadtree-split",
+    "title": "四叉树按密度自适应分裂应对热点聚集",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.spatial-geohash.neighbor-nine"
+    ],
+    "terms": [
+      "Quadtree",
+      "自适应分裂",
+      "空间均衡"
+    ],
+    "hook": "固定网格在荒漠几乎为空、在市中心却塞爆一个桶。**四叉树**只有当某个节点内点数超过容量阈值 `cap` 时，才将其均分为 4 个象限子节点，天然适应稀疏与密集并存的分布。",
+    "predict": {
+      "language": "python",
+      "code": "depth = 3\nleaves_full = 4 ** depth\nprint(leaves_full)",
+      "options": [
+        {
+          "label": "64",
+          "isCorrect": true,
+          "feedback": "满四叉树分裂 3 层会产生 4^3 = 64 个叶子象限。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "每层一分为四，是指数 4**depth。"
+        }
+      ]
+    },
+    "pitfall": "当大量坐标完全重合（如同一个大厦的 1000 家店）且未限制最大树深 `MAX_DEPTH` 时，四叉树会无限分裂栈溢出。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个四叉树节点最多容纳 `4` 个点；当第 `5` 个不同坐标点插入时，它分裂成几个子象限（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "西北、东北、西南、东南共 4 个象限。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "四叉树插入大量完全相同坐标点时，如何防止无限分裂？",
+      "answer": "设置最大深度上限 `MAX_DEPTH`，到达上限后直接把重复点留在当前叶子列表中。"
+    }
+  }
+]

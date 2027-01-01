@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.cpp-raii-move.raii-scope",
+    "title": "RAII 将资源生命周期绑定作用域",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "RAII",
+      "析构函数",
+      "异常安全"
+    ],
+    "hook": "RAII（资源获取即初始化）把内存、文件句柄、互斥锁封装在对象中：构造时获取，析构时自动释放。即使提前 `return` 或抛出异常，栈展开也会确保资源不泄漏。",
+    "predict": {
+      "language": "python",
+      "code": "events = ['acquire', 'work', 'release']\nprint('->'.join(events))",
+      "options": [
+        {
+          "label": "acquire->work->release",
+          "isCorrect": true,
+          "feedback": "构造获取、作用域内使用、离开作用域自动析构释放。"
+        },
+        {
+          "label": "acquire->release->work",
+          "isCorrect": false,
+          "feedback": "析构发生在离开作用域时。"
+        }
+      ]
+    },
+    "pitfall": "手动 `new`/`delete` 配对极易在多分支返回路径上漏掉 `delete`，应优先用 `std::unique_ptr` 和 `std::lock_guard`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个作用域里依次构造了 `3` 个 RAII 对象，离开作用域时析构函数会被自动调用几次（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "每个对象析构一次，且按构造逆序执行。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "RAII 对象的析构顺序与构造顺序是什么关系？",
+      "answer": "严格逆序（后进先出 LIFO）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.cpp-raii-move.move-vs-copy",
+    "title": "右值引用与所有权转移避免深拷贝",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.cpp-raii-move.raii-scope"
+    ],
+    "terms": [
+      "移动语义",
+      "右值引用",
+      "std::move"
+    ],
+    "hook": "移动构造只把源对象内部的指针、长度等元数据「偷」过来，再把源指针置空，时间复杂度是 `O(1)`，避免 `O(N)` 堆内存深拷贝。",
+    "predict": {
+      "language": "python",
+      "code": "buf_bytes = 1024 * 1024\ncopy_bytes, move_bytes = buf_bytes, 0\nprint(move_bytes, copy_bytes > move_bytes)",
+      "options": [
+        {
+          "label": "0 True",
+          "isCorrect": true,
+          "feedback": "移动语义只转移指针所有权，不拷贝堆上 1MB 缓冲区。"
+        },
+        {
+          "label": "1048576 False",
+          "isCorrect": false,
+          "feedback": "移动不会重新分配并复制底层数组。"
+        }
+      ]
+    },
+    "pitfall": "`std::move(x)` 本身不移动任何数据，它只是把左值强制转换为右值引用；移动后的对象只能安全析构或重新赋值。",
+    "drill": {
+      "language": "python",
+      "prompt": "假设深拷贝 1 次 `4096` 字节需 `4096` 步，移动转移 1 次指针仅需 `1` 步，两者差值是多少（`4095`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4095\n",
+      "validationMode": "exact",
+      "hints": [
+        "4096 - 1 = 4095。"
+      ],
+      "solutionCode": "print(4096 - 1)"
+    },
+    "review": {
+      "question": "`std::move` 在运行时究竟做了什么？",
+      "answer": "它只是编译期类型转换（转为右值引用 `T&&`），本身不生成任何搬运代码。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.cpp-raii-move.rule-of-five",
+    "title": "五法则与 noexcept 移动",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.cpp-raii-move.move-vs-copy"
+    ],
+    "terms": [
+      "Rule of Five",
+      "noexcept",
+      "vector 扩容"
+    ],
+    "hook": "如果类自定义了析构函数、拷贝构造、拷贝赋值、移动构造、移动赋值中的任意一个，通常需要显式处理全部五个（Rule of Five）。并且移动构造标上 `noexcept`，`std::vector` 扩容时才会放心移动而不是退回深拷贝。",
+    "predict": {
+      "language": "python",
+      "code": "is_noexcept = True\naction = 'move' if is_noexcept else 'copy'\nprint(action)",
+      "options": [
+        {
+          "label": "move",
+          "isCorrect": true,
+          "feedback": "标有 noexcept 时 vector 扩容可直接移动元素。"
+        },
+        {
+          "label": "copy",
+          "isCorrect": false,
+          "feedback": "只有未标 noexcept 时为了强异常安全才会退回拷贝。"
+        }
+      ]
+    },
+    "pitfall": "忘记在移动构造函数上写 `noexcept`，会导致容器扩容时静默退化为昂贵的拷贝构造。",
+    "drill": {
+      "language": "python",
+      "prompt": "C++ 五法则（Rule of Five）包含多少个特殊成员函数（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "析构、拷贝构造、拷贝赋值、移动构造、移动赋值共 5 个。"
+      ],
+      "solutionCode": "print(5)"
+    },
+    "review": {
+      "question": "为什么移动构造函数通常应当标记为 `noexcept`？",
+      "answer": "让 `std::vector` 等标准容器在扩容时能安全使用移动而非退回深拷贝以保持强异常安全。"
+    }
+  }
+]

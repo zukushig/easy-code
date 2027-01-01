@@ -1,176 +1,71 @@
 [
   {
-    "id": "mesh.sidecar.proxy",
-    "domain": "cloud",
+    "id": "cloud.service-mesh.sidecar-plane",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Sidecar 透明代理拦截模型",
-      "en": "Sidecar Transparent Proxy Model"
+      "zh-CN": "数据面 Sidecar 与控制面解耦"
     },
     "summary": {
-      "zh-CN": "业务容器仅访问本地回环端口，由同 Pod Sidecar 代理统一完成 mTLS 与遥测。",
-      "en": "App talks to localhost while Sidecar handles mTLS and telemetry."
+      "zh-CN": "Service Mesh 把 mTLS 加密、重试、熔断和遥测从业务代码里剥离到同 Pod 的 Sidecar 代理中，由控制面统一下发策略，实现跨语言一致治理。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟入站请求经 Sidecar 注入身份头后转发业务端口",
-        "en": "Inject identity header in Sidecar before forwarding to app"
+        "zh-CN": "Service Mesh 相比传统 SDK 框架的最大优势是什么？"
       }
     ],
     "termIds": [
-      "term.mesh-sidecar"
+      "term.Service Mesh",
+      "term.Sidecar",
+      "term.控制面"
     ],
     "exampleIds": [
-      "ex.mesh.sidecar.proxy.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.sidecar.proxy.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.cloud.service-mesh.sidecar-plane.drill"
+    ]
   },
   {
-    "id": "mesh.canary.weight",
-    "domain": "cloud",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "金丝雀按权重确定性分流",
-      "en": "Deterministic Canary Weight Routing"
-    },
-    "summary": {
-      "zh-CN": "将请求哈希桶映射到 0..99，按百分比阈值路由到 v1 稳定版或 v2 金丝雀版。",
-      "en": "Map request bucket 0..99 against canary percentage threshold."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对 10 个连续桶号按 20% 权重统计路由到 v2 的数量",
-        "en": "Count requests routed to v2 canary at 20% weight"
-      }
-    ],
-    "termIds": [
-      "term.mesh-canary"
-    ],
-    "exampleIds": [
-      "ex.mesh.canary.weight.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.canary.weight.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mesh.circuit.breaker",
-    "domain": "cloud",
+    "id": "cloud.service-mesh.canary-split",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "熔断器 Closed/Open/Half-Open 流转",
-      "en": "Circuit Breaker State Machine"
+      "zh-CN": "金丝雀灰度与权重分流"
     },
     "summary": {
-      "zh-CN": "连续失败达到阈值即跳闸进入 Open 快速失败，冷却后进入 Half-Open 试探恢复。",
-      "en": "Trip to Open on consecutive failures; probe in Half-Open after cooldown."
+      "zh-CN": "发布新版本 `v2` 时先切 `5%` 流量过去观测错误率与 P99 延迟，确认健康后再逐步放量到 `25% -> 100%`，把故障爆炸半径锁在最小。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 3 次连续失败触发熔断打开",
-        "en": "Trip circuit breaker to OPEN after 3 consecutive failures"
+        "zh-CN": "金丝雀发布发现错误率升高时标准动作是什么？"
       }
     ],
     "termIds": [
-      "term.mesh-cb"
+      "term.灰度发布",
+      "term.Canary",
+      "term.流量切分"
     ],
     "exampleIds": [
-      "ex.mesh.circuit.breaker.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.circuit.breaker.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.cloud.service-mesh.canary-split.drill"
+    ]
   },
   {
-    "id": "mesh.retry.backoff",
-    "domain": "cloud",
+    "id": "cloud.service-mesh.mtls-zero-trust",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "指数退避与等比例抖动计算",
-      "en": "Exponential Backoff with Jitter"
+      "zh-CN": "双向 TLS（mTLS）零信任加密"
     },
     "summary": {
-      "zh-CN": "重试间隔随次数指数放大并加上界封顶，避免惊群重试打垮下游。",
-      "en": "Double retry delay per attempt with cap to prevent retry storms."
+      "zh-CN": "传统内网默认「防火墙里都是可信的」。mTLS 让服务间通信双方都出示短期身份证书互相校验并加密传输，配合控制面自动轮换证书。"
     },
     "objectives": [
       {
-        "zh-CN": "计算前 4 次重试的封顶退避毫秒数",
-        "en": "Compute capped exponential backoff delays for 4 attempts"
+        "zh-CN": "mTLS 与普通单向 HTTPS/TLS 的核心差别是什么？"
       }
     ],
     "termIds": [
-      "term.mesh-backoff"
+      "term.mTLS",
+      "term.零信任",
+      "term.证书轮换"
     ],
     "exampleIds": [
-      "ex.mesh.retry.backoff.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.retry.backoff.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mesh.token.bucket",
-    "domain": "cloud",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "令牌桶限流器突发流量控制",
-      "en": "Token Bucket Rate Limiter"
-    },
-    "summary": {
-      "zh-CN": "按固定速率补充令牌至桶容量上限，请求消耗令牌，不足则限流拒绝。",
-      "en": "Refill tokens up to burst capacity; reject requests when tokens < 1."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟桶容量 3、初始满桶、消耗与按时间补充后的放行结果",
-        "en": "Simulate token bucket consume and refill decisions"
-      }
-    ],
-    "termIds": [
-      "term.mesh-bucket"
-    ],
-    "exampleIds": [
-      "ex.mesh.token.bucket.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.token.bucket.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "mesh.traceparent.prop",
-    "domain": "cloud",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "W3C Traceparent 链路上下文解析",
-      "en": "W3C Traceparent Header Parsing"
-    },
-    "summary": {
-      "zh-CN": "从 00-traceId-spanId-flags 格式中提取全局 traceId 与采样标志位透传下游。",
-      "en": "Parse version, traceId, spanId, and flags from W3C traceparent."
-    },
-    "objectives": [
-      {
-        "zh-CN": "解析 traceparent 字符串并校验版本与采样标志",
-        "en": "Parse W3C traceparent and verify version & sampled flag"
-      }
-    ],
-    "termIds": [
-      "term.mesh-traceparent"
-    ],
-    "exampleIds": [
-      "ex.mesh.traceparent.prop.demo"
-    ],
-    "exerciseIds": [
-      "ex.mesh.traceparent.prop.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.cloud.service-mesh.mtls-zero-trust.drill"
+    ]
   }
 ]

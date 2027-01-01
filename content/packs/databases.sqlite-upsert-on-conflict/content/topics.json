@@ -1,176 +1,71 @@
 [
   {
-    "id": "upsr.why-not-replace",
-    "domain": "databases",
+    "id": "databases.sqlite-upsert-on-conflict.upsert-vs-replace",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "为什么 INSERT OR REPLACE 会破坏外键与自增 ID",
-      "en": "Why INSERT OR REPLACE Breaks Foreign Keys"
+      "zh-CN": "INSERT ... ON CONFLICT 优于 INSERT OR REPLACE"
     },
     "summary": {
-      "zh-CN": "INSERT OR REPLACE 实质是先 DELETE 冲突旧行再重新 INSERT，会误触发外键 CASCADE 删除并重置 rowid。",
-      "en": "INSERT OR REPLACE deletes the conflicting row first, triggering foreign-key cascades and new rowids."
+      "zh-CN": "`INSERT OR REPLACE` 遇到主键冲突时会**先 DELETE 旧行再 INSERT 新行**——不仅自增 ID 会变、未指定列会被重置，还会误触发级联删除！改用 `ON CONFLICT(id) DO UPDATE SET ... = excluded.col` 才是真正原地原子更新。"
     },
     "objectives": [
       {
-        "zh-CN": "理解为什么 INSERT OR REPLACE 会破坏外键与自增 ID的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Why INSERT OR REPLACE Breaks Foreign Keys"
+        "zh-CN": "SQLite 中 `INSERT ... ON CONFLICT DO UPDATE` 相比 `INSERT OR REPLACE` 最大的安全优势是什么？"
       }
     ],
     "termIds": [
-      "term.upsr.replace-hazard"
+      "term.Upsert",
+      "term.ON CONFLICT",
+      "term.excluded"
     ],
     "exampleIds": [
-      "ex.upsr.why-not-replace.demo"
-    ],
-    "exerciseIds": [
-      "ex.upsr.why-not-replace.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-upsert-on-conflict.upsert-vs-replace.drill"
+    ]
   },
   {
-    "id": "upsr.on-conflict-do-update",
-    "domain": "databases",
+    "id": "databases.sqlite-upsert-on-conflict.conditional-update",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "ON CONFLICT(id) DO UPDATE 原地更新保留 rowid",
-      "en": "In-Place Update via ON CONFLICT DO UPDATE"
+      "zh-CN": "带 WHERE 条件的乐观并发 Upsert"
     },
     "summary": {
-      "zh-CN": "使用 ON CONFLICT(topic_id) DO UPDATE SET ... 原地修改目标列，完整保留原行 rowid 与未修改字段。",
-      "en": "ON CONFLICT(topic_id) DO UPDATE mutates rows in place, preserving rowid and untouched columns."
+      "zh-CN": "多端同步收到乱序数据包时，可在 Upsert 末尾加守卫：`WHERE excluded.version > items.version`。只有版本号更新的数据才会覆盖本地，旧包自动静默丢弃。"
     },
     "objectives": [
       {
-        "zh-CN": "理解ON CONFLICT(id) DO UPDATE 原地更新保留 rowid的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of In-Place Update via ON CONFLICT DO UPDATE"
+        "zh-CN": "在 `ON CONFLICT DO UPDATE` 后追加 `WHERE excluded.version > items.version` 有什么作用？"
       }
     ],
     "termIds": [
-      "term.upsr.upsert-do-update"
+      "term.乐观锁",
+      "term.WHERE",
+      "term.乱序防覆盖"
     ],
     "exampleIds": [
-      "ex.upsr.on-conflict-do-update.demo"
-    ],
-    "exerciseIds": [
-      "ex.upsr.on-conflict-do-update.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-upsert-on-conflict.conditional-update.drill"
+    ]
   },
   {
-    "id": "upsr.excluded-pseudo-table",
-    "domain": "databases",
-    "difficulty": "intermediate",
+    "id": "databases.sqlite-upsert-on-conflict.do-nothing-idempotent",
+    "difficulty": "beginner",
     "title": {
-      "zh-CN": "excluded 伪表引用待插入新值",
-      "en": "Referencing New Values via excluded"
+      "zh-CN": "DO NOTHING 实现幂等写入与 RETURNING"
     },
     "summary": {
-      "zh-CN": "在 DO UPDATE 子句中通过 excluded.title 与 excluded.updated_at 读取本次试图插入的新行字段值。",
-      "en": "Reference proposed values from the failed INSERT using the excluded.* pseudo-table."
+      "zh-CN": "只关心「存在就跳过、不存在才插入」时写 `ON CONFLICT DO NOTHING`，配合 SQLite 3.35+ 的 `RETURNING id` 可在一条往返里知道是否真正插入了新行。"
     },
     "objectives": [
       {
-        "zh-CN": "理解excluded 伪表引用待插入新值的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Referencing New Values via excluded"
+        "zh-CN": "SQLite 3.35+ 中 `ON CONFLICT DO NOTHING RETURNING id` 遇到冲突行时会返回什么？"
       }
     ],
     "termIds": [
-      "term.upsr.excluded-table"
+      "term.DO NOTHING",
+      "term.幂等性",
+      "term.RETURNING"
     ],
     "exampleIds": [
-      "ex.upsr.excluded-pseudo-table.demo"
-    ],
-    "exerciseIds": [
-      "ex.upsr.excluded-pseudo-table.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "upsr.conditional-upsert-where",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "DO UPDATE ... WHERE 防止旧时间戳覆盖新数据",
-      "en": "Conditional Upsert Guarding Stale Writes"
-    },
-    "summary": {
-      "zh-CN": "追加 WHERE excluded.updated_at > table.updated_at，保证乱序到达的旧热点流不会覆盖本地最新状态。",
-      "en": "Append WHERE excluded.updated_at > target.updated_at so stale feeds never overwrite newer state."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解DO UPDATE ... WHERE 防止旧时间戳覆盖新数据的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Conditional Upsert Guarding Stale Writes"
-      }
-    ],
-    "termIds": [
-      "term.upsr.conditional-upsert"
-    ],
-    "exampleIds": [
-      "ex.upsr.conditional-upsert-where.demo"
-    ],
-    "exerciseIds": [
-      "ex.upsr.conditional-upsert-where.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "upsr.do-nothing-idempotent",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "ON CONFLICT DO NOTHING 实现零错误幂等写入",
-      "en": "Idempotent Inserts via DO NOTHING"
-    },
-    "summary": {
-      "zh-CN": "导入已去重的热点 URL 时使用 ON CONFLICT(url_hash) DO NOTHING，跳过已存在记录且不抛异常。",
-      "en": "Use ON CONFLICT(url_hash) DO NOTHING to skip duplicate URLs cleanly without errors."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解ON CONFLICT DO NOTHING 实现零错误幂等写入的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Idempotent Inserts via DO NOTHING"
-      }
-    ],
-    "termIds": [
-      "term.upsr.do-nothing"
-    ],
-    "exampleIds": [
-      "ex.upsr.do-nothing-idempotent.demo"
-    ],
-    "exerciseIds": [
-      "ex.upsr.do-nothing-idempotent.exercise"
-    ],
-    "estimatedMinutes": 20
-  },
-  {
-    "id": "upsr.returning-clause-sqlite",
-    "domain": "databases",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "RETURNING id, updated_at 省去二次 SELECT 查询",
-      "en": "Fetching Mutated Rows via RETURNING"
-    },
-    "summary": {
-      "zh-CN": "SQLite 3.35+ 支持在 INSERT/Upsert 末尾附加 RETURNING，单次往返直接拿回最终生效字段。",
-      "en": "Append RETURNING on SQLite 3.35+ to retrieve final committed columns in one round-trip."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解RETURNING id, updated_at 省去二次 SELECT 查询的核心机制与工程约束",
-        "en": "Understand core mechanics and constraints of Fetching Mutated Rows via RETURNING"
-      }
-    ],
-    "termIds": [
-      "term.upsr.returning-clause"
-    ],
-    "exampleIds": [
-      "ex.upsr.returning-clause-sqlite.demo"
-    ],
-    "exerciseIds": [
-      "ex.upsr.returning-clause-sqlite.exercise"
-    ],
-    "estimatedMinutes": 20
+      "ex.databases.sqlite-upsert-on-conflict.do-nothing-idempotent.drill"
+    ]
   }
 ]

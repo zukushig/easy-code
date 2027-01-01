@@ -1,176 +1,71 @@
 [
   {
-    "id": "jvm.bytecode.stack",
-    "domain": "systems",
+    "id": "systems.jvm-bytecode-gc.stack-machine",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "JVM 操作数栈与局部变量表执行",
-      "en": "JVM Operand Stack Execution"
+      "zh-CN": "基于操作数栈的 JVM 字节码执行模型"
     },
     "summary": {
-      "zh-CN": "基于栈的字节码指令通过 iload 压栈、iadd 弹出相加并压回结果。",
-      "en": "Stack-based bytecode pushes locals and pops operands for arithmetic."
+      "zh-CN": "JVM 字节码是典型的**栈式虚拟机**指令：例如 `iadd` 指令不需要写寄存器名，它直接从当前栈帧的操作数栈顶弹出两个 `int`，相加后再把结果压回栈顶。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 iload_0、iload_1、iadd、istore_2 四条指令",
-        "en": "Simulate iload_0, iload_1, iadd, istore_2"
+        "zh-CN": "JVM 字节码指令 `iadd` 的操作数从哪里获取？"
       }
     ],
     "termIds": [
-      "term.jvm-operand-stack"
+      "term.操作数栈",
+      "term.局部变量表",
+      "term.Bytecode"
     ],
     "exampleIds": [
-      "ex.jvm.bytecode.stack.demo"
-    ],
-    "exerciseIds": [
-      "ex.jvm.bytecode.stack.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.jvm-bytecode-gc.stack-machine.drill"
+    ]
   },
   {
-    "id": "jvm.class.vtable",
-    "domain": "systems",
+    "id": "systems.jvm-bytecode-gc.generational-gc",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "虚方法表 vtable 与动态分派",
-      "en": "vtable Dynamic Dispatch"
+      "zh-CN": "分代假说与 Eden / Survivor 复制回收"
     },
     "summary": {
-      "zh-CN": "invokevirtual 通过对象 Klass 元数据中的固定槽位索引 O(1) 定位覆写实现。",
-      "en": "invokevirtual indexes into Klass vtable in O(1) to resolve overrides."
+      "zh-CN": "绝大多数对象「朝生夕死」。分代 GC 把新对象分配在 **Eden** 区，Minor GC 时只需把极少数存活对象复制到 Survivor 区（无需扫描死对象），熬过多次回收的老对象再晋升到老年代。"
     },
     "objectives": [
       {
-        "zh-CN": "按固定槽位 0 从子类 vtable 分派覆写方法",
-        "en": "Dispatch overridden method from subclass vtable slot 0"
+        "zh-CN": "为什么 Young GC 复制算法在年轻代效率非常高？"
       }
     ],
     "termIds": [
-      "term.jvm-vtable"
+      "term.分代假说",
+      "term.Young GC",
+      "term.晋升"
     ],
     "exampleIds": [
-      "ex.jvm.class.vtable.demo"
-    ],
-    "exerciseIds": [
-      "ex.jvm.class.vtable.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.jvm-bytecode-gc.generational-gc.drill"
+    ]
   },
   {
-    "id": "jvm.gc.triocolor",
-    "domain": "systems",
+    "id": "systems.jvm-bytecode-gc.stw-safepoint",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "三色标记法与 SATB 写屏障",
-      "en": "Tri-Color Marking & SATB"
+      "zh-CN": "STW（Stop-The-World）与 ZGC/G1 低延迟目标"
     },
     "summary": {
-      "zh-CN": "并发标记期间若应用修改引用图，写屏障记录旧引用以防止存活对象被误回收。",
-      "en": "Write barriers log overwritten references during concurrent marking to prevent leaks."
+      "zh-CN": "根扫描和引用重定位阶段常需暂停应用线程到达 **Safepoint**（即 STW）。现代收集器 **G1** 把堆切成 Region 并设定目标停顿时间（如 `-XX:MaxGCPauseMillis=200`），而 **ZGC** 借助染色指针与读屏障将停顿压到毫秒级以下。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟白-灰-黑集合推进完成可达性分析",
-        "en": "Trace white-gray-black reachability graph"
+        "zh-CN": "ZGC 能在超大堆上把 STW 停顿时间压到亚毫秒级，依赖哪两项核心技术？"
       }
     ],
     "termIds": [
-      "term.jvm-tricolor"
+      "term.STW",
+      "term.G1",
+      "term.ZGC"
     ],
     "exampleIds": [
-      "ex.jvm.gc.triocolor.demo"
-    ],
-    "exerciseIds": [
-      "ex.jvm.gc.triocolor.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "jvm.gc.g1region",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "G1 分区 Region 与收益优先回收",
-      "en": "G1 Regions & Garbage-First"
-    },
-    "summary": {
-      "zh-CN": "G1 将堆划为等大 Region，在停顿预算内优先回收垃圾占比最高的区域。",
-      "en": "G1 divides heap into Regions and collects highest-garbage ones within pause budget."
-    },
-    "objectives": [
-      {
-        "zh-CN": "按垃圾回收收益降序挑选停顿预算内的 Region",
-        "en": "Select highest-garbage Regions within pause budget"
-      }
-    ],
-    "termIds": [
-      "term.jvm-g1-region"
-    ],
-    "exampleIds": [
-      "ex.jvm.gc.g1region.demo"
-    ],
-    "exerciseIds": [
-      "ex.jvm.gc.g1region.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "jvm.jit.escape",
-    "domain": "systems",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "JIT 逃逸分析与标量替换",
-      "en": "JIT Escape Analysis & Scalar Replacement"
-    },
-    "summary": {
-      "zh-CN": "若对象未逃逸出当前方法，JIT 直接拆解其字段为局部变量，实现零堆分配。",
-      "en": "Non-escaping objects are decomposed into scalar locals with zero heap allocation."
-    },
-    "objectives": [
-      {
-        "zh-CN": "判断对象是否仅在方法内部使用而未返回值或存入静态字段",
-        "en": "Determine if allocation does not escape method scope"
-      }
-    ],
-    "termIds": [
-      "term.jvm-escape"
-    ],
-    "exampleIds": [
-      "ex.jvm.jit.escape.demo"
-    ],
-    "exerciseIds": [
-      "ex.jvm.jit.escape.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "jvm.jmm.happensbefore",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "JMM Happens-Before 内存可见性",
-      "en": "JMM Happens-Before Ordering"
-    },
-    "summary": {
-      "zh-CN": "volatile 写先行发生于后续对同一变量的 volatile 读，传递建立线程间可见性。",
-      "en": "A volatile write happens-before every subsequent read of that field."
-    },
-    "objectives": [
-      {
-        "zh-CN": "验证普通写 -> volatile 写 -> volatile 读传递链可见性",
-        "en": "Verify transitive visibility through volatile write-read"
-      }
-    ],
-    "termIds": [
-      "term.jvm-happens-before"
-    ],
-    "exampleIds": [
-      "ex.jvm.jmm.happensbefore.demo"
-    ],
-    "exerciseIds": [
-      "ex.jvm.jmm.happensbefore.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.jvm-bytecode-gc.stw-safepoint.drill"
+    ]
   }
 ]

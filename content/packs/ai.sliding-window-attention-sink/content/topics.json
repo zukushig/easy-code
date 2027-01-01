@@ -1,192 +1,71 @@
 [
   {
-    "id": "ai.sliding-window-attention-sink.window-mask",
-    "domain": "ai-inference",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "局部窗口掩码构建",
-      "en": "Local Window Mask"
-    },
-    "summary": {
-      "zh-CN": "当前位置仅关注最近 W 个 token 降低长序列计算量。",
-      "en": "Attend only to the last W tokens to bound long-context cost."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证局部窗口掩码构建",
-        "en": "Understand and verify Local Window Mask"
-      }
-    ],
-    "termIds": [
-      "term.ai.sliding-window-attention-sink.window-mask"
-    ],
-    "exampleIds": [
-      "ex.ai.sliding-window-attention-sink.window-mask.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.sliding-window-attention-sink.window-mask.exercise"
-    ]
-  },
-  {
-    "id": "ai.sliding-window-attention-sink.sink-tokens",
-    "domain": "ai-inference",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "保留初始 Sink Token",
-      "en": "Initial Sink Tokens"
-    },
-    "summary": {
-      "zh-CN": "固定保留前 S 个 token 稳定流式推理的 softmax 分布。",
-      "en": "Keep first S sink tokens to stabilize streaming attention."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证保留初始 Sink Token",
-        "en": "Understand and verify Initial Sink Tokens"
-      }
-    ],
-    "termIds": [
-      "term.ai.sliding-window-attention-sink.sink-tokens"
-    ],
-    "exampleIds": [
-      "ex.ai.sliding-window-attention-sink.sink-tokens.demo"
-    ],
-    "prerequisites": [
-      "ai.sliding-window-attention-sink.window-mask"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.sliding-window-attention-sink.sink-tokens.exercise"
-    ]
-  },
-  {
-    "id": "ai.sliding-window-attention-sink.kv-budget",
-    "domain": "ai-inference",
+    "id": "ai.sliding-window-attention-sink.sliding-window-kv",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "固定显存 KV 上界",
-      "en": "Bounded KV Footprint"
+      "zh-CN": "滑动窗口注意力（SWA）把 KV Cache 显存锁死为 O(W)"
     },
     "summary": {
-      "zh-CN": "缓存槽位固定为 S+W，不再随对话轮数线性增长。",
-      "en": "KV cache stays bounded at S+W regardless of sequence length."
+      "zh-CN": "标准全局注意力随着对话变长，KV Cache 线性暴涨直到端侧 OOM。**滑动窗口注意力（如 Mistral）**只让当前 token 关注最近 `W` 个 token，并用环形缓冲（Rolling Buffer）覆写最老缓存，显存恒定 **`O(W)`**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证固定显存 KV 上界",
-        "en": "Understand and verify Bounded KV Footprint"
+        "zh-CN": "在 `L` 层滑动窗口注意力（每层窗口 `W`）网络中，顶层 token 的理论信息感受野是多少？"
       }
     ],
     "termIds": [
-      "term.ai.sliding-window-attention-sink.kv-budget"
+      "term.Sliding Window",
+      "term.KV Cache",
+      "term.Rolling Buffer"
     ],
     "exampleIds": [
-      "ex.ai.sliding-window-attention-sink.kv-budget.demo"
-    ],
-    "prerequisites": [
-      "ai.sliding-window-attention-sink.sink-tokens"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.sliding-window-attention-sink.kv-budget.exercise"
+      "ex.ai.sliding-window-attention-sink.sliding-window-kv.drill"
     ]
   },
   {
-    "id": "ai.sliding-window-attention-sink.ring-index",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
+    "id": "ai.sliding-window-attention-sink.attention-sink-phenomenon",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "环形缓冲区槽位映射",
-      "en": "Ring Buffer Slot Map"
+      "zh-CN": "为什么直接丢掉开头 4 个 Token 会让模型立刻崩溃？"
     },
     "summary": {
-      "zh-CN": "用取模运算原地覆盖最旧窗口 token 避免数组搬移。",
-      "en": "Overwrite oldest window entries in-place using modulo indexing."
+      "zh-CN": "实验发现：用纯滑动窗口生成超过窗口长度后，只要**丢掉最开头的 1~4 个 token**，困惑度（PPL）就会瞬间炸裂成乱码。原因在于 **Softmax 权重之和必须等于 1**——模型习惯把“不想分配给当前语义的富余注意力”全倒进开头几个 token 这个**垃圾桶（Attention Sink）**。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证环形缓冲区槽位映射",
-        "en": "Understand and verify Ring Buffer Slot Map"
+        "zh-CN": "StreamingLLM 为什么必须永久保留序列最开头的少数几个 token（Attention Sink）？"
       }
     ],
     "termIds": [
-      "term.ai.sliding-window-attention-sink.ring-index"
+      "term.Attention Sink",
+      "term.Softmax 归一化",
+      "term.StreamingLLM"
     ],
     "exampleIds": [
-      "ex.ai.sliding-window-attention-sink.ring-index.demo"
-    ],
-    "prerequisites": [
-      "ai.sliding-window-attention-sink.kv-budget"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.sliding-window-attention-sink.ring-index.exercise"
+      "ex.ai.sliding-window-attention-sink.attention-sink-phenomenon.drill"
     ]
   },
   {
-    "id": "ai.sliding-window-attention-sink.rope-shift",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
+    "id": "ai.sliding-window-attention-sink.rope-reposition-cache",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "相对位置偏移重算",
-      "en": "Relative Position Shift"
+      "zh-CN": "缓存位置重编码保证无限流式生成不越界"
     },
     "summary": {
-      "zh-CN": "使用相对位置差值而非绝对索引维持位置编码一致性。",
-      "en": "Use relative offsets so attention stays consistent across wraps."
+      "zh-CN": "即使留住了 Sink token，如果直接存原绝对位置，聊到第 100 万字时 RoPE 角度早就超出训练范围了。StreamingLLM 按**当前缓存内的逻辑槽位（0, 1, 2, ..., W-1）**重新计算相对位置，实现无需微调的稳定无限流式对话。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证相对位置偏移重算",
-        "en": "Understand and verify Relative Position Shift"
+        "zh-CN": "StreamingLLM 的局限性是什么，遇到需要回忆一万字前细节的任务应该怎么配合？"
       }
     ],
     "termIds": [
-      "term.ai.sliding-window-attention-sink.rope-shift"
+      "term.位置重编码",
+      "term.RoPE",
+      "term.StreamingLLM"
     ],
     "exampleIds": [
-      "ex.ai.sliding-window-attention-sink.rope-shift.demo"
-    ],
-    "prerequisites": [
-      "ai.sliding-window-attention-sink.ring-index"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.sliding-window-attention-sink.rope-shift.exercise"
-    ]
-  },
-  {
-    "id": "ai.sliding-window-attention-sink.perplexity-check",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "长流稳定性校验",
-      "en": "Streaming Stability Check"
-    },
-    "summary": {
-      "zh-CN": "对比有无 sink token 时的尾段注意力概率是否退化。",
-      "en": "Compare tail attention stability with and without sink tokens."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证长流稳定性校验",
-        "en": "Understand and verify Streaming Stability Check"
-      }
-    ],
-    "termIds": [
-      "term.ai.sliding-window-attention-sink.perplexity-check"
-    ],
-    "exampleIds": [
-      "ex.ai.sliding-window-attention-sink.perplexity-check.demo"
-    ],
-    "prerequisites": [
-      "ai.sliding-window-attention-sink.rope-shift"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.sliding-window-attention-sink.perplexity-check.exercise"
+      "ex.ai.sliding-window-attention-sink.rope-reposition-cache.drill"
     ]
   }
 ]

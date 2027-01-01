@@ -1,176 +1,71 @@
 [
   {
-    "id": "sens.low-pass-filter",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "加速度计低通滤波分离重力与线性抖动",
-      "en": "Accelerometer Low-Pass Gravity Filter"
-    },
-    "summary": {
-      "zh-CN": "用 `g = alpha * g + (1 - alpha) * raw` 平滑提取重力分量，再用 `raw - g` 得到纯线性加速度。",
-      "en": "Isolate gravity with g = alpha*g + (1-alpha)*raw, then subtract from raw readings."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对突变读数 `12.0` 在 `alpha=0.8, prev_g=9.8` 下计算平滑重力值",
-        "en": "Compute low-pass filtered gravity estimate"
-      }
-    ],
-    "termIds": [
-      "term.low-pass-sensor"
-    ],
-    "exampleIds": [
-      "ex.sens.low-pass-filter.demo"
-    ],
-    "exerciseIds": [
-      "ex.sens.low-pass-filter.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "sens.fifo-batching",
-    "domain": "systems",
+    "id": "systems.android-sensors-location.sensor-batching",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "SensorManager `maxReportLatencyUs` 硬件 FIFO 批处理",
-      "en": "Sensor Hardware FIFO Batching"
+      "zh-CN": "maxReportLatencyUs 硬件传感器批处理"
     },
     "summary": {
-      "zh-CN": "允许传感器将事件暂存在低功耗 Sensor Hub FIFO 中批量唤醒 AP，显著降低计步与姿态监测功耗。",
-      "en": "Batch sensor samples in the hardware Sensor Hub FIFO to cut main-CPU wakeups."
+      "zh-CN": "注册传感器监听时传入非零 `maxReportLatencyUs`，允许硬件协处理器（Sensor Hub）把事件攒进 FIFO 批量唤醒主 CPU 上报，显著降低后台计步等场景功耗。"
     },
     "objectives": [
       {
-        "zh-CN": "计算 100Hz 采样配置 5 秒批处理延迟一次批量交付的事件数",
-        "en": "Compute batched event count for 100Hz over 5s maxReportLatency"
+        "zh-CN": "传感器注册参数 `maxReportLatencyUs` 设为大于 0 的核心收益是什么？"
       }
     ],
     "termIds": [
-      "term.sensor-fifo"
+      "term.Sensor FIFO",
+      "term.maxReportLatencyUs",
+      "term.功耗"
     ],
     "exampleIds": [
-      "ex.sens.fifo-batching.demo"
-    ],
-    "exerciseIds": [
-      "ex.sens.fifo-batching.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-sensors-location.sensor-batching.drill"
+    ]
   },
   {
-    "id": "sens.geofence-dwell",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Geofence 滞回半径与 Dwell 停留防误触",
-      "en": "Geofence Dwell Hysteresis"
-    },
-    "summary": {
-      "zh-CN": "路过半径边缘 GPS 漂移易反复触发进出事件；设置 `LOITERING_DELAY` 停留确认后再触发情景提醒。",
-      "en": "Require a minimum dwell duration inside the geofence to suppress boundary GPS jitter."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验用户进入围栏持续停留时间是否达到 120 秒触发门槛",
-        "en": "Trigger geofence dwell event only when inside >= 120 seconds"
-      }
-    ],
-    "termIds": [
-      "term.geofence-dwell"
-    ],
-    "exampleIds": [
-      "ex.sens.geofence-dwell.demo"
-    ],
-    "exerciseIds": [
-      "ex.sens.geofence-dwell.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "sens.fused-location",
-    "domain": "systems",
+    "id": "systems.android-sensors-location.fused-location",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "FusedLocationProvider 功耗与精度分级",
-      "en": "FusedLocation Priority Tiers"
+      "zh-CN": "FusedLocationProvider 与粗略定位权限"
     },
     "summary": {
-      "zh-CN": "日常学习打卡用 `PRIORITY_BALANCED_POWER_ACCURACY`（Wi-Fi/基站 ~100m），避免无故开启高耗电 GPS。",
-      "en": "Use BALANCED_POWER_ACCURACY (~100m Wi-Fi/cell) unless turn-by-turn GPS is needed."
+      "zh-CN": "只需要城市或商圈级定位时，仅申请 `ACCESS_COARSE_LOCATION` 即可满足需求；Android 12+ 用户也可主动把精确定位降级为粗略定位，应用必须优雅兼容。"
     },
     "objectives": [
       {
-        "zh-CN": "根据业务场景（打卡 vs 导航）匹配定位优先级",
-        "en": "Select location priority tier for checkin vs navigation"
+        "zh-CN": "Android 12+ 申请精确定位权限时为什么必须同时声明粗略定位权限？"
       }
     ],
     "termIds": [
-      "term.fused-location"
+      "term.ACCESS_COARSE_LOCATION",
+      "term.FusedLocation",
+      "term.最小权限"
     ],
     "exampleIds": [
-      "ex.sens.fused-location.demo"
-    ],
-    "exerciseIds": [
-      "ex.sens.fused-location.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-sensors-location.fused-location.drill"
+    ]
   },
   {
-    "id": "sens.step-delta",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "`TYPE_STEP_COUNTER` 开机累计步数差分计算",
-      "en": "TYPE_STEP_COUNTER Reboot-Safe Delta"
-    },
-    "summary": {
-      "zh-CN": "硬件计步传感器返回自上次设备重启以来的总步数，应用需记录基线并处理重启归零重置。",
-      "en": "TYPE_STEP_COUNTER reports total steps since boot; compute deltas and handle reboots."
-    },
-    "objectives": [
-      {
-        "zh-CN": "根据上一次基线步数与当前读数（含重启归零分支）求今日增量",
-        "en": "Compute step delta handling both normal increment and reboot reset"
-      }
-    ],
-    "termIds": [
-      "term.step-counter"
-    ],
-    "exampleIds": [
-      "ex.sens.step-delta.demo"
-    ],
-    "exerciseIds": [
-      "ex.sens.step-delta.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "sens.unregister-lifecycle",
-    "domain": "systems",
+    "id": "systems.android-sensors-location.geofence-radius",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "`onPause` / `DisposableEffect` 必注销传感器防耗电",
-      "en": "Lifecycle Sensor Unregistration"
+      "zh-CN": "Geofence 围栏半径与防抖滞回"
     },
     "summary": {
-      "zh-CN": "注册传感器监听后必须在组件离开前台时通过 `onDispose { unregisterListener() }` 释放，防后台空转。",
-      "en": "Always unregister sensor listeners in onPause or Compose DisposableEffect.onDispose."
+      "zh-CN": "GPS 与 Wi-Fi 定位存在数十米漂移，若把地理围栏半径设得过小（如 10 米），用户坐在原地也会反复触发进出事件。官方建议半径至少 **100 米以上** 并搭配停留延迟（loitering delay）。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟进入界面注册、退出释放后活跃监听器集合归零",
-        "en": "Verify active sensor listener set empties on dispose"
+        "zh-CN": "为什么地理围栏不建议把触发半径设置得小于 100 米？"
       }
     ],
     "termIds": [
-      "term.sensor-dispose"
+      "term.Geofence",
+      "term.Loitering Delay",
+      "term.防抖"
     ],
     "exampleIds": [
-      "ex.sens.unregister-lifecycle.demo"
-    ],
-    "exerciseIds": [
-      "ex.sens.unregister-lifecycle.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-sensors-location.geofence-radius.drill"
+    ]
   }
 ]

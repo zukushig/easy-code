@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.greedy-intervals.earliest-finish",
+    "title": "最多不重叠区间：按右端点排序",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "贪心策略",
+      "右端点排序",
+      "区间调度"
+    ],
+    "hook": "要选出最多的互不重叠区间，局部最优策略是按**结束时间（右端点）升序**排序，每次尽量早结束，把最大化的剩余时间留给后续区间。",
+    "predict": {
+      "language": "python",
+      "code": "ivs = [(1, 10), (2, 3), (4, 5)]\nivs.sort(key=lambda x: x[1])\ncnt, end = 0, -1\nfor s, e in ivs:\n    if s >= end: cnt += 1; end = e\nprint(cnt)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "先选 (2,3) 再选 (4,5)，避开超长区间 (1,10)。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "按右端点排序不会先选 (1,10)。"
+        }
+      ]
+    },
+    "pitfall": "初学者常误按「左端点升序」或「区间长度最短」排序，这两者都能轻易构造出反例导致答案非最优。",
+    "drill": {
+      "language": "python",
+      "prompt": "求 `[(1, 3), (2, 4), (3, 5), (5, 7)]` 最多可选几个不重叠区间（端点相接合法，`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "选 (1,3), (3,5), (5,7)。"
+      ],
+      "solutionCode": "ivs = sorted([(1,3),(2,4),(3,5),(5,7)], key=lambda x: x[1])\ncnt, end = 0, -1\nfor s, e in ivs:\n    if s >= end: cnt += 1; end = e\nprint(cnt)"
+    },
+    "review": {
+      "question": "最多不重叠区间问题为何按右端点而非左端点排序？",
+      "answer": "越早结束的区间释放资源越早，给后续留下的可用时间窗口严格不劣于其他选择。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.greedy-intervals.merge-intervals",
+    "title": "合并重叠区间：按左端点排序",
+    "difficulty": "beginner",
+    "prereq": [
+      "algorithms.greedy-intervals.earliest-finish"
+    ],
+    "terms": [
+      "区间合并",
+      "左端点排序",
+      "贪心维护"
+    ],
+    "hook": "合并重叠区间恰好相反：应按**左端点升序**排序。遍历时若当前区间左端 `<=` 上一结果右端，就用 `max(last_end, cur_end)` 向右扩展。",
+    "predict": {
+      "language": "python",
+      "code": "ivs = [(1, 4), (2, 3), (6, 8)]\nres = []\nfor s, e in sorted(ivs):\n    if not res or s > res[-1][1]: res.append([s, e])\n    else: res[-1][1] = max(res[-1][1], e)\nprint(res[0][1])",
+      "options": [
+        {
+          "label": "4",
+          "isCorrect": true,
+          "feedback": "(2,3) 完全包含于 (1,4)，合并后右端点保持 4。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "必须用 max 保留较大的右端点 4。"
+        }
+      ]
+    },
+    "pitfall": "合并时直接写 `res[-1][1] = cur_end` 而不是 `max(...)`，遇到大区间包含小区间时会把右端点错误缩水。",
+    "drill": {
+      "language": "python",
+      "prompt": "合并 `[(1, 3), (2, 6), (8, 10)]` 后共有多少个区间（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "合并为 [[1,6], [8,10]]。"
+      ],
+      "solutionCode": "res = []\nfor s, e in sorted([(1,3),(2,6),(8,10)]):\n    if not res or s > res[-1][1]: res.append([s, e])\n    else: res[-1][1] = max(res[-1][1], e)\nprint(len(res))"
+    },
+    "review": {
+      "question": "合并区间更新右端点时为何必须取 `max(res[-1][1], e)`？",
+      "answer": "因为按左端点排序并不保证右端点有序，后一个区间可能被前一个完全包含。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.greedy-intervals.meeting-rooms",
+    "title": "最少会议室数与最小堆",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.greedy-intervals.merge-intervals"
+    ],
+    "terms": [
+      "最小堆",
+      "峰值并发",
+      "会议室调度"
+    ],
+    "hook": "将会议按开始时间排序并用最小堆维护各进行中会议的结束时间。若新会议开始时最早结束的会议已散场（`heap[0] <= start`），就弹出复用该房间；最终堆大小即最少所需会议室数。",
+    "predict": {
+      "language": "python",
+      "code": "import heapq\nmeetings = [(0, 30), (5, 10), (15, 20)]\nheap = []\nfor s, e in sorted(meetings):\n    if heap and heap[0] <= s: heapq.heappop(heap)\n    heapq.heappush(heap, e)\nprint(len(heap))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "(15,20) 可复用 (5,10) 腾出的会议室，最多同时需要 2 间。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "并非三个会议同时重叠。"
+        }
+      ]
+    },
+    "pitfall": "复用判断用 `heap[0] < s` 而非 `<= s`，会把首尾刚好衔接的会议误算成需要多开一间房。",
+    "drill": {
+      "language": "python",
+      "prompt": "求会议 `[(1, 5), (2, 6), (3, 7)]` 最少需要几间会议室（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "三场会议在时刻 3 同时进行。"
+      ],
+      "solutionCode": "import heapq\nh = []\nfor s, e in sorted([(1,5),(2,6),(3,7)]):\n    if h and h[0] <= s: heapq.heappop(h)\n    heapq.heappush(h, e)\nprint(len(h))"
+    },
+    "review": {
+      "question": "会议室最小堆方案中堆顶元素代表什么含义？",
+      "answer": "代表当前所有占用中会议里最早结束的时间点。"
+    }
+  }
+]

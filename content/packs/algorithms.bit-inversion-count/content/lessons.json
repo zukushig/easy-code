@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bit-inversion-count.lowbit",
+    "title": "lowbit 与前缀和树状跳转",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Fenwick Tree",
+      "lowbit",
+      "前缀和"
+    ],
+    "hook": "树状数组（BIT）用 `x & -x` 提取二进制最低位的 `1`，让单点更新和前缀查询都只需 $O(\\log n)$ 步，代码却不到 15 行。",
+    "predict": {
+      "language": "python",
+      "code": "def lowbit(x):\n    return x & -x\n\nprint(lowbit(12), lowbit(6))",
+      "options": [
+        {
+          "label": "4 2",
+          "isCorrect": true,
+          "feedback": "12=1100b 最低位 1 为 4，6=0110b 最低位 1 为 2。"
+        },
+        {
+          "label": "1 1",
+          "isCorrect": false,
+          "feedback": "lowbit 返回的是最低位 1 对应的 2 的幂，不是 1。"
+        },
+        {
+          "label": "8 4",
+          "isCorrect": false,
+          "feedback": "那是最高位 1，不是最低位 1。"
+        }
+      ]
+    },
+    "pitfall": "BIT 下标必须从 `1` 开始；如果把 `0` 传进 `while i <= n: i += lowbit(i)`，由于 `lowbit(0) == 0`，会直接死循环。",
+    "drill": {
+      "language": "python",
+      "prompt": "补全 `lowbit(x)` 并输出 `lowbit(20)` 的结果。",
+      "starterCode": "def lowbit(x):\n    return 0\n\nprint(lowbit(20))",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 的二进制是 10100，最低位 1 对应 4，使用按位与和补码 `x & -x`。"
+      ],
+      "solutionCode": "def lowbit(x):\n    return x & -x\n\nprint(lowbit(20))"
+    },
+    "review": {
+      "question": "为什么树状数组下标不能从 0 开始？",
+      "answer": "因为 `0 & -0 == 0`，更新循环 `i += lowbit(i)` 会陷入死循环。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bit-inversion-count.update-query",
+    "title": "单点更新与前缀查询",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.bit-inversion-count.lowbit"
+    ],
+    "terms": [
+      "单点更新",
+      "前缀查询",
+      "Fenwick Tree"
+    ],
+    "hook": "在 BIT 中，更新沿 `i += lowbit(i)` 向上汇总父区间，查询沿 `i -= lowbit(i)` 向下累加不相交的管辖段，两者互为镜像。",
+    "predict": {
+      "language": "python",
+      "code": "class BIT:\n    def __init__(self, n):\n        self.t = [0] * (n + 1)\n    def add(self, i, delta):\n        while i < len(self.t):\n            self.t[i] += delta\n            i += i & -i\n    def sum(self, i):\n        s = 0\n        while i > 0:\n            s += self.t[i]\n            i -= i & -i\n        return s\n\nb = BIT(4)\nb.add(2, 5)\nb.add(4, 3)\nprint(b.sum(3), b.sum(4))",
+      "options": [
+        {
+          "label": "5 8",
+          "isCorrect": true,
+          "feedback": "sum(3) 包含位置 2 的 5；sum(4) 再加上位置 4 的 3。"
+        },
+        {
+          "label": "5 3",
+          "isCorrect": false,
+          "feedback": "sum(4) 是前缀和，不是单点值。"
+        },
+        {
+          "label": "0 8",
+          "isCorrect": false,
+          "feedback": "位置 2 在 [1, 3] 内，必须被计入。"
+        }
+      ]
+    },
+    "pitfall": "求区间 `[l, r]` 的和要写成 `sum(r) - sum(l - 1)`；如果误写成 `sum(r) - sum(l)`，会漏掉左端点 `l` 自身。",
+    "drill": {
+      "language": "python",
+      "prompt": "修复区间和函数 `range_sum(l, r)`，输出 `[2, 4]` 的和。",
+      "starterCode": "class BIT:\n    def __init__(self, n):\n        self.t = [0] * (n + 1)\n    def add(self, i, delta):\n        while i < len(self.t):\n            self.t[i] += delta\n            i += i & -i\n    def sum(self, i):\n        s = 0\n        while i > 0:\n            s += self.t[i]\n            i -= i & -i\n        return s\n\nb = BIT(4)\nb.add(1, 1); b.add(2, 2); b.add(3, 3); b.add(4, 4)\nprint(b.sum(4) - b.sum(2))",
+      "expectedOutput": "9\n",
+      "validationMode": "exact",
+      "hints": [
+        "区间 [2, 4] 的前缀差应减去 `sum(l - 1)` 即 `sum(1)`。"
+      ],
+      "solutionCode": "class BIT:\n    def __init__(self, n):\n        self.t = [0] * (n + 1)\n    def add(self, i, delta):\n        while i < len(self.t):\n            self.t[i] += delta\n            i += i & -i\n    def sum(self, i):\n        s = 0\n        while i > 0:\n            s += self.t[i]\n            i -= i & -i\n        return s\n\nb = BIT(4)\nb.add(1, 1); b.add(2, 2); b.add(3, 3); b.add(4, 4)\nprint(b.sum(4) - b.sum(1))"
+    },
+    "review": {
+      "question": "树状数组查询区间 `[l, r]` 的和公式是什么？",
+      "answer": "`sum(r) - sum(l - 1)`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.bit-inversion-count.inversions",
+    "title": "离散化与逆序对统计",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.bit-inversion-count.update-query"
+    ],
+    "terms": [
+      "逆序对",
+      "坐标离散化",
+      "Fenwick Tree"
+    ],
+    "hook": "统计数组中 `i < j` 且 `a[i] > a[j]` 的逆序对时，先对元素离散化，再按顺序加入 BIT；每次新元素 `x` 前方比它大的个数就是 `已加入总数 - sum(rank[x])`。",
+    "predict": {
+      "language": "python",
+      "code": "arr = [3, 1, 2]\n# (3,1), (3,2) 共 2 对\nprint(sum(1 for i in range(len(arr)) for j in range(i + 1, len(arr)) if arr[i] > arr[j]))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "只有 (3,1) 与 (3,2) 满足左侧大于右侧。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "漏掉了 (3,2)。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "总共只有 3 个无序对，(1,2) 不是逆序对。"
+        }
+      ]
+    },
+    "pitfall": "离散化若不去重（`sorted(set(arr))`），相等元素会被映射成不同秩，导致 `sum(rank[x])` 漏计或错计相等值。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 `[2, 4, 1, 3, 5]` 的逆序对个数（提示：`(2,1)`、`(4,1)`、`(4,3)`）。",
+      "starterCode": "def count_inversions(arr):\n    ranks = {v: i + 1 for i, v in enumerate(sorted(set(arr)))}\n    t = [0] * (len(ranks) + 1)\n    def add(i):\n        while i < len(t):\n            t[i] += 1\n            i += i & -i\n    def query(i):\n        s = 0\n        while i > 0:\n            s += t[i]\n            i -= i & -i\n        return s\n    inv = 0\n    for seen, v in enumerate(arr):\n        r = ranks[v]\n        inv += 0\n        add(r)\n    return inv\n\nprint(count_inversions([2, 4, 1, 3, 5]))",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `inv += 0` 改为 `inv += seen - query(r)`，累加前方严格大于 `v` 的数量。"
+      ],
+      "solutionCode": "def count_inversions(arr):\n    ranks = {v: i + 1 for i, v in enumerate(sorted(set(arr)))}\n    t = [0] * (len(ranks) + 1)\n    def add(i):\n        while i < len(t):\n            t[i] += 1\n            i += i & -i\n    def query(i):\n        s = 0\n        while i > 0:\n            s += t[i]\n            i -= i & -i\n        return s\n    inv = 0\n    for seen, v in enumerate(arr):\n        r = ranks[v]\n        inv += seen - query(r)\n        add(r)\n    return inv\n\nprint(count_inversions([2, 4, 1, 3, 5]))"
+    },
+    "review": {
+      "question": "用 BIT 统计逆序对前为什么通常要先做 `sorted(set(arr))`？",
+      "answer": "一方面压缩值域防止数组过大，另一方面去重保证相等元素映射到同一秩，不会误判为逆序对。"
+    }
+  }
+]

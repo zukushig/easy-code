@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "networking.quic-masque-tun.mtu-overhead",
+    "title": "隧道封装开销与 PMTU 黑洞",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "MTU",
+      "WireGuard",
+      "分片"
+    ],
+    "hook": "给 IP 包再套一层 VPN/隧道头会多出 `60~80` 字节开销。若总长超过路径 MTU 且禁止分片（DF=1），包会被静默丢弃形成「PMTU 黑洞」（小包通、大网页卡死）。",
+    "predict": {
+      "language": "python",
+      "code": "mtu, overhead = 1500, 80\nprint(mtu - overhead)",
+      "options": [
+        {
+          "label": "1420",
+          "isCorrect": true,
+          "feedback": "隧道接口应配置 1420 以避免外层封包超限。"
+        },
+        {
+          "label": "1500",
+          "isCorrect": false,
+          "feedback": "未扣除隧道封装头部字节数。"
+        }
+      ]
+    },
+    "pitfall": "隧道场景下 ICMP `Fragmentation Needed` 被防火墙误拦时，客户端永远不知道要调小包长，导致 HTTPS 握手后卡死。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定物理 `mtu=1500`、封装头部 `60` 字节，计算建议的隧道 MTU（`1440`）。",
+      "starterCode": "mtu, overhead = 1500, 60\nprint(0)",
+      "expectedOutput": "1440\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `mtu - overhead`。"
+      ],
+      "solutionCode": "mtu, overhead = 1500, 60\nprint(mtu - overhead)"
+    },
+    "review": {
+      "question": "为什么 VPN 上偶发「能 ping 通小包，但打不开大网页」？",
+      "answer": "典型的 PMTU 黑洞：小 ICMP 包未超 MTU，而带满数据的 TCP 大包叠加隧道头后超限被丢弃。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.quic-masque-tun.wireguard-noise",
+    "title": "WireGuard Cryptokey 路由",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.quic-masque-tun.mtu-overhead"
+    ],
+    "terms": [
+      "WireGuard",
+      "AllowedIPs",
+      "Noise"
+    ],
+    "hook": "WireGuard 抛弃复杂证书链，把「公钥 <-> AllowedIPs」直接绑定成一张静态路由兼防火墙表，既决定发往哪个对端，也过滤来源合法性。",
+    "predict": {
+      "language": "python",
+      "code": "peers = {'10.0.0.2/32': 'pubA'}\nprint(peers['10.0.0.2/32'])",
+      "options": [
+        {
+          "label": "pubA",
+          "isCorrect": true,
+          "feedback": "发往 10.0.0.2 的包加密给 pubA，且只接受 pubA 声称的该源 IP。"
+        },
+        {
+          "label": "none",
+          "isCorrect": false,
+          "feedback": "绑定关系存在。"
+        }
+      ]
+    },
+    "pitfall": "两个 Peer 配置了重叠的 `AllowedIPs` 网段会导致回包路由错乱或握手后单向不通。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 `routes = {'10.0.0.2': 'p1', '10.0.0.3': 'p2'}` 中打印目标 `'10.0.0.3'` 对应的 Peer（`p2`）。",
+      "starterCode": "routes = {'10.0.0.2': 'p1', '10.0.0.3': 'p2'}\nprint('')",
+      "expectedOutput": "p2\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `routes['10.0.0.3']`。"
+      ],
+      "solutionCode": "routes = {'10.0.0.2': 'p1', '10.0.0.3': 'p2'}\nprint(routes['10.0.0.3'])"
+    },
+    "review": {
+      "question": "WireGuard 中 `AllowedIPs` 同时扮演哪两个角色？",
+      "answer": "发送时的目标路由选择表，以及接收时的源地址合法性校验（反向路径过滤）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "networking.quic-masque-tun.mss-clamp",
+    "title": "TCP MSS Clamping 兜底避分片",
+    "difficulty": "intermediate",
+    "prereq": [
+      "networking.quic-masque-tun.wireguard-noise"
+    ],
+    "terms": [
+      "MSS",
+      "TCP",
+      "ICMP"
+    ],
+    "hook": "在隧道边界路由器上直接改写 TCP `SYN` 包里的 MSS 字段（通常设为 `隧道MTU - 40`），从源头让两端只发不会超限的 TCP 段。",
+    "predict": {
+      "language": "python",
+      "code": "tun_mtu = 1420\nprint(tun_mtu - 40)",
+      "options": [
+        {
+          "label": "1380",
+          "isCorrect": true,
+          "feedback": "减去 20B IP 头与 20B TCP 头得到 IPv4 安全 MSS。"
+        },
+        {
+          "label": "1420",
+          "isCorrect": false,
+          "feedback": "未扣除 IP 与 TCP 基础头部。"
+        }
+      ]
+    },
+    "pitfall": "IPv6 基础头是 `40` 字节（加上 `20` 字节 TCP 头共 `60` 字节），套用 IPv4 的 `-40` 公式仍会超限。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知隧道 MTU `1400`，按 IPv4（扣 40B）计算安全 TCP MSS（`1360`）。",
+      "starterCode": "tun_mtu = 1400\nprint(0)",
+      "expectedOutput": "1360\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `tun_mtu - 40`。"
+      ],
+      "solutionCode": "tun_mtu = 1400\nprint(tun_mtu - 40)"
+    },
+    "review": {
+      "question": "为什么 MSS Clamping 能有效绕过防火墙拦截 ICMP 的 PMTU 问题？",
+      "answer": "因为它在握手阶段就把最大分段大小压进安全范围，从根源上避免后续大包产生分片需求。"
+    }
+  }
+]

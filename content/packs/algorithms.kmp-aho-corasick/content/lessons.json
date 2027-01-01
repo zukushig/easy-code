@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.kmp-aho-corasick.kmp-lps",
+    "title": "KMP 最长真前后缀数组（LPS / next）",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "KMP",
+      "LPS 数组",
+      "失配跳转"
+    ],
+    "hook": "KMP 在模式串失配时永不回退文本指针 `i`，而是查 `lps[j-1]` 直接把模式指针 `j` 跳到最长相等真前后缀的位置，将匹配复杂度稳定在 `O(N + M)`。",
+    "predict": {
+      "language": "python",
+      "code": "p = 'abab'\nprint(p[:2] == p[2:])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "'abab' 的最长相等真前后缀为 'ab'，长度为 2。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "前 2 字符与后 2 字符均为 'ab'。"
+        }
+      ]
+    },
+    "pitfall": "把「真前后缀」误算成串本身（长度等于 `M`），会导致失配时 `j` 原地死循环不前进。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算字符串 `'aaab'` 的前 3 位 `'aaa'` 的最长真前后缀长度（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "真前缀 'aa' 与真后缀 'aa' 相等，长度为 2。"
+      ],
+      "solutionCode": "print(2)"
+    },
+    "review": {
+      "question": "KMP 算法相比朴素暴力匹配为何不会退化到 O(N*M)？",
+      "answer": "文本串指针 `i` 只增不减，失配时仅通过预处理好的 LPS 表回退模式串指针 `j`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.kmp-aho-corasick.ac-trie-fail",
+    "title": "AC 自动机 = Trie + BFS Fail 指针",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.kmp-aho-corasick.kmp-lps"
+    ],
+    "terms": [
+      "Aho-Corasick",
+      "Trie",
+      "Fail 指针"
+    ],
+    "hook": "当需要在文本中**同时**查找几千个关键词（如敏感词过滤、术语高亮）时，AC 自动机把所有模式串建进一棵 Trie，再用 BFS 构造类似 KMP 的 `fail` 指针，单次扫描文本即可命中全部模式。",
+    "predict": {
+      "language": "python",
+      "code": "text = 'ushers'\nwords = {'he', 'she', 'hers'}\nhits = [w for w in words if w in text]\nprint(len(hits))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "AC 自动机一次扫描即可同时找出 he、she 与 hers。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "he 也作为 she 的后缀出现在文本中。"
+        }
+      ]
+    },
+    "pitfall": "只检查当前节点的 `is_end` 而忘记沿 `fail` 链向上检查后缀词（如匹配 `she` 时漏掉它的后缀 `he`），会导致子串漏报。",
+    "drill": {
+      "language": "python",
+      "prompt": "文本 `'abcde'` 中同时存在模式 `{'ab', 'bc', 'de', 'xy'}` 中的几个（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "ab, bc, de 均命中。"
+      ],
+      "solutionCode": "print(sum(1 for w in {'ab', 'bc', 'de', 'xy'} if w in 'abcde'))"
+    },
+    "review": {
+      "question": "AC 自动机构造 Fail 指针时为什么必须使用 BFS 而非 DFS？",
+      "answer": "因为计算深层节点的 Fail 指针时，其父节点及更浅层所有节点的 Fail 指针必须已经确定。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.kmp-aho-corasick.trie-compression",
+    "title": "词典规模较大时的内存优化",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.kmp-aho-corasick.ac-trie-fail"
+    ],
+    "terms": [
+      "Double-Array Trie",
+      "AC自动机",
+      "内存优化"
+    ],
+    "hook": "若每个 Trie 节点都存一个固定 26/128 的指针数组，中文或 Unicode 词典会把内存撑爆；工程上通常采用紧凑数组（Double-Array Trie）或子表哈希压缩。",
+    "predict": {
+      "language": "python",
+      "code": "nodes = 1000\nsparse_bytes = nodes * 128 * 8\nprint(sparse_bytes // 1024)",
+      "options": [
+        {
+          "label": "1000",
+          "isCorrect": true,
+          "feedback": "仅 1000 个稀疏节点就占掉约 1 MB 指针开销。"
+        },
+        {
+          "label": "128",
+          "isCorrect": false,
+          "feedback": "每个指针占 8 字节。"
+        }
+      ]
+    },
+    "pitfall": "用 Python 字典树直接加载十万条关键词到低端手机常驻进程，GC 压力与内存占用会非常高。",
+    "drill": {
+      "language": "python",
+      "prompt": "若用数组紧凑表示把单节点内存从 `1024` 字节压到 `16` 字节，压缩了多少倍（`64`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "64\n",
+      "validationMode": "exact",
+      "hints": [
+        "1024 / 16 = 64。"
+      ],
+      "solutionCode": "print(1024 // 16)"
+    },
+    "review": {
+      "question": "多模式匹配词典含大量稀疏字符时，为何避免给每个 Trie 节点分配定长全字符集数组？",
+      "answer": "绝大多数槽位为 null，会造成极高的内存浪费。"
+    }
+  }
+]

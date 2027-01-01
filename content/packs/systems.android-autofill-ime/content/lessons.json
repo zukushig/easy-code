@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-autofill-ime.composing-text",
+    "title": "中文拼音输入法的 Composing 组合态保护",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "IME",
+      "Composing Text",
+      "InputConnection"
+    ],
+    "hook": "用户输入中文拼音 `zhong` 还没按空格上屏时，这段文字处于 **composing（组合态）**；如果代码在每次 `onChanged` 里强行重写整个 `TextEditingController.text` 并清空 `composing`，拼音会瞬间被打断乱跳。",
+    "predict": {
+      "language": "text",
+      "code": "输入框正在拼写中文（composing 区间有效）时，为什么不能直接粗暴替换 text 且丢弃 composing？",
+      "options": [
+        {
+          "label": "会打断输入法候选词与拼音合成状态",
+          "isCorrect": true,
+          "feedback": "应尊重 value.composing，待上屏后再做格式化。"
+        },
+        {
+          "label": "会让键盘自动隐藏",
+          "isCorrect": false,
+          "feedback": "主要问题在于破坏组合态导致跳字。"
+        },
+        {
+          "label": "只影响英文输入",
+          "isCorrect": false,
+          "feedback": "中文、日文、韩文等组合式输入法最容易受影响。"
+        }
+      ]
+    },
+    "pitfall": "过滤或自动大写/加空格的 `TextInputFormatter` 一定要先判断 `composing.isValid`，或者只在提交时再规范化文本。",
+    "drill": {
+      "language": "dart",
+      "prompt": "判断 `TextEditingValue` 是否处于拼音组合态时，应该检查的属性是（`composing`）。",
+      "starterCode": "bool isComposing(bool valid) => false;",
+      "expectedOutput": "composingValid\n",
+      "validationMode": "contains",
+      "hints": [
+        "返回 `composingValid`（对应 `value.composing.isValid`）。"
+      ],
+      "solutionCode": "bool isComposing(bool composingValid) => composingValid;"
+    },
+    "review": {
+      "question": "为什么中文输入法用户在自定义输入框里有时会出现「刚打半截拼音就乱跳」？",
+      "answer": "业务在 `onChanged` 中强行重写了文本控制器内容或丢弃了 `composing` 区间。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-autofill-ime.autofill-hints",
+    "title": "用 autofillHints 与 AutofillGroup 对接密码管理器",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-autofill-ime.composing-text"
+    ],
+    "terms": [
+      "Autofill",
+      "autofillHints",
+      "AutofillGroup"
+    ],
+    "hook": "把登录表单包进 `AutofillGroup`，并分别标记 `AutofillHints.email` / `AutofillHints.username` 与 `AutofillHints.password`，Android 密码管理器才能精准一次填充账号和密码。",
+    "predict": {
+      "language": "text",
+      "code": "登录页面只给 TextField 写了中文 hintText=\"请输入密码\"，没有加 autofillHints，会怎样？",
+      "options": [
+        {
+          "label": "密码管理器可能识别不到字段用途，无法稳定自动填充",
+          "isCorrect": true,
+          "feedback": "必须依赖标准语义提示。"
+        },
+        {
+          "label": "完全不影响自动填充",
+          "isCorrect": false,
+          "feedback": "启发式猜中文文案并不可靠。"
+        },
+        {
+          "label": "会让输入框变成明文",
+          "isCorrect": false,
+          "feedback": "是否遮罩由 obscureText 控制。"
+        }
+      ]
+    },
+    "pitfall": "登录成功切换路由前，记得通知框架完成本次填充会话（如 `TextInput.finishAutofillContext()`），系统才会弹窗询问「是否保存新密码」。",
+    "drill": {
+      "language": "dart",
+      "prompt": "输出 Flutter 中用于把账号与密码输入框关联为同一组自动填充上下文的组件名（`AutofillGroup`）。",
+      "starterCode": "// 用 AutofillGroup 包裹 Column\nWidget wrap(Widget child) => child;",
+      "expectedOutput": "AutofillGroup\n",
+      "validationMode": "contains",
+      "hints": [
+        "用 `AutofillGroup(child: child)` 包裹表单。"
+      ],
+      "solutionCode": "Widget wrap(Widget child) => AutofillGroup(child: child);"
+    },
+    "review": {
+      "question": "让 Flutter 登录页完美支持系统密码管理器保存与回填，关键要配哪三件事？",
+      "answer": "`AutofillGroup` 包裹表单、字段声明 `autofillHints`，以及登录成功后调用 `TextInput.finishAutofillContext()`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-autofill-ime.ime-insets",
+    "title": "WindowInsets.ime 软键盘平滑避让",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-autofill-ime.autofill-hints"
+    ],
+    "terms": [
+      "WindowInsets",
+      "viewInsets.bottom",
+      "键盘避让"
+    ],
+    "hook": "弹窗里的输入框最怕被软键盘盖住：外层包裹 `SingleChildScrollView` 并结合底部 `MediaQuery.viewInsetsOf(context).bottom`（或原生 `WindowInsets.ime()`），键盘弹出时就能顺滑上推。",
+    "predict": {
+      "language": "text",
+      "code": "Android/Flutter 中弹出软键盘时，哪个值代表键盘当前遮挡的底部高度？",
+      "options": [
+        {
+          "label": "viewInsets.bottom（原生 WindowInsets.ime().bottom）",
+          "isCorrect": true,
+          "feedback": "会随键盘动画实时变化。"
+        },
+        {
+          "label": "viewPadding.top",
+          "isCorrect": false,
+          "feedback": "那是状态栏/刘海安全区高度。"
+        },
+        {
+          "label": "devicePixelRatio",
+          "isCorrect": false,
+          "feedback": "那是屏幕像素密度倍率。"
+        }
+      ]
+    },
+    "pitfall": "使用 `MediaQuery.of(context).viewInsets.bottom` 会订阅整个 `MediaQuery` 变更；更推荐局部订阅 `MediaQuery.viewInsetsOf(context).bottom`，减少无关重绘。",
+    "drill": {
+      "language": "dart",
+      "prompt": "输出 Flutter 局部订阅软键盘底部遮挡高度的推荐 API（`viewInsetsOf`）。",
+      "starterCode": "final bottom = MediaQuery.of(context).size.height;",
+      "expectedOutput": "viewInsetsOf\n",
+      "validationMode": "contains",
+      "hints": [
+        "改用 `MediaQuery.viewInsetsOf(context).bottom`。"
+      ],
+      "solutionCode": "final bottom = MediaQuery.viewInsetsOf(context).bottom;"
+    },
+    "review": {
+      "question": "为什么 `MediaQuery.viewInsetsOf(context).bottom` 优于 `MediaQuery.of(context).viewInsets.bottom`？",
+      "answer": "前者只订阅 `viewInsets` 变化，避免无关属性变动触发整棵子树重建。"
+    }
+  }
+]

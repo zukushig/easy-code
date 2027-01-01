@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.storage-lsm-rocksdb.memtable-wal-sstable",
+    "title": "把随机写变成纯顺序追加：WAL + MemTable + SSTable",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "LSM-Tree",
+      "MemTable",
+      "SSTable"
+    ],
+    "hook": "B-Tree 原地更新会触发大量磁盘随机 IO。**LSM-Tree（RocksDB / LevelDB）**把所有写/删/改都先追加进磁盘 **WAL** 并写入内存有序 **MemTable**，满了再**整块顺序刷盘**为只读有序 **SSTable**，写入吞吐暴涨！",
+    "predict": {
+      "language": "python",
+      "code": "ops = ['PUT', 'DEL', 'PUT']\nprint('append-only' if len(ops) == 3 else 'in-place')",
+      "options": [
+        {
+          "label": "append-only",
+          "isCorrect": true,
+          "feedback": "在 LSM 中连 DELETE 也只是追加一条墓碑（Tombstone）记录。"
+        },
+        {
+          "label": "in-place",
+          "isCorrect": false,
+          "feedback": "SSTable 一经生成完全不可变（Immutable）。"
+        }
+      ]
+    },
+    "pitfall": "在 LSM 中执行 `DELETE` 不会立刻释放磁盘空间，而是先写一条墓碑标记；要等后台 **Compaction** 合并到底层时才会真正物理清除。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `MemTable` 阈值设为 `64 MB`，每秒写入 `8 MB`，大约每几秒刷盘生成一个新的 `L0` SSTable（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "64 // 8 = 8 秒。"
+      ],
+      "solutionCode": "print(64 // 8)"
+    },
+    "review": {
+      "question": "LSM-Tree 存储引擎中的删除操作为什么需要写入“墓碑（Tombstone）”记录？",
+      "answer": "因为已落盘的 SSTable 文件是不可变的，只能通过追加墓碑标记屏蔽旧值，等后续 Compaction 时真正回收。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.storage-lsm-rocksdb.bloom-filter-read-amp",
+    "title": "用每 SSTable 一个布隆过滤器斩断无效读放大",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.storage-lsm-rocksdb.memtable-wal-sstable"
+    ],
+    "terms": [
+      "布隆过滤器",
+      "读放大",
+      "SSTable"
+    ],
+    "hook": "LSM 查一个不存在的 key，如果不做优化得逐层翻遍十几个 SSTable。RocksDB 为每个 SSTable 附带一个极小的**布隆过滤器**：只要它说“不存在”，就**100% 不在该文件里**，直接跳过磁盘 IO！",
+    "predict": {
+      "language": "python",
+      "code": "sst_files = 12\nskipped_by_bloom = 11\nprint(sst_files - skipped_by_bloom)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "布隆过滤器过滤掉了 11 个无关文件，只剩 1 次真实磁盘查询。"
+        },
+        {
+          "label": "12",
+          "isCorrect": false,
+          "feedback": "11 个已通过内存布隆过滤直接跳过。"
+        }
+      ]
+    },
+    "pitfall": "布隆过滤器存在极低**假阳性率**（可能误报“有”而多读 1 次），但绝不会假阴性；同时注意它对**范围扫描（Range Scan）**无效。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果给每个 key 配 `10 bit` 的布隆过滤器，存放 `10000` 个 key 的 SSTable 过滤器约占多少字节（`12500`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "12500\n",
+      "validationMode": "exact",
+      "hints": [
+        "100000 / 8 = 12500 字节（约 12.2 KB）。"
+      ],
+      "solutionCode": "print(10000 * 10 // 8)"
+    },
+    "review": {
+      "question": "LSM-Tree 的布隆过滤器能显著加速点查（Get），为什么不能加速区间范围查询（Range Scan）？",
+      "answer": "布隆过滤器是对单个离散 key 哈希置位，不保存键的有序关系，无法判定区间 `[a, b]` 是否为空。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.storage-lsm-rocksdb.compaction-rum-tradeoff",
+    "title": "Leveled vs Size-Tiered Compaction 的写放大与空间放大权衡",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.storage-lsm-rocksdb.bloom-filter-read-amp"
+    ],
+    "terms": [
+      "Compaction",
+      "写放大",
+      "空间放大"
+    ],
+    "hook": "后台 **Compaction** 负责合并重叠 SSTable 并清理旧版本与墓碑。**Leveled**（每层大小 10 倍递增、同层无重叠）读放大与空间放大极小，但**写放大高**；**Size-Tiered** 写放大低、吞吐极高，但最坏空间放大可达 **2x**。",
+    "predict": {
+      "language": "python",
+      "code": "levels = 4\nratio = 10\nprint(ratio ** (levels - 1))",
+      "options": [
+        {
+          "label": "1000",
+          "isCorrect": true,
+          "feedback": "每层容量 10 倍递增，4 层可覆盖比 L1 大 1000 倍的数据规模。"
+        },
+        {
+          "label": "40",
+          "isCorrect": false,
+          "feedback": "Leveled 容量是按指数倍率 10^(L-1) 增长的。"
+        }
+      ]
+    },
+    "pitfall": "在写入高峰期若后台 Compaction 跟不上 `L0` 生成速度，会触发 **Write Stall** 强制降速甚至暂停前台写入。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一个 RocksDB 实例启用了 `Size-Tiered` 压实，最坏合并瞬间磁盘需要预留大约 `2` 倍空间；若有效数据 `40 GB`，安全磁盘预算至少需多少 `GB`（`80`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "80\n",
+      "validationMode": "exact",
+      "hints": [
+        "40 * 2 = 80 GB。"
+      ],
+      "solutionCode": "print(40 * 2)"
+    },
+    "review": {
+      "question": "Leveled Compaction 与 Size-Tiered Compaction 在写放大（WA）与空间放大（SA）上的主要区别是什么？",
+      "answer": "Leveled 写放大较高但读性能好、空间放大低（约 1.1x）；Size-Tiered 写放大低但空间放大高（合并期间可达 2x）。"
+    }
+  }
+]

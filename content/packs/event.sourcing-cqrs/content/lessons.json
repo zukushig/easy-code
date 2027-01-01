@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "event.sourcing-cqrs.event-log",
+    "title": "Event Sourcing：只追加事实不覆盖历史",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Event Sourcing",
+      "不可变日志",
+      "审计"
+    ],
+    "hook": "传统数据库直接 `UPDATE balance = 50` 丢掉了「怎么变成 50 的」。事件溯源只追加不可变事件 `(+100, -50)`，当前状态由重放事件流推导出来。",
+    "predict": {
+      "language": "python",
+      "code": "events = [100, -30, -20]\nprint(sum(events))",
+      "options": [
+        {
+          "label": "50",
+          "isCorrect": true,
+          "feedback": "重放所有资金流水事件得到当前余额 50。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "未叠加后续扣款事件。"
+        }
+      ]
+    },
+    "pitfall": "账户运行 10 年攒下百万条事件时，每次读都从第 1 条重放会慢到超时；必须定期保存快照（Snapshot）加速。",
+    "drill": {
+      "language": "python",
+      "prompt": "重放账户事件 `[+200, -40, +15]`，打印当前余额（`175`）。",
+      "starterCode": "events = [200, -40, 15]\nprint(0)",
+      "expectedOutput": "175\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `sum(events)`。"
+      ],
+      "solutionCode": "events = [200, -40, 15]\nprint(sum(events))"
+    },
+    "review": {
+      "question": "Event Sourcing 相比直接覆盖写当前余额表最大的业务优势是什么？",
+      "answer": "天然保留完整可审计的历史轨迹，支持任意时间点状态回溯与新业务报表重算。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "event.sourcing-cqrs.cqrs-split",
+    "title": "CQRS 读写模型分离各司其职",
+    "difficulty": "intermediate",
+    "prereq": [
+      "event.sourcing-cqrs.event-log"
+    ],
+    "terms": [
+      "CQRS",
+      "读写分离",
+      "投影"
+    ],
+    "hook": "写模型追求业务校验严谨与强一致，读模型追求扁平宽表与毫秒查询。CQRS 允许两者使用完全不同的数据结构与存储（如 PG 写 + ES 读）。",
+    "predict": {
+      "language": "python",
+      "code": "models = {'command': 'write_db', 'query': 'read_view'}\nprint(models['query'])",
+      "options": [
+        {
+          "label": "read_view",
+          "isCorrect": true,
+          "feedback": "查询端直接读预先投影好的宽表视图。"
+        },
+        {
+          "label": "write_db",
+          "isCorrect": false,
+          "feedback": "命令端才走写库。"
+        }
+      ]
+    },
+    "pitfall": "采用异步投影构建读模型后，用户刚提交完表单立刻刷新可能短暂看不到新数据（最终一致延迟），UI 需要做乐观更新过渡。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印 `'command->write,query->read'` 中负责高并发列表查询的端名（`query`）。",
+      "starterCode": "pairs = {'command': 'write', 'query': 'read'}\nprint('')",
+      "expectedOutput": "query\n",
+      "validationMode": "exact",
+      "hints": [
+        "读侧对应 `'query'`。"
+      ],
+      "solutionCode": "pairs = {'command': 'write', 'query': 'read'}\nprint('query')"
+    },
+    "review": {
+      "question": "CQRS 读写分离通常需要面对什么一致性取舍？",
+      "answer": "写端落盘后异步同步给读投影存在短暂延迟，系统需要接受最终一致性并在前端合理处理过渡状态。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "event.sourcing-cqrs.snapshot-replay",
+    "title": "Snapshot 快照截断重放耗时",
+    "difficulty": "intermediate",
+    "prereq": [
+      "event.sourcing-cqrs.cqrs-split"
+    ],
+    "terms": [
+      "Snapshot",
+      "重放",
+      "性能优化"
+    ],
+    "hook": "在第 1000 条事件打一个余额快照 `bal=500`，之后读状态只需从快照开始重放第 `1001` 条之后的少量增量事件。",
+    "predict": {
+      "language": "python",
+      "code": "snap_bal = 500\ntail_events = [20, -10]\nprint(snap_bal + sum(tail_events))",
+      "options": [
+        {
+          "label": "510",
+          "isCorrect": true,
+          "feedback": "仅重放 2 条增量事件即可还原最新状态 510。"
+        },
+        {
+          "label": "500",
+          "isCorrect": false,
+          "feedback": "忘了累加快照后的尾部事件。"
+        }
+      ]
+    },
+    "pitfall": "只保存快照却删掉历史事件会丧失事件溯源的审计与重新投影能力；快照仅仅是可丢弃的读加速缓存。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知快照 `snap=100`、增量事件 `[30, -5, 10]`，打印最新状态（`135`）。",
+      "starterCode": "snap, tail = 100, [30, -5, 10]\nprint(0)",
+      "expectedOutput": "135\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `snap + sum(tail)`。"
+      ],
+      "solutionCode": "snap, tail = 100, [30, -5, 10]\nprint(snap + sum(tail))"
+    },
+    "review": {
+      "question": "事件溯源系统里的快照（Snapshot）删掉后数据会丢失吗？",
+      "answer": "不会，真相源永远是不可变的完整事件日志，快照只是加速启动/读取的可重建缓存。"
+    }
+  }
+]

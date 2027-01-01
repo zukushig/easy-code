@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-io-uring-sqe-cqe.sqe-cqe-lifecycle",
+    "title": "SQE 提交项与 CQE 完成项通过 user_data 配对",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "SQE",
+      "CQE",
+      "user_data"
+    ],
+    "hook": "`io_uring` 异步请求可能**乱序完成**。提交时往 SQE 填入 `user_data`（常存请求 ID 或上下文指针），收割 CQE 时原样读回 `cqe->user_data` 就能精确匹配是哪个任务完成了。",
+    "predict": {
+      "language": "python",
+      "code": "sqe_ud = 42\ncqe_ud = sqe_ud\ncqe_res = 4096\nprint(cqe_ud, cqe_res)",
+      "options": [
+        {
+          "label": "42 4096",
+          "isCorrect": true,
+          "feedback": "内核把提交时的 user_data 原样带回完成队列，并给出读取字节数 4096。"
+        },
+        {
+          "label": "0 4096",
+          "isCorrect": false,
+          "feedback": "内核不会清空 user_data。"
+        }
+      ]
+    },
+    "pitfall": "处理完一个 CQE 后忘记调用 `io_uring_cqe_seen()` 推进完成队列头指针，会导致同一条事件无限重复读取且队列很快写满。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果一批提交了 `16` 个异步读 SQE，目前收割了 `11` 个 CQE，还有几个请求仍在内核在途（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "16 - 11 = 5。"
+      ],
+      "solutionCode": "print(16 - 11)"
+    },
+    "review": {
+      "question": "`io_uring` 中提交队列（SQE）和完成队列（CQE）之间靠什么字段关联？",
+      "answer": "`user_data`（由应用层自定义填入的 64 位标识符或上下文指针）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-io-uring-sqe-cqe.sqpoll-mode",
+    "title": "SQPOLL 内核轮询线程实现零系统调用提交",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linux-io-uring-sqe-cqe.sqe-cqe-lifecycle"
+    ],
+    "terms": [
+      "IORING_SETUP_SQPOLL",
+      "零系统调用",
+      "核绑定"
+    ],
+    "hook": "极端高吞吐场景可开启 `IORING_SETUP_SQPOLL`：内核拉起一个专用轮询线程不断盯住 SQ 环。只要用户态持续喂新任务，甚至连 `io_uring_enter` 系统调用都可以完全省略。",
+    "predict": {
+      "language": "python",
+      "code": "busy_io = True\nsyscalls_needed = 0 if busy_io else 1\nprint(syscalls_needed)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "持续高负载下 SQPOLL 内核线程自动消费 SQ，无需 syscall。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "只有空闲休眠后重新唤醒才需要 syscall。"
+        }
+      ]
+    },
+    "pitfall": "在低 QPS 或单核机器上盲目开 `SQPOLL`，白占一个满载内核轮询核反而浪费 CPU 与电量。",
+    "drill": {
+      "language": "python",
+      "prompt": "某高频存储引擎在持续满载 `1` 秒内完成 `50000` 次 I/O，若 `SQPOLL` 全程未休眠，提交阶段发起几次 `io_uring_enter`（`0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "持续活跃时零系统调用。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "为什么不建议在低流量服务或小核数机器上随便开启 `IORING_SETUP_SQPOLL`？",
+      "answer": "因为它需要额外占用一个内核轮询线程持续消耗 CPU。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.linux-io-uring-sqe-cqe.registered-buffers",
+    "title": "固定缓冲区（Fixed Buffers）跳过重复页表映射",
+    "difficulty": "advanced",
+    "prereq": [
+      "systems.linux-io-uring-sqe-cqe.sqpoll-mode"
+    ],
+    "terms": [
+      "Fixed Buffers",
+      "Registered Files",
+      "零拷贝"
+    ],
+    "hook": "每次 I/O 都让内核重新锁页映射用户缓冲开销不小。通过 `io_uring_register_buffers` 预先把一批缓冲区固定注册进内核，后续读写直接传索引号即可跳过重复地址验证与锁页。",
+    "predict": {
+      "language": "python",
+      "code": "buf_count = 16\nbuf_kb = 64\nprint(buf_count * buf_kb)",
+      "options": [
+        {
+          "label": "1024",
+          "isCorrect": true,
+          "feedback": "预注册 16 块 64KB 缓冲共占用 1024KB（1MB）固定内存。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "需要乘以缓冲区个数 16。"
+        }
+      ]
+    },
+    "pitfall": "注册固定缓冲会真实锁住物理内存页（受 `RLIMIT_MEMLOCK` 限制），别把几十 GB 全都注册进去。",
+    "drill": {
+      "language": "python",
+      "prompt": "预注册 `8` 个固定缓冲，每个 `32` KB，共锁住多少 KB 内存（`256`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "256\n",
+      "validationMode": "exact",
+      "hints": [
+        "8 * 32 = 256。"
+      ],
+      "solutionCode": "print(8 * 32)"
+    },
+    "review": {
+      "question": "`io_uring` 中提前注册 Fixed Buffers 的主要性能收益是什么？",
+      "answer": "省去每次 I/O 时内核重复执行的用户空间页表验证与页面 pinning（锁页）开销。"
+    }
+  }
+]

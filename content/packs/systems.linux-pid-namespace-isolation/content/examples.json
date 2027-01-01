@@ -1,230 +1,38 @@
 [
   {
-    "id": "ex.systems.linux-pid-namespace-isolation.pid-1-init.demo",
+    "id": "ex.systems.linux-pid-namespace-isolation.container-pid1.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "容器内 PID 1 语义示例",
-      "en": "Namespace PID 1 Semantics Demo"
+      "zh-CN": "容器内 PID 1 的信号语义与僵尸回收职责 · 微练"
     },
     "explanation": {
-      "zh-CN": "新 PID 命名空间内首个进程编号为 1 并承担收割孤儿责任。",
-      "en": "First process in a PID namespace becomes PID 1 and reaps orphans."
+      "zh-CN": "如果 `docker stop` 宽限期 `10` 秒内 PID 1 一直忽略 `SIGTERM`，`5` 次优雅发版滚动停机至少白等多少秒（`50`）。"
     },
-    "code": "host_pid, ns_pid = 14820, 1\nprint(ns_pid == 1 and host_pid > ns_pid)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "50\n"
   },
   {
-    "id": "ex.systems.linux-pid-namespace-isolation.pid-1-init.exercise",
+    "id": "ex.systems.linux-pid-namespace-isolation.tini-init.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "容器内 PID 1 语义练习",
-      "en": "Namespace PID 1 Semantics Exercise"
+      "zh-CN": "使用 tini / --init 转发信号并收割僵尸 · 微练"
     },
     "explanation": {
-      "zh-CN": "运行并核对容器内 PID 1 语义输出。",
-      "en": "Run and verify output for Namespace PID 1 Semantics."
+      "zh-CN": "如果一个僵尸进程占一个进程表项，容器启动 `tini` 并清理掉 `12` 个遗留孤儿后，残留僵尸数是几个（`0`）。"
     },
-    "code": "print(1 == 1)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "0\n"
   },
   {
-    "id": "ex.systems.linux-pid-namespace-isolation.nested-tree.demo",
+    "id": "ex.systems.linux-pid-namespace-isolation.remount-proc.drill",
     "language": "python",
-    "languageVersion": "3.12",
     "title": {
-      "zh-CN": "嵌套 PID 层级映射示例",
-      "en": "Nested PID Mapping Demo"
+      "zh-CN": "必须重新挂载 /proc 才能让 ps/top 反映隔离视图 · 微练"
     },
     "explanation": {
-      "zh-CN": "父命名空间仍可见子空间进程并拥有独立的宿主机 PID。",
-      "en": "Parent namespaces see child processes under distinct host PIDs."
+      "zh-CN": "完全隔离的容器进程列表通常需协同 `PID Namespace` + `Mount Namespace` + 重挂 `/proc` 共几个要素（`3`）。"
     },
-    "code": "mapping = {1: 14820, 2: 14821}\nprint(mapping[1], mapping[2])",
-    "expectedOutput": "14820 14821\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-pid-namespace-isolation.nested-tree.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "嵌套 PID 层级映射练习",
-      "en": "Nested PID Mapping Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对嵌套 PID 层级映射输出。",
-      "en": "Run and verify output for Nested PID Mapping."
-    },
-    "code": "print(len({1: 14820, 2: 14821}))",
-    "expectedOutput": "2\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-pid-namespace-isolation.proc-remount.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "隔离挂载 /proc示例",
-      "en": "Isolated /proc Mount Demo"
-    },
-    "explanation": {
-      "zh-CN": "进入新命名空间后重新挂载 /proc 避免泄露宿主机进程列表。",
-      "en": "Remount /proc inside the namespace to hide host processes."
-    },
-    "code": "flags = ['CLONE_NEWPID', 'MS_PRIVATE']\nprint('CLONE_NEWPID' in flags)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-pid-namespace-isolation.proc-remount.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "隔离挂载 /proc练习",
-      "en": "Isolated /proc Mount Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对隔离挂载 /proc输出。",
-      "en": "Run and verify output for Isolated /proc Mount."
-    },
-    "code": "print(len(['CLONE_NEWPID', 'MS_PRIVATE']))",
-    "expectedOutput": "2\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-pid-namespace-isolation.sig-isolation.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "信号边界隔离示例",
-      "en": "Signal Boundary Isolation Demo"
-    },
-    "explanation": {
-      "zh-CN": "子命名空间无法向宿主机或兄弟空间的 PID 发送信号。",
-      "en": "Child processes cannot signal host or sibling namespaces."
-    },
-    "code": "same_ns = False\nprint(same_ns)",
-    "expectedOutput": "False\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-pid-namespace-isolation.sig-isolation.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "信号边界隔离练习",
-      "en": "Signal Boundary Isolation Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对信号边界隔离输出。",
-      "en": "Run and verify output for Signal Boundary Isolation."
-    },
-    "code": "print(not False)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-pid-namespace-isolation.zombie-reap.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "僵尸进程回收示例",
-      "en": "Zombie Process Reaping Demo"
-    },
-    "explanation": {
-      "zh-CN": "最小化 init 需循环调用 waitpid 防止僵尸进程耗尽表项。",
-      "en": "Minimal PID 1 must reap exited children to avoid zombie leaks."
-    },
-    "code": "zombies = [101, 102]\nwhile zombies: zombies.pop()\nprint(len(zombies))",
-    "expectedOutput": "0\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-pid-namespace-isolation.zombie-reap.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "僵尸进程回收练习",
-      "en": "Zombie Process Reaping Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对僵尸进程回收输出。",
-      "en": "Run and verify output for Zombie Process Reaping."
-    },
-    "code": "print(0 == 0)",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-pid-namespace-isolation.sandbox-combo.demo",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "组合命名空间沙箱示例",
-      "en": "Combined Sandbox Flags Demo"
-    },
-    "explanation": {
-      "zh-CN": "与 mount/net/user namespace 组合构成轻量级代码执行隔离。",
-      "en": "Combine with mount/net/user namespaces for lightweight sandboxing."
-    },
-    "code": "ns = {'pid', 'mnt', 'net', 'user'}\nprint({'pid', 'net'}.issubset(ns))",
-    "expectedOutput": "True\n",
-    "runtimeId": "python",
-    "purpose": "demo",
-    "verificationStatus": "executed",
-    "annotations": []
-  },
-  {
-    "id": "ex.systems.linux-pid-namespace-isolation.sandbox-combo.exercise",
-    "language": "python",
-    "languageVersion": "3.12",
-    "title": {
-      "zh-CN": "组合命名空间沙箱练习",
-      "en": "Combined Sandbox Flags Exercise"
-    },
-    "explanation": {
-      "zh-CN": "运行并核对组合命名空间沙箱输出。",
-      "en": "Run and verify output for Combined Sandbox Flags."
-    },
-    "code": "print(len({'pid', 'mnt', 'net', 'user'}))",
-    "expectedOutput": "4\n",
-    "runtimeId": "python",
-    "purpose": "exercise",
-    "verificationStatus": "executed",
-    "annotations": []
+    "code": "print(0)",
+    "expectedOutput": "3\n"
   }
 ]

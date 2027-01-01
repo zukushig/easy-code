@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-attest.verified-boot",
+    "title": "Verified Boot 四种启动信任状态",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Verified Boot",
+      "deviceLocked",
+      "Bootloader"
+    ],
+    "hook": "Android 启动链校验结果记录在硬件证明扩展的 `rootOfTrust` 中：出厂未篡改系统为 `Verified`（Green），自签ROM为 `SelfSigned`（Yellow），解锁未验签为 `Unverified`（Orange），损坏为 `Failed`（Red）。",
+    "predict": {
+      "language": "python",
+      "code": "states = {'Verified': 'green', 'Unverified': 'orange'}\nprint(states['Verified'])",
+      "options": [
+        {
+          "label": "green",
+          "isCorrect": true,
+          "feedback": "Green（Verified）代表完整通过官方启动链校验。"
+        },
+        {
+          "label": "orange",
+          "isCorrect": false,
+          "feedback": "Orange 表示 Bootloader 已解锁。"
+        }
+      ]
+    },
+    "pitfall": "只看 `verifiedBootState == Verified` 而不检查 `deviceLocked == true`，容易漏掉异常中间状态。",
+    "drill": {
+      "language": "python",
+      "prompt": "当 `boot_state='Verified'` 且 `device_locked=True` 时是否视为完全可信启动（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "两个条件均成立。"
+      ],
+      "solutionCode": "print('Verified' == 'Verified' and True)"
+    },
+    "review": {
+      "question": "Verified Boot 中 `deviceLocked = false` 通常意味着什么？",
+      "answer": "设备的 Bootloader 已被解锁，可能刷入了未受官方签名的系统镜像。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-attest.patch-level",
+    "title": "核对 osPatchLevel 安全补丁基线",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-safetynet-attest.verified-boot"
+    ],
+    "terms": [
+      "osPatchLevel",
+      "安全补丁",
+      "基线策略"
+    ],
+    "hook": "硬件证明证书同时包含 `osVersion` 与 `osPatchLevel`（如 `202608`），高合规应用（金融/政务）可据此提示老旧未打补丁的设备及时升级系统。",
+    "predict": {
+      "language": "python",
+      "code": "patch = 202608\nmin_patch = 202501\nprint(patch >= min_patch)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "2026 年 8 月补丁高于 2025 年 1 月最低基线。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "202608 >= 202501。"
+        }
+      ]
+    },
+    "pitfall": "把 `osPatchLevel` 基线卡得太紧（如必须当月补丁），会瞬间挡掉一大批推送较慢的合法品牌手机。",
+    "drill": {
+      "language": "python",
+      "prompt": "比较设备补丁 `202405` 与最低基线 `202501`，返回 `update` 否则 `ok`（`update`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "update\n",
+      "validationMode": "exact",
+      "hints": [
+        "202405 < 202501。"
+      ],
+      "solutionCode": "print('ok' if 202405 >= 202501 else 'update')"
+    },
+    "review": {
+      "question": "为什么设定 `osPatchLevel` 安全补丁基线时应留出合理宽限窗口？",
+      "answer": "不同厂商和机型的安全补丁推送周期存在数月差异，过严会误伤正常设备。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-safetynet-attest.safetynet-migration",
+    "title": "从旧 SafetyNet 迁移到 Play Integrity",
+    "difficulty": "beginner",
+    "prereq": [
+      "security.android-safetynet-attest.patch-level"
+    ],
+    "terms": [
+      "SafetyNet",
+      "Play Integrity",
+      "迁移"
+    ],
+    "hook": "旧版 `SafetyNet Attestation API` 已正式废弃停用，所有新项目与存量应用均必须迁移至 `Play Integrity API` 获取标准设备与应用完整性裁决。",
+    "predict": {
+      "language": "python",
+      "code": "api = 'Play Integrity'\nprint(api != 'SafetyNet')",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "Play Integrity 是官方唯一持续维护的继任方案。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "SafetyNet 已被弃用。"
+        }
+      ]
+    },
+    "pitfall": "照搬多年前网上的旧博客继续集成 SafetyNet，会在上线后发现服务端验证直接失效。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断状态 `'deprecated'` 是否需要迁移（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "已废弃 API 需要迁移。"
+      ],
+      "solutionCode": "print('deprecated' == 'deprecated')"
+    },
+    "review": {
+      "question": "Google 官方用来替代已废弃 SafetyNet Attestation 的新 API 是什么？",
+      "answer": "Play Integrity API。"
+    }
+  }
+]

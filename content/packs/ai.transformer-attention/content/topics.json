@@ -1,176 +1,71 @@
 [
   {
-    "id": "attn.scaled.dot",
-    "domain": "ai",
+    "id": "ai.transformer-attention.scaled-dot-product-sqrt-d",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "缩放点积注意力与 Softmax 归一化",
-      "en": "Scaled Dot-Product Attention"
+      "zh-CN": "注意力为什么要除以 sqrt(d_k) 防止 Softmax 梯度消失"
     },
     "summary": {
-      "zh-CN": "点积除以 sqrt(d_k) 防止维度增大后 Softmax 梯度消失。",
-      "en": "Divide dot product by sqrt(d_k) to prevent softmax saturation."
+      "zh-CN": "若 `Q`、`K` 各分量独立同分布均值为 0、方差为 1，点积 `Q · K^T` 的方差会膨胀到 **`d_k`**。当 `d_k = 128` 时点积值动辄冲到 ±30，Softmax 会变成极端 one-hot 导致梯度接近 0！除以 **`sqrt(d_k)`** 把方差拉回 `1`。"
     },
     "objectives": [
       {
-        "zh-CN": "计算 2 维 Query 与两键向量的缩放注意力权重",
-        "en": "Compute scaled attention weights for 2D query and keys"
+        "zh-CN": "Transformer 注意力公式中除以 `sqrt(d_k)` 的统计意义是什么？"
       }
     ],
     "termIds": [
-      "term.attn-scaled"
+      "term.Scaled Dot-Product",
+      "term.Softmax 饱和",
+      "term.方差稳定"
     ],
     "exampleIds": [
-      "ex.attn.scaled.dot.demo"
-    ],
-    "exerciseIds": [
-      "ex.attn.scaled.dot.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.transformer-attention.scaled-dot-product-sqrt-d.drill"
+    ]
   },
   {
-    "id": "attn.causal.mask",
-    "domain": "ai",
-    "difficulty": "beginner",
+    "id": "ai.transformer-attention.prefill-vs-decode",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "自回归因果下三角掩码",
-      "en": "Causal Lower-Triangular Mask"
+      "zh-CN": "Prefill（计算密集）与 Decode（访存密集）双阶段特性"
     },
     "summary": {
-      "zh-CN": "将未来位置分数设为负无穷，使 Softmax 后未来词权重严格为 0。",
-      "en": "Mask future positions to -inf so post-softmax weights equal 0."
+      "zh-CN": "LLM 推理分两幕：**Prefill（首字预填充）**一次并行吃进全部提示词，算力打满，决定 **TTFT（首字延迟）**；**Decode（逐词解码）**一次只吐 1 个 token，带宽打满，决定 **TPOT（生成流速）**。"
     },
     "objectives": [
       {
-        "zh-CN": "生成 3x3 因果掩码矩阵并统计允许关注位置数",
-        "en": "Build 3x3 causal mask and count unmasked positions"
+        "zh-CN": "LLM 推理的 Prefill 阶段和 Decode 阶段分别受限于什么硬件瓶颈？"
       }
     ],
     "termIds": [
-      "term.attn-causal"
+      "term.Prefill",
+      "term.Decode",
+      "term.TTFT / TPOT"
     ],
     "exampleIds": [
-      "ex.attn.causal.mask.demo"
-    ],
-    "exerciseIds": [
-      "ex.attn.causal.mask.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.transformer-attention.prefill-vs-decode.drill"
+    ]
   },
   {
-    "id": "attn.rope.rotary",
-    "domain": "ai",
+    "id": "ai.transformer-attention.flash-attention-tiling",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "RoPE 旋转位置编码二维旋转不变性",
-      "en": "Rotary Position Embedding (RoPE)"
+      "zh-CN": "FlashAttention 分块 IO 感知计算消除 O(N^2) 显存读写"
     },
     "summary": {
-      "zh-CN": "将向量两两分组按位置角旋转，使点积仅依赖于相对位置差 (m - n)。",
-      "en": "Rotate 2D pairs by position angle so dot product depends on m - n."
+      "zh-CN": "朴素注意力把完整的 `N x N` 注意力矩阵写回慢速 HBM 显存，长序列瞬间 OOM。**FlashAttention** 把 `Q, K, V` 切成小块塞进超快片上 **SRAM**，用 **Online Softmax** 边算边归约，显存骤降为 **`O(N)`** 且数学结果**完全精确无损**。"
     },
     "objectives": [
       {
-        "zh-CN": "验证二维向量旋转相同角度差后的点积一致性",
-        "en": "Verify dot product invariance under relative angle rotation"
+        "zh-CN": "FlashAttention 的加速本质是近似削减了计算量，还是优化了硬件访存？"
       }
     ],
     "termIds": [
-      "term.attn-rope"
+      "term.FlashAttention",
+      "term.Tiling",
+      "term.Online Softmax"
     ],
     "exampleIds": [
-      "ex.attn.rope.rotary.demo"
-    ],
-    "exerciseIds": [
-      "ex.attn.rope.rotary.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "attn.kv.cache",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "KV Cache 解码步增量追加复用",
-      "en": "KV Cache Incremental Decode Reuse"
-    },
-    "summary": {
-      "zh-CN": "自回归每步只计算新 token 的 K/V 并追加到缓存，避免历史前缀重复投影。",
-      "en": "Compute K/V only for the newest token and append to cached history."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟 3 步解码后 KV Cache 长度与节省计算量",
-        "en": "Track KV Cache length growth across 3 decode steps"
-      }
-    ],
-    "termIds": [
-      "term.attn-kvcache"
-    ],
-    "exampleIds": [
-      "ex.attn.kv.cache.demo"
-    ],
-    "exerciseIds": [
-      "ex.attn.kv.cache.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "attn.topp.nucleus",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Top-p (Nucleus) 核采样截断",
-      "en": "Top-p Nucleus Sampling"
-    },
-    "summary": {
-      "zh-CN": "按概率降序累加直至首次达到阈值 p，剔除长尾低概率噪声词元。",
-      "en": "Sort probabilities descending and keep smallest prefix summing to >= p."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对降序概率分布执行 p=0.8 的核截断",
-        "en": "Apply p=0.8 nucleus truncation on sorted probabilities"
-      }
-    ],
-    "termIds": [
-      "term.attn-topp"
-    ],
-    "exampleIds": [
-      "ex.attn.topp.nucleus.demo"
-    ],
-    "exerciseIds": [
-      "ex.attn.topp.nucleus.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "attn.bpe.merge",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "BPE 字节对高频相邻符号合并",
-      "en": "Byte-Pair Encoding (BPE) Merge"
-    },
-    "summary": {
-      "zh-CN": "统计语料中出现频次最高的相邻字符对并迭代合并为新子词单元。",
-      "en": "Iteratively merge the most frequent adjacent symbol pair into a subword."
-    },
-    "objectives": [
-      {
-        "zh-CN": "找出一轮语料中最高频相邻字符对并执行合并",
-        "en": "Find most frequent adjacent pair and merge in BPE step"
-      }
-    ],
-    "termIds": [
-      "term.attn-bpe"
-    ],
-    "exampleIds": [
-      "ex.attn.bpe.merge.demo"
-    ],
-    "exerciseIds": [
-      "ex.attn.bpe.merge.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.transformer-attention.flash-attention-tiling.drill"
+    ]
   }
 ]

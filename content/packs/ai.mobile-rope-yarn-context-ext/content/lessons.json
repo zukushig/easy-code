@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rope-yarn-context-ext.linear-pi-limit",
+    "title": "线性位置插值（PI）缩放位置索引",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "Position Interpolation",
+      "scale",
+      "外推"
+    ],
+    "hook": "将训练上下文 `L=2048` 扩展到 `L'=8192`（扩展因子 `s=4`）时，简单线性插值把所有位置除以 `s`，防止角度超出训练见过范围，但会压缩高频维度的局部区分度。",
+    "predict": {
+      "language": "python",
+      "code": "pos, s = 4096, 4\nprint(pos // s)",
+      "options": [
+        {
+          "label": "1024",
+          "isCorrect": true,
+          "feedback": "位置 4096 被缩放回训练内熟悉的 1024。"
+        },
+        {
+          "label": "4096",
+          "isCorrect": false,
+          "feedback": "线性插值会将位置除以扩展因子 s。"
+        }
+      ]
+    },
+    "pitfall": "对未经微调或未调整 `attention scale` 的模型直接做大倍率外推，会导致注意力熵飙升、回答发散。",
+    "drill": {
+      "language": "python",
+      "prompt": "上下文从 `4096` 扩展到 `32768`，扩展因子 `s` 是多少（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "32768 / 4096 = 8。"
+      ],
+      "solutionCode": "print(32768 // 4096)"
+    },
+    "review": {
+      "question": "简单线性位置插值（PI）扩展上下文长度时有什么副作用？",
+      "answer": "统一缩小所有频率会挤扁相邻 token 的高频旋转差，削弱局部短距离注意力分辨率。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rope-yarn-context-ext.ntk-by-parts",
+    "title": "YaRN 分频插值保留高频局部细节",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-rope-yarn-context-ext.linear-pi-limit"
+    ],
+    "terms": [
+      "YaRN",
+      "NTK-by-parts",
+      "高低频分离"
+    ],
+    "hook": "YaRN 按维度波长分层处理：高频维度（短周期，管相邻词序）保持**不插值**；低频维度（长周期，管全局距离）执行**线性插值**；中频平滑过渡。",
+    "predict": {
+      "language": "python",
+      "code": "bands = ['high_freq_keep', 'mid_blend', 'low_freq_interp']\nprint(bands[0])",
+      "options": [
+        {
+          "label": "high_freq_keep",
+          "isCorrect": true,
+          "feedback": "高频维度保留原始分辨率，不破坏局部语法感知。"
+        },
+        {
+          "label": "low_freq_interp",
+          "isCorrect": false,
+          "feedback": "低频才做插值缩放。"
+        }
+      ]
+    },
+    "pitfall": "配置 YaRN 时把高低频判断阈值写反，结果把高频压扁、把低频外推爆炸，效果比简单 PI 还差。",
+    "drill": {
+      "language": "python",
+      "prompt": "YaRN 将维度分为高频、中频、低频共几个频带（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "高频 + 中频 + 低频 = 3。"
+      ],
+      "solutionCode": "print(3)"
+    },
+    "review": {
+      "question": "YaRN 相比均匀线性位置插值的主要改进是什么？",
+      "answer": "对不同频率维度差异化处理（保留高频、插值低频、平滑中频），兼顾长距离外推与局部精度。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-rope-yarn-context-ext.attn-temp-scale",
+    "title": "注意力温度缩放 sqrt(t) 稳定长序列熵",
+    "difficulty": "advanced",
+    "prereq": [
+      "ai.mobile-rope-yarn-context-ext.ntk-by-parts"
+    ],
+    "terms": [
+      "Attention Scaling",
+      "Softmax 熵",
+      "mscale"
+    ],
+    "hook": "上下文拉长数倍后，Softmax 分母变大容易使注意力分布过度平坦。YaRN 引入经验缩放因子 `mscale ≈ 0.1 * ln(s) + 1.0` 乘在 Q/K 上，恢复锐利度。",
+    "predict": {
+      "language": "python",
+      "code": "import math\ns = 4\nmscale = 0.1 * math.log(s) + 1.0\nprint(round(mscale, 2))",
+      "options": [
+        {
+          "label": "1.14",
+          "isCorrect": true,
+          "feedback": "0.1 * ln(4) + 1.0 ≈ 1.14，适度拉尖注意力分布。"
+        },
+        {
+          "label": "1.0",
+          "isCorrect": false,
+          "feedback": "当 s > 1 时 mscale 会略大于 1。"
+        }
+      ]
+    },
+    "pitfall": "修改了 RoPE 频率却忘记应用 `mscale`，长文档问答中关键句子的注意力权重容易被噪声稀释。",
+    "drill": {
+      "language": "python",
+      "prompt": "扩展因子 `s=1`（不扩展）时，`0.1 * ln(1) + 1.0` 等于多少（`1.0`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "1.0\n",
+      "validationMode": "exact",
+      "hints": [
+        "ln(1) = 0。"
+      ],
+      "solutionCode": "import math\nprint(round(0.1 * math.log(1) + 1.0, 1))"
+    },
+    "review": {
+      "question": "YaRN 在扩展上下文长度时引入 `mscale` 缩放因子的目的是什么？",
+      "answer": "补偿长序列 Softmax 分布变平导致的注意力熵升高，保持关键信息的聚焦能力。"
+    }
+  }
+]

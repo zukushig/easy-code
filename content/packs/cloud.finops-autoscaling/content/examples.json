@@ -1,218 +1,38 @@
 [
   {
-    "id": "ex.finops.k8s.hpa.demo",
-    "topicId": "finops.k8s.hpa",
+    "id": "ex.cloud.finops-autoscaling.hpa-math.drill",
     "language": "python",
-    "purpose": "demo",
     "title": {
-      "zh-CN": "Kubernetes HPA 目标利用率副本计算演示",
-      "en": "Kubernetes HPA Replica Calculation Demo"
+      "zh-CN": "HPA 目标利用率副本计算公式 · 微练"
     },
-    "code": "import math\ncur = 4; cur_cpu = 90; target_cpu = 60\ndesired = math.ceil(cur * (cur_cpu / target_cpu))\nprint(desired)",
     "explanation": {
-      "zh-CN": "desiredReplicas = ceil(currentReplicas * currentMetric / desiredMetric)，带冷却防抖。",
-      "en": "desired = ceil(current * currentVal / targetVal) scales pods to match load."
+      "zh-CN": "计算 `current=2, cur_cpu=90, target_cpu=60` 时 HPA 期望的副本数（打印整数 `3`）。"
     },
-    "expectedOutput": "6",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "code": "import math\ncurrent, cur_cpu, target_cpu = 2, 90, 60\nprint(current)",
+    "expectedOutput": "3\n"
   },
   {
-    "id": "ex.finops.k8s.hpa.exercise",
-    "topicId": "finops.k8s.hpa",
+    "id": "ex.cloud.finops-autoscaling.requests-limits.drill",
     "language": "python",
-    "purpose": "exercise",
     "title": {
-      "zh-CN": "Kubernetes HPA 目标利用率副本计算自测",
-      "en": "Kubernetes HPA Replica Calculation Check"
+      "zh-CN": "Requests 调度与 Limits 防 OOM · 微练"
     },
-    "code": "print(4 * 90 // 60)",
     "explanation": {
-      "zh-CN": "当前 4 副本 CPU 90%、目标 60% 时计算期望扩容副本数",
-      "en": "Compute HPA desired replicas for 4 pods at 90% vs 60% target"
+      "zh-CN": "给定节点剩余 CPU `2500m`、每个 Pod 请求 `500m`，打印最多可调度副本数（`5`）。"
     },
-    "expectedOutput": "6",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "code": "node_cpu, pod_cpu = 2500, 500\nprint(0)",
+    "expectedOutput": "5\n"
   },
   {
-    "id": "ex.finops.spot.eviction.demo",
-    "topicId": "finops.spot.eviction",
+    "id": "ex.cloud.finops-autoscaling.spot-cost.drill",
     "language": "python",
-    "purpose": "demo",
     "title": {
-      "zh-CN": "Spot 抢占式实例 2 分钟优雅驱逐演示",
-      "en": "Spot Instance Graceful Eviction Demo"
+      "zh-CN": "Spot 抢占实例混部降本 · 微练"
     },
-    "code": "total_cost = 1000.0; spot_ratio = 0.7; spot_discount = 0.7\nactual = total_cost * ((1 - spot_ratio) + spot_ratio * (1 - spot_discount))\nprint(round(actual, 1))",
     "explanation": {
-      "zh-CN": "收到回收通知后立即标记节点不可调度并从 LB 摘流，在 120s 窗口内排空在途请求。",
-      "en": "Cordon node, deregister from LB, and drain inflight tasks within 120s notice."
+      "zh-CN": "对比 10 台全按需（单价 10）与 4 按需 + 6 Spot（单价 3），打印节省的费用（`42`）。"
     },
-    "expectedOutput": "510.0",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
-  },
-  {
-    "id": "ex.finops.spot.eviction.exercise",
-    "topicId": "finops.spot.eviction",
-    "language": "python",
-    "purpose": "exercise",
-    "title": {
-      "zh-CN": "Spot 抢占式实例 2 分钟优雅驱逐自测",
-      "en": "Spot Instance Graceful Eviction Check"
-    },
-    "code": "print(round(1000 - 510, 1))",
-    "explanation": {
-      "zh-CN": "计算无状态工作负载混用 70% Spot 实例后的月度折扣节省",
-      "en": "Compute cost savings with 70% Spot fleet at 70% discount"
-    },
-    "expectedOutput": "490",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
-  },
-  {
-    "id": "ex.finops.commit.coverage.demo",
-    "topicId": "finops.commit.coverage",
-    "language": "python",
-    "purpose": "demo",
-    "title": {
-      "zh-CN": "基线承诺折扣 RI 与波峰按量混部演示",
-      "en": "Committed Baseline + On-Demand Peak Demo"
-    },
-    "code": "od_bill = 100.0; base_share = 0.6; discount = 0.4\nhybrid = od_bill * (base_share * (1 - discount) + (1 - base_share))\nprint(round(hybrid, 1))",
-    "explanation": {
-      "zh-CN": "用包年包月/Savings Plan 覆盖 24x7 稳态波谷底座，波峰部分交给弹性按量实例。",
-      "en": "Cover 24x7 trough baseline with commitments and burst peaks with On-Demand."
-    },
-    "expectedOutput": "76.0",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
-  },
-  {
-    "id": "ex.finops.commit.coverage.exercise",
-    "topicId": "finops.commit.coverage",
-    "language": "python",
-    "purpose": "exercise",
-    "title": {
-      "zh-CN": "基线承诺折扣 RI 与波峰按量混部自测",
-      "en": "Committed Baseline + On-Demand Peak Check"
-    },
-    "code": "print(100 - 76)",
-    "explanation": {
-      "zh-CN": "对比全按量与 60% 承诺底座（享 40% 折扣）的总小时费用",
-      "en": "Compare all On-Demand vs 60% committed baseline cost"
-    },
-    "expectedOutput": "24",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
-  },
-  {
-    "id": "ex.finops.binpack.nodes.demo",
-    "topicId": "finops.binpack.nodes",
-    "language": "python",
-    "purpose": "demo",
-    "title": {
-      "zh-CN": "Karpenter 节点装箱碎片率最小化演示",
-      "en": "Node Bin-Packing Utilization Demo"
-    },
-    "code": "used = 3 * 5\nutil_2x8 = round(used / 16 * 100, 1)\nprint(util_2x8)",
-    "explanation": {
-      "zh-CN": "将不同规格 Pod 紧凑装入最匹配机型，避免大节点残留不可用零头核数。",
-      "en": "Pack Pods onto right-sized node shapes to minimize stranded CPU fragments."
-    },
-    "expectedOutput": "93.8",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
-  },
-  {
-    "id": "ex.finops.binpack.nodes.exercise",
-    "topicId": "finops.binpack.nodes",
-    "language": "python",
-    "purpose": "exercise",
-    "title": {
-      "zh-CN": "Karpenter 节点装箱碎片率最小化自测",
-      "en": "Node Bin-Packing Utilization Check"
-    },
-    "code": "print(15 / 16 > 0.9)",
-    "explanation": {
-      "zh-CN": "计算装入 3 个 5C Pod 时选择 8C*2 vs 16C*1 节点的利用率",
-      "en": "Compare utilization of three 5C Pods on two 8C vs one 16C node"
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
-  },
-  {
-    "id": "ex.finops.idle.zombies.demo",
-    "topicId": "finops.idle.zombies",
-    "language": "python",
-    "purpose": "demo",
-    "title": {
-      "zh-CN": "未挂载云盘与僵尸负载均衡巡检演示",
-      "en": "Orphaned Volume & Idle LB Audit Demo"
-    },
-    "code": "vols = [('v1', 'in-use', 30), ('v2', 'unattached', 14), ('v3', 'unattached', 2)]\nzombies = [v for v, st, days in vols if st == 'unattached' and days > 7]\nprint(zombies)",
-    "explanation": {
-      "zh-CN": "Pod 销毁后遗留的未挂载 PV 与零流量公网 IP 往往占云账单浪费的 15% 以上。",
-      "en": "Unattached volumes and zero-traffic load balancers silently drain cloud budgets."
-    },
-    "expectedOutput": "['v2']",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
-  },
-  {
-    "id": "ex.finops.idle.zombies.exercise",
-    "topicId": "finops.idle.zombies",
-    "language": "python",
-    "purpose": "exercise",
-    "title": {
-      "zh-CN": "未挂载云盘与僵尸负载均衡巡检自测",
-      "en": "Orphaned Volume & Idle LB Audit Check"
-    },
-    "code": "print(14 > 7)",
-    "explanation": {
-      "zh-CN": "从云资产清单中筛出状态为 unattached 且超 7 天的孤儿磁盘",
-      "en": "Flag unattached volumes idle for more than 7 days"
-    },
-    "expectedOutput": "True",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
-  },
-  {
-    "id": "ex.finops.network.crossaz.demo",
-    "topicId": "finops.network.crossaz",
-    "language": "python",
-    "purpose": "demo",
-    "title": {
-      "zh-CN": "拓扑感知路由消除跨可用区流量费演示",
-      "en": "Topology-Aware Cross-AZ Savings Demo"
-    },
-    "code": "tb_month = 100; rate_per_gb = 0.01; local_ratio = 0.8\nbefore = tb_month * 1024 * rate_per_gb\nafter = before * (1 - local_ratio)\nprint(round(before - after, 2))",
-    "explanation": {
-      "zh-CN": "开启 Topology Aware Hints 让客户端优先访问同 AZ 副本，削减高昂跨区流量费。",
-      "en": "Route service calls to same-AZ endpoints to avoid cross-AZ transfer fees."
-    },
-    "expectedOutput": "819.2",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
-  },
-  {
-    "id": "ex.finops.network.crossaz.exercise",
-    "topicId": "finops.network.crossaz",
-    "language": "python",
-    "purpose": "exercise",
-    "title": {
-      "zh-CN": "拓扑感知路由消除跨可用区流量费自测",
-      "en": "Topology-Aware Cross-AZ Savings Check"
-    },
-    "code": "print(1024 * 0.8)",
-    "explanation": {
-      "zh-CN": "计算 80% 流量留在本 AZ 后月度跨区传输费降幅",
-      "en": "Compute cross-AZ egress savings when 80% traffic stays local"
-    },
-    "expectedOutput": "819.2",
-    "reviewStatus": "aiDraft",
-    "verificationStatus": "executed"
+    "code": "full_od = 10 * 10\nmixed = 4 * 10 + 6 * 3\nprint(0)",
+    "expectedOutput": "42\n"
   }
 ]

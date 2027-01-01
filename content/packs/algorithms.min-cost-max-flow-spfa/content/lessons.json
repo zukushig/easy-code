@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.min-cost-max-flow-spfa.residual-cost",
+    "title": "残量网络与反向负费用边",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "MCMF",
+      "残量网络",
+      "反向边"
+    ],
+    "hook": "最小费用最大流（MCMF）每次沿单位费用最短的增广路推送流量。建图时每条 `(u→v, cap, cost)` 边都必须配套一条 `(v→u, 0, -cost)` 反向边，用于必要时「反悔退流」。",
+    "predict": {
+      "language": "python",
+      "code": "cost = 7\nrev_cost = -cost\nprint(cost + rev_cost)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "退流反向边费用为正边相反数，抵消此前计入的费用。"
+        },
+        {
+          "label": "14",
+          "isCorrect": false,
+          "feedback": "反向边用于退回成本，取负数。"
+        }
+      ]
+    },
+    "pitfall": "反向边初始容量误设成正边 `cap` 而不是 `0`，会直接凭空捏造出不存在的逆向通道。",
+    "drill": {
+      "language": "python",
+      "prompt": "一条正边 `cap=5, cost=3`，退回 `2` 单位流量可退还多少费用（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "2 * 3 = 6。"
+      ],
+      "solutionCode": "print(2 * 3)"
+    },
+    "review": {
+      "question": "最小费用最大流中反向边的初始容量和单位费用分别是多少？",
+      "answer": "初始容量为 `0`，单位费用为正向边的相反数 `-cost`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.min-cost-max-flow-spfa.spfa-augment",
+    "title": "沿 SPFA 最短费用增广路推流",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.min-cost-max-flow-spfa.residual-cost"
+    ],
+    "terms": [
+      "SPFA",
+      "增广路",
+      "瓶颈流量"
+    ],
+    "hook": "只要存在从源点 `S` 到汇点 `T` 的残量路径，先找到单位费用最低的路径，再沿路径取最小剩余容量 `f` 推流，总费用累加 `f * dist[T]`。",
+    "predict": {
+      "language": "python",
+      "code": "path_caps = [5, 3, 7]\nbottleneck = min(path_caps)\nunit_cost = 4\nprint(bottleneck * unit_cost)",
+      "options": [
+        {
+          "label": "12",
+          "isCorrect": true,
+          "feedback": "增广流量受瓶颈边 3 限制，本次新增费用 3 * 4 = 12。"
+        },
+        {
+          "label": "20",
+          "isCorrect": false,
+          "feedback": "路径最大能推 3 单位流量。"
+        }
+      ]
+    },
+    "pitfall": "SPFA 队列出队后忘记把 `in_queue[u]` 置回 `False`，会导致节点再也不能重新入队松弛更优路径。",
+    "drill": {
+      "language": "python",
+      "prompt": "沿一条含剩余容量 `[4, 2, 6]`、汇点最短单位费用 `5` 的路径增广，新增总费用是多少（`10`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "min(4,2,6) * 5 = 10。"
+      ],
+      "solutionCode": "print(min([4, 2, 6]) * 5)"
+    },
+    "review": {
+      "question": "沿最小费用增广路每次能推送多少单位流量？",
+      "answer": "该路径上所有边剩余容量的最小值（瓶颈容量）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.min-cost-max-flow-spfa.johnson-potential",
+    "title": "势能 Dijkstra 消除负费用边超时风险",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.min-cost-max-flow-spfa.spfa-augment"
+    ],
+    "terms": [
+      "Johnson 势能",
+      "Primal-Dual",
+      "Dijkstra"
+    ],
+    "hook": "面对对抗构造数据 SPFA 可能退化。Primal-Dual 方法仅在初始跑一次 SPFA 建立势能 `h`，之后每轮把边权转为非负 `cost + h[u] - h[v]` 即可改用稳定的堆优化 Dijkstra。",
+    "predict": {
+      "language": "python",
+      "code": "cost, hu, hv = -3, 6, 2\nprint(cost + hu - hv >= 0)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "-3 + 6 - 2 = 1 >= 0，可直接交给 Dijkstra。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "势能差将负费用边成功抬升至非负。"
+        }
+      ]
+    },
+    "pitfall": "每轮 Dijkstra 结束后忘记执行 `h[i] += dist[i]` 更新势能，下一轮新增反向边就会破坏非负性。",
+    "drill": {
+      "language": "python",
+      "prompt": "已知当前 `h[T]=4`、本轮非负最短路 `dist[T]=3`，更新后的新势能 `h'[T]` 是多少（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "h'[T] = h[T] + dist[T]。"
+      ],
+      "solutionCode": "print(4 + 3)"
+    },
+    "review": {
+      "question": "Primal-Dual 最小费用流中势能 `h` 如何随每轮增广更新？",
+      "answer": "对所有可达节点执行 `h[u] += dist[u]`，维持下一轮残量边重赋权非负。"
+    }
+  }
+]

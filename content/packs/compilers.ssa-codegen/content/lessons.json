@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "compilers.ssa-codegen.phi-placement",
+    "title": "基本块汇合与 Phi 指令",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "SSA",
+      "Phi",
+      "CFG"
+    ],
+    "hook": "控制流图（CFG）中若两个分支分别给 `x` 赋值 `1` 和 `2`，汇合块开头需要插入 `x3 = phi [1, bb1], [2, bb2]`，明确告知来源分支。",
+    "predict": {
+      "language": "python",
+      "code": "from_bb = 'bb2'\nphi = {'bb1': 1, 'bb2': 2}\nprint(phi[from_bb])",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "从前驱 bb2 流入时，phi 指令选中值 2。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "1 对应前驱 bb1。"
+        }
+      ]
+    },
+    "pitfall": "真实 CPU 硬件并不存在 `phi` 指令；后端退出 SSA（Out-of-SSA）时必须把 `phi` 翻译成各前驱分支末尾的并行拷贝（`mov`）。",
+    "drill": {
+      "language": "python",
+      "prompt": "在 `phi = {'then': 10, 'else': 20}` 中，前驱为 `'then'` 时打印选中值（`10`）。",
+      "starterCode": "phi = {'then': 10, 'else': 20}\npred = 'then'\nprint(0)",
+      "expectedOutput": "10\n",
+      "validationMode": "exact",
+      "hints": [
+        "输出 `phi[pred]`。"
+      ],
+      "solutionCode": "phi = {'then': 10, 'else': 20}\npred = 'then'\nprint(phi[pred])"
+    },
+    "review": {
+      "question": "硬件 CPU 上没有 `phi` 指令，编译器怎么执行它？",
+      "answer": "在离开 SSA 进入代码生成阶段时，将 `phi` 拆解并下沉为各个前驱基本块末尾的 `mov` 赋值指令。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compilers.ssa-codegen.isel-pattern",
+    "title": "指令选择（树覆盖模式匹配）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compilers.ssa-codegen.phi-placement"
+    ],
+    "terms": [
+      "指令选择",
+      "ISEL",
+      "LEA"
+    ],
+    "hook": "把高级 IR 映射到具体 CPU 指令时，优秀的后端会把 `a + b * 4` 合并覆盖成单条 `LEA`（Load Effective Address）寻址指令，一次完成乘加。",
+    "predict": {
+      "language": "python",
+      "code": "a, b = 100, 3\nprint(a + b * 4)",
+      "options": [
+        {
+          "label": "112",
+          "isCorrect": true,
+          "feedback": "模拟 x86 LEA 基址加变址比例偏移：100 + 3*4 = 112。"
+        },
+        {
+          "label": "412",
+          "isCorrect": false,
+          "feedback": "误算成 (100+3)*4。"
+        }
+      ]
+    },
+    "pitfall": "贪心最大匹配在部分复杂架构上未必是全局周期最低解，需要结合指令成本表（如动态规划或 DAG 匹配）做代价估算。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定基址 `base=64`、下标 `idx=5`、步长 `scale=8`，计算单条 LEA 对应的地址（`104`）。",
+      "starterCode": "base, idx, scale = 64, 5, 8\nprint(0)",
+      "expectedOutput": "104\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `base + idx * scale`。"
+      ],
+      "solutionCode": "base, idx, scale = 64, 5, 8\nprint(base + idx * scale)"
+    },
+    "review": {
+      "question": "为什么编译器喜欢用 `LEA` 代替普通乘法加加法？",
+      "answer": "因为一条 `LEA` 指令可以在单个周期内完成移位比例乘与加法，且不污染 CPU 状态标志位。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "compilers.ssa-codegen.peephole",
+    "title": "窥孔优化（Peephole Optimization）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "compilers.ssa-codegen.isel-pattern"
+    ],
+    "terms": [
+      "窥孔优化",
+      "强度削减",
+      "汇编"
+    ],
+    "hook": "在最终汇编代码上滑动一个小窗口，识别局部冗余模式进行替换，例如把 `mul x, 2` 换成更快的 `shl x, 1`，或删掉无意义的 `add x, 0`。",
+    "predict": {
+      "language": "python",
+      "code": "x = 7\nprint(x << 1 == x * 2)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "左移 1 位与乘以 2 结果等价。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "二者完全相同。"
+        }
+      ]
+    },
+    "pitfall": "对有符号整数除法不能随意直接换成右移——负数向零截断与算术右移向下取整存在 1 的偏差，需要额外修正。",
+    "drill": {
+      "language": "python",
+      "prompt": "用位移 `<<` 代替乘法计算 `9 * 8`（打印 `72`）。",
+      "starterCode": "x = 9\nprint(0)",
+      "expectedOutput": "72\n",
+      "validationMode": "exact",
+      "hints": [
+        "乘以 `8` 等价于左移 `3` 位：`x << 3`。"
+      ],
+      "solutionCode": "x = 9\nprint(x << 3)"
+    },
+    "review": {
+      "question": "窥孔优化属于编译器哪个阶段？",
+      "answer": "通常在后端指令选择完成后的最终汇编/机器码层运行，利用局部滑动窗口做快速清理与强度削减。"
+    }
+  }
+]

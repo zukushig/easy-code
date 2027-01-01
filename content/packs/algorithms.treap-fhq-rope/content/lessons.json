@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.treap-fhq-rope.split-merge-no-rotate",
+    "title": "FHQ-Treap 抛弃复杂旋转，仅靠 Split 和 Merge 打天下",
+    "difficulty": "advanced",
+    "prereq": [],
+    "terms": [
+      "FHQ-Treap",
+      "Split",
+      "Merge"
+    ],
+    "hook": "红黑树、AVL、Splay 的左旋右旋写起来极易手滑写崩。**无旋 Treap（FHQ-Treap）**只用两个极其优雅的函数：**`split(u, k)`** 把树切成两半，**`merge(a, b)`** 按随机堆优先级拼回——增删查全由这两行拼出来！",
+    "predict": {
+      "language": "python",
+      "code": "ops = ['split', 'merge']\nprint(len(ops))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "无旋 Treap 仅凭 split 与 merge 两个原语即可实现所有平衡树操作。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "无需维护复杂的左旋、右旋、双旋分支。"
+        }
+      ]
+    },
+    "pitfall": "在合并 `merge(l, r)` 时必须严格保证前提：**左树 `l` 中所有元素都小于（或排名靠前于）右树 `r` 中所有元素**。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果给一棵含 `10` 个元素的无旋 Treap 执行 `split_by_size(root, 4)`，切出的右子树包含多少个元素（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "10 - 4 = 6。"
+      ],
+      "solutionCode": "print(10 - 4)"
+    },
+    "review": {
+      "question": "无旋 Treap（FHQ-Treap）相比传统有旋 Treap 或 Splay 最大的工程与实现优势是什么？",
+      "answer": "代码极其简洁无旋转分支，天然支持区间翻转/切割等序列操作，且容易扩展为可持久化平衡树。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.treap-fhq-rope.interval-reverse-lazy",
+    "title": "按大小 Split 三段 + 懒标记一键 O(log N) 翻转任意区间",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.treap-fhq-rope.split-merge-no-rotate"
+    ],
+    "terms": [
+      "区间翻转",
+      "split_by_size",
+      "懒标记"
+    ],
+    "hook": "想把数组 `[l, r]` 倒序？传统做法 `O(N)`。用 FHQ-Treap 先 `split` 出左段 `[1..l-1]`、中段 `[l..r]`、右段 `[r+1..n]`，给中段根节点打一个 **`rev ^= 1` 翻转懒标记**再 `merge` 回去，严格 **`O(log N)`**！",
+    "predict": {
+      "language": "python",
+      "code": "arr = [1, 2, 3, 4, 5]\narr[1:4] = arr[1:4][::-1]\nprint(arr)",
+      "options": [
+        {
+          "label": "[1, 4, 3, 2, 5]",
+          "isCorrect": true,
+          "feedback": "翻转中间段 [2,3,4] 得到 [1,4,3,2,5]，两边保持不变。"
+        },
+        {
+          "label": "[5, 4, 3, 2, 1]",
+          "isCorrect": false,
+          "feedback": "只对 split 出的中间子段打翻转标记。"
+        }
+      ]
+    },
+    "pitfall": "在 `split` 或 `merge` 向下访问左右孩子前，一定要先 **`push_down`** 下放 `rev` 翻转标记并交换左右儿子指针。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果对同一段区间连续执行 `2` 次翻转（`rev ^= 1` 两次），最终该节点的 `rev` 标志值是多少（`0`）。",
+      "starterCode": "print(1)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "偶数次异或 1 互相抵消归零。"
+      ],
+      "solutionCode": "print(0 ^ 1 ^ 1)"
+    },
+    "review": {
+      "question": "FHQ-Treap 下放区间翻转懒标记 `rev` 时，具体要执行哪两步操作？",
+      "answer": "交换当前节点的左右子节点指针 `swap(lc, rc)`，并把 `rev ^= 1` 异或传递给左右孩子，随后清零自身标记。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.treap-fhq-rope.rope-text-editor",
+    "title": "Rope 块状/平衡树结构实现百万字编辑器 O(log N) 拼接",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.treap-fhq-rope.interval-reverse-lazy"
+    ],
+    "terms": [
+      "Rope",
+      "文本编辑器",
+      "零拷贝拼接"
+    ],
+    "hook": "普通连续数组字符串在 100 万字文档开头插 1 个字要搬移 100 万字节。**Rope**（VS Code、Zed 等现代编辑器的基石之一）把文本切进叶子块并挂在平衡树上，**插入、删除、拼接全都是 `O(log N)`**。",
+    "predict": {
+      "language": "python",
+      "code": "doc_bytes = 1_000_000\nleaf_size = 1024\nprint(doc_bytes // leaf_size)",
+      "options": [
+        {
+          "label": "976",
+          "isCorrect": true,
+          "feedback": "1 MB 文档拆成约 976 个 1 KB 小叶子块后，编辑只需局部改写单块并微调树。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "单块大数组无法做到局部 O(log N) 修改。"
+        }
+      ]
+    },
+    "pitfall": "若每个叶子块只有 1 个字符，树节点指针开销会远超文本本身；工程上通常让叶子块保持 **`512 B ~ 4 KB`** 并按需合并。",
+    "drill": {
+      "language": "python",
+      "prompt": "一段 `8192` 字节文本按 `1024` 字节切分为平衡树叶子，共有几个叶子块（`8`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "8\n",
+      "validationMode": "exact",
+      "hints": [
+        "8192 // 1024 = 8。"
+      ],
+      "solutionCode": "print(8192 // 1024)"
+    },
+    "review": {
+      "question": "现代代码编辑器为什么常使用 Rope（或 Piece Table）而不是单一连续字符数组存储文档？",
+      "answer": "避免在超长文档头部或中部插入/删除字符时触发 `O(N)` 的大块内存搬移。"
+    }
+  }
+]

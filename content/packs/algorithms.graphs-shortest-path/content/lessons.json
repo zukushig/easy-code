@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.graphs-shortest-path.bfs-unweighted",
+    "title": "无权图 BFS 最短路层序扩展",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "BFS",
+      "无权图",
+      "层序遍历"
+    ],
+    "hook": "所有边权相等（如均视作 1 跳）时，从起点出发的 BFS 第一次访问到目标节点时走过的边数必定是最短跳数，无需使用优先队列。",
+    "predict": {
+      "language": "python",
+      "code": "dist = {0: 0, 1: 1, 2: 1, 3: 2}\nprint(dist[3])",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "BFS 按距离 0, 1, 2... 逐层波纹扩展。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "节点 3 位于第 2 层。"
+        }
+      ]
+    },
+    "pitfall": "在「出队时」才标记 `visited` 而不是「入队时」标记，会导致同一个节点被多次重复压入队列引发内存暴涨。",
+    "drill": {
+      "language": "python",
+      "prompt": "链 `0-1-2-3-4` 从节点 `0` 出发到达节点 `4` 的最短跳数是多少（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "共经过 4 条边。"
+      ],
+      "solutionCode": "print(4 - 0)"
+    },
+    "review": {
+      "question": "BFS 求最短路时为何要在节点「入队时」而非「出队时」标记 visited？",
+      "answer": "防止同一层多个邻居在节点出队前重复将其加入队列造成冗余访问。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.graphs-shortest-path.dijkstra-lazy",
+    "title": "Dijkstra 优先队列与过期条目跳过",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.graphs-shortest-path.bfs-unweighted"
+    ],
+    "terms": [
+      "Dijkstra",
+      "惰性删除",
+      "非负边权"
+    ],
+    "hook": "非负权图用最小堆实现 Dijkstra 时，每次弹出 `(d, u)` 必须先写 `if d > dist[u]: continue` 跳过已被更短路径覆盖的过期记录，实现优雅的惰性删除。",
+    "predict": {
+      "language": "python",
+      "code": "dist_u = 5\npopped_d = 9\nprint(popped_d > dist_u)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "弹出的 9 已大于当前最优 5，应直接跳过不重复松弛。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "9 > 5，属于过期条目。"
+        }
+      ]
+    },
+    "pitfall": "把含**负权边**的图直接喂给 Dijkstra，已经确定出队的节点可能后续被负边进一步缩短，导致得出错误答案。",
+    "drill": {
+      "language": "python",
+      "prompt": "起点 `0` 经边 `(0->1, 10)` 与 `(0->2, 3), (2->1, 4)` 到达节点 `1` 的最短距离是多少（`7`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "7\n",
+      "validationMode": "exact",
+      "hints": [
+        "min(10, 3 + 4) = 7。"
+      ],
+      "solutionCode": "print(min(10, 3 + 4))"
+    },
+    "review": {
+      "question": "为什么堆优化 Dijkstra 必须要求图中所有边权非负？",
+      "answer": "算法贪心假定从堆顶弹出的最小距离节点不可能再通过后续其他节点绕出更短路径，负边会打破该假设。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.graphs-shortest-path.dag-sp",
+    "title": "DAG 按拓扑序线性松弛（支持负权）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.graphs-shortest-path.dijkstra-lazy"
+    ],
+    "terms": [
+      "DAG 最短路",
+      "拓扑序",
+      "负权边"
+    ],
+    "hook": "如果图是有向无环图（DAG），无论边权正负，只需先求出拓扑序再按顺序每条边松弛一次，总时间仅 `O(V + E)` 且天生支持负权。",
+    "predict": {
+      "language": "python",
+      "code": "topo = [0, 1, 2]\ndp = [0, 10, 10]\ndp[1] = min(dp[1], dp[0] + 5)\ndp[2] = min(dp[2], dp[1] - 3)\nprint(dp[2])",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "0 -> 1(5) -> 2(5-3=2)，DAG 拓扑序完美支持负权边。"
+        },
+        {
+          "label": "5",
+          "isCorrect": false,
+          "feedback": "经过负权边 -3 后距离进一步缩短为 2。"
+        }
+      ]
+    },
+    "pitfall": "在未确认无环的情况下直接跑拓扑松弛，环内节点根本不会出现在拓扑序列中。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `dp[0]=0`，边 `(0->1, 4)`、`(1->2, -2)`，求 `dp[2]`（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 - 2 = 2。"
+      ],
+      "solutionCode": "print(0 + 4 - 2)"
+    },
+    "review": {
+      "question": "哪类图的最短路即使存在负权边也能在 O(V + E) 线性时间内求解？",
+      "answer": "有向无环图（DAG），按拓扑序执行一次松弛即可。"
+    }
+  }
+]

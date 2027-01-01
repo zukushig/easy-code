@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.consensus-paxos.quorum-overlap",
+    "title": "多数派 Quorum 交集不变量",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Quorum",
+      "多数派",
+      "N/2+1"
+    ],
+    "hook": "在 `N` 个节点组成的共识集群中，任意两个多数派集合（大小 `>= ⌊N/2⌋ + 1`）至少共享 1 个交集节点，这是 Paxos/Raft 永不丢失已提交状态的数学基石。",
+    "predict": {
+      "language": "python",
+      "code": "n = 5\nq = n // 2 + 1\nprint(q)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "5 节点集群多数派为 3，最多容忍 2 台节点宕机。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "2+2<5 无法保证两集合必有交集。"
+        }
+      ]
+    },
+    "pitfall": "部署偶数节点集群（如 4 台）并没有提升容错数：4 台与 3 台都只能容忍 1 台宕机，却增加了投票平票脑裂概率。",
+    "drill": {
+      "language": "python",
+      "prompt": "7 节点共识集群最多允许同时宕机几台仍保持可用（`3`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "多数派为 4，最多容忍 7 - 4 = 3 台。"
+      ],
+      "solutionCode": "print((7 - 1) // 2)"
+    },
+    "review": {
+      "question": "为什么生产环境 Raft/Paxos 集群几乎总是部署奇数个节点（3/5/7）？",
+      "answer": "因为偶数节点（如 4）相比奇数（3）不增加任何容错上限，却增加了网络分区平票风险。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.consensus-paxos.prepare-promise",
+    "title": "Basic Paxos 两阶段：Prepare/Promise",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.consensus-paxos.quorum-overlap"
+    ],
+    "terms": [
+      "Prepare",
+      "Promise",
+      "Proposal ID"
+    ],
+    "hook": "Paxos 阶段 1 中 Proposer 带唯一递增编号 `n` 广播 `Prepare(n)`；Acceptor 承诺不再接受 `< n` 的旧提案，并返回它此前已接受过的编号最大的提案值。",
+    "predict": {
+      "language": "python",
+      "code": "max_promised, incoming = 7, 5\nprint('reject' if incoming <= max_promised else 'promise')",
+      "options": [
+        {
+          "label": "reject",
+          "isCorrect": true,
+          "feedback": "5 <= 7，Acceptor 必须拒绝更旧的提案编号。"
+        },
+        {
+          "label": "promise",
+          "isCorrect": false,
+          "feedback": "仅严格大于已承诺编号的提案才会被接受。"
+        }
+      ]
+    },
+    "pitfall": "不同 Proposer 各自从 `1` 开始发提案号而不拼上唯一 `node_id` 低位，会导致编号撞车破坏安全性。",
+    "drill": {
+      "language": "python",
+      "prompt": "Acceptor 已承诺最大号 `10`，收到 `Prepare(12)` 时返回 `promise` 还是 `reject`（`promise`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "promise\n",
+      "validationMode": "exact",
+      "hints": [
+        "12 > 10。"
+      ],
+      "solutionCode": "print('promise' if 12 > 10 else 'reject')"
+    },
+    "review": {
+      "question": "Paxos 阶段 1 的 Acceptor 在返回 Promise 时为何必须带上历史已接受的最大编号提案？",
+      "answer": "确保新 Proposer 尊重并沿用可能已经被多数派选定的历史值，避免覆盖已达成共识的结果。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.consensus-paxos.raft-vs-paxos",
+    "title": "Multi-Paxos 与 Raft 强领导者工程对比",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.consensus-paxos.prepare-promise"
+    ],
+    "terms": [
+      "Multi-Paxos",
+      "Raft",
+      "Strong Leader"
+    ],
+    "hook": "Basic Paxos 每次决策都要走两轮 RTT 且容易活锁；Multi-Paxos 与 Raft 都引入了**稳定 Leader**，正常路径只需 1 轮 RTT 复制日志即可提交，工程实现更清晰。",
+    "predict": {
+      "language": "python",
+      "code": "basic_rtt, leader_rtt = 2, 1\nprint(basic_rtt - leader_rtt)",
+      "options": [
+        {
+          "label": "1",
+          "isCorrect": true,
+          "feedback": "稳定 Leader 省去了每条日志重复跑阶段 1 Prepare 的 RTT。"
+        },
+        {
+          "label": "2",
+          "isCorrect": false,
+          "feedback": "2 - 1 = 1。"
+        }
+      ]
+    },
+    "pitfall": "误以为 Raft 比 Multi-Paxos 理论上更强；事实上二者在安全性与可用性边界上等价，Raft 的核心贡献是更易于理解与工程落地。",
+    "drill": {
+      "language": "python",
+      "prompt": "稳定 Leader 连续提交 `5` 条日志，共需几轮正常复制 RTT（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "每条 1 轮 RTT。"
+      ],
+      "solutionCode": "print(5 * 1)"
+    },
+    "review": {
+      "question": "Raft 相比 Basic Paxos 将单次日志提交延迟从 2 RTT 降为 1 RTT 的关键设计是什么？",
+      "answer": "通过选举稳定的强 Leader，把阶段 1（Prepare/选主）摊销到整个任期。"
+    }
+  }
+]

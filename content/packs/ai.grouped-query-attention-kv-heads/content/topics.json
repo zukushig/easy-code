@@ -1,192 +1,71 @@
 [
   {
-    "id": "ai.grouped-query-attention-kv-heads.group-ratio",
-    "domain": "ai-inference",
+    "id": "ai.grouped-query-attention-kv-heads.mha-gqa-mqa",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "查询头与键值头分组比",
-      "en": "Query-to-KV Group Ratio"
+      "zh-CN": "MHA、GQA 与 MQA 的 KV 头数对比"
     },
     "summary": {
-      "zh-CN": "多个 Q 头共享同一组 KV 头显著削减显存占用。",
-      "en": "Share each KV head across multiple Q heads to cut KV memory."
+      "zh-CN": "自回归推理时，KV Cache 显存随头数线性膨胀；GQA（Grouped-Query Attention）让多个 Query 头共享同一组 K/V 头，在几乎不损质量的前提下把 KV Cache 显存砍掉好几倍。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证查询头与键值头分组比",
-        "en": "Understand and verify Query-to-KV Group Ratio"
+        "zh-CN": "GQA 相比标准 MHA 最大的推理收益是什么？"
       }
     ],
     "termIds": [
-      "term.ai.grouped-query-attention-kv-heads.group-ratio"
+      "term.GQA",
+      "term.KV Cache",
+      "term.MHA / MQA"
     ],
     "exampleIds": [
-      "ex.ai.grouped-query-attention-kv-heads.group-ratio.demo"
-    ],
-    "prerequisites": [],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.grouped-query-attention-kv-heads.group-ratio.exercise"
+      "ex.ai.grouped-query-attention-kv-heads.mha-gqa-mqa.drill"
     ]
   },
   {
-    "id": "ai.grouped-query-attention-kv-heads.head-map",
-    "domain": "ai-inference",
-    "difficulty": "beginner",
+    "id": "ai.grouped-query-attention-kv-heads.head-mapping",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "查询头下标映射",
-      "en": "Head Index Mapping"
+      "zh-CN": "Query 头到 KV 头的下标映射"
     },
     "summary": {
-      "zh-CN": "通过整除 group_size 将 Q 头索引映射到对应 KV 头。",
-      "en": "Map query head index to its shared KV head via integer division."
+      "zh-CN": "工程实现里千万别傻乎乎先用 `repeat_interleave` 把 K/V 真复制 4 份塞进显存；只需在注意力算子里用 `kv_idx = q_idx // group_size` 间接寻址，就能零拷贝复用 KV 缓存。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证查询头下标映射",
-        "en": "Understand and verify Head Index Mapping"
+        "zh-CN": "解码算子中映射 GQA 头索引时，为什么优先用 `q_idx // group_size` 寻址而不是复制张量？"
       }
     ],
     "termIds": [
-      "term.ai.grouped-query-attention-kv-heads.head-map"
+      "term.group_size",
+      "term.KV Head Index",
+      "term.repeat_interleave"
     ],
     "exampleIds": [
-      "ex.ai.grouped-query-attention-kv-heads.head-map.demo"
-    ],
-    "prerequisites": [
-      "ai.grouped-query-attention-kv-heads.group-ratio"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.grouped-query-attention-kv-heads.head-map.exercise"
+      "ex.ai.grouped-query-attention-kv-heads.head-mapping.drill"
     ]
   },
   {
     "id": "ai.grouped-query-attention-kv-heads.kv-savings",
-    "domain": "ai-inference",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "KV 缓存体积节省",
-      "en": "KV Cache Savings"
+      "zh-CN": "KV Cache 节省比例估算"
     },
     "summary": {
-      "zh-CN": "对比 MHA 与 GQA 可直接估算 KV 缓存缩减比例。",
-      "en": "Compare MHA vs GQA head counts to compute KV cache savings."
+      "zh-CN": "在 128K 超长上下文场景下，GQA 把 `kv_heads` 从 `32` 降到 `4`，直接省下 `87.5%` 的 KV Cache 空间，是手机端和服务端长对话得以落地的关键。"
     },
     "objectives": [
       {
-        "zh-CN": "理解并验证KV 缓存体积节省",
-        "en": "Understand and verify KV Cache Savings"
+        "zh-CN": "把 `kv_heads` 从 32 改成 8 会减少多少比例的 KV Cache 显存？"
       }
     ],
     "termIds": [
-      "term.ai.grouped-query-attention-kv-heads.kv-savings"
+      "term.显存预算",
+      "term.长上下文",
+      "term.GQA"
     ],
     "exampleIds": [
-      "ex.ai.grouped-query-attention-kv-heads.kv-savings.demo"
-    ],
-    "prerequisites": [
-      "ai.grouped-query-attention-kv-heads.head-map"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.grouped-query-attention-kv-heads.kv-savings.exercise"
-    ]
-  },
-  {
-    "id": "ai.grouped-query-attention-kv-heads.mqa-edge",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "MQA 单头特例",
-      "en": "MQA Single-KV Special Case"
-    },
-    "summary": {
-      "zh-CN": "当 kv_heads=1 时 GQA 退化为极限省显存的 MQA。",
-      "en": "GQA reduces to MQA when kv_heads equals 1."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证MQA 单头特例",
-        "en": "Understand and verify MQA Single-KV Special Case"
-      }
-    ],
-    "termIds": [
-      "term.ai.grouped-query-attention-kv-heads.mqa-edge"
-    ],
-    "exampleIds": [
-      "ex.ai.grouped-query-attention-kv-heads.mqa-edge.demo"
-    ],
-    "prerequisites": [
-      "ai.grouped-query-attention-kv-heads.kv-savings"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.grouped-query-attention-kv-heads.mqa-edge.exercise"
-    ]
-  },
-  {
-    "id": "ai.grouped-query-attention-kv-heads.divisibility",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "整除约束校验",
-      "en": "Divisibility Assertion"
-    },
-    "summary": {
-      "zh-CN": "初始化时断言 q_heads 必须大于 0 且能被 kv_heads 整除。",
-      "en": "Validate q_heads is positive and evenly divisible by kv_heads."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证整除约束校验",
-        "en": "Understand and verify Divisibility Assertion"
-      }
-    ],
-    "termIds": [
-      "term.ai.grouped-query-attention-kv-heads.divisibility"
-    ],
-    "exampleIds": [
-      "ex.ai.grouped-query-attention-kv-heads.divisibility.demo"
-    ],
-    "prerequisites": [
-      "ai.grouped-query-attention-kv-heads.mqa-edge"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.grouped-query-attention-kv-heads.divisibility.exercise"
-    ]
-  },
-  {
-    "id": "ai.grouped-query-attention-kv-heads.bw-gain",
-    "domain": "ai-inference",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "解码带宽收益估算",
-      "en": "Decode Bandwidth Gain"
-    },
-    "summary": {
-      "zh-CN": "更小的 KV 头数成比例降低每步自回归解码访存字节。",
-      "en": "Fewer KV heads reduce memory bytes read per decode step."
-    },
-    "objectives": [
-      {
-        "zh-CN": "理解并验证解码带宽收益估算",
-        "en": "Understand and verify Decode Bandwidth Gain"
-      }
-    ],
-    "termIds": [
-      "term.ai.grouped-query-attention-kv-heads.bw-gain"
-    ],
-    "exampleIds": [
-      "ex.ai.grouped-query-attention-kv-heads.bw-gain.demo"
-    ],
-    "prerequisites": [
-      "ai.grouped-query-attention-kv-heads.divisibility"
-    ],
-    "estimatedMinutes": 10,
-    "exerciseIds": [
-      "ex.ai.grouped-query-attention-kv-heads.bw-gain.exercise"
+      "ex.ai.grouped-query-attention-kv-heads.kv-savings.drill"
     ]
   }
 ]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "android.binder-one-copy",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Binder mmap 单次拷贝 IPC 机制",
-      "en": "Binder One-Copy mmap IPC"
-    },
-    "summary": {
-      "zh-CN": "接收方内核空间与用户空间通过 `mmap` 映射同一物理页，发送方只需 `copy_from_user` 一次即可跨进程直达。",
-      "en": "Binder maps kernel and receiver pages together so only one copy_from_user transfers data."
-    },
-    "objectives": [
-      {
-        "zh-CN": "对比 Socket 两次拷贝与 Binder 单次拷贝的跨进程开销",
-        "en": "Compare IPC memory copy counts between pipes/sockets and Binder"
-      }
-    ],
-    "termIds": [
-      "term.binder-ipc"
-    ],
-    "exampleIds": [
-      "ex.android.binder-one-copy.demo"
-    ],
-    "exerciseIds": [
-      "ex.android.binder-one-copy.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "android.zygote-fork",
-    "domain": "systems",
+    "id": "systems.android-binder-art.looper-epoll",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Zygote 预加载与 Fork 写时复制",
-      "en": "Zygote Preload & CoW Fork"
+      "zh-CN": "主线程 Looper.loop() 为什么不会卡死 CPU"
     },
     "summary": {
-      "zh-CN": "Zygote 进程启动时预先加载系统框架类与资源，新 App 启动直接 `fork()` 共享只读内存页。",
-      "en": "Zygote preloads framework classes so new app processes fork rapidly sharing read-only pages."
+      "zh-CN": "Android 主线程跑在一个无限 `for (;;)` 循环里，却几乎不占 CPU；秘密在于 `MessageQueue.next()` 在没有到期消息时，会通过 Linux `epoll_wait` 让主线程进入内核休眠，直到有新消息通过 `eventfd` 唤醒。"
     },
     "objectives": [
       {
-        "zh-CN": "计算 5 个 App 进程共享 Zygote 只读页省下的内存总量",
-        "en": "Compute shared RAM saved across 5 forked app processes"
+        "zh-CN": "既然 Android 主线程是无限循环 `Looper.loop()`，为什么空闲时不耗满 CPU？"
       }
     ],
     "termIds": [
-      "term.zygote"
+      "term.Looper",
+      "term.MessageQueue",
+      "term.epoll"
     ],
     "exampleIds": [
-      "ex.android.zygote-fork.demo"
-    ],
-    "exerciseIds": [
-      "ex.android.zygote-fork.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-binder-art.looper-epoll.drill"
+    ]
   },
   {
-    "id": "android.looper-queue",
-    "domain": "systems",
+    "id": "systems.android-binder-art.art-gc",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Handler/Looper/MessageQueue 时间有序队列",
-      "en": "Looper MessageQueue Ordering"
+      "zh-CN": "ART 分代 GC 与 16.6ms 掉帧预算"
     },
     "summary": {
-      "zh-CN": "MessageQueue 按 `when` 投递时间戳维护单链表，无到期消息时通过 Linux `epoll_wait` 释放 CPU 休眠。",
-      "en": "MessageQueue sorts messages by target timestamp and sleeps via epoll_wait until due."
+      "zh-CN": "在 60Hz 屏幕上每帧预算只有 `16.6ms`（120Hz 仅 `8.3ms`）。在 `onDraw` 或高频列表滚动路径里反复分配临时对象，会频繁触发 ART 垃圾回收并带来肉眼可见的卡顿。"
     },
     "objectives": [
       {
-        "zh-CN": "按触发时间戳 `when` 对延时消息排序并取出最先到期消息",
-        "en": "Order delayed Handler messages by execution timestamp"
+        "zh-CN": "60Hz 与 120Hz 屏幕各自的单帧渲染预算大约是多少毫秒？"
       }
     ],
     "termIds": [
-      "term.looper-queue"
+      "term.ART",
+      "term.GC",
+      "term.掉帧"
     ],
     "exampleIds": [
-      "ex.android.looper-queue.demo"
-    ],
-    "exerciseIds": [
-      "ex.android.looper-queue.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-binder-art.art-gc.drill"
+    ]
   },
   {
-    "id": "android.choreographer-vsync",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Choreographer 16.6ms VSync 掉帧检测",
-      "en": "Choreographer 16.6ms VSync Budget"
-    },
-    "summary": {
-      "zh-CN": "60Hz 屏幕每 16.67ms 发出一次 VSync 垂直同步信号；主线程渲染耗时超预算即导致掉帧（Jank）。",
-      "en": "At 60Hz, frames exceeding the 16.67ms VSync budget skip a refresh cycle and cause jank."
-    },
-    "objectives": [
-      {
-        "zh-CN": "统计一组帧耗时中超过 16.67ms 的掉帧数量",
-        "en": "Count janky frames exceeding 16.67ms budget"
-      }
-    ],
-    "termIds": [
-      "term.vsync-jank"
-    ],
-    "exampleIds": [
-      "ex.android.choreographer-vsync.demo"
-    ],
-    "exerciseIds": [
-      "ex.android.choreographer-vsync.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "android.art-pgo",
-    "domain": "systems",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "ART Profile-Guided AOT (dex2oat)",
-      "en": "ART Baseline Profile AOT"
-    },
-    "summary": {
-      "zh-CN": "随 APK 附带 `baseline.prof` 热路径配置文件，安装时 `dex2oat` 仅提前 AOT 编译热点方法兼顾安装速度与启动性能。",
-      "en": "Baseline Profiles guide dex2oat to AOT-compile hot startup methods at install time."
-    },
-    "objectives": [
-      {
-        "zh-CN": "从全部 DEX 方法中筛选 Baseline Profile 标记的热点方法集",
-        "en": "Select hot startup methods guided by Baseline Profile"
-      }
-    ],
-    "termIds": [
-      "term.baseline-profile"
-    ],
-    "exampleIds": [
-      "ex.android.art-pgo.demo"
-    ],
-    "exerciseIds": [
-      "ex.android.art-pgo.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "android.anr-watchdog",
-    "domain": "systems",
+    "id": "systems.android-binder-art.sync-barrier",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "ANR 主线程 5 秒输入阻塞阈值",
-      "en": "ANR 5s Input Dispatch Timeout"
+      "zh-CN": "同步屏障与 VSync 异步绘制优先级"
     },
     "summary": {
-      "zh-CN": "主线程处理按键/触摸事件超过 5 秒未响应，InputDispatcher 触发 ANR 并导出线程堆栈供诊断。",
-      "en": "Blocking the main thread for over 5s on input dispatch triggers an ANR."
+      "zh-CN": "`Choreographer` 收到 VSync 信号后，会往主线程 `MessageQueue` 插入一个「同步屏障（`target == null`）」，暂时挡住普通同步消息，优先放行负责测量绘制的**异步消息**，尽量保住帧率。"
     },
     "objectives": [
       {
-        "zh-CN": "判定主线程阻塞时长是否触发 5000ms ANR 告警",
-        "en": "Detect whether main-thread stall exceeds 5000ms ANR limit"
+        "zh-CN": "主线程 `MessageQueue` 的同步屏障有什么作用？"
       }
     ],
     "termIds": [
-      "term.android-anr"
+      "term.Sync Barrier",
+      "term.VSync",
+      "term.Choreographer"
     ],
     "exampleIds": [
-      "ex.android.anr-watchdog.demo"
-    ],
-    "exerciseIds": [
-      "ex.android.anr-watchdog.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.systems.android-binder-art.sync-barrier.drill"
+    ]
   }
 ]

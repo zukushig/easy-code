@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-shortcut-manager-dynamic.shortcut-limit",
+    "title": "长按桌面图标快捷方式与数量上限",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "ShortcutManager",
+      "Dynamic Shortcut",
+      "数量上限"
+    ],
+    "hook": "Android 桌面启动器通常最多只展示 **4 个** 快捷方式（静态 + 动态合并计算）。用 `ShortcutManagerCompat.pushDynamicShortcut()` 推送高频功能（如「继续上一课」），让用户一键直达。",
+    "predict": {
+      "language": "python",
+      "code": "max_shown = 4\nstatic_cnt = 1\nprint(max_shown - static_cnt)",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "保留 1 个静态快捷方式后，桌面最多再展示 3 个动态入口。"
+        },
+        {
+          "label": "4",
+          "isCorrect": false,
+          "feedback": "静态和动态共享桌面展示上限。"
+        }
+      ]
+    },
+    "pitfall": "把长句子直接写进 `shortLabel` 会在桌面图标旁被无情截断成省略号；应精简到 4–6 个汉字或短词。",
+    "drill": {
+      "language": "python",
+      "prompt": "总展示位 `4` 个，静态占用 `2` 个，剩余几个留给动态快捷方式（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 - 2 = 2。"
+      ],
+      "solutionCode": "print(4 - 2)"
+    },
+    "review": {
+      "question": "动态快捷方式的 `shortLabel` 和 `longLabel` 各自用于什么场景？",
+      "answer": "shortLabel 用于紧凑的桌面图标或拖动菜单，longLabel 用于空间充足的长按列表展示。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-shortcut-manager-dynamic.deeplink-validate",
+    "title": "Deep Link 目标参数校验与防崩溃",
+    "difficulty": "beginner",
+    "prereq": [
+      "systems.android-shortcut-manager-dynamic.shortcut-limit"
+    ],
+    "terms": [
+      "Deep Link",
+      "TaskStackBuilder",
+      "参数校验"
+    ],
+    "hook": "从外部或桌面快捷方式冷启动进详情页时，必须校验 `packId` 等参数非空且合法存在，并用 `TaskStackBuilder` 补齐父页面返回栈，避免用户点返回直接退出 App。",
+    "predict": {
+      "language": "python",
+      "code": "pack_id = ''\nvalid = bool(pack_id.strip())\nprint(valid)",
+      "options": [
+        {
+          "label": "False",
+          "isCorrect": true,
+          "feedback": "空参数必须安全回退到首页，不得直接强解包崩溃。"
+        },
+        {
+          "label": "True",
+          "isCorrect": false,
+          "feedback": "空字符串 strip 后为 False。"
+        }
+      ]
+    },
+    "pitfall": "快捷方式指向的本地知识包已被用户删除，点击后若不做兜底会白屏或抛找不到记录异常。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 Deep Link `'codetree://pack/alg.bfs'` 是否匹配前缀 `'codetree://pack/'`（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "startswith 检测前缀。"
+      ],
+      "solutionCode": "print('codetree://pack/alg.bfs'.startswith('codetree://pack/'))"
+    },
+    "review": {
+      "question": "用户通过桌面快捷方式直达深层详情页后点击返回键，为何建议先回到首页而非直接退出？",
+      "answer": "通过 TaskStackBuilder 合成合理的返回栈更符合用户的导航心智预期。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-shortcut-manager-dynamic.rate-limit-rank",
+    "title": "setRank 排序与更新频率配额",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-shortcut-manager-dynamic.deeplink-validate"
+    ],
+    "terms": [
+      "setRank",
+      "isRateLimitingActive",
+      "配额"
+    ],
+    "hook": "动态快捷方式按 `rank` 升序排列（`0` 最靠前）；系统会对后台高频调用 `setDynamicShortcuts()` 进行速率限制，应仅在学习进度或收藏实际变化时更新。",
+    "predict": {
+      "language": "python",
+      "code": "items = [('a', 2), ('b', 0), ('c', 1)]\nprint(min(items, key=lambda x: x[1])[0])",
+      "options": [
+        {
+          "label": "b",
+          "isCorrect": true,
+          "feedback": "rank=0 的快捷方式排在最显著的首位。"
+        },
+        {
+          "label": "a",
+          "isCorrect": false,
+          "feedback": "rank 越小越靠前。"
+        }
+      ]
+    },
+    "pitfall": "在 `onResume()` 或滚动回调里反复刷新快捷方式，会很快触发系统限流丢弃后续更新。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `rank=0` 为「继续学习」、`rank=1` 为「错题本」，排序后第 1 个名称是什么（`继续学习`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "继续学习\n",
+      "validationMode": "exact",
+      "hints": [
+        "rank 0 排最前。"
+      ],
+      "solutionCode": "print('继续学习')"
+    },
+    "review": {
+      "question": "在后台频繁调用 ShortcutManager 更新动态快捷方式可能遇到什么系统限制？",
+      "answer": "会触发系统速率限制（rate limiting），导致更新被拒绝直至应用回到前台。"
+    }
+  }
+]

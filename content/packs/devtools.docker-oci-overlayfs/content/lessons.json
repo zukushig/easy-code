@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.docker-oci-overlayfs.layer-caching",
+    "title": "OCI 镜像分层与 Dockerfile 缓存命中顺序",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "OCI 镜像",
+      "层缓存",
+      "COPY"
+    ],
+    "hook": "Docker 镜像由只读层叠加而成，**任何一层变动都会让其后所有层缓存失效**。因此应把很少变动的依赖安装（`requirements.txt` / `pubspec.yaml`）放在前面，把天天改的业务源码 `COPY . .` 放在最后。",
+    "predict": {
+      "language": "python",
+      "code": "layers = ['base', 'deps', 'src']\n# 只改 src 层时可复用前面几层\nprint(layers.index('src'))",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "仅修改源码层时，前面的 base 和 deps 共 2 层直接命中缓存。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "变动层之前的层全部可以复用。"
+        }
+      ]
+    },
+    "pitfall": "一上来就 `COPY . .` 再 `pip install`，哪怕只改了一行注释也要重新下载安装所有依赖。",
+    "drill": {
+      "language": "python",
+      "prompt": "一个共 `6` 层的 Dockerfile，第 `5` 层发生改动，最多还能复用前面几层缓存（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "第 1～4 层均可复用。"
+      ],
+      "solutionCode": "print(5 - 1)"
+    },
+    "review": {
+      "question": "写 Dockerfile 时为什么要把依赖清单复制与安装写在业务源码复制之前？",
+      "answer": "利用分层构建缓存：改业务代码时无需重复下载安装未变的依赖。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.docker-oci-overlayfs.overlayfs-cow",
+    "title": "OverlayFS 写时复制（Copy-on-Write）与多层合并",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.docker-oci-overlayfs.layer-caching"
+    ],
+    "terms": [
+      "OverlayFS",
+      "LowerDir",
+      "Copy-on-Write"
+    ],
+    "hook": "容器启动时把所有只读镜像层挂载为 `lowerdir`，再盖一层可写的薄 `upperdir`。读取直接穿透；只有修改已有文件时才将其**写时复制（CoW）**到 `upperdir`，所以启动容器几乎瞬时完成且零冗余拷贝。",
+    "predict": {
+      "language": "python",
+      "code": "image_mb = 800\nmodified_mb = 2\nprint(modified_mb)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "启动 10 个容器共享同一个 800MB 只读层，单容器仅占自身修改的 2MB。"
+        },
+        {
+          "label": "800",
+          "isCorrect": false,
+          "feedback": "不需要复制整份镜像。"
+        }
+      ]
+    },
+    "pitfall": "在 `RUN` 指令第 1 层下载 1GB 安装包、第 2 层再 `rm` 删除它，镜像体积**丝毫不会变小**（它只是在高层写了个 whiteout 标记），必须合并进同一个 `RUN`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果在某只读层写入了 `500` MB 临时文件，并在下一条独立 `RUN` 中 `rm` 删除，最终镜像依然多出多少 MB（`500`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "500\n",
+      "validationMode": "exact",
+      "hints": [
+        "低层数据仍保留在镜像中。"
+      ],
+      "solutionCode": "print(500)"
+    },
+    "review": {
+      "question": "为什么在 Dockerfile 中单独写一条 `RUN rm -rf /tmp/cache` 无法减小上一层引入的镜像体积？",
+      "answer": "因为镜像层不可变，新层只能通过删除标记遮蔽旧文件，旧层数据仍会随镜像一起分发。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.docker-oci-overlayfs.multistage-slim",
+    "title": "多阶段构建（Multi-Stage）彻底剔除编译工具链",
+    "difficulty": "beginner",
+    "prereq": [
+      "devtools.docker-oci-overlayfs.overlayfs-cow"
+    ],
+    "terms": [
+      "多阶段构建",
+      "攻击面",
+      "镜像瘦身"
+    ],
+    "hook": "用 **Multi-Stage Build** 在 `builder` 阶段放满 GCC/JDK/Node 等重型构建工具，最终阶段只从 `builder` 把编好的二进制产物 `COPY --from=builder` 到极简基础镜像（如 `distroless`），体积缩十倍且大幅缩小攻击面。",
+    "predict": {
+      "language": "python",
+      "code": "full_mb, slim_mb = 950, 38\nprint(full_mb // slim_mb)",
+      "options": [
+        {
+          "label": "25",
+          "isCorrect": true,
+          "feedback": "多阶段构建将镜像体积压缩为原来的 1/25。"
+        },
+        {
+          "label": "38",
+          "isCorrect": false,
+          "feedback": "38MB 是最终精简镜像大小。"
+        }
+      ]
+    },
+    "pitfall": "在构建阶段使用过私密构建凭据时，绝不能直接 `FROM builder` 继续发线上镜像，以免密钥留在历史层里。",
+    "drill": {
+      "language": "python",
+      "prompt": "原始镜像 `600` MB，采用多阶段构建后缩至 `40` MB，体积缩小了多少倍（`15`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "15\n",
+      "validationMode": "exact",
+      "hints": [
+        "600 // 40 = 15。"
+      ],
+      "solutionCode": "print(600 // 40)"
+    },
+    "review": {
+      "question": "Docker 多阶段构建除了显著减小镜像体积外，还有什么重要安全收益？",
+      "answer": "剔除了编译器、包管理器与 Shell 等无关工具，大幅缩小容器运行时的攻击面。"
+    }
+  }
+]

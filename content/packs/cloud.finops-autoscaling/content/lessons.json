@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "cloud.finops-autoscaling.hpa-math",
+    "title": "HPA 目标利用率副本计算公式",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "HPA",
+      "Kubernetes",
+      "弹性伸缩"
+    ],
+    "hook": "Kubernetes HPA 核心公式：`desired = ceil(current * (currentMetric / targetMetric))`。它按比例平滑扩张，避免手工估算副本拍脑袋。",
+    "predict": {
+      "language": "python",
+      "code": "import math\nprint(math.ceil(4 * (80 / 50)))",
+      "options": [
+        {
+          "label": "7",
+          "isCorrect": true,
+          "feedback": "4 * 1.6 = 6.4，向上取整得到 7 个副本。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "HPA 对非整数目标副本数向上取整而非截断。"
+        }
+      ]
+    },
+    "pitfall": "若忘记给容器配置 `resources.requests.cpu`，HPA 无法算出百分比利用率，会卡在 `<unknown>` 无法触发任何扩缩容。",
+    "drill": {
+      "language": "python",
+      "prompt": "计算 `current=2, cur_cpu=90, target_cpu=60` 时 HPA 期望的副本数（打印整数 `3`）。",
+      "starterCode": "import math\ncurrent, cur_cpu, target_cpu = 2, 90, 60\nprint(current)",
+      "expectedOutput": "3\n",
+      "validationMode": "exact",
+      "hints": [
+        "套用 `math.ceil(current * (cur_cpu / target_cpu))`。"
+      ],
+      "solutionCode": "import math\ncurrent, cur_cpu, target_cpu = 2, 90, 60\nprint(math.ceil(current * (cur_cpu / target_cpu)))"
+    },
+    "review": {
+      "question": "为什么 HPA 缩容默认有 5 分钟冷却稳定窗口？",
+      "answer": "防止流量短期波动造成副本数频繁「抖动震荡」（Thrashing），保护业务稳定性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.finops-autoscaling.requests-limits",
+    "title": "Requests 调度与 Limits 防 OOM",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.finops-autoscaling.hpa-math"
+    ],
+    "terms": [
+      "Requests",
+      "Limits",
+      "OOMKilled"
+    ],
+    "hook": "`requests` 决定调度器把 Pod 放到哪台节点（也决定成本归属），`limits` 限制 Pod 峰值用量；内存超 limit 会直接触发内核 `OOMKilled`。",
+    "predict": {
+      "language": "python",
+      "code": "node_free = 1000\npod_req = 400\nprint(node_free // pod_req)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "1000Mi 可用空间最多调度 2 个请求 400Mi 的 Pod。"
+        },
+        {
+          "label": "3",
+          "isCorrect": false,
+          "feedback": "3 个需要 1200Mi，超出可用容量。"
+        }
+      ]
+    },
+    "pitfall": "盲目把 `requests` 写远高于真实均值会导致集群大量闲置浪费（FinOps 典型反模式）；应依据 P95 历史监控定期 Right-Sizing。",
+    "drill": {
+      "language": "python",
+      "prompt": "给定节点剩余 CPU `2500m`、每个 Pod 请求 `500m`，打印最多可调度副本数（`5`）。",
+      "starterCode": "node_cpu, pod_cpu = 2500, 500\nprint(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "使用整除 `node_cpu // pod_cpu`。"
+      ],
+      "solutionCode": "node_cpu, pod_cpu = 2500, 500\nprint(node_cpu // pod_cpu)"
+    },
+    "review": {
+      "question": "内存超出 limit 和 CPU 超出 limit 的后果有什么不同？",
+      "answer": "CPU 超限只会被内核限流降速（Throttling）；内存超限会被 OOM Killer 直接杀进程重启。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "cloud.finops-autoscaling.spot-cost",
+    "title": "Spot 抢占实例混部降本",
+    "difficulty": "intermediate",
+    "prereq": [
+      "cloud.finops-autoscaling.requests-limits"
+    ],
+    "terms": [
+      "FinOps",
+      "Spot 实例",
+      "混部"
+    ],
+    "hook": "无状态服务把基线流量放在按需/预留实例上，把弹性峰值放在便宜 60%-80% 的 Spot 实例上，能大幅降低云账单且不牺牲可用性。",
+    "predict": {
+      "language": "python",
+      "code": "od_cost = 4 * 10\nspot_cost = 6 * 3\nprint(od_cost + spot_cost)",
+      "options": [
+        {
+          "label": "58",
+          "isCorrect": true,
+          "feedback": "4 台按需 (40) + 6 台 Spot (18) 合计 58。"
+        },
+        {
+          "label": "100",
+          "isCorrect": false,
+          "feedback": "全用按需实例需要 100，成本高得多。"
+        }
+      ]
+    },
+    "pitfall": "把单副本有状态数据库放到 Spot 实例上会在云厂商回收前 2 分钟中断通知时面临数据丢失与长时间停机。",
+    "drill": {
+      "language": "python",
+      "prompt": "对比 10 台全按需（单价 10）与 4 按需 + 6 Spot（单价 3），打印节省的费用（`42`）。",
+      "starterCode": "full_od = 10 * 10\nmixed = 4 * 10 + 6 * 3\nprint(0)",
+      "expectedOutput": "42\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `full_od - mixed`。"
+      ],
+      "solutionCode": "full_od = 10 * 10\nmixed = 4 * 10 + 6 * 3\nprint(full_od - mixed)"
+    },
+    "review": {
+      "question": "使用 Spot 实例时应用必须具备什么能力？",
+      "answer": "无状态或可检查点恢复、监听优雅终止通知并在数秒内摘除流量排空请求。"
+    }
+  }
+]

@@ -1,176 +1,71 @@
 [
   {
-    "id": "wasm.linear-memory",
-    "domain": "systems",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "Wasm 线性内存页与越界检查",
-      "en": "Linear Memory Pages & Bounds"
-    },
-    "summary": {
-      "zh-CN": "Wasm 线性内存以 64KiB 为一页按需 `memory.grow`，所有访存经基址+偏移边界检查隔离宿主。",
-      "en": "Wasm linear memory grows in 64KiB pages with bounds-checked loads and stores."
-    },
-    "objectives": [
-      {
-        "zh-CN": "计算 3 页线性内存的字节容量并校验访存范围",
-        "en": "Compute 3-page capacity and validate memory access"
-      }
-    ],
-    "termIds": [
-      "term.wasm-linear-mem"
-    ],
-    "exampleIds": [
-      "ex.wasm.linear-memory.demo"
-    ],
-    "exerciseIds": [
-      "ex.wasm.linear-memory.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wasm.stack-validation",
-    "domain": "systems",
+    "id": "devtools.wasm-wasi-runtime.linear-memory-sandbox",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "单遍栈机类型验证",
-      "en": "Single-Pass Stack Validation"
+      "zh-CN": "线性内存沙盒：越界即 Trap，天然隔离宿主进程"
     },
     "summary": {
-      "zh-CN": "Wasm 字节码在编译前通过单遍类型栈检查操作数类型匹配，保证无未定义寄存器访问。",
-      "en": "Wasm bytecode is type-checked in a single linear pass using an operand type stack."
+      "zh-CN": "Wasm 模块看到的“整个内存”其实就是宿主分配的一块连续字节数组（按 **64 KB 一页**增长）。模块内所有读写都被严格限制在 `[0, mem_size)` 内，**哪怕模块里是用 C 写的指针越界，也只会触发 Wasm Trap，绝碰不到宿主内存**。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 `i32.const` 与 `i32.add` 的类型栈验证过程",
-        "en": "Simulate operand type stack check for i32.add"
+        "zh-CN": "Wasm 线性内存的标准页大小是多少？"
       }
     ],
     "termIds": [
-      "term.wasm-stack-check"
+      "term.WebAssembly",
+      "term.线性内存",
+      "term.64KB Page"
     ],
     "exampleIds": [
-      "ex.wasm.stack-validation.demo"
-    ],
-    "exerciseIds": [
-      "ex.wasm.stack-validation.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.wasm-wasi-runtime.linear-memory-sandbox.drill"
+    ]
   },
   {
-    "id": "wasm.fuel-metering",
-    "domain": "systems",
+    "id": "devtools.wasm-wasi-runtime.wasi-capability-security",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Fuel 计量与确定性中断",
-      "en": "Fuel Metering & Deterministic Trap"
+      "zh-CN": "WASI 基于能力安全：默认零权限，按目录显式授权"
     },
     "summary": {
-      "zh-CN": "运行时为每条指令或基本块扣除 Fuel 配额，耗尽即触发 Trap，防止无限循环占满 CPU。",
-      "en": "Runtimes deduct fuel per instruction or basic block and trap cleanly when exhausted."
+      "zh-CN": "跑在浏览器外的 Wasm 通过 **WASI** 访问文件、时钟与环境变量。它奉行彻底的**能力安全（Capability-based）**：默认连当前目录和网络都看不见；宿主必须显式 `--dir=/sandbox` 授予指定目录句柄，**杜绝越权路径穿越**。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟 10 点 Fuel 执行消耗并统计剩余配额",
-        "en": "Simulate fuel deduction across 4 basic blocks"
+        "zh-CN": "WASI（WebAssembly System Interface）的能力安全模型与传统 POSIX 进程权限有何核心区别？"
       }
     ],
     "termIds": [
-      "term.wasm-fuel"
+      "term.WASI",
+      "term.能力安全",
+      "term.preopen"
     ],
     "exampleIds": [
-      "ex.wasm.fuel-metering.demo"
-    ],
-    "exerciseIds": [
-      "ex.wasm.fuel-metering.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.wasm-wasi-runtime.wasi-capability-security.drill"
+    ]
   },
   {
-    "id": "wasm.wasi-component-abi",
-    "domain": "systems",
+    "id": "devtools.wasm-wasi-runtime.fuel-epoch-interruption",
     "difficulty": "advanced",
     "title": {
-      "zh-CN": "WASI Preview 2 与 Canonical ABI",
-      "en": "WASI Preview 2 & Canonical ABI"
+      "zh-CN": "用 Fuel 计量或 Epoch 中断防止不可信插件死循环"
     },
     "summary": {
-      "zh-CN": "Component Model 通过 WIT 接口描述语言与 Canonical ABI 在宿主和跨语言组件间安全传值。",
-      "en": "Component Model uses WIT and Canonical ABI to pass rich typed values safely across boundaries."
+      "zh-CN": "万一第三方 Wasm 插件写了个 `while (true) {}`，宿主线程就会被卡死。主流运行时（如 Wasmtime）提供两种方案：**Fuel 计量**（每条指令扣减燃料，归零即停）和 **Epoch 中断**（后台定时器定期递增计数器，低开销安全抢占）。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟字符串切片通过 ptr+len 跨 Canonical ABI 边界传递",
-        "en": "Simulate UTF-8 string ptr+len marshaling across Canonical ABI"
+        "zh-CN": "在运行不可信用户插件的 Wasm 宿主中，Epoch 中断相比 Fuel 计量的主要工程优势是什么？"
       }
     ],
     "termIds": [
-      "term.wasi-canonical-abi"
+      "term.Fuel 计量",
+      "term.Epoch 中断",
+      "term.超时终止"
     ],
     "exampleIds": [
-      "ex.wasm.wasi-component-abi.demo"
-    ],
-    "exerciseIds": [
-      "ex.wasm.wasi-component-abi.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wasm.wasmgc-structs",
-    "domain": "systems",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "WasmGC 托管结构体与引用类型",
-      "en": "WasmGC Managed Structs"
-    },
-    "summary": {
-      "zh-CN": "WasmGC 允许 JVM/Dart 等语言直接复用宿主垃圾回收器管理结构体，无需自带 GC。",
-      "en": "WasmGC lets managed languages use host GC for typed structs and arrays."
-    },
-    "objectives": [
-      {
-        "zh-CN": "模拟不可达 WasmGC 对象的引用计数/标记清扫回收",
-        "en": "Simulate mark-sweep reachability on WasmGC heap objects"
-      }
-    ],
-    "termIds": [
-      "term.wasmgc"
-    ],
-    "exampleIds": [
-      "ex.wasm.wasmgc-structs.demo"
-    ],
-    "exerciseIds": [
-      "ex.wasm.wasmgc-structs.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "wasm.capability-sandbox",
-    "domain": "systems",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "WASI 基于能力的路径沙盒",
-      "en": "WASI Capability-Based FS"
-    },
-    "summary": {
-      "zh-CN": "WASI 不提供全局 `/` 根目录，仅允许访问显式预打开（preopen）的目录句柄与相对路径。",
-      "en": "WASI grants file access solely through preopened directory capabilities."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验并拦截包含 `..` 越权遍历的 WASI 路径请求",
-        "en": "Reject path traversal outside a preopened WASI directory"
-      }
-    ],
-    "termIds": [
-      "term.wasi-preopen"
-    ],
-    "exampleIds": [
-      "ex.wasm.capability-sandbox.demo"
-    ],
-    "exerciseIds": [
-      "ex.wasm.capability-sandbox.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.devtools.wasm-wasi-runtime.fuel-epoch-interruption.drill"
+    ]
   }
 ]

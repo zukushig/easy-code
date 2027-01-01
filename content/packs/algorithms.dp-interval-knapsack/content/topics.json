@@ -1,176 +1,71 @@
 [
   {
-    "id": "dp2.interval-stones",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "区间 DP（石子合并最小代价）",
-      "en": "Interval DP Stone Merging"
-    },
-    "summary": {
-      "zh-CN": "按区间长度从小到大枚举 `[i, j]` 与分割点 `k`，合并两段相邻石子的代价为该区间元素总和。",
-      "en": "Iterate interval lengths ascending and split [i, j] at k to minimize merge cost."
-    },
-    "objectives": [
-      {
-        "zh-CN": "求合并相邻石子堆 `[1, 3, 5, 2]` 的最小总代价",
-        "en": "Compute minimum cost to merge adjacent stones [1, 3, 5, 2]"
-      }
-    ],
-    "termIds": [
-      "term.interval-dp"
-    ],
-    "exampleIds": [
-      "ex.dp2.interval-stones.demo"
-    ],
-    "exerciseIds": [
-      "ex.dp2.interval-stones.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "dp2.bounded-binary",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "多重背包二进制拆分优化",
-      "en": "Binary-Split Bounded Knapsack"
-    },
-    "summary": {
-      "zh-CN": "将数量为 `s` 的物品按 `1, 2, 4, ...` 二进制打包为 `O(log s)` 件 0-1 背包物品，大幅降低复杂度。",
-      "en": "Split item count s into powers of 2 (1, 2, 4...) to reduce bounded knapsack to 0-1 items."
-    },
-    "objectives": [
-      {
-        "zh-CN": "将数量为 13 的物品拆分为 4 个二进制包并验证总和为 13",
-        "en": "Binary-split count 13 into power-of-2 bundles"
-      }
-    ],
-    "termIds": [
-      "term.binary-knapsack"
-    ],
-    "exampleIds": [
-      "ex.dp2.bounded-binary.demo"
-    ],
-    "exerciseIds": [
-      "ex.dp2.bounded-binary.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "dp2.tree-knapsack",
-    "domain": "algorithms",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "有依赖树上背包 `O(N * V)` 上下界剪枝",
-      "en": "Tree Knapsack Dependency DP"
-    },
-    "summary": {
-      "zh-CN": "合并子树时仅在子树实际大小上界内循环，每对节点仅在 LCA 处相乘一次，总时间严格 `O(N^2)`。",
-      "en": "Bounding inner loops by actual subtree sizes keeps tree knapsack merge at O(N^2)."
-    },
-    "objectives": [
-      {
-        "zh-CN": "在 3 节点依赖树上计算选至多 2 个节点的最大总价值",
-        "en": "Compute max value picking <= 2 nodes in a 3-node dependency tree"
-      }
-    ],
-    "termIds": [
-      "term.tree-knapsack"
-    ],
-    "exampleIds": [
-      "ex.dp2.tree-knapsack.demo"
-    ],
-    "exerciseIds": [
-      "ex.dp2.tree-knapsack.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "dp2.bitset-subset",
-    "domain": "algorithms",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "Bitset 位运算加速 0-1 子集和可行性",
-      "en": "Bitset Subset-Sum DP"
-    },
-    "summary": {
-      "zh-CN": "用一个整数 `dp` 的第 `s` 位表示和 `s` 是否可达，加入物品 `w` 只需一行 `dp |= dp << w`。",
-      "en": "Represent reachable sums in a single bitmask integer; adding weight w is just dp |= dp << w."
-    },
-    "objectives": [
-      {
-        "zh-CN": "用 `dp |= dp << w` 检查 `[2, 5, 7]` 是否能凑出和 9 与 10",
-        "en": "Check subset sums 9 and 10 for [2, 5, 7] using bitset DP"
-      }
-    ],
-    "termIds": [
-      "term.bitset-knapsack"
-    ],
-    "exampleIds": [
-      "ex.dp2.bitset-subset.demo"
-    ],
-    "exerciseIds": [
-      "ex.dp2.bitset-subset.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "dp2.01-1d-reverse",
-    "domain": "algorithms",
+    "id": "algorithms.dp-interval-knapsack.knapsack-order",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "0-1 背包一维滚动数组逆序遍历原因",
-      "en": "0-1 Knapsack Reverse Loop"
+      "zh-CN": "0/1 背包滚动数组为什么要倒序枚举容量"
     },
     "summary": {
-      "zh-CN": "一维压缩后若正序更新会重复使用本轮新状态（变成完全背包），逆序 `j = W .. w` 保证每件物品至多选一次。",
-      "en": "Iterating capacity descending ensures each item is used at most once in 1D 0-1 knapsack."
+      "zh-CN": "把二维 0/1 背包 `dp[i][w]` 压成一维 `dp[w]` 后，内层容量必须**从大到小倒序**遍历：这样更新 `dp[w]` 时用到的 `dp[w - weight]` 还是上一轮（没选过当前物品）的值。"
     },
     "objectives": [
       {
-        "zh-CN": "用一维逆序滚动数组求容量 5 下物品 `[(2,3), (3,4), (4,5)]` 最大价值",
-        "en": "Solve 0-1 knapsack capacity 5 with descending 1D loop"
+        "zh-CN": "一维滚动数组背包里，内层「倒序」和「正序」分别对应哪类背包？"
       }
     ],
     "termIds": [
-      "term.01-knapsack-1d"
+      "term.0/1 背包",
+      "term.滚动数组",
+      "term.状态压缩"
     ],
     "exampleIds": [
-      "ex.dp2.01-1d-reverse.demo"
-    ],
-    "exerciseIds": [
-      "ex.dp2.01-1d-reverse.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.algorithms.dp-interval-knapsack.knapsack-order.drill"
+    ]
   },
   {
-    "id": "dp2.unbounded-forward",
-    "domain": "algorithms",
-    "difficulty": "beginner",
+    "id": "algorithms.dp-interval-knapsack.interval-order",
+    "difficulty": "intermediate",
     "title": {
-      "zh-CN": "完全背包正序遍历与组合/排列顺序区分",
-      "en": "Unbounded Knapsack Order"
+      "zh-CN": "区间 DP：外层枚举区间长度"
     },
     "summary": {
-      "zh-CN": "外层物品内层正序容量求组合数（不计顺序）；外层容量内层物品则求排列数（计顺序）。",
-      "en": "Items-outer counts combinations; capacity-outer counts permutations in unbounded knapsack."
+      "zh-CN": "区间 DP 的转移形如 `dp[l][r] = min/max(dp[l][k] + dp[k+1][r] + cost)`；算大区间前必须保证所有**更短的子区间**已经算完，所以最稳妥的模板是**外层按区间长度 `length` 从小到大枚举**。"
     },
     "objectives": [
       {
-        "zh-CN": "分别计算硬币 `[1, 2]` 凑出 3 的组合数与排列数",
-        "en": "Count combinations vs permutations to sum 3 with coins [1, 2]"
+        "zh-CN": "区间 DP 最不易出错的循环顺序是什么？"
       }
     ],
     "termIds": [
-      "term.unbounded-order"
+      "term.区间 DP",
+      "term.枚举顺序",
+      "term.矩阵链乘"
     ],
     "exampleIds": [
-      "ex.dp2.unbounded-forward.demo"
+      "ex.algorithms.dp-interval-knapsack.interval-order.drill"
+    ]
+  },
+  {
+    "id": "algorithms.dp-interval-knapsack.binary-split",
+    "difficulty": "intermediate",
+    "title": {
+      "zh-CN": "多重背包二进制拆分优化"
+    },
+    "summary": {
+      "zh-CN": "某种物品最多能选 `c = 13` 件，不必拆成 13 个相同物品；按 `1, 2, 4, 6`（二的幂 + 余数）拆成 4 捆，就能组合出 `0..13` 任意件数，直接套 0/1 背包模板。"
+    },
+    "objectives": [
+      {
+        "zh-CN": "多重背包二进制拆分后，复杂度从 $O(N \\cdot C \\cdot W)$ 降到了多少？"
+      }
     ],
-    "exerciseIds": [
-      "ex.dp2.unbounded-forward.exercise"
+    "termIds": [
+      "term.多重背包",
+      "term.二进制拆分",
+      "term.0/1 背包"
     ],
-    "estimatedMinutes": 15
+    "exampleIds": [
+      "ex.algorithms.dp-interval-knapsack.binary-split.drill"
+    ]
   }
 ]

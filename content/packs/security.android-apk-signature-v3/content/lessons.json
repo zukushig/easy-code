@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-apk-signature-v3.v1-vs-v2",
+    "title": "v1 JAR 签名 vs v2 整包签名",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "APK Signature v2",
+      "Janus",
+      "整包校验"
+    ],
+    "hook": "v1 签名只校验 ZIP 内部单个条目，容易被 Janus 等漏洞在文件头夹带恶意载荷；v2 起在 ZIP 中插入「APK Signing Block」，对整包字节流计算哈希摘要。",
+    "predict": {
+      "language": "text",
+      "code": "关于 APK Signature Scheme v2 的说法，哪项正确？",
+      "options": [
+        {
+          "label": "v2 校验整个 APK 字节内容，防篡改且验签更快",
+          "isCorrect": true,
+          "feedback": "修改 ZIP 元数据或夹带额外字节都会验签失败。"
+        },
+        {
+          "label": "v2 只校验 AndroidManifest.xml",
+          "isCorrect": false,
+          "feedback": "v2 覆盖整个包体。"
+        },
+        {
+          "label": "v2 允许在包尾随意追加未签名数据",
+          "isCorrect": false,
+          "feedback": "任何未授权字节变更都会破坏摘要。"
+        }
+      ]
+    },
+    "pitfall": "若 `minSdkVersion < 24`（Android 7.0 以下），仍需保留 v1 签名作为兼容回退；只启用 v2 会导致老系统无法安装。",
+    "drill": {
+      "language": "bash",
+      "prompt": "输出验证 v2 签名状态时 `apksigner verify --verbose` 返回的关键字段（包含 `v2 scheme`）。",
+      "starterCode": "echo \"Verified using v1 scheme: true\"",
+      "expectedOutput": "v2 scheme\n",
+      "validationMode": "contains",
+      "hints": [
+        "把输出中的 `v1 scheme` 改为 `v2 scheme`。"
+      ],
+      "solutionCode": "echo \"Verified using v2 scheme (APK Signature Scheme v2): true\""
+    },
+    "review": {
+      "question": "相比 v1，APK Signature Scheme v2 的核心安全改进是什么？",
+      "answer": "对整包字节流做密码学摘要保护（APK Signing Block），防止夹带未受保护载荷。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-apk-signature-v3.v3-rotation",
+    "title": "v3 密钥轮换（Proof-of-Rotation）",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-apk-signature-v3.v1-vs-v2"
+    ],
+    "terms": [
+      "APK Signature v3",
+      "Proof-of-Rotation",
+      "密钥轮换"
+    ],
+    "hook": "在 v2 时代，签名私钥一旦泄露或过期，老用户就永远无法原地覆盖升级；v3 引入 `Proof-of-Rotation` 签名谱系链表，由旧密钥背书新密钥，安全完成无痛轮换。",
+    "predict": {
+      "language": "text",
+      "code": "v3 密钥轮换谱系中，谁负责签署「授权新密钥」的证明？",
+      "options": [
+        {
+          "label": "上一代旧签名密钥",
+          "isCorrect": true,
+          "feedback": "设备信任链已锚定在旧密钥，靠它背书才能平滑升级。"
+        },
+        {
+          "label": "任意新生成的自签证书",
+          "isCorrect": false,
+          "feedback": "否则攻击者也能替换你的 App。"
+        },
+        {
+          "label": "仅靠 packageName 相同",
+          "isCorrect": false,
+          "feedback": "包名本身不能证明发布者身份。"
+        }
+      ]
+    },
+    "pitfall": "轮换签名后，`assetlinks.json`、第三方 OAuth/推送平台登记的 SHA-256 指纹也要同步更新，否则登录或 Deep Link 会出现异常。",
+    "drill": {
+      "language": "bash",
+      "prompt": "输出 v3 用于证明新旧密钥授权关系的机制名（`Proof-of-Rotation`）。",
+      "starterCode": "echo \"legacy-key\"",
+      "expectedOutput": "Proof-of-Rotation\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `\"legacy-key\"` 替换为 `\"Proof-of-Rotation\"`。"
+      ],
+      "solutionCode": "echo \"Proof-of-Rotation\""
+    },
+    "review": {
+      "question": "Android APK 签名从 v2 升级到 v3 新增的最重要能力是什么？",
+      "answer": "原生支持签名密钥轮换（`Proof-of-Rotation`）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-apk-signature-v3.verify-ci",
+    "title": "CI 流水线中的签名校验与指纹锁定",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-apk-signature-v3.v3-rotation"
+    ],
+    "terms": [
+      "apksigner",
+      "SHA-256",
+      "CI 门禁"
+    ],
+    "hook": "发版时最怕「误用 debug keystore 打包」或「密钥意外变更」；在 CI 里跑完构建立刻执行 `apksigner verify --verbose --print-certs`，把证书 SHA-256 指纹与预期常量逐字比对。",
+    "predict": {
+      "language": "bash",
+      "code": "# CI 验签时发现 Number of signers: 1 且 fingerprint 与预期一致",
+      "options": [
+        {
+          "label": "说明产物已签名且发布者密钥正确",
+          "isCorrect": true,
+          "feedback": "可安全进入上传或发布阶段。"
+        },
+        {
+          "label": "说明 APK 已被加密",
+          "isCorrect": false,
+          "feedback": "apksigner 验证的是完整性与身份签名，不是加密。"
+        },
+        {
+          "label": "说明包体积最小",
+          "isCorrect": false,
+          "feedback": "签名校验与包体积优化无关。"
+        }
+      ]
+    },
+    "pitfall": "在 GitHub Actions 中解密 keystore 后，务必保持 `persist-credentials: false` 且不要把 keystore 密码或 base64 原文打进构建日志。",
+    "drill": {
+      "language": "bash",
+      "prompt": "输出 CI 验证 APK 签名并打印证书指纹的标准命令参数（包含 `--print-certs`）。",
+      "starterCode": "echo \"apksigner verify app-release.apk\"",
+      "expectedOutput": "--print-certs\n",
+      "validationMode": "contains",
+      "hints": [
+        "在 `verify` 后加上 `--verbose --print-certs`。"
+      ],
+      "solutionCode": "echo \"apksigner verify --verbose --print-certs app-release.apk\""
+    },
+    "review": {
+      "question": "为什么 CI 发布流水线除了检查 `apksigner verify` 通过，还要比对证书 SHA-256 指纹？",
+      "answer": "防止误用 debug 或其他环境的 keystore 签名导致线上老用户无法覆盖升级。"
+    }
+  }
+]

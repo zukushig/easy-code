@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-wal-checkpoint-concurrency.wal-reader-writer-no-block",
+    "title": "WAL 模式实现读不阻塞写、写不阻塞读（快照隔离）",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "WAL",
+      "快照隔离",
+      "并发读"
+    ],
+    "hook": "传统 Rollback Journal 写入时直接锁死整库，UI 线程读列表都要等。开启 **`PRAGMA journal_mode=WAL`** 后，新变更顺序追加到 `-wal` 日志文件，读事务固定看自己启动时刻的快照水位，**读写彻底互不阻塞**。",
+    "predict": {
+      "language": "python",
+      "code": "readers, writers = 8, 1\nprint('concurrent' if writers == 1 else 'serialized')",
+      "options": [
+        {
+          "label": "concurrent",
+          "isCorrect": true,
+          "feedback": "WAL 允许任意多并发读与 1 个并发写同时推进互不阻塞。"
+        },
+        {
+          "label": "serialized",
+          "isCorrect": false,
+          "feedback": "只有多个写事务之间需要串行排队。"
+        }
+      ]
+    },
+    "pitfall": "WAL 依然是**单写者**模型：同一时刻仍只能有一个写事务在推进，高并发写仍需短事务 + `busy_timeout`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 1 个后台写线程正在往 WAL 追加数据，同时有 `6` 个 UI 读线程查询旧快照，被写锁阻塞的读线程数是几个（`0`）。",
+      "starterCode": "print(6)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "WAL 模式下读不被写阻塞，结果为 0。"
+      ],
+      "solutionCode": "print(0)"
+    },
+    "review": {
+      "question": "开启 SQLite WAL 模式后，是否支持多个写事务真正并行写入同一个数据库文件？",
+      "answer": "不支持；WAL 实现了读写互不阻塞，但同一时刻仍只允许一个写事务。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-wal-checkpoint-concurrency.wal-bloat-long-reader",
+    "title": "长读事务钉住旧快照导致 -wal 文件无限膨胀",
+    "difficulty": "advanced",
+    "prereq": [
+      "databases.sqlite-wal-checkpoint-concurrency.wal-reader-writer-no-block"
+    ],
+    "terms": [
+      "WAL 膨胀",
+      "快照钉住",
+      "checkpoint"
+    ],
+    "hook": "后台一旦有个忘记 `close()` 的 Cursor 或一直没提交的长读事务，它就死死钉住了旧的 WAL 水位。之后的 checkpoint **无法复用旧帧**，`-wal` 文件会从几 MB 一路涨到几个 GB！",
+    "predict": {
+      "language": "python",
+      "code": "wal_mb, limit_mb = 450, 64\nprint(wal_mb > limit_mb)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "超过 64 MB 仍未回落说明很可能存在未关闭的长读事务阻塞了截断。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "正常小库开启自动 checkpoint 后 -wal 应稳定在数 MB 内。"
+        }
+      ]
+    },
+    "pitfall": "排查移动端 WAL 体积暴涨，第一步是检查所有分页游标、流式 Query 是否在 `finally` / `use {}` 里严格关闭。",
+    "drill": {
+      "language": "python",
+      "prompt": "某 App 正常 `wal_autocheckpoint = 1000` 页（每页 `4 KB`），正常情况下 `-wal` 文件大约在多少 `KB` 触发自动 checkpoint（`4000`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4000\n",
+      "validationMode": "exact",
+      "hints": [
+        "1000 * 4 = 4000 KB（约 4 MB）。"
+      ],
+      "solutionCode": "print(1000 * 4)"
+    },
+    "review": {
+      "question": "为什么一个忘记关闭的 SQLite 只读 Cursor 会导致 `-wal` 文件体积不断膨胀？",
+      "answer": "未关闭的读事务会钉住老快照帧，阻止 checkpoint 将这些帧写回并复用到 `-wal` 头部。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-wal-checkpoint-concurrency.wal-truncate-vs-passive",
+    "title": "按场景选择 PASSIVE 与 TRUNCATE 检查点",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-wal-checkpoint-concurrency.wal-bloat-long-reader"
+    ],
+    "terms": [
+      "PASSIVE",
+      "TRUNCATE",
+      "journal_size_limit"
+    ],
+    "hook": "`PASSIVE` 不等待读事务、能刷多少算多少，适合平时后台静默同步；`TRUNCATE` 会把 `-wal` 文件直接截断成 **0 字节**，适合配合 `PRAGMA journal_size_limit` 在退后台或低峰期回收磁盘空间。",
+    "predict": {
+      "language": "python",
+      "code": "wal_after_truncate = 0\nprint(wal_after_truncate)",
+      "options": [
+        {
+          "label": "0",
+          "isCorrect": true,
+          "feedback": "TRUNCATE 检查点成功后会将 -wal 文件物理截断归零。"
+        },
+        {
+          "label": "4096",
+          "isCorrect": false,
+          "feedback": "若无并发读阻碍，TRUNCATE 会把文件长度截为 0。"
+        }
+      ]
+    },
+    "pitfall": "在业务高峰主线程调用 `FULL`/`RESTART`/`TRUNCATE` 可能因等待慢读事务而卡住；应放在异步维护线程中执行。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果 `wal_checkpoint(TRUNCATE)` 返回三元组 `(busy=0, log=120, checkpointed=120)`，还有多少帧未刷回主库（`0`）。",
+      "starterCode": "print(120)",
+      "expectedOutput": "0\n",
+      "validationMode": "exact",
+      "hints": [
+        "120 - 120 = 0。"
+      ],
+      "solutionCode": "print(120 - 120)"
+    },
+    "review": {
+      "question": "`PRAGMA wal_checkpoint(PASSIVE)` 相比 `TRUNCATE` 在并发安全性上的特点是什么？",
+      "answer": "`PASSIVE` 从不阻塞等待当前活跃的读写事务，能回刷多少就回刷多少，对前台延迟影响最小。"
+    }
+  }
+]

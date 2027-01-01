@@ -1,176 +1,71 @@
 [
   {
-    "id": "rag.hybrid.bm25-vec",
-    "domain": "ai",
+    "id": "ai.rag-evaluation.retrieval-recall-mrr",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "BM25 与向量检索加权融合",
-      "en": "Hybrid BM25 + Vector Fusion"
+      "zh-CN": "检索层指标：Recall@K 与 MRR"
     },
     "summary": {
-      "zh-CN": "精确术语依赖关键词 BM25，语义泛化依赖向量相似度；线性加权融合两者得分可显著提升首屏召回率。",
-      "en": "Combining exact BM25 keyword scores with semantic vector similarity boosts recall."
+      "zh-CN": "RAG 答错了，先别怪大模型。把**检索层**和**生成层**拆开评测：`Recall@K` 看标准证据有没有进前 K 条，`MRR`（平均倒数排名）看第一条命中的证据排得够不够靠前。"
     },
     "objectives": [
       {
-        "zh-CN": "能按 alpha 权重融合两路检索得分并排序",
-        "en": "Fuse normalized BM25 and vector scores"
+        "zh-CN": "诊断 RAG 系统回答质量差时，为什么必须先单独衡量检索层的 Recall@K 和 MRR？"
       }
     ],
     "termIds": [
-      "term.rag-hyb"
+      "term.Recall@K",
+      "term.MRR",
+      "term.检索评估"
     ],
     "exampleIds": [
-      "ex.rag.hybrid.bm25-vec.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.hybrid.bm25-vec.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.rag-evaluation.retrieval-recall-mrr.drill"
+    ]
   },
   {
-    "id": "rag.rerank.cross",
-    "domain": "ai",
+    "id": "ai.rag-evaluation.ragas-triad",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "粗排召回后 Cross-Encoder 精排",
-      "en": "Two-Stage Retrieve & Rerank"
+      "zh-CN": "RAG 三元组：忠实度、相关性与上下文精度"
     },
     "summary": {
-      "zh-CN": "双塔检索快但交互浅，先召回 Top-20 候选再用交叉精排模型联合打分选出 Top-3 送入大模型。",
-      "en": "Retrieve Top-K candidates fast, then apply a cross-encoder reranker to pick the best Top-3."
+      "zh-CN": "生成层最核心的三项指标是 **RAG 三元组**：`Faithfulness`（回答是否严格忠实于检索片段、无幻觉）、`Answer Relevance`（是否真正回答了用户问题）、`Context Precision`（塞进 Prompt 的片段是否低噪高信）。"
     },
     "objectives": [
       {
-        "zh-CN": "能截取精排重排序后的前 K 条核心片段",
-        "en": "Select Top-K passages after reranking"
+        "zh-CN": "Faithfulness（忠实度）高但 Answer Relevance 低，通常说明什么问题？"
       }
     ],
     "termIds": [
-      "term.rag-rerank"
+      "term.Faithfulness",
+      "term.Answer Relevance",
+      "term.Context Precision"
     ],
     "exampleIds": [
-      "ex.rag.rerank.cross.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.rerank.cross.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.rag-evaluation.ragas-triad.drill"
+    ]
   },
   {
-    "id": "rag.citation.grounding",
-    "domain": "ai",
-    "difficulty": "beginner",
+    "id": "ai.rag-evaluation.regression-golden-set",
+    "difficulty": "advanced",
     "title": {
-      "zh-CN": "引用溯源与逐句证据锚定",
-      "en": "Citation Grounding Verification"
+      "zh-CN": "黄金评测集构建与 CI 回归门禁"
     },
     "summary": {
-      "zh-CN": "生成回答中的每个关键数字或专有名词都必须能在引用的原文片段中精确找到支撑，防止无中生有。",
-      "en": "Verify every cited claim or figure actually appears in its referenced source passage."
+      "zh-CN": "上线 RAG 切块（Chunking）或嵌入模型升级前，必须用覆盖**单跳事实、多跳综合、以及无答案拒答样本**的黄金评测集跑一遍 CI 门禁，确保指标不倒退。"
     },
     "objectives": [
       {
-        "zh-CN": "能校验回答引用编号合法且关键实体存在于原片段",
-        "en": "Verify citation IDs and supporting substrings"
+        "zh-CN": "一个可靠的 RAG 黄金评测集除了常规问答，还必须包含哪类负样本？"
       }
     ],
     "termIds": [
-      "term.rag-ground"
+      "term.黄金评测集",
+      "term.拒答率",
+      "term.回归门禁"
     ],
     "exampleIds": [
-      "ex.rag.citation.grounding.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.citation.grounding.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rag.faithfulness.check",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "忠实度检测：拒答无依据数字",
-      "en": "Faithfulness & Numeric Guard"
-    },
-    "summary": {
-      "zh-CN": "评测回答忠实度时，提取回答中的所有数字集合并核对是否均为检索上下文中出现过的数字子集。",
-      "en": "Extract numeric tokens from the answer and flag any number absent from retrieved context."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能用正则比对回答数字集合是否被上下文覆盖",
-        "en": "Flag unsupported numbers not in context"
-      }
-    ],
-    "termIds": [
-      "term.rag-faith"
-    ],
-    "exampleIds": [
-      "ex.rag.faithfulness.check.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.faithfulness.check.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rag.context.dedup",
-    "domain": "ai",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "检索上下文去重避免提示词浪费",
-      "en": "Retrieved Chunk Deduplication"
-    },
-    "summary": {
-      "zh-CN": "多路召回或重叠切块常返回高度重复片段；拼装提示词前按文本指纹或高重合度去重。",
-      "en": "Deduplicate overlapping or repeated chunks from multi-query recall before prompt assembly."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能按规范化前缀或哈希去重检索片段列表",
-        "en": "Deduplicate retrieved chunks preserving rank order"
-      }
-    ],
-    "termIds": [
-      "term.rag-dedup"
-    ],
-    "exampleIds": [
-      "ex.rag.context.dedup.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.context.dedup.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "rag.eval.mrr-ndcg",
-    "domain": "ai",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "MRR@K 平均倒数排名评测检索质量",
-      "en": "MRR@K Retrieval Evaluation"
-    },
-    "summary": {
-      "zh-CN": "MRR（Mean Reciprocal Rank）关注首个正确答案排在第几位：第 1 名得 1.0，第 2 名得 0.5，未命中得 0。",
-      "en": "MRR scores 1/rank of the first relevant result in Top-K (0 if absent), averaged across queries."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能计算多条查询的 MRR@3 平均倒数排名",
-        "en": "Compute MRR@3 across evaluation queries"
-      }
-    ],
-    "termIds": [
-      "term.rag-mrr"
-    ],
-    "exampleIds": [
-      "ex.rag.eval.mrr-ndcg.demo"
-    ],
-    "exerciseIds": [
-      "ex.rag.eval.mrr-ndcg.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.ai.rag-evaluation.regression-golden-set.drill"
+    ]
   }
 ]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.heavy-light-centroid.heavy-child",
+    "title": "重儿子与轻重边划分",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "重儿子",
+      "轻边",
+      "子树大小"
+    ],
+    "hook": "树链剖分将每个非叶节点子树最大的子节点标为**重儿子**，其余为轻儿子。任何从根到叶的路径上最多只会经过 `O(log N)` 条轻边，把树上路径切分成对数级连续链。",
+    "predict": {
+      "language": "python",
+      "code": "subtrees = {'B': 6, 'C': 2, 'D': 3}\nprint(max(subtrees, key=subtrees.get))",
+      "options": [
+        {
+          "label": "B",
+          "isCorrect": true,
+          "feedback": "子树大小最大的节点 B（6）被选为重儿子。"
+        },
+        {
+          "label": "D",
+          "isCorrect": false,
+          "feedback": "D 子树大小为 3，小于 B 的 6。"
+        }
+      ]
+    },
+    "pitfall": "若在第一次 DFS 计算子树大小的同时就分配 DFS 序 `dfn`，会导致还没找到重儿子就提前遍历了轻儿子，破坏重链连续性。",
+    "drill": {
+      "language": "python",
+      "prompt": "某节点三个儿子子树大小分别为 `[4, 9, 5]`，重儿子子树大小是多少（`9`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "9\n",
+      "validationMode": "exact",
+      "hints": [
+        "取最大值即可。"
+      ],
+      "solutionCode": "print(max([4, 9, 5]))"
+    },
+    "review": {
+      "question": "为什么从任意节点跳到根节点最多只会切换 O(log N) 条轻边？",
+      "answer": "因为每跨过一条轻边向上移动，当前子树规模至少翻倍，最多翻倍 log₂N 次。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.heavy-light-centroid.tree-centroid",
+    "title": "树的重心定义与平衡切分",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.heavy-light-centroid.heavy-child"
+    ],
+    "terms": [
+      "树的重心",
+      "点分治",
+      "最大连通块"
+    ],
+    "hook": "删除某节点后若所有剩余连通块大小均不超过 `N / 2`，该节点就是树的**重心**。点分治每次选重心作为根递归，可确保分治递归深度严格不超过 `O(log N)`。",
+    "predict": {
+      "language": "python",
+      "code": "n = 10\nmax_comp = 4\nprint(max_comp <= n // 2)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "4 <= 5，满足重心平衡切分条件。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "最大连通块 4 未超过总点数的一半 5。"
+        }
+      ]
+    },
+    "pitfall": "算重心时只比较了向下各儿子的子树大小，漏掉了「向上父亲方向的连通块 `N - size[u]`」，会把叶子附近节点误判为重心。",
+    "drill": {
+      "language": "python",
+      "prompt": "树共有 `12` 个节点，某节点最大子树大小为 `5`，向上方向连通块大小 `12 - 7 = 5`，它是否是重心（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "max(5, 5) <= 6 成立。"
+      ],
+      "solutionCode": "print(max(5, 5) <= 12 // 2)"
+    },
+    "review": {
+      "question": "寻找树的重心时必须同时考虑哪两个方向的连通块大小？",
+      "answer": "各子节点的子树大小，以及向上父节点方向的剩余部分 `N - size[u]`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.heavy-light-centroid.centroid-depth",
+    "title": "点分树与 O(log N) 递归深度保证",
+    "difficulty": "advanced",
+    "prereq": [
+      "algorithms.heavy-light-centroid.tree-centroid"
+    ],
+    "terms": [
+      "点分治",
+      "分治树",
+      "规模减半"
+    ],
+    "hook": "把每一层选出的重心连向下一层重心就构成点分树（Centroid Tree）。因为规模每层至少减半，即使原树退化成一条链，点分树高度依然只有 `log₂N`。",
+    "predict": {
+      "language": "python",
+      "code": "import math\nn = 1024\nprint(int(math.log2(n)))",
+      "options": [
+        {
+          "label": "10",
+          "isCorrect": true,
+          "feedback": "1024 个节点每次按重心至少减半，深度约 10 层。"
+        },
+        {
+          "label": "512",
+          "isCorrect": false,
+          "feedback": "512 是普通链退化时的深度，而非点分治深度。"
+        }
+      ]
+    },
+    "pitfall": "统计经过当前重心的路径答案时忘记去重同一棵子树内部的端点对，会重复计入不合法路径。",
+    "drill": {
+      "language": "python",
+      "prompt": "对 `64` 个节点的树做点分治，最多需要几层减半（`6`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "6\n",
+      "validationMode": "exact",
+      "hints": [
+        "log2(64) = 6。"
+      ],
+      "solutionCode": "import math\nprint(int(math.log2(64)))"
+    },
+    "review": {
+      "question": "当原树是一条长度为 N 的长链时，点分树的高度大约是多少？",
+      "answer": "约 O(log N)，远低于原链高度 O(N)。"
+    }
+  }
+]

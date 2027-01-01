@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "devtools.ide-lsp-dap.lsp-m-plus-n",
+    "title": "LSP 语言服务器协议把 M*N 集成降为 M+N",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "LSP",
+      "JSON-RPC",
+      "补全跳转"
+    ],
+    "hook": "以前 `M` 个编辑器支持 `N` 门语言需要写 `M * N` 套插件。微软提出的 **LSP（Language Server Protocol）** 定义了统一 JSON-RPC 消息格式：每种语言只写 1 个 Server，每个编辑器只写 1 个 Client，成本骤降至 **`M + N`**。",
+    "predict": {
+      "language": "python",
+      "code": "editors, langs = 6, 10\nprint(editors * langs - (editors + langs))",
+      "options": [
+        {
+          "label": "44",
+          "isCorrect": true,
+          "feedback": "6*10=60 降到 6+10=16，直接省掉 44 套重复插件开发。"
+        },
+        {
+          "label": "16",
+          "isCorrect": false,
+          "feedback": "16 是引入 LSP 后的工作量。"
+        }
+      ]
+    },
+    "pitfall": "在 LSP `didChange` 事件中每次敲一个字母就把几 MB 全文反复全量传给服务端，会拖慢大文件补全响应；应启用增量同步 `TextDocumentSyncKind.Incremental`。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果现有 `5` 个编辑器和 `8` 种语言，LSP 把适配器总数从 `40` 降到了多少个（`13`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "13\n",
+      "validationMode": "exact",
+      "hints": [
+        "5 + 8 = 13。"
+      ],
+      "solutionCode": "print(5 + 8)"
+    },
+    "review": {
+      "question": "LSP（Language Server Protocol）解决的核心生态痛点是什么？",
+      "answer": "解耦编辑器 UI 与语言分析引擎，把 `M * N` 的插件适配成本降为 `M + N`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.ide-lsp-dap.dap-debug",
+    "title": "DAP 调试适配器协议统一断点与单步调试",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.ide-lsp-dap.lsp-m-plus-n"
+    ],
+    "terms": [
+      "DAP",
+      "断点",
+      "调试协议"
+    ],
+    "hook": "正如 LSP 统一了代码分析，**DAP（Debug Adapter Protocol）** 统一了「下断点、单步步入、查看调用栈、求值变量」等调试指令，让 VS Code、Neovim 等都能直接接入 GDB / LLDB / debugpy。",
+    "predict": {
+      "language": "python",
+      "code": "requests = ['setBreakpoints', 'continue', 'stackTrace']\nprint(len(requests))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "DAP 用标准化 JSON 请求驱动各类语言调试器。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "包含 3 类典型调试请求。"
+        }
+      ]
+    },
+    "pitfall": "调试异步任务时忘记区分线程/协程 ID，单步跳过后容易跳到其他无关并发任务里。",
+    "drill": {
+      "language": "python",
+      "prompt": "如果某团队自研了 `1` 门新 DSL，只需实现 `1` 个 LSP Server 和 `1` 个 DAP Adapter，就能立即支持几个遵循标准的编辑器（假设主流 `4` 个）（`4`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "一次实现即可接入全部 4 个标准编辑器。"
+      ],
+      "solutionCode": "print(4)"
+    },
+    "review": {
+      "question": "DAP 与 LSP 的核心定位区别是什么？",
+      "answer": "LSP 负责静态语言智能（补全、跳转、诊断）；DAP 负责动态运行时调试（断点、单步、调用栈）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "devtools.ide-lsp-dap.incremental-ast",
+    "title": "Tree-sitter 增量语法树毫秒级容错高亮",
+    "difficulty": "intermediate",
+    "prereq": [
+      "devtools.ide-lsp-dap.dap-debug"
+    ],
+    "terms": [
+      "Tree-sitter",
+      "增量解析",
+      "错误恢复"
+    ],
+    "hook": "用户正在打字时代码往往是**不完整有语法错误**的。Tree-sitter 能在你敲入 1 个字符时只重解析受影响的局部子树（微秒级），并具备强错误恢复能力，让高亮与代码折叠始终稳定。",
+    "predict": {
+      "language": "python",
+      "code": "file_lines, changed_lines = 5000, 1\nprint(file_lines // changed_lines)",
+      "options": [
+        {
+          "label": "5000",
+          "isCorrect": true,
+          "feedback": "增量解析只需局部重算变动行附近的语法树节点。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "1 行是改动范围。"
+        }
+      ]
+    },
+    "pitfall": "每次按键都用正则或全量递归下降解析器扫 10,000 行大文件，很容易把编辑器主线程卡成幻灯片。",
+    "drill": {
+      "language": "python",
+      "prompt": "一份 `2000` 行源码修改了 `4` 行，增量解析器理想情况下只需重算约千分之几的代码（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "4 / 2000 * 1000 = 2。"
+      ],
+      "solutionCode": "print(4 * 1000 // 2000)"
+    },
+    "review": {
+      "question": "为什么实时编辑器语法高亮偏好 Tree-sitter 这类增量且容错的解析器？",
+      "answer": "按键时只重解析局部子树耗时极低，且能在用户未输完代码（含语法错误）时保持其余部分正确高亮。"
+    }
+  }
+]

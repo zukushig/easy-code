@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-jsonb-binary-format.magic-header",
+    "title": "JSONB 内部类型头与 O(1) 跳过子树",
+    "difficulty": "intermediate",
+    "prereq": [],
+    "terms": [
+      "JSONB",
+      "Header",
+      "字节长度前缀"
+    ],
+    "hook": "SQLite JSONB 每个元素头部直接编码了「元素类型 + 载荷字节长度」，读取第 5 个键时能按长度直接跳过前面 4 个子树，无需像文本 JSON 那样逐字符扫描括号。",
+    "predict": {
+      "language": "python",
+      "code": "skip_bytes = 128\noffset = 16 + skip_bytes\nprint(offset)",
+      "options": [
+        {
+          "label": "144",
+          "isCorrect": true,
+          "feedback": "读取长度前缀后直接 O(1) 指针跳到目标偏移 144。"
+        },
+        {
+          "label": "128",
+          "isCorrect": false,
+          "feedback": "16 + 128 = 144。"
+        }
+      ]
+    },
+    "pitfall": "手动用第三方十六进制代码直接解析或拼接 SQLite JSONB 字节流，不同版本细节可能有差异；始终通过 SQLite 官方 `json_*` 函数读写。",
+    "drill": {
+      "language": "python",
+      "prompt": "若前 3 个无关字段载荷各占 `20, 30, 50` 字节，跳过它们共跳过多少字节（`100`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "100\n",
+      "validationMode": "exact",
+      "hints": [
+        "20 + 30 + 50 = 100。"
+      ],
+      "solutionCode": "print(20 + 30 + 50)"
+    },
+    "review": {
+      "question": "SQLite JSONB 相比纯文本 JSON 跳过无关嵌套对象更快的核心结构设计是什么？",
+      "answer": "每个节点头部直接编码类型与字节长度，支持按偏移量直接跨过整个子树。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-jsonb-binary-format.jsonb-set-op",
+    "title": "jsonb_set / jsonb_insert 原地返还二进制",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-jsonb-binary-format.magic-header"
+    ],
+    "terms": [
+      "jsonb_set",
+      "jsonb_patch",
+      "零文本开销"
+    ],
+    "hook": "使用 `jsonb_set()`、`jsonb_remove()`、`jsonb_patch()` 等带 `b` 的函数修改数据会直接返回 JSONB BLOB，避免中间无意义地来回序列化成文本。",
+    "predict": {
+      "language": "python",
+      "code": "fn = 'jsonb_set'\nprint('b_' in fn)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "带 b 后缀的修改函数直接输出二进制 JSONB。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "jsonb_set 包含 'b_'。"
+        }
+      ]
+    },
+    "pitfall": "在存储 JSONB 的列上不小心调用了 `json_set()`（不带 b），会把该行悄悄改回纯文本 JSON 造成格式混杂。",
+    "drill": {
+      "language": "python",
+      "prompt": "统计 `['jsonb_set', 'json_set', 'jsonb_patch']` 中直接输出 JSONB 的函数数（`2`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "jsonb_set 与 jsonb_patch。"
+      ],
+      "solutionCode": "print(sum(1 for f in ['jsonb_set', 'json_set', 'jsonb_patch'] if f.startswith('jsonb_')))"
+    },
+    "review": {
+      "question": "修改 JSONB 列时为何应调用 `jsonb_set()` 而不是 `json_set()`？",
+      "answer": "`jsonb_set()` 直接产出 JSONB 二进制格式，避免把该行退化回纯文本 JSON。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-jsonb-binary-format.migration-query",
+    "title": "用 typeof(col) 监控存量迁移进度",
+    "difficulty": "beginner",
+    "prereq": [
+      "databases.sqlite-jsonb-binary-format.jsonb-set-op"
+    ],
+    "terms": [
+      "typeof()",
+      "blob",
+      "平滑迁移"
+    ],
+    "hook": "运行 `SELECT typeof(meta), COUNT(*) FROM packs GROUP BY 1;` 即可精确看到还有多少旧行是 `'text'`、多少新行已完成转为 `'blob'`（JSONB）。",
+    "predict": {
+      "language": "python",
+      "code": "types = ['text', 'blob', 'blob', 'blob']\nprint(types.count('blob'))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "JSONB 在 SQLite 列类型中表现为 blob。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "text 仅 1 行，blob 有 3 行。"
+        }
+      ]
+    },
+    "pitfall": "未分批限制事务大小就一口气 `UPDATE` 全表百万行转 JSONB，会导致 `-wal` 文件暴涨并长时间锁住写入。",
+    "drill": {
+      "language": "python",
+      "prompt": "全表 `1000` 行中 `750` 行 `typeof(meta)='blob'`，迁移完成度百分比整数是多少（`75`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "75\n",
+      "validationMode": "exact",
+      "hints": [
+        "750 / 1000 * 100 = 75。"
+      ],
+      "solutionCode": "print(int(750 / 1000 * 100))"
+    },
+    "review": {
+      "question": "在 SQLite 中 `typeof(col)` 对 JSONB 数据返回什么类型名？",
+      "answer": "`blob`。"
+    }
+  }
+]

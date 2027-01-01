@@ -1,0 +1,140 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "kotlin.basics.elvis",
+    "title": "安全调用 ?. 与 Elvis 操作符 ?:",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "空安全",
+      "Elvis操作符",
+      "可空类型"
+    ],
+    "hook": "Kotlin 把「可能为 null」写进类型系统（`String?`），并用 `?.` 与 `?:` 让你一行写出无崩溃的默认值兜底。",
+    "predict": {
+      "language": "kotlin",
+      "code": "val name: String? = null\nprintln(name?.length ?: -1)",
+      "options": [
+        {
+          "label": "-1",
+          "isCorrect": true,
+          "feedback": "name 为 null，安全调用返回 null，Elvis 右侧兜底返回 -1。"
+        },
+        {
+          "label": "NullPointerException",
+          "isCorrect": false,
+          "feedback": "使用 ?. 不会触发空指针异常。"
+        }
+      ]
+    },
+    "pitfall": "尽量避免强行使用非空断言 `!!`，它等于把编译期保护退回给运行时崩溃。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "当 `city` 为 `null` 时，用 Elvis 操作符默认输出 `Tokyo`。",
+      "starterCode": "fun main() {\n    val city: String? = null\n    println(city)\n}",
+      "expectedOutput": "Tokyo\n",
+      "validationMode": "exact",
+      "hints": [
+        "改为 `println(city ?: \"Tokyo\")`。"
+      ]
+    },
+    "review": {
+      "question": "`a ?: b` 在什么情况下返回 `b`？",
+      "answer": "当左侧表达式 `a` 的值为 `null` 时。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "kotlin.basics.data-class",
+    "title": "data class 的 equals 与 copy",
+    "difficulty": "beginner",
+    "prereq": [
+      "kotlin.basics.elvis"
+    ],
+    "terms": [
+      "data class",
+      "equals",
+      "copy"
+    ],
+    "hook": "`data class` 自动根据主构造函数的属性生成 `equals`、`hashCode`、`toString` 和 `copy`，是表达不可变模型/UI 状态的首选。",
+    "predict": {
+      "language": "kotlin",
+      "code": "data class User(val name: String, val age: Int)\nval u1 = User(\"Inky\", 2)\nval u2 = u1.copy(age = 3)\nprintln(u1.age == u2.age)",
+      "options": [
+        {
+          "label": "false",
+          "isCorrect": true,
+          "feedback": "copy 生成新对象，u1.age 仍为 2，u2.age 为 3。"
+        },
+        {
+          "label": "true",
+          "isCorrect": false,
+          "feedback": "copy 不会原地修改原对象。"
+        }
+      ]
+    },
+    "pitfall": "`data class` 在类体（`{}` 内）声明的属性**不参与**自动生成的 `equals`、`hashCode` 与 `copy`，需要参与比较请放进主构造函数。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "使用 `copy` 将 `u1` 的 `name` 改为 `\"CodeTree\"` 并打印 `u2.name`。",
+      "starterCode": "data class User(val name: String, val age: Int)\nfun main() {\n    val u1 = User(\"Inky\", 2)\n    val u2 = u1\n    println(u2.name)\n}",
+      "expectedOutput": "CodeTree\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `val u2 = u1` 改成 `val u2 = u1.copy(name = \"CodeTree\")`。"
+      ],
+      "solutionCode": "data class User(val name: String, val age: Int)\nfun main() {\n    val u1 = User(\"Inky\", 2)\n    val u2 = u1.copy(name = \"CodeTree\")\n    println(u2.name)\n}"
+    },
+    "review": {
+      "question": "`data class` 类体内部声明的属性会参与 `equals` 比较吗？",
+      "answer": "不会，只有主构造函数中声明的属性参与。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "kotlin.basics.when",
+    "title": "sealed class 与穷尽 when 表达式",
+    "difficulty": "intermediate",
+    "prereq": [
+      "kotlin.basics.data-class"
+    ],
+    "terms": [
+      "sealed class",
+      "when",
+      "穷尽检查"
+    ],
+    "hook": "把 `sealed class` 和作为表达式使用的 `when` 组合在一起，只要新增一种子类状态，编译器就会立刻提醒所有漏处理的分支。",
+    "predict": {
+      "language": "kotlin",
+      "code": "sealed class State { data object Idle : State(); data object Done : State() }\nval s: State = State.Done\nval label = when (s) { State.Idle -> \"等待\"; State.Done -> \"完成\" }\nprintln(label)",
+      "options": [
+        {
+          "label": "完成",
+          "isCorrect": true,
+          "feedback": "s 为 State.Done，匹配第二个分支返回「完成」。"
+        },
+        {
+          "label": "等待",
+          "isCorrect": false,
+          "feedback": "s 不是 State.Idle。"
+        }
+      ]
+    },
+    "pitfall": "在 `sealed class` 的 `when` 表达式里尽量不要随手加 `else ->`，否则以后新增子类时编译器会失去漏分支告警能力。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "将 `label` 的输出改成 `完成`。",
+      "starterCode": "fun main() {\n    val label = \"等待\"\n    println(label)\n}",
+      "expectedOutput": "完成\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `\"等待\"` 改成 `\"完成\"`。"
+      ],
+      "solutionCode": "fun main() {\n    val label = \"完成\"\n    println(label)\n}"
+    },
+    "review": {
+      "question": "为什么不建议在 `sealed class` 的 `when` 中滥用 `else` 分支？",
+      "answer": "会屏蔽编译器在新增子类时的穷尽检查告警，容易遗漏状态处理。"
+    }
+  }
+]

@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-mediacodec-surface-pipeline.egl-filter",
+    "title": "OpenGL/EGL 纹理串接解码与滤镜",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "EGL",
+      "SurfaceTexture",
+      "滤镜"
+    ],
+    "hook": "实时美颜/水印视频转码把解码器输出送到 `SurfaceTexture`，用 GPU 片元着色器加完滤镜再渲染到编码器的 `inputSurface`，全程不落地 CPU。",
+    "predict": {
+      "language": "python",
+      "code": "stages = ['decode', 'gpu_shader', 'encode']\nprint(len(stages))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "全程 GPU 纹理管线完成转码加滤镜。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "分为解码、着色、编码三步。"
+        }
+      ]
+    },
+    "pitfall": "在渲染线程里忘记把 EGLContext 与当前线程绑定（`eglMakeCurrent`），所有 OpenGL 指令都会静默失败黑屏。",
+    "drill": {
+      "language": "python",
+      "prompt": "打印 GPU 滤镜管线 `['decode', 'gpu_shader', 'encode']` 中执行滤镜的阶段名（`gpu_shader`）。",
+      "starterCode": "stages = ['decode', 'gpu_shader', 'encode']\nprint('')",
+      "expectedOutput": "gpu_shader\n",
+      "validationMode": "exact",
+      "hints": [
+        "打印 `stages[1]`。"
+      ],
+      "solutionCode": "stages = ['decode', 'gpu_shader', 'encode']\nprint(stages[1])"
+    },
+    "review": {
+      "question": "Android 视频转码中 `SurfaceTexture` 扮演什么桥梁角色？",
+      "answer": "把 `MediaCodec` 解码输出帧直接包装成 OpenGL 外部纹理，供 GPU 着色器零拷贝读取处理。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-mediacodec-surface-pipeline.keyframe-sync",
+    "title": "关键帧（I-Frame）间隔控制 Seek 与起播",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-mediacodec-surface-pipeline.egl-filter"
+    ],
+    "terms": [
+      "KEY_I_FRAME_INTERVAL",
+      "GOP",
+      "硬编"
+    ],
+    "hook": "硬编码器配置 `KEY_I_FRAME_INTERVAL = 1` 表示每秒至少生成一个关键帧；间隔太大会导致播放端拖动进度条极慢。",
+    "predict": {
+      "language": "python",
+      "code": "fps, interval_s = 30, 2\nprint(fps * interval_s)",
+      "options": [
+        {
+          "label": "60",
+          "isCorrect": true,
+          "feedback": "每 60 帧插入 1 个完整关键帧。"
+        },
+        {
+          "label": "30",
+          "isCorrect": false,
+          "feedback": "30 帧是 1 秒。"
+        }
+      ]
+    },
+    "pitfall": "给低延迟屏幕共享设置 `I-Frame` 间隔 10 秒，接收端丢一个包就要花屏长达 10 秒才能恢复。",
+    "drill": {
+      "language": "python",
+      "prompt": "若 `fps=60, interval_s=1`，打印每个 GOP 帧数（`60`）。",
+      "starterCode": "fps, interval_s = 60, 1\nprint(0)",
+      "expectedOutput": "60\n",
+      "validationMode": "exact",
+      "hints": [
+        "计算 `fps * interval_s`。"
+      ],
+      "solutionCode": "fps, interval_s = 60, 1\nprint(fps * interval_s)"
+    },
+    "review": {
+      "question": "实时直播硬编码场景下 `I` 帧间隔太大会有什么不良后果？",
+      "answer": "新进房观众起播黑屏等待变长，弱网丢包后画面花屏持续时间显著拉长。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-mediacodec-surface-pipeline.pts-monotonic",
+    "title": "时间戳 PTS 严格单调递增",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-mediacodec-surface-pipeline.keyframe-sync"
+    ],
+    "terms": [
+      "PTS",
+      "音画同步",
+      "MediaMuxer"
+    ],
+    "hook": "喂给 `MediaMuxer` 封装 MP4 的每一帧显示时间戳（`presentationTimeUs`）必须严格递增，否则封装器直接抛异常中断录制。",
+    "predict": {
+      "language": "python",
+      "code": "pts = [0, 33333, 66666]\nprint(all(pts[i] < pts[i+1] for i in range(len(pts)-1)))",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "30fps 时间戳严格递增。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "逐帧增加 33.3ms。"
+        }
+      ]
+    },
+    "pitfall": "混用 `System.currentTimeMillis()`（可能受 NTP 校时回拨）生成视频 PTS 会导致偶发时间戳倒退崩溃；务必用 `System.nanoTime()` 单调时钟。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查时间戳 `[0, 33333, 30000]` 是否合法递增（打印 `False`）。",
+      "starterCode": "pts = [0, 33333, 30000]\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "末尾 `30000 < 33333` 发生倒退。"
+      ],
+      "solutionCode": "pts = [0, 33333, 30000]\nprint(all(pts[i] < pts[i + 1] for i in range(len(pts) - 1)))"
+    },
+    "review": {
+      "question": "录制音视频计算 PTS 时间戳为什么要用 `System.nanoTime()` 而不是 `currentTimeMillis()`？",
+      "answer": "`nanoTime()` 是严格单调递增时钟，不受系统时间手动修改或 NTP 网络校时回拨影响。"
+    }
+  }
+]

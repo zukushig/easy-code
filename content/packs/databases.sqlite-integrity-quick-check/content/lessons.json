@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-integrity-quick-check.quick-check",
+    "title": "PRAGMA quick_check vs integrity_check",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "quick_check",
+      "integrity_check",
+      "损坏检测"
+    ],
+    "hook": "`PRAGMA quick_check;` 比完整的 `integrity_check` 快得多（跳过索引逐键与主表全量比对），适合启动或同步后的快速健康体检；正常时仅返回单行 `'ok'`。",
+    "predict": {
+      "language": "python",
+      "code": "res = ['ok']\nprint(res == ['ok'])",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "仅返回单行 'ok' 表示页结构和 B-Tree 链接完好。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "结果严格等于 ['ok']。"
+        }
+      ]
+    },
+    "pitfall": "遇到数据库文件被异常截断或损坏却不检测直接吞异常继续写入，会让原本还能局部抢救的旧数据彻底报废。",
+    "drill": {
+      "language": "python",
+      "prompt": "判断 `['ok', 'row 42 missing']` 是否通过 `quick_check`（`False`）。",
+      "starterCode": "print(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "必须严格等于 ['ok']。"
+      ],
+      "solutionCode": "print(['ok', 'row 42 missing'] == ['ok'])"
+    },
+    "review": {
+      "question": "SQLite `PRAGMA quick_check` 返回什么结果代表数据库结构健康？",
+      "answer": "单行单列字符串 `'ok'`。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-integrity-quick-check.quarantine-backup",
+    "title": "发现损坏时先隔离副本再尝试恢复",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-integrity-quick-check.quick-check"
+    ],
+    "terms": [
+      "隔离副本",
+      ".corrupt",
+      "数据保全"
+    ],
+    "hook": "一旦检测到 `SQLITE_CORRUPT`，第一步是**保留现场**（将主库与 `-wal/-shm` 整体重命名移入隔离区），再从最近有效备份恢复或执行 `.recover` 导出。",
+    "predict": {
+      "language": "python",
+      "code": "files = ['app.db', 'app.db-wal', 'app.db-shm']\nprint(len(files))",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "隔离或备份 WAL 模式数据库时必须同时处理主库与附属 -wal/-shm。"
+        },
+        {
+          "label": "1",
+          "isCorrect": false,
+          "feedback": "遗漏 -wal 会丢失最新已提交事务。"
+        }
+      ]
+    },
+    "pitfall": "直接原地删掉 `.db` 重建空库而没保留隔离副本，会永久丢失用户未同步的本地笔记和学习进度。",
+    "drill": {
+      "language": "python",
+      "prompt": "隔离文件加时间戳后缀 `'app.db'` -> `'app.db.corrupt'`，验证包含 `'corrupt'`（`True`）。",
+      "starterCode": "print(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "子串判断。"
+      ],
+      "solutionCode": "print('corrupt' in 'app.db.corrupt')"
+    },
+    "review": {
+      "question": "在 WAL 模式下检测到损坏需要隔离现场时，为何必须连同 `-wal` 和 `-shm` 一起处理？",
+      "answer": "因为尚未 checkpoint 的最新提交数据仍在 `-wal` 文件中，单独操作主库会破坏一致性。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "databases.sqlite-integrity-quick-check.recover-reindex",
+    "title": "仅索引损坏时用 REINDEX 低成本修复",
+    "difficulty": "intermediate",
+    "prereq": [
+      "databases.sqlite-integrity-quick-check.quarantine-backup"
+    ],
+    "terms": [
+      "REINDEX",
+      "索引重建",
+      "局部修复"
+    ],
+    "hook": "如果 `quick_check` 正常而完整 `integrity_check` 只报告二级索引不一致，只需执行 `REINDEX;` 按主表数据重建索引即可无损修复。",
+    "predict": {
+      "language": "python",
+      "code": "table_ok, index_ok = True, False\naction = 'REINDEX' if (table_ok and not index_ok) else 'RECOVER'\nprint(action)",
+      "options": [
+        {
+          "label": "REINDEX",
+          "isCorrect": true,
+          "feedback": "主表完好仅索引失配时，REINDEX 即可快速修复。"
+        },
+        {
+          "label": "RECOVER",
+          "isCorrect": false,
+          "feedback": "主表本身未损坏，无需全量抢救导出。"
+        }
+      ]
+    },
+    "pitfall": "盲目对已损坏主表页执行 `VACUUM` 可能因读取报错中途失败或覆盖可用空间。",
+    "drill": {
+      "language": "python",
+      "prompt": "主表损坏（`table_ok=False`）时应选择 `'RECOVER'` 还是 `'REINDEX'`（`RECOVER`）。",
+      "starterCode": "print('')",
+      "expectedOutput": "RECOVER\n",
+      "validationMode": "exact",
+      "hints": [
+        "主表损坏必须做全量恢复导出。"
+      ],
+      "solutionCode": "print('REINDEX' if (False and not False) else 'RECOVER')"
+    },
+    "review": {
+      "question": "什么情况下执行 SQLite 的 `REINDEX;` 就能无损修复完整性报错？",
+      "answer": "当主表数据页完好无损、仅二级索引条目与主表不一致时。"
+    }
+  }
+]

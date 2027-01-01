@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-foreground-service-types.fgs-type",
+    "title": "Android 14+ 强制声明 foregroundServiceType",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "Android 14",
+      "FGS",
+      "权限"
+    ],
+    "hook": "Android 14 起每个前台服务必须在 Manifest 中显式声明 `foregroundServiceType`（如 `mediaPlayback`、`dataSync`、`location`）并申请对应运行时权限，否则直接崩溃。",
+    "predict": {
+      "language": "python",
+      "code": "types = {'mediaPlayback', 'location', 'dataSync'}\nprint('dataSync' in types)",
+      "options": [
+        {
+          "label": "True",
+          "isCorrect": true,
+          "feedback": "合法声明的前台服务类型之一。"
+        },
+        {
+          "label": "False",
+          "isCorrect": false,
+          "feedback": "dataSync 属于合法类型。"
+        }
+      ]
+    },
+    "pitfall": "为了后台不被杀而随意挂一个与实际功能不符的 `location` 或 `mediaPlayback` 类型会在 Google Play 审核中被直接拒审。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查服务是否已声明 `'mediaPlayback'`（`declared = {'mediaPlayback'}`，打印 `True`）。",
+      "starterCode": "declared = {'mediaPlayback'}\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "检查 `'mediaPlayback' in declared`。"
+      ],
+      "solutionCode": "declared = {'mediaPlayback'}\nprint('mediaPlayback' in declared)"
+    },
+    "review": {
+      "question": "Android 14+ 启动前台服务如果漏声明 `foregroundServiceType` 会怎样？",
+      "answer": "系统会直接抛出 `MissingForegroundServiceTypeException` 导致应用崩溃。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-foreground-service-types.datasync-quota",
+    "title": "dataSync 配额限时与 WorkManager 迁移",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-foreground-service-types.fgs-type"
+    ],
+    "terms": [
+      "dataSync",
+      "WorkManager",
+      "Android 15"
+    ],
+    "hook": "Android 15 起 `dataSync` 类前台服务每 24 小时最多运行约 `6` 小时，超时会触发 `onTimeout()`，长期周期任务应迁移到 `WorkManager`。",
+    "predict": {
+      "language": "python",
+      "code": "used_h, limit_h = 6, 6\nprint('timeout' if used_h >= limit_h else 'ok')",
+      "options": [
+        {
+          "label": "timeout",
+          "isCorrect": true,
+          "feedback": "已触达 24 小时内的 6 小时配额上限。"
+        },
+        {
+          "label": "ok",
+          "isCorrect": false,
+          "feedback": "6 >= 6。"
+        }
+      ]
+    },
+    "pitfall": "收到 `onTimeout()` 回调后不立即调用 `stopSelf()`，系统几秒后会直接抛远程异常强制杀掉整个进程。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `used_h = 3, limit_h = 6` 时状态（打印 `ok`）。",
+      "starterCode": "used_h, limit_h = 3, 6\nprint('timeout')",
+      "expectedOutput": "ok\n",
+      "validationMode": "exact",
+      "hints": [
+        "尚未超出 6 小时配额。"
+      ],
+      "solutionCode": "used_h, limit_h = 3, 6\nprint('timeout' if used_h >= limit_h else 'ok')"
+    },
+    "review": {
+      "question": "非用户即时感知的后台数据同步任务应该优先使用哪个 Jetpack API？",
+      "answer": "`WorkManager`，它自动遵循系统省电调度、网络约束与 Doze 窗口。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "systems.android-foreground-service-types.bg-start-ban",
+    "title": "禁止从后台随意启动前台服务",
+    "difficulty": "intermediate",
+    "prereq": [
+      "systems.android-foreground-service-types.datasync-quota"
+    ],
+    "terms": [
+      "后台限制",
+      "FGS",
+      "省电"
+    ],
+    "hook": "Android 12+ 禁止 App 处于后台时静默调用 `startForegroundService()`，仅在用户可见交互、高优先级 FCM 通知或豁免场景下允许。",
+    "predict": {
+      "language": "python",
+      "code": "in_fg = False\nprint('throw' if not in_fg else 'start')",
+      "options": [
+        {
+          "label": "throw",
+          "isCorrect": true,
+          "feedback": "后台非豁免启动直接抛 ForegroundServiceStartNotAllowedException。"
+        },
+        {
+          "label": "start",
+          "isCorrect": false,
+          "feedback": "需在前台或豁免窗口启动。"
+        }
+      ]
+    },
+    "pitfall": "在广播接收器里直接盲目拉起前台服务而不捕获异常，会在 Android 12+ 设备上贡献大量后台崩溃。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 `in_fg = True` 时是否允许启动（打印 `start`）。",
+      "starterCode": "in_fg = True\nprint('throw')",
+      "expectedOutput": "start\n",
+      "validationMode": "exact",
+      "hints": [
+        "前台状态允许启动。"
+      ],
+      "solutionCode": "in_fg = True\nprint('start' if in_fg else 'throw')"
+    },
+    "review": {
+      "question": "Android 12+ 后台启动前台服务报错时推荐改用什么机制？",
+      "answer": "`WorkManager` 加急任务（Expedited Work）或带点击意图的高优先级通知拉起。"
+    }
+  }
+]

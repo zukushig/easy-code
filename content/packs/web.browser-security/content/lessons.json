@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "web.browser-security.xss-escape",
+    "title": "转义输出彻底阻断 XSS 注入",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "XSS",
+      "HTML 转义",
+      "安全"
+    ],
+    "hook": "把用户输入的 `<script>alert(1)</script>` 直接拼进 HTML 会被浏览器当代码执行（XSS）。在渲染层默认做 HTML 实体转义即可把危险标签变成纯文本。",
+    "predict": {
+      "language": "python",
+      "code": "import html\nprint(html.escape('<b>hi</b>'))",
+      "options": [
+        {
+          "label": "&lt;b&gt;hi&lt;/b&gt;",
+          "isCorrect": true,
+          "feedback": "尖括号被安全转义为实体，仅作文本显示。"
+        },
+        {
+          "label": "<b>hi</b>",
+          "isCorrect": false,
+          "feedback": "未转义会被浏览器解析为标签。"
+        }
+      ]
+    },
+    "pitfall": "在 React/Vue 里滥用 `dangerouslySetInnerHTML` 或 `v-html` 会绕过框架自带转义，瞬间开门迎贼。",
+    "drill": {
+      "language": "python",
+      "prompt": "使用 `html.escape` 判断 `'<script>'` 转义后是否仍包含 `'<'`（打印 `False`）。",
+      "starterCode": "import html\nprint(True)",
+      "expectedOutput": "False\n",
+      "validationMode": "exact",
+      "hints": [
+        "转义后 `<` 会变为 `&lt;`。"
+      ],
+      "solutionCode": "import html\nprint('<' in html.escape('<script>'))"
+    },
+    "review": {
+      "question": "防御存储型和反射型 XSS 最根本的原则是什么？",
+      "answer": "永远不信任用户输入：默认对所有动态输出执行上下文相关的转义，并配合 CSP 内容安全策略兜底。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "web.browser-security.csrf-samesite",
+    "title": "SameSite Cookie 与 CSRF 防护",
+    "difficulty": "intermediate",
+    "prereq": [
+      "web.browser-security.xss-escape"
+    ],
+    "terms": [
+      "CSRF",
+      "SameSite",
+      "Cookie"
+    ],
+    "hook": "你刚登录银行没退出，点开钓鱼网站，对方表单自动向银行发起转账——浏览器默认会悄悄带上银行 Cookie！给 Cookie 加 `SameSite=Lax/Strict` 可直接拦住跨站附带。",
+    "predict": {
+      "language": "python",
+      "code": "samesite = 'Lax'\nprint('protected' if samesite in ('Lax', 'Strict') else 'risk')",
+      "options": [
+        {
+          "label": "protected",
+          "isCorrect": true,
+          "feedback": "SameSite=Lax 阻止跨站 POST 自动携带敏感 Cookie。"
+        },
+        {
+          "label": "risk",
+          "isCorrect": false,
+          "feedback": "设为 None 才会跨站随带。"
+        }
+      ]
+    },
+    "pitfall": "敏感会话 Cookie 忘了同时加 `HttpOnly` 和 `Secure`，会同时暴露在 XSS 窃取与明文 HTTP 劫持之下。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查 Cookie 标志集合 `{'HttpOnly', 'Secure', 'SameSite=Lax'}` 是否齐全（长度等于 3，打印 `True`）。",
+      "starterCode": "flags = {'HttpOnly', 'Secure', 'SameSite=Lax'}\nprint(False)",
+      "expectedOutput": "True\n",
+      "validationMode": "exact",
+      "hints": [
+        "三项安全标志齐全。"
+      ],
+      "solutionCode": "flags = {'HttpOnly', 'Secure', 'SameSite=Lax'}\nprint(len(flags) == 3)"
+    },
+    "review": {
+      "question": "会话 Cookie 的 `HttpOnly` 和 `Secure` 分别防什么？",
+      "answer": "`HttpOnly` 禁止前端 JS 通过 `document.cookie` 读取（防 XSS 偷票）；`Secure` 限定只在 HTTPS 加密连接中传输。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "web.browser-security.csp-header",
+    "title": "CSP 内容安全策略纵深防御",
+    "difficulty": "intermediate",
+    "prereq": [
+      "web.browser-security.csrf-samesite"
+    ],
+    "terms": [
+      "CSP",
+      "纵深防御",
+      "HTTP Header"
+    ],
+    "hook": "即使某处不小心漏了转义出现 XSS 注入，`Content-Security-Policy: script-src 'self'` 也能让浏览器拒绝执行任何内联或未知第三方域名脚本。",
+    "predict": {
+      "language": "python",
+      "code": "allowed = {'self'}\nsrc = 'evil.com'\nprint('block' if src not in allowed else 'allow')",
+      "options": [
+        {
+          "label": "block",
+          "isCorrect": true,
+          "feedback": "不在 CSP 白名单域名内，浏览器直接拦截脚本执行。"
+        },
+        {
+          "label": "allow",
+          "isCorrect": false,
+          "feedback": "evil.com 不在 allowed 集合。"
+        }
+      ]
+    },
+    "pitfall": "在 CSP 里随手加 `'unsafe-inline'` 会直接废掉防御内联 `<script>` 注入的核心作用。",
+    "drill": {
+      "language": "python",
+      "prompt": "检查白名单 `{'self', 'cdn.ok'}` 是否放行 `'cdn.ok'`（打印 `allow`）。",
+      "starterCode": "allowed, src = {'self', 'cdn.ok'}, 'cdn.ok'\nprint('block')",
+      "expectedOutput": "allow\n",
+      "validationMode": "exact",
+      "hints": [
+        "判断 `src in allowed`。"
+      ],
+      "solutionCode": "allowed, src = {'self', 'cdn.ok'}, 'cdn.ok'\nprint('allow' if src in allowed else 'block')"
+    },
+    "review": {
+      "question": "CSP（内容安全策略）为什么被称为 XSS 的「第二道防线」？",
+      "answer": "即使业务层偶发漏转义，CSP 白名单也能在浏览器执行层阻断未授权的脚本来源与内联执行。"
+    }
+  }
+]

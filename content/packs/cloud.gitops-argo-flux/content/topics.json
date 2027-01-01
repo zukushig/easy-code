@@ -1,176 +1,71 @@
 [
   {
-    "id": "gitops.reconcile.loop",
-    "domain": "cloud",
+    "id": "cloud.gitops-argo-flux.pull-vs-push",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "声明式控制循环 Desired == Observed",
-      "en": "GitOps Reconciliation Loop"
+      "zh-CN": "Pull 模式调谐 vs 传统 CI Push"
     },
     "summary": {
-      "zh-CN": "控制器持续对比 Git 期望清单与集群实时状态，发现偏差即自动幂等调谐对齐。",
-      "en": "Continuously compare Git desired state vs live cluster state and converge."
+      "zh-CN": "传统 CI 把 K8s admin kubeconfig 交给外部流水线 Push；GitOps 让集群内的 Argo CD/Flux 主动从 Git **Pull** 期望状态，凭证不出集群且持续自愈漂移。"
     },
     "objectives": [
       {
-        "zh-CN": "对比 Git 期望副本数 4 与集群实际 2 生成调谐动作",
-        "en": "Reconcile live replicas 2 to match Git desired replicas 4"
+        "zh-CN": "如果有人在线上 `kubectl edit` 临时改了副本数，GitOps 调谐器会怎么做？"
       }
     ],
     "termIds": [
-      "term.gitops-reconcile"
+      "term.GitOps",
+      "term.Argo CD",
+      "term.Pull 模式"
     ],
     "exampleIds": [
-      "ex.gitops.reconcile.loop.demo"
-    ],
-    "exerciseIds": [
-      "ex.gitops.reconcile.loop.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.cloud.gitops-argo-flux.pull-vs-push.drill"
+    ]
   },
   {
-    "id": "gitops.drift.selfheal",
-    "domain": "cloud",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "配置漂移 Drift 检测与 Self-Heal 自愈",
-      "en": "Drift Detection & Self-Heal"
-    },
-    "summary": {
-      "zh-CN": "禁止人工 kubectl edit 改线上，开启 Self-Heal 后任何手工漂移将被自动覆盖还原。",
-      "en": "Self-heal automatically reverts manual out-of-band kubectl edits to Git state."
-    },
-    "objectives": [
-      {
-        "zh-CN": "识别手工修改导致的哈希漂移并触发自愈恢复期望值",
-        "en": "Detect manual config drift and restore Git-declared state"
-      }
-    ],
-    "termIds": [
-      "term.gitops-drift"
-    ],
-    "exampleIds": [
-      "ex.gitops.drift.selfheal.demo"
-    ],
-    "exerciseIds": [
-      "ex.gitops.drift.selfheal.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gitops.sync.waves",
-    "domain": "cloud",
+    "id": "cloud.gitops-argo-flux.ssot",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "Sync Wave 分波次顺序部署与健康门禁",
-      "en": "Sync Waves Ordered Deployment"
+      "zh-CN": "单一真实来源（Single Source of Truth）"
     },
     "summary": {
-      "zh-CN": "通过 sync-wave 注解让 Namespace(-1) -> DB Migration(0) -> App(1) 严格分批就绪。",
-      "en": "Order manifests via sync-wave integers so DB migrations finish before app pods."
+      "zh-CN": "GitOps 把所有环境声明版本化在 Git 里：**发版 = 提 PR，回滚 = `git revert`**，每一行线上变动都自带审计记录与评审。"
     },
     "objectives": [
       {
-        "zh-CN": "按 sync-wave 数值升序排列资源清单的部署顺序",
-        "en": "Sort Kubernetes resources by sync-wave integer ascending"
+        "zh-CN": "为什么 GitOps 仓库里不要引用 `:latest` 镜像标签？"
       }
     ],
     "termIds": [
-      "term.gitops-syncwave"
+      "term.SSOT",
+      "term.审计",
+      "term.回滚"
     ],
     "exampleIds": [
-      "ex.gitops.sync.waves.demo"
-    ],
-    "exerciseIds": [
-      "ex.gitops.sync.waves.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.cloud.gitops-argo-flux.ssot.drill"
+    ]
   },
   {
-    "id": "gitops.canary.steps",
-    "domain": "cloud",
+    "id": "cloud.gitops-argo-flux.drift",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "渐进式金丝雀流量权重阶梯递增",
-      "en": "Progressive Canary Weight Steps"
+      "zh-CN": "防配置漂移与灰度 Sync Wave"
     },
     "summary": {
-      "zh-CN": "新版本按 5% -> 20% -> 50% -> 100% 阶梯切流，每步停留观测期验证指标健康。",
-      "en": "Shift traffic 5% -> 20% -> 50% -> 100% with automated health gates between steps."
+      "zh-CN": "上线涉及「先跑数据库迁移 Job、再起新业务 Deployment」时，用 Argo CD 的 `sync-wave` 注解排序，避免新代码先启起来找不到新表。"
     },
     "objectives": [
       {
-        "zh-CN": "模拟全部阶段指标达标时推进金丝雀权重直到 100%",
-        "en": "Advance canary traffic weights through healthy checkpoints"
+        "zh-CN": "为什么数据库变更推荐 Expand-Contract 而不是一步删旧列？"
       }
     ],
     "termIds": [
-      "term.gitops-canary"
+      "term.Sync Wave",
+      "term.Drift",
+      "term.Argo CD"
     ],
     "exampleIds": [
-      "ex.gitops.canary.steps.demo"
-    ],
-    "exerciseIds": [
-      "ex.gitops.canary.steps.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gitops.analysis.gate",
-    "domain": "cloud",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "AnalysisRun 自动化 Prometheus 门控",
-      "en": "Automated Metric Analysis Gate"
-    },
-    "summary": {
-      "zh-CN": "发布控制器定时查询 Prometheus P99 与 5xx 比率，连续越界即中止发布。",
-      "en": "Query Prometheus P99 and 5xx rate during rollout; abort on consecutive failures."
-    },
-    "objectives": [
-      {
-        "zh-CN": "校验 5xx 错误率 < 1% 且 P99 < 250ms 双指标门禁是否放行",
-        "en": "Evaluate dual-metric gate (5xx < 1% and P99 < 250ms)"
-      }
-    ],
-    "termIds": [
-      "term.gitops-analysis"
-    ],
-    "exampleIds": [
-      "ex.gitops.analysis.gate.demo"
-    ],
-    "exerciseIds": [
-      "ex.gitops.analysis.gate.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "gitops.rollback.auto",
-    "domain": "cloud",
-    "difficulty": "beginner",
-    "title": {
-      "zh-CN": "金丝雀异常秒级自动切回旧版本",
-      "en": "Automated Canary Rollback"
-    },
-    "summary": {
-      "zh-CN": "一旦分析门禁失败，控制器立刻将流量权重重置为 0% 并缩放回上一个稳定 ReplicaSet。",
-      "en": "Immediately reset canary weight to 0% and restore stable ReplicaSet on failure."
-    },
-    "objectives": [
-      {
-        "zh-CN": "在金丝雀第 2 阶段报错超限时触发自动回滚至权重 0%",
-        "en": "Trigger automatic rollback to 0% when canary step 2 fails"
-      }
-    ],
-    "termIds": [
-      "term.gitops-rollback"
-    ],
-    "exampleIds": [
-      "ex.gitops.rollback.auto.demo"
-    ],
-    "exerciseIds": [
-      "ex.gitops.rollback.auto.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.cloud.gitops-argo-flux.drift.drill"
+    ]
   }
 ]

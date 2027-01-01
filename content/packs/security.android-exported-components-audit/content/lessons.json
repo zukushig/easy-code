@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "security.android-exported-components-audit.exported-explicit",
+    "title": "Android 12+ 显式声明 android:exported",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "exported",
+      "Manifest",
+      "攻击面"
+    ],
+    "hook": "内部专用组件务必显式声明 `android:exported=\"false\"`。",
+    "predict": {
+      "language": "text",
+      "code": "仅本 App 内部使用的 Service 应将 exported 设为？",
+      "options": [
+        {
+          "label": "false",
+          "isCorrect": true,
+          "feedback": "禁止外部应用直接启动或读写。"
+        },
+        {
+          "label": "true",
+          "isCorrect": false,
+          "feedback": "会无端暴露攻击面。"
+        }
+      ]
+    },
+    "pitfall": "即使 `false`，错发可变隐式 `PendingIntent` 仍可能被劫持。",
+    "drill": {
+      "language": "xml",
+      "prompt": "把内部组件导出属性改为 `false`。",
+      "starterCode": "<service android:name=\".InternalSync\" android:exported=\"true\" />",
+      "expectedOutput": "exported=\"false\"\n",
+      "validationMode": "contains",
+      "hints": [
+        "将 `true` 改为 `false`。"
+      ],
+      "solutionCode": "<service android:name=\".InternalSync\" android:exported=\"false\" />"
+    },
+    "review": {
+      "question": "哪类导出组件默认危害最大？",
+      "answer": "导出的 `ContentProvider` 与含敏感副作用的组件。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-exported-components-audit.signature-perm",
+    "title": "同签名应用间通信用 signature 权限",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-exported-components-audit.exported-explicit"
+    ],
+    "terms": [
+      "signature 权限",
+      "IPC 安全",
+      "最小权限"
+    ],
+    "hook": "自家多 App 通信使用 `protectionLevel=\"signature\"`，只有同签名 APK 可获授。",
+    "predict": {
+      "language": "xml",
+      "code": "<permission android:name=\"com.inkweave.READ\" android:protectionLevel=\"signature\" />",
+      "options": [
+        {
+          "label": "仅同签名证书的应用可获授",
+          "isCorrect": true,
+          "feedback": "阻止恶意 App 仿冒调用。"
+        },
+        {
+          "label": "任意应用都能免费拿到",
+          "isCorrect": false,
+          "feedback": "那是 normal 级别。"
+        }
+      ]
+    },
+    "pitfall": "不要把跨应用权限设成 `normal`。",
+    "drill": {
+      "language": "xml",
+      "prompt": "把自定义 IPC 权限保护级别加固为 `signature`。",
+      "starterCode": "android:protectionLevel=\"normal\"",
+      "expectedOutput": "protectionLevel=\"signature\"\n",
+      "validationMode": "contains",
+      "hints": [
+        "把 `normal` 改为 `signature`。"
+      ],
+      "solutionCode": "android:protectionLevel=\"signature\""
+    },
+    "review": {
+      "question": "为什么 `signature` 权限比校验包名可靠？",
+      "answer": "直接锚定密码学签名证书。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "security.android-exported-components-audit.pending-intent",
+    "title": "PendingIntent 显式标记 FLAG_IMMUTABLE",
+    "difficulty": "intermediate",
+    "prereq": [
+      "security.android-exported-components-audit.signature-perm"
+    ],
+    "terms": [
+      "PendingIntent",
+      "FLAG_IMMUTABLE",
+      "Intent 劫持"
+    ],
+    "hook": "普通通知跳转一律使用 `PendingIntent.FLAG_IMMUTABLE`。",
+    "predict": {
+      "language": "text",
+      "code": "创建普通通知点击跳转 PendingIntent 应选哪个标志？",
+      "options": [
+        {
+          "label": "FLAG_IMMUTABLE",
+          "isCorrect": true,
+          "feedback": "防止接收方篡改目标组件与 Extras。"
+        },
+        {
+          "label": "FLAG_MUTABLE",
+          "isCorrect": false,
+          "feedback": "仅必要场景谨慎使用。"
+        }
+      ]
+    },
+    "pitfall": "确实用 `FLAG_MUTABLE` 时内部 Intent 必须是显式 Intent。",
+    "drill": {
+      "language": "kotlin",
+      "prompt": "把标志改为 `FLAG_IMMUTABLE`。",
+      "starterCode": "val flags = PendingIntent.FLAG_MUTABLE",
+      "expectedOutput": "FLAG_IMMUTABLE\n",
+      "validationMode": "contains",
+      "hints": [
+        "改为 `PendingIntent.FLAG_IMMUTABLE`。"
+      ],
+      "solutionCode": "val flags = PendingIntent.FLAG_IMMUTABLE"
+    },
+    "review": {
+      "question": "隐式 Intent 塞进 `FLAG_MUTABLE` 有什么风险？",
+      "answer": "恶意应用可填充目标组件越权拉起内部未导出组件。"
+    }
+  }
+]

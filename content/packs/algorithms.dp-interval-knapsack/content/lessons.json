@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dp-interval-knapsack.knapsack-order",
+    "title": "0/1 背包滚动数组为什么要倒序枚举容量",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "0/1 背包",
+      "滚动数组",
+      "状态压缩"
+    ],
+    "hook": "把二维 0/1 背包 `dp[i][w]` 压成一维 `dp[w]` 后，内层容量必须**从大到小倒序**遍历：这样更新 `dp[w]` 时用到的 `dp[w - weight]` 还是上一轮（没选过当前物品）的值。",
+    "predict": {
+      "language": "python",
+      "code": "dp = [0] * 6\nw, v = 2, 3\nfor cap in range(5, w - 1, -1):\n    dp[cap] = max(dp[cap], dp[cap - w] + v)\nprint(dp[5])",
+      "options": [
+        {
+          "label": "3",
+          "isCorrect": true,
+          "feedback": "倒序保证物品只被选 1 次。"
+        },
+        {
+          "label": "6",
+          "isCorrect": false,
+          "feedback": "如果误写成正序遍历，同一个物品会被选 2 次（变成完全背包）。"
+        },
+        {
+          "label": "0",
+          "isCorrect": false,
+          "feedback": "容量 5 大于物品重量 2。"
+        }
+      ]
+    },
+    "pitfall": "倒序 = 0/1 背包（每件最多选一次）；正序 = 完全背包（每件可无限选）。写反一个方向，语义彻底改变。",
+    "drill": {
+      "language": "python",
+      "prompt": "修复下面的 0/1 背包循环方向，使只含一件 `(weight=2, value=5)` 时 `dp[4]` 输出 `5`（而不是 `10`）。",
+      "starterCode": "dp = [0] * 5\nw, v = 2, 5\nfor cap in range(w, 5):\n    dp[cap] = max(dp[cap], dp[cap - w] + v)\nprint(dp[4])",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "把内层改为倒序 `range(4, w - 1, -1)`。"
+      ],
+      "solutionCode": "dp = [0] * 5\nw, v = 2, 5\nfor cap in range(4, w - 1, -1):\n    dp[cap] = max(dp[cap], dp[cap - w] + v)\nprint(dp[4])"
+    },
+    "review": {
+      "question": "一维滚动数组背包里，内层「倒序」和「正序」分别对应哪类背包？",
+      "answer": "倒序对应 0/1 背包（防重复选），正序对应完全背包（允许重复选）。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dp-interval-knapsack.interval-order",
+    "title": "区间 DP：外层枚举区间长度",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.dp-interval-knapsack.knapsack-order"
+    ],
+    "terms": [
+      "区间 DP",
+      "枚举顺序",
+      "矩阵链乘"
+    ],
+    "hook": "区间 DP 的转移形如 `dp[l][r] = min/max(dp[l][k] + dp[k+1][r] + cost)`；算大区间前必须保证所有**更短的子区间**已经算完，所以最稳妥的模板是**外层按区间长度 `length` 从小到大枚举**。",
+    "predict": {
+      "language": "text",
+      "code": "区间 DP 中若直接外层 l 从 0 到 n-1、内层 r 从 l 到 n-1，容易出现什么问题？",
+      "options": [
+        {
+          "label": "访问到尚未计算的右子区间 dp[k+1][r]",
+          "isCorrect": true,
+          "feedback": "因为 k+1 > l，后面的行还没算完。"
+        },
+        {
+          "label": "永远没有问题",
+          "isCorrect": false,
+          "feedback": "只有按长度从小到大（或 l 倒序）才满足依赖顺序。"
+        },
+        {
+          "label": "一定比按长度枚举更快",
+          "isCorrect": false,
+          "feedback": "访问顺序只关乎依赖正确性。"
+        }
+      ]
+    },
+    "pitfall": "长度为 `1` 的单元素区间记得提前初始化（如石子合并成本为 `0`），不要漏掉边界。",
+    "drill": {
+      "language": "python",
+      "prompt": "按区间长度 `length` 递增枚举 `[0..2]` 中所有长度为 2 的区间起点个数（预期 `2`）。",
+      "starterCode": "n = 3\nlength = 2\npairs = [(l, l + length - 1) for l in range(0, n - length + 1)]\nprint(0)",
+      "expectedOutput": "2\n",
+      "validationMode": "exact",
+      "hints": [
+        "把 `print(0)` 改为 `print(len(pairs))`。"
+      ],
+      "solutionCode": "n = 3\nlength = 2\npairs = [(l, l + length - 1) for l in range(0, n - length + 1)]\nprint(len(pairs))"
+    },
+    "review": {
+      "question": "区间 DP 最不易出错的循环顺序是什么？",
+      "answer": "最外层按区间长度 `length` 从短到长枚举，保证转移时所有更短子区间都已求值。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "algorithms.dp-interval-knapsack.binary-split",
+    "title": "多重背包二进制拆分优化",
+    "difficulty": "intermediate",
+    "prereq": [
+      "algorithms.dp-interval-knapsack.interval-order"
+    ],
+    "terms": [
+      "多重背包",
+      "二进制拆分",
+      "0/1 背包"
+    ],
+    "hook": "某种物品最多能选 `c = 13` 件，不必拆成 13 个相同物品；按 `1, 2, 4, 6`（二的幂 + 余数）拆成 4 捆，就能组合出 `0..13` 任意件数，直接套 0/1 背包模板。",
+    "predict": {
+      "language": "python",
+      "code": "def binary_split(c):\n    res, k = [], 1\n    while k <= c:\n        res.append(k)\n        c -= k\n        k <<= 1\n    if c > 0:\n        res.append(c)\n    return res\n\nprint(binary_split(13))",
+      "options": [
+        {
+          "label": "[1, 2, 4, 6]",
+          "isCorrect": true,
+          "feedback": "总和 13，可无遗漏拼出 0~13 任意数量。"
+        },
+        {
+          "label": "[1, 2, 4, 8]",
+          "isCorrect": false,
+          "feedback": "总和 15 会超出上限 13。"
+        },
+        {
+          "label": "[1, 1, 1, 10]",
+          "isCorrect": false,
+          "feedback": "无法组合出 4~9 件。"
+        }
+      ]
+    },
+    "pitfall": "余数项 `c > 0` 必须单独补在末尾，否则总和小于原始上限，会漏掉最大件数组合。",
+    "drill": {
+      "language": "python",
+      "prompt": "输出 `binary_split(10)` 拆出的捆数（`[1, 2, 4, 3]` 共 `4` 捆）。",
+      "starterCode": "def binary_split(c):\n    res, k = [], 1\n    while k <= c:\n        res.append(k)\n        c -= k\n        k <<= 1\n    if c > 0:\n        res.append(c)\n    return res\n\nprint(len(binary_split(7)))",
+      "expectedOutput": "4\n",
+      "validationMode": "exact",
+      "hints": [
+        "把参数从 `7` 改为 `10`。"
+      ],
+      "solutionCode": "def binary_split(c):\n    res, k = [], 1\n    while k <= c:\n        res.append(k)\n        c -= k\n        k <<= 1\n    if c > 0:\n        res.append(c)\n    return res\n\nprint(len(binary_split(10)))"
+    },
+    "review": {
+      "question": "多重背包二进制拆分后，复杂度从 $O(N \\cdot C \\cdot W)$ 降到了多少？",
+      "answer": "$O(N \\cdot \\log C \\cdot W)$。"
+    }
+  }
+]

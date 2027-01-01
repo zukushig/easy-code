@@ -1,176 +1,71 @@
 [
   {
-    "id": "cache.aside.pattern",
-    "domain": "architecture",
+    "id": "caching.redis-cdn.hit-ratio",
     "difficulty": "beginner",
     "title": {
-      "zh-CN": "Cache-Aside 旁路缓存读写流程",
-      "en": "Cache-Aside Read-Through Pattern"
+      "zh-CN": "缓存命中率决定回源压力"
     },
     "summary": {
-      "zh-CN": "读请求先查缓存，命中直接返回；未命中则回源查库并回填缓存，是应用层最稳健的缓存模式。",
-      "en": "Reads check cache first, fall back to DB on miss, and populate cache for subsequent calls."
+      "zh-CN": "命中率从 `90%` 提升到 `99%` 看似只多了 9 个百分点，但**回源数据库的流量直接骤降 10 倍**（10% -> 1%）。"
     },
     "objectives": [
       {
-        "zh-CN": "能实现先查缓存、未命中回源回填的 Cache-Aside 函数",
-        "en": "Implement Cache-Aside read and backfill"
+        "zh-CN": "为什么缓存命中率从 95% 升到 99% 对后端数据库是巨大减负？"
       }
     ],
     "termIds": [
-      "term.cache-aside"
+      "term.缓存命中率",
+      "term.回源",
+      "term.Redis"
     ],
     "exampleIds": [
-      "ex.cache.aside.pattern.demo"
-    ],
-    "exerciseIds": [
-      "ex.cache.aside.pattern.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.caching.redis-cdn.hit-ratio.drill"
+    ]
   },
   {
-    "id": "cache.penetration.null",
-    "domain": "architecture",
+    "id": "caching.redis-cdn.cdn-cache-control",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "缓存穿透防御：空值哨兵短 TTL",
-      "en": "Cache Penetration: Null Sentinels"
+      "zh-CN": "Cache-Control 与内容哈希强缓存"
     },
     "summary": {
-      "zh-CN": "恶意查询不存在的 ID 会每次击穿到数据库；对不存在的键也缓存短 TTL 空哨兵即可拦截。",
-      "en": "Caching short-TTL null sentinels for missing keys stops repeated DB misses."
+      "zh-CN": "给带内容哈希的静态资源（如 `app.a1b2c3.js`）设 `max-age=31536000, immutable` 让浏览器与 CDN 缓存一年零回源；HTML 入口则设短缓存或 `no-cache`。"
     },
     "objectives": [
       {
-        "zh-CN": "能用哨兵对象区分未缓存与已确认不存在",
-        "en": "Distinguish uncached vs known-missing via sentinel"
+        "zh-CN": "静态 JS/CSS 文件名带上内容哈希后有什么好处？"
       }
     ],
     "termIds": [
-      "term.cache-pen"
+      "term.CDN",
+      "term.Cache-Control",
+      "term.immutable"
     ],
     "exampleIds": [
-      "ex.cache.penetration.null.demo"
-    ],
-    "exerciseIds": [
-      "ex.cache.penetration.null.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.caching.redis-cdn.cdn-cache-control.drill"
+    ]
   },
   {
-    "id": "cache.avalanche.jitter",
-    "domain": "architecture",
+    "id": "caching.redis-cdn.redis-hotkey",
     "difficulty": "intermediate",
     "title": {
-      "zh-CN": "缓存雪崩防御：TTL 随机抖动",
-      "en": "Cache Avalanche: TTL Jitter"
+      "zh-CN": "Redis 单线程大 Key 与热 Key 风险"
     },
     "summary": {
-      "zh-CN": "若批加载的数万个键在同一秒集体过期，瞬时回源会打垮数据库；为 TTL 加上随机抖动打散过期时间。",
-      "en": "Adding random jitter to base TTL spreads expirations to prevent thundering-herd avalanches."
+      "zh-CN": "Redis 主命令循环是单线程的：一条 `HGETALL` 读取百万元素的大 Hash 会阻塞后面所有客户端几十毫秒，瞬间引起全站超时。"
     },
     "objectives": [
       {
-        "zh-CN": "能生成带确定性随机抖动的分散 TTL 序列",
-        "en": "Spread cache TTLs with deterministic jitter"
+        "zh-CN": "删除 Redis 里的超大 key 应该用什么命令替代 `DEL`？"
       }
     ],
     "termIds": [
-      "term.cache-aval"
+      "term.Redis",
+      "term.大 Key",
+      "term.热 Key"
     ],
     "exampleIds": [
-      "ex.cache.avalanche.jitter.demo"
-    ],
-    "exerciseIds": [
-      "ex.cache.avalanche.jitter.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "cache.consistency.del",
-    "domain": "architecture",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "写库后删除缓存（失效而非覆写）",
-      "en": "Invalidate Cache After DB Write"
-    },
-    "summary": {
-      "zh-CN": "并发更新时覆写缓存容易覆盖错序；更稳妥的做法是先更新数据库，再直接删除对应缓存键。",
-      "en": "Update the database first, then delete the cache key instead of overwriting concurrently."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能实现先写库后删缓存的失效更新流程",
-        "en": "Implement DB-update then cache-delete"
-      }
-    ],
-    "termIds": [
-      "term.cache-inv"
-    ],
-    "exampleIds": [
-      "ex.cache.consistency.del.demo"
-    ],
-    "exerciseIds": [
-      "ex.cache.consistency.del.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "cache.cdn.stale-revalidate",
-    "domain": "architecture",
-    "difficulty": "intermediate",
-    "title": {
-      "zh-CN": "CDN Stale-While-Revalidate 边缘刷新",
-      "en": "CDN Stale-While-Revalidate"
-    },
-    "summary": {
-      "zh-CN": "SWR 允许 CDN 在资源刚过期窗口内先秒回旧缓存给用户，同时异步回源刷新，兼顾极速与新鲜度。",
-      "en": "Stale-While-Revalidate serves slightly stale CDN cache instantly while refreshing asynchronously."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能判定 age 在 max-age 与 swr 窗口内的响应行为",
-        "en": "Classify CDN HIT, SWR, and MISS by age"
-      }
-    ],
-    "termIds": [
-      "term.cache-swr"
-    ],
-    "exampleIds": [
-      "ex.cache.cdn.stale-revalidate.demo"
-    ],
-    "exerciseIds": [
-      "ex.cache.cdn.stale-revalidate.exercise"
-    ],
-    "estimatedMinutes": 15
-  },
-  {
-    "id": "cache.consistent.hash",
-    "domain": "architecture",
-    "difficulty": "advanced",
-    "title": {
-      "zh-CN": "一致性哈希环减少节点扩缩重分布",
-      "en": "Consistent Hashing Ring"
-    },
-    "summary": {
-      "zh-CN": "普通 key % N 在节点增减时几乎全量缓存失效；一致性哈希将节点与键映射同一圆环，只迁移邻近区间。",
-      "en": "Consistent hashing maps keys and nodes onto a ring so scaling only remaps adjacent keys."
-    },
-    "objectives": [
-      {
-        "zh-CN": "能用 bisect 在有序哈希环上定位顺时针首个节点",
-        "en": "Locate clockwise node on sorted hash ring"
-      }
-    ],
-    "termIds": [
-      "term.cache-ring"
-    ],
-    "exampleIds": [
-      "ex.cache.consistent.hash.demo"
-    ],
-    "exerciseIds": [
-      "ex.cache.consistent.hash.exercise"
-    ],
-    "estimatedMinutes": 15
+      "ex.caching.redis-cdn.redis-hotkey.drill"
+    ]
   }
 ]

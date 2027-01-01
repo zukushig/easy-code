@@ -1,0 +1,141 @@
+[
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-quant.kv-memory-formula",
+    "title": "估算 KV Cache 显存占用公式",
+    "difficulty": "beginner",
+    "prereq": [],
+    "terms": [
+      "KV Cache",
+      "GQA",
+      "显存估算"
+    ],
+    "hook": "单条序列 KV Cache 大小约为 `2 * layers * kv_heads * head_dim * seq_len * dtype_bytes`。可见长上下文下 KV 很快会超过模型权重本身。",
+    "predict": {
+      "language": "python",
+      "code": "bytes_kv = 2 * 32 * 8 * 128 * 1024 * 2\nprint(bytes_kv // (1024 * 1024))",
+      "options": [
+        {
+          "label": "128",
+          "isCorrect": true,
+          "feedback": "FP16 下 1024 token 的 GQA 模型约占 128 MB KV 显存。"
+        },
+        {
+          "label": "64",
+          "isCorrect": false,
+          "feedback": "K 和 V 各占一份，前面有系数 2。"
+        }
+      ]
+    },
+    "pitfall": "在内存受限手机上忽略 `kv_heads` 与 `seq_len` 的乘积估算，用户粘贴一篇长文档就会直接触发 LMKD 闪退。",
+    "drill": {
+      "language": "python",
+      "prompt": "上述模型将上下文翻倍到 `2048` token 时，FP16 KV Cache 占多少 MB（`256`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "256\n",
+      "validationMode": "exact",
+      "hints": [
+        "seq_len 翻倍则 KV 显存翻倍。"
+      ],
+      "solutionCode": "print((2 * 32 * 8 * 128 * 2048 * 2) // (1024 * 1024))"
+    },
+    "review": {
+      "question": "GQA（Grouped-Query Attention）为何能大幅缩小 KV Cache？",
+      "answer": "多个 Query 头共享一组 Key/Value 头，直接成比例减少了 `kv_heads` 数量。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-quant.int8-kv-saving",
+    "title": "KV Cache 从 FP16 量化到 INT8/INT4",
+    "difficulty": "intermediate",
+    "prereq": [
+      "ai.mobile-kv-cache-quant.kv-memory-formula"
+    ],
+    "terms": [
+      "INT8 KV",
+      "INT4 KV",
+      "bandwidth"
+    ],
+    "hook": "将 KV Cache 从 FP16（2 字节）压缩为 INT8（1 字节）几乎不损失困惑度，却能立刻将 KV 显存和解码访存带宽减半，在端侧显著提升 `tok/s`。",
+    "predict": {
+      "language": "python",
+      "code": "fp16_mb = 512\nint8_mb = fp16_mb // 2\nprint(int8_mb)",
+      "options": [
+        {
+          "label": "256",
+          "isCorrect": true,
+          "feedback": "INT8 字节宽度是 FP16 的一半。"
+        },
+        {
+          "label": "128",
+          "isCorrect": false,
+          "feedback": "128 MB 是 4-bit（INT4）量化的理论体量。"
+        }
+      ]
+    },
+    "pitfall": "对 Key 张量做逐 token 量化往往比逐 channel 量化误差更大，因为 Key 中常见跨 token 稳定的离群通道。",
+    "drill": {
+      "language": "python",
+      "prompt": "1024 MB 的 FP16 KV Cache 量化到 INT4（不计 scale 开销）约占多少 MB（`256`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "256\n",
+      "validationMode": "exact",
+      "hints": [
+        "FP16(16bit) 到 INT4(4bit) 压缩 4 倍。"
+      ],
+      "solutionCode": "print(1024 // 4)"
+    },
+    "review": {
+      "question": "INT8 KV Cache 量化为何在移动端通常比权重进一步压缩更划算？",
+      "answer": "长上下文解码阶段 KV 读取带宽占比极高，FP16→INT8 可几乎无损地让 KV 体积与带宽减半。"
+    }
+  },
+  {
+    "schemaVersion": 2,
+    "id": "ai.mobile-kv-cache-quant.ring-buffer",
+    "title": "滑动窗口环形缓冲区实现",
+    "difficulty": "beginner",
+    "prereq": [
+      "ai.mobile-kv-cache-quant.int8-kv-saving"
+    ],
+    "terms": [
+      "Ring Buffer",
+      "Attention Sink",
+      "固定内存"
+    ],
+    "hook": "使用定长环形缓冲区（Ring Buffer）并永久钉住开头 4 个 Attention Sink token，即使无限流式对话也能将 KV 显存死死锁定在固定上限内。",
+    "predict": {
+      "language": "python",
+      "code": "cap = 8\npos = 10\nprint(pos % cap)",
+      "options": [
+        {
+          "label": "2",
+          "isCorrect": true,
+          "feedback": "10 % 8 = 2，新 KV 原地覆盖槽位 2。"
+        },
+        {
+          "label": "8",
+          "isCorrect": false,
+          "feedback": "环形缓冲下标范围在 [0, cap-1]。"
+        }
+      ]
+    },
+    "pitfall": "若没有单独钉住开头的 Attention Sink token，一旦环绕覆盖掉第 0 个 BOS token，模型输出会迅速退化为乱码。",
+    "drill": {
+      "language": "python",
+      "prompt": "保留 4 个 Sink 槽位，剩下 60 个槽位做环形缓冲；写入第 65 个普通 token 落在哪个环内下标（`5`）。",
+      "starterCode": "print(0)",
+      "expectedOutput": "5\n",
+      "validationMode": "exact",
+      "hints": [
+        "65 mod 60 = 5。"
+      ],
+      "solutionCode": "print(65 % 60)"
+    },
+    "review": {
+      "question": "StreamingLLM 中永久保留开头数个 Attention Sink token 的原因是什么？",
+      "answer": "Softmax 强制权重和为 1，模型习惯把多余注意力倾泻在首个或前几个 token 上，删掉会破坏归一化分布。"
+    }
+  }
+]
