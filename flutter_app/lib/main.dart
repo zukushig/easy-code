@@ -56,6 +56,13 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
   String? _injectedDrillValidationMode;
   String? _injectedDrillSolutionCode;
   int _injectedDrillToken = 0;
+  String? _aiPrefillPrompt;
+  String? _aiPrefillExtraContext;
+  String? _aiPrefillExtraLabel;
+  String? _aiPrefillTopicId;
+  int _aiPrefillToken = 0;
+  String? _learnFocusedTopicId;
+  int _learnFocusToken = 0;
   bool _aiKeyMemoryOnly = false;
   late AiEndpointConfig _aiConfig;
 
@@ -167,11 +174,63 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
     );
   }
 
+  void _openCodeInWorkbench(String code, String language,
+      {String title = 'AI 代码片段'}) {
+    setState(() {
+      _injectedDrillExample = CodeExample(
+        id: 'ai.snippet.${DateTime.now().millisecondsSinceEpoch}',
+        titleZh: title,
+        explanationZh: '来自对话或词典的代码片段，可直接编辑运行。',
+        code: code,
+        expectedOutput: '',
+        isDrill: true,
+      );
+      _injectedDrillLanguage = language.trim().isEmpty ? 'python' : language;
+      _injectedDrillValidationMode = 'free';
+      _injectedDrillSolutionCode = null;
+      _injectedDrillToken += 1;
+      _selectedIndex = 2;
+    });
+  }
+
+  void _askAiAboutHotspot(TechHotspotItem item) {
+    if (_navKey.currentState?.canPop() ?? false) {
+      _navKey.currentState?.pop();
+    }
+    setState(() {
+      _aiPrefillPrompt = '请用通俗中文拆解这篇技术热点，并说明核心概念与实践影响。';
+      _aiPrefillExtraContext =
+          '标题：${item.title}\n来源：${item.source}\n摘要：${item.summary}';
+      _aiPrefillExtraLabel = '热点：${item.title}';
+      _aiPrefillTopicId = null;
+      _aiPrefillToken += 1;
+      _selectedIndex = 3;
+    });
+  }
+
+  void _askAiAboutTerm(TermItem term) {
+    final defEn = term.definitionEn.trim();
+    setState(() {
+      _aiPrefillPrompt =
+          '请用生活例子讲透「${term.localizedName}（${term.displayName}）」，并给一段最小代码示例。';
+      _aiPrefillExtraContext = defEn.isEmpty
+          ? '术语定义：${term.definitionZh}'
+          : '术语定义：${term.definitionZh}\nEN: $defEn';
+      _aiPrefillExtraLabel = '术语：${term.localizedName}';
+      _aiPrefillTopicId = term.topicIds.isNotEmpty ? term.topicIds.first : null;
+      _aiPrefillToken += 1;
+      _selectedIndex = 3;
+    });
+  }
+
   void _openHotspots() {
     _navKey.currentState?.push(
       InkSpringPageRoute<void>(
         reduceMotion: _reduceMotion,
-        builder: (_) => TechHotspotsScreen(store: widget.store),
+        builder: (_) => TechHotspotsScreen(
+          store: widget.store,
+          onAskAiAboutHotspot: _askAiAboutHotspot,
+        ),
       ),
     );
   }
@@ -289,9 +348,14 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 },
                 onOpenCatalog: _openCatalog,
                 onShowToast: _showToast,
+                externalFocusedTopicId: _learnFocusedTopicId,
+                externalFocusToken: _learnFocusToken,
+                reduceMotion: _reduceMotion,
               ),
               DictScreen(
                 terms: pack?.terms,
+                examples: pack?.examples,
+                topics: pack?.topics,
                 activePackTitle: pack?.titleZh,
                 bookmarkedTermIds: _bookmarkedTermIds,
                 onToggleBookmark: (id) {
@@ -302,6 +366,24 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                   });
                   widget.store?.setBookmarkedTermIds(_bookmarkedTermIds);
                 },
+                onOpenExampleInWorkbench: (ex) {
+                  setState(() {
+                    _injectedDrillExample = ex;
+                    _injectedDrillLanguage = 'python';
+                    _injectedDrillValidationMode = 'contains';
+                    _injectedDrillSolutionCode = null;
+                    _injectedDrillToken += 1;
+                    _selectedIndex = 2;
+                  });
+                },
+                onOpenTopicInLearn: (topicId) {
+                  setState(() {
+                    _learnFocusedTopicId = topicId;
+                    _learnFocusToken += 1;
+                    _selectedIndex = 0;
+                  });
+                },
+                onAskAiAboutTerm: _askAiAboutTerm,
                 onShowToast: _showToast,
               ),
               TerminalScreen(
@@ -318,6 +400,22 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
               AiScreen(
                 topics: pack?.topics,
                 aiConfig: _aiConfig,
+                reduceMotion: _reduceMotion,
+                prefillPrompt: _aiPrefillPrompt,
+                prefillExtraContext: _aiPrefillExtraContext,
+                prefillExtraLabel: _aiPrefillExtraLabel,
+                prefillTopicId: _aiPrefillTopicId,
+                prefillToken: _aiPrefillToken,
+                onOpenCodeInWorkbench: _openCodeInWorkbench,
+                onSaveAsNote: (id, note) {
+                  setState(() {
+                    final trimmed = note.trim();
+                    if (trimmed.isNotEmpty) {
+                      _topicNotes[id] = trimmed;
+                    }
+                  });
+                  widget.store?.setTopicNotes(_topicNotes);
+                },
                 onSaveAiConfig: (cfg) async {
                   setState(() => _aiConfig = cfg);
                   widget.store?.setAiBaseUrl(cfg.baseUrl);

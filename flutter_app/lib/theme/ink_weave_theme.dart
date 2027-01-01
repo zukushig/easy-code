@@ -51,36 +51,65 @@ class InkWeaveTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: scaffoldBg,
+      appBarTheme: AppBarTheme(
+        backgroundColor: scaffoldBg,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        elevation: 0,
+        titleTextStyle: TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface,
+        ),
+      ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant,
         thickness: InkWeaveTokens.separatorWidth,
         space: InkWeaveTokens.separatorWidth,
       ),
+      chipTheme: ChipThemeData(
+        backgroundColor: scheme.surface,
+        selectedColor: scheme.surfaceContainerHighest,
+        side: BorderSide(
+          color: scheme.outline.withValues(alpha: 0.4),
+          width: InkWeaveTokens.separatorWidth,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(InkWeaveTokens.radiusTag),
+        ),
+        labelStyle: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurface,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      ),
       textTheme: TextTheme(
         displayLarge: TextStyle(
           fontSize: 34,
           height: 40 / 34,
-          letterSpacing: -0.4,
+          letterSpacing: -0.6,
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
         ),
         headlineMedium: TextStyle(
           fontSize: 28,
           height: 34 / 28,
-          letterSpacing: -0.3,
+          letterSpacing: -0.4,
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
         ),
         titleLarge: TextStyle(
           fontSize: 22,
           height: 28 / 22,
-          letterSpacing: -0.2,
+          letterSpacing: -0.25,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
         titleMedium: TextStyle(
           fontSize: 17,
           height: 24 / 17,
+          letterSpacing: -0.1,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
@@ -92,18 +121,19 @@ class InkWeaveTheme {
         ),
         bodyLarge: TextStyle(
           fontSize: 17,
-          height: 26 / 17,
+          height: 27 / 17,
           color: scheme.onSurface,
         ),
         bodyMedium: TextStyle(
           fontSize: 15,
-          height: 21 / 15,
+          height: 23 / 15,
           color: scheme.onSurfaceVariant,
         ),
         bodySmall: TextStyle(
           fontSize: 13,
-          height: 18 / 13,
+          height: 19 / 13,
           color: scheme.onSurfaceVariant,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
         labelLarge: TextStyle(
           fontSize: 16,
@@ -116,12 +146,14 @@ class InkWeaveTheme {
           height: 16 / 13,
           fontWeight: FontWeight.w500,
           color: scheme.onSurface,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
         labelSmall: TextStyle(
           fontSize: 11,
           height: 14 / 11,
           fontWeight: FontWeight.w500,
           color: scheme.onSurfaceVariant,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

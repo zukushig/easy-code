@@ -440,8 +440,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
                                   ),
                                 TextButton.icon(
                                   onPressed: _diagnosing ? null : _requestAiDiagnosis,
-                                  icon: const Icon(Icons.auto_awesome_rounded,
-                                      size: 14, color: Color(0xFF64D2FF)),
+                                  icon: const Icon(Icons.troubleshoot_rounded,
+                                      size: 15, color: Color(0xFF64D2FF)),
                                   label: Text(
                                     _diagnosing ? '诊断中' : 'AI诊断',
                                     style: const TextStyle(

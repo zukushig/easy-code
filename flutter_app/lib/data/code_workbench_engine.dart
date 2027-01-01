@@ -351,6 +351,15 @@ class CodeWorkbenchEngine {
       );
     }
 
+    if (validationMode.trim().toLowerCase() == 'free') {
+      return const WorkbenchDiagnosis(
+        summary: '代码已完成运行（自由预览模式，不比对预期输出）。',
+        hint1: '可以继续修改参数或逻辑，再点「运行」观察输出变化。',
+        hint2: '如需对照标准结果，请从学习页进入微课微练。',
+        followUp: '试着调整 print 内容或新增一行输出。',
+      );
+    }
+
     if (referenceExample != null) {
       final normalizedMode = validationMode.trim().toLowerCase();
       final matched = matchesExpectedOutput(

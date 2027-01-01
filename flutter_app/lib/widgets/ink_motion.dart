@@ -7,6 +7,32 @@ const ScrollPhysics inkBounceScrollPhysics = BouncingScrollPhysics(
   parent: AlwaysScrollableScrollPhysics(),
 );
 
+/// 统一弹簧物理令牌，对齐 docs/09-VISUAL-DESIGN.md §7（snappy / standard / bouncy / sheet）。
+class InkSprings {
+  const InkSprings._();
+
+  static const SpringDescription snappy = SpringDescription(
+    mass: 1.0,
+    stiffness: 500.0,
+    damping: 44.0,
+  );
+  static const SpringDescription standard = SpringDescription(
+    mass: 1.0,
+    stiffness: 250.0,
+    damping: 32.0,
+  );
+  static const SpringDescription bouncy = SpringDescription(
+    mass: 1.0,
+    stiffness: 220.0,
+    damping: 21.0,
+  );
+  static const SpringDescription sheet = SpringDescription(
+    mass: 1.0,
+    stiffness: 440.0,
+    damping: 34.0,
+  );
+}
+
 /// 可打断的按压回弹容器：基于显式 AnimationController + SpringSimulation。
 /// 快速连点、滑动取消或中途松手都会从当前缩放值平滑反向回弹，不会生硬跳变。
 class BouncyPressable extends StatefulWidget {
@@ -243,6 +269,98 @@ class _InkShimmerListState extends State<InkShimmerList>
           ),
         );
       },
+    );
+  }
+}
+
+/// 克制的黑白单色呼吸状态条，替代默认转圈动画，用于 AI 流式等待与轻任务加载。
+class InkBreathingStatus extends StatefulWidget {
+  const InkBreathingStatus({
+    super.key,
+    required this.label,
+    this.reduceMotion = false,
+  });
+
+  final String label;
+  final bool reduceMotion;
+
+  @override
+  State<InkBreathingStatus> createState() => _InkBreathingStatusState();
+}
+
+class _InkBreathingStatusState extends State<InkBreathingStatus>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final noMotion = widget.reduceMotion ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    if (noMotion && _controller.isAnimating) {
+      _controller.stop();
+    } else if (!noMotion && !_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+
+    return Semantics(
+      liveRegion: true,
+      label: widget.label,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Opacity(
+                    opacity: noMotion
+                        ? 0.55
+                        : (0.28 +
+                            0.67 *
+                                ((_controller.value + i * 0.25) % 1.0)
+                                    .clamp(0.0, 1.0)),
+                    child: Container(
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: scheme.onSurface,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

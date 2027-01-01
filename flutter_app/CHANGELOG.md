@@ -1,3 +1,14 @@
+# 更新日志
+
+## v2.5.0+20500 (`CHG-20270101-172`)
+- **视觉去 AI 味与光效基座**：`GroupedCard` 新增深色 OLED 顶部高光渐变细描边与浅色轻柔环境阴影；`FloatingTabBar` 升级为共享弹簧滑动胶囊指示器 + 镜面高光边 + 高对比度降级，并将 `auto_awesome` 星光图标替换为克制的对话图标；`InkWeaveTokens` 同步 `radiusTag`、高光与检索高亮令牌，`InkWeaveTheme` 启用 `FontFeature.tabularFigures()` 与克制 `ChipThemeData`；`ink_motion.dart` 补齐 `InkSprings` 四组弹簧与 `InkBreathingStatus`。
+- **共享代码块高亮**：新增 `InkCodeBlock`，集成 `val_highlight_flutter`（由 `gpt_markdown` 引入并显式声明），统一 `InkWeaveTokens.terminalBg`、语言角标、复制按钮与「工作台」直跳。
+- **AI 多轮流式 Markdown**：`AiChatService` 新增 `parseSseContentDelta`、`streamAsk`（SSE 增量流式 + 非流式 JSON 自动回退）与 `testConnection`；`AiScreen` 升级为完整多轮文档式对话流（`gpt_markdown` 渲染 + 未闭合代码围栏防闪烁）、可搜索节点上下文抽屉、动态快捷指令、存为节点笔记、代码块跳工作台及常用 OpenAI 兼容服务预设。
+- **词典双语与详情抽屉**：`TermItem` 向后兼容扩展 `termType` / `definitionEn` / `exampleIds` / `relatedTermIds` / `topicIds` / `reviewStatus`；`DictScreen` 改为 `SliverList.builder` 懒加载、关键词高亮、简洁三层双语排版与无多余药丸，新增双语对照详情抽屉（关联示例直跳工作台、关联术语/节点跳转、问 AI 解释及 `aiDraft` 诚实标示）。
+- **学习、微课与热点打磨**：`LearnScreen` 替换为真实单色 SVG 墨猫图标与状态驱动提示、`SliverList` 懒加载、卡片翻面平滑展开，修复 FSRS 四档按钮至 `48dp` 触控底线；`LessonPlayerScreen` 去除 emoji 反馈改为语义图标、方向感切换动画、代码块高亮与间隔预览；`TechHotspotsScreen` 同步状态文案人话化、`matchedPackIds` 映射中文包名并新增应用内轻阅读抽屉与 AI 拆解联动；`TerminalScreen` 替换 `auto_awesome` 为诊断图标。
+- **测试**：新增 `test/v250_upgrade_test.dart` 并同步更新 `test/v2351_motion_test.dart`。
+- **发布前核验修复**：补齐 `PackCatalogService.parseTerms` 与 `LoadedPackBundle` 缓存往返的词条扩展字段解析；修复词典分组首尾行与详情抽屉非均匀边框配圆角导致的 paint 断言崩溃；修复 AI 流式中途停止/切包时 `_sending` 未复位与 completer 悬挂，并避免用户上滑阅读时被流式滚动拽回底部；修正热点 Reader Sheet 到 AI 页的双重 pop 跳转，热点 AI 拆解与词典问 AI 真正落到 AI 页；AI 代码片段跳工作台采用 `free` 自由预览判题模式；学习页响应外部聚焦时自动复位筛选并滚动定位到目标卡片；`tokens.json` 同步新增高光/微标签/弹簧令牌。
+
 ## v2.4.17+20417 (`CHG-20270101-171`)
 - **P0 清零**：移除 `main.dart` 未使用 import，`flutter analyze` 零问题；修复 `code_workbench_engine_test.dart` 中文响应夹具编码（UTF-8 bytes + charset），`flutter test` 76 项全通过。
 - **微练判题修复**：`CodeExample` 新增 `isDrill`，`LocalRuleRunnerBackend` 不再对未修改的 starterCode 直接返回 `expectedOutput`；非 Python 微练跳过 Python 冒号规则并支持 `console.log` / `println` / `sysout` / `fmt.Print` / `println!` / `echo` 字面量打印预览，无法解析时明确提示使用 AI 诊断；`matchesExpectedOutput` 不再让空期望值恒真。
@@ -6,8 +17,6 @@
 - **备份与缓存**：备份导入增加失败回滚快照；导入包无缓存回退种子包时持久化元数据并提示；目录缓存解析/编码移到 `compute`，列表按 80 条增量渲染「加载更多」，ETag 在缓存失效/回退内置目录时清空。
 - **布局与无障碍回归**：AI 页标题、知识云图头部、学习卡片按钮组、终端编辑区标题与视窗标签改用 `Expanded/Flexible/Wrap/FittedBox`，360dp + 1.6x 字号无溢出；新增 `test/v2417_regression_test.dart` 覆盖备份安全、底栏无障碍与大字号布局。
 - 同步 `README`、`assets/tokens/tokens.json`、`InkWeaveTokens.documentVersion` 版本号至 `v2.4.17`。
-
-# 更新日志
 
 ## v2.4.13+20413 (`CHG-20270101-170`)
 - 对齐 `v2.5.1` 知识包 Schema：`DrillTask` 新增可选字段 `language`、`validationMode`（`exact`/`contains`/`regex`）与 `solutionCode`（向后兼容旧包）。

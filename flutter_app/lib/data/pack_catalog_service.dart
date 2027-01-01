@@ -127,6 +127,13 @@ class LoadedPackBundle {
               'aliases': t.aliases,
               if (t.aliasEntries.isNotEmpty)
                 'aliasEntries': [for (final a in t.aliasEntries) a.toJson()],
+              if (t.termType.isNotEmpty) 'termType': t.termType,
+              if (t.definitionEn.isNotEmpty) 'definitionEn': t.definitionEn,
+              if (t.exampleIds.isNotEmpty) 'exampleIds': t.exampleIds,
+              if (t.relatedTermIds.isNotEmpty)
+                'relatedTermIds': t.relatedTermIds,
+              if (t.topicIds.isNotEmpty) 'topicIds': t.topicIds,
+              if (t.reviewStatus.isNotEmpty) 'reviewStatus': t.reviewStatus,
             },
         ],
         'examples': [
@@ -177,6 +184,12 @@ class LoadedPackBundle {
           definitionZh: (j['definitionZh'] ?? '').toString(),
           aliases: [for (final e in entries) e.text],
           aliasEntries: entries,
+          termType: _stringField(j['termType']),
+          definitionEn: _stringField(j['definitionEn']),
+          exampleIds: _stringList(j['exampleIds']),
+          relatedTermIds: _stringList(j['relatedTermIds']),
+          topicIds: _stringList(j['topicIds']),
+          reviewStatus: _stringField(j['reviewStatus']),
         );
       }).toList(),
       examples: rawExamples
@@ -262,16 +275,27 @@ class PackCatalogService {
   static List<TermItem> parseTerms(List<dynamic> raw) {
     return raw.whereType<Map<String, dynamic>>().map((j) {
       final entries = parseAliasEntries(j['aliases']);
+      final localizedDefs = j['localizedDefinitions'];
+      var defEn = _stringField(j['definitionEn']);
+      if (defEn.isEmpty && localizedDefs is Map) {
+        defEn = _stringField(localizedDefs['en']);
+      }
       return TermItem(
         id: (j['id'] ?? '').toString(),
         displayName: PackCatalogEntry._extractLocalized(j['name']) ??
             (j['displayName'] ?? j['term'] ?? '').toString(),
         definitionZh:
-            PackCatalogEntry._extractLocalized(j['localizedDefinitions']) ??
+            PackCatalogEntry._extractLocalized(localizedDefs) ??
                 PackCatalogEntry._extractLocalized(j['definition']) ??
                 '',
         aliases: [for (final e in entries) e.text],
         aliasEntries: entries,
+        termType: _stringField(j['termType']),
+        definitionEn: defEn,
+        exampleIds: _stringList(j['exampleIds']),
+        relatedTermIds: _stringList(j['relatedTermIds']),
+        topicIds: _stringList(j['topicIds']),
+        reviewStatus: _stringField(j['reviewStatus']),
       );
     }).toList();
   }
@@ -603,3 +627,10 @@ String _resolveRawBaseUrl(String? baseUrl) {
   }
   return GitHubEasyCodeRepo.rawBaseUrl;
 }
+
+List<String> _stringList(dynamic raw) {
+  if (raw is! List) return const [];
+  return [for (final item in raw) item.toString()];
+}
+
+String _stringField(dynamic value) => value?.toString() ?? '';

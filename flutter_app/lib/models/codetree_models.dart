@@ -80,6 +80,12 @@ class TermItem {
     required this.definitionZh,
     this.aliases = const [],
     this.aliasEntries = const [],
+    this.termType = '',
+    this.definitionEn = '',
+    this.exampleIds = const [],
+    this.relatedTermIds = const [],
+    this.topicIds = const [],
+    this.reviewStatus = '',
   });
 
   final String id;
@@ -87,6 +93,25 @@ class TermItem {
   final String definitionZh;
   final List<String> aliases;
   final List<TermAlias> aliasEntries;
+  final String termType;
+  final String definitionEn;
+  final List<String> exampleIds;
+  final List<String> relatedTermIds;
+  final List<String> topicIds;
+  final String reviewStatus;
+
+  String get termTypeLabel => switch (termType.trim().toLowerCase()) {
+        'concept' => '概念',
+        'syntax' => '语法',
+        'tool' => '工具',
+        'pattern' => '模式',
+        'protocol' => '协议',
+        'command' => '命令',
+        'api' => '接口',
+        'algorithm' => '算法',
+        '' => '',
+        final other => other,
+      };
 
   /// 中文界面展示名：优先 zh-CN 的 exact / alias 别名文本，缺失时回退 canonical displayName。
   String get localizedName {

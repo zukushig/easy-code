@@ -55,7 +55,7 @@ void main() {
     expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
     expect(find.byIcon(Icons.translate_rounded), findsOneWidget);
     expect(find.byIcon(Icons.terminal_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.auto_awesome_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsOneWidget);
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
 }

@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'ink_motion.dart';
 import '../theme/ink_weave_tokens.dart';
 
-/// 经典 iOS 17/18 圆角分组卡片（24dp 圆角 + 0.5dp 细描边 + 纯色表面）。
+/// 经典 iOS 17/18 圆角分组卡片（24dp 圆角 + 0.5dp 顶部高光描边 + 浅色轻柔环境阴影）。
+/// 深色 OLED 下使用顶亮底暗的渐变细描边模拟自上而下的物理微光，零 Shader 开销。
 class GroupedCard extends StatelessWidget {
   const GroupedCard({
     super.key,
@@ -13,6 +14,7 @@ class GroupedCard extends StatelessWidget {
     this.borderRadius,
     this.color,
     this.onTap,
+    this.elevated = true,
   });
 
   final Widget child;
@@ -22,28 +24,102 @@ class GroupedCard extends StatelessWidget {
   final BorderRadius? borderRadius;
   final Color? color;
   final VoidCallback? onTap;
+  final bool elevated;
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
     final effectiveRadius =
         borderRadius ?? BorderRadius.circular(InkWeaveTokens.radiusLarge);
+    final strokeWidth = borderWidth ?? InkWeaveTokens.separatorWidth;
+    final useRimGradient = borderColor == null && isDark;
     final content =
         padding != null ? Padding(padding: padding!, child: child) : child;
 
-    final card = Material(
+    Widget card = Material(
       color: color ?? scheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: effectiveRadius,
-        side: BorderSide(
-          color: borderColor ?? scheme.outline.withValues(alpha: 0.45),
-          width: borderWidth ?? InkWeaveTokens.separatorWidth,
-        ),
+        side: useRimGradient
+            ? BorderSide.none
+            : BorderSide(
+                color: borderColor ?? scheme.outline.withValues(alpha: 0.36),
+                width: strokeWidth,
+              ),
       ),
       clipBehavior: Clip.antiAlias,
       child: content,
     );
+
+    if (useRimGradient) {
+      card = CustomPaint(
+        foregroundPainter: _TopRimBorderPainter(
+          borderRadius: effectiveRadius,
+          strokeWidth: strokeWidth,
+          topColor: InkWeaveTokens.darkRimTop,
+          bottomColor: InkWeaveTokens.darkRimBottom,
+        ),
+        child: card,
+      );
+    }
+
+    if (!isDark && elevated && color == null) {
+      card = DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: effectiveRadius,
+          boxShadow: const [
+            BoxShadow(
+              color: InkWeaveTokens.lightCardShadow,
+              blurRadius: 12,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: card,
+      );
+    }
+
     return onTap != null ? BouncyPressable(onTap: onTap, child: card) : card;
+  }
+}
+
+class _TopRimBorderPainter extends CustomPainter {
+  const _TopRimBorderPainter({
+    required this.borderRadius,
+    required this.strokeWidth,
+    required this.topColor,
+    required this.bottomColor,
+  });
+
+  final BorderRadius borderRadius;
+  final double strokeWidth;
+  final Color topColor;
+  final Color bottomColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final inset = strokeWidth / 2;
+    final rrect = borderRadius.toRRect(rect).deflate(inset);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [topColor, bottomColor],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TopRimBorderPainter oldDelegate) {
+    return oldDelegate.borderRadius != borderRadius ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.topColor != topColor ||
+        oldDelegate.bottomColor != bottomColor;
   }
 }
 

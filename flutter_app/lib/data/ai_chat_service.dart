@@ -248,6 +248,281 @@ class AiChatService {
     }
   }
 
+  /// 解析 OpenAI 兼容 SSE `data:` 行中的增量文本。返回 `null` 表示忽略或流结束标记。
+  static String? parseSseContentDelta(String dataPayload) {
+    final trimmed = dataPayload.trim();
+    if (trimmed.isEmpty || trimmed == '[DONE]') return null;
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is! Map) return null;
+      final choices = decoded['choices'];
+      if (choices is! List || choices.isEmpty) return null;
+      final first = choices.first;
+      if (first is! Map) return null;
+      final delta = first['delta'];
+      if (delta is Map) {
+        final piece = delta['content'];
+        if (piece is String && piece.isNotEmpty) return piece;
+      }
+      final message = first['message'];
+      if (message is Map) {
+        final piece = message['content'];
+        if (piece is String && piece.isNotEmpty) return piece;
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  /// SSE 流式对话：支持逐步渲染 Markdown 文本；若服务端返回普通 JSON 则自动单次解析。
+  /// 取消或关闭 `client` 时保留已生成的半截内容并标记 `cancelled: true`。
+  static Stream<AiChatReply> streamAsk({
+    required String question,
+    required List<TopicItem> selectedTopics,
+    required AiEndpointConfig config,
+    String extraContext = '',
+    http.Client? client,
+    List<AiChatTurn> history = const [],
+    int maxHistoryTurns = defaultHistoryTurns,
+    int contextBudgetChars = defaultContextBudgetChars,
+  }) async* {
+    final offlineFallback = selectedTopics.isEmpty && extraContext.trim().isEmpty
+        ? '当前未配置在线接口。点击右上角「接口」配置 OpenAI 兼容地址与密钥即可联网问答。'
+        : [
+            for (final t in selectedTopics) '【${t.titleZh}】${t.summaryZh}',
+            if (extraContext.trim().isNotEmpty) extraContext.trim(),
+          ].join('\n\n');
+
+    if (!config.isConfigured) {
+      yield AiChatReply(content: offlineFallback, isLive: false);
+      return;
+    }
+
+    final endpoint = buildEndpointUrl(config.baseUrl);
+    if (!GitHubEasyCodeRepo.isSafeHttpsUrl(endpoint)) {
+      yield AiChatReply(
+        content: offlineFallback,
+        isLive: false,
+        errorMessage: '仅支持安全的 HTTPS 接口地址',
+      );
+      return;
+    }
+
+    final baseContext = buildContextText(
+      selectedTopics,
+      maxChars: contextBudgetChars,
+    );
+    final combinedContext = extraContext.trim().isEmpty
+        ? baseContext
+        : '$baseContext\n\n附加参考：\n${extraContext.trim()}';
+    final recentHistory = history
+        .where((t) =>
+            (t.role == 'user' || t.role == 'assistant') &&
+            t.content.trim().isNotEmpty)
+        .toList();
+    final trimmedHistory = recentHistory.length > maxHistoryTurns
+        ? recentHistory.sublist(recentHistory.length - maxHistoryTurns)
+        : recentHistory;
+
+    final messages = <Map<String, dynamic>>[
+      {
+        'role': 'system',
+        'content':
+            '你是玄猫格致（InkWeave）编程学习助手，请用简洁准确的中文与清晰的 Markdown 解答，代码块标注语言，优先结合用户提供的上下文。',
+      },
+      for (final turn in trimmedHistory)
+        {'role': turn.role, 'content': turn.content.trim()},
+      {
+        'role': 'user',
+        'content': '已选上下文：\n$combinedContext\n\n问题：$question',
+      },
+    ];
+
+    final httpClient = client ?? http.Client();
+    final shouldClose = client == null;
+    final buffer = StringBuffer();
+    try {
+      final request = http.Request('POST', Uri.parse(endpoint))
+        ..headers.addAll({
+          'Content-Type': 'application/json',
+          'Accept': 'text/event-stream, application/json',
+          'Authorization': 'Bearer ${config.apiKey.trim()}',
+        })
+        ..body = jsonEncode({
+          'model': config.model.trim().isEmpty
+              ? 'gpt-4o-mini'
+              : config.model.trim(),
+          'stream': true,
+          'messages': messages,
+        });
+
+      final streamed =
+          await httpClient.send(request).timeout(const Duration(seconds: 25));
+
+      if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+        yield AiChatReply(
+          content: offlineFallback,
+          isLive: false,
+          errorMessage:
+              '接口返回异常（HTTP ${streamed.statusCode}）：${_statusErrorHint(streamed.statusCode)}，已保留本地摘要',
+        );
+        return;
+      }
+
+      final contentType =
+          (streamed.headers['content-type'] ?? '').toLowerCase();
+      if (!contentType.contains('text/event-stream')) {
+        final rawBody =
+            await streamed.stream.bytesToString(utf8).timeout(
+                  const Duration(seconds: 25),
+                );
+        final decoded = jsonDecode(rawBody);
+        if (decoded is Map<String, dynamic>) {
+          final choices = decoded['choices'];
+          if (choices is List && choices.isNotEmpty) {
+            final first = choices.first;
+            final msg = first is Map ? first['message'] : null;
+            final text =
+                msg is Map ? (msg['content']?.toString().trim() ?? '') : '';
+            if (text.isNotEmpty) {
+              yield AiChatReply(content: text, isLive: true);
+              return;
+            }
+          }
+        }
+        yield AiChatReply(
+          content: offlineFallback,
+          isLive: false,
+          errorMessage: '接口响应格式异常，已保留本地摘要',
+        );
+        return;
+      }
+
+      final lineStream = streamed.stream
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
+      await for (final line in lineStream) {
+        if (!line.startsWith('data:')) continue;
+        final payload = line.substring(5).trim();
+        if (payload == '[DONE]') break;
+        final delta = parseSseContentDelta(payload);
+        if (delta == null) continue;
+        buffer.write(delta);
+        yield AiChatReply(content: buffer.toString(), isLive: true);
+      }
+
+      if (buffer.isEmpty) {
+        yield AiChatReply(
+          content: offlineFallback,
+          isLive: false,
+          errorMessage: '回复内容为空，已保留本地摘要',
+        );
+      }
+    } on TimeoutException {
+      yield AiChatReply(
+        content: buffer.isNotEmpty ? buffer.toString() : offlineFallback,
+        isLive: buffer.isNotEmpty,
+        errorMessage: buffer.isNotEmpty
+            ? '流式响应超时，已保留已生成内容'
+            : '请求超时（25 秒），已保留本地摘要',
+      );
+    } on http.ClientException {
+      yield AiChatReply(
+        content: buffer.isNotEmpty ? buffer.toString() : offlineFallback,
+        isLive: buffer.isNotEmpty,
+        cancelled: true,
+        errorMessage: buffer.isNotEmpty ? '已停止生成' : '已取消或网络连接失败',
+      );
+    } on SocketException {
+      yield AiChatReply(
+        content: buffer.isNotEmpty ? buffer.toString() : offlineFallback,
+        isLive: buffer.isNotEmpty,
+        errorMessage: '无法连接接口服务器，请检查网络',
+      );
+    } on FormatException {
+      yield AiChatReply(
+        content: buffer.isNotEmpty ? buffer.toString() : offlineFallback,
+        isLive: buffer.isNotEmpty,
+        errorMessage: '接口响应无法解析',
+      );
+    } catch (_) {
+      yield AiChatReply(
+        content: buffer.isNotEmpty ? buffer.toString() : offlineFallback,
+        isLive: buffer.isNotEmpty,
+        errorMessage: '网络请求失败，已保留本地摘要',
+      );
+    } finally {
+      if (shouldClose) httpClient.close();
+    }
+  }
+
+  /// 快速验证当前接口配置连通性（仅发送极短探测消息，不写入上下文历史）。
+  static Future<({bool ok, String message, int elapsedMs})> testConnection(
+    AiEndpointConfig config, {
+    http.Client? client,
+  }) async {
+    if (!config.isConfigured) {
+      return (ok: false, message: '请填写 HTTPS Base URL 与 API Key', elapsedMs: 0);
+    }
+    final endpoint = buildEndpointUrl(config.baseUrl);
+    if (!GitHubEasyCodeRepo.isSafeHttpsUrl(endpoint)) {
+      return (ok: false, message: '仅支持安全的 HTTPS 接口地址', elapsedMs: 0);
+    }
+    final httpClient = client ?? http.Client();
+    final shouldClose = client == null;
+    final sw = Stopwatch()..start();
+    try {
+      final resp = await httpClient
+          .post(
+            Uri.parse(endpoint),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ${config.apiKey.trim()}',
+            },
+            body: jsonEncode({
+              'model': config.model.trim().isEmpty
+                  ? 'gpt-4o-mini'
+                  : config.model.trim(),
+              'max_tokens': 8,
+              'messages': const [
+                {'role': 'user', 'content': 'ping'},
+              ],
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+      sw.stop();
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        return (
+          ok: true,
+          message: '连接成功（${sw.elapsedMilliseconds} ms）',
+          elapsedMs: sw.elapsedMilliseconds,
+        );
+      }
+      return (
+        ok: false,
+        message: 'HTTP ${resp.statusCode}：${_statusErrorHint(resp.statusCode)}',
+        elapsedMs: sw.elapsedMilliseconds,
+      );
+    } on TimeoutException {
+      sw.stop();
+      return (
+        ok: false,
+        message: '连接超时（12 秒）',
+        elapsedMs: sw.elapsedMilliseconds,
+      );
+    } catch (_) {
+      sw.stop();
+      return (
+        ok: false,
+        message: '无法连接服务器，请检查地址与网络',
+        elapsedMs: sw.elapsedMilliseconds,
+      );
+    } finally {
+      if (shouldClose) httpClient.close();
+    }
+  }
+
   /// 结构化代码纠错与渐进式提示：仅发送当前代码、运行输出与参考示例，异常时自动回退本地诊断。
   static Future<WorkbenchDiagnosis> diagnoseCode({
     required String code,

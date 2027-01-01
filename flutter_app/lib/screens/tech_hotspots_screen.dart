@@ -11,9 +11,14 @@ import '../widgets/grouped_card.dart';
 import '../widgets/ink_motion.dart';
 
 class TechHotspotsScreen extends StatefulWidget {
-  const TechHotspotsScreen({super.key, this.store});
+  const TechHotspotsScreen({
+    super.key,
+    this.store,
+    this.onAskAiAboutHotspot,
+  });
 
   final LocalStore? store;
+  final ValueChanged<TechHotspotItem>? onAskAiAboutHotspot;
 
   @override
   State<TechHotspotsScreen> createState() => _TechHotspotsScreenState();
@@ -21,6 +26,7 @@ class TechHotspotsScreen extends StatefulWidget {
 
 class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
   List<TechHotspotItem> _items = SeedData.offlineHotspots;
+  Map<String, String> _packTitleById = const {};
   Set<String> _bookmarkedIds = {};
   String _selectedCategory = 'all';
   bool _onlyBookmarked = false;
@@ -33,6 +39,7 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
   @override
   void initState() {
     super.initState();
+    _loadPackTitleIndex();
     final s = widget.store;
     if (s == null) return;
     _etag = s.hotspotsEtag;
@@ -59,13 +66,21 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
     _loadBundledHotspots();
   }
 
+  Future<void> _loadPackTitleIndex() async {
+    final entries = await BundledAssets.loadCatalogIndex();
+    if (!mounted || entries.isEmpty) return;
+    setState(() {
+      _packTitleById = {for (final e in entries) e.packId: e.titleZh};
+    });
+  }
+
   Future<void> _loadBundledHotspots() async {
     final bundled = await BundledAssets.loadOfflineHotspots();
     if (!mounted || bundled.isEmpty || _syncModeLabel == 'github-live') return;
     setState(() {
       _items = bundled;
       _syncModeLabel = 'bundled-curated';
-      _lastSyncedAtLabel = '已加载内置精选热点';
+      _lastSyncedAtLabel = '内置精选热点';
     });
   }
 
@@ -83,7 +98,6 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
       _isRefreshing = false;
       switch (result.status) {
         case HotspotFetchStatus.updated:
-          // 远端返回空列表时保留现有热点，避免一次异常响应清空页面与缓存。
           if (result.items.isEmpty) {
             _lastSyncedAtLabel = '刚刚同步';
             _errorMessage = '远端热点列表为空，已保留当前内容';
@@ -99,7 +113,7 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
             jsonEncode([for (final item in result.items) item.toJson()]),
           );
         case HotspotFetchStatus.notModified:
-          _lastSyncedAtLabel = '已是最新 (304)';
+          _lastSyncedAtLabel = '已是最新';
           _errorMessage = null;
         case HotspotFetchStatus.fallback:
           _syncModeLabel = result.modeLabel;
@@ -126,6 +140,14 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
     }
   }
 
+  String _humanSyncLabel(String mode) => switch (mode) {
+        'github-live' => '在线同步',
+        'offline-cached' => '本地缓存',
+        'bundled-curated' => '内置精选',
+        'offline-fallback' => '离线快照',
+        _ => '离线精选',
+      };
+
   String _categoryLabel(String cat) => switch (cat) {
         'all' => '全部',
         'ai' => 'AI',
@@ -136,6 +158,136 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
         'algorithms' => '算法',
         _ => cat,
       };
+
+  String _packLabel(String id) {
+    final mapped = _packTitleById[id];
+    if (mapped != null && mapped.isNotEmpty) return mapped;
+    final parts = id.split('.');
+    return parts.length > 1 ? parts.sublist(1).join('.') : id;
+  }
+
+  void _openReaderSheet(TechHotspotItem item) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.82,
+        ),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(InkWeaveTokens.radiusLarge),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: scheme.outline.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                children: [
+                  Text(
+                    '${item.source} · ${item.publishedAt.length >= 10 ? item.publishedAt.substring(0, 10) : item.publishedAt}',
+                    style: textTheme.labelSmall,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    item.title,
+                    style: textTheme.titleLarge?.copyWith(height: 1.35),
+                  ),
+                  const SizedBox(height: 14),
+                  SelectableText(
+                    item.summary,
+                    style: textTheme.bodyLarge?.copyWith(height: 1.65),
+                  ),
+                  if (item.matchedPackIds.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    Text('关联知识包', style: textTheme.titleSmall),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final id in item.matchedPackIds.take(4))
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(
+                                InkWeaveTokens.radiusTag,
+                              ),
+                            ),
+                            child: Text(
+                              _packLabel(id),
+                              style: textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 22),
+                  if (widget.onAskAiAboutHotspot != null) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () {
+                          Navigator.of(sheetCtx).pop();
+                          widget.onAskAiAboutHotspot!(item);
+                        },
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, InkWeaveTokens.minTouch),
+                          shape: const StadiumBorder(),
+                        ),
+                        icon: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 18,
+                        ),
+                        label: const Text('让 AI 用白话拆解这篇热点'),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (GitHubEasyCodeRepo.isSafeHttpsUrl(item.url))
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openUrl(item.url),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, InkWeaveTokens.minTouch),
+                          shape: const StadiumBorder(),
+                        ),
+                        icon: const Icon(Icons.open_in_new, size: 17),
+                        label: const Text('打开原文链接'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -172,156 +324,183 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
-        physics: inkBounceScrollPhysics,
-        padding: const EdgeInsets.fromLTRB(
-          InkWeaveTokens.groupedInset,
-          8,
-          InkWeaveTokens.groupedInset,
-          32,
-        ),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              '数据源：$_syncModeLabel · $_lastSyncedAtLabel',
-              style: textTheme.bodySmall,
-            ),
+          physics: inkBounceScrollPhysics,
+          padding: const EdgeInsets.fromLTRB(
+            InkWeaveTokens.groupedInset,
+            8,
+            InkWeaveTokens.groupedInset,
+            32,
           ),
-          if (_errorMessage != null) ...[
-            const SizedBox(height: 10),
-            GroupedCard(
-              color: scheme.surfaceContainerHighest,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Row(
-                children: [
-                  Image.asset(
-                    BundledAssets.offlineIllustration,
-                    width: 44,
-                    height: 44,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: Text(_errorMessage!, style: textTheme.bodySmall)),
-                  TextButton(
-                    onPressed: _isRefreshing ? null : _refresh,
-                    child: const Text('重试'),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    selected: _onlyBookmarked,
-                    label: Text('仅收藏 (${_bookmarkedIds.length})'),
-                    shape: const StadiumBorder(),
-                    onSelected: (v) => setState(() => _onlyBookmarked = v),
-                  ),
-                ),
-                for (final cat in categories)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      selected: _selectedCategory == cat,
-                      label: Text(_categoryLabel(cat)),
-                      shape: const StadiumBorder(),
-                      onSelected: (_) =>
-                          setState(() => _selectedCategory = cat),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (visible.isEmpty)
-            GroupedCard(
-              padding: const EdgeInsets.all(16),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                _onlyBookmarked ? '暂无收藏热点，点卡片右上角可收藏。' : '当前分类暂无热点。',
-                style: textTheme.bodyMedium,
+                '${_humanSyncLabel(_syncModeLabel)} · $_lastSyncedAtLabel（${visible.length} 条）',
+                style: textTheme.bodySmall,
               ),
-            )
-          else
-            for (final item in visible) ...[
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 10),
               GroupedCard(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                color: scheme.surfaceContainerHighest,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(item.title, style: textTheme.titleSmall),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            setState(() {
-                              if (!_bookmarkedIds.remove(item.id)) {
-                                _bookmarkedIds.add(item.id);
-                              }
-                            });
-                            widget.store
-                                ?.setBookmarkedHotspotIds(_bookmarkedIds);
-                          },
-                          child: Text(
-                            _bookmarkedIds.contains(item.id) ? '已收藏' : '收藏',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                      ],
+                    Image.asset(
+                      BundledAssets.offlineIllustration,
+                      width: 44,
+                      height: 44,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                     ),
-                    Text(
-                      '${item.source} · ${item.publishedAt.length >= 10 ? item.publishedAt.substring(0, 10) : item.publishedAt}',
-                      style: textTheme.labelSmall,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(_errorMessage!, style: textTheme.bodySmall),
                     ),
-                    const SizedBox(height: 6),
-                    Text(item.summary, style: textTheme.bodyMedium),
-                    if (GitHubEasyCodeRepo.isSafeHttpsUrl(item.url)) ...[
-                      const SizedBox(height: 6),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () => _openUrl(item.url),
-                          icon: const Icon(Icons.open_in_new, size: 16),
-                          label: const Text('阅读原文'),
-                        ),
-                      ),
-                    ],
-                    if (item.matchedPackIds.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: item.matchedPackIds
-                            .take(3)
-                            .map(
-                              (id) => Chip(
-                                label: Text(
-                                  id,
-                                  style: const TextStyle(fontSize: 11),
-                                ),
-                                shape: const StadiumBorder(),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ],
+                    TextButton(
+                      onPressed: _isRefreshing ? null : _refresh,
+                      child: const Text('重试'),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
             ],
-        ],
-      ),
+            const SizedBox(height: 12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      selected: _onlyBookmarked,
+                      label: Text('仅收藏 (${_bookmarkedIds.length})'),
+                      onSelected: (v) => setState(() => _onlyBookmarked = v),
+                    ),
+                  ),
+                  for (final cat in categories)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        selected: _selectedCategory == cat,
+                        label: Text(_categoryLabel(cat)),
+                        onSelected: (_) =>
+                            setState(() => _selectedCategory = cat),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (visible.isEmpty)
+              GroupedCard(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  _onlyBookmarked ? '暂无收藏热点，点卡片右上角书签即可收藏。' : '当前分类暂无热点。',
+                  style: textTheme.bodyMedium,
+                ),
+              )
+            else
+              for (final item in visible) ...[
+                GroupedCard(
+                  onTap: () => _openReaderSheet(item),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${item.source} · ${item.publishedAt.length >= 10 ? item.publishedAt.substring(0, 10) : item.publishedAt}',
+                                  style: textTheme.labelSmall,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(item.title, style: textTheme.titleSmall),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: _bookmarkedIds.contains(item.id)
+                                ? '取消收藏'
+                                : '收藏热点',
+                            constraints: const BoxConstraints(
+                              minWidth: InkWeaveTokens.minTouch,
+                              minHeight: InkWeaveTokens.minTouch,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                if (!_bookmarkedIds.remove(item.id)) {
+                                  _bookmarkedIds.add(item.id);
+                                }
+                              });
+                              widget.store
+                                  ?.setBookmarkedHotspotIds(_bookmarkedIds);
+                            },
+                            icon: Icon(
+                              _bookmarkedIds.contains(item.id)
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_border_rounded,
+                              size: 20,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Text(
+                          item.summary,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodyMedium,
+                        ),
+                      ),
+                      if (item.matchedPackIds.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: item.matchedPackIds
+                                .take(3)
+                                .map(
+                                  (id) => Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: scheme.surfaceContainerHighest,
+                                      borderRadius: BorderRadius.circular(
+                                        InkWeaveTokens.radiusTag,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _packLabel(id),
+                                      style: textTheme.labelSmall?.copyWith(
+                                        color: scheme.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+          ],
+        ),
       ),
     );
   }
