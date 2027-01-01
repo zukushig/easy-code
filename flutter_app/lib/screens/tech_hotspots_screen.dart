@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../data/bundled_assets.dart';
@@ -27,14 +28,24 @@ class TechHotspotsScreen extends StatefulWidget {
 class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
   List<TechHotspotItem> _items = SeedData.offlineHotspots;
   Map<String, String> _packTitleById = const {};
+  final TextEditingController _searchController = TextEditingController();
   Set<String> _bookmarkedIds = {};
+  Set<String> _readIds = {};
   String _selectedCategory = 'all';
+  String _searchQuery = '';
   bool _onlyBookmarked = false;
+  bool _onlyUnread = false;
   String _syncModeLabel = 'offline-curated';
   String _lastSyncedAtLabel = '本地离线精选';
   String _etag = '';
   String? _errorMessage;
   bool _isRefreshing = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -44,6 +55,7 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
     if (s == null) return;
     _etag = s.hotspotsEtag;
     _bookmarkedIds = s.bookmarkedHotspotIds;
+    _readIds = s.readHotspotIds;
     final raw = s.cachedHotspotsJson;
     if (raw != null && raw.isNotEmpty) {
       try {
@@ -167,6 +179,10 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
   }
 
   void _openReaderSheet(TechHotspotItem item) {
+    if (!_readIds.contains(item.id)) {
+      setState(() => _readIds.add(item.id));
+      widget.store?.setReadHotspotIds(_readIds);
+    }
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     showModalBottomSheet<void>(
@@ -224,21 +240,35 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                       runSpacing: 8,
                       children: [
                         for (final id in item.matchedPackIds.take(4))
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
+                          InkWell(
+                            borderRadius: BorderRadius.circular(
+                              InkWeaveTokens.radiusTag,
                             ),
-                            decoration: BoxDecoration(
-                              color: scheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(
-                                InkWeaveTokens.radiusTag,
+                            onTap: () {
+                              final label = _packLabel(id);
+                              Clipboard.setData(ClipboardData(text: id));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('已复制知识包 ID：「$label」($id)'),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
                               ),
-                            ),
-                            child: Text(
-                              _packLabel(id),
-                              style: textTheme.labelSmall?.copyWith(
-                                color: scheme.onSurface,
+                              decoration: BoxDecoration(
+                                color: scheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(
+                                  InkWeaveTokens.radiusTag,
+                                ),
+                              ),
+                              child: Text(
+                                _packLabel(id),
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurface,
+                                ),
                               ),
                             ),
                           ),
@@ -297,10 +327,22 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
       'all',
       ...(_items.map((e) => e.category).toSet().toList()..sort()),
     ];
+    final q = _searchQuery.trim().toLowerCase();
+    final unreadCount = _items.where((e) => !_readIds.contains(e.id)).length;
     final visible = _items.where((e) {
       if (_onlyBookmarked && !_bookmarkedIds.contains(e.id)) return false;
+      if (_onlyUnread && _readIds.contains(e.id)) return false;
       if (_selectedCategory != 'all' && e.category != _selectedCategory) {
         return false;
+      }
+      if (q.isNotEmpty) {
+        final haystack = [
+          e.title,
+          e.summary,
+          e.source,
+          ...e.matchedPackIds.map(_packLabel),
+        ].join(' ').toLowerCase();
+        if (!haystack.contains(q)) return false;
       }
       return true;
     }).toList();
@@ -366,11 +408,45 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _searchController,
+              onChanged: (v) => setState(() => _searchQuery = v),
+              decoration: InputDecoration(
+                hintText: '搜索标题、摘要、来源或知识包',
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: '清空搜索',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                      ),
+                isDense: true,
+                filled: true,
+                fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(InkWeaveTokens.radiusSmall),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      selected: _onlyUnread,
+                      label: Text('未读 ($unreadCount)'),
+                      onSelected: (v) => setState(() => _onlyUnread = v),
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: FilterChip(
@@ -397,7 +473,13 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
               GroupedCard(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  _onlyBookmarked ? '暂无收藏热点，点卡片右上角书签即可收藏。' : '当前分类暂无热点。',
+                  _searchQuery.trim().isNotEmpty
+                      ? '未找到匹配「${_searchQuery.trim()}」的热点。'
+                      : _onlyUnread
+                          ? '已读完全部热点。'
+                          : _onlyBookmarked
+                              ? '暂无收藏热点，点卡片右上角书签即可收藏。'
+                              : '当前分类暂无热点。',
                   style: textTheme.bodyMedium,
                 ),
               )
@@ -416,9 +498,28 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  '${item.source} · ${item.publishedAt.length >= 10 ? item.publishedAt.substring(0, 10) : item.publishedAt}',
-                                  style: textTheme.labelSmall,
+                                Row(
+                                  children: [
+                                    if (!_readIds.contains(item.id)) ...[
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: BoxDecoration(
+                                          color: scheme.primary,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                    ],
+                                    Expanded(
+                                      child: Text(
+                                        '${item.source} · ${item.publishedAt.length >= 10 ? item.publishedAt.substring(0, 10) : item.publishedAt}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.labelSmall,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 4),
                                 Text(item.title, style: textTheme.titleSmall),
