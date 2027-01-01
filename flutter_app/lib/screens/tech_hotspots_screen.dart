@@ -16,10 +16,12 @@ class TechHotspotsScreen extends StatefulWidget {
     super.key,
     this.store,
     this.onAskAiAboutHotspot,
+    this.onOpenPack,
   });
 
   final LocalStore? store;
   final ValueChanged<TechHotspotItem>? onAskAiAboutHotspot;
+  final ValueChanged<String>? onOpenPack;
 
   @override
   State<TechHotspotsScreen> createState() => _TechHotspotsScreenState();
@@ -245,6 +247,11 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                               InkWeaveTokens.radiusTag,
                             ),
                             onTap: () {
+                              if (widget.onOpenPack != null) {
+                                Navigator.of(sheetCtx).pop();
+                                widget.onOpenPack!(id);
+                                return;
+                              }
                               final label = _packLabel(id);
                               Clipboard.setData(ClipboardData(text: id));
                               ScaffoldMessenger.of(context).showSnackBar(

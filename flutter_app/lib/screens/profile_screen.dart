@@ -75,22 +75,33 @@ class ProfileScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
-                    BundledAssets.icon192,
-                    width: InkWeaveTokens.minTouch,
-                    height: InkWeaveTokens.minTouch,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
+                Container(
+                  width: InkWeaveTokens.minTouch,
+                  height: InkWeaveTokens.minTouch,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: 0.7),
+                      width: 0.75,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(11.25),
+                    child: Image.asset(
+                      BundledAssets.brandIcon192(Theme.of(context).brightness),
                       width: InkWeaveTokens.minTouch,
                       height: InkWeaveTokens.minTouch,
-                      color: scheme.primary,
-                      alignment: Alignment.center,
-                      child: Text(
-                        '墨',
-                        style: textTheme.titleMedium?.copyWith(
-                          color: scheme.onPrimary,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: InkWeaveTokens.minTouch,
+                        height: InkWeaveTokens.minTouch,
+                        color: scheme.primary,
+                        alignment: Alignment.center,
+                        child: Text(
+                          '墨',
+                          style: textTheme.titleMedium?.copyWith(
+                            color: scheme.onPrimary,
+                          ),
                         ),
                       ),
                     ),

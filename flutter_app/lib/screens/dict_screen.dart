@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../data/review_scheduler.dart';
 import '../data/seed_data.dart';
 import '../models/codetree_models.dart';
 import '../theme/ink_weave_tokens.dart';
@@ -22,6 +23,8 @@ class DictScreen extends StatefulWidget {
     this.onOpenExampleInWorkbench,
     this.onOpenTopicInLearn,
     this.onAskAiAboutTerm,
+    this.reviewStates = const {},
+    this.onRateTermReview,
   });
 
   final Set<String> bookmarkedTermIds;
@@ -34,6 +37,8 @@ class DictScreen extends StatefulWidget {
   final ValueChanged<CodeExample>? onOpenExampleInWorkbench;
   final ValueChanged<String>? onOpenTopicInLearn;
   final ValueChanged<TermItem>? onAskAiAboutTerm;
+  final Map<String, ReviewState> reviewStates;
+  final void Function(String termId, ReviewGrade grade)? onRateTermReview;
 
   @override
   State<DictScreen> createState() => _DictScreenState();
@@ -114,6 +119,10 @@ class _DictScreenState extends State<DictScreen> {
         initialMode: _detailDefMode,
         onModeChanged: (m) => _detailDefMode = m,
         onToggleBookmark: () => widget.onToggleBookmark(term.id),
+        reviewState: widget.reviewStates['term:${term.id}'],
+        onRateReview: widget.onRateTermReview == null
+            ? null
+            : (grade) => widget.onRateTermReview!(term.id, grade),
         onShowToast: widget.onShowToast,
         onSelectRelatedTerm: (related) {
           Navigator.of(sheetCtx).pop();
@@ -643,6 +652,8 @@ class _TermDetailSheet extends StatefulWidget {
     required this.onToggleBookmark,
     required this.onShowToast,
     required this.onSelectRelatedTerm,
+    this.reviewState,
+    this.onRateReview,
     this.onOpenExample,
     this.onOpenTopic,
     this.onAskAi,
@@ -656,6 +667,8 @@ class _TermDetailSheet extends StatefulWidget {
   final _DictDefMode initialMode;
   final ValueChanged<_DictDefMode> onModeChanged;
   final VoidCallback onToggleBookmark;
+  final ReviewState? reviewState;
+  final ValueChanged<ReviewGrade>? onRateReview;
   final ValueChanged<String> onShowToast;
   final ValueChanged<TermItem> onSelectRelatedTerm;
   final ValueChanged<CodeExample>? onOpenExample;
@@ -888,6 +901,54 @@ class _TermDetailSheetState extends State<_TermDetailSheet> {
                               : () => widget.onOpenTopic!(tp.id),
                         ),
                     ],
+                  ),
+                ],
+                if (widget.onRateReview != null) ...[
+                  const SizedBox(height: 18),
+                  Text('生词复习 · FSRS', style: textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  Builder(
+                    builder: (_) {
+                      final previews = ReviewScheduler.previewIntervals(
+                        topicId: 'term:${term.id}',
+                        previous: widget.reviewState,
+                      );
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final g in const [
+                            (ReviewGrade.again, '重学'),
+                            (ReviewGrade.hard, '困难'),
+                            (ReviewGrade.good, '良好'),
+                            (ReviewGrade.easy, '简单'),
+                          ])
+                            OutlinedButton(
+                              onPressed: () {
+                                widget.onRateReview!(g.$1);
+                                widget.onShowToast(
+                                  '已记录「${term.localizedName}」· ${g.$2}',
+                                );
+                              },
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(
+                                  InkWeaveTokens.minTouch,
+                                  InkWeaveTokens.minTouch,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    InkWeaveTokens.radiusTag,
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                '${g.$2} · ${previews[g.$1] ?? ''}',
+                                style: textTheme.labelMedium,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ],
                 if (widget.onAskAi != null) ...[

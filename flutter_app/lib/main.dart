@@ -230,6 +230,7 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
         builder: (_) => TechHotspotsScreen(
           store: widget.store,
           onAskAiAboutHotspot: _askAiAboutHotspot,
+          onOpenPack: (_) => _openCatalog(),
         ),
       ),
     );
@@ -358,6 +359,20 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 topics: pack?.topics,
                 activePackTitle: pack?.titleZh,
                 bookmarkedTermIds: _bookmarkedTermIds,
+                reviewStates: _reviewStates,
+                onRateTermReview: (termId, grade) {
+                  final key = 'term:$termId';
+                  final next = ReviewScheduler.schedule(
+                    topicId: key,
+                    grade: grade,
+                    previous: _reviewStates[key],
+                  );
+                  widget.store?.incrementDailyStudied();
+                  setState(() {
+                    _reviewStates = {..._reviewStates, key: next};
+                  });
+                  widget.store?.setReviewStates(_reviewStates);
+                },
                 onToggleBookmark: (id) {
                   setState(() {
                     if (!_bookmarkedTermIds.remove(id)) {

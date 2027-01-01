@@ -1,17 +1,29 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Brightness;
 import 'package:flutter/services.dart' show rootBundle;
 import '../models/codetree_models.dart';
 import '../models/lesson_v2_models.dart';
 import 'github_easy_code_repo.dart';
 import 'pack_catalog_service.dart';
 
-/// 从 Flutter 内置 assets/ 加载原仓库整合后的真实离线资源（core.seed / 热点 / 563 套目录索引）。
+/// 从 Flutter 内置 assets/ 加载原仓库整合后的真实离线资源（core.seed / 热点 / 564 套目录索引）。
 class BundledAssets {
   const BundledAssets._();
 
   static const String icon192 = 'assets/icons/codetree-icon-192.png';
   static const String icon512 = 'assets/icons/codetree-icon-512.png';
+  static const String iconDark192 = 'assets/icons/codetree-icon-dark-192.png';
+  static const String iconDark512 = 'assets/icons/codetree-icon-dark-512.png';
+  static const String iconForeground = 'assets/icons/codetree-icon-foreground.png';
+  static const String iconForegroundDark =
+      'assets/icons/codetree-icon-foreground-dark.png';
+
+  static String brandIcon192(Brightness brightness) =>
+      brightness == Brightness.dark ? iconDark192 : icon192;
+
+  static String brandIcon512(Brightness brightness) =>
+      brightness == Brightness.dark ? iconDark512 : icon512;
   static const String emptyIllustration = 'assets/illustrations/empty-state-mono.png';
   static const String errorIllustration = 'assets/illustrations/error-state-mono.png';
   static const String offlineIllustration = 'assets/illustrations/offline-state-mono.png';

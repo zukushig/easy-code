@@ -29,6 +29,9 @@ class KnowledgeCloudView extends StatelessWidget {
     this.edges = const [],
     this.masteredIds = const {},
     this.dueIds = const {},
+    this.onOpenLesson,
+    this.onSearchTerms,
+    this.onAskAi,
   });
 
   static const int maxInnerRing = 6;
@@ -41,6 +44,9 @@ class KnowledgeCloudView extends StatelessWidget {
   final List<PackEdge> edges;
   final Set<String> masteredIds;
   final Set<String> dueIds;
+  final ValueChanged<TopicItem>? onOpenLesson;
+  final ValueChanged<TopicItem>? onSearchTerms;
+  final ValueChanged<TopicItem>? onAskAi;
 
   @override
   Widget build(BuildContext context) {
@@ -347,6 +353,51 @@ class KnowledgeCloudView extends StatelessWidget {
                     onPressed: () => onSelectTopic(t.id),
                   ),
               ],
+            ),
+          ],
+          if (onOpenLesson != null ||
+              onSearchTerms != null ||
+              onAskAi != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(InkWeaveTokens.radiusSmall),
+              ),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    '当前：${centerTopic.titleZh}',
+                    style: textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  if (onOpenLesson != null)
+                    ActionChip(
+                      label: const Text('进入微课'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => onOpenLesson!(centerTopic),
+                    ),
+                  if (onSearchTerms != null)
+                    ActionChip(
+                      label: const Text('查关联词'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => onSearchTerms!(centerTopic),
+                    ),
+                  if (onAskAi != null)
+                    ActionChip(
+                      label: const Text('问 AI'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => onAskAi!(centerTopic),
+                    ),
+                ],
+              ),
             ),
           ],
         ],

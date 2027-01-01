@@ -1,4 +1,4 @@
-import 'package:flutter_svg/flutter_svg.dart';
+import '../data/bundled_assets.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/review_scheduler.dart';
 import '../data/seed_data.dart';
@@ -346,22 +346,29 @@ class _LearnScreenState extends State<LearnScreen> {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: scheme.primary,
                           shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: SvgPicture.asset(
-                          'assets/icons/codetree-icon-mono.svg',
-                          width: 24,
-                          height: 24,
-                          colorFilter: ColorFilter.mode(
-                            scheme.onPrimary,
-                            BlendMode.srcIn,
+                          border: Border.all(
+                            color: scheme.outlineVariant.withValues(alpha: 0.7),
+                            width: 0.75,
                           ),
-                          placeholderBuilder: (_) => Icon(
-                            Icons.code_rounded,
-                            size: 20,
-                            color: scheme.onPrimary,
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(
+                            BundledAssets.brandIcon192(
+                              Theme.of(context).brightness,
+                            ),
+                            width: 40,
+                            height: 40,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              color: scheme.primary,
+                              alignment: Alignment.center,
+                              child: Icon(
+                                Icons.code_rounded,
+                                size: 20,
+                                color: scheme.onPrimary,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -397,6 +404,16 @@ class _LearnScreenState extends State<LearnScreen> {
                       .where((s) => s.isDue(DateTime.now().toUtc()))
                       .map((s) => s.topicId)
                       .toSet(),
+                  onOpenLesson: widget.onOpenLesson == null
+                      ? null
+                      : (topic) {
+                          final lesson = widget.lessonsByTopicId[topic.id];
+                          if (lesson != null) {
+                            widget.onOpenLesson!(lesson);
+                          } else {
+                            widget.onShowToast('「${topic.titleZh}」暂未挂载微课，可翻转卡片自测');
+                          }
+                        },
                   onSelectTopic: (id) {
                     setState(() => _focusedTopicId = id);
                     final hit = topics.where((t) => t.id == id);

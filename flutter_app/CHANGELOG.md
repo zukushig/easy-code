@@ -1,5 +1,15 @@
 # 更新日志
 
+## 2.8.4 (2027-01-01)
+- 主题适配：`BundledAssets` 新增 `iconDark192`/`iconDark512`、`iconForeground`/`iconForegroundDark` 及 `brandIcon192(brightness)` / `brandIcon512(brightness)`；顺带修正注释中的目录套数为 `564`。
+- 个人页：`profile_screen.dart` 品牌图标随浅色/深色主题自动切换宣纸浅色版与玄墨 OLED 版，并增加 `0.75dp` `outlineVariant` 细边。
+- 伴学卡：`learn_screen.dart` 中「墨迹 Inky」头像由旧单色 SVG 升级为圆形裁切的水墨玄猫图标，同步适配明暗主题，并移除不再使用的 `flutter_svg` 导入。
+
+## 2.8.3 (2027-01-01)
+- 视觉：替换为极简写意印象派水墨应用图标（宣纸浅色底 `#F3F3EE` 主图标 + 玄墨深色底 `#131517` OLED 伴生版 + 无字朱砂方印）。
+- 资源：补齐 `codetree-icon-{1024,512,192}.png`、`codetree-icon-dark-{1024,512,192}.png` 及透明底自适应前景 `codetree-icon-foreground(-dark).png`（按 Android 68% 安全区居中裁切）。
+- 配置：将 `pubspec.yaml` 中 `adaptive_icon_background` 更新为 `#F3F3EE`；更新 `workflows/flutter-build.yml`，仅在前景 PNG 缺失时才回退运行 `render_launcher_icons.py`，防止 CI 覆盖水墨位图前景。
+
 ## v2.5.0+20500 (`CHG-20270101-172`)
 - **视觉去 AI 味与光效基座**：`GroupedCard` 新增深色 OLED 顶部高光渐变细描边与浅色轻柔环境阴影；`FloatingTabBar` 升级为共享弹簧滑动胶囊指示器 + 镜面高光边 + 高对比度降级，并将 `auto_awesome` 星光图标替换为克制的对话图标；`InkWeaveTokens` 同步 `radiusTag`、高光与检索高亮令牌，`InkWeaveTheme` 启用 `FontFeature.tabularFigures()` 与克制 `ChipThemeData`；`ink_motion.dart` 补齐 `InkSprings` 四组弹簧与 `InkBreathingStatus`。
 - **共享代码块高亮**：新增 `InkCodeBlock`，集成 `val_highlight_flutter`（由 `gpt_markdown` 引入并显式声明），统一 `InkWeaveTokens.terminalBg`、语言角标、复制按钮与「工作台」直跳。
