@@ -291,12 +291,15 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(cardFinder, findsOneWidget);
+      await tester.ensureVisible(cardFinder);
+      await tester.pumpAndSettle();
       await tester.tap(cardFinder);
       await tester.pumpAndSettle();
       expect(find.text('自测回忆 · 变量绑定'), findsOneWidget);
 
+      final goodLabel = find.textContaining('良好 · ');
       await tester.scrollUntilVisible(
-        find.textContaining('良好 · '),
+        goodLabel,
         120,
         scrollable: find.byWidgetPredicate(
           (w) => w is Scrollable && w.axis == Axis.vertical,
@@ -304,7 +307,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final goodBtn = find.ancestor(
-        of: find.textContaining('良好 · '),
+        of: goodLabel,
         matching: find.byType(OutlinedButton),
       );
       expect(goodBtn, findsOneWidget);
@@ -665,14 +668,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 若内置种子包示例已关联，直接测试「让 AI 用例子讲透这个术语」跨 Tab 跳转
-      await tester.scrollUntilVisible(
-        find.text('让 AI 用例子讲透这个术语'),
-        200,
-        scrollable: find.byWidgetPredicate(
-          (w) => w is Scrollable && w.axis == Axis.vertical,
-        ).last,
-      );
-      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('让 AI 用例子讲透这个术语'));
       await tester.tap(find.text('让 AI 用例子讲透这个术语'));
       await tester.pumpAndSettle();
 
@@ -683,8 +679,8 @@ void main() {
     test('tokens.json syncs tag/rim/motion tokens with Dart constants', () async {
       final raw = await rootBundle.loadString('assets/tokens/tokens.json');
       final json = jsonDecode(raw) as Map<String, dynamic>;
-      expect((json['meta'] as Map)['documentVersion'], 'v2.5.0');
-      expect(InkWeaveTokens.documentVersion, 'v2.5.0');
+      expect((json['meta'] as Map)['documentVersion'], 'v2.9.5');
+      expect(InkWeaveTokens.documentVersion, 'v2.9.5');
       expect(InkWeaveTokens.radiusTag, 8.0);
       expect((json['radiusDp'] as Map)['tag'], 8);
       expect((json['motion'] as Map)['sheetMs'], 300);

@@ -682,12 +682,15 @@ class _TermDetailSheet extends StatefulWidget {
 class _TermDetailSheetState extends State<_TermDetailSheet> {
   late bool _bookmarked;
   late _DictDefMode _mode;
+  ReviewState? _reviewState;
+  ReviewGrade? _lastGrade;
 
   @override
   void initState() {
     super.initState();
     _bookmarked = widget.isBookmarked;
     _mode = widget.initialMode;
+    _reviewState = widget.reviewState;
   }
 
   @override
@@ -911,7 +914,7 @@ class _TermDetailSheetState extends State<_TermDetailSheet> {
                     builder: (_) {
                       final previews = ReviewScheduler.previewIntervals(
                         topicId: 'term:${term.id}',
-                        previous: widget.reviewState,
+                        previous: _reviewState,
                       );
                       return Wrap(
                         spacing: 8,
@@ -925,12 +928,27 @@ class _TermDetailSheetState extends State<_TermDetailSheet> {
                           ])
                             OutlinedButton(
                               onPressed: () {
+                                final next = ReviewScheduler.schedule(
+                                  topicId: 'term:${term.id}',
+                                  grade: g.$1,
+                                  previous: _reviewState,
+                                );
+                                setState(() {
+                                  _reviewState = next;
+                                  _lastGrade = g.$1;
+                                });
                                 widget.onRateReview!(g.$1);
                                 widget.onShowToast(
                                   '已记录「${term.localizedName}」· ${g.$2}',
                                 );
                               },
                               style: OutlinedButton.styleFrom(
+                                backgroundColor: _lastGrade == g.$1
+                                    ? scheme.primaryContainer
+                                    : null,
+                                foregroundColor: _lastGrade == g.$1
+                                    ? scheme.onPrimaryContainer
+                                    : null,
                                 minimumSize: const Size(
                                   InkWeaveTokens.minTouch,
                                   InkWeaveTokens.minTouch,

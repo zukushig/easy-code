@@ -1,5 +1,57 @@
 # 更新日志
 
+## 2.9.5 (2027-01-02)
+- P3 文档对齐：`README.md`、`ink_weave_tokens.dart` 与 `assets/tokens/tokens.json` 的版本号同步更新为 `v2.9.5`。
+- P3 无障碍：`KnowledgeCloudView` 环上节点补充 `Semantics(button: true, label: ...)`（播报前置/后续/关联/节点）；`InkHeatmapCard` 补充整体活跃天数与跨包待复习语义标签。
+- P3 测试补充：`test/v290_features_test.dart` 新增 `downloadPack` SHA-256 校验失败立即中止（不回退 CDN）与 `KnowledgeCloudView` 有限呼吸动画可 `pumpAndSettle` 收敛两条回归测试。
+
+## 2.9.4 (2027-01-02)
+- P0 审查清零（对应 Flutter 3.50.4 实测审查报告）：
+  - 删除 `lib/data/bundled_assets.dart` 冗余 `Brightness` 导入，修复 `flutter analyze` `unnecessary_import`。
+  - `knowledge_cloud_view.dart` 将无限呼吸改为 2 轮有限周期并监听 `TickerMode.of(context)`、缓存 `Listenable.merge`；`main.dart` 为 `IndexedStack` 中的 `LearnScreen` 包裹 `TickerMode(enabled: _selectedIndex == 0)`，解决切 Tab 后台重绘与 `pumpAndSettle` 超时。
+  - 修复 `test/v290_features_test.dart` mock 中文响应为 UTF-8 `Response.bytes` 并补齐 `charset=utf-8`。
+  - 更新 `test/codetree_core_test.dart` 断言以兼容 AI 离线速览卡重复展示已选节点标题。
+  - 恢复 `test/v250_upgrade_test.dart` 的 `find.textContaining('良好 · ')` + `find.ancestor` 断言。
+- P2/P3 修复：
+  - `dict_screen.dart` 术语详情抽屉维护局部 `_reviewState` / `_lastGrade`，评分后即时刷新间隔预览并高亮选中态。
+  - `main.dart` `onRateTermReview` 同步更新 `_dailyStudied`，修复个人页目标进度滞后。
+  - `ink_heatmap_card.dart` 明确文案为「跨包待复习 · 微课节点 X · 术语词条 Y」。
+  - `pack_catalog_service.dart` 统一 `_fetchManifest` 超时为 `12s`。
+  - `pubspec.yaml` 移除已无引用的 `flutter_svg` 依赖。
+
+## 2.9.3 (2027-01-02)
+- 回归测试（`test/v290_features_test.dart`）：新增 4 条单元/组件测试，覆盖 `InkWeaveTokens.packCount == 564`、`BundledAssets.brandIcon192/512` 明暗切换、`InkHeatmapCard` 微课/术语统一到期与活跃天数统计，以及 `fetchCatalogWithEtag` 遇 503 自动回退 `cdn.jsdelivr.net` 并返回 `sourceUrl`。
+
+## 2.9.2 (2027-01-02)
+- 单包下载多镜像自动回退（`lib/data/pack_catalog_service.dart`）：将 `downloadPack` 拆分为多源重试 + `_downloadPackFromRoot`，按「用户自定义镜像 → GitHub Raw → 官方 jsDelivr GitHub CDN」顺序回退，单请求超时收紧为 `12s`；遇到 `SHA-256` / `manifest` 校验失败时立即中止抛错，绝不静默跳过篡改风险。
+
+## 2.9.1 (2027-01-02)
+- 多镜像自动回退（`lib/data/pack_catalog_service.dart`）：`fetchCatalogWithEtag` 遇到 DNS 解析失败、超时或异常状态码时，自动按「用户自定义镜像 → GitHub Raw → 官方 jsDelivr GitHub CDN」顺序回退；仅向主源发送 `If-None-Match` 避免跨 CDN 弱 ETag 冲突，单源超时缩短至 `10s`，并向后兼容地新增可选 `sourceUrl` 字段。
+
+## 2.9.0 (2027-01-02)
+- 水墨学习热力图与统一复习汇总（`lib/widgets/ink_heatmap_card.dart`）：
+  - 直接复用现有 `reviewStates`（兼容微课节点与 `term:<id>` 术语词条），无需备份字段迁移或新增依赖。
+  - 汇总今日待复习微课/术语数量与预计耗时（分钟）；展示近 91 天（13×7）宣纸 → 淡墨 → 浓墨 → 焦墨（深色模式为玄墨 → 月白）单色热力图与活跃天数。
+  - 已接入 `learn_screen.dart` 伴学卡与知识云图之间。
+
+## 2.8.8 (2027-01-02)
+- AI 助手离线体验（`ai_screen.dart`）：未配置在线接口且已勾选节点时，在空状态页补充「当前节点离线速览」卡片（展示最多 2 个已选节点的标题、难度标签与摘要），消除大片空白并提升离线实用性。
+
+## 2.8.7 (2027-01-02)
+- 知识云图动效升级（`knowledge_cloud_view.dart`）：
+  - 生硬直线改为交错二阶贝塞尔弧线 + 淡墨晕染底层，`关联/其他` 连线改为虚线以突出主路径层次。
+  - 新增切换中心节点时的 `420ms` 笔触生长展开（`PathMetric.extractPath`）、中心节点缩放淡入（`AnimatedSwitcher`）与周边节点平滑位移（`AnimatedPositioned` + `Curves.easeOutCubic`）。
+  - 前置（外→中）与后续（中→外）路径附带轻柔流向墨点，中心增加呼吸扩散墨晕环；全程尊重系统 `MediaQuery.disableAnimations`（减少动态效果）。
+  - 顺带修正中心节点 `left` 偏移（由 `cx - 50` 修正为 `cx - _centerWidth / 2`，精确居中）。
+
+## 2.8.6 (2027-01-02)
+- P0 修复（`terminal_screen.dart`）：修复浅色模式下代码编写区因全局 `InputDecorationTheme` 填充白底导致的“白底白字”失读问题，显式锁定 `fillColor: Colors.transparent`、`filled: true`、透明无边框及 `#64D2FF` 光标色。
+- P0 对齐（`ink_weave_tokens.dart`）：`packCount` 从 `563` 更新为 `564`，同步修正学习页与知识包目录搜索提示；顺带更新 `pack_catalog_service.dart` 注释。
+- P1 排版（`pack_catalog_screen.dart`）：副标题精简为 `X 主题 · Y 术语 · Z 例` 消除孤字「例」；离线/DNS 报错提示条新增「切镜像」直达按钮。
+- P1 视觉（`tech_hotspots_screen.dart`）：离线横幅内白底矩形缩略图替换为融合主题色的 `Icons.cloud_off_rounded`；筛选胶囊顺序调整为「全部 / 分类」在前、「未读 / 仅收藏」在后。
+- P1 精简（`ai_screen.dart`）：副标题精简为 `未配置接口 · 兼容 OpenAI HTTPS`，输入框提示精简为 `输入问题（引用已选节点）`，避免宽字体下截断与孤字换行。
+- P1 云图（`knowledge_cloud_view.dart`）：适度放宽中心与双环节点胶囊宽度（`100/84/68` → `118/96/78`），减轻窄屏与宽字体截断。
+
 ## 2.8.4 (2027-01-01)
 - 主题适配：`BundledAssets` 新增 `iconDark192`/`iconDark512`、`iconForeground`/`iconForegroundDark` 及 `brandIcon192(brightness)` / `brandIcon512(brightness)`；顺带修正注释中的目录套数为 `564`。
 - 个人页：`profile_screen.dart` 品牌图标随浅色/深色主题自动切换宣纸浅色版与玄墨 OLED 版，并增加 `0.75dp` `outlineVariant` 细边。

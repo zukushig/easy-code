@@ -367,13 +367,13 @@ void main() {
         wrap(AiScreen(topics: topicsA, onShowToast: (_) {})),
       );
       expect(find.text('显式上下文（1）'), findsOneWidget);
-      expect(find.text('旧包节点'), findsOneWidget);
+      expect(find.text('旧包节点'), findsWidgets);
 
       await tester.pumpWidget(
         wrap(AiScreen(topics: topicsB, onShowToast: (_) {})),
       );
       expect(find.text('显式上下文（1）'), findsOneWidget);
-      expect(find.text('新包节点'), findsOneWidget);
+      expect(find.text('新包节点'), findsWidgets);
       expect(find.text('旧包节点'), findsNothing);
     });
   });

@@ -396,12 +396,10 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: Row(
                   children: [
-                    Image.asset(
-                      BundledAssets.offlineIllustration,
-                      width: 44,
-                      height: 44,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    Icon(
+                      Icons.cloud_off_rounded,
+                      size: 22,
+                      color: scheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -446,6 +444,16 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
+                  for (final cat in categories)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        selected: _selectedCategory == cat,
+                        label: Text(_categoryLabel(cat)),
+                        onSelected: (_) =>
+                            setState(() => _selectedCategory = cat),
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: FilterChip(
@@ -462,16 +470,6 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                       onSelected: (v) => setState(() => _onlyBookmarked = v),
                     ),
                   ),
-                  for (final cat in categories)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FilterChip(
-                        selected: _selectedCategory == cat,
-                        label: Text(_categoryLabel(cat)),
-                        onSelected: (_) =>
-                            setState(() => _selectedCategory = cat),
-                      ),
-                    ),
                 ],
               ),
             ),

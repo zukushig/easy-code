@@ -475,6 +475,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                         expands: true,
                         maxLines: null,
                         minLines: null,
+                        cursorColor: const Color(0xFF64D2FF),
                         style: const TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 13,
@@ -483,10 +484,14 @@ class _TerminalScreenState extends State<TerminalScreen> {
                         ),
                         decoration: const InputDecoration(
                           isDense: true,
+                          filled: true,
+                          fillColor: Colors.transparent,
                           border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
                           contentPadding: EdgeInsets.zero,
                           hintText: '在此编写或修改代码...',
-                          hintStyle: TextStyle(color: Color(0xFF6E7681)),
+                          hintStyle: TextStyle(color: Color(0xFF8B949E)),
                         ),
                       ),
                       ),

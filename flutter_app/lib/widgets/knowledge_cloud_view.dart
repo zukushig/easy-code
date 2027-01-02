@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
 import 'package:material_ui/material_ui.dart';
 import '../models/codetree_models.dart';
 import '../theme/ink_weave_tokens.dart';
@@ -18,9 +19,12 @@ bool _isDirectionalRelation(String relation) {
       r == 'prerequisiteof';
 }
 
-/// 确定性径向知识云图（v2.6.0）：中心 + 第一环 6 + 第二环 12（共 19 节点）+ `+N` 聚合提示。
-/// 支持展示节点掌握/到期状态与前置/后续/关联关系。
-class KnowledgeCloudView extends StatelessWidget {
+/// 确定性径向知识云图（v2.8.7 水墨流韵动效版）：
+/// 中心 + 第一环 6 + 第二环 12（共 19 节点）+ `+N` 聚合提示。
+/// - 节点间采用二阶贝塞尔弧线 + 淡墨晕层，告别生硬直线；
+/// - 切换中心节点时，曲线笔触生长展开，周边节点平滑位移；
+/// - 前置/后续路径附带轻柔流向墨点，自动尊重系统「减少动态效果」设置。
+class KnowledgeCloudView extends StatefulWidget {
   const KnowledgeCloudView({
     super.key,
     required this.topics,
@@ -49,19 +53,113 @@ class KnowledgeCloudView extends StatelessWidget {
   final ValueChanged<TopicItem>? onAskAi;
 
   @override
+  State<KnowledgeCloudView> createState() => _KnowledgeCloudViewState();
+}
+
+class _KnowledgeCloudViewState extends State<KnowledgeCloudView>
+    with TickerProviderStateMixin {
+  static const double _centerWidth = 118.0;
+  static const double _centerHeight = 48.0;
+
+  late final AnimationController _ambientController;
+  late final AnimationController _transitionController;
+  late final Animation<double> _transitionCurve;
+  late final Listenable _painterListenable;
+  bool _reduceMotion = false;
+  bool _ambientActive = false;
+
+  void _triggerAmbientPulse({bool restart = false}) {
+    if (_reduceMotion || !TickerMode.valuesOf(context).enabled) {
+      _ambientController.stop();
+      _ambientController.value = 0.0;
+      _ambientActive = false;
+      return;
+    }
+    _ambientActive = true;
+    if (restart) {
+      _ambientController.forward(from: 0.0);
+    } else if (!_ambientController.isAnimating &&
+        _ambientController.value < 1.0) {
+      _ambientController.forward();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // 有限周期呼吸（单次 2 轮水波后自然静落），避免常驻 60fps 耗电与测试 pumpAndSettle 超时
+    _ambientController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 5200),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          setState(() => _ambientActive = false);
+        }
+      });
+    _transitionController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+      value: 1.0,
+    );
+    _transitionCurve = CurvedAnimation(
+      parent: _transitionController,
+      curve: Curves.easeOutCubic,
+    );
+    _painterListenable =
+        Listenable.merge([_ambientController, _transitionCurve]);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final tickerEnabled = TickerMode.valuesOf(context).enabled;
+    if (_reduceMotion || !tickerEnabled) {
+      _ambientController.stop();
+      _ambientController.value = 0.0;
+      _transitionController.value = 1.0;
+      _ambientActive = false;
+    } else if (!_ambientActive && _ambientController.value == 0.0) {
+      _triggerAmbientPulse(restart: true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant KnowledgeCloudView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusedId != widget.focusedId) {
+      if (_reduceMotion || !TickerMode.valuesOf(context).enabled) {
+        _transitionController.value = 1.0;
+      } else {
+        _transitionController.forward(from: 0.0);
+        _triggerAmbientPulse(restart: true);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _ambientController.dispose();
+    _transitionController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final topics = widget.topics;
     if (topics.isEmpty) return const SizedBox.shrink();
+
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final centerTopic = topics.firstWhere(
-      (t) => t.id == focusedId,
+      (t) => t.id == widget.focusedId,
       orElse: () => topics.first,
     );
 
     final prereqIds = <String>{};
     final nextIds = <String>{};
     final relatedIds = <String>{};
-    for (final edge in edges) {
+    for (final edge in widget.edges) {
       if (edge.from == edge.to) continue;
       if (_isDirectionalRelation(edge.relation)) {
         if (edge.to == centerTopic.id) prereqIds.add(edge.from);
@@ -88,9 +186,11 @@ class KnowledgeCloudView extends StatelessWidget {
     final ordered = connected.isNotEmpty
         ? [...connected, ...disconnected]
         : nonCenter;
-    final innerRing = ordered.take(maxInnerRing).toList();
-    final outerRing =
-        ordered.skip(innerRing.length).take(maxOuterRing).toList();
+    final innerRing = ordered.take(KnowledgeCloudView.maxInnerRing).toList();
+    final outerRing = ordered
+        .skip(innerRing.length)
+        .take(KnowledgeCloudView.maxOuterRing)
+        .toList();
     final overflowCount =
         math.max(0, nonCenter.length - (innerRing.length + outerRing.length));
 
@@ -115,7 +215,7 @@ class KnowledgeCloudView extends StatelessWidget {
     final masteredTint = isDark
         ? InkWeaveTokens.darkSuccess.withValues(alpha: 0.16)
         : InkWeaveTokens.lightSuccess.withValues(alpha: 0.12);
-    final otherColor = scheme.outline.withValues(alpha: 0.45);
+    final otherColor = scheme.outline.withValues(alpha: 0.36);
     final hasAnyConnection = connected.isNotEmpty;
     final headerSummary = hasAnyConnection
         ? [
@@ -125,7 +225,9 @@ class KnowledgeCloudView extends StatelessWidget {
           ].join(' · ')
         : '轻点节点切换中心';
 
-    final canvasHeight = outerRing.isEmpty ? 220.0 : 300.0;
+    final canvasHeight = outerRing.isEmpty ? 236.0 : 312.0;
+    final animDuration =
+        _reduceMotion ? Duration.zero : const Duration(milliseconds: 380);
 
     return GroupedCard(
       padding: const EdgeInsets.all(16),
@@ -165,9 +267,9 @@ class KnowledgeCloudView extends StatelessWidget {
                 final cx = w / 2;
                 final cy = h / 2;
                 final innerRadius = outerRing.isEmpty
-                    ? math.min(w, h) * 0.34
-                    : math.min(w, h) * 0.25;
-                final outerRadius = math.min(w, h) * 0.44;
+                    ? math.min(w, h) * 0.35
+                    : math.min(w, h) * 0.255;
+                final outerRadius = math.min(w, h) * 0.445;
 
                 final innerPositions = <Offset>[
                   for (int i = 0; i < innerRing.length; i++)
@@ -212,19 +314,35 @@ class KnowledgeCloudView extends StatelessWidget {
                 ];
 
                 return Stack(
+                  clipBehavior: Clip.none,
                   children: [
+                    // 弧线墨迹连线 + 流向墨点 + 中心水波晕环
                     RepaintBoundary(
-                      child: CustomPaint(
-                        size: Size(w, h),
-                        painter: _CloudEdgePainter(
-                          center: Offset(cx, cy),
-                          targets: [...innerPositions, ...outerPositions],
-                          directions: [...innerDirections, ...outerDirections],
-                          prereqColor: prereqColor,
-                          nextColor: nextColor,
-                          relatedColor: relatedColor,
-                          otherColor: otherColor,
-                        ),
+                      child: AnimatedBuilder(
+                        animation: _painterListenable,
+                        builder: (context, _) {
+                          final phase = (_reduceMotion || !_ambientActive)
+                              ? -1.0
+                              : (_ambientController.value * 2.0) % 1.0;
+                          return CustomPaint(
+                            size: Size(w, h),
+                            painter: _CloudEdgePainter(
+                              center: Offset(cx, cy),
+                              targets: [...innerPositions, ...outerPositions],
+                              directions: [
+                                ...innerDirections,
+                                ...outerDirections,
+                              ],
+                              prereqColor: prereqColor,
+                              nextColor: nextColor,
+                              relatedColor: relatedColor,
+                              otherColor: otherColor,
+                              revealProgress: _transitionCurve.value,
+                              flowPhase: phase,
+                              haloColor: scheme.primary,
+                            ),
+                          );
+                        },
                       ),
                     ),
                     // 第二环节点（最多 12 个）
@@ -233,9 +351,10 @@ class KnowledgeCloudView extends StatelessWidget {
                         topic: outerRing[i],
                         position: outerPositions[i],
                         direction: outerDirections[i],
-                        width: 68,
+                        width: 78,
                         height: 30,
                         fontSize: 10,
+                        animDuration: animDuration,
                         scheme: scheme,
                         prereqColor: prereqColor,
                         nextColor: nextColor,
@@ -249,9 +368,10 @@ class KnowledgeCloudView extends StatelessWidget {
                         topic: innerRing[i],
                         position: innerPositions[i],
                         direction: innerDirections[i],
-                        width: 84,
+                        width: 96,
                         height: 38,
                         fontSize: 11,
+                        animDuration: animDuration,
                         scheme: scheme,
                         prereqColor: prereqColor,
                         nextColor: nextColor,
@@ -259,29 +379,56 @@ class KnowledgeCloudView extends StatelessWidget {
                         dueColor: dueColor,
                         masteredTint: masteredTint,
                       ),
-                    // 中心聚焦节点
+                    // 中心聚焦节点（精确居中 + 切换平滑缩放过渡）
                     Positioned(
-                      left: cx - 50,
-                      top: cy - 24,
-                      child: Container(
-                        width: 100,
-                        height: 48,
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          borderRadius:
-                              BorderRadius.circular(InkWeaveTokens.radiusPill),
-                        ),
-                        child: Text(
-                          centerTopic.titleZh,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onPrimary,
+                      left: cx - _centerWidth / 2,
+                      top: cy - _centerHeight / 2,
+                      child: AnimatedSwitcher(
+                        duration: animDuration,
+                        transitionBuilder: (child, animation) {
+                          final curved = CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOutCubic,
+                          );
+                          return FadeTransition(
+                            opacity: curved,
+                            child: ScaleTransition(
+                              scale: Tween<double>(begin: 0.90, end: 1.0)
+                                  .animate(curved),
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: Container(
+                          key: ValueKey('center-${centerTopic.id}'),
+                          width: _centerWidth,
+                          height: _centerHeight,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: scheme.primary,
+                            borderRadius: BorderRadius.circular(
+                              InkWeaveTokens.radiusPill,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: scheme.primary.withValues(alpha: 0.22),
+                                blurRadius: 14,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            centerTopic.titleZh,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.25,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onPrimary,
+                            ),
                           ),
                         ),
                       ),
@@ -333,7 +480,7 @@ class KnowledgeCloudView extends StatelessWidget {
                         Text('前置 · ${t.titleZh}', style: textTheme.labelSmall),
                     side: BorderSide(color: prereqColor.withValues(alpha: 0.6)),
                     shape: const StadiumBorder(),
-                    onPressed: () => onSelectTopic(t.id),
+                    onPressed: () => widget.onSelectTopic(t.id),
                   ),
                 for (final t in nextTopics.take(3))
                   ActionChip(
@@ -341,7 +488,7 @@ class KnowledgeCloudView extends StatelessWidget {
                         Text('后续 · ${t.titleZh}', style: textTheme.labelSmall),
                     side: BorderSide(color: nextColor.withValues(alpha: 0.5)),
                     shape: const StadiumBorder(),
-                    onPressed: () => onSelectTopic(t.id),
+                    onPressed: () => widget.onSelectTopic(t.id),
                   ),
                 for (final t in relatedTopics.take(3))
                   ActionChip(
@@ -350,14 +497,14 @@ class KnowledgeCloudView extends StatelessWidget {
                     side:
                         BorderSide(color: relatedColor.withValues(alpha: 0.6)),
                     shape: const StadiumBorder(),
-                    onPressed: () => onSelectTopic(t.id),
+                    onPressed: () => widget.onSelectTopic(t.id),
                   ),
               ],
             ),
           ],
-          if (onOpenLesson != null ||
-              onSearchTerms != null ||
-              onAskAi != null) ...[
+          if (widget.onOpenLesson != null ||
+              widget.onSearchTerms != null ||
+              widget.onAskAi != null) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
@@ -378,23 +525,23 @@ class KnowledgeCloudView extends StatelessWidget {
                       color: scheme.onSurface,
                     ),
                   ),
-                  if (onOpenLesson != null)
+                  if (widget.onOpenLesson != null)
                     ActionChip(
                       label: const Text('进入微课'),
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => onOpenLesson!(centerTopic),
+                      onPressed: () => widget.onOpenLesson!(centerTopic),
                     ),
-                  if (onSearchTerms != null)
+                  if (widget.onSearchTerms != null)
                     ActionChip(
                       label: const Text('查关联词'),
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => onSearchTerms!(centerTopic),
+                      onPressed: () => widget.onSearchTerms!(centerTopic),
                     ),
-                  if (onAskAi != null)
+                  if (widget.onAskAi != null)
                     ActionChip(
                       label: const Text('问 AI'),
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => onAskAi!(centerTopic),
+                      onPressed: () => widget.onAskAi!(centerTopic),
                     ),
                 ],
               ),
@@ -412,6 +559,7 @@ class KnowledgeCloudView extends StatelessWidget {
     required double width,
     required double height,
     required double fontSize,
+    required Duration animDuration,
     required ColorScheme scheme,
     required Color prereqColor,
     required Color nextColor,
@@ -419,26 +567,39 @@ class KnowledgeCloudView extends StatelessWidget {
     required Color dueColor,
     required Color masteredTint,
   }) {
-    final isMastered = masteredIds.contains(topic.id);
-    final isDue = dueIds.contains(topic.id);
+    final isMastered = widget.masteredIds.contains(topic.id);
+    final isDue = widget.dueIds.contains(topic.id);
     final borderColor = isDue
         ? dueColor.withValues(alpha: 0.85)
         : switch (direction) {
-            _EdgeDirection.prereq => prereqColor.withValues(alpha: 0.7),
-            _EdgeDirection.next => nextColor.withValues(alpha: 0.55),
-            _EdgeDirection.related => relatedColor.withValues(alpha: 0.7),
+            _EdgeDirection.prereq => prereqColor.withValues(alpha: 0.72),
+            _EdgeDirection.next => nextColor.withValues(alpha: 0.56),
+            _EdgeDirection.related => relatedColor.withValues(alpha: 0.68),
             _EdgeDirection.other => scheme.outline.withValues(alpha: 0.35),
           };
-    return Positioned(
+    return AnimatedPositioned(
+      key: ValueKey('node-${topic.id}'),
+      duration: animDuration,
+      curve: Curves.easeOutCubic,
       left: position.dx - width / 2,
       top: position.dy - height / 2,
-      child: GestureDetector(
-        onTap: () => onSelectTopic(topic.id),
-        child: Container(
+      child: Semantics(
+        button: true,
+        label: switch (direction) {
+          _EdgeDirection.prereq => '前置节点，${topic.titleZh}',
+          _EdgeDirection.next => '后续节点，${topic.titleZh}',
+          _EdgeDirection.related => '关联节点，${topic.titleZh}',
+          _EdgeDirection.other => '节点，${topic.titleZh}',
+        },
+        child: GestureDetector(
+          onTap: () => widget.onSelectTopic(topic.id),
+          child: AnimatedContainer(
+          duration: animDuration,
+          curve: Curves.easeOutCubic,
           width: width,
           height: height,
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
             color: isMastered ? masteredTint : scheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(InkWeaveTokens.radiusPill),
@@ -461,6 +622,7 @@ class KnowledgeCloudView extends StatelessWidget {
             ),
           ),
         ),
+        ),
       ),
     );
   }
@@ -475,6 +637,9 @@ class _CloudEdgePainter extends CustomPainter {
     required this.nextColor,
     required this.relatedColor,
     required this.otherColor,
+    required this.revealProgress,
+    required this.flowPhase,
+    required this.haloColor,
   });
 
   final Offset center;
@@ -484,27 +649,134 @@ class _CloudEdgePainter extends CustomPainter {
   final Color nextColor;
   final Color relatedColor;
   final Color otherColor;
+  final double revealProgress;
+  final double flowPhase; // -1 表示减少动态效果，关闭流向墨点与呼吸光环
+  final Color haloColor;
+
+  Path _buildCurvedEdge(Offset from, Offset to, int index) {
+    final dx = to.dx - from.dx;
+    final dy = to.dy - from.dy;
+    final dist = math.sqrt(dx * dx + dy * dy);
+    if (dist < 1e-3) {
+      return Path()
+        ..moveTo(from.dx, from.dy)
+        ..lineTo(to.dx, to.dy);
+    }
+    // 垂直法线方向施加轻微交错弧度，模拟自然水墨枝脉弯曲
+    final nx = -dy / dist;
+    final ny = dx / dist;
+    final sign = index.isEven ? 1.0 : -1.0;
+    final bend = (dist * 0.16).clamp(8.0, 26.0) * sign;
+    final mid = Offset((from.dx + to.dx) / 2, (from.dy + to.dy) / 2);
+    final ctrl = Offset(mid.dx + nx * bend, mid.dy + ny * bend);
+    return Path()
+      ..moveTo(from.dx, from.dy)
+      ..quadraticBezierTo(ctrl.dx, ctrl.dy, to.dx, to.dy);
+  }
+
+  void _drawDashedPath(Canvas canvas, Path path, Paint paint) {
+    for (final PathMetric metric in path.computeMetrics()) {
+      double distance = 0.0;
+      const double dashLen = 4.5;
+      const double gapLen = 4.0;
+      while (distance < metric.length) {
+        final next = math.min(distance + dashLen, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dashLen + gapLen;
+      }
+    }
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
+    // 中心轻柔呼吸墨晕环（如水墨落纸扩散）
+    if (flowPhase >= 0.0) {
+      final haloT = flowPhase;
+      final haloRadius = 30.0 + haloT * 28.0;
+      final haloAlpha = (1.0 - haloT) * 0.18;
+      canvas.drawCircle(
+        center,
+        haloRadius,
+        Paint()
+          ..color = haloColor.withValues(alpha: haloAlpha)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
+    }
+
+    final clampedReveal = revealProgress.clamp(0.0, 1.0);
     for (int i = 0; i < targets.length; i++) {
       final dir = i < directions.length ? directions[i] : _EdgeDirection.other;
-      final paint = Paint()
+      final baseColor = switch (dir) {
+        _EdgeDirection.prereq => prereqColor,
+        _EdgeDirection.next => nextColor,
+        _EdgeDirection.related => relatedColor,
+        _EdgeDirection.other => otherColor,
+      };
+      final target = targets[i];
+      final fullPath = _buildCurvedEdge(center, target, i);
+      final metrics = fullPath.computeMetrics().toList();
+      if (metrics.isEmpty) continue;
+      final metric = metrics.first;
+      final visiblePath =
+          metric.extractPath(0.0, metric.length * clampedReveal);
+
+      // 淡墨晕染底层
+      if (dir != _EdgeDirection.other) {
+        canvas.drawPath(
+          visiblePath,
+          Paint()
+            ..color = baseColor.withValues(alpha: 0.13)
+            ..strokeWidth = 4.2
+            ..strokeCap = StrokeCap.round
+            ..style = PaintingStyle.stroke,
+        );
+      }
+
+      final corePaint = Paint()
         ..color = switch (dir) {
-          _EdgeDirection.prereq => prereqColor.withValues(alpha: 0.75),
-          _EdgeDirection.next => nextColor.withValues(alpha: 0.65),
-          _EdgeDirection.related => relatedColor.withValues(alpha: 0.65),
+          _EdgeDirection.prereq => prereqColor.withValues(alpha: 0.72),
+          _EdgeDirection.next => nextColor.withValues(alpha: 0.62),
+          _EdgeDirection.related => relatedColor.withValues(alpha: 0.58),
           _EdgeDirection.other => otherColor,
         }
         ..strokeWidth = dir == _EdgeDirection.other ? 0.9 : 1.5
+        ..strokeCap = StrokeCap.round
         ..style = PaintingStyle.stroke;
-      canvas.drawLine(center, targets[i], paint);
+
+      if (dir == _EdgeDirection.related || dir == _EdgeDirection.other) {
+        _drawDashedPath(canvas, visiblePath, corePaint);
+      } else {
+        canvas.drawPath(visiblePath, corePaint);
+      }
+
+      // 前置（外→中）与后续（中→外）流向墨点
+      if (flowPhase >= 0.0 &&
+          clampedReveal >= 0.92 &&
+          (dir == _EdgeDirection.prereq || dir == _EdgeDirection.next)) {
+        final phase = (flowPhase + i * 0.21) % 1.0;
+        final t = dir == _EdgeDirection.prereq ? (1.0 - phase) : phase;
+        final tangent = metric.getTangentForOffset(metric.length * t);
+        if (tangent != null) {
+          final edgeFade = math.sin(phase * math.pi).clamp(0.0, 1.0);
+          canvas.drawCircle(
+            tangent.position,
+            2.6,
+            Paint()
+              ..color = baseColor.withValues(alpha: 0.85 * edgeFade)
+              ..style = PaintingStyle.fill,
+          );
+        }
+      }
     }
   }
 
   @override
   bool shouldRepaint(covariant _CloudEdgePainter oldDelegate) {
     if (oldDelegate.center != center ||
+        oldDelegate.revealProgress != revealProgress ||
+        oldDelegate.flowPhase != flowPhase ||
+        oldDelegate.haloColor != haloColor ||
         oldDelegate.prereqColor != prereqColor ||
         oldDelegate.nextColor != nextColor ||
         oldDelegate.relatedColor != relatedColor ||

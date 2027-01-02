@@ -4,11 +4,11 @@ import 'package:material_ui/material_ui.dart';
 class InkWeaveTokens {
   const InkWeaveTokens._();
 
-  static const String documentVersion = 'v2.5.0';
+  static const String documentVersion = 'v2.9.5';
   static const String designVersion = '3.0.0';
   static const String brandName = '玄猫格致 InkWeave';
   static const String mascotName = '墨迹 Inky';
-  static const int packCount = 563;
+  static const int packCount = 564;
 
   // 浅色（经典 iOS 17/18 分组列表）
   static const Color lightBackground = Color(0xFFF2F2F7);

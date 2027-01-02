@@ -394,7 +394,7 @@ class _AiScreenState extends State<AiScreen> {
                           Text(
                             widget.aiConfig.isConfigured
                                 ? '已连接 ${widget.aiConfig.model}'
-                                : '未配置在线接口 · 支持 OpenAI 兼容 HTTPS',
+                                : '未配置接口 · 兼容 OpenAI HTTPS',
                             style: textTheme.bodySmall,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -492,6 +492,97 @@ class _AiScreenState extends State<AiScreen> {
                           ),
                           child: const Text('配置在线接口'),
                         ),
+                        if (selectedTopics.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          GroupedCard(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.menu_book_rounded,
+                                      size: 16,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '当前节点离线速览',
+                                      style: textTheme.labelMedium?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                for (var i = 0;
+                                    i < selectedTopics.length && i < 2;
+                                    i++) ...[
+                                  if (i > 0) ...[
+                                    const SizedBox(height: 10),
+                                    Divider(
+                                      height: 1,
+                                      thickness: InkWeaveTokens.separatorWidth,
+                                      color: scheme.outlineVariant
+                                          .withValues(alpha: 0.6),
+                                    ),
+                                    const SizedBox(height: 10),
+                                  ],
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          selectedTopics[i].titleZh,
+                                          style: textTheme.titleSmall,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color:
+                                              scheme.surfaceContainerHighest,
+                                          borderRadius: BorderRadius.circular(
+                                            InkWeaveTokens.radiusPill,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          selectedTopics[i].difficultyLabel,
+                                          style: textTheme.labelSmall,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (selectedTopics[i]
+                                      .summaryZh
+                                      .trim()
+                                      .isNotEmpty) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      selectedTopics[i].summaryZh.trim(),
+                                      style: textTheme.bodySmall?.copyWith(
+                                        height: 1.55,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                                const SizedBox(height: 10),
+                                Text(
+                                  '点下方快捷问题，也可直接生成当前节点的离线解答卡片。',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: scheme.onSurfaceVariant
+                                        .withValues(alpha: 0.8),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ],
                   ),
@@ -561,7 +652,7 @@ class _AiScreenState extends State<AiScreen> {
                         onChanged: (_) => setState(() {}),
                         onSubmitted: _sending ? null : (v) => _send(v),
                         decoration: const InputDecoration(
-                          hintText: '输入问题（仅引用已选节点）',
+                          hintText: '输入问题（引用已选节点）',
                         ),
                       ),
                     ),

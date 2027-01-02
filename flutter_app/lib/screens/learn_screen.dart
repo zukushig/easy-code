@@ -6,6 +6,7 @@ import '../models/codetree_models.dart';
 import '../models/lesson_v2_models.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
+import '../widgets/ink_heatmap_card.dart';
 import '../widgets/ink_motion.dart';
 import '../widgets/knowledge_cloud_view.dart';
 import '../widgets/text_input_dialog.dart';
@@ -393,6 +394,10 @@ class _LearnScreenState extends State<LearnScreen> {
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 14),
+                InkHeatmapCard(
+                  reviewStates: widget.reviewStates,
                 ),
                 const SizedBox(height: 14),
                 KnowledgeCloudView(

@@ -223,11 +223,13 @@ class CatalogFetchResult {
     required this.entries,
     required this.etag,
     required this.notModified,
+    this.sourceUrl = '',
   });
 
   final List<PackCatalogEntry> entries;
   final String etag;
   final bool notModified;
+  final String sourceUrl;
 }
 
 class _ManifestFile {
@@ -329,7 +331,8 @@ class PackCatalogService {
     return res.entries;
   }
 
-  /// 带 `If-None-Match` ETag 增量校验的目录拉取：命中 304 时跳过 403KB JSON 重传与解析。
+  /// 带 `If-None-Match` ETag 增量校验与多源自动回退的目录拉取：
+  /// 优先用户镜像或 GitHub Raw，DNS/超时/5xx 失败时自动回退至官方 jsDelivr GitHub CDN。
   static Future<CatalogFetchResult> fetchCatalogWithEtag({
     http.Client? client,
     String? baseUrl,
@@ -337,38 +340,53 @@ class PackCatalogService {
   }) async {
     final httpClient = client ?? http.Client();
     final shouldClose = client == null;
-    final rootBase = _resolveRawBaseUrl(baseUrl);
+    final candidates = _candidateBaseUrls(baseUrl);
     final cleanEtag = (ifNoneMatch ?? '').trim();
-    final headers = <String, String>{
-      'Accept': 'application/json',
-      'User-Agent': 'InkWeave-CodeTree-Flutter',
-      if (cleanEtag.isNotEmpty) 'If-None-Match': cleanEtag,
-    };
+    Object? lastError;
     try {
-      final resp = await httpClient
-          .get(
-            Uri.parse('$rootBase/content/catalog-index.json'),
-            headers: headers,
-          )
-          .timeout(const Duration(seconds: 15));
-      if (resp.statusCode == 304) {
-        return CatalogFetchResult(
-          entries: const [],
-          etag: cleanEtag,
-          notModified: true,
-        );
+      for (var i = 0; i < candidates.length; i++) {
+        final rootBase = candidates[i];
+        // 仅向主源携带 If-None-Match，避免跨 CDN 弱 ETag 冲突
+        final headers = <String, String>{
+          'Accept': 'application/json',
+          'User-Agent': 'InkWeave-CodeTree-Flutter',
+          if (i == 0 && cleanEtag.isNotEmpty) 'If-None-Match': cleanEtag,
+        };
+        try {
+          final resp = await httpClient
+              .get(
+                Uri.parse('$rootBase/content/catalog-index.json'),
+                headers: headers,
+              )
+              .timeout(const Duration(seconds: 10));
+          if (resp.statusCode == 304) {
+            return CatalogFetchResult(
+              entries: const [],
+              etag: cleanEtag,
+              notModified: true,
+              sourceUrl: rootBase,
+            );
+          }
+          if (resp.statusCode < 200 || resp.statusCode >= 300) {
+            throw Exception('HTTP ${resp.statusCode}');
+          }
+          final list =
+              await compute(parseCatalogIndexJson, utf8.decode(resp.bodyBytes));
+          final nextEtag = (resp.headers['etag'] ?? '').trim();
+          return CatalogFetchResult(
+            entries: list,
+            etag: nextEtag,
+            notModified: false,
+            sourceUrl: rootBase,
+          );
+        } catch (err) {
+          lastError = err;
+          if (i + 1 < candidates.length) {
+            continue;
+          }
+        }
       }
-      if (resp.statusCode < 200 || resp.statusCode >= 300) {
-        throw Exception('HTTP ${resp.statusCode}');
-      }
-      final list =
-          await compute(parseCatalogIndexJson, utf8.decode(resp.bodyBytes));
-      final nextEtag = (resp.headers['etag'] ?? '').trim();
-      return CatalogFetchResult(
-        entries: list,
-        etag: nextEtag,
-        notModified: false,
-      );
+      throw lastError ?? Exception('所有目录镜像源均不可用');
     } finally {
       if (shouldClose) httpClient.close();
     }
@@ -384,7 +402,7 @@ class PackCatalogService {
         'Accept': 'application/json',
         'User-Agent': 'InkWeave-CodeTree-Flutter',
       },
-    ).timeout(const Duration(seconds: 15));
+    ).timeout(const Duration(seconds: 12));
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
       throw PackDownloadException(
         '下载 manifest.json 失败（HTTP ${resp.statusCode}），无法校验知识包完整性',
@@ -420,11 +438,39 @@ class PackCatalogService {
     http.Client? client,
     String? baseUrl,
   }) async {
+    final candidates = _candidateBaseUrls(baseUrl);
+    Object? lastError;
+    for (var i = 0; i < candidates.length; i++) {
+      try {
+        return await _downloadPackFromRoot(
+          entry,
+          rootCandidate: candidates[i],
+          client: client,
+        );
+      } catch (err) {
+        // 完整性校验失败（疑似篡改）立即中止，不静默回退
+        if (err is PackDownloadException && err.message.contains('校验失败')) {
+          rethrow;
+        }
+        lastError = err;
+        if (i + 1 < candidates.length) {
+          continue;
+        }
+      }
+    }
+    throw lastError ?? const PackDownloadException('所有知识包镜像源均不可用');
+  }
+
+  static Future<LoadedPackBundle> _downloadPackFromRoot(
+    PackCatalogEntry entry, {
+    required String rootCandidate,
+    http.Client? client,
+  }) async {
     final httpClient = client ?? http.Client();
     final shouldClose = client == null;
     try {
       final cleanPath = _validatePackPath(entry.path);
-      final rootBase = '${_resolveRawBaseUrl(baseUrl)}/$cleanPath';
+      final rootBase = '$rootCandidate/$cleanPath';
       final base = '$rootBase/content';
 
       Future<http.Response> getFile(String url) => httpClient.get(
@@ -433,7 +479,7 @@ class PackCatalogService {
               'Accept': 'application/json',
               'User-Agent': 'InkWeave-CodeTree-Flutter',
             },
-          ).timeout(const Duration(seconds: 15));
+          ).timeout(const Duration(seconds: 12));
 
       Future<({List<dynamic> list, List<int> bytes, bool missing})>
           fetchRequiredList(String file) async {
@@ -561,7 +607,7 @@ List<PackCatalogEntry> parseCachedCatalogList(String raw) {
       .toList();
 }
 
-/// 供 `compute` Isolate 后台调用的目录缓存序列化函数（避免主线程编码 563 条）。
+/// 供 `compute` Isolate 后台调用的目录缓存序列化函数（避免主线程编码 564 条）。
 String encodeCatalogIndexForCache(List<PackCatalogEntry> list) => jsonEncode([
       for (final e in list)
         {
@@ -626,6 +672,21 @@ String _resolveRawBaseUrl(String? baseUrl) {
     }
   }
   return GitHubEasyCodeRepo.rawBaseUrl;
+}
+
+const String _jsDelivrFallbackBaseUrl =
+    'https://cdn.jsdelivr.net/gh/zukushig/easy-code@main';
+
+List<String> _candidateBaseUrls(String? baseUrl) {
+  final primary = _resolveRawBaseUrl(baseUrl);
+  final result = <String>[primary];
+  if (primary != GitHubEasyCodeRepo.rawBaseUrl) {
+    result.add(GitHubEasyCodeRepo.rawBaseUrl);
+  }
+  if (!result.contains(_jsDelivrFallbackBaseUrl)) {
+    result.add(_jsDelivrFallbackBaseUrl);
+  }
+  return result;
 }
 
 List<String> _stringList(dynamic raw) {

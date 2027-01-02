@@ -281,7 +281,9 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
           child: IndexedStack(
                 index: _selectedIndex,
                 children: [
-              LearnScreen(
+              TickerMode(
+                enabled: _selectedIndex == 0,
+                child: LearnScreen(
                 topics: pack?.topics,
                 edges: pack?.edges ?? const [],
                 activePackTitle: pack?.titleZh,
@@ -352,6 +354,7 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 externalFocusedTopicId: _learnFocusedTopicId,
                 externalFocusToken: _learnFocusToken,
                 reduceMotion: _reduceMotion,
+                ),
               ),
               DictScreen(
                 terms: pack?.terms,
@@ -370,6 +373,8 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                   widget.store?.incrementDailyStudied();
                   setState(() {
                     _reviewStates = {..._reviewStates, key: next};
+                    _dailyStudied =
+                        widget.store?.dailyStudiedCount ?? (_dailyStudied + 1);
                   });
                   widget.store?.setReviewStates(_reviewStates);
                 },

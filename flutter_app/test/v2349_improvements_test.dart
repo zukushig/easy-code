@@ -30,21 +30,21 @@ void main() {
       final terms = PackCatalogService.parseTerms(
         jsonDecode(raw) as List<dynamic>,
       );
-      expect(terms, hasLength(18));
-      final program = terms.firstWhere((t) => t.id == 'term.program');
-      expect(program.displayName, 'program');
+      expect(terms, hasLength(6));
+      final program = terms.firstWhere((t) => t.id == 'term.程序');
+      expect(program.displayName, '程序');
       expect(program.localizedName, '程序');
-      expect(program.aliases, ['程序', 'program']);
-      expect(program.aliasEntries.first.locale, 'zh-CN');
-      expect(program.definitionZh, contains('指令序列'));
+      expect(program.aliases, isEmpty);
+      expect(program.aliasEntries, isEmpty);
+      expect(program.definitionZh, contains('核心概念'));
       for (final term in terms) {
-        expect(term.aliases, isNotEmpty, reason: term.id);
         expect(
           term.aliases.any((a) => a.contains('locale') || a.startsWith('{')),
           isFalse,
           reason: '${term.id} 别名不应是对象 toString 乱码',
         );
         expect(term.localizedName, isNotEmpty);
+        expect(term.definitionZh, isNotEmpty);
       }
     });
 

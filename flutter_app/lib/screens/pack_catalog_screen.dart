@@ -313,6 +313,10 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
                 children: [
                   Expanded(child: Text(_error!, style: textTheme.bodySmall)),
                   TextButton(
+                    onPressed: _editMirrorUrl,
+                    child: const Text('切镜像'),
+                  ),
+                  TextButton(
                     onPressed: _loading ? null : _loadCatalog,
                     child: const Text('重试'),
                   ),
@@ -360,7 +364,7 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
                   return ListTile(
                     title: Text(entry.titleZh, style: textTheme.titleSmall),
                     subtitle: Text(
-                      '${entry.packId} · ${entry.topicCount} 主题 · ${entry.termCount} 术语 · ${entry.exampleCount} 示例',
+                      '${entry.packId} · ${entry.topicCount} 主题 · ${entry.termCount} 术语 · ${entry.exampleCount} 例',
                       style: textTheme.bodySmall,
                     ),
                     trailing: isBusy
