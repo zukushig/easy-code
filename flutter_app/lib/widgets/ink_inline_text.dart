@@ -17,7 +17,7 @@ class InkInlineText extends StatelessWidget {
   final int? maxLines;
   final TextOverflow? overflow;
 
-  static final RegExp _inlineCodePattern = RegExp(r'`([^`]+)`');
+  static final RegExp _inlineCodePattern = RegExp(r'`([^`]+)`|\*\*([^*]+)\*\*');
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +38,17 @@ class InkInlineText extends StatelessWidget {
     for (final m in matches) {
       if (m.start > cursor) {
         spans.add(TextSpan(text: text.substring(cursor, m.start)));
+      }
+      final bold = m.group(2);
+      if (bold != null) {
+        spans.add(
+          TextSpan(
+            text: bold,
+            style: baseStyle?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        );
+        cursor = m.end;
+        continue;
       }
       final code = m.group(1) ?? '';
       spans.add(

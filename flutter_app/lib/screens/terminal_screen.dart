@@ -1118,7 +1118,7 @@ class _RunnerConfigDialogState extends State<_RunnerConfigDialog> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('启用远端沙箱'),
-              subtitle: const Text('发送代码、输入与超时参数至你配置的 HTTPS 接口；API Key 默认不随备份导出，失败或关闭时回退本地规则模拟'),
+              subtitle: const Text('失败或未启用时自动回退本地规则模拟'),
               value: _enabled,
               onChanged: (v) => setState(() {
                 _enabled = v;

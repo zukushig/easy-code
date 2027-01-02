@@ -161,7 +161,7 @@ class RemoteSandboxRunnerBackend implements CodeRunnerBackend {
         ..headers.addAll(<String, String>{
           'Content-Type': 'application/json; charset=utf-8',
           'Accept': 'application/json',
-          'User-Agent': 'InkWeave-CodeTree-Flutter/3.15.0',
+          'User-Agent': 'InkWeave-CodeTree-Flutter/3.16.1',
           if (config.apiKey.trim().isNotEmpty)
             'Authorization': 'Bearer ${config.apiKey.trim()}',
         })

@@ -127,6 +127,11 @@ class InkWeaveTheme {
           fontWeight: FontWeight.w500,
           color: scheme.onSurface,
         ),
+        secondaryLabelStyle: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: scheme.onPrimary,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       ),
       textTheme: TextTheme(

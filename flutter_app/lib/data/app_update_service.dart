@@ -181,7 +181,7 @@ class AppUpdateService {
         ..followRedirects = false
         ..headers.addAll(const {
           'Accept': 'application/vnd.github+json',
-          'User-Agent': 'InkWeave-CodeTree-Flutter/3.15.0',
+          'User-Agent': 'InkWeave-CodeTree-Flutter/3.16.1',
         });
       final streamed = await httpClient.send(request).timeout(timeout);
       if (streamed.statusCode < 200 || streamed.statusCode >= 300) {

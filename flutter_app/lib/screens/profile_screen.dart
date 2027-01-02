@@ -9,6 +9,28 @@ import '../widgets/grouped_card.dart';
 import '../widgets/ink_motion.dart';
 import '../widgets/text_input_dialog.dart';
 
+String _formatReleaseNotes(String raw) {
+  final lines = raw.replaceAll('\r\n', '\n').split('\n');
+  final kept = <String>[];
+  bool seenHeader = false;
+  for (final line in lines) {
+    final t = line.trim();
+    if (t.startsWith('## ')) {
+      if (seenHeader) break;
+      seenHeader = true;
+      continue;
+    }
+    if (t.isEmpty && kept.isEmpty) continue;
+    final clean = t
+        .replaceFirst(RegExp(r'^#{1,4}\s+'), '')
+        .replaceAll('**', '')
+        .replaceAll('`', '');
+    kept.add(clean);
+  }
+  final out = kept.join('\n').trim();
+  return out.isEmpty ? raw.trim() : out;
+}
+
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
@@ -147,7 +169,7 @@ class ProfileScreen extends StatelessWidget {
                             Text('更新内容', style: textTheme.titleSmall),
                             const SizedBox(height: 6),
                             SelectableText(
-                              release.body,
+                              _formatReleaseNotes(release.body),
                               style: textTheme.bodySmall,
                             ),
                           ],

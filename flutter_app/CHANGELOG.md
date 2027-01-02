@@ -1,3 +1,20 @@
+## 3.16.1+31601 (2027-01-02)
+
+- **检查更新弹窗摘要化**（`profile_screen.dart`）：仅截取最新一版更新说明并清理原始 `## / ** / \`` Markdown 符号，不再倾倒全部历史开发日志。
+- **AI 404 诊断与输入框优化**（`ai_chat_service.dart`、`ai_screen.dart`）：404 报错明确提示检查 `/v1`（勿重复填 `/chat/completions`）；`HTTPS Base URL` 输入框支持 1–2 行完整显示域名并附带格式提示。
+- 版本号、设计令牌与 `User-Agent` 同步对齐至 `3.16.1`。
+- **种子包术语释义补齐**：合入 `terms.seed.patched.json`，`assets/data/core.seed/terms.json` 的 6 个核心术语（程序、输入输出、变量、赋值、循环、range）由模板占位文案替换为正式释义，并同步 `manifest.json` 中 `content/terms.json` 的 SHA-256 与 sizeBytes。
+- 重新纳入 v3.15.0 发版时补的两处过期测试断言修正（云图汇总文案「关联 N（非前置）」、未配置模型时 AI 按钮文案），`flutter analyze` 无问题、`flutter test` 全绿，确保发版 CI 通过。
+
+## 3.16.0+31600 (2027-01-02)
+
+修复真机录屏与截图（1000012914.mp4 / 1000012912.jpg）核实的全部核心问题：
+- **选中态 Chip 文字消失只剩白勾 `✓`**：`ink_weave_theme.dart` 的 `ChipThemeData` 补齐 `secondaryLabelStyle`（`color: scheme.onPrimary`），一次性修复学习页、微课步骤条、终端下栏与我的页全部选中态 Chip 撞色隐形问题。
+- **版本号单点对齐（修复装 3.15 却显示 v3.11.2 且误报更新）**：同步更新 `InkWeaveTokens.documentVersion`、`assets/tokens/tokens.json`、`pubspec.yaml` 与 `User-Agent` 至 `3.16.0`。
+- **行内加粗解析**：`InkInlineText` 同时支持 `` `code` `` 与 `**bold**`，消除学习卡片、微课与 AI 回复里的裸星号。
+- **远端沙箱弹窗去重**：`terminal_screen.dart` 开关副标题精简为一句，保留下方单张内联数据边界说明卡。
+- **AI 连接状态诚实化**：`ai_screen.dart` 头部未经过实时连通验证时显示「已配置」而非「已连接」，避免 404 时仍误导为已连接。
+
 ## 3.15.0+31500 (2027-01-02)
 
 修复全量代码审查报告全部 6 项问题（1 P1 / 4 P2 / 1 P3）：

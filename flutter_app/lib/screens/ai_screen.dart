@@ -393,7 +393,7 @@ class _AiScreenState extends State<AiScreen> {
                           const SizedBox(height: 4),
                           Text(
                             widget.aiConfig.isConfigured
-                                ? '已连接 ${widget.aiConfig.model}'
+                                ? '已配置 ${widget.aiConfig.model}'
                                 : '尚未连接模型',
                             style: textTheme.bodySmall,
                             maxLines: 1,
@@ -416,7 +416,7 @@ class _AiScreenState extends State<AiScreen> {
                         color: scheme.onSurfaceVariant,
                       ),
                       label: Text(
-                        widget.aiConfig.isConfigured ? '已连接' : '未连接',
+                        widget.aiConfig.isConfigured ? '已配置' : '未连接',
                         style: textTheme.labelMedium,
                       ),
                     ),
@@ -1079,9 +1079,12 @@ class _AiConfigDialogState extends State<_AiConfigDialog> {
             const SizedBox(height: 12),
             TextField(
               controller: _baseCtrl,
+              minLines: 1,
+              maxLines: 2,
               decoration: const InputDecoration(
                 labelText: 'HTTPS Base URL',
                 hintText: 'https://api.openai.com/v1',
+                helperText: '通常以 /v1 结尾，请勿重复填写 /chat/completions',
               ),
             ),
             const SizedBox(height: 10),

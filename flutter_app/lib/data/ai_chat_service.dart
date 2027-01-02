@@ -101,7 +101,7 @@ class AiChatService {
     if (status == 401 || status == 403) {
       return '鉴权失败，请检查 API Key 与接口地址';
     }
-    if (status == 404) return '接口地址不存在，请检查 Base URL';
+    if (status == 404) return '接口地址不存在，请确认 Base URL 是否包含 /v1（勿重复填写 /chat/completions）';
     if (status == 429) return '请求过于频繁或额度不足，请稍后重试';
     if (status >= 500) return '服务端暂时不可用，请稍后重试';
     return '请检查接口配置';

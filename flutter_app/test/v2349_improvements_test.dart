@@ -36,7 +36,7 @@ void main() {
       expect(program.localizedName, '程序');
       expect(program.aliases, isEmpty);
       expect(program.aliasEntries, isEmpty);
-      expect(program.definitionZh, contains('核心概念'));
+      expect(program.definitionZh, contains('指令'));
       for (final term in terms) {
         expect(
           term.aliases.any((a) => a.contains('locale') || a.startsWith('{')),
