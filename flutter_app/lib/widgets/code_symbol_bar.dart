@@ -49,8 +49,8 @@ class CodeSymbolBar extends StatelessWidget {
     }
 
     if (insert == '\n') {
-      final lineStart = text.lastIndexOf('\n', lo > 0 ? lo - 1 : 0);
-      final currentLine = text.substring(lineStart + 1, lo);
+      final prevNewline = lo > 0 ? text.lastIndexOf('\n', lo - 1) : -1;
+      final currentLine = text.substring(prevNewline + 1, lo);
       final wsMatch = RegExp(r'^\s*').firstMatch(currentLine);
       final leadWs = wsMatch?.group(0) ?? '';
       final inserted = '\n$leadWs';

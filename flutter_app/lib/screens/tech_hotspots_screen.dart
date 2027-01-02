@@ -10,6 +10,7 @@ import '../models/codetree_models.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
 import '../widgets/ink_motion.dart';
+import '../widgets/text_input_dialog.dart';
 
 class TechHotspotsScreen extends StatefulWidget {
   const TechHotspotsScreen({
@@ -17,12 +18,14 @@ class TechHotspotsScreen extends StatefulWidget {
     this.store,
     this.onAskAiAboutHotspot,
     this.onOpenPack,
+    this.topicNotes = const {},
     this.onSaveNote,
   });
 
   final LocalStore? store;
   final ValueChanged<TechHotspotItem>? onAskAiAboutHotspot;
   final ValueChanged<String>? onOpenPack;
+  final Map<String, String> topicNotes;
   final void Function(String noteKey, String note)? onSaveNote;
 
   @override
@@ -31,6 +34,210 @@ class TechHotspotsScreen extends StatefulWidget {
 
 class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
   List<TechHotspotItem> _items = SeedData.offlineHotspots;
+  late final Map<String, String> _notes = Map<String, String>.from(
+    widget.topicNotes.isNotEmpty
+        ? widget.topicNotes
+        : (widget.store?.topicNotes ?? const {}),
+  );
+
+  List<MapEntry<String, String>> get _hotspotNotes => _notes.entries
+      .where((e) => e.key.startsWith('hotspot:') && e.value.trim().isNotEmpty)
+      .toList()
+    ..sort((a, b) => a.key.compareTo(b.key));
+
+  @override
+  void didUpdateWidget(covariant TechHotspotsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.topicNotes != oldWidget.topicNotes &&
+        widget.topicNotes.isNotEmpty) {
+      setState(() {
+        _notes
+          ..clear()
+          ..addAll(widget.topicNotes);
+      });
+    }
+  }
+
+  void _saveNoteLocal(String key, String value) {
+    final trimmed = value.trim();
+    setState(() {
+      if (trimmed.isEmpty) {
+        _notes.remove(key);
+      } else {
+        _notes[key] = trimmed;
+      }
+    });
+    widget.onSaveNote?.call(key, trimmed);
+    if (widget.onSaveNote == null) {
+      widget.store?.setTopicNotes(_notes);
+    }
+  }
+
+  void _openHotspotNotesSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final entries = _hotspotNotes;
+          final scheme = Theme.of(ctx).colorScheme;
+          final textTheme = Theme.of(ctx).textTheme;
+          return Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.78,
+            ),
+            decoration: BoxDecoration(
+              color: Theme.of(ctx).scaffoldBackgroundColor,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(InkWeaveTokens.radiusLarge),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: scheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '热点学习笔记（${entries.length}）',
+                          style: textTheme.titleMedium,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: '关闭',
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+                if (entries.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                    child: Text(
+                      '暂无已保存的热点笔记。打开任意热点并点击「存为学习笔记」即可归档。',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                      itemCount: entries.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (_, idx) {
+                        final entry = entries[idx];
+                        return GroupedCard(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SelectableText(
+                                entry.value,
+                                style: textTheme.bodySmall,
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  TextButton(
+                                    onPressed: () async {
+                                      await Clipboard.setData(
+                                        ClipboardData(text: entry.value),
+                                      );
+                                      if (!mounted) return;
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                          behavior: SnackBarBehavior.floating,
+                                          content: Text('已复制热点笔记'),
+                                        ),
+                                      );
+                                    },
+                                    child: const Text('复制'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () async {
+                                      final edited = await showDialog<String>(
+                                        context: ctx,
+                                        builder: (_) => TextInputDialog(
+                                          title: '编辑热点笔记',
+                                          hintText: '输入笔记内容…',
+                                          initialValue: entry.value,
+                                          maxLines: 6,
+                                          confirmLabel: '保存',
+                                        ),
+                                      );
+                                      if (edited == null) return;
+                                      _saveNoteLocal(entry.key, edited);
+                                      setSheetState(() {});
+                                    },
+                                    child: const Text('编辑'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () async {
+                                      final confirmed = await showDialog<bool>(
+                                        context: ctx,
+                                        builder: (dCtx) => AlertDialog(
+                                          title: const Text('删除热点笔记？'),
+                                          content: const Text('删除后无法恢复。'),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(dCtx, false),
+                                              child: const Text('取消'),
+                                            ),
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(dCtx, true),
+                                              style: TextButton.styleFrom(
+                                                foregroundColor: scheme.error,
+                                              ),
+                                              child: const Text('删除'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (confirmed != true) return;
+                                      _saveNoteLocal(entry.key, '');
+                                      if (ctx.mounted) setSheetState(() {});
+                                    },
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: scheme.error,
+                                    ),
+                                    child: const Text('删除'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
   Map<String, String> _packTitleById = const {};
   final TextEditingController _searchController = TextEditingController();
   Set<String> _bookmarkedIds = {};
@@ -306,38 +513,75 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  if (GitHubEasyCodeRepo.isSafeHttpsUrl(item.url))
-                    if (widget.onSaveNote != null) ...[
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            final note = [
-                              '【热点笔记】${item.title}',
-                              '来源：${item.source}（${item.publishedAt}）',
-                              if (item.summary.trim().isNotEmpty)
-                                '摘要：${item.summary.trim()}',
-                              if (item.url.trim().isNotEmpty)
-                                '链接：${item.url.trim()}',
-                            ].join('\n');
-                            widget.onSaveNote!('hotspot:${item.id}', note);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                content: Text('已保存为学习笔记（随 JSON 备份导出）'),
+                  if (widget.onSaveNote != null || widget.store != null) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final noteKey = 'hotspot:${item.id}';
+                          final existing = _notes[noteKey];
+                          if (existing != null && existing.trim().isNotEmpty) {
+                            final edited = await showDialog<String>(
+                              context: context,
+                              builder: (_) => TextInputDialog(
+                                title: '编辑热点笔记',
+                                hintText: '输入笔记内容…',
+                                initialValue: existing,
+                                maxLines: 6,
+                                confirmLabel: '保存',
                               ),
                             );
-                          },
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, InkWeaveTokens.minTouch),
-                            shape: const StadiumBorder(),
-                          ),
-                          icon: const Icon(Icons.note_add_outlined, size: 17),
-                          label: const Text('存为学习笔记'),
+                            if (edited == null) return;
+                            _saveNoteLocal(noteKey, edited);
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                content: Text(
+                                  edited.trim().isEmpty
+                                      ? '已删除该热点笔记'
+                                      : '已更新热点笔记',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          final note = [
+                            '【热点笔记】${item.title}',
+                            '来源：${item.source}（${item.publishedAt}）',
+                            if (item.summary.trim().isNotEmpty)
+                              '摘要：${item.summary.trim()}',
+                            if (item.url.trim().isNotEmpty)
+                              '链接：${item.url.trim()}',
+                          ].join('\n');
+                          _saveNoteLocal(noteKey, note);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              content: Text('已保存为学习笔记（随 JSON 备份导出）'),
+                            ),
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, InkWeaveTokens.minTouch),
+                          shape: const StadiumBorder(),
+                        ),
+                        icon: Icon(
+                          (_notes['hotspot:${item.id}'] ?? '').trim().isNotEmpty
+                              ? Icons.edit_note_rounded
+                              : Icons.note_add_outlined,
+                          size: 17,
+                        ),
+                        label: Text(
+                          (_notes['hotspot:${item.id}'] ?? '').trim().isNotEmpty
+                              ? '查看 / 编辑笔记'
+                              : '存为学习笔记',
                         ),
                       ),
-                      const SizedBox(height: 8),
-                    ],
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (GitHubEasyCodeRepo.isSafeHttpsUrl(item.url))
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
@@ -393,6 +637,15 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         actions: [
+          IconButton(
+            tooltip: '已保存热点笔记（${_hotspotNotes.length}）',
+            onPressed: _openHotspotNotesSheet,
+            icon: Badge.count(
+              count: _hotspotNotes.length,
+              isLabelVisible: _hotspotNotes.isNotEmpty,
+              child: const Icon(Icons.sticky_note_2_outlined),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton(

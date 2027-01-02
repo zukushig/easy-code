@@ -24,6 +24,7 @@ class LearnScreen extends StatefulWidget {
     required this.onOpenCatalog,
     required this.onShowToast,
     this.topics,
+    this.terms,
     this.activePackTitle,
     this.topicNotes = const {},
     this.onSaveNote,
@@ -47,6 +48,7 @@ class LearnScreen extends StatefulWidget {
   final VoidCallback onOpenCatalog;
   final ValueChanged<String> onShowToast;
   final List<TopicItem>? topics;
+  final List<TermItem>? terms;
   final String? activePackTitle;
   final Map<String, String> topicNotes;
   final void Function(String topicId, String note)? onSaveNote;
@@ -414,6 +416,7 @@ class _LearnScreenState extends State<LearnScreen> {
                       }
                     },
                     onOpenLesson: widget.onOpenLesson,
+                    currentTerms: widget.terms ?? SeedData.terms,
                     onOpenTermReview: widget.onOpenDictTab,
                   ),
                 ),

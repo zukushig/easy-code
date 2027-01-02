@@ -1041,19 +1041,32 @@ class _AiConfigDialogState extends State<_AiConfigDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
+            Row(
               children: [
-                for (final p in _presets)
-                  ActionChip(
-                    label: Text(p.$1, style: const TextStyle(fontSize: 12)),
-                    onPressed: () {
-                      _baseCtrl.text = p.$2;
-                      _modelCtrl.text = p.$3;
-                      setState(() => _testMessage = null);
-                    },
+                for (int i = 0; i < _presets.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: ActionChip(
+                      visualDensity: VisualDensity.compact,
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                      label: SizedBox(
+                        width: double.infinity,
+                        child: Text(
+                          _presets[i].$1,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      onPressed: () {
+                        _baseCtrl.text = _presets[i].$2;
+                        _modelCtrl.text = _presets[i].$3;
+                        setState(() => _testMessage = null);
+                      },
+                    ),
                   ),
+                ],
               ],
             ),
             const SizedBox(height: 12),
@@ -1077,29 +1090,28 @@ class _AiConfigDialogState extends State<_AiConfigDialog> {
               controller: _keyCtrl,
               obscureText: true,
               decoration: const InputDecoration(
-                labelText: 'API Key（仅存系统安全存储）',
+                labelText: 'API Key',
                 hintText: 'sk-...',
+                helperText: '仅存本机安全存储，不随备份导出',
               ),
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                OutlinedButton(
-                  onPressed: _testing ? null : _runTest,
-                  child: Text(_testing ? '测试中…' : '测试连接'),
-                ),
-                const SizedBox(width: 8),
-                if (_testMessage != null)
-                  Expanded(
-                    child: Text(
-                      _testMessage!,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: _testOk ? InkWeaveTokens.lightSuccess : scheme.error,
-                      ),
-                    ),
-                  ),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: _testing ? null : _runTest,
+                child: Text(_testing ? '测试中…' : '测试连接'),
+              ),
             ),
+            if (_testMessage != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                _testMessage!,
+                style: textTheme.bodySmall?.copyWith(
+                  color: _testOk ? InkWeaveTokens.lightSuccess : scheme.error,
+                ),
+              ),
+            ],
           ],
         ),
       ),

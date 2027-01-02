@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/ai_chat_service.dart';
 import '../data/code_workbench_engine.dart';
+import '../data/github_easy_code_repo.dart';
+import '../data/remote_sandbox_runner_backend.dart';
 import '../data/seed_data.dart';
 import '../models/codetree_models.dart';
 import '../theme/ink_weave_tokens.dart';
@@ -22,6 +24,8 @@ class TerminalScreen extends StatefulWidget {
     this.injectedSolutionCode,
     this.injectedExampleToken = 0,
     this.runnerBackend,
+    this.runnerConfig = const RunnerConfig(),
+    this.onSaveRunnerConfig,
   });
 
   final ValueChanged<String> onShowToast;
@@ -34,6 +38,8 @@ class TerminalScreen extends StatefulWidget {
   final String? injectedSolutionCode;
   final int injectedExampleToken;
   final CodeRunnerBackend? runnerBackend;
+  final RunnerConfig runnerConfig;
+  final ValueChanged<RunnerConfig>? onSaveRunnerConfig;
 
   @override
   State<TerminalScreen> createState() => _TerminalScreenState();
@@ -104,6 +110,17 @@ String _editorFilenameFor(String? language) => switch ((language ?? '').toLowerC
 class _TerminalScreenState extends State<TerminalScreen> {
   CodeRunnerBackend get _runner =>
       widget.runnerBackend ?? const LocalRuleRunnerBackend();
+
+  Future<void> _openRunnerSettings() async {
+    final cb = widget.onSaveRunnerConfig;
+    if (cb == null) return;
+    final next = await showDialog<RunnerConfig>(
+      context: context,
+      builder: (_) => _RunnerConfigDialog(initial: widget.runnerConfig),
+    );
+    if (next == null || !mounted) return;
+    cb(next);
+  }
 
   final TextEditingController _editorController = TextEditingController();
   final FocusNode _editorFocusNode = FocusNode();
@@ -356,6 +373,11 @@ class _TerminalScreenState extends State<TerminalScreen> {
                 ],
               ),
             ),
+            if (widget.onSaveRunnerConfig != null)
+              TextButton(
+                onPressed: _openRunnerSettings,
+                child: Text(widget.runnerConfig.isConfigured ? '沙箱✓' : '沙箱'),
+              ),
             TextButton(
               onPressed: () => _loadExample(_currentExample),
               child: const Text('重置'),
@@ -907,6 +929,143 @@ class _DiagnosisPane extends StatelessWidget {
                 child: const Text('应用修复建议'),
               ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+
+class _RunnerConfigDialog extends StatefulWidget {
+  const _RunnerConfigDialog({required this.initial});
+
+  final RunnerConfig initial;
+
+  @override
+  State<_RunnerConfigDialog> createState() => _RunnerConfigDialogState();
+}
+
+class _RunnerConfigDialogState extends State<_RunnerConfigDialog> {
+  late bool _enabled;
+  late final TextEditingController _endpointCtrl;
+  late final TextEditingController _keyCtrl;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _enabled = widget.initial.enabled;
+    _endpointCtrl = TextEditingController(text: widget.initial.endpoint);
+    _keyCtrl = TextEditingController(text: widget.initial.apiKey);
+  }
+
+  @override
+  void dispose() {
+    _endpointCtrl.dispose();
+    _keyCtrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final endpoint = _endpointCtrl.text.trim();
+    if (_enabled &&
+        (endpoint.isEmpty || !GitHubEasyCodeRepo.isSafeHttpsUrl(endpoint))) {
+      setState(() => _error = '启用时请输入合法的 https:// 沙箱地址');
+      return;
+    }
+    Navigator.pop(
+      context,
+      RunnerConfig(
+        enabled: _enabled,
+        endpoint: endpoint,
+        apiKey: _keyCtrl.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(InkWeaveTokens.radiusSmall);
+    InputDecoration deco(String label, {String? hint, String? helper}) =>
+        InputDecoration(
+          labelText: label,
+          hintText: hint,
+          helperText: helper,
+          border: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(color: scheme.outlineVariant),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(color: scheme.outlineVariant),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(color: scheme.primary, width: 1.5),
+          ),
+        );
+
+    return AlertDialog(
+      title: const Text('远端代码沙箱'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('启用远端沙箱'),
+              subtitle: const Text('失败或未启用时自动回退本地规则引擎'),
+              value: _enabled,
+              onChanged: (v) => setState(() {
+                _enabled = v;
+                _error = null;
+              }),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _endpointCtrl,
+              keyboardType: TextInputType.url,
+              cursorColor: scheme.primary,
+              decoration: deco(
+                'HTTPS Endpoint',
+                hint: 'https://sandbox.example.com/run',
+                helper: '禁用重定向，流式响应上限 128KB',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _keyCtrl,
+              obscureText: true,
+              cursorColor: scheme.primary,
+              decoration: deco(
+                'API Key（可选）',
+                hint: 'Bearer Token',
+                helper: '仅存本机安全存储，不随备份导出',
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: scheme.error),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: _save,
+          child: const Text('保存'),
         ),
       ],
     );

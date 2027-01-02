@@ -36,4 +36,53 @@ void main() {
     expect(erased.text, ' ');
     expect(erased.selection.baseOffset, 1);
   });
+
+  test('CodeSymbolBar.applyKey preserves leading indent on newline', () {
+    const start = TextEditingValue(
+      text: 'if True:\n    x = 1',
+      selection: TextSelection.collapsed(offset: 18),
+    );
+    final res = CodeSymbolBar.applyKey(start, '\n');
+    expect(res.text, 'if True:\n    x = 1\n    ');
+    expect(res.selection.baseOffset, 23);
+  });
+
+  testWidgets('CodeSymbolBar tapping key inserts text and meets 48dp height',
+      (tester) async {
+    final ctrl = TextEditingController(text: 'fn');
+    final focus = FocusNode();
+    addTearDown(ctrl.dispose);
+    addTearDown(focus.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CodeSymbolBar(
+            controller: ctrl,
+            focusNode: focus,
+          ),
+        ),
+      ),
+    );
+
+    final pairFinder = find.text('()');
+    expect(pairFinder, findsOneWidget);
+    final barSize = tester.getSize(find.byType(CodeSymbolBar));
+    expect(barSize.height, greaterThanOrEqualTo(48.0));
+
+    await tester.tap(pairFinder);
+    await tester.pump();
+    expect(ctrl.text, 'fn()');
+    expect(ctrl.selection.baseOffset, 3);
+  });
+
+  test('CodeSymbolBar.applyKey handles newline at offset 0 when text starts with newline', () {
+    const start = TextEditingValue(
+      text: '\nabc',
+      selection: TextSelection.collapsed(offset: 0),
+    );
+    final res = CodeSymbolBar.applyKey(start, '\n');
+    expect(res.text, '\n\nabc');
+    expect(res.selection.baseOffset, 1);
+  });
 }

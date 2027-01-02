@@ -13,6 +13,7 @@ class ReviewQueueSheet extends StatelessWidget {
     super.key,
     required this.reviewStates,
     required this.currentTopics,
+    this.currentTerms = const [],
     this.lessonsByTopicId = const {},
     this.onFocusTopic,
     this.onOpenLesson,
@@ -22,6 +23,7 @@ class ReviewQueueSheet extends StatelessWidget {
 
   final Map<String, ReviewState> reviewStates;
   final List<TopicItem> currentTopics;
+  final List<TermItem> currentTerms;
   final Map<String, LessonV2> lessonsByTopicId;
   final ValueChanged<String>? onFocusTopic;
   final ValueChanged<LessonV2>? onOpenLesson;
@@ -32,6 +34,7 @@ class ReviewQueueSheet extends StatelessWidget {
     BuildContext context, {
     required Map<String, ReviewState> reviewStates,
     required List<TopicItem> currentTopics,
+    List<TermItem> currentTerms = const [],
     Map<String, LessonV2> lessonsByTopicId = const {},
     ValueChanged<String>? onFocusTopic,
     ValueChanged<LessonV2>? onOpenLesson,
@@ -45,6 +48,7 @@ class ReviewQueueSheet extends StatelessWidget {
       builder: (_) => ReviewQueueSheet(
         reviewStates: reviewStates,
         currentTopics: currentTopics,
+        currentTerms: currentTerms,
         lessonsByTopicId: lessonsByTopicId,
         onFocusTopic: onFocusTopic,
         onOpenLesson: onOpenLesson,
@@ -59,6 +63,7 @@ class ReviewQueueSheet extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final refNow = (now ?? DateTime.now()).toUtc();
     final topicMap = {for (final t in currentTopics) t.id: t};
+    final termMap = {for (final t in currentTerms) t.id: t};
 
     final dueTopics = <ReviewState>[];
     final dueTerms = <ReviewState>[];
@@ -209,13 +214,36 @@ class ReviewQueueSheet extends StatelessWidget {
                                 child: Row(
                                   children: [
                                     Expanded(
-                                      child: Text(
-                                        dueTerms[i]
-                                            .topicId
-                                            .replaceFirst('term:', ''),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: textTheme.bodyMedium,
+                                      child: Builder(
+                                        builder: (_) {
+                                          final rawId = dueTerms[i]
+                                              .topicId
+                                              .replaceFirst('term:', '');
+                                          final matched = termMap[rawId];
+                                          return Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                matched?.localizedName ?? rawId,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: textTheme.bodyMedium,
+                                              ),
+                                              Text(
+                                                matched != null
+                                                    ? '当前知识包 · ${matched.displayName}'
+                                                    : '其他知识包 · $rawId',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: textTheme.labelSmall
+                                                    ?.copyWith(
+                                                  color: scheme.onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ],
+                                          );
+                                        },
                                       ),
                                     ),
                                     const SizedBox(width: 8),

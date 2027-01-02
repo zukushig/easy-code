@@ -25,6 +25,8 @@ class DictScreen extends StatefulWidget {
     this.onAskAiAboutTerm,
     this.reviewStates = const {},
     this.onRateTermReview,
+    this.externalOpenTermId,
+    this.externalOpenTermToken = 0,
   });
 
   final Set<String> bookmarkedTermIds;
@@ -39,6 +41,8 @@ class DictScreen extends StatefulWidget {
   final ValueChanged<TermItem>? onAskAiAboutTerm;
   final Map<String, ReviewState> reviewStates;
   final void Function(String termId, ReviewGrade grade)? onRateTermReview;
+  final String? externalOpenTermId;
+  final int externalOpenTermToken;
 
   @override
   State<DictScreen> createState() => _DictScreenState();
@@ -61,6 +65,36 @@ class _DictScreenState extends State<DictScreen> {
         setState(() => _searchFocused = _searchFocus.hasFocus);
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant DictScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.externalOpenTermToken != oldWidget.externalOpenTermToken &&
+        widget.externalOpenTermId != null &&
+        widget.externalOpenTermId!.trim().isNotEmpty) {
+      final targetId = widget.externalOpenTermId!.trim();
+      final source = widget.terms ?? SeedData.terms;
+      TermItem? found;
+      for (final t in source) {
+        if (t.id == targetId) {
+          found = t;
+          break;
+        }
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (found != null) {
+          setState(() => _filter = 'all');
+          _applyQuery(found.localizedName);
+          _openTermSheet(found);
+        } else {
+          setState(() => _filter = 'all');
+          _applyQuery(targetId);
+          widget.onShowToast('该词条不在当前知识包中，已预填 ID 供检索');
+        }
+      });
+    }
   }
 
   @override
@@ -172,7 +206,8 @@ class _DictScreenState extends State<DictScreen> {
       };
       if (!matchFilter) return false;
       if (q.isEmpty) return true;
-      return term.localizedName.toLowerCase().contains(q) ||
+      return term.id.toLowerCase().contains(q) ||
+          term.localizedName.toLowerCase().contains(q) ||
           term.displayName.toLowerCase().contains(q) ||
           term.definitionZh.toLowerCase().contains(q) ||
           term.definitionEn.toLowerCase().contains(q) ||

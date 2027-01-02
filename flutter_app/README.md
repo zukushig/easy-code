@@ -2,7 +2,7 @@
 
 基于仓库 `design/tokens.json` 与上游知识库 **`https://github.com/zukushig/easy-code`** 搭建的跨端 Flutter 工程，采用 **经典 iOS 17/18 分组列表 + 底部悬浮半透明胶囊 Tab 栏**，保留玄猫黑白主色与「墨迹 Inky」陪伴卡片。
 
-当前版本：`v3.2.2+30202`，构建工具链固定为 Flutter `3.50.4`（Dart 3.14）与 Temurin JDK 17。
+当前版本：`v3.4.1+30401`，构建工具链固定为 Flutter `3.50.4`（Dart 3.14）与 Temurin JDK 17。
 
 ## 目录结构
 
@@ -11,13 +11,14 @@
 - `lib/theme/ink_weave_theme.dart` — 浅色（`#F2F2F7`）与 OLED 深色（`#000000`）主题（含等宽数字 `tabularFigures`）
 - `lib/models/codetree_models.dart` — `TopicItem`、`TermItem`（含中英双语与关联关系字段）、`TermAlias`、`CodeExample`、`TechHotspotItem`
 - `lib/data/github_easy_code_repo.dart` — GitHub `zukushig/easy-code` 热点拉取（ETag 规范化与 HTTPS 安全校验）
+- `lib/data/app_update_service.dart` — 应用内更新检查：HTTPS-only、禁用重定向、响应体 2 MiB 上限；解析 GitHub Releases 最新版本与 ABI 分包（`arm64-v8a` 优先、识别 `app-release.apk` 为通用包、`armeabi-v7a`、`x86_64`），正文 24 小时冷却静默检查
 - `lib/data/pack_catalog_service.dart` — 远端 `catalog-index.json` 目录与单包严格下载（HTTP 状态校验、路径白名单、manifest SHA-256 校验）；目录与单包均按「自定义镜像 → GitHub Raw → jsDelivr GitHub CDN」多源回退，单源 12s 超时，SHA-256 校验失败立即中止不回退
 - `lib/data/local_store.dart` — `SharedPreferences` 本地持久化（学习进度、已读热点、镜像源等）；API Key 使用系统安全存储；备份基于 schema 校验后原子导入、失败自动回滚
 - `lib/data/bundled_assets.dart` — 内置 `core.seed` 种子包、564 套目录索引与离线热点加载（`assets/data/catalog-index.json` 与 `core.seed/` 与根仓库 `content/` 快照保持同步）；`brandIcon192/512(brightness)`、`iconDark*`、`iconForeground*` 品牌图标随明暗主题切换
 - `lib/data/ai_chat_service.dart` — OpenAI 兼容对话客户端（SSE 流式 `streamAsk`、非流式自动回退、连通性测试、错误分类）
 - `lib/data/code_workbench_engine.dart` — 代码工作台本地运行、规则判题（`exact` / `contains` / `regex` / `free`）与 AI 诊断
 - `lib/data/review_scheduler.dart` — FSRS 启发式间隔复习调度与四档间隔预览
-- `lib/data/remote_sandbox_runner_backend.dart` — 远端沙箱 Runner 后端（`RunnerConfig` + `RemoteSandboxRunnerBackend`）：强制 `https://`、12s 超时、64 KiB 输出上限、`toJson` 默认剥离明文 `apiKey`；未配置或网络/HTTP/协议异常时自动回退 `LocalRuleRunnerBackend` 并在 `engineLabel` 如实标注回退原因
+- `lib/data/remote_sandbox_runner_backend.dart` — 远端沙箱 Runner 后端（`RunnerConfig` + `RemoteSandboxRunnerBackend`）：强制 `https://`、共享单次 12s 总超时（send + read）、禁用 HTTP 重定向防 Bearer Token 泄露、输出流式上限（默认 128 KiB）、`toJson` 默认剥离明文 `apiKey`；未配置或网络/HTTP/协议异常时自动回退 `LocalRuleRunnerBackend` 并在 `engineLabel` 如实标注回退原因
 - `lib/models/lesson_v2_models.dart` — 微课 LessonV2 模型（猜输出、微练、复习）
 - `lib/data/seed_data.dart` — 断网首屏可交互演示种子数据
 - `lib/widgets/floating_tab_bar.dart` — 共享弹簧滑动指示胶囊 + 镜面高光悬浮 Tab 栏
@@ -31,7 +32,7 @@
 - `lib/widgets/text_input_dialog.dart` — 弹窗自身持有 `TextEditingController` 的文本输入对话框
 - `lib/screens/` — 学习 / 词典 / 终端 / AI / 我的 / 科技热点 / 知识包目录 7 个页面
 - `assets/icons/` — 水墨应用图标：宣纸浅色主图标 `codetree-icon-{1024,512,192}.png`、玄墨深色伴生版 `codetree-icon-dark-*.png`、透明底自适应前景 `codetree-icon-foreground(-dark).png`，以及单色 SVG 图标
-- `test/` — 模型解析、严格下载、本地存储、AI 服务、判题引擎、复习调度、换包与 v2.5–v3.2 特性及回归 Widget 测试（共 112 项）
+- `test/` — 模型解析、严格下载、本地存储、AI 服务、判题引擎、复习调度、更新检查、换包与 v2.5–v3.4 特性及回归 Widget 测试（共 121 项）
 - `tools/render_launcher_icons.py` — 把矢量前景 SVG 渲染为自适应启动图标 PNG；v2.8.3 起仅作为前景 PNG 缺失时的回退
 - `workflows/flutter-build.yml` — GitHub Actions 云端 APK 构建工作流（与 `.github/workflows/flutter-build.yml` 保持镜像一致）
 
@@ -62,7 +63,7 @@ Android 壳工程由 CI 首次运行时通过 `flutter create . --platforms=andr
    - `app-arm64-v8a-release.apk`（绝大多数真机首选）
    - `app-armeabi-v7a-release.apk`（32 位 ARM 老设备）
    - `app-x86_64-release.apk`（模拟器 / x86 设备）
-5. 校验通过后自动创建或更新对应版本 tag（当前 `v3.2.2`）的 GitHub Release，并上传同一批 4 个 APK。
+5. 校验通过后自动创建或更新对应版本 tag（当前 `v3.4.1`）的 GitHub Release，并上传同一批 4 个 APK。
 
 ## 正式签名 keystore
 
@@ -77,14 +78,19 @@ Android 壳工程由 CI 首次运行时通过 `flutter create . --platforms=andr
 
 工作流会从 `upload-keystore.jks` 动态提取证书 SHA-256 指纹并与 APK 实际签名比对，更换 keystore 时只需更新 Secrets，无需修改工作流。
 
-## 最新核心能力（截至 `v3.2.2`）
+## 最新核心能力（截至 `v3.4.1`）
 
-- **终端可插拔运行后端（v3.0.0）**：`RemoteSandboxRunnerBackend` 以强制 HTTPS、12s 超时、64 KiB 输出上限与 `apiKey` 脱敏对接远端沙箱；未配置或请求异常自动回退本地规则后端并标注原因，`TerminalScreen` 支持可选 `runnerBackend` 注入。
+- **应用内更新检查与 APK 下载（v3.4.0–v3.4.1）**：新增 `AppUpdateService`（HTTPS-only、禁用重定向、响应体 2 MiB 上限、零额外原生插件）；启动时按 24 小时冷却静默检查 `zukushig/easy-code` 最新 GitHub Release，发现新版本弹出更新说明与 ABI 分包列表（`arm64-v8a` / 通用包 `app-release.apk` / `armeabi-v7a` / `x86_64`），点击经系统浏览器下载；「我的」页提供「自动检测更新」开关与「检查更新」入口；检查失败不写冷却、不清空已知更新标记，`launchUrl` 带异常兜底。
+- **热点学习笔记管理闭环（v3.3.0）**：`TechHotspotsScreen` 新增 AppBar「热点笔记」角标入口与底部管理抽屉，支持查看、复制、编辑、删除 `hotspot:*` 笔记（删除加二次确认），阅读抽屉内可直接「查看 / 编辑笔记」。
+- **复习队列术语直达与词典检索（v3.3.0）**：`ReviewQueueSheet` 展示知识包术语中文名，`DictScreen` 支持按 `term.id` 检索并通过 `externalOpenTermId/Token` 自动打开词条详情抽屉。
+- **远端代码沙箱接入与安全加固（v3.3.0–v3.4.1）**：沙箱配置弹窗接入动态后端；禁用 HTTP 重定向防 Bearer Token 泄露、流式响应体上限、共享单次 12s 总超时并主动取消流订阅，沙箱 Key 通过 `FlutterSecureStorage` 持久化。
+- **UI 细节打磨（v3.3.0、v3.4.1）**：`TextInputDialog` 改用玄猫黑白描边消除默认蓝色焦点框；镜像源弹窗与 AI 接口弹窗文案精简；知识包目录错误横幅纵向排布；「我的」页头部与每日目标行支持大字号省略防溢出；`CodeSymbolBar` 修复首行 `\n` 光标 0 换行越界。
+- **终端可插拔运行后端（v3.0.0）**：`RemoteSandboxRunnerBackend` 以强制 HTTPS、共享 12s 总超时、流式响应上限与 `apiKey` 脱敏对接远端沙箱；未配置或请求异常自动回退本地规则后端并标注原因，`TerminalScreen` 支持可选 `runnerBackend` 注入。
 - **学习 + 词典联动（v3.1.0）**：微课全部 5 步行内反引号代码统一渲染为等宽浅底代码片段；今日复习队列中到期的术语词条可点击直达「词典」标签页（含可选 `onOpenTermReview` / `onOpenDictTab` 回调，向后兼容）。
 - **热点内容闭环（v3.2.0）**：科技热点详情抽屉新增「存为学习笔记」，笔记按 `hotspot:<id>` 写入现有主题笔记并随 `LocalStore` 持久化，自动纳入 JSON 导出/导入备份。
 - **终端虚拟符号键盘（v3.2.1）**：编写区底部嵌入暗底横向可滚动符号栏，支持 Python 4 空格 / 其他 2 空格智能缩进、括号引号自动配对与选中包裹，点击后保持编辑器焦点不收起系统键盘。
 - **今日复习队列（v2.9.6）**：点击 `InkHeatmapCard` 弹出底部抽屉，聚合当前包与跨包到期微课节点及术语词条，支持一键聚焦节点或直达微课/词典；词典评分后即时显示「已记录评分 · 下次复习：X后」。
-- **真机细节打磨（v2.9.7–v2.9.8、v3.2.2）**：知识云图关系胶囊单行省略与更强贝塞尔曲率；每日目标胶囊精简文案并恢复「节点」单位；行内代码渲染告别裸露反引号；热点笔记保存提示改用悬浮 `SnackBar`；`flutter analyze` 零问题、112 项测试全部通过。
+- **真机细节打磨（v2.9.7–v2.9.8、v3.2.2）**：知识云图关系胶囊单行省略与更强贝塞尔曲率；每日目标胶囊精简文案并恢复「节点」单位；行内代码渲染告别裸露反引号；热点笔记保存提示改用悬浮 `SnackBar`；`flutter analyze` 零问题、121 项测试全部通过。
 - **水墨学习热力图与统一复习汇总（v2.9.0）**：`InkHeatmapCard` 复用 `reviewStates`（微课节点与 `term:<id>` 术语词条），展示今日待复习数量与预计耗时、近 91 天 13×7 宣纸→淡墨→浓墨→焦墨单色热力图与活跃天数，已接入学习页伴学卡与知识云图之间。
 - **多镜像自动回退（v2.9.1–v2.9.2）**：目录与单包下载按「用户自定义镜像 → GitHub Raw → 官方 jsDelivr GitHub CDN」自动回退，单源超时 10–12s；`manifest.json` / SHA-256 校验失败立即抛错中止，绝不静默跳过篡改风险。
 - **知识云图动效与无障碍（v2.8.7–v2.9.5）**：贝塞尔弧线与虚线关联层级、420ms 笔触生长切换、流向墨点与中心墨晕；呼吸动效改为有限 2 轮并响应 `TickerMode`；环上节点和热力图补齐语义播报；终端浅色模式代码区锁定透明底修复白底白字。

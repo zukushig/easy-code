@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/codetree_models.dart';
@@ -33,10 +34,16 @@ class RunnerConfig {
       );
 }
 
-/// 可插拔远端受控沙箱运行后端（Direction A · v3.0.0）：
+class _ResponseTooLargeException implements Exception {
+  const _ResponseTooLargeException();
+}
+
+/// 可插拔远端受控沙箱运行后端（Direction A · v3.0.0 / v3.3.0 安全加固）：
 /// - 协议：`POST <endpoint>` JSON `{ "code": "...", "language": "python" }`
 /// - 响应：JSON `{ "stdout": "...", "stderr": "...", "exitCode": 0, "elapsedMs"?: 42, "errorLine"?: 2 }`
-/// - 安全约束：强制 `https://`、超时 `12s`、输出上限 `64 KiB`；未配置或网络失败时自动回退至本地规则引擎并如实标记 `engineLabel`。
+/// - 安全约束：强制 `https://`、禁用重定向（防止 Bearer Key 泄露至跳转主机）、超时 `12s`、
+///   流式读取响应体上限 `maxResponseBytes`（默认 `128 KiB`）、单字段输出上限 `64 KiB`；
+///   未配置或网络失败时自动回退至本地规则引擎并如实标记 `engineLabel`。
 class RemoteSandboxRunnerBackend implements CodeRunnerBackend {
   RemoteSandboxRunnerBackend({
     required this.config,
@@ -44,14 +51,17 @@ class RemoteSandboxRunnerBackend implements CodeRunnerBackend {
     CodeRunnerBackend? fallback,
     this.timeout = const Duration(seconds: 12),
     this.maxOutputBytes = 65536,
+    int? maxResponseBytes,
   })  : _client = client,
-        _fallback = fallback ?? const LocalRuleRunnerBackend();
+        _fallback = fallback ?? const LocalRuleRunnerBackend(),
+        maxResponseBytes = maxResponseBytes ?? (maxOutputBytes * 2);
 
   final RunnerConfig config;
   final http.Client? _client;
   final CodeRunnerBackend _fallback;
   final Duration timeout;
   final int maxOutputBytes;
+  final int maxResponseBytes;
 
   @override
   String get label => config.isConfigured ? 'remote-sandbox' : _fallback.label;
@@ -64,6 +74,38 @@ class RemoteSandboxRunnerBackend implements CodeRunnerBackend {
       allowMalformed: true,
     );
     return '$sliced\n...[输出超出 ${maxOutputBytes ~/ 1024}KB 已截断]';
+  }
+
+  Future<List<int>> _readCappedStream(http.ByteStream stream, Duration remaining) async {
+    final buffer = <int>[];
+    final completer = Completer<List<int>>();
+    late final StreamSubscription<List<int>> sub;
+    sub = stream.listen(
+      (chunk) {
+        if (buffer.length + chunk.length > maxResponseBytes) {
+          sub.cancel();
+          if (!completer.isCompleted) {
+            completer.completeError(const _ResponseTooLargeException());
+          }
+          return;
+        }
+        buffer.addAll(chunk);
+      },
+      onDone: () {
+        if (!completer.isCompleted) completer.complete(buffer);
+      },
+      onError: (Object error, StackTrace st) {
+        if (!completer.isCompleted) completer.completeError(error, st);
+      },
+      cancelOnError: true,
+    );
+    return completer.future.timeout(
+      remaining,
+      onTimeout: () {
+        sub.cancel();
+        throw TimeoutException('sandbox stream timeout');
+      },
+    );
   }
 
   Future<WorkbenchRunResult> _runFallback({
@@ -114,33 +156,57 @@ class RemoteSandboxRunnerBackend implements CodeRunnerBackend {
     final shouldClose = _client == null;
     final sw = Stopwatch()..start();
     try {
-      final headers = <String, String>{
-        'Content-Type': 'application/json; charset=utf-8',
-        'Accept': 'application/json',
-        'User-Agent': 'InkWeave-CodeTree-Flutter/3.0.0',
-        if (config.apiKey.trim().isNotEmpty)
-          'Authorization': 'Bearer ${config.apiKey.trim()}',
-      };
-      final body = utf8.encode(
-        jsonEncode({
-          'code': code,
-          'language': language.trim().toLowerCase(),
-        }),
-      );
-      final resp = await httpClient
-          .post(Uri.parse(trimmedEndpoint), headers: headers, body: body)
-          .timeout(timeout);
+      final request = http.Request('POST', Uri.parse(trimmedEndpoint))
+        ..followRedirects = false
+        ..headers.addAll(<String, String>{
+          'Content-Type': 'application/json; charset=utf-8',
+          'Accept': 'application/json',
+          'User-Agent': 'InkWeave-CodeTree-Flutter/3.4.1',
+          if (config.apiKey.trim().isNotEmpty)
+            'Authorization': 'Bearer ${config.apiKey.trim()}',
+        })
+        ..bodyBytes = utf8.encode(
+          jsonEncode({
+            'code': code,
+            'language': language.trim().toLowerCase(),
+          }),
+        );
+
+      final streamed = await httpClient.send(request).timeout(timeout);
       sw.stop();
 
-      if (resp.statusCode < 200 || resp.statusCode >= 300) {
+      if (streamed.statusCode >= 300 && streamed.statusCode < 400) {
+        await streamed.stream.drain<void>().catchError((_) {});
         return await _runFallback(
           code: code,
           language: language,
           referenceExample: referenceExample,
-          reason: 'HTTP ${resp.statusCode}',
+          reason: '已拒绝重定向(${streamed.statusCode})',
         );
       }
-      final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+
+      if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+        await streamed.stream.drain<void>().catchError((_) {});
+        return await _runFallback(
+          code: code,
+          language: language,
+          referenceExample: referenceExample,
+          reason: 'HTTP ${streamed.statusCode}',
+        );
+      }
+
+      final remaining = timeout - sw.elapsed;
+      if (remaining <= Duration.zero) {
+        await streamed.stream.drain<void>().catchError((_) {});
+        return await _runFallback(
+          code: code,
+          language: language,
+          referenceExample: referenceExample,
+          reason: '网络超时',
+        );
+      }
+      final bodyBytes = await _readCappedStream(streamed.stream, remaining);
+      final decoded = jsonDecode(utf8.decode(bodyBytes));
       if (decoded is! Map<String, dynamic>) {
         return await _runFallback(
           code: code,
@@ -168,6 +234,14 @@ class RemoteSandboxRunnerBackend implements CodeRunnerBackend {
         elapsedMs: elapsedMs,
         errorLine: errorLine,
         engineLabel: 'remote-sandbox',
+      );
+    } on _ResponseTooLargeException {
+      sw.stop();
+      return _runFallback(
+        code: code,
+        language: language,
+        referenceExample: referenceExample,
+        reason: '响应过大',
       );
     } on FormatException {
       sw.stop();

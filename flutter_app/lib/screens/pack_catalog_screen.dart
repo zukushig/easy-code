@@ -151,9 +151,10 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (_) => TextInputDialog(
-        title: '仓库镜像源（HTTPS）',
+        title: '仓库镜像源',
         initialValue: _mirrorBaseUrl,
-        hintText: '留空使用默认：${GitHubEasyCodeRepo.rawBaseUrl}',
+        hintText: 'https://...',
+        helperText: '留空恢复默认 GitHub Raw（仅支持 HTTPS）',
         confirmLabel: '保存并刷新',
       ),
     );
@@ -308,17 +309,24 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
             const SizedBox(height: 10),
             GroupedCard(
               color: scheme.surfaceContainerHighest,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(14, 12, 10, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(child: Text(_error!, style: textTheme.bodySmall)),
-                  TextButton(
-                    onPressed: _editMirrorUrl,
-                    child: const Text('切镜像'),
-                  ),
-                  TextButton(
-                    onPressed: _loading ? null : _loadCatalog,
-                    child: const Text('重试'),
+                  Text(_error!, style: textTheme.bodySmall),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: _editMirrorUrl,
+                        child: const Text('切镜像'),
+                      ),
+                      TextButton(
+                        onPressed: _loading ? null : _loadCatalog,
+                        child: const Text('重试'),
+                      ),
+                    ],
                   ),
                 ],
               ),

@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'data/ai_chat_service.dart';
+import 'data/app_update_service.dart';
+import 'data/github_easy_code_repo.dart';
 import 'data/bundled_assets.dart';
 import 'data/local_store.dart';
 import 'models/codetree_models.dart';
@@ -7,6 +10,7 @@ import 'models/lesson_v2_models.dart';
 import 'screens/lesson_player_screen.dart';
 import 'data/review_scheduler.dart';
 import 'data/pack_catalog_service.dart';
+import 'data/remote_sandbox_runner_backend.dart';
 import 'screens/ai_screen.dart';
 import 'screens/dict_screen.dart';
 import 'screens/learn_screen.dart';
@@ -15,6 +19,7 @@ import 'screens/profile_screen.dart';
 import 'screens/tech_hotspots_screen.dart';
 import 'screens/terminal_screen.dart';
 import 'theme/ink_weave_theme.dart';
+import 'theme/ink_weave_tokens.dart';
 import 'widgets/floating_tab_bar.dart';
 import 'widgets/ink_motion.dart';
 
@@ -63,8 +68,15 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
   int _aiPrefillToken = 0;
   String? _learnFocusedTopicId;
   int _learnFocusToken = 0;
+  String? _dictOpenTermId;
+  int _dictOpenTermToken = 0;
   bool _aiKeyMemoryOnly = false;
   late AiEndpointConfig _aiConfig;
+  late RunnerConfig _runnerConfig;
+  bool _autoCheckUpdate = true;
+  bool _checkingUpdate = false;
+  AppReleaseInfo? _latestRelease;
+  bool _hasUpdate = false;
 
   @override
   void initState() {
@@ -92,6 +104,21 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
       model: s?.aiModel ?? 'gpt-4o-mini',
       apiKey: s?.aiApiKey ?? '',
     );
+    _runnerConfig = RunnerConfig(
+      enabled: s?.runnerEnabled ?? false,
+      endpoint: s?.runnerEndpoint ?? '',
+      apiKey: s?.runnerApiKey ?? '',
+    );
+    _autoCheckUpdate = s?.autoCheckUpdate ?? true;
+    if (_autoCheckUpdate && s != null) {
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final elapsed = nowMs - s.lastUpdateCheckMs;
+      if (elapsed > const Duration(hours: 24).inMilliseconds) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _checkForAppUpdate(manual: false);
+        });
+      }
+    }
     _aiKeyMemoryOnly = s?.aiApiKeyStoredInMemoryOnly ?? false;
     if (_aiKeyMemoryOnly) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -99,6 +126,75 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
         _showToast('安全存储不可用，API Key 仅保留在当前会话内存中，请重新保存接口配置');
       });
     }
+  }
+
+  Future<void> _checkForAppUpdate({required bool manual}) async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    final result = await AppUpdateService().checkForUpdate(
+      currentVersion: InkWeaveTokens.documentVersion,
+    );
+    if (!mounted) return;
+    if (result.status != AppUpdateStatus.failed) {
+      widget.store?.setLastUpdateCheckMs(DateTime.now().millisecondsSinceEpoch);
+    }
+    final isNewAvailable = result.status == AppUpdateStatus.updateAvailable &&
+        result.release != null;
+    setState(() {
+      _checkingUpdate = false;
+      if (result.status != AppUpdateStatus.failed) {
+        if (result.release != null) _latestRelease = result.release;
+        _hasUpdate = isNewAvailable;
+      }
+    });
+    final hasUpdate = isNewAvailable;
+    if (hasUpdate) {
+      final release = result.release!;
+      if (manual) {
+        final ctx = _navKey.currentContext;
+        if (ctx != null && ctx.mounted) {
+          ProfileScreen.showUpdateSheet(
+            ctx,
+            release: release,
+            onDownloadApk: _downloadApk,
+            onOpenReleasePage: () => _openExternalHttpsUrl(release.htmlUrl),
+          );
+        }
+      } else {
+        _showToast('发现新版本 ${release.tagName}，可前往「我的」下载 APK');
+      }
+    } else if (manual) {
+      if (result.status == AppUpdateStatus.upToDate) {
+        _showToast('当前已是最新版本（${InkWeaveTokens.documentVersion}）');
+      } else {
+        _showToast(result.message ?? '检查更新失败，请稍后重试');
+      }
+    }
+  }
+
+  Future<void> _openExternalHttpsUrl(String url) async {
+    if (!GitHubEasyCodeRepo.isSafeHttpsUrl(url)) {
+      _showToast('仅允许打开安全的 HTTPS 链接');
+      return;
+    }
+    try {
+      final ok = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok && mounted) {
+        _showToast('未能拉起系统下载器，请手动打开 GitHub Releases');
+      }
+    } catch (_) {
+      if (mounted) {
+        _showToast('拉起系统下载器异常，请手动打开 GitHub Releases');
+      }
+    }
+  }
+
+  void _downloadApk(AppReleaseAsset asset) {
+    _showToast('正在拉起下载：${asset.name}');
+    _openExternalHttpsUrl(asset.downloadUrl);
   }
 
   Future<void> _hydrateBundledSeed() async {
@@ -231,8 +327,16 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
           store: widget.store,
           onAskAiAboutHotspot: _askAiAboutHotspot,
           onOpenPack: (_) => _openCatalog(),
+          topicNotes: _topicNotes,
           onSaveNote: (key, note) {
-            setState(() => _topicNotes[key] = note);
+            setState(() {
+              final trimmed = note.trim();
+              if (trimmed.isEmpty) {
+                _topicNotes.remove(key);
+              } else {
+                _topicNotes[key] = trimmed;
+              }
+            });
             widget.store?.setTopicNotes(_topicNotes);
           },
         ),
@@ -289,6 +393,7 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 enabled: _selectedIndex == 0,
                 child: LearnScreen(
                 topics: pack?.topics,
+                terms: pack?.terms,
                 edges: pack?.edges ?? const [],
                 activePackTitle: pack?.titleZh,
                 masteredIds: _masteredIds,
@@ -297,8 +402,11 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 lessonsByTopicId: _lessonsByTopicId,
                 onOpenLesson: _openLesson,
                 onOpenDictTab: (termId) {
-                  setState(() => _selectedIndex = 1);
-                  _showToast('已切换至词典，可搜索「$termId」复习');
+                  setState(() {
+                    _dictOpenTermId = termId;
+                    _dictOpenTermToken += 1;
+                    _selectedIndex = 1;
+                  });
                 },
                 onRateReview: (id, grade) {
                   final next = ReviewScheduler.schedule(
@@ -413,11 +521,27 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 },
                 onAskAiAboutTerm: _askAiAboutTerm,
                 onShowToast: _showToast,
+                externalOpenTermId: _dictOpenTermId,
+                externalOpenTermToken: _dictOpenTermToken,
               ),
               TerminalScreen(
                 examples: pack?.examples,
                 activePackId: _activePackId,
                 aiConfig: _aiConfig,
+                runnerBackend: RemoteSandboxRunnerBackend(config: _runnerConfig),
+                runnerConfig: _runnerConfig,
+                onSaveRunnerConfig: (cfg) async {
+                  setState(() => _runnerConfig = cfg);
+                  widget.store?.setRunnerEnabled(cfg.enabled);
+                  widget.store?.setRunnerEndpoint(cfg.endpoint);
+                  await widget.store?.setRunnerApiKey(cfg.apiKey);
+                  if (!mounted) return;
+                  if (widget.store?.runnerApiKeyStoredInMemoryOnly ?? false) {
+                    _showToast('安全存储不可用，沙箱 API Key 仅在当前会话内存中保留');
+                  } else {
+                    _showToast(cfg.isConfigured ? '已启用远端代码沙箱' : '已切换为本地规则引擎');
+                  }
+                },
                 injectedExample: _injectedDrillExample,
                 injectedLanguage: _injectedDrillLanguage,
                 injectedValidationMode: _injectedDrillValidationMode,
@@ -479,6 +603,17 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                   setState(() => _reduceMotion = v);
                   widget.store?.setReduceMotion(v);
                 },
+                autoCheckUpdate: _autoCheckUpdate,
+                onToggleAutoCheckUpdate: (v) {
+                  setState(() => _autoCheckUpdate = v);
+                  widget.store?.setAutoCheckUpdate(v);
+                },
+                latestRelease: _latestRelease,
+                hasUpdate: _hasUpdate,
+                checkingUpdate: _checkingUpdate,
+                onCheckUpdate: () => _checkForAppUpdate(manual: true),
+                onDownloadApk: _downloadApk,
+                onOpenReleasePage: _openExternalHttpsUrl,
                 onOpenHotspots: _openHotspots,
                 onOpenCatalog: _openCatalog,
                 onResetProgress: () {

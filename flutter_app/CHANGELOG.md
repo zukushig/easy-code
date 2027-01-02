@@ -1,5 +1,26 @@
 # 更新日志
 
+## 3.4.1 (2027-01-02)
+- P0 修复：`TechHotspotsScreen._notes` 改为 `late final` 清零 `prefer_final_fields`（并通过 `didUpdateWidget` 与父级同步、删除笔记加二次确认）。
+- P2 修复：
+  - `ProfileScreen` 头部 Row 与每日目标 Row 增加 `Expanded` / `ellipsis`，消除 360dp + 1.6x 大字号溢出；补传 `onOpenReleasePage` 兜底无 APK 资产的 Release 抽屉。
+  - `CodeSymbolBar.applyKey` 修复文档首字符为 `\n` 且光标在 `0` 时按 `↵` 触发 `RangeError` 的边界崩溃。
+  - `main.dart` 自动更新失败不再写入 24h 冷却时间、不清空已知有更新标记，且 `launchUrl` 补 `try/catch`。
+  - `AppUpdateService` 识别 `app-release.apk` 为「通用包（全架构）」并流式限制响应体上限（2 MiB）。
+  - `RemoteSandboxRunnerBackend` 共享单次 `12s` 总超时（send + read），超时主动取消流订阅，User-Agent 更新至 `3.4.1`。
+- 测试：补充首行 `\n` 光标 0 换行回归测试与 `app-release.apk` 识别测试。
+
+## 3.4.0 (2027-01-02)
+- 我的页自动检测更新与 APK 下载：新增 `AppUpdateService`（HTTPS-only、禁用重定向、零额外原生插件），启动时按 24 小时冷却静默检查 `zukushig/easy-code` GitHub Releases 最新版；`ProfileScreen` 新增「自动检测更新」开关与「检查更新」入口，发现新版本弹出更新说明与 ABI 分包（`arm64-v8a` / `universal` / `armeabi-v7a` / `x86_64`）列表，点击经系统浏览器拉取下载。
+- 测试：新增 `test/v340_update_test.dart` 覆盖语义化版本比较、APK 排序/HTTPS 过滤与 MockClient 检查更新流程。
+
+## 3.3.0 (2027-01-02)
+- UI 打磨（基于真机截图）：`TextInputDialog` 改用玄猫黑白 `focusedBorder` / `enabledBorder`，消除默认蓝色焦点框；镜像源弹窗精简占位符并补 `helperText`；知识包目录错误横幅改为上文下右按钮纵向排布；AI 接口弹窗 `API Key` 标签精简防截断，预设标签单行等宽排布，`测试连接` 按钮撑满宽度。
+- 热点学习笔记闭环：`TechHotspotsScreen` 新增 AppBar「热点笔记」角标入口与底部管理抽屉，支持查看、复制、编辑与删除 `hotspot:*` 笔记，并在阅读抽屉直接显示「查看 / 编辑笔记」。
+- 复习队列术语直达：`ReviewQueueSheet` 支持展示当前知识包术语中文名，`DictScreen` 支持按 `term.id` 检索并通过 `externalOpenTermId/Token` 自动打开对应词条详情抽屉。
+- 远端代码沙箱接入与安全加固：`RemoteSandboxRunnerBackend` 禁用 HTTP 重定向（防 Bearer Token 泄露）、流式限制响应体上限（默认 128 KiB），`LocalStore` 通过 `FlutterSecureStorage` 持久化沙箱 Key，`TerminalScreen` 新增「沙箱」配置弹窗并接入动态后端。
+- 测试：补充重定向拒绝、响应体超限、智能换行缩进与 `CodeSymbolBar` Widget 交互测试。
+
 ## 3.2.2 (2027-01-02)
 - P0 修复（基于 Flutter 3.50.4 实测报告清零全部编译错误与分析告警）：
   - `lib/widgets/review_queue_sheet.dart`：`InkWeaveTokens.radiusCard` → `InkWeaveTokens.radiusLarge`。

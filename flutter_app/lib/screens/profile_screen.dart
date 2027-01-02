@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import '../data/app_update_service.dart';
 import '../data/bundled_assets.dart';
 import '../data/github_easy_code_repo.dart';
 import '../data/seed_data.dart';
@@ -29,6 +30,14 @@ class ProfileScreen extends StatelessWidget {
     this.onClearCaches,
     this.onExportBackup,
     this.onImportBackup,
+    this.autoCheckUpdate = true,
+    this.onToggleAutoCheckUpdate,
+    this.latestRelease,
+    this.hasUpdate = false,
+    this.checkingUpdate = false,
+    this.onCheckUpdate,
+    this.onDownloadApk,
+    this.onOpenReleasePage,
   });
 
   final bool darkTheme;
@@ -49,6 +58,163 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback? onClearCaches;
   final String Function()? onExportBackup;
   final Future<bool> Function(String raw)? onImportBackup;
+  final bool autoCheckUpdate;
+  final ValueChanged<bool>? onToggleAutoCheckUpdate;
+  final AppReleaseInfo? latestRelease;
+  final bool hasUpdate;
+  final bool checkingUpdate;
+  final VoidCallback? onCheckUpdate;
+  final ValueChanged<AppReleaseAsset>? onDownloadApk;
+  final ValueChanged<String>? onOpenReleasePage;
+
+  /// 弹出版本更新说明与 APK 分包下载选择抽屉。
+  static Future<void> showUpdateSheet(
+    BuildContext context, {
+    required AppReleaseInfo release,
+    required ValueChanged<AppReleaseAsset> onDownloadApk,
+    VoidCallback? onOpenReleasePage,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final scheme = Theme.of(ctx).colorScheme;
+        final textTheme = Theme.of(ctx).textTheme;
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.82,
+          ),
+          decoration: BoxDecoration(
+            color: Theme.of(ctx).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(InkWeaveTokens.radiusLarge),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: scheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '发现新版本 ${release.tagName}',
+                            style: textTheme.titleMedium,
+                          ),
+                          Text(
+                            '当前 ${InkWeaveTokens.documentVersion} · 点击对应安装包拉取下载',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: '关闭',
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  children: [
+                    if (release.body.isNotEmpty) ...[
+                      GroupedCard(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('更新内容', style: textTheme.titleSmall),
+                            const SizedBox(height: 6),
+                            SelectableText(
+                              release.body,
+                              style: textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (release.apkAssets.isNotEmpty)
+                      GroupedCard(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < release.apkAssets.length; i++) ...[
+                              if (i > 0) const GroupedSeparator(),
+                              ListTile(
+                                title: Text(
+                                  release.apkAssets[i].abiLabel,
+                                  style: textTheme.bodyLarge,
+                                ),
+                                subtitle: Text(
+                                  [
+                                    release.apkAssets[i].name,
+                                    if (release.apkAssets[i].sizeLabel.isNotEmpty)
+                                      release.apkAssets[i].sizeLabel,
+                                  ].join(' · '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodySmall,
+                                ),
+                                trailing: const Icon(
+                                  Icons.download_rounded,
+                                  size: 20,
+                                ),
+                                onTap: () {
+                                  Navigator.of(ctx).pop();
+                                  onDownloadApk(release.apkAssets[i]);
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                      )
+                    else if (onOpenReleasePage != null)
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(ctx).pop();
+                            onOpenReleasePage();
+                          },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, InkWeaveTokens.minTouch),
+                            shape: const StadiumBorder(),
+                          ),
+                          icon: const Icon(Icons.open_in_new, size: 17),
+                          label: const Text('前往 Release 页面下载'),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,8 +239,9 @@ class ProfileScreen extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
+            Expanded(
+              child: Row(
+                children: [
                 Container(
                   width: InkWeaveTokens.minTouch,
                   height: InkWeaveTokens.minTouch,
@@ -108,15 +275,29 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('我的', style: textTheme.displayLarge),
-                    Text(InkWeaveTokens.brandName, style: textTheme.bodySmall),
-                  ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '我的',
+                        style: textTheme.displayLarge,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        InkWeaveTokens.brandName,
+                        style: textTheme.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
               ],
+              ),
             ),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
@@ -165,7 +346,15 @@ class ProfileScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('每日学习目标', style: textTheme.titleMedium),
+                  Expanded(
+                    child: Text(
+                      '每日学习目标',
+                      style: textTheme.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Text(
                     dailyStudiedCount >= goal
                         ? '已达成'
@@ -315,6 +504,79 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
         ),
+        if (onCheckUpdate != null || onToggleAutoCheckUpdate != null) ...[
+          const SizedBox(height: 16),
+          GroupedCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                if (onToggleAutoCheckUpdate != null) ...[
+                  SwitchListTile(
+                    title: Text('自动检测更新', style: textTheme.bodyLarge),
+                    subtitle: Text(
+                      '启动时静默检查 GitHub Release 新版本',
+                      style: textTheme.bodySmall,
+                    ),
+                    value: autoCheckUpdate,
+                    onChanged: onToggleAutoCheckUpdate,
+                  ),
+                  if (onCheckUpdate != null) const GroupedSeparator(),
+                ],
+                if (onCheckUpdate != null)
+                  ListTile(
+                    title: Text('检查更新', style: textTheme.bodyLarge),
+                    subtitle: Text(
+                      checkingUpdate
+                          ? '正在检查 GitHub Release…'
+                          : (hasUpdate && latestRelease != null
+                              ? '发现新版本 ${latestRelease!.tagName}（点击拉取 APK）'
+                              : '当前 ${InkWeaveTokens.documentVersion}'),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: hasUpdate
+                            ? (darkTheme
+                                ? InkWeaveTokens.darkError
+                                : InkWeaveTokens.lightError)
+                            : null,
+                      ),
+                    ),
+                    trailing: checkingUpdate
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Badge(
+                            isLabelVisible: hasUpdate,
+                            child: const Icon(
+                              Icons.system_update_outlined,
+                              size: 20,
+                            ),
+                          ),
+                    onTap: checkingUpdate
+                        ? null
+                        : () {
+                            if (hasUpdate &&
+                                latestRelease != null &&
+                                onDownloadApk != null) {
+                              ProfileScreen.showUpdateSheet(
+                                context,
+                                release: latestRelease!,
+                                onDownloadApk: onDownloadApk!,
+                                onOpenReleasePage: onOpenReleasePage == null
+                                    ? null
+                                    : () => onOpenReleasePage!(
+                                          latestRelease!.htmlUrl,
+                                        ),
+                              );
+                            } else {
+                              onCheckUpdate!();
+                            }
+                          },
+                  ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         GroupedCard(
           padding: const EdgeInsets.all(16),

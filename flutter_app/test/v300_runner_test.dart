@@ -96,4 +96,49 @@ void main() {
     final res = await runner.execute(code: 'print(1)', language: 'python');
     expect(res.engineLabel, contains('HTTP 503'));
   });
+
+  test('RemoteSandboxRunnerBackend rejects 3xx redirects to protect API key',
+      () async {
+    bool? followedRedirects;
+    final client = MockClient((req) async {
+      followedRedirects = req.followRedirects;
+      return http.Response(
+        '',
+        302,
+        headers: {'location': 'https://evil.example.com/steal'},
+      );
+    });
+    final runner = RemoteSandboxRunnerBackend(
+      config: const RunnerConfig(
+        endpoint: 'https://sandbox.example.com/run',
+        apiKey: 'secret-token',
+        enabled: true,
+      ),
+      client: client,
+    );
+    final res = await runner.execute(code: 'print(1)', language: 'python');
+    expect(followedRedirects, isFalse);
+    expect(res.engineLabel, contains('已拒绝重定向(302)'));
+  });
+
+  test('RemoteSandboxRunnerBackend caps oversized streaming response body',
+      () async {
+    final bigPayload = 'a' * 2048;
+    final client = MockClient.streaming((req, bodyStream) async {
+      return http.StreamedResponse(
+        Stream<List<int>>.fromIterable([utf8.encode(bigPayload)]),
+        200,
+      );
+    });
+    final runner = RemoteSandboxRunnerBackend(
+      config: const RunnerConfig(
+        endpoint: 'https://sandbox.example.com/run',
+        enabled: true,
+      ),
+      client: client,
+      maxResponseBytes: 512,
+    );
+    final res = await runner.execute(code: 'print(1)', language: 'python');
+    expect(res.engineLabel, contains('响应过大'));
+  });
 }

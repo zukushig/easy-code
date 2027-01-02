@@ -39,17 +39,34 @@ class LocalStore {
   static const _kAiModel = 'pref_ai_model';
   static const _kAiApiKey = 'pref_ai_api_key';
   static const _kSecureAiApiKey = 'codetree_ai_api_key';
+  static const _kRunnerEnabled = 'pref_runner_enabled';
+  static const _kRunnerEndpoint = 'pref_runner_endpoint';
+  static const _kSecureRunnerApiKey = 'codetree_runner_api_key';
+  static const _kAutoCheckUpdate = 'pref_auto_check_update';
+  static const _kLastUpdateCheckMs = 'state_last_update_check_ms';
 
   static const int backupSchemaVersion = 1;
 
   String _aiApiKeyCache = '';
   bool _aiApiKeyInMemoryOnly = false;
+  String _runnerApiKeyCache = '';
+  bool _runnerApiKeyInMemoryOnly = false;
 
   static Future<LocalStore> open() async {
     final prefs = await SharedPreferences.getInstance();
     final store = LocalStore._(prefs);
     await store._loadAiApiKey();
+    await store._loadRunnerApiKey();
     return store;
+  }
+
+  Future<void> _loadRunnerApiKey() async {
+    try {
+      _runnerApiKeyCache =
+          await _secureStorage.read(key: _kSecureRunnerApiKey) ?? '';
+    } catch (_) {
+      // 测试环境或系统安全存储不可用时回退到内存值。
+    }
   }
 
   /// 从安全存储读取 API Key，并把旧版明文偏好中的 Key 迁移到安全存储。
@@ -267,6 +284,41 @@ class LocalStore {
       }
     }
   }
+
+  bool get runnerEnabled => _prefs.getBool(_kRunnerEnabled) ?? false;
+  Future<void> setRunnerEnabled(bool value) =>
+      _prefs.setBool(_kRunnerEnabled, value);
+
+  String get runnerEndpoint => _prefs.getString(_kRunnerEndpoint) ?? '';
+  Future<void> setRunnerEndpoint(String value) =>
+      _prefs.setString(_kRunnerEndpoint, value.trim());
+
+  String get runnerApiKey => _runnerApiKeyCache;
+  bool get runnerApiKeyStoredInMemoryOnly => _runnerApiKeyInMemoryOnly;
+
+  Future<void> setRunnerApiKey(String value) async {
+    final clean = value.trim();
+    _runnerApiKeyCache = clean;
+    try {
+      if (clean.isEmpty) {
+        await _secureStorage.delete(key: _kSecureRunnerApiKey);
+      } else {
+        await _secureStorage.write(key: _kSecureRunnerApiKey, value: clean);
+      }
+      _runnerApiKeyInMemoryOnly = false;
+    } catch (_) {
+      // 系统安全存储不可用时绝不写入明文 SharedPreferences，仅保留当前会话内存态。
+      _runnerApiKeyInMemoryOnly = clean.isNotEmpty;
+    }
+  }
+
+  bool get autoCheckUpdate => _prefs.getBool(_kAutoCheckUpdate) ?? true;
+  Future<void> setAutoCheckUpdate(bool value) =>
+      _prefs.setBool(_kAutoCheckUpdate, value);
+
+  int get lastUpdateCheckMs => _prefs.getInt(_kLastUpdateCheckMs) ?? 0;
+  Future<void> setLastUpdateCheckMs(int value) =>
+      _prefs.setInt(_kLastUpdateCheckMs, value);
 
   /// 清理远端下载与索引缓存，不删除学习进度、收藏与节点笔记。
   Future<void> clearContentCaches() async {
