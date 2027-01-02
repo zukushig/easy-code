@@ -1,0 +1,164 @@
+name: Sync v3.11.2 snapshot
+
+on:
+  push:
+    paths:
+      - .github/workflows/sync-v3112.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-v3112
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Back up canonical repo-side assets
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/canonical
+          cp .github/workflows/flutter-build.yml /tmp/canonical/flutter-build.yml
+          cp flutter_app/workflows/flutter-build.yml /tmp/canonical/mirror-flutter-build.yml
+          cp flutter_app/test/v2349_improvements_test.dart /tmp/canonical/v2349_improvements_test.dart
+          cp flutter_app/assets/data/catalog-index.json /tmp/canonical/catalog-index.json
+          cp -a flutter_app/assets/data/core.seed /tmp/canonical/core.seed
+          sha256sum .github/workflows/flutter-build.yml flutter_app/workflows/flutter-build.yml flutter_app/test/v2349_improvements_test.dart flutter_app/assets/data/catalog-index.json | tee /tmp/canonical/before.sha
+
+      - name: Download and verify v3.11.2 overlay
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-delay 3 -o /tmp/overlay-v3112.zip "https://aka.doubaocdn.com/s/2CZ8CAoA20"
+          echo "8f4aab304ab23e6813594a5e230d0e58c0c7a37f164a8abb1653eb6123646978  /tmp/overlay-v3112.zip" | sha256sum -c -
+          unzip -l /tmp/overlay-v3112.zip
+
+      - name: Apply overlay onto flutter_app and README
+        run: |
+          set -euo pipefail
+          unzip -oq /tmp/overlay-v3112.zip -d .
+
+      - name: Restore canonical repo-side assets (P1)
+        run: |
+          set -euo pipefail
+          cp /tmp/canonical/flutter-build.yml .github/workflows/flutter-build.yml
+          cp /tmp/canonical/mirror-flutter-build.yml flutter_app/workflows/flutter-build.yml
+          cp /tmp/canonical/v2349_improvements_test.dart flutter_app/test/v2349_improvements_test.dart
+          cp /tmp/canonical/catalog-index.json flutter_app/assets/data/catalog-index.json
+          rm -rf flutter_app/assets/data/core.seed
+          cp -a /tmp/canonical/core.seed flutter_app/assets/data/core.seed
+
+      - name: Regenerate catalog index and validate snapshot
+        run: |
+          set -euo pipefail
+          python3 scripts/generate_catalog_index.py
+          cp content/catalog-index.json flutter_app/assets/data/catalog-index.json
+          python3 - <<'PYCHECK'
+          import hashlib
+          import json
+          import pathlib
+          import sys
+
+          root = pathlib.Path('.')
+
+          def sha(p):
+              return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
+
+          failures = []
+
+          def expect(label, cond):
+              print(('OK   ' if cond else 'FAIL ') + label)
+              if not cond:
+                  failures.append(label)
+
+          # Canonical repo-side assets must stay byte-identical to main.
+          expect('flutter-build.yml unchanged', sha('.github/workflows/flutter-build.yml') == '4ee1e6f89923c7406009455f021887fe4af2c67c8a7d94e09ebb9ea269ea942e')
+          expect('workflow mirror identical', sha('flutter_app/workflows/flutter-build.yml') == sha('.github/workflows/flutter-build.yml'))
+          expect('v2349_improvements_test.dart unchanged', sha('flutter_app/test/v2349_improvements_test.dart') == 'a0a8ac5ea380098a7c58989ca642d19a667afa09de94870472832c5ae1b631fb')
+          expect('catalog-index.json canonical', sha('content/catalog-index.json') == sha('flutter_app/assets/data/catalog-index.json') == '757a1aa4f455532aeda91bca0ae2923814ae4d89ecacb4bff7f3412ff3debe57')
+          totals = json.loads(pathlib.Path('flutter_app/assets/data/catalog-index.json').read_text())['totals']
+          expect('catalog totals 550 packs / 4861 terms', totals['packs'] == 550 and totals['topics'] == 1650 and totals['terms'] == 4861 and totals['edges'] == 1099)
+
+          # Canonical core.seed snapshot untouched.
+          canonical_seed = {
+              'edges.json': '735368ef6062e99f339fe0d8ac5222c35cf0be692c2e21c04b32a5ecb15361c2',
+              'examples.json': 'df8f6b6fe1b1ce74cd3f553506e42432b405e7bd573444d50cfaba5dfde1b8c2',
+              'lessons.json': '15e45f8dcf925f0375a0b7de196d42c945584fcacf827e10cb31e77260f0d92b',
+              'LICENSE': '79b5388df17a09c348b6e582ecd88e2f66ff5db8b8ffc5ce131aad8ba1d9473b',
+              'live-feed.json': '479218d27a74209b3df29e9596f1993def9566873ec516e8a86c63a36d8a5245',
+              'manifest.json': 'e009b1c53f3af6c8ecb1a049e960161b9e0851f83c1a316070dd8a65b65bb670',
+              'paths.json': 'faf484178bb88e17b8a61f7d50063c3df5425f997b6650854f34efdf09f15863',
+              'terms.json': '398442f787d90b31834ec53b6b1c23a1f216df9a525afd96eb4ac0c2cd4691ac',
+              'topics.json': '870ff0c51c31c420e364864b32b4084341bf80883ebe3369befd3c4a7ac9894a',
+          }
+          for name, digest in canonical_seed.items():
+              expect(f'core.seed/{name} canonical', sha(f'flutter_app/assets/data/core.seed/{name}') == digest)
+
+          # Preview icons remain the ink-wash master icon (CI copies these before build).
+          expect('design/previews/icon-1024.png ink-wash', sha('design/previews/icon-1024.png') == 'c6e55b349d01619698f645d59d2d3b957ac3f8951f9424ae397e017be5bea803')
+          expect('design/previews/icon-512.png ink-wash', sha('design/previews/icon-512.png') == 'a187cd70fb6e2eb0aba74b801ba47eacdbc62e9d21d870f7150e169fee060829')
+          expect('design/previews/icon-192.png ink-wash', sha('design/previews/icon-192.png') == '7d01cf99c7fcf929c9f72f4d8c441fbd52ed87abbc0a0f8d261d65aeb74a91f5')
+
+          # v3.11.2 payload assertions.
+          pubspec = pathlib.Path('flutter_app/pubspec.yaml').read_text()
+          expect('pubspec version 3.11.2+31102', 'version: 3.11.2+31102' in pubspec)
+          expect('pubspec registers InkWeaveSerif font', 'family: InkWeaveSerif' in pubspec and 'assets/fonts/InkWeaveSerifSC-Bold.otf' in pubspec)
+          for path in [
+              'flutter_app/lib/widgets/ink_line_icons.dart',
+              'flutter_app/lib/widgets/ink_inline_text.dart',
+              'flutter_app/assets/fonts/InkWeaveSerifSC-Bold.otf',
+              'flutter_app/assets/fonts/LICENSE-OFL.txt',
+              'flutter_app/test/v380_ui_polish_test.dart',
+          ]:
+              expect(f'exists {path}', pathlib.Path(path).is_file())
+          tokens = json.loads(pathlib.Path('flutter_app/assets/tokens/tokens.json').read_text())
+          expect('tokens standardMs == 300', tokens['motion']['standardMs'] == 300)
+          expect('tokens dark rimTop updated', tokens['color']['dark']['rimTop'] == '#1FF2EDE3' and tokens['color']['dark']['rimBottom'] == '#08F2EDE3')
+          expect('tokens light searchHighlight updated', tokens['color']['light']['searchHighlight'] == '#242F5C78')
+          expect('InkWeaveTokens.packCount == 550', 'static const int packCount = 550;' in pathlib.Path('flutter_app/lib/theme/ink_weave_tokens.dart').read_text())
+          expect('floating tab bar uses Center(heightFactor: 1)', 'heightFactor: 1,' in pathlib.Path('flutter_app/lib/widgets/floating_tab_bar.dart').read_text())
+          expect('v250 test standardMs == 300', "['standardMs'], 300" in pathlib.Path('flutter_app/test/v250_upgrade_test.dart').read_text())
+          expect('root README v3.11.2', '当前版本：**v3.11.2**' in pathlib.Path('README.md').read_text() and 'version: 3.11.2+31102' in pathlib.Path('README.md').read_text() and '当前为 `v3.11.2`' in pathlib.Path('README.md').read_text())
+          expect('flutter_app README v3.11.2', '`v3.11.2+31102`' in pathlib.Path('flutter_app/README.md').read_text() and '126 项' in pathlib.Path('flutter_app/README.md').read_text())
+          expect('flutter_app CHANGELOG top 3.11.2', pathlib.Path('flutter_app/CHANGELOG.md').read_text().splitlines()[2].strip() == '## 3.11.2 (2027-01-02)')
+
+          # Make sure nothing under the preserved paths was touched by the commit.
+          expect('no stray files in flutter_app/workflows changed', sha('flutter_app/workflows/flutter-build.yml') == '4ee1e6f89923c7406009455f021887fe4af2c67c8a7d94e09ebb9ea269ea942e')
+          if failures:
+              print('VALIDATION FAILED:', failures)
+              sys.exit(1)
+          print('ALL VALIDATIONS PASSED')
+          PYCHECK
+
+      - name: Commit snapshot and push to main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A flutter_app README.md design/previews
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "feat(flutter): sync v3.11.2 snapshot (paper-ink tokens, InkWeaveSerif, 1.5px ink-line icons)"
+            git push origin HEAD:main
+          fi
+          git log -1 --stat | head -60
+
+      - name: Dispatch Flutter Cloud Build for v3.11.2
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh workflow run flutter-build.yml --ref main
+          sleep 5
+          gh run list --workflow=flutter-build.yml --branch main --limit 3 --json databaseId,status,conclusion,headSha,createdAt,displayTitle
