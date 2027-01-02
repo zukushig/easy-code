@@ -4,7 +4,7 @@
 
 - 当前版本：**v3.2.2**（Flutter 跨端版 `flutter_app/`，`version: 3.2.2+30202`）
 - 文档版本：v3.2.2
-- 知识内容：离线知识包目录索引收录 **564 套知识包**（另有内置种子包 `core.seed`），共 1,692 个主题、4,984 条术语、1,692 个双语示例、1,128 条关系、564 条学习路径（数据来自 `flutter_app/assets/data/catalog-index.json` 的 `totals`，该快照由根仓库 `python3 scripts/generate_catalog_index.py` 重新生成并与 `content/seed/core.seed/` 同步）
+- 知识内容：离线知识包目录索引收录 **550 套知识包**（含内置种子包 `core.seed`），共 1,650 个主题、4,861 条术语、1,650 个双语示例、1,099 条关系、550 条学习路径（数据来自 `flutter_app/assets/data/catalog-index.json` 的 `totals`，该快照由根仓库 `python3 scripts/generate_catalog_index.py` 重新生成并与 `content/seed/core.seed/` 同步）
 - 交付平台：Android 手机（APK）；Flutter 工程同时保留跨端扩展空间
 - 首个里程碑：可离线使用的学习 MVP
 
@@ -32,7 +32,7 @@
 - `lib/screens/` — 学习、词典、终端、AI、我的、科技热点、知识包目录 7 个页面
 - `lib/data/pack_catalog_service.dart` — 远端 `catalog-index.json` 目录与单包内容下载解析（HTTP 状态校验、路径穿越防护、`manifest.json` SHA-256 / 字节数校验；目录与单包均按「自定义镜像 → GitHub Raw → jsDelivr GitHub CDN」多源回退，单源 12s 超时，SHA-256 校验失败立即中止不回退）
 - `lib/data/github_easy_code_repo.dart` — 从本仓库拉取科技热点（ETag 规范化与 HTTPS 安全校验）
-- `lib/data/bundled_assets.dart` — 内置种子知识包、564 套目录索引与热点数据的离线加载（`catalog-index.json` 与 `core.seed/` 与根仓库内容快照同步），断网首屏可交互；品牌图标随浅色 / 深色主题切换
+- `lib/data/bundled_assets.dart` — 内置种子知识包、550 套目录索引与热点数据的离线加载（`catalog-index.json` 与 `core.seed/` 与根仓库内容快照同步），断网首屏可交互；品牌图标随浅色 / 深色主题切换
 - `lib/data/local_store.dart` — `SharedPreferences` 本地持久化（学习进度、已读热点等），API Key 使用系统安全存储，备份导入带 schema 校验与失败回滚
 - `lib/data/ai_chat_service.dart` — OpenAI 兼容 AI 助手（SSE 流式输出、非流式 JSON 自动回退、连通性测试）
 - `lib/data/code_workbench_engine.dart` — 代码工作台本地运行与规则判题、AI 诊断

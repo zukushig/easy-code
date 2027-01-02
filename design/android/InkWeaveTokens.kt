@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 object InkWeaveTokens {
     const val DOCUMENT_VERSION = "v2.3.24"
     const val BRAND_NAME = "玄猫格致 InkWeave"
-    const val PACK_COUNT = 564
+    const val PACK_COUNT = 550
 
     object LightColor {
         val Background = 0xFFF5F5F7

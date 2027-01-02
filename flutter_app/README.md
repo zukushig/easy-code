@@ -13,7 +13,7 @@
 - `lib/data/github_easy_code_repo.dart` — GitHub `zukushig/easy-code` 热点拉取（ETag 规范化与 HTTPS 安全校验）
 - `lib/data/pack_catalog_service.dart` — 远端 `catalog-index.json` 目录与单包严格下载（HTTP 状态校验、路径白名单、manifest SHA-256 校验）；目录与单包均按「自定义镜像 → GitHub Raw → jsDelivr GitHub CDN」多源回退，单源 12s 超时，SHA-256 校验失败立即中止不回退
 - `lib/data/local_store.dart` — `SharedPreferences` 本地持久化（学习进度、已读热点、镜像源等）；API Key 使用系统安全存储；备份基于 schema 校验后原子导入、失败自动回滚
-- `lib/data/bundled_assets.dart` — 内置 `core.seed` 种子包、564 套目录索引与离线热点加载（`assets/data/catalog-index.json` 与 `core.seed/` 与根仓库 `content/` 快照保持同步）；`brandIcon192/512(brightness)`、`iconDark*`、`iconForeground*` 品牌图标随明暗主题切换
+- `lib/data/bundled_assets.dart` — 内置 `core.seed` 种子包、550 套目录索引与离线热点加载（`assets/data/catalog-index.json` 与 `core.seed/` 与根仓库 `content/` 快照保持同步）；`brandIcon192/512(brightness)`、`iconDark*`、`iconForeground*` 品牌图标随明暗主题切换
 - `lib/data/ai_chat_service.dart` — OpenAI 兼容对话客户端（SSE 流式 `streamAsk`、非流式自动回退、连通性测试、错误分类）
 - `lib/data/code_workbench_engine.dart` — 代码工作台本地运行、规则判题（`exact` / `contains` / `regex` / `free`）与 AI 诊断
 - `lib/data/review_scheduler.dart` — FSRS 启发式间隔复习调度与四档间隔预览
