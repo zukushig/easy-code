@@ -8,15 +8,27 @@ class InkWeaveTheme {
     const scheme = ColorScheme.light(
       primary: InkWeaveTokens.lightTextPrimary,
       onPrimary: InkWeaveTokens.lightSurface,
+      primaryContainer: InkWeaveTokens.lightSurfaceSecondary,
+      onPrimaryContainer: InkWeaveTokens.lightTextPrimary,
       secondary: InkWeaveTokens.lightTextSecondary,
       onSecondary: InkWeaveTokens.lightSurface,
+      secondaryContainer: InkWeaveTokens.lightSurfaceSecondary,
+      onSecondaryContainer: InkWeaveTokens.lightTextPrimary,
       tertiary: InkWeaveTokens.lightFocus,
+      onTertiary: InkWeaveTokens.lightSurface,
+      tertiaryContainer: InkWeaveTokens.lightSurfaceSecondary,
+      onTertiaryContainer: InkWeaveTokens.lightTextPrimary,
       error: InkWeaveTokens.lightError,
+      onError: InkWeaveTokens.lightSurface,
       surface: InkWeaveTokens.lightSurface,
       onSurface: InkWeaveTokens.lightTextPrimary,
       onSurfaceVariant: InkWeaveTokens.lightTextSecondary,
       outline: InkWeaveTokens.lightBorder,
       outlineVariant: InkWeaveTokens.lightSeparator,
+      surfaceContainerLowest: InkWeaveTokens.lightSurface,
+      surfaceContainerLow: InkWeaveTokens.lightBackground,
+      surfaceContainer: InkWeaveTokens.lightSurfaceSecondary,
+      surfaceContainerHigh: InkWeaveTokens.lightSurfaceSecondary,
       surfaceContainerHighest: InkWeaveTokens.lightSurfaceSecondary,
     );
     return _buildTheme(
@@ -27,15 +39,27 @@ class InkWeaveTheme {
     const scheme = ColorScheme.dark(
       primary: InkWeaveTokens.darkTextPrimary,
       onPrimary: InkWeaveTokens.darkBackground,
+      primaryContainer: InkWeaveTokens.darkSurfaceTertiary,
+      onPrimaryContainer: InkWeaveTokens.darkTextPrimary,
       secondary: InkWeaveTokens.darkTextSecondary,
       onSecondary: InkWeaveTokens.darkBackground,
+      secondaryContainer: InkWeaveTokens.darkSurfaceSecondary,
+      onSecondaryContainer: InkWeaveTokens.darkTextPrimary,
       tertiary: InkWeaveTokens.darkFocus,
+      onTertiary: InkWeaveTokens.darkBackground,
+      tertiaryContainer: InkWeaveTokens.darkSurfaceSecondary,
+      onTertiaryContainer: InkWeaveTokens.darkTextPrimary,
       error: InkWeaveTokens.darkError,
+      onError: InkWeaveTokens.darkBackground,
       surface: InkWeaveTokens.darkSurface,
       onSurface: InkWeaveTokens.darkTextPrimary,
       onSurfaceVariant: InkWeaveTokens.darkTextSecondary,
       outline: InkWeaveTokens.darkBorder,
       outlineVariant: InkWeaveTokens.darkSeparator,
+      surfaceContainerLowest: InkWeaveTokens.darkBackground,
+      surfaceContainerLow: InkWeaveTokens.darkSurface,
+      surfaceContainer: InkWeaveTokens.darkSurfaceSecondary,
+      surfaceContainerHigh: InkWeaveTokens.darkSurfaceTertiary,
       surfaceContainerHighest: InkWeaveTokens.darkSurfaceTertiary,
     );
     return _buildTheme(scheme, InkWeaveTokens.darkBackground, Brightness.dark);
@@ -46,6 +70,7 @@ class InkWeaveTheme {
     Color scaffoldBg,
     Brightness brightness,
   ) {
+    final isDark = brightness == Brightness.dark;
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -57,8 +82,9 @@ class InkWeaveTheme {
         scrolledUnderElevation: 0,
         elevation: 0,
         titleTextStyle: TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w600,
+          fontFamily: InkWeaveTokens.serifFontFamily,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
           color: scheme.onSurface,
         ),
       ),
@@ -67,12 +93,31 @@ class InkWeaveTheme {
         thickness: InkWeaveTokens.separatorWidth,
         space: InkWeaveTokens.separatorWidth,
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return scheme.onPrimary;
+          return isDark
+              ? InkWeaveTokens.darkTextSecondary
+              : InkWeaveTokens.lightTextSecondary;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return scheme.primary;
+          return isDark
+              ? InkWeaveTokens.darkSurfaceTertiary
+              : InkWeaveTokens.lightSurfaceTertiary;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.transparent;
+          return scheme.outline;
+        }),
+      ),
       chipTheme: ChipThemeData(
         backgroundColor: scheme.surface,
-        selectedColor: scheme.surfaceContainerHighest,
+        selectedColor: scheme.primary,
+        checkmarkColor: scheme.onPrimary,
         side: BorderSide(
-          color: scheme.outline.withValues(alpha: 0.4),
-          width: InkWeaveTokens.separatorWidth,
+          color: scheme.outlineVariant,
+          width: 0.75,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(InkWeaveTokens.radiusTag),
@@ -85,31 +130,35 @@ class InkWeaveTheme {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       ),
       textTheme: TextTheme(
+        // 中文不做负字距，避免挤字；仅保留清晰层级。
         displayLarge: TextStyle(
-          fontSize: 34,
-          height: 40 / 34,
-          letterSpacing: -0.6,
+          fontFamily: InkWeaveTokens.serifFontFamily,
+          fontSize: 28,
+          height: 36 / 28,
+          letterSpacing: 0,
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
         ),
         headlineMedium: TextStyle(
-          fontSize: 28,
-          height: 34 / 28,
-          letterSpacing: -0.4,
+          fontFamily: InkWeaveTokens.serifFontFamily,
+          fontSize: 24,
+          height: 32 / 24,
+          letterSpacing: 0,
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
         ),
         titleLarge: TextStyle(
-          fontSize: 22,
-          height: 28 / 22,
-          letterSpacing: -0.25,
-          fontWeight: FontWeight.w600,
+          fontFamily: InkWeaveTokens.serifFontFamily,
+          fontSize: 20,
+          height: 28 / 20,
+          letterSpacing: 0,
+          fontWeight: FontWeight.w700,
           color: scheme.onSurface,
         ),
         titleMedium: TextStyle(
           fontSize: 17,
           height: 24 / 17,
-          letterSpacing: -0.1,
+          letterSpacing: 0,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
@@ -120,8 +169,8 @@ class InkWeaveTheme {
           color: scheme.onSurface,
         ),
         bodyLarge: TextStyle(
-          fontSize: 17,
-          height: 27 / 17,
+          fontSize: 16,
+          height: 26 / 16,
           color: scheme.onSurface,
         ),
         bodyMedium: TextStyle(
@@ -136,21 +185,21 @@ class InkWeaveTheme {
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
         labelLarge: TextStyle(
-          fontSize: 16,
-          height: 22 / 16,
+          fontSize: 15,
+          height: 21 / 15,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
         labelMedium: TextStyle(
           fontSize: 13,
-          height: 16 / 13,
+          height: 17 / 13,
           fontWeight: FontWeight.w500,
           color: scheme.onSurface,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
         labelSmall: TextStyle(
-          fontSize: 11,
-          height: 14 / 11,
+          fontSize: 12,
+          height: 16 / 12,
           fontWeight: FontWeight.w500,
           color: scheme.onSurfaceVariant,
           fontFeatures: const [FontFeature.tabularFigures()],
@@ -164,15 +213,15 @@ class InkWeaveTheme {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(InkWeaveTokens.radiusMedium),
           borderSide: BorderSide(
-            color: scheme.outline.withValues(alpha: 0.45),
-            width: InkWeaveTokens.separatorWidth,
+            color: scheme.outlineVariant,
+            width: 0.75,
           ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(InkWeaveTokens.radiusMedium),
           borderSide: BorderSide(
-            color: scheme.outline.withValues(alpha: 0.45),
-            width: InkWeaveTokens.separatorWidth,
+            color: scheme.outlineVariant,
+            width: 0.75,
           ),
         ),
         focusedBorder: OutlineInputBorder(

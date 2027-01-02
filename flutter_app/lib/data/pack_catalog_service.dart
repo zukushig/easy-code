@@ -65,7 +65,9 @@ class PackCatalogEntry {
         : fallbackPath;
     return PackCatalogEntry(
       packId: packId,
-      titleZh: _extractLocalized(json['title']) ?? _extractLocalized(json['titleZh']) ?? packId,
+      titleZh: _extractLocalized(json['title']) ??
+          _extractLocalized(json['titleZh']) ??
+          packId,
       category: (json['category'] ?? packId.split('.').first).toString(),
       path: relPath,
       topicCount: _safeInt(counts['topics'], _safeInt(json['topicCount'], 6)),
@@ -286,10 +288,9 @@ class PackCatalogService {
         id: (j['id'] ?? '').toString(),
         displayName: PackCatalogEntry._extractLocalized(j['name']) ??
             (j['displayName'] ?? j['term'] ?? '').toString(),
-        definitionZh:
-            PackCatalogEntry._extractLocalized(localizedDefs) ??
-                PackCatalogEntry._extractLocalized(j['definition']) ??
-                '',
+        definitionZh: PackCatalogEntry._extractLocalized(localizedDefs) ??
+            PackCatalogEntry._extractLocalized(j['definition']) ??
+            '',
         aliases: [for (final e in entries) e.text],
         aliasEntries: entries,
         termType: _stringField(j['termType']),
@@ -556,8 +557,7 @@ class PackCatalogService {
         if (actualSha != expected.sha256) {
           throw PackDownloadException('$path 校验失败：SHA-256 与 manifest 不一致');
         }
-        if (expected.sizeBytes != null &&
-            expected.sizeBytes != bytes.length) {
+        if (expected.sizeBytes != null && expected.sizeBytes != bytes.length) {
           throw PackDownloadException('$path 校验失败：文件长度与 manifest 不一致');
         }
       }
@@ -566,7 +566,8 @@ class PackCatalogService {
       verify('content/terms.json', termsResp.bytes);
       verify('content/examples.json', examplesResp.bytes);
       if (manifest.containsKey('content/edges.json')) {
-        verify('content/edges.json', edgesResp.missing ? null : edgesResp.bytes);
+        verify(
+            'content/edges.json', edgesResp.missing ? null : edgesResp.bytes);
       }
       if (manifest.containsKey('content/lessons.json')) {
         verify(

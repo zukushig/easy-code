@@ -14,7 +14,8 @@ class BundledAssets {
   static const String icon512 = 'assets/icons/codetree-icon-512.png';
   static const String iconDark192 = 'assets/icons/codetree-icon-dark-192.png';
   static const String iconDark512 = 'assets/icons/codetree-icon-dark-512.png';
-  static const String iconForeground = 'assets/icons/codetree-icon-foreground.png';
+  static const String iconForeground =
+      'assets/icons/codetree-icon-foreground.png';
   static const String iconForegroundDark =
       'assets/icons/codetree-icon-foreground-dark.png';
 
@@ -23,9 +24,12 @@ class BundledAssets {
 
   static String brandIcon512(Brightness brightness) =>
       brightness == Brightness.dark ? iconDark512 : icon512;
-  static const String emptyIllustration = 'assets/illustrations/empty-state-mono.png';
-  static const String errorIllustration = 'assets/illustrations/error-state-mono.png';
-  static const String offlineIllustration = 'assets/illustrations/offline-state-mono.png';
+  static const String emptyIllustration =
+      'assets/illustrations/empty-state-mono.png';
+  static const String errorIllustration =
+      'assets/illustrations/error-state-mono.png';
+  static const String offlineIllustration =
+      'assets/illustrations/offline-state-mono.png';
 
   static Future<LoadedPackBundle?> loadCoreSeedPack() async {
     try {

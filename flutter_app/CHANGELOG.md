@@ -1,5 +1,67 @@
 # 更新日志
 
+## 3.11.2 (2027-01-02)
+
+- 修复 P0 编译阻断：在 `terminal_screen.dart` 补齐 `_symbolBarVisible` 与 `_shellExpanded` 声明。
+- 修复 P0 unused_field：在 `tech_hotspots_screen.dart` 头部恢复 `_lastSyncedAtLabel` 同步状态展示。
+- 修复 P1 悬浮底栏溢出与跳动：`floating_tab_bar.dart` 改用 `minHeight`、为朱砂圆点常驻预留占位，并对标签应用 `textScaler.clamp(maxScaleFactor: 1.3)`。
+- 修复 P1 令牌漂移：同步 `assets/tokens/tokens.json` 与 Dart `InkWeaveTokens`（纸墨色板、零负字距、`standardMs: 300`）。
+- 修复 P1 远程沙箱挂起：`remote_sandbox_runner_backend.dart` 与 `app_update_service.dart` 移除无超时 `drain<void>()`，改为 `listen + cancel().timeout(200ms)`，并更新 `User-Agent` 至 `3.11.2`。
+- 修复 P2 交互体验：词典 FSRS 选中态仅显示 `✓ 档位` 避免与反馈区间矛盾；词典抽屉改为 `SingleChildScrollView + Column`；学习页跨页聚焦计入首屏头部锚点，主卡「开始自测」自动展开自测卡并滚动定位；终端行号 gutter 绑定 `ScrollController` 同步滚动；热点摘要包裹 `SelectionArea` 恢复长按复制。
+- 同步 `assets/fonts/LICENSE-OFL.txt` 完整 SIL OFL 1.1 文本并加入 `pubspec.yaml` 资源清单；`InkInlineText` 行内代码胶囊补齐 `Semantics`；更新 `codetree_core_test.dart` 与 `v2351_motion_test.dart` 过期断言。
+- 合入回归修复：`floating_tab_bar.dart` 标签项改用 `Center(heightFactor: 1)` 包裹，修复 `minHeight` 改动后在底部槽位松散有界高度下把底栏撑满全屏的问题；`InkWeaveTokens.packCount` 同步规范目录为 550 套；更新 `test/v250_upgrade_test.dart` 中 `standardMs: 300` 与纸墨换新后的 `rimTop/rimBottom/searchHighlight` 断言。
+
+## 3.11.1 (2027-01-02)
+
+- 统一行内代码渲染：移除 `lesson_player_screen.dart` 重复的 `_buildInlineCodeText`，改为复用共享 `InkInlineText`（暖纸胶囊样式）并覆盖微练提示文案。
+- 词典详情页中英文释义接入 `SelectionArea` + `InkInlineText`，在保留划词复制能力的同时将反引号片段渲染为等宽胶囊。
+
+## 3.11.0 (2027-01-02)
+
+- 学习页信息密度重构：将 `KnowledgeCloudView`（知识云图）与 `InkHeatmapCard`（学习节律）收拢为双列编辑风入口卡，点击进入各自独立二级子页，首屏直接呈现「继续学习」主卡与核心节点列表。
+- 同步更新 `test/codetree_core_test.dart`，覆盖学习页新副标题与「知识云图」二级页跳转。
+
+## 3.10.0 (2027-01-02)
+- 定制 `1.5px` 墨线导航图标（新增 `lib/widgets/ink_line_icons.dart`）：用零依赖 `CustomPainter` 矢量线条重绘底栏 5 个图标（学习宣纸册 / 词典签页 / 终端 `>_` / 墨线对话气泡 / 简约人物），选中态线宽 `1.85px`、未选中态 `1.45px`，彻底告别实心与描边 Material 图标混用。
+
+## 3.9.3 (2027-01-02)
+- 个人页版本号去重（`profile_screen.dart`）：移除顶部重复的版本胶囊，将「检查更新」无新版本副标题改为「点击检查新版本」，版本号统一收敛至「关于」卡片一处展示。
+
+## 3.9.2 (2027-01-02)
+- 终端进阶打磨（`terminal_screen.dart`）：代码编辑区左侧新增实时联动行号 gutter（等宽 `tabularFigures`）；编辑器顶栏新增 `收起 / 展开符号栏` 按钮控制 `CodeSymbolBar` 显隐。
+
+## 3.9.1 (2027-01-02)
+- 词典模板释义兜底治理（`dict_screen.dart`）：新增 `DictScreen.displayDefinition` 过滤「XX相关核心概念：XX」一类同义反复模板释义，诚实提示「暂无正式释义，可查看所属知识点或让 AI 讲透。」；在 `test/v380_ui_polish_test.dart` 补齐单测。
+
+## 3.9.0 (2027-01-02)
+- 内置衬线标题字体（`InkWeaveSerif`）：从 `Noto Serif CJK SC Bold`（思源宋体同源，SIL OFL 1.1）提取 GB2312 一级字库 + 常用标点 + 全量 UI/数据字符子集（3,907 码点，`2.43 MB`），写入 `assets/fonts/InkWeaveSerifSC-Bold.otf`，仅应用于 `AppBar`、`displayLarge`、`headlineMedium`、`titleLarge` 大标题层级，摆脱系统点阵字体干扰。
+
+## 3.8.1 (2027-01-02)
+- 回归测试补齐（`test/v380_ui_polish_test.dart`）：新增 4 项自动化验证，覆盖「纸·墨·印」显式 `ColorScheme` 容器色、`InkInlineText` 去反引号渲染、`FloatingTabBar` 12px 标签，以及 `ProfileScreen` 在 `360×640 + 1.6x` 大字号下零溢出。
+
+## 3.8.0 (2027-01-02)
+- 卡片与底栏旗舰细节：
+  - `GroupedCard` 浅色模式升级为 `0.75dp` 宣纸暖描边（`outlineVariant`）与 `blurRadius: 8` 柔和纸感阴影。
+  - `FloatingTabBar` 标签字号提升至 `12px`，当前激活项新增 `4dp` 朱砂印章圆点（`#B23A2C` / `#D95743`），形成全站克制的单点品牌记忆。
+- `TechHotspotsScreen` 列表与阅读抽屉摘要接入 `InkInlineText`，统一行内代码胶囊渲染。
+
+## 3.7.0 (2027-01-02)
+- 学习页旗舰焦点卡（`learn_screen.dart`）：首屏升级为焦墨底/宣纸白字「继续学习」主卡，直接展示下一待学知识点标题、极细进度条与主操作（`进入微课` / `开始自测`），同时保留 `换包` 与 `看热点` 快捷入口；消除副标题与卡片内的知识包名重复，移除「墨迹 Inky」提示卡无动作的右侧箭头。
+- 学习节律热力图（`ink_heatmap_card.dart`）：文案更新为「近 90 天学习节律」与「少 → 多」，空格底色对齐宣纸次级色 `#EFEAE0`。
+
+## 3.6.0 (2027-01-02)
+- P2 页面结构重构：
+  - 终端工作台（`terminal_screen.dart`）：深色表面「运行」按钮改为纸白底焦墨字高对比主按钮；短代码（<=4 行）编辑器自动收紧高度；「命令行练习」默认折叠，单屏即可覆盖编写—运行—结果闭环。
+  - 科技热点（`tech_hotspots_screen.dart`）：列表中 3 个整行灰色关联包药丸收敛为单行黛蓝文字链接 `相关：包名 1、包名 2 +N ›`，显著提升单屏信息密度。
+  - 我的（`profile_screen.dart`）：危险操作「重置已掌握进度」移出「关于」，独立置底为确认卡片。
+  - AI 助手（`ai_screen.dart`）：快捷问法改为自动换行 `Wrap`（避免第 3 项被横滑硬裁切）；顶栏接口按钮改为直观的「未连接 / 已连接」状态入口。
+
+## 3.5.0 (2027-01-02)
+- 纸上墨迹视觉系统（P0 止血 + P1 令牌与主题）：`InkWeaveTokens` 与 `InkWeaveTheme` 全面升级为宣纸暖白（`#F6F3EC` / `#FFFEFA` / `#EFEAE0`）、墨分五色（`#171614` / `#5E5A52` / `#746F65`）与单点朱砂（`#B23A2C` / `#D95743`），显式填满 `ColorScheme` 全部容器角色，去掉中文标题负字距，增强开关关闭态对比度。
+- P0 修复词典 FSRS 选中黑底无字（`dict_screen.dart`）：选中态改为显式 `scheme.primary` / `scheme.onPrimary` 并加 `✓` 标记，修复硬编码 `labelMedium` 颜色覆盖问题。
+- 新增共享 `InkInlineText`（`lib/widgets/ink_inline_text.dart`），学习页节点摘要告别原始反引号（`` `Tools` `` / `` `Resources` `` / `` `pass@k` ``）。
+- 去 AI 味与排版收敛：AI 页去黑话（`尚未连接模型`、`参考节点`、`连接模型`、`这个节点`、`问点什么…`）；终端页改为`命令行练习`与简洁运行提示；科技热点 AppBar 改图标刷新按钮；个人页每日目标改为单行 4 等分分段按钮（消除 3+1 换行）。
+
 ## 3.4.1 (2027-01-02)
 - P0 修复：`TechHotspotsScreen._notes` 改为 `late final` 清零 `prefer_final_fields`（并通过 `didUpdateWidget` 与父级同步、删除笔记加二次确认）。
 - P2 修复：

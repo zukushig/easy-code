@@ -124,6 +124,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
 
   final TextEditingController _editorController = TextEditingController();
   final FocusNode _editorFocusNode = FocusNode();
+  final ScrollController _editorScrollController = ScrollController();
   final TextEditingController _cmdController = TextEditingController();
 
   int _selectedExampleIndex = 0;
@@ -132,6 +133,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
   double _editorRatio = 0.50;
   String? _undoSnapshot;
   bool _diagnosing = false;
+  bool _symbolBarVisible = true; // 3.9.2 符号栏默认展开
+  bool _shellExpanded = false;   // 3.6.0 命令行练习默认折叠
   int _diagnoseSeq = 0;
 
   CodeExample? _overrideExample;
@@ -181,6 +184,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
   void dispose() {
     _editorController.dispose();
     _editorFocusNode.dispose();
+    _editorScrollController.dispose();
     _cmdController.dispose();
     super.dispose();
   }
@@ -466,6 +470,19 @@ class _TerminalScreenState extends State<TerminalScreen> {
                                             color: Color(0xFFFFD60A),
                                             fontSize: 12)),
                                   ),
+                                IconButton(
+                                  tooltip: _symbolBarVisible ? '收起符号栏' : '展开符号栏',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => setState(() =>
+                                      _symbolBarVisible = !_symbolBarVisible),
+                                  icon: Icon(
+                                    _symbolBarVisible
+                                        ? Icons.keyboard_hide_outlined
+                                        : Icons.keyboard_alt_outlined,
+                                    size: 16,
+                                    color: const Color(0xFF9DA5B4),
+                                  ),
+                                ),
                                 TextButton.icon(
                                   onPressed: _diagnosing ? null : _requestAiDiagnosis,
                                   icon: const Icon(Icons.troubleshoot_rounded,
@@ -479,10 +496,14 @@ class _TerminalScreenState extends State<TerminalScreen> {
                                 FilledButton.icon(
                                   onPressed: _runEditorCode,
                                   icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                                  label: const Text('运行', style: TextStyle(fontSize: 12)),
+                                  label: const Text('运行', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                   style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFFF2EDE3),
+                                    foregroundColor: const Color(0xFF171614),
                                     visualDensity: VisualDensity.compact,
-                                    shape: const StadiumBorder(),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -493,38 +514,86 @@ class _TerminalScreenState extends State<TerminalScreen> {
                     ),
                     const SizedBox(height: 6),
                     SizedBox(
-                      height: (260 * _editorRatio).clamp(110.0, 210.0),
-                      child: Semantics(
-                        label: '代码编辑区，当前示例 ${_currentExample.titleZh}',
-                        textField: true,
-                        child: TextField(
-                        controller: _editorController,
-                        focusNode: _editorFocusNode,
-                        onChanged: _onCodeChanged,
-                        expands: true,
-                        maxLines: null,
-                        minLines: null,
-                        cursorColor: const Color(0xFF64D2FF),
-                        style: const TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 13,
-                          height: 1.45,
-                          color: Color(0xFFF5F5F7),
-                        ),
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          filled: true,
-                          fillColor: Colors.transparent,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: EdgeInsets.zero,
-                          hintText: '在此编写或修改代码...',
-                          hintStyle: TextStyle(color: Color(0xFF8B949E)),
-                        ),
-                      ),
+                      height: (_editorController.text.split('\n').length <= 4 ? 120.0 : (260 * _editorRatio)).clamp(110.0, 210.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ClipRect(
+                            child: AnimatedBuilder(
+                              animation: Listenable.merge([
+                                _editorController,
+                                _editorScrollController,
+                              ]),
+                              builder: (_, __) {
+                                final lineCount =
+                                    _editorController.text.split('\n').length;
+                                final nums = List.generate(
+                                  lineCount,
+                                  (i) => '${i + 1}',
+                                ).join('\n');
+                                final offset = _editorScrollController.hasClients
+                                    ? _editorScrollController.offset
+                                    : 0.0;
+                                return Transform.translate(
+                                  offset: Offset(0, -offset),
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(right: 10),
+                                    child: Text(
+                                      nums,
+                                      textAlign: TextAlign.right,
+                                      style: const TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontSize: 13,
+                                        height: 1.45,
+                                        color: Color(0xFF6E7681),
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          Expanded(
+                            child: Semantics(
+                              label: '代码编辑区，当前示例 ${_currentExample.titleZh}',
+                              textField: true,
+                              child: TextField(
+                                controller: _editorController,
+                                focusNode: _editorFocusNode,
+                                scrollController: _editorScrollController,
+                                onChanged: _onCodeChanged,
+                                expands: true,
+                                maxLines: null,
+                                minLines: null,
+                                cursorColor: const Color(0xFF64D2FF),
+                                style: const TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontSize: 13,
+                                  height: 1.45,
+                                  color: Color(0xFFF5F5F7),
+                                ),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: Colors.transparent,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                  hintText: '在此编写或修改代码...',
+                                  hintStyle:
+                                      TextStyle(color: Color(0xFF8B949E)),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                    if (_symbolBarVisible) ...[
                     const SizedBox(height: 6),
                     CodeSymbolBar(
                       controller: _editorController,
@@ -539,6 +608,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                           ? '    '
                           : '  ',
                     ),
+                    ],
                   ],
                 ),
               ),
@@ -627,7 +697,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                     ),
                     const SizedBox(height: 10),
                     if (run == null)
-                      Text('点击「运行」查看产物输出、预期对照与渐进式纠错建议。',
+                      Text('点击运行查看结果',
                           style: textTheme.bodySmall)
                     else if (_lowerTab == 0)
                       _OutputPane(
@@ -682,7 +752,33 @@ class _TerminalScreenState extends State<TerminalScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('受控沙箱命令行（只读）', style: textTheme.titleSmall),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => setState(() => _shellExpanded = !_shellExpanded),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text('命令行练习', style: textTheme.titleSmall),
+                      ),
+                      Text(
+                        _shellExpanded ? '收起' : '展开',
+                        style: textTheme.labelSmall,
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        _shellExpanded
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_shellExpanded) ...[
               const SizedBox(height: 8),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -749,6 +845,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                 '\$ $_command\n$_shellOutput',
                 style: textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
               ),
+              ],
             ],
           ),
         ),

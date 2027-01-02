@@ -182,7 +182,8 @@ void main() {
       PackCatalogService.downloadPack(entry, client: mockClient),
       throwsA(isA<PackDownloadException>()),
     );
-    expect(requestedHosts.every((h) => h == 'raw.githubusercontent.com'), isTrue);
+    expect(
+        requestedHosts.every((h) => h == 'raw.githubusercontent.com'), isTrue);
   });
 
   testWidgets('KnowledgeCloudView settles cleanly after finite ambient breath',

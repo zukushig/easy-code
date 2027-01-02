@@ -80,7 +80,7 @@ class InkHeatmapCard extends StatelessWidget {
         if (count <= 3) return const Color(0xFF90969E);
         return const Color(0xFFECE7DC);
       } else {
-        if (count <= 0) return const Color(0xFFECEAE4);
+        if (count <= 0) return const Color(0xFFEFEAE0);
         if (count == 1) return const Color(0xFFB5B2AA);
         if (count <= 3) return const Color(0xFF696760);
         return const Color(0xFF1E1D1B);
@@ -101,7 +101,7 @@ class InkHeatmapCard extends StatelessWidget {
                 child: Text(
                   totalDue > 0
                       ? '今日待复习 $totalDue 项 · 约 $estMinutes 分钟'
-                      : '格致节奏 · 近 90 天',
+                      : '近 90 天学习节律',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.titleSmall,
@@ -160,7 +160,7 @@ class InkHeatmapCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Text(
-                '淡',
+                '少',
                 style: textTheme.labelSmall?.copyWith(
                   fontSize: 10,
                   color: scheme.onSurfaceVariant,
@@ -179,7 +179,7 @@ class InkHeatmapCard extends StatelessWidget {
                 ),
               const SizedBox(width: 1),
               Text(
-                '浓',
+                '多',
                 style: textTheme.labelSmall?.copyWith(
                   fontSize: 10,
                   color: scheme.onSurfaceVariant,

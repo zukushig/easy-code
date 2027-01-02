@@ -33,7 +33,7 @@ class GroupedCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final effectiveRadius =
         borderRadius ?? BorderRadius.circular(InkWeaveTokens.radiusLarge);
-    final strokeWidth = borderWidth ?? InkWeaveTokens.separatorWidth;
+    final strokeWidth = borderWidth ?? (isDark ? InkWeaveTokens.separatorWidth : 0.75);
     final useRimGradient = borderColor == null && isDark;
     final content =
         padding != null ? Padding(padding: padding!, child: child) : child;
@@ -45,7 +45,7 @@ class GroupedCard extends StatelessWidget {
         side: useRimGradient
             ? BorderSide.none
             : BorderSide(
-                color: borderColor ?? scheme.outline.withValues(alpha: 0.36),
+                color: borderColor ?? scheme.outlineVariant,
                 width: strokeWidth,
               ),
       ),
@@ -72,7 +72,7 @@ class GroupedCard extends StatelessWidget {
           boxShadow: const [
             BoxShadow(
               color: InkWeaveTokens.lightCardShadow,
-              blurRadius: 12,
+              blurRadius: 8,
               offset: Offset(0, 2),
             ),
           ],

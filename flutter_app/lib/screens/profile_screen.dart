@@ -297,18 +297,7 @@ class ProfileScreen extends StatelessWidget {
               ],
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(InkWeaveTokens.radiusPill),
-              ),
-              child: Text(
-                InkWeaveTokens.documentVersion,
-                style: textTheme.labelSmall,
-              ),
-            ),
+
           ],
         ),
         const SizedBox(height: 16),
@@ -514,7 +503,7 @@ class ProfileScreen extends StatelessWidget {
                   SwitchListTile(
                     title: Text('自动检测更新', style: textTheme.bodyLarge),
                     subtitle: Text(
-                      '启动时静默检查 GitHub Release 新版本',
+                      '启动时检查新版本（每 24 小时）',
                       style: textTheme.bodySmall,
                     ),
                     value: autoCheckUpdate,
@@ -530,7 +519,7 @@ class ProfileScreen extends StatelessWidget {
                           ? '正在检查 GitHub Release…'
                           : (hasUpdate && latestRelease != null
                               ? '发现新版本 ${latestRelease!.tagName}（点击拉取 APK）'
-                              : '当前 ${InkWeaveTokens.documentVersion}'),
+                              : '点击检查新版本'),
                       style: textTheme.bodySmall?.copyWith(
                         color: hasUpdate
                             ? (darkTheme
@@ -594,34 +583,41 @@ class ProfileScreen extends StatelessWidget {
                 '知识库与热点统一从 ${GitHubEasyCodeRepo.repoUrl} 拉取，支持 ETag 增量更新与离线兜底。',
                 style: textTheme.bodySmall,
               ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () {
-                  showDialog<void>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('重置进度？'),
-                      content: const Text('这会将已掌握节点清零，收藏记录会保留。'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: const Text('取消'),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            onResetProgress();
-                          },
-                          child: Text('确认重置',
-                              style: TextStyle(color: destructive)),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-                child: Text('重置已掌握进度', style: TextStyle(color: destructive)),
-              ),
             ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        GroupedCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            title: Text(
+              '重置已掌握进度',
+              textAlign: TextAlign.center,
+              style: textTheme.bodyLarge?.copyWith(color: destructive),
+            ),
+            onTap: () {
+              showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('重置进度？'),
+                  content: const Text('这会将已掌握节点清零，收藏记录与笔记会保留。'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('取消'),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        onResetProgress();
+                      },
+                      child: Text('确认重置',
+                          style: TextStyle(color: destructive)),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ],

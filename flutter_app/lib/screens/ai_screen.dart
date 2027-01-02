@@ -394,7 +394,7 @@ class _AiScreenState extends State<AiScreen> {
                           Text(
                             widget.aiConfig.isConfigured
                                 ? '已连接 ${widget.aiConfig.model}'
-                                : '未配置接口 · 兼容 OpenAI HTTPS',
+                                : '尚未连接模型',
                             style: textTheme.bodySmall,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -408,9 +408,17 @@ class _AiScreenState extends State<AiScreen> {
                         onPressed: _sending ? null : _clearConversation,
                         icon: const Icon(Icons.delete_outline_rounded, size: 20),
                       ),
-                    TextButton(
+                    TextButton.icon(
                       onPressed: _editEndpointConfig,
-                      child: const Text('接口'),
+                      icon: Icon(
+                        Icons.tune_rounded,
+                        size: 16,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      label: Text(
+                        widget.aiConfig.isConfigured ? '已连接' : '未连接',
+                        style: textTheme.labelMedium,
+                      ),
                     ),
                   ],
                 ),
@@ -430,7 +438,7 @@ class _AiScreenState extends State<AiScreen> {
                           Row(
                             children: [
                               Text(
-                                '显式上下文（${_selectedIds.length}）',
+                                '参考节点 · ${_selectedIds.length}',
                                 style: textTheme.labelMedium,
                               ),
                               const SizedBox(width: 6),
@@ -490,7 +498,7 @@ class _AiScreenState extends State<AiScreen> {
                           style: OutlinedButton.styleFrom(
                             shape: const StadiumBorder(),
                           ),
-                          child: const Text('配置在线接口'),
+                          child: const Text('连接模型'),
                         ),
                         if (selectedTopics.isNotEmpty) ...[
                           const SizedBox(height: 16),
@@ -508,7 +516,7 @@ class _AiScreenState extends State<AiScreen> {
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
-                                      '当前节点离线速览',
+                                      '这个节点',
                                       style: textTheme.labelMedium?.copyWith(
                                         color: scheme.onSurfaceVariant,
                                       ),
@@ -573,7 +581,7 @@ class _AiScreenState extends State<AiScreen> {
                                 ],
                                 const SizedBox(height: 10),
                                 Text(
-                                  '点下方快捷问题，也可直接生成当前节点的离线解答卡片。',
+                                  '连接模型后可继续追问。',
                                   style: textTheme.labelSmall?.copyWith(
                                     color: scheme.onSurfaceVariant
                                         .withValues(alpha: 0.8),
@@ -623,21 +631,20 @@ class _AiScreenState extends State<AiScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (_messages.isEmpty || !_sending)
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                  Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
                         for (final quick in quickPrompts)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ActionChip(
-                              label: Text(
-                                quick,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              onPressed: _sending ? null : () => _send(quick),
+                          ActionChip(
+                            visualDensity: VisualDensity.compact,
+                            label: Text(
+                              quick,
+                              style: const TextStyle(fontSize: 12),
                             ),
+                            onPressed: _sending ? null : () => _send(quick),
                           ),
                       ],
                     ),
@@ -652,7 +659,7 @@ class _AiScreenState extends State<AiScreen> {
                         onChanged: (_) => setState(() {}),
                         onSubmitted: _sending ? null : (v) => _send(v),
                         decoration: const InputDecoration(
-                          hintText: '输入问题（引用已选节点）',
+                          hintText: '问点什么…',
                         ),
                       ),
                     ),

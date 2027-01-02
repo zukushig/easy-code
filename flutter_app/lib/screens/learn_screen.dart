@@ -6,6 +6,7 @@ import '../models/codetree_models.dart';
 import '../models/lesson_v2_models.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
+import '../widgets/ink_inline_text.dart';
 import '../widgets/ink_heatmap_card.dart';
 import '../widgets/review_queue_sheet.dart';
 import '../widgets/ink_motion.dart';
@@ -71,6 +72,7 @@ class _LearnScreenState extends State<LearnScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final Map<String, GlobalKey> _topicKeys = {};
+  final GlobalKey _topicHeaderKey = GlobalKey();
   String _query = '';
   String _filter = 'all';
   String? _focusedTopicId;
@@ -116,8 +118,14 @@ class _LearnScreenState extends State<LearnScreen> {
       final index = topics.indexWhere((t) => t.id == id);
       if (index < 0 || !_scrollController.hasClients) return;
       final pos = _scrollController.position;
-      final approx = (index * 116.0).clamp(0.0, pos.maxScrollExtent);
-      if ((pos.pixels - approx).abs() > 200) {
+      final headerBox =
+          _topicHeaderKey.currentContext?.findRenderObject() as RenderBox?;
+      final headerOffset = headerBox != null && headerBox.hasSize
+          ? headerBox.localToGlobal(Offset.zero).dy + pos.pixels
+          : 560.0;
+      final approx =
+          (headerOffset + index * 116.0).clamp(0.0, pos.maxScrollExtent);
+      if ((pos.pixels - approx).abs() > 160) {
         _scrollController.jumpTo(approx);
         await Future<void>.delayed(Duration.zero);
       }
@@ -174,6 +182,98 @@ class _LearnScreenState extends State<LearnScreen> {
         '当前已掌握 $masteredInPack / $totalCount，可随时在云图切换关联节点。',
     ];
     return tips[_tipIndex % tips.length];
+  }
+
+  void _openKnowledgeCloudPage(List<TopicItem> topics) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => StatefulBuilder(
+          builder: (ctx, setSubState) => Scaffold(
+            appBar: AppBar(title: const Text('知识云图 · 依赖路径')),
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                InkWeaveTokens.groupedInset,
+                16,
+                InkWeaveTokens.groupedInset,
+                32,
+              ),
+              children: [
+                KnowledgeCloudView(
+                  topics: topics,
+                  edges: widget.edges,
+                  focusedId: _focusedTopicId,
+                  masteredIds: widget.masteredIds,
+                  dueIds: widget.reviewStates.values
+                      .where((s) => s.isDue(DateTime.now().toUtc()))
+                      .map((s) => s.topicId)
+                      .toSet(),
+                  onOpenLesson: widget.onOpenLesson == null
+                      ? null
+                      : (topic) {
+                          final lesson = widget.lessonsByTopicId[topic.id];
+                          if (lesson != null) {
+                            widget.onOpenLesson!(lesson);
+                          } else {
+                            widget.onShowToast(
+                              '「${topic.titleZh}」暂未挂载微课，可翻转卡片自测',
+                            );
+                          }
+                        },
+                  onSelectTopic: (id) {
+                    setState(() => _focusedTopicId = id);
+                    setSubState(() {});
+                    final hit = topics.where((t) => t.id == id);
+                    if (hit.isNotEmpty) {
+                      widget.onShowToast('已聚焦「${hit.first.titleZh}」');
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openLearningRhythmPage(List<TopicItem> topics) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => Scaffold(
+          appBar: AppBar(title: const Text('学习节律')),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              InkWeaveTokens.groupedInset,
+              16,
+              InkWeaveTokens.groupedInset,
+              32,
+            ),
+            children: [
+              InkHeatmapCard(
+                reviewStates: widget.reviewStates,
+                onTapDueFilter: () => ReviewQueueSheet.show(
+                  routeContext,
+                  reviewStates: widget.reviewStates,
+                  currentTopics: topics,
+                  lessonsByTopicId: widget.lessonsByTopicId,
+                  onFocusTopic: (id) {
+                    setState(() => _focusedTopicId = id);
+                    Navigator.of(routeContext).pop();
+                    final hit = topics.where((t) => t.id == id);
+                    if (hit.isNotEmpty) {
+                      widget.onShowToast('已聚焦「${hit.first.titleZh}」');
+                    }
+                  },
+                  onOpenLesson: widget.onOpenLesson,
+                  currentTerms: widget.terms ?? SeedData.terms,
+                  onOpenTermReview: widget.onOpenDictTab,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -239,7 +339,7 @@ class _LearnScreenState extends State<LearnScreen> {
                       Text('学习', style: textTheme.displayLarge),
                       const SizedBox(height: 4),
                       Text(
-                        '当前路径 · $packTitle',
+                        '$packTitle · 已掌握 $masteredInPack/${topics.length}',
                         style: textTheme.bodySmall,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -248,95 +348,146 @@ class _LearnScreenState extends State<LearnScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                GroupedCard(
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text('学习进度', style: textTheme.labelMedium),
-                                Text(
-                                  '$masteredInPack / ${topics.length}',
-                                  style: textTheme.labelMedium?.copyWith(
+                Builder(
+                  builder: (_) {
+                    final nextTopic = topics.isEmpty
+                        ? null
+                        : topics.firstWhere(
+                            (t) => t.id == _focusedTopicId,
+                            orElse: () => topics.firstWhere(
+                              (t) => !widget.masteredIds.contains(t.id),
+                              orElse: () => topics.first,
+                            ),
+                          );
+                    final nextLesson = nextTopic != null
+                        ? widget.lessonsByTopicId[nextTopic.id]
+                        : null;
+                    final isDark =
+                        Theme.of(context).brightness == Brightness.dark;
+                    final heroBg = isDark
+                        ? const Color(0xFF1E1C19)
+                        : const Color(0xFF171614);
+                    const heroFg = Color(0xFFF2EDE3);
+                    const heroMuted = Color(0xFFB5AEA2);
+                    return Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: heroBg,
+                        borderRadius: BorderRadius.circular(
+                          InkWeaveTokens.radiusLarge,
+                        ),
+                        border: isDark
+                            ? Border.all(
+                                color: const Color(0xFF332F2A),
+                                width: 0.75,
+                              )
+                            : null,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                dueIds.isNotEmpty
+                                    ? '继续学习 · 待复习 ${dueIds.length}'
+                                    : '继续学习',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: heroMuted,
+                                ),
+                              ),
+                              Text(
+                                '$masteredInPack/${topics.length}',
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: heroFg,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            nextTopic?.titleZh ?? packTitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleLarge?.copyWith(
+                              color: heroFg,
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(2),
+                            child: LinearProgressIndicator(
+                              value: progress.clamp(0.0, 1.0),
+                              minHeight: 3,
+                              color: heroFg,
+                              backgroundColor:
+                                  heroFg.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              FilledButton(
+                                onPressed: nextTopic == null
+                                    ? null
+                                    : () {
+                                        if (nextLesson != null &&
+                                            widget.onOpenLesson != null) {
+                                          widget.onOpenLesson!(nextLesson);
+                                        } else {
+                                          setState(() {
+                                            _focusedTopicId = nextTopic.id;
+                                            _flippedIds.add(nextTopic.id);
+                                            _filter = 'all';
+                                            _query = '';
+                                            _searchController.clear();
+                                          });
+                                          _scheduleRevealTopic(nextTopic.id);
+                                          widget.onShowToast(
+                                            '已展开「${nextTopic.titleZh}」自测卡',
+                                          );
+                                        }
+                                      },
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: heroFg,
+                                  foregroundColor: const Color(0xFF171614),
+                                  minimumSize: const Size(0, 42),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      InkWeaveTokens.radiusSmall,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  nextLesson != null ? '进入微课' : '开始自测',
+                                  style: const TextStyle(
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(packTitle, style: textTheme.titleMedium),
-                            const SizedBox(height: 10),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(
-                                InkWeaveTokens.radiusPill,
                               ),
-                              child: LinearProgressIndicator(
-                                value: progress.clamp(0.0, 1.0),
-                                minHeight: 6,
-                                color: scheme.primary,
-                                backgroundColor: scheme.surfaceContainerHighest,
+                              const Spacer(),
+                              TextButton(
+                                onPressed: widget.onOpenCatalog,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: heroMuted,
+                                ),
+                                child: const Text('换包'),
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              dueIds.isNotEmpty
-                                  ? '每日目标 ${widget.dailyGoal} 节点 · 待复习 ${dueIds.length} 项'
-                                  : '每日目标 ${widget.dailyGoal} 节点',
-                              style: textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
+                              TextButton(
+                                onPressed: widget.onOpenHotspots,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: heroFg,
+                                ),
+                                child: const Text('看热点'),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      const GroupedSeparator(),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '知识包与科技热点',
-                                    style: textTheme.bodyMedium?.copyWith(
-                                      color: scheme.onSurface,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${InkWeaveTokens.packCount} 套离线包 · 支持增量同步',
-                                    style: textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            TextButton(
-                              onPressed: widget.onOpenCatalog,
-                              child: const Text('换包'),
-                            ),
-                            const SizedBox(width: 4),
-                            FilledButton(
-                              onPressed: widget.onOpenHotspots,
-                              style: FilledButton.styleFrom(
-                                shape: const StadiumBorder(),
-                              ),
-                              child: const Text('看热点'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 14),
                 // 「墨迹 Inky」陪伴卡片：使用真实单色 SVG 资产 + 状态驱动提示，告别颜文字
@@ -392,64 +543,119 @@ class _LearnScreenState extends State<LearnScreen> {
                           ],
                         ),
                       ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: scheme.onSurfaceVariant,
-                      ),
+
                     ],
                   ),
                 ),
                 const SizedBox(height: 14),
-                InkHeatmapCard(
-                  reviewStates: widget.reviewStates,
-                  onTapDueFilter: () => ReviewQueueSheet.show(
-                    context,
-                    reviewStates: widget.reviewStates,
-                    currentTopics: topics,
-                    lessonsByTopicId: widget.lessonsByTopicId,
-                    onFocusTopic: (id) {
-                      setState(() => _focusedTopicId = id);
-                      final hit = topics.where((t) => t.id == id);
-                      if (hit.isNotEmpty) {
-                        widget.onShowToast('已聚焦「${hit.first.titleZh}」');
-                      }
-                    },
-                    onOpenLesson: widget.onOpenLesson,
-                    currentTerms: widget.terms ?? SeedData.terms,
-                    onOpenTermReview: widget.onOpenDictTab,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                KnowledgeCloudView(
-                  topics: topics,
-                  edges: widget.edges,
-                  focusedId: _focusedTopicId,
-                  masteredIds: widget.masteredIds,
-                  dueIds: widget.reviewStates.values
-                      .where((s) => s.isDue(DateTime.now().toUtc()))
-                      .map((s) => s.topicId)
-                      .toSet(),
-                  onOpenLesson: widget.onOpenLesson == null
-                      ? null
-                      : (topic) {
-                          final lesson = widget.lessonsByTopicId[topic.id];
-                          if (lesson != null) {
-                            widget.onOpenLesson!(lesson);
-                          } else {
-                            widget.onShowToast('「${topic.titleZh}」暂未挂载微课，可翻转卡片自测');
-                          }
-                        },
-                  onSelectTopic: (id) {
-                    setState(() => _focusedTopicId = id);
-                    final hit = topics.where((t) => t.id == id);
-                    if (hit.isNotEmpty) {
-                      widget.onShowToast('已聚焦「${hit.first.titleZh}」');
-                    }
-                  },
+                Row(
+                  children: [
+                    Expanded(
+                      child: GroupedCard(
+                        onTap: () => _openKnowledgeCloudPage(topics),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.account_tree_outlined,
+                              size: 18,
+                              color: scheme.onSurface,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '知识云图',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.titleSmall,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    widget.edges.isNotEmpty
+                                        ? '${widget.edges.length} 条依赖'
+                                        : '依赖路径',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: GroupedCard(
+                        onTap: () => _openLearningRhythmPage(topics),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.calendar_today_outlined,
+                              size: 18,
+                              color: dueIds.isNotEmpty
+                                  ? scheme.tertiary
+                                  : scheme.onSurface,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '学习节律',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.titleSmall,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    dueIds.isNotEmpty
+                                        ? '待复习 ${dueIds.length}'
+                                        : '90 天热力图',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: dueIds.isNotEmpty
+                                          ? scheme.tertiary
+                                          : scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 20),
                 Padding(
+                  key: _topicHeaderKey,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
                     '核心节点（${filtered.length}）',
@@ -670,7 +876,7 @@ class _TopicCard extends StatelessWidget {
                   ? Align(
                       key: const ValueKey('front'),
                       alignment: Alignment.centerLeft,
-                      child: Text(topic.summaryZh, style: textTheme.bodySmall),
+                      child: InkInlineText(topic.summaryZh, style: textTheme.bodySmall),
                     )
                   : Column(
                       key: const ValueKey('back'),

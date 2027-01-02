@@ -290,10 +290,15 @@ void main() {
           ),
         ),
       );
-      expect(find.text('当前路径 · 网络协议进阶'), findsOneWidget);
-      expect(find.text('知识云图 · 依赖路径'), findsOneWidget);
+      expect(find.text('网络协议进阶 · 已掌握 0/1'), findsOneWidget);
+      expect(find.text('知识云图'), findsOneWidget);
+      expect(find.text('学习节律'), findsOneWidget);
       expect(find.text('换包'), findsOneWidget);
       expect(find.text('新包节点'), findsWidgets);
+
+      await tester.tap(find.text('知识云图'));
+      await tester.pumpAndSettle();
+      expect(find.text('知识云图 · 依赖路径'), findsWidgets);
     });
 
     testWidgets('DictScreen displays terms from active pack', (tester) async {
@@ -357,6 +362,11 @@ void main() {
           ),
         ),
       );
+      final shellToggle = find.text('命令行练习');
+      if (shellToggle.evaluate().isNotEmpty) {
+        await tester.tap(shellToggle);
+        await tester.pumpAndSettle();
+      }
       expect(find.textContaining('pack.beta'), findsWidgets);
       expect(find.textContaining('已挂载知识包：pack.beta'), findsOneWidget);
     });
@@ -366,13 +376,13 @@ void main() {
       await tester.pumpWidget(
         wrap(AiScreen(topics: topicsA, onShowToast: (_) {})),
       );
-      expect(find.text('显式上下文（1）'), findsOneWidget);
+      expect(find.text('参考节点 · 1'), findsOneWidget);
       expect(find.text('旧包节点'), findsWidgets);
 
       await tester.pumpWidget(
         wrap(AiScreen(topics: topicsB, onShowToast: (_) {})),
       );
-      expect(find.text('显式上下文（1）'), findsOneWidget);
+      expect(find.text('参考节点 · 1'), findsOneWidget);
       expect(find.text('新包节点'), findsWidgets);
       expect(find.text('旧包节点'), findsNothing);
     });

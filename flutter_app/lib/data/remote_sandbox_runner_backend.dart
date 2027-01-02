@@ -161,7 +161,7 @@ class RemoteSandboxRunnerBackend implements CodeRunnerBackend {
         ..headers.addAll(<String, String>{
           'Content-Type': 'application/json; charset=utf-8',
           'Accept': 'application/json',
-          'User-Agent': 'InkWeave-CodeTree-Flutter/3.4.1',
+          'User-Agent': 'InkWeave-CodeTree-Flutter/3.11.2',
           if (config.apiKey.trim().isNotEmpty)
             'Authorization': 'Bearer ${config.apiKey.trim()}',
         })
@@ -176,7 +176,11 @@ class RemoteSandboxRunnerBackend implements CodeRunnerBackend {
       sw.stop();
 
       if (streamed.statusCode >= 300 && streamed.statusCode < 400) {
-        await streamed.stream.drain<void>().catchError((_) {});
+        final sub = streamed.stream.listen((_) {});
+        await sub.cancel().timeout(
+          const Duration(milliseconds: 200),
+          onTimeout: () {},
+        );
         return await _runFallback(
           code: code,
           language: language,
@@ -186,7 +190,11 @@ class RemoteSandboxRunnerBackend implements CodeRunnerBackend {
       }
 
       if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
-        await streamed.stream.drain<void>().catchError((_) {});
+        final sub = streamed.stream.listen((_) {});
+        await sub.cancel().timeout(
+          const Duration(milliseconds: 200),
+          onTimeout: () {},
+        );
         return await _runFallback(
           code: code,
           language: language,
@@ -197,7 +205,11 @@ class RemoteSandboxRunnerBackend implements CodeRunnerBackend {
 
       final remaining = timeout - sw.elapsed;
       if (remaining <= Duration.zero) {
-        await streamed.stream.drain<void>().catchError((_) {});
+        final sub = streamed.stream.listen((_) {});
+        await sub.cancel().timeout(
+          const Duration(milliseconds: 200),
+          onTimeout: () {},
+        );
         return await _runFallback(
           code: code,
           language: language,

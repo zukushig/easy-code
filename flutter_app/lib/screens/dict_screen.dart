@@ -5,6 +5,7 @@ import '../data/seed_data.dart';
 import '../models/codetree_models.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
+import '../widgets/ink_inline_text.dart';
 import '../widgets/ink_code_block.dart';
 import '../widgets/ink_motion.dart';
 
@@ -43,6 +44,17 @@ class DictScreen extends StatefulWidget {
   final void Function(String termId, ReviewGrade grade)? onRateTermReview;
   final String? externalOpenTermId;
   final int externalOpenTermToken;
+
+  static final RegExp _tautologyDefPattern = RegExp(r'相关核心概念[：:]');
+
+  /// 过滤知识包中「XX相关核心概念：XX」一类模板化同义反复释义，诚实提示暂无正式释义。
+  static String displayDefinition(String rawDef) {
+    final trimmed = rawDef.trim();
+    if (trimmed.isEmpty || _tautologyDefPattern.hasMatch(trimmed)) {
+      return '暂无正式释义，可查看所属知识点或让 AI 讲透。';
+    }
+    return trimmed;
+  }
 
   @override
   State<DictScreen> createState() => _DictScreenState();
@@ -564,7 +576,7 @@ class _TermListTile extends StatelessWidget {
                       ],
                       Expanded(
                         child: _HighlightedText(
-                          text: term.definitionZh,
+                          text: DictScreen.displayDefinition(term.definitionZh),
                           query: query,
                           isDark: isDark,
                           maxLines: 2,
@@ -771,10 +783,12 @@ class _TermDetailSheetState extends State<_TermDetailSheet> {
             ),
           ),
           Flexible(
-            child: ListView(
-              shrinkWrap: true,
+            child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-              children: [
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -864,18 +878,22 @@ class _TermDetailSheetState extends State<_TermDetailSheet> {
                 ],
                 const SizedBox(height: 14),
                 if (_mode != _DictDefMode.en)
-                  SelectableText(
-                    term.definitionZh,
-                    style: textTheme.bodyLarge,
+                  SelectionArea(
+                    child: InkInlineText(
+                      DictScreen.displayDefinition(term.definitionZh),
+                      style: textTheme.bodyLarge?.copyWith(height: 1.55),
+                    ),
                   ),
                 if (hasEn && _mode == _DictDefMode.both)
                   const SizedBox(height: 10),
                 if (hasEn && _mode != _DictDefMode.zh)
-                  SelectableText(
-                    term.definitionEn,
-                    style: textTheme.bodyMedium?.copyWith(
-                      height: 1.55,
-                      color: scheme.onSurfaceVariant,
+                  SelectionArea(
+                    child: InkInlineText(
+                      term.definitionEn,
+                      style: textTheme.bodyMedium?.copyWith(
+                        height: 1.55,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 if (term.aliases.isNotEmpty) ...[
@@ -943,7 +961,7 @@ class _TermDetailSheetState extends State<_TermDetailSheet> {
                 ],
                 if (widget.onRateReview != null) ...[
                   const SizedBox(height: 18),
-                  Text('生词复习 · FSRS', style: textTheme.titleSmall),
+                  Text('复习节奏', style: textTheme.titleSmall),
                   const SizedBox(height: 8),
                   Builder(
                     builder: (_) {
@@ -979,24 +997,35 @@ class _TermDetailSheetState extends State<_TermDetailSheet> {
                               },
                               style: OutlinedButton.styleFrom(
                                 backgroundColor: _lastGrade == g.$1
-                                    ? scheme.primaryContainer
-                                    : null,
+                                    ? scheme.primary
+                                    : scheme.surface,
                                 foregroundColor: _lastGrade == g.$1
-                                    ? scheme.onPrimaryContainer
-                                    : null,
+                                    ? scheme.onPrimary
+                                    : scheme.onSurface,
+                                side: BorderSide(
+                                  color: _lastGrade == g.$1
+                                      ? Colors.transparent
+                                      : scheme.outlineVariant,
+                                ),
                                 minimumSize: const Size(
                                   InkWeaveTokens.minTouch,
                                   InkWeaveTokens.minTouch,
                                 ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(
-                                    InkWeaveTokens.radiusTag,
+                                    InkWeaveTokens.radiusSmall,
                                   ),
                                 ),
                               ),
                               child: Text(
-                                '${g.$2} · ${previews[g.$1] ?? ''}',
-                                style: textTheme.labelMedium,
+                                _lastGrade == g.$1
+                                    ? '✓ ${g.$2}'
+                                    : '${g.$2} · ${previews[g.$1] ?? ''}',
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: _lastGrade == g.$1
+                                      ? scheme.onPrimary
+                                      : scheme.onSurface,
+                                ),
                               ),
                             ),
                         ],
@@ -1038,7 +1067,8 @@ class _TermDetailSheetState extends State<_TermDetailSheet> {
                     style: textTheme.labelSmall,
                   ),
                 ],
-              ],
+                ],
+              ),
             ),
           ),
         ],

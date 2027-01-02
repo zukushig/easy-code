@@ -181,11 +181,15 @@ class AppUpdateService {
         ..followRedirects = false
         ..headers.addAll(const {
           'Accept': 'application/vnd.github+json',
-          'User-Agent': 'InkWeave-CodeTree-Flutter/3.4.1',
+          'User-Agent': 'InkWeave-CodeTree-Flutter/3.11.2',
         });
       final streamed = await httpClient.send(request).timeout(timeout);
       if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
-        await streamed.stream.drain<void>().catchError((_) {});
+        final sub = streamed.stream.listen((_) {});
+        await sub.cancel().timeout(
+          const Duration(milliseconds: 200),
+          onTimeout: () {},
+        );
         return AppUpdateCheckResult(
           status: AppUpdateStatus.failed,
           message: '检查失败（HTTP ${streamed.statusCode}）',

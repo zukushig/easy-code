@@ -212,8 +212,7 @@ void main() {
                 termType: 'concept',
                 aliases: ['变量', 'var'],
                 aliasEntries: [
-                  TermAlias(
-                      text: '变量', locale: 'zh-CN', matchType: 'alias'),
+                  TermAlias(text: '变量', locale: 'zh-CN', matchType: 'alias'),
                 ],
                 reviewStatus: 'aiDraft',
               ),
@@ -254,7 +253,8 @@ void main() {
     });
   });
 
-  group('LearnScreen, LessonPlayerScreen, Hotspots, AiScreen & TabBar v2.5', () {
+  group('LearnScreen, LessonPlayerScreen, Hotspots, AiScreen & TabBar v2.5',
+      () {
     testWidgets('LearnScreen removes kaomoji and enforces 48dp FSRS buttons',
         (tester) async {
       await tester.pumpWidget(
@@ -443,7 +443,8 @@ void main() {
     });
   });
   group('release review regression (v2.5.0 verification)', () {
-    test('SSE parser handles chunk-split UTF-8 bytes and partial lines', () async {
+    test('SSE parser handles chunk-split UTF-8 bytes and partial lines',
+        () async {
       final full = 'data: {"choices":[{"delta":{"content":"中文流式"}}]}\n\n'
           'data: [DONE]\n\n';
       final bytes = utf8.encode(full);
@@ -499,7 +500,8 @@ void main() {
       expect(d.summary, isNot(contains('存在差异')));
     });
 
-    testWidgets('stopping an in-flight AI stream resets sending and allows retry',
+    testWidgets(
+        'stopping an in-flight AI stream resets sending and allows retry',
         (tester) async {
       var calls = 0;
       final firstController = StreamController<List<int>>(sync: true);
@@ -515,7 +517,8 @@ void main() {
           }
           return http.StreamedResponse(
             Stream.fromIterable(<List<int>>[
-              utf8.encode('data: {"choices":[{"delta":{"content":"第二次成功"}}]}\n\n'),
+              utf8.encode(
+                  'data: {"choices":[{"delta":{"content":"第二次成功"}}]}\n\n'),
               utf8.encode('data: [DONE]\n\n'),
             ]),
             200,
@@ -523,6 +526,7 @@ void main() {
           );
         });
       }
+
       await tester.pumpWidget(
         MaterialApp(
           theme: InkWeaveTheme.light(),
@@ -579,7 +583,8 @@ void main() {
         (tester) async {
       final controller = StreamController<List<int>>(sync: true);
       addTearDown(controller.close);
-      http.Client clientFactory() => MockClient.streaming((req, bodyStream) async {
+      http.Client clientFactory() =>
+          MockClient.streaming((req, bodyStream) async {
             scheduleMicrotask(() {
               controller.add(utf8.encode(
                 'data: {"choices":[{"delta":{"content":"流"}}]}\n\n',
@@ -592,10 +597,12 @@ void main() {
             );
           });
       const topicsA = [
-        TopicItem(id: 'a1', titleZh: 'A', summaryZh: 'sa', difficulty: 'beginner'),
+        TopicItem(
+            id: 'a1', titleZh: 'A', summaryZh: 'sa', difficulty: 'beginner'),
       ];
       const topicsB = [
-        TopicItem(id: 'b1', titleZh: 'B', summaryZh: 'sb', difficulty: 'beginner'),
+        TopicItem(
+            id: 'b1', titleZh: 'B', summaryZh: 'sb', difficulty: 'beginner'),
       ];
       await tester.pumpWidget(
         MaterialApp(
@@ -643,7 +650,8 @@ void main() {
       expect(find.text('发送'), findsOneWidget);
     });
 
-    testWidgets('end-to-end dictionary sheet to workbench closes modal & switches tab',
+    testWidgets(
+        'end-to-end dictionary sheet to workbench closes modal & switches tab',
         (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -659,10 +667,9 @@ void main() {
 
       // 点击第一条术语打开详情抽屉
       final dictScreen = tester.widget<DictScreen>(find.byType(DictScreen));
-      final firstName =
-          (dictScreen.terms ?? const <TermItem>[]).isNotEmpty
-              ? dictScreen.terms!.first.localizedName
-              : '';
+      final firstName = (dictScreen.terms ?? const <TermItem>[]).isNotEmpty
+          ? dictScreen.terms!.first.localizedName
+          : '';
       expect(firstName, isNotEmpty);
       await tester.tap(find.text(firstName).first);
       await tester.pumpAndSettle();
@@ -676,7 +683,8 @@ void main() {
       expect(find.text('AI 助手'), findsOneWidget);
     });
 
-    test('tokens.json syncs tag/rim/motion tokens with Dart constants', () async {
+    test('tokens.json syncs tag/rim/motion tokens with Dart constants',
+        () async {
       final raw = await rootBundle.loadString('assets/tokens/tokens.json');
       final json = jsonDecode(raw) as Map<String, dynamic>;
       expect(
@@ -688,12 +696,13 @@ void main() {
       expect((json['radiusDp'] as Map)['tag'], 8);
       expect((json['motion'] as Map)['sheetMs'], 300);
       expect(InkWeaveTokens.sheetDuration.inMilliseconds, 300);
-      expect((json['motion'] as Map)['standardMs'], 320);
-      expect(InkWeaveTokens.standardDuration.inMilliseconds, 320);
-      expect((json['color']['dark'] as Map)['rimTop'], '#1FFFFFFF');
-      expect((json['color']['dark'] as Map)['rimBottom'], '#08FFFFFF');
-      expect((json['color']['light'] as Map)['searchHighlight'], '#240A84FF');
+      // v3.11.2 起 standardMs 与 Dart 常量同步为 300（见 tokens.json / CHANGELOG 3.11.2）。
+      expect((json['motion'] as Map)['standardMs'], 300);
+      expect(InkWeaveTokens.standardDuration.inMilliseconds, 300);
+      // v3.5 起纸墨色板换新：深色描边/高亮与 tokens.json 及 Dart 常量保持同步。
+      expect((json['color']['dark'] as Map)['rimTop'], '#1FF2EDE3');
+      expect((json['color']['dark'] as Map)['rimBottom'], '#08F2EDE3');
+      expect((json['color']['light'] as Map)['searchHighlight'], '#242F5C78');
     });
   });
 }
-

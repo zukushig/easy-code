@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:inkweave_codetree/widgets/ink_line_icons.dart';
 import 'package:inkweave_codetree/widgets/floating_tab_bar.dart';
 import 'package:inkweave_codetree/widgets/ink_motion.dart';
 
@@ -52,10 +53,6 @@ void main() {
         ),
       ),
     );
-    expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.translate_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.terminal_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    expect(find.byType(InkLineIcon), findsNWidgets(5));
   });
 }

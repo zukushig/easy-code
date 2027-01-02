@@ -9,6 +9,7 @@ import '../data/seed_data.dart';
 import '../models/codetree_models.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
+import '../widgets/ink_inline_text.dart';
 import '../widgets/ink_motion.dart';
 import '../widgets/text_input_dialog.dart';
 
@@ -438,9 +439,11 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                     style: textTheme.titleLarge?.copyWith(height: 1.35),
                   ),
                   const SizedBox(height: 14),
-                  SelectableText(
-                    item.summary,
-                    style: textTheme.bodyLarge?.copyWith(height: 1.65),
+                  SelectionArea(
+                    child: InkInlineText(
+                      item.summary,
+                      style: textTheme.bodyLarge?.copyWith(height: 1.65),
+                    ),
                   ),
                   if (item.matchedPackIds.isNotEmpty) ...[
                     const SizedBox(height: 18),
@@ -646,13 +649,16 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
               child: const Icon(Icons.sticky_note_2_outlined),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton(
-              onPressed: _isRefreshing ? null : _refresh,
-              style: FilledButton.styleFrom(shape: const StadiumBorder()),
-              child: Text(_isRefreshing ? '拉取中…' : '刷新'),
-            ),
+          IconButton(
+            tooltip: _isRefreshing ? '刷新中…' : '刷新',
+            onPressed: _isRefreshing ? null : _refresh,
+            icon: _isRefreshing
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
@@ -670,7 +676,7 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                '${_humanSyncLabel(_syncModeLabel)} · $_lastSyncedAtLabel（${visible.length} 条）',
+                '${_humanSyncLabel(_syncModeLabel)} · $_lastSyncedAtLabel · ${visible.length} 条',
                 style: textTheme.bodySmall,
               ),
             ),
@@ -846,43 +852,46 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                       const SizedBox(height: 6),
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
-                        child: Text(
-                          item.summary,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyMedium,
+                        child: SelectionArea(
+                          child: InkInlineText(
+                            item.summary,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium,
+                          ),
                         ),
                       ),
                       if (item.matchedPackIds.isNotEmpty) ...[
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: item.matchedPackIds
-                                .take(3)
-                                .map(
-                                  (id) => Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: scheme.surfaceContainerHighest,
-                                      borderRadius: BorderRadius.circular(
-                                        InkWeaveTokens.radiusTag,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      _packLabel(id),
-                                      style: textTheme.labelSmall?.copyWith(
-                                        color: scheme.onSurface,
-                                      ),
-                                    ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  () {
+                                    final names = item.matchedPackIds
+                                        .take(2)
+                                        .map(_packLabel)
+                                        .join('、');
+                                    final rest = item.matchedPackIds.length - 2;
+                                    return rest > 0
+                                        ? '相关：$names +$rest'
+                                        : '相关：$names';
+                                  }(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: scheme.tertiary,
                                   ),
-                                )
-                                .toList(),
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 16,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ],
                           ),
                         ),
                       ],
