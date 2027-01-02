@@ -4,7 +4,7 @@
 
 - 当前版本：**v3.4.1**（Flutter 跨端版 `flutter_app/`，`version: 3.4.1+30401`）
 - 文档版本：v3.4.1
-- 知识内容：离线知识包目录索引收录 **564 套知识包**（另有内置种子包 `core.seed`），共 1,692 个主题、4,984 条术语、1,692 个双语示例、1,128 条关系、564 条学习路径（数据来自 `flutter_app/assets/data/catalog-index.json` 的 `totals`，该快照由根仓库 `python3 scripts/generate_catalog_index.py` 重新生成并与 `content/seed/core.seed/` 同步）
+- 知识内容：离线知识包目录索引收录 **550 套知识包**（含内置种子包 `core.seed`），共 1,650 个主题、4,861 条术语、1,650 个双语示例、1,099 条关系、550 条学习路径（数据来自 `flutter_app/assets/data/catalog-index.json` 的 `totals`，该快照由根仓库 `python3 scripts/generate_catalog_index.py` 重新生成并与 `content/seed/core.seed/` 同步）
 - 交付平台：Android 手机（APK）；Flutter 工程同时保留跨端扩展空间
 - 首个里程碑：可离线使用的学习 MVP
 
