@@ -305,13 +305,15 @@ class PackCatalogService {
 
   static List<CodeExample> parseExamples(List<dynamic> raw) {
     return raw.whereType<Map<String, dynamic>>().map((j) {
+      final id = (j['id'] ?? '').toString();
       return CodeExample(
-        id: (j['id'] ?? '').toString(),
+        id: id,
         titleZh: PackCatalogEntry._extractLocalized(j['title']) ?? '',
         explanationZh:
             PackCatalogEntry._extractLocalized(j['explanation']) ?? '',
         code: (j['code'] ?? '').toString(),
         expectedOutput: (j['expectedOutput'] ?? '').toString(),
+        isDrill: j['isDrill'] == true || id.endsWith('.drill'),
       );
     }).toList();
   }

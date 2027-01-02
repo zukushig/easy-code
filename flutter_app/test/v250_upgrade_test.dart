@@ -674,12 +674,12 @@ void main() {
       await tester.tap(find.text(firstName).first);
       await tester.pumpAndSettle();
 
-      // 若内置种子包示例已关联，直接测试「让 AI 用例子讲透这个术语」跨 Tab 跳转
-      await tester.ensureVisible(find.text('让 AI 用例子讲透这个术语'));
-      await tester.tap(find.text('让 AI 用例子讲透这个术语'));
+      // 测试环境未配置 AI 模型，按钮文案为「尚未连接模型 · 点此前往 AI 页配置」（v3.12.0 起统一口径）
+      await tester.ensureVisible(find.text('尚未连接模型 · 点此前往 AI 页配置'));
+      await tester.tap(find.text('尚未连接模型 · 点此前往 AI 页配置'));
       await tester.pumpAndSettle();
 
-      expect(find.text('让 AI 用例子讲透这个术语'), findsNothing);
+      expect(find.text('尚未连接模型 · 点此前往 AI 页配置'), findsNothing);
       expect(find.text('AI 助手'), findsOneWidget);
     });
 

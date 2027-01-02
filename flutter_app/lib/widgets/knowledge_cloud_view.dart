@@ -221,7 +221,7 @@ class _KnowledgeCloudViewState extends State<KnowledgeCloudView>
         ? [
             '前置 ${prereqTopics.length}',
             '后续 ${nextTopics.length}',
-            if (relatedTopics.isNotEmpty) '关联 ${relatedTopics.length}',
+            if (relatedTopics.isNotEmpty) '关联 ${relatedTopics.length}（非前置）',
           ].join(' · ')
         : '轻点节点切换中心';
 
@@ -418,17 +418,20 @@ class _KnowledgeCloudViewState extends State<KnowledgeCloudView>
                               ),
                             ],
                           ),
-                          child: Text(
-                            centerTopic.titleZh,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
+                          child: Tooltip(
+                            message: centerTopic.titleZh,
+                            child: Text(
+                              centerTopic.titleZh,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
                               fontSize: 11,
                               height: 1.25,
                               fontWeight: FontWeight.w600,
                               color: scheme.onPrimary,
                             ),
+                          ),
                           ),
                         ),
                       ),

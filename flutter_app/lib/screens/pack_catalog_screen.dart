@@ -98,7 +98,10 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
       if (res.notModified && hasCached) {
         setState(() {
           _loading = false;
-          _syncNote = '已是最新（304 缓存命中）';
+          final now = DateTime.now();
+          final hh = now.hour.toString().padLeft(2, '0');
+          final mm = now.minute.toString().padLeft(2, '0');
+          _syncNote = '已是最新（304 缓存命中 · 共 ${_packs.length} 包 · 检查于 $hh:$mm）';
         });
         return;
       }
@@ -181,6 +184,7 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
   }
 
   Future<void> _selectPack(PackCatalogEntry entry) async {
+    if (_downloadingPackId != null) return;
     if (entry.packId == widget.activePackId) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('当前已是该知识包，无需重复下载')),
@@ -209,7 +213,9 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
         SnackBar(content: Text('下载「${entry.packId}」失败：${describeCatalogError(e)}')),
       );
     } finally {
-      if (mounted) setState(() => _downloadingPackId = null);
+      if (mounted && _downloadingPackId == entry.packId) {
+        setState(() => _downloadingPackId = null);
+      }
     }
   }
 
@@ -282,7 +288,12 @@ class _PackCatalogScreenState extends State<PackCatalogScreen> {
                       padding: const EdgeInsets.only(right: 8),
                       child: FilterChip(
                         selected: _selectedCategory == cat,
-                        label: Text(cat == 'all' ? '全部' : cat),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        label: Text(
+                          cat == 'all' ? '全部' : cat,
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
                         shape: const StadiumBorder(),
                         onSelected: (_) => setState(() {
                           _selectedCategory = cat;

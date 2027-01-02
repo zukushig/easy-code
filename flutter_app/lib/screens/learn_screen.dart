@@ -172,9 +172,9 @@ class _LearnScreenState extends State<LearnScreen> {
   }) {
     final tips = [
       if (dueCount > 0)
-        '有 $dueCount 个节点已到期复习，可切到「待复习」优先巩固。'
+        '当前知识包有 $dueCount 个节点待复习，可切到「待复习」优先巩固。'
       else
-        '今日暂无到期复习，按节奏点亮下一个未掌握节点即可。',
+        '当前知识包暂无到期节点；跨包待复习可在「学习节律」查看。',
       '先预测代码输出再运行验证，比直接看答案记得更牢。',
       if (widget.lessonsByTopicId.isNotEmpty)
         '翻开节点卡片可进入 5 步微课或记录个人笔记。'
@@ -857,7 +857,7 @@ class _TopicCard extends StatelessWidget {
                         BorderRadius.circular(InkWeaveTokens.radiusTag),
                   ),
                   child: Text(
-                    flipped ? '翻回' : topic.difficultyLabel,
+                    flipped ? '收起详解' : topic.difficultyLabel,
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
@@ -950,6 +950,11 @@ class _TopicCard extends StatelessWidget {
                         ),
                         if (onRateReview != null) ...[
                           const SizedBox(height: 10),
+                          Text(
+                            '复习评分（仅更新下次复习间隔，不覆盖上方掌握状态）',
+                            style: textTheme.labelSmall,
+                          ),
+                          const SizedBox(height: 6),
                           Builder(
                             builder: (_) {
                               final previews = ReviewScheduler.previewIntervals(

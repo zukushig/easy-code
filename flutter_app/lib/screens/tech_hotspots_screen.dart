@@ -249,6 +249,13 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
   bool _onlyUnread = false;
   String _syncModeLabel = 'offline-curated';
   String _lastSyncedAtLabel = '本地离线精选';
+
+  String _nowClock() {
+    final now = DateTime.now();
+    final hh = now.hour.toString().padLeft(2, '0');
+    final mm = now.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
+  }
   String _etag = '';
   String? _errorMessage;
   bool _isRefreshing = false;
@@ -323,21 +330,21 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
       switch (result.status) {
         case HotspotFetchStatus.updated:
           if (result.items.isEmpty) {
-            _lastSyncedAtLabel = '刚刚同步';
+            _lastSyncedAtLabel = '同步于 ${_nowClock()}';
             _errorMessage = '远端热点列表为空，已保留当前内容';
             break;
           }
           _items = result.items;
           _etag = result.etag;
           _syncModeLabel = result.modeLabel;
-          _lastSyncedAtLabel = '刚刚同步';
+          _lastSyncedAtLabel = '同步于 ${_nowClock()}';
           _errorMessage = null;
           widget.store?.setHotspotsEtag(result.etag);
           widget.store?.setCachedHotspotsJson(
             jsonEncode([for (final item in result.items) item.toJson()]),
           );
         case HotspotFetchStatus.notModified:
-          _lastSyncedAtLabel = '已是最新';
+          _lastSyncedAtLabel = '已是最新 · ${_nowClock()}';
           _errorMessage = null;
         case HotspotFetchStatus.fallback:
           _syncModeLabel = result.modeLabel;
@@ -596,6 +603,14 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                         icon: const Icon(Icons.open_in_new, size: 17),
                         label: const Text('打开原文链接'),
                       ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        '暂无可用原文链接（仅保留本地摘要）',
+                        style: textTheme.labelSmall,
+                      ),
                     ),
                 ],
               ),
@@ -810,7 +825,7 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                                     ],
                                     Expanded(
                                       child: Text(
-                                        '${item.source} · ${item.publishedAt.length >= 10 ? item.publishedAt.substring(0, 10) : item.publishedAt}',
+                                        '${item.source} · ${item.publishedAt.length >= 10 ? item.publishedAt.substring(0, 10) : item.publishedAt}${GitHubEasyCodeRepo.isSafeHttpsUrl(item.url) ? '' : ' · 无原文'}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: textTheme.labelSmall,

@@ -6,6 +6,18 @@ import '../models/codetree_models.dart';
 import 'code_workbench_engine.dart';
 import 'github_easy_code_repo.dart';
 
+/// 统一 AI 服务连接状态机，供 AI 页、词典与终端共享（R2-05）。
+enum AiServiceState { unconfigured, connecting, connected, failed }
+
+extension AiServiceStateLabel on AiServiceState {
+  String get label => switch (this) {
+        AiServiceState.unconfigured => '尚未连接模型',
+        AiServiceState.connecting => '连接中',
+        AiServiceState.connected => '已连接',
+        AiServiceState.failed => '连接失败',
+      };
+}
+
 class AiEndpointConfig {
   const AiEndpointConfig({
     this.baseUrl = '',
@@ -401,7 +413,8 @@ class AiChatService {
 
       final lineStream = streamed.stream
           .transform(utf8.decoder)
-          .transform(const LineSplitter());
+          .transform(const LineSplitter())
+          .timeout(const Duration(seconds: 25));
       await for (final line in lineStream) {
         if (!line.startsWith('data:')) continue;
         final payload = line.substring(5).trim();

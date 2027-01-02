@@ -255,7 +255,7 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
           },
           onOpenWorkbench: () {
             final drillExample = lesson.toDrillExample();
-            Navigator.of(ctx).maybePop();
+            _navKey.currentState?.popUntil((r) => r.isFirst);
             setState(() {
               _injectedDrillExample = drillExample;
               _injectedDrillLanguage = lesson.drill.language;
@@ -402,6 +402,7 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 lessonsByTopicId: _lessonsByTopicId,
                 onOpenLesson: _openLesson,
                 onOpenDictTab: (termId) {
+                  _navKey.currentState?.popUntil((r) => r.isFirst);
                   setState(() {
                     _dictOpenTermId = termId;
                     _dictOpenTermToken += 1;
@@ -520,6 +521,7 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                   });
                 },
                 onAskAiAboutTerm: _askAiAboutTerm,
+                aiConfigured: _aiConfig.isConfigured,
                 onShowToast: _showToast,
                 externalOpenTermId: _dictOpenTermId,
                 externalOpenTermToken: _dictOpenTermToken,

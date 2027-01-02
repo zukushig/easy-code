@@ -1,3 +1,68 @@
+## 3.15.0+31500 (2027-01-02)
+
+修复全量代码审查报告全部 6 项问题（1 P1 / 4 P2 / 1 P3）：
+- **[P1]** `code_workbench_engine.dart`：本地规则引擎支持最小 Python 变量赋值绑定与 `for <var> in range(<int>):`（上限 100 次）求值，`basics.variables` 与 `python.for-loop` 的 `solutionCode` 可正确通过 exact 判题。
+- **[P2]** `pack_catalog_service.dart`：`parseExamples` 保留 `isDrill`（兼容显式字段及 `*.drill` 命名约定），禁用微练 starter 直接判通过的捷径。
+- **[P2]** `main.dart`：`onOpenWorkbench` 与 `onOpenDictTab` 在切换主 Tab 前统一执行 `_navKey.currentState?.popUntil((r) => r.isFirst)`，解决云图/节律二级页挡住目标 Tab 的问题。
+- **[P2]** `terminal_screen.dart`：`didUpdateWidget` 载入示例时改为 `addPostFrameCallback` 延迟弹 Toast，消除 debug/测试模式下的 build 阶段 `setState` 断言。
+- **[P2]** `pack_catalog_screen.dart`：`_selectPack` 增加 `_downloadingPackId != null` 并发守卫，且 `finally` 仅清空当前包状态，防止重复下载与二次 pop。
+- **[P3]** `ai_chat_service.dart`：SSE `lineStream` 补充 `.timeout(const Duration(seconds: 25))`，确保连接挂起时可达「流式响应超时」分支并保留已生成内容。
+- 同步更新 `User-Agent` 至 `InkWeave-CodeTree-Flutter/3.15.0`。
+- 修正两处 3.12 改版后遗留的过期测试断言（`v2349_improvements_test.dart` 云图汇总文案「关联 N（非前置）」、`v250_upgrade_test.dart` 未配置模型时的 AI 按钮文案），`flutter analyze` 无问题、`flutter test` 129 项全绿，确保发版 CI 通过。
+
+## 3.14.2+31402 (2027-01-02)
+
+- **科技热点体验打磨（R2-11）**：
+  - `tech_hotspots_screen.dart` 同步状态由泛化「刚刚同步 / 已是最新」升级为带本地时间戳的「同步于 HH:MM / 已是最新 · HH:MM」。
+  - 详情抽屉在缺失或非安全 HTTPS 原文链接时明确显示「暂无可用原文链接（仅保留本地摘要）」。
+  - 列表卡片元数据在无原文链接时追加 `· 无原文` 标注。
+- 同步更新 `User-Agent` 至 `InkWeave-CodeTree-Flutter/3.14.2`。
+
+## 3.14.1+31401 (2027-01-02)
+
+- **接入单一数据源**：`ink_heatmap_card.dart` 改为调用 `ReviewScheduler.summarizeDue()` 汇总跨包节点与词条待复习数量，移除重复循环计数。
+- **补充单元测试**：新增 `test/v3140_review_summary_test.dart`，覆盖 `ReviewScheduler.summarizeDue()`、`DictScreen.isPlaceholderDefinition()` 与 `AiServiceState.label`。
+- 同步更新 `User-Agent` 至 `InkWeave-CodeTree-Flutter/3.14.1`。
+
+## 3.14.0+31400 (2027-01-02)
+
+- **R2-01 / R2-02（待复习统一聚合模型）**：`review_scheduler.dart` 新增 `ReviewDueSummary` 与 `ReviewScheduler.summarizeDue()`，以单一数据源显式拆分当前包节点 / 跨包节点 / 术语词条三类到期数量（不破坏既有 API）。
+- **R2-05（统一 AI 服务状态机）**：`ai_chat_service.dart` 新增 `AiServiceState` 枚举与中文 `label` 扩展，供 AI 页、词典与终端共享统一状态口径。
+- **R2-03（词典列表前置标注）**：`dict_screen.dart` 列表卡片在 `termTypeLabel` 后为占位词条追加 `· 待补充`，打开前即可辨识。
+- 同步更新 `User-Agent` 至 `InkWeave-CodeTree-Flutter/3.14.0`。
+
+## 3.13.0+31300 (2027-01-02)
+
+- **R2-03（统一占位词条判定）**：`DictScreen` 新增静态方法 `isPlaceholderDefinition()`，详情页与 `displayDefinition()` 共享同一判定逻辑。
+- **R2-07（远端沙箱启用态披露卡片）**：`terminal_screen.dart` 开关开启后展示内联数据边界说明卡（发送字段、服务归属、API Key 不随备份导出、即时回退机制）。
+- **移动端视觉打磨**：
+  - `ink_heatmap_card.dart` 图例左侧补充「近 90 天 · 按每日学习/复习次数着色」说明。
+  - `ink_weave_tokens.dart` 适度提亮深色模式 `darkTextTertiary`（`#8B8478` → `#9A9386`），提升低亮度环境可读性。
+  - `knowledge_cloud_view.dart` 为中心节点标题包裹 `Tooltip`，长按/悬停可查看完整节点名称。
+- 同步更新 `User-Agent` 至 `InkWeave-CodeTree-Flutter/3.13.0`。
+
+## 3.12.2+31202 (2027-01-02)
+
+- **R2-02（掌握状态与 FSRS 评分规则明示）**：`learn_screen.dart` 复习评分行上方新增说明，明确「复习评分仅更新下次复习间隔，不覆盖上方掌握状态」。
+- **R2-08 / R2-09（运行上下文与执行引擎标注）**：`terminal_screen.dart` 运行结果状态栏补充 `run.engineLabel`，直观区分 `local-rules` 等执行引擎、退出码与耗时。
+- 同步更新 `User-Agent` 至 `InkWeave-CodeTree-Flutter/3.12.2`。
+
+## 3.12.1+31201 (2027-01-02)
+
+- **R2-03（词典占位词条提示）**：`dict_screen.dart` 词条详情的「复习节奏」上方新增检测，若中文释义仍为占位文案则提示先查看所属知识点或 AI 讲解后再评分。
+- **R2-04（卡片操作语义清晰化）**：`learn_screen.dart` 将含义模糊的「翻回」改为「收起详解」。
+- **R2-06（知识云图关联语义）**：`knowledge_cloud_view.dart` 将顶部关联数文案明确标注为「关联 N（非前置）」，区分有向依赖与关联连线。
+- **R2-11（筛选标签防截断）**：`pack_catalog_screen.dart` 为 `FilterChip` 补充显式内边距及 `maxLines: 1, softWrap: false`，确保「全部」图文在窄屏与选中态清晰可读。
+- 同步更新 `User-Agent` 至 `InkWeave-CodeTree-Flutter/3.12.1`。
+
+## 3.12.0+31200 (2027-01-02)
+
+- **R2-01（待复习统计口径明确化）**：`learn_screen.dart` 首页提示语显式标注「当前知识包」统计范围，并引导跨包待复习前往「学习节律」查看。
+- **R2-05（AI 连接状态跨页统一）**：`DictScreen` 与 `_TermDetailSheet` 新增可选参数 `aiConfigured`（默认 `true`），`main.dart` 透传 `_aiConfig.isConfigured`；未连接模型时词典详情按钮明确提示「尚未连接模型 · 点此前往 AI 页配置」。
+- **R2-07 / R2-08（远端沙箱数据边界披露）**：`terminal_screen.dart` 启用开关补充数据发送范围（代码、输入、超时参数）、API Key 不随备份导出与回退本地规则模拟的说明。
+- **R2-10（知识包同步信息增强）**：`pack_catalog_screen.dart` 在 304 缓存命中提示中补充当前包总数与本地检查时间（`HH:MM`）。
+- 同步更新 `User-Agent` 至 `InkWeave-CodeTree-Flutter/3.12.0`。
+
 # 更新日志
 
 ## 3.11.2 (2027-01-02)

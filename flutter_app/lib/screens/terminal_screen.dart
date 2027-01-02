@@ -167,8 +167,13 @@ class _TerminalScreenState extends State<TerminalScreen> {
     super.didUpdateWidget(oldWidget);
     if (widget.injectedExample != null &&
         widget.injectedExampleToken != oldWidget.injectedExampleToken) {
-      _overrideExample = widget.injectedExample;
-      _loadExample(widget.injectedExample!, silent: false);
+      final ex = widget.injectedExample!;
+      _overrideExample = ex;
+      _loadExample(ex, silent: true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.onShowToast('已载入示例「${ex.titleZh}」');
+      });
       return;
     }
     if (oldWidget.activePackId != widget.activePackId) {
@@ -687,7 +692,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                         if (run != null) ...[
                           const SizedBox(width: 6),
                           Text(
-                            'exit ${run.exitCode} · ${run.elapsedMs}ms',
+                            '${run.engineLabel} · exit ${run.exitCode} · ${run.elapsedMs}ms',
                             style: textTheme.labelSmall?.copyWith(
                               fontFamily: 'monospace',
                             ),
@@ -1113,13 +1118,29 @@ class _RunnerConfigDialogState extends State<_RunnerConfigDialog> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('启用远端沙箱'),
-              subtitle: const Text('失败或未启用时自动回退本地规则引擎'),
+              subtitle: const Text('发送代码、输入与超时参数至你配置的 HTTPS 接口；API Key 默认不随备份导出，失败或关闭时回退本地规则模拟'),
               value: _enabled,
               onChanged: (v) => setState(() {
                 _enabled = v;
                 _error = null;
               }),
             ),
+            if (_enabled) ...[
+              const SizedBox(height: 6),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(InkWeaveTokens.radiusTag),
+                ),
+                child: Text(
+                  '数据边界：仅发送代码、标准输入与超时参数至你配置的 HTTPS 服务；'
+                  'API Key 默认不随备份导出；关闭开关或超时失败将立即回退本地规则模拟。',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             TextField(
               controller: _endpointCtrl,

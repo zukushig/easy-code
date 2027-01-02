@@ -34,19 +34,16 @@ class InkHeatmapCard extends StatelessWidget {
     final refNow = (now ?? DateTime.now()).toUtc();
     final today = _dayKey(refNow);
 
-    int dueTopics = 0;
-    int dueTerms = 0;
+    final summary = ReviewScheduler.summarizeDue(
+      reviewStates,
+      currentPackTopicIds: const {},
+      now: refNow,
+    );
+    final dueTopics = summary.currentPackTopicDue + summary.otherPackTopicDue;
+    final dueTerms = summary.termDue;
     final countsByDay = <DateTime, int>{};
 
     for (final state in reviewStates.values) {
-      final isTerm = state.topicId.startsWith('term:');
-      if (state.isDue(refNow)) {
-        if (isTerm) {
-          dueTerms += 1;
-        } else {
-          dueTopics += 1;
-        }
-      }
       if (state.reps > 0) {
         final d = _dayKey(state.lastReviewedAt);
         countsByDay[d] = (countsByDay[d] ?? 0) + 1;
@@ -157,8 +154,17 @@ class InkHeatmapCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
+              Expanded(
+                child: Text(
+                  '近 90 天 · 按每日学习/复习次数着色',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelSmall,
+                ),
+              ),
+              const SizedBox(width: 8),
               Text(
                 '少',
                 style: textTheme.labelSmall?.copyWith(

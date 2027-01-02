@@ -423,7 +423,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('前置 1 · 后续 1 · 关联 2'), findsOneWidget);
+      expect(find.text('前置 1 · 后续 1 · 关联 2（非前置）'), findsOneWidget);
       expect(find.text('前置 · 变量'), findsOneWidget);
       expect(find.text('后续 · 闭包'), findsOneWidget);
       expect(find.text('关联 · 递归'), findsOneWidget);

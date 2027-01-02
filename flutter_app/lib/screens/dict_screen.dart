@@ -24,6 +24,7 @@ class DictScreen extends StatefulWidget {
     this.onOpenExampleInWorkbench,
     this.onOpenTopicInLearn,
     this.onAskAiAboutTerm,
+    this.aiConfigured = true,
     this.reviewStates = const {},
     this.onRateTermReview,
     this.externalOpenTermId,
@@ -40,6 +41,7 @@ class DictScreen extends StatefulWidget {
   final ValueChanged<CodeExample>? onOpenExampleInWorkbench;
   final ValueChanged<String>? onOpenTopicInLearn;
   final ValueChanged<TermItem>? onAskAiAboutTerm;
+  final bool aiConfigured;
   final Map<String, ReviewState> reviewStates;
   final void Function(String termId, ReviewGrade grade)? onRateTermReview;
   final String? externalOpenTermId;
@@ -47,13 +49,18 @@ class DictScreen extends StatefulWidget {
 
   static final RegExp _tautologyDefPattern = RegExp(r'相关核心概念[：:]');
 
+  /// 判断词条释义是否为空或模板化占位内容。
+  static bool isPlaceholderDefinition(String rawDef) {
+    final trimmed = rawDef.trim();
+    return trimmed.isEmpty || _tautologyDefPattern.hasMatch(trimmed);
+  }
+
   /// 过滤知识包中「XX相关核心概念：XX」一类模板化同义反复释义，诚实提示暂无正式释义。
   static String displayDefinition(String rawDef) {
-    final trimmed = rawDef.trim();
-    if (trimmed.isEmpty || _tautologyDefPattern.hasMatch(trimmed)) {
+    if (isPlaceholderDefinition(rawDef)) {
       return '暂无正式释义，可查看所属知识点或让 AI 讲透。';
     }
-    return trimmed;
+    return rawDef.trim();
   }
 
   @override
@@ -186,6 +193,7 @@ class _DictScreenState extends State<DictScreen> {
                 Navigator.of(sheetCtx).pop();
                 widget.onOpenTopicInLearn!(topicId);
               },
+        aiConfigured: widget.aiConfigured,
         onAskAi: widget.onAskAiAboutTerm == null
             ? null
             : () {
@@ -565,7 +573,9 @@ class _TermListTile extends StatelessWidget {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            term.termTypeLabel,
+                            DictScreen.isPlaceholderDefinition(term.definitionZh)
+                                ? '${term.termTypeLabel} · 待补充'
+                                : term.termTypeLabel,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w500,
@@ -704,6 +714,7 @@ class _TermDetailSheet extends StatefulWidget {
     this.onOpenExample,
     this.onOpenTopic,
     this.onAskAi,
+    this.aiConfigured = true,
   });
 
   final TermItem term;
@@ -721,6 +732,7 @@ class _TermDetailSheet extends StatefulWidget {
   final ValueChanged<CodeExample>? onOpenExample;
   final ValueChanged<String>? onOpenTopic;
   final VoidCallback? onAskAi;
+  final bool aiConfigured;
 
   @override
   State<_TermDetailSheet> createState() => _TermDetailSheetState();
@@ -962,6 +974,13 @@ class _TermDetailSheetState extends State<_TermDetailSheet> {
                 if (widget.onRateReview != null) ...[
                   const SizedBox(height: 18),
                   Text('复习节奏', style: textTheme.titleSmall),
+                  if (DictScreen.isPlaceholderDefinition(term.definitionZh)) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '当前词条待补充正式释义，建议先查看所属知识点或 AI 讲解后再评分。',
+                      style: textTheme.labelSmall,
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Builder(
                     builder: (_) {
@@ -1056,7 +1075,11 @@ class _TermDetailSheetState extends State<_TermDetailSheet> {
                         Icons.chat_bubble_outline_rounded,
                         size: 18,
                       ),
-                      label: const Text('让 AI 用例子讲透这个术语'),
+                      label: Text(
+                        widget.aiConfigured
+                            ? '让 AI 用例子讲透这个术语'
+                            : '尚未连接模型 · 点此前往 AI 页配置',
+                      ),
                     ),
                   ),
                 ],

@@ -39,7 +39,7 @@ class InkWeaveTokens {
   static const Color darkSurfaceTertiary = Color(0xFF2A2723);
   static const Color darkTextPrimary = Color(0xFFF2EDE3);
   static const Color darkTextSecondary = Color(0xFFB5AEA2);
-  static const Color darkTextTertiary = Color(0xFF8B8478);
+  static const Color darkTextTertiary = Color(0xFF9A9386);
   static const Color darkBorder = Color(0xFF332F2A);
   static const Color darkHairline = Color(0xFF2A2723);
   static const Color darkSeparator = Color(0xFF2A2723);

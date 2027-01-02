@@ -204,4 +204,46 @@ class ReviewScheduler {
         ),
     };
   }
+
+  /// 统一统计当前包节点、跨包节点与词条的到期复习数量（R2-01 单一数据源）。
+  static ReviewDueSummary summarizeDue(
+    Map<String, ReviewState> states, {
+    required Set<String> currentPackTopicIds,
+    DateTime? now,
+  }) {
+    final timestamp = (now ?? DateTime.now()).toUtc();
+    int currentPackTopicDue = 0;
+    int otherPackTopicDue = 0;
+    int termDue = 0;
+    for (final state in states.values) {
+      if (!state.isDue(timestamp)) continue;
+      if (state.topicId.startsWith('term:')) {
+        termDue += 1;
+      } else if (currentPackTopicIds.contains(state.topicId)) {
+        currentPackTopicDue += 1;
+      } else {
+        otherPackTopicDue += 1;
+      }
+    }
+    return ReviewDueSummary(
+      currentPackTopicDue: currentPackTopicDue,
+      otherPackTopicDue: otherPackTopicDue,
+      termDue: termDue,
+    );
+  }
+}
+
+/// 跨入口共用的待复习统计摘要，显式区分当前包 / 跨包 / 术语口径。
+class ReviewDueSummary {
+  const ReviewDueSummary({
+    required this.currentPackTopicDue,
+    required this.otherPackTopicDue,
+    required this.termDue,
+  });
+
+  final int currentPackTopicDue;
+  final int otherPackTopicDue;
+  final int termDue;
+
+  int get totalDue => currentPackTopicDue + otherPackTopicDue + termDue;
 }

@@ -198,20 +198,84 @@ class LocalRuleRunnerBackend implements CodeRunnerBackend {
     }
   }
 
+  static String _evalPrintArg(String rawArg, Map<String, String> env) {
+    final arg = rawArg.trim();
+    if ((arg.startsWith('"') && arg.endsWith('"') && arg.length >= 2) ||
+        (arg.startsWith("'") && arg.endsWith("'") && arg.length >= 2)) {
+      return arg.substring(1, arg.length - 1);
+    }
+    if (env.containsKey(arg)) return env[arg]!;
+    return arg;
+  }
+
   static List<String> _extractLiteralPrints(String code, String language) {
     final pattern = _printPatternFor(language);
     if (pattern == null) return const [];
+    final lang = language.toLowerCase();
+    final isPython = lang == 'python' || lang == 'py';
+    final assignRe = RegExp(r'^([A-Za-z_]\w*)\s*=\s*(.+)$');
+    final forRangeRe = RegExp(r'^for\s+([A-Za-z_]\w*)\s+in\s+range\(\s*(\d+)\s*\)\s*:\s*$');
+    final env = <String, String>{};
     final printed = <String>[];
-    for (final line in code.split('\n')) {
-      final match = pattern.firstMatch(line);
-      if (match == null) continue;
-      final arg = match.group(1)!.trim();
-      if ((arg.startsWith('"') && arg.endsWith('"') && arg.length >= 2) ||
-          (arg.startsWith("'") && arg.endsWith("'") && arg.length >= 2)) {
-        printed.add(arg.substring(1, arg.length - 1));
-      } else {
-        printed.add(arg);
+    final lines = code.split('\n');
+
+    int i = 0;
+    while (i < lines.length) {
+      final raw = lines[i];
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty || trimmed.startsWith('#')) {
+        i += 1;
+        continue;
       }
+
+      if (isPython) {
+        final forMatch = forRangeRe.firstMatch(trimmed);
+        if (forMatch != null) {
+          final loopVar = forMatch.group(1)!;
+          final rawCount = int.tryParse(forMatch.group(2)!) ?? 0;
+          final count = rawCount > 100 ? 100 : rawCount;
+          final headerIndent = raw.length - raw.trimLeft().length;
+          final body = <String>[];
+          int j = i + 1;
+          while (j < lines.length) {
+            final bRaw = lines[j];
+            if (bRaw.trim().isEmpty) {
+              j += 1;
+              continue;
+            }
+            final bIndent = bRaw.length - bRaw.trimLeft().length;
+            if (bIndent <= headerIndent) break;
+            body.add(bRaw.trim());
+            j += 1;
+          }
+          for (int k = 0; k < count; k++) {
+            final loopEnv = {...env, loopVar: '$k'};
+            for (final bLine in body) {
+              final pm = pattern.firstMatch(bLine);
+              if (pm != null) {
+                printed.add(_evalPrintArg(pm.group(1)!, loopEnv));
+              }
+            }
+          }
+          i = j;
+          continue;
+        }
+
+        final assignMatch = assignRe.firstMatch(trimmed);
+        if (assignMatch != null && !trimmed.startsWith('print(')) {
+          final varName = assignMatch.group(1)!;
+          final rhs = assignMatch.group(2)!.trim();
+          env[varName] = _evalPrintArg(rhs, env);
+          i += 1;
+          continue;
+        }
+      }
+
+      final match = pattern.firstMatch(raw);
+      if (match != null) {
+        printed.add(_evalPrintArg(match.group(1)!, env));
+      }
+      i += 1;
     }
     return printed;
   }
