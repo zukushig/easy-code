@@ -1,0 +1,103 @@
+name: Sync v3.2.2 snapshot
+
+on:
+  push:
+    paths:
+      - ".github/workflows/sync-v322.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Apply v3.2.2 Flutter snapshot, canonical data and v3.2.2 READMEs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/keep
+          cp .github/workflows/flutter-build.yml /tmp/keep/root-build.yml
+          cp flutter_app/workflows/flutter-build.yml /tmp/keep/app-build.yml
+          cp flutter_app/test/v2349_improvements_test.dart /tmp/keep/v2349_test.dart
+          curl -fsSL --retry 3 --retry-delay 5 -o /tmp/f322.zip "https://aka.doubaocdn.com/s/j3y2gp3hck"
+          unzip -qo /tmp/f322.zip -d flutter_app/
+          curl -fsSL --retry 3 --retry-delay 5 -o README.md "https://aka.doubaocdn.com/s/ViaqUzsbUS"
+          curl -fsSL --retry 3 --retry-delay 5 -o flutter_app/README.md "https://aka.doubaocdn.com/s/WV2iiYVxT0"
+          echo "e4a603bf145ccf12b0be4b7b7867cbeb92dae592458b8a3df7b42bf6cdb9f7c3  README.md" | sha256sum -c -
+          echo "3db7304db1607d1d07669d7397f70961f5e5e6b979235697cbd7366ca0841ecb  flutter_app/README.md" | sha256sum -c -
+          cp /tmp/keep/root-build.yml .github/workflows/flutter-build.yml
+          cp /tmp/keep/app-build.yml flutter_app/workflows/flutter-build.yml
+          cp /tmp/keep/v2349_test.dart flutter_app/test/v2349_improvements_test.dart
+          cp flutter_app/assets/icons/codetree-icon-1024.png design/previews/icon-1024.png
+          cp flutter_app/assets/icons/codetree-icon-512.png design/previews/icon-512.png
+          cp flutter_app/assets/icons/codetree-icon-192.png design/previews/icon-192.png
+          python3 scripts/generate_catalog_index.py
+          cp content/catalog-index.json flutter_app/assets/data/catalog-index.json
+          mkdir -p flutter_app/assets/data/core.seed
+          cp content/seed/core.seed/content/*.json flutter_app/assets/data/core.seed/
+          cp content/seed/core.seed/live-feed.json content/seed/core.seed/manifest.json content/seed/core.seed/LICENSE flutter_app/assets/data/core.seed/
+          python3 - <<'PYCHECK'
+          import hashlib, json, pathlib
+          idx_path = pathlib.Path('flutter_app/assets/data/catalog-index.json')
+          raw = idx_path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == '5722b35686c2aab551c63a6e7c0286776aab58625669b314c1c106c8dd796b17', 'catalog-index sha mismatch'
+          idx = json.loads(raw)
+          assert idx.get('totals') == {'packs': 564, 'topics': 1692, 'edges': 1128, 'terms': 4984, 'examples': 1692, 'paths': 564}, idx.get('totals')
+          seed = pathlib.Path('flutter_app/assets/data/core.seed')
+          manifest = json.loads((seed / 'manifest.json').read_text())
+          assert len(manifest['files']) == 6, len(manifest['files'])
+          for entry in manifest['files']:
+              name = pathlib.PurePosixPath(entry['path']).name
+              data = (seed / name).read_bytes()
+              assert len(data) == entry['sizeBytes'], name
+              assert hashlib.sha256(data).hexdigest() == entry['sha256'], name
+          expected_icons = {
+              'icon-1024.png': 'c6e55b349d01619698f645d59d2d3b957ac3f8951f9424ae397e017be5bea803',
+              'icon-512.png': 'a187cd70fb6e2eb0aba74b801ba47eacdbc62e9d21d870f7150e169fee060829',
+              'icon-192.png': '7d01cf99c7fcf929c9f72f4d8c441fbd52ed87abbc0a0f8d261d65aeb74a91f5',
+          }
+          for name, digest in expected_icons.items():
+              assert hashlib.sha256(pathlib.Path('design/previews/' + name).read_bytes()).hexdigest() == digest, name
+          pubspec = pathlib.Path('flutter_app/pubspec.yaml').read_text()
+          assert 'version: 3.2.2+30202' in pubspec, 'pubspec version mismatch'
+          root_readme = pathlib.Path('README.md').read_text()
+          app_readme = pathlib.Path('flutter_app/README.md').read_text()
+          assert 'v3.2.2' in root_readme and 'v3.2.2' in app_readme, 'README version missing'
+          cloud = pathlib.Path('flutter_app/lib/widgets/knowledge_cloud_view.dart').read_text()
+          assert cloud.count('TickerMode.valuesOf(context).enabled') == 3, 'TickerMode fix missing'
+          assert 'TickerMode.of(context)' not in cloud, 'deprecated TickerMode left'
+          v2349 = pathlib.Path('flutter_app/test/v2349_improvements_test.dart').read_text()
+          assert "term.程序" in v2349 and 'term.program' not in v2349, 'v2349 test not aligned with canonical seed'
+          for rel in ['flutter_app/lib/widgets/code_symbol_bar.dart', 'flutter_app/lib/widgets/review_queue_sheet.dart', 'flutter_app/lib/data/remote_sandbox_runner_backend.dart', 'flutter_app/test/v300_runner_test.dart', 'flutter_app/test/v321_symbol_bar_test.dart']:
+              assert pathlib.Path(rel).is_file(), rel
+          wf_a = pathlib.Path('.github/workflows/flutter-build.yml').read_bytes()
+          wf_b = pathlib.Path('flutter_app/workflows/flutter-build.yml').read_bytes()
+          assert wf_a == wf_b, 'workflow mirror mismatch'
+          assert b'--split-per-abi' in wf_a and b'contents: write' in wf_a and b'Publish GitHub Release' in wf_a, 'workflow lost release features'
+          print('verification ok:', idx['totals'])
+          PYCHECK
+          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A flutter_app design/previews README.md
+          if git diff --cached --quiet; then
+            echo "No staged changes"
+          else
+            git commit -m "feat(flutter): sync v3.2.2 snapshot, canonical catalog index, seed data and v3.2.2 READMEs"
+            git push origin HEAD:main
+          fi
+      - name: Dispatch Flutter Cloud Build for v3.2.2
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh workflow run flutter-build.yml --ref main
+          sleep 5
+          gh run list --workflow=flutter-build.yml --limit 3
