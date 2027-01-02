@@ -607,7 +607,7 @@ List<PackCatalogEntry> parseCachedCatalogList(String raw) {
       .toList();
 }
 
-/// 供 `compute` Isolate 后台调用的目录缓存序列化函数（避免主线程编码 564 条）。
+/// 供 `compute` Isolate 后台调用的目录缓存序列化函数（避免主线程编码 550 条）。
 String encodeCatalogIndexForCache(List<PackCatalogEntry> list) => jsonEncode([
       for (final e in list)
         {

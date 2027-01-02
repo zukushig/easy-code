@@ -13,8 +13,8 @@ import 'package:inkweave_codetree/widgets/review_queue_sheet.dart';
 import 'package:inkweave_codetree/widgets/ink_heatmap_card.dart';
 
 void main() {
-  test('InkWeaveTokens.packCount aligns with 564 packs', () {
-    expect(InkWeaveTokens.packCount, 564);
+  test('InkWeaveTokens.packCount aligns with 550 packs', () {
+    expect(InkWeaveTokens.packCount, 550);
   });
 
   test('BundledAssets returns matching light and dark water-ink icons', () {
