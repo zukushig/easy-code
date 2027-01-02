@@ -213,6 +213,42 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
         children: [child],
       );
 
+  /// 将文案中的行内反引号 `` `code` `` 渲染为等宽浅底代码片段，避免裸露反引号。
+  Widget _buildInlineCodeText(
+    BuildContext context,
+    String raw,
+    TextStyle? baseStyle,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final regex = RegExp(r'`([^`]+)`');
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final m in regex.allMatches(raw)) {
+      if (m.start > cursor) {
+        spans.add(TextSpan(text: raw.substring(cursor, m.start)));
+      }
+      final code = m.group(1) ?? '';
+      spans.add(
+        TextSpan(
+          text: ' $code ',
+          style: baseStyle?.copyWith(
+            fontFamily: 'monospace',
+            fontSize: (baseStyle.fontSize ?? 15) * 0.9,
+            backgroundColor: scheme.surfaceContainerHighest,
+            color: scheme.onSurface,
+          ),
+        ),
+      );
+      cursor = m.end;
+    }
+    if (cursor < raw.length) {
+      spans.add(TextSpan(text: raw.substring(cursor)));
+    }
+    return Text.rich(
+      TextSpan(style: baseStyle, children: spans),
+    );
+  }
+
   Widget _buildHookCard(TextTheme textTheme, LessonV2 lesson) => GroupedCard(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -220,7 +256,11 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
           children: [
             Text('直觉引入', style: textTheme.titleMedium),
             const SizedBox(height: 10),
-            Text(lesson.hook, style: textTheme.bodyLarge),
+            _buildInlineCodeText(
+              context,
+              lesson.hook,
+              textTheme.bodyLarge?.copyWith(height: 1.55),
+            ),
           ],
         ),
       );
@@ -312,12 +352,14 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
                 ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
+                  child: _buildInlineCodeText(
+                    context,
                     chosen.isCorrect
                         ? '答对了：${chosen.feedback}'
                         : '再想想：${chosen.feedback}',
-                    style: textTheme.bodySmall?.copyWith(
+                    textTheme.bodySmall?.copyWith(
                       color: scheme.onSurface,
+                      height: 1.45,
                     ),
                   ),
                 ),
@@ -336,7 +378,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
           children: [
             Text('常见陷阱', style: textTheme.titleMedium),
             const SizedBox(height: 10),
-            Text(lesson.pitfall, style: textTheme.bodyLarge),
+            _buildInlineCodeText(context, lesson.pitfall, textTheme.bodyLarge?.copyWith(height: 1.55)),
           ],
         ),
       );
@@ -354,7 +396,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
         children: [
           Text('动手微练', style: textTheme.titleMedium),
           const SizedBox(height: 8),
-          Text(lesson.drill.prompt, style: textTheme.bodyMedium),
+          _buildInlineCodeText(context, lesson.drill.prompt, textTheme.bodyMedium?.copyWith(height: 1.5)),
           const SizedBox(height: 10),
           InkCodeBlock(
             code: lesson.drill.starterCode,
@@ -412,7 +454,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
           children: [
             Text('复习自测卡', style: textTheme.titleMedium),
             const SizedBox(height: 10),
-            Text(lesson.review.question, style: textTheme.bodyLarge),
+            _buildInlineCodeText(context, lesson.review.question, textTheme.bodyLarge?.copyWith(height: 1.55)),
             const SizedBox(height: 12),
             if (!_showAnswer)
               OutlinedButton(
@@ -432,7 +474,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
                   borderRadius:
                       BorderRadius.circular(InkWeaveTokens.radiusSmall),
                 ),
-                child: Text(lesson.review.answer, style: textTheme.bodyMedium),
+                child: _buildInlineCodeText(context, lesson.review.answer, textTheme.bodyMedium?.copyWith(height: 1.5)),
               ),
               if (widget.onRateReview != null) ...[
                 const SizedBox(height: 12),

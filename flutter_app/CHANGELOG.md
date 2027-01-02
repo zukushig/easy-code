@@ -1,5 +1,58 @@
 # 更新日志
 
+## 3.2.2 (2027-01-02)
+- P0 修复（基于 Flutter 3.50.4 实测报告清零全部编译错误与分析告警）：
+  - `lib/widgets/review_queue_sheet.dart`：`InkWeaveTokens.radiusCard` → `InkWeaveTokens.radiusLarge`。
+  - `lib/data/remote_sandbox_runner_backend.dart`：两处 `return _runFallback(...)` 补上 `await` 消除 `unawaited_return_in_try_block`；细分 `FormatException` 与网络异常回退原因。
+  - `lib/widgets/knowledge_cloud_view.dart`：3 处 `TickerMode.of(context)` 替换为 `TickerMode.valuesOf(context).enabled`。
+  - `test/v290_features_test.dart`：对齐热力图「跨包待复习 · 微课节点 1 · 术语词条 1」文案。
+  - `test/v250_upgrade_test.dart`：版本断言改为比对 `InkWeaveTokens.documentVersion` 与 `tokens.json` 一致；学习卡片点击前恢复 `ensureVisible`。
+- P2 精修：
+  - `lib/widgets/code_symbol_bar.dart`：按键触控高度提升至 `48dp`，`↵` 换行支持继承当前行前导缩进。
+  - `lib/screens/tech_hotspots_screen.dart`：热点笔记保存提示改为 `SnackBarBehavior.floating`。
+  - `lib/screens/profile_screen.dart`：每日目标胶囊恢复「节点」单位与 `VisualDensity.compact`，与进度文案一致。
+
+## 3.2.1 (2027-01-02)
+- 终端虚拟符号键盘（`lib/widgets/code_symbol_bar.dart`）：
+  - 在 `main.py · 编写区` 底部嵌入暗底横向可滚动符号栏（`Tab`、`()`、`{}`、`[]`、`""`、`''`、`:`、`=`、`==`、`!=`、`_`、`,`、`.`、`;`、`->`、`=>`、`<`、`>`、`#`、`↵`、`⌫`）。
+  - 支持智能缩进（Python 4 空格 / 其他 2 空格）、括号引号自动配对与选中包裹，点击后通过 `_editorFocusNode` 保持焦点不收起系统键盘。
+  - 新增 `test/v321_symbol_bar_test.dart`（3 条纯函数单元测试）。
+
+## 3.2.0 (2027-01-02)
+- 方向 C · 热点内容闭环：
+  - `tech_hotspots_screen.dart` 详情抽屉新增「存为学习笔记」按钮（可选 `onSaveNote` 回调，100% 向后兼容）。
+  - `main.dart` 将热点笔记按 `hotspot:<id>` 写入现有 `_topicNotes` 并通过 `LocalStore.setTopicNotes` 持久化，自动纳入 JSON 导出/导入备份，零结构迁移。
+  - 同步 `pubspec.yaml`、`ink_weave_tokens.dart`、`tokens.json`、`README.md` 至 `v3.2.0+30200`。
+
+## 3.1.0 (2027-01-02)
+- 方向 B · 「学习 + 词典」联动深化：
+  - `lesson_player_screen.dart`：将 `_buildInlineCodeText` 行内代码渲染从「直觉引入」扩展到微课全部 5 步（先猜后讲反馈、常见陷阱、动手微练题干、自测题干与解析）。
+  - `review_queue_sheet.dart`、`learn_screen.dart` 与 `main.dart`：到期术语词条支持点击直达「词典」标签页（新增可选 `onOpenTermReview` / `onOpenDictTab` 回调，100% 向后兼容）。
+  - 版本同步为 `v3.1.0+30100`。
+
+## 3.0.0 (2027-01-02)
+- 方向 A · 「终端」可插拔真运行闭环基础：
+  - 新增 `lib/data/remote_sandbox_runner_backend.dart`（`RunnerConfig` + `RemoteSandboxRunnerBackend`）：强制 `https://`、超时 `12s`、输出上限 `64 KiB`、`toJson` 默认剥离明文 `apiKey`；未配置或网络/HTTP 异常时自动回退至 `LocalRuleRunnerBackend` 并在 `engineLabel` 如实标明回退原因。
+  - `terminal_screen.dart` 新增可选 `runnerBackend` 注入参数（默认保持本地规则后端，100% 向后兼容）。
+  - 新增 `test/v300_runner_test.dart`（4 条离线单元测试，覆盖协议解析、HTTPS 拦截、503 回退与密钥脱敏）。
+  - 版本同步为 `v3.0.0+30000`。
+
+## 2.9.8 (2027-01-02)
+- 真机细节打磨（基于 `1000012857` / `1000012858` 实测截图）：
+  - `lesson_player_screen.dart`：新增 `_buildInlineCodeText`，将「直觉引入」中的行内反引号 `` `code` `` 渲染为等宽浅底代码片段，告别裸露反引号，并提升行高至 `1.55`。
+  - `profile_screen.dart`：每日目标胶囊精简为 `3 个 / 5 个 / 8 个 / 12 个` 避免 `12 节点` 孤立换行；「联网科技热点」副标题由截断的 raw URL 改为 `离线快照 · 联网自动拉取最新热点`。
+  - 同步 `documentVersion`、`tokens.json` 与 `README.md` 版本号至 `v2.9.8`。
+
+## 2.9.7 (2027-01-02)
+- 真机细节打磨（基于 `1000012855` / `1000012856` 实测截图）：
+  - `knowledge_cloud_view.dart`：为 `前置 / 后续 / 关联` 胶囊补充 `maxLines: 1, overflow: TextOverflow.ellipsis`，修复长标题硬裁切（如 `Pr` 被截断）；小幅增强贝塞尔弧线曲率（`0.16 → 0.22`，最小 `14dp`），让短路径连线更具水墨枝脉感。
+  - `terminal_screen.dart`：受控沙箱命令行输入提示精简为 `输入命令（help / ls）`，避免宽字体下截断。
+
+## 2.9.6 (2027-01-02)
+- 统一今日复习队列（`lib/widgets/review_queue_sheet.dart`）：点击 `InkHeatmapCard` 即可弹出底部抽屉，聚合当前包与跨包到期微课节点及 `term:<id>` 术语词条；支持一键聚焦节点或直达微课。
+- 词典抽屉反馈完善（`lib/screens/dict_screen.dart`）：点击 FSRS 评分后在按钮下方显示「已记录评分 · 下次复习：X后」。
+- 新增 `ReviewQueueSheet` 交互单测（`test/v290_features_test.dart`）。
+
 ## 2.9.5 (2027-01-02)
 - P3 文档对齐：`README.md`、`ink_weave_tokens.dart` 与 `assets/tokens/tokens.json` 的版本号同步更新为 `v2.9.5`。
 - P3 无障碍：`KnowledgeCloudView` 环上节点补充 `Semantics(button: true, label: ...)`（播报前置/后续/关联/节点）；`InkHeatmapCard` 补充整体活跃天数与跨包待复习语义标签。

@@ -679,8 +679,11 @@ void main() {
     test('tokens.json syncs tag/rim/motion tokens with Dart constants', () async {
       final raw = await rootBundle.loadString('assets/tokens/tokens.json');
       final json = jsonDecode(raw) as Map<String, dynamic>;
-      expect((json['meta'] as Map)['documentVersion'], 'v2.9.5');
-      expect(InkWeaveTokens.documentVersion, 'v2.9.5');
+      expect(
+        (json['meta'] as Map)['documentVersion'],
+        InkWeaveTokens.documentVersion,
+      );
+      expect(InkWeaveTokens.documentVersion, startsWith('v'));
       expect(InkWeaveTokens.radiusTag, 8.0);
       expect((json['radiusDp'] as Map)['tag'], 8);
       expect((json['motion'] as Map)['sheetMs'], 300);

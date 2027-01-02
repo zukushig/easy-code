@@ -477,7 +477,12 @@ class _KnowledgeCloudViewState extends State<KnowledgeCloudView>
                 for (final t in prereqTopics.take(3))
                   ActionChip(
                     label:
-                        Text('前置 · ${t.titleZh}', style: textTheme.labelSmall),
+                        Text(
+                          '前置 · ${t.titleZh}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall,
+                        ),
                     side: BorderSide(color: prereqColor.withValues(alpha: 0.6)),
                     shape: const StadiumBorder(),
                     onPressed: () => widget.onSelectTopic(t.id),
@@ -485,7 +490,12 @@ class _KnowledgeCloudViewState extends State<KnowledgeCloudView>
                 for (final t in nextTopics.take(3))
                   ActionChip(
                     label:
-                        Text('后续 · ${t.titleZh}', style: textTheme.labelSmall),
+                        Text(
+                          '后续 · ${t.titleZh}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall,
+                        ),
                     side: BorderSide(color: nextColor.withValues(alpha: 0.5)),
                     shape: const StadiumBorder(),
                     onPressed: () => widget.onSelectTopic(t.id),
@@ -493,7 +503,12 @@ class _KnowledgeCloudViewState extends State<KnowledgeCloudView>
                 for (final t in relatedTopics.take(3))
                   ActionChip(
                     label:
-                        Text('关联 · ${t.titleZh}', style: textTheme.labelSmall),
+                        Text(
+                          '关联 · ${t.titleZh}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall,
+                        ),
                     side:
                         BorderSide(color: relatedColor.withValues(alpha: 0.6)),
                     shape: const StadiumBorder(),
@@ -666,7 +681,7 @@ class _CloudEdgePainter extends CustomPainter {
     final nx = -dy / dist;
     final ny = dx / dist;
     final sign = index.isEven ? 1.0 : -1.0;
-    final bend = (dist * 0.16).clamp(8.0, 26.0) * sign;
+    final bend = (dist * 0.22).clamp(14.0, 32.0) * sign;
     final mid = Offset((from.dx + to.dx) / 2, (from.dy + to.dy) / 2);
     final ctrl = Offset(mid.dx + nx * bend, mid.dy + ny * bend);
     return Path()

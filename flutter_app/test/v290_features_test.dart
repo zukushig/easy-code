@@ -9,6 +9,7 @@ import 'package:inkweave_codetree/data/review_scheduler.dart';
 import 'package:inkweave_codetree/models/codetree_models.dart';
 import 'package:inkweave_codetree/theme/ink_weave_tokens.dart';
 import 'package:inkweave_codetree/widgets/knowledge_cloud_view.dart';
+import 'package:inkweave_codetree/widgets/review_queue_sheet.dart';
 import 'package:inkweave_codetree/widgets/ink_heatmap_card.dart';
 
 void main() {
@@ -216,5 +217,67 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 200));
     expect(find.text('起点'), findsOneWidget);
     expect(find.text('进阶'), findsOneWidget);
+  });
+
+  testWidgets('ReviewQueueSheet lists due topics and invokes onFocusTopic',
+      (tester) async {
+    final now = DateTime.now().toUtc();
+    String? focused;
+    const topics = [
+      TopicItem(
+        id: 't1',
+        titleZh: '哈希表冲突',
+        summaryZh: '拉链法与开放寻址',
+        difficulty: 'intermediate',
+      ),
+    ];
+    final states = <String, ReviewState>{
+      't1': ReviewState(
+        topicId: 't1',
+        difficulty: 5.0,
+        stabilityDays: 1.0,
+        reps: 1,
+        lapses: 0,
+        lastReviewedAt: now.subtract(const Duration(days: 1)),
+        dueAt: now.subtract(const Duration(hours: 2)),
+      ),
+      'term:hash': ReviewState(
+        topicId: 'term:hash',
+        difficulty: 4.0,
+        stabilityDays: 1.0,
+        reps: 0,
+        lapses: 0,
+        lastReviewedAt: now.subtract(const Duration(hours: 5)),
+        dueAt: now.subtract(const Duration(minutes: 10)),
+      ),
+    };
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => TextButton(
+              onPressed: () => ReviewQueueSheet.show(
+                ctx,
+                reviewStates: states,
+                currentTopics: topics,
+                onFocusTopic: (id) => focused = id,
+              ),
+              child: const Text('打开队列'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('打开队列'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('今日复习队列'), findsOneWidget);
+    expect(find.text('哈希表冲突'), findsOneWidget);
+    expect(find.text('hash'), findsOneWidget);
+
+    await tester.tap(find.text('哈希表冲突'));
+    await tester.pumpAndSettle();
+    expect(focused, 't1');
   });
 }

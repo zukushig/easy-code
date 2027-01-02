@@ -186,12 +186,14 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Wrap(
-                spacing: 8,
+                spacing: 6,
+                runSpacing: 6,
                 children: [
                   for (final g in const [3, 5, 8, 12])
                     FilterChip(
                       selected: dailyGoal == g,
                       label: Text('$g 节点'),
+                      visualDensity: VisualDensity.compact,
                       shape: const StadiumBorder(),
                       onSelected: (_) => onSetDailyGoal(g),
                     ),
@@ -233,7 +235,7 @@ class ProfileScreen extends StatelessWidget {
               ListTile(
                 title: Text('联网科技热点', style: textTheme.bodyLarge),
                 subtitle: Text(
-                  GitHubEasyCodeRepo.techHotspotsUrl,
+                  '离线快照 · 联网自动拉取最新热点',
                   style: textTheme.bodySmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

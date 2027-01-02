@@ -17,11 +17,13 @@ class TechHotspotsScreen extends StatefulWidget {
     this.store,
     this.onAskAiAboutHotspot,
     this.onOpenPack,
+    this.onSaveNote,
   });
 
   final LocalStore? store;
   final ValueChanged<TechHotspotItem>? onAskAiAboutHotspot;
   final ValueChanged<String>? onOpenPack;
+  final void Function(String noteKey, String note)? onSaveNote;
 
   @override
   State<TechHotspotsScreen> createState() => _TechHotspotsScreenState();
@@ -305,6 +307,37 @@ class _TechHotspotsScreenState extends State<TechHotspotsScreen> {
                     const SizedBox(height: 10),
                   ],
                   if (GitHubEasyCodeRepo.isSafeHttpsUrl(item.url))
+                    if (widget.onSaveNote != null) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            final note = [
+                              '【热点笔记】${item.title}',
+                              '来源：${item.source}（${item.publishedAt}）',
+                              if (item.summary.trim().isNotEmpty)
+                                '摘要：${item.summary.trim()}',
+                              if (item.url.trim().isNotEmpty)
+                                '链接：${item.url.trim()}',
+                            ].join('\n');
+                            widget.onSaveNote!('hotspot:${item.id}', note);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                content: Text('已保存为学习笔记（随 JSON 备份导出）'),
+                              ),
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, InkWeaveTokens.minTouch),
+                            shape: const StadiumBorder(),
+                          ),
+                          icon: const Icon(Icons.note_add_outlined, size: 17),
+                          label: const Text('存为学习笔记'),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(

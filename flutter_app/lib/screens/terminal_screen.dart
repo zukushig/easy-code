@@ -5,6 +5,7 @@ import '../data/code_workbench_engine.dart';
 import '../data/seed_data.dart';
 import '../models/codetree_models.dart';
 import '../theme/ink_weave_tokens.dart';
+import '../widgets/code_symbol_bar.dart';
 import '../widgets/grouped_card.dart';
 import '../widgets/ink_motion.dart';
 
@@ -20,6 +21,7 @@ class TerminalScreen extends StatefulWidget {
     this.injectedValidationMode,
     this.injectedSolutionCode,
     this.injectedExampleToken = 0,
+    this.runnerBackend,
   });
 
   final ValueChanged<String> onShowToast;
@@ -31,6 +33,7 @@ class TerminalScreen extends StatefulWidget {
   final String? injectedValidationMode;
   final String? injectedSolutionCode;
   final int injectedExampleToken;
+  final CodeRunnerBackend? runnerBackend;
 
   @override
   State<TerminalScreen> createState() => _TerminalScreenState();
@@ -99,9 +102,11 @@ String _editorFilenameFor(String? language) => switch ((language ?? '').toLowerC
     };
 
 class _TerminalScreenState extends State<TerminalScreen> {
-  static const CodeRunnerBackend _runner = LocalRuleRunnerBackend();
+  CodeRunnerBackend get _runner =>
+      widget.runnerBackend ?? const LocalRuleRunnerBackend();
 
   final TextEditingController _editorController = TextEditingController();
+  final FocusNode _editorFocusNode = FocusNode();
   final TextEditingController _cmdController = TextEditingController();
 
   int _selectedExampleIndex = 0;
@@ -158,6 +163,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
   @override
   void dispose() {
     _editorController.dispose();
+    _editorFocusNode.dispose();
     _cmdController.dispose();
     super.dispose();
   }
@@ -471,6 +477,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                         textField: true,
                         child: TextField(
                         controller: _editorController,
+                        focusNode: _editorFocusNode,
                         onChanged: _onCodeChanged,
                         expands: true,
                         maxLines: null,
@@ -495,6 +502,20 @@ class _TerminalScreenState extends State<TerminalScreen> {
                         ),
                       ),
                       ),
+                    ),
+                    const SizedBox(height: 6),
+                    CodeSymbolBar(
+                      controller: _editorController,
+                      focusNode: _editorFocusNode,
+                      onChanged: _onCodeChanged,
+                      indent: ((_overrideExample != null
+                                  ? widget.injectedLanguage
+                                  : null) ??
+                              'python')
+                          .toLowerCase()
+                          .contains('python')
+                          ? '    '
+                          : '  ',
                     ),
                   ],
                 ),
@@ -688,7 +709,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                       controller: _cmdController,
                       onSubmitted: (v) => _runShellCommand(v, packId),
                       decoration: const InputDecoration(
-                        hintText: '输入白名单命令（help / ls / cat / run）',
+                        hintText: '输入命令（help / ls）',
                         isDense: true,
                       ),
                     ),

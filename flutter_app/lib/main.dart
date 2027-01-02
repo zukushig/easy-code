@@ -231,6 +231,10 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
           store: widget.store,
           onAskAiAboutHotspot: _askAiAboutHotspot,
           onOpenPack: (_) => _openCatalog(),
+          onSaveNote: (key, note) {
+            setState(() => _topicNotes[key] = note);
+            widget.store?.setTopicNotes(_topicNotes);
+          },
         ),
       ),
     );
@@ -292,6 +296,10 @@ class _InkWeaveAppState extends State<InkWeaveApp> {
                 reviewStates: _reviewStates,
                 lessonsByTopicId: _lessonsByTopicId,
                 onOpenLesson: _openLesson,
+                onOpenDictTab: (termId) {
+                  setState(() => _selectedIndex = 1);
+                  _showToast('已切换至词典，可搜索「$termId」复习');
+                },
                 onRateReview: (id, grade) {
                   final next = ReviewScheduler.schedule(
                     topicId: id,

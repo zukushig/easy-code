@@ -968,6 +968,15 @@ class _TermDetailSheetState extends State<_TermDetailSheet> {
                       );
                     },
                   ),
+                  if (_lastGrade != null && _reviewState != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '已记录评分 · 下次复习：${ReviewScheduler.formatInterval(_reviewState!)}后',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
                 ],
                 if (widget.onAskAi != null) ...[
                   const SizedBox(height: 20),

@@ -2,7 +2,7 @@
 
 基于仓库 `design/tokens.json` 与上游知识库 **`https://github.com/zukushig/easy-code`** 搭建的跨端 Flutter 工程，采用 **经典 iOS 17/18 分组列表 + 底部悬浮半透明胶囊 Tab 栏**，保留玄猫黑白主色与「墨迹 Inky」陪伴卡片。
 
-当前版本：`v2.9.5+20905`，构建工具链固定为 Flutter `3.50.4`（Dart 3.14）与 Temurin JDK 17。
+当前版本：`v3.2.2+30202`，构建工具链固定为 Flutter `3.50.4`（Dart 3.14）与 Temurin JDK 17。
 
 ## 目录结构
 
@@ -17,6 +17,7 @@
 - `lib/data/ai_chat_service.dart` — OpenAI 兼容对话客户端（SSE 流式 `streamAsk`、非流式自动回退、连通性测试、错误分类）
 - `lib/data/code_workbench_engine.dart` — 代码工作台本地运行、规则判题（`exact` / `contains` / `regex` / `free`）与 AI 诊断
 - `lib/data/review_scheduler.dart` — FSRS 启发式间隔复习调度与四档间隔预览
+- `lib/data/remote_sandbox_runner_backend.dart` — 远端沙箱 Runner 后端（`RunnerConfig` + `RemoteSandboxRunnerBackend`）：强制 `https://`、12s 超时、64 KiB 输出上限、`toJson` 默认剥离明文 `apiKey`；未配置或网络/HTTP/协议异常时自动回退 `LocalRuleRunnerBackend` 并在 `engineLabel` 如实标注回退原因
 - `lib/models/lesson_v2_models.dart` — 微课 LessonV2 模型（猜输出、微练、复习）
 - `lib/data/seed_data.dart` — 断网首屏可交互演示种子数据
 - `lib/widgets/floating_tab_bar.dart` — 共享弹簧滑动指示胶囊 + 镜面高光悬浮 Tab 栏
@@ -25,10 +26,12 @@
 - `lib/widgets/ink_motion.dart` — 四组弹簧物理令牌、按压回弹、过渡路由、骨架屏与呼吸状态指示器
 - `lib/widgets/knowledge_cloud_view.dart` — 确定性径向知识云图（`CustomPainter`，区分前置/后续/关联关系；交错二阶贝塞尔墨线、墨点流向、420ms 笔触生长与有限 2 轮呼吸动画，节点带语义播报）
 - `lib/widgets/ink_heatmap_card.dart` — 水墨学习热力图（近 91 天 13×7 单色格子）与跨包待复习汇总（微课节点 / 术语词条到期数与预计耗时）
+- `lib/widgets/review_queue_sheet.dart` — 今日复习队列底部抽屉（聚合当前包与跨包到期微课节点及 `term:<id>` 术语词条，支持一键聚焦节点、直达微课与跳到词典）
+- `lib/widgets/code_symbol_bar.dart` — 终端编写区虚拟符号键盘（`Tab`、括号、引号、运算符与 `↵` / `⌫`，智能缩进、自动配对与选中包裹，按键触控高度 48dp）
 - `lib/widgets/text_input_dialog.dart` — 弹窗自身持有 `TextEditingController` 的文本输入对话框
 - `lib/screens/` — 学习 / 词典 / 终端 / AI / 我的 / 科技热点 / 知识包目录 7 个页面
 - `assets/icons/` — 水墨应用图标：宣纸浅色主图标 `codetree-icon-{1024,512,192}.png`、玄墨深色伴生版 `codetree-icon-dark-*.png`、透明底自适应前景 `codetree-icon-foreground(-dark).png`，以及单色 SVG 图标
-- `test/` — 模型解析、严格下载、本地存储、AI 服务、判题引擎、复习调度、换包与 v2.5–v2.9 特性及回归 Widget 测试（共 104 项）
+- `test/` — 模型解析、严格下载、本地存储、AI 服务、判题引擎、复习调度、换包与 v2.5–v3.2 特性及回归 Widget 测试（共 112 项）
 - `tools/render_launcher_icons.py` — 把矢量前景 SVG 渲染为自适应启动图标 PNG；v2.8.3 起仅作为前景 PNG 缺失时的回退
 - `workflows/flutter-build.yml` — GitHub Actions 云端 APK 构建工作流（与 `.github/workflows/flutter-build.yml` 保持镜像一致）
 
@@ -59,7 +62,7 @@ Android 壳工程由 CI 首次运行时通过 `flutter create . --platforms=andr
    - `app-arm64-v8a-release.apk`（绝大多数真机首选）
    - `app-armeabi-v7a-release.apk`（32 位 ARM 老设备）
    - `app-x86_64-release.apk`（模拟器 / x86 设备）
-5. 校验通过后自动创建或更新对应版本 tag（当前 `v2.9.5`）的 GitHub Release，并上传同一批 4 个 APK。
+5. 校验通过后自动创建或更新对应版本 tag（当前 `v3.2.2`）的 GitHub Release，并上传同一批 4 个 APK。
 
 ## 正式签名 keystore
 
@@ -74,8 +77,14 @@ Android 壳工程由 CI 首次运行时通过 `flutter create . --platforms=andr
 
 工作流会从 `upload-keystore.jks` 动态提取证书 SHA-256 指纹并与 APK 实际签名比对，更换 keystore 时只需更新 Secrets，无需修改工作流。
 
-## 最新核心能力（截至 `v2.9.5`）
+## 最新核心能力（截至 `v3.2.2`）
 
+- **终端可插拔运行后端（v3.0.0）**：`RemoteSandboxRunnerBackend` 以强制 HTTPS、12s 超时、64 KiB 输出上限与 `apiKey` 脱敏对接远端沙箱；未配置或请求异常自动回退本地规则后端并标注原因，`TerminalScreen` 支持可选 `runnerBackend` 注入。
+- **学习 + 词典联动（v3.1.0）**：微课全部 5 步行内反引号代码统一渲染为等宽浅底代码片段；今日复习队列中到期的术语词条可点击直达「词典」标签页（含可选 `onOpenTermReview` / `onOpenDictTab` 回调，向后兼容）。
+- **热点内容闭环（v3.2.0）**：科技热点详情抽屉新增「存为学习笔记」，笔记按 `hotspot:<id>` 写入现有主题笔记并随 `LocalStore` 持久化，自动纳入 JSON 导出/导入备份。
+- **终端虚拟符号键盘（v3.2.1）**：编写区底部嵌入暗底横向可滚动符号栏，支持 Python 4 空格 / 其他 2 空格智能缩进、括号引号自动配对与选中包裹，点击后保持编辑器焦点不收起系统键盘。
+- **今日复习队列（v2.9.6）**：点击 `InkHeatmapCard` 弹出底部抽屉，聚合当前包与跨包到期微课节点及术语词条，支持一键聚焦节点或直达微课/词典；词典评分后即时显示「已记录评分 · 下次复习：X后」。
+- **真机细节打磨（v2.9.7–v2.9.8、v3.2.2）**：知识云图关系胶囊单行省略与更强贝塞尔曲率；每日目标胶囊精简文案并恢复「节点」单位；行内代码渲染告别裸露反引号；热点笔记保存提示改用悬浮 `SnackBar`；`flutter analyze` 零问题、112 项测试全部通过。
 - **水墨学习热力图与统一复习汇总（v2.9.0）**：`InkHeatmapCard` 复用 `reviewStates`（微课节点与 `term:<id>` 术语词条），展示今日待复习数量与预计耗时、近 91 天 13×7 宣纸→淡墨→浓墨→焦墨单色热力图与活跃天数，已接入学习页伴学卡与知识云图之间。
 - **多镜像自动回退（v2.9.1–v2.9.2）**：目录与单包下载按「用户自定义镜像 → GitHub Raw → 官方 jsDelivr GitHub CDN」自动回退，单源超时 10–12s；`manifest.json` / SHA-256 校验失败立即抛错中止，绝不静默跳过篡改风险。
 - **知识云图动效与无障碍（v2.8.7–v2.9.5）**：贝塞尔弧线与虚线关联层级、420ms 笔触生长切换、流向墨点与中心墨晕；呼吸动效改为有限 2 轮并响应 `TickerMode`；环上节点和热力图补齐语义播报；终端浅色模式代码区锁定透明底修复白底白字。

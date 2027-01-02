@@ -2,8 +2,8 @@
 
 > **玄猫格致（InkWeave）**，工程代号 CodeTree，吉祥物为墨猫「墨迹（Inky）」：一款编程学习应用，以知识树组织内容，以词典、双语示例、终端和 AI 助手形成学习闭环。让初学者能够从一个概念出发，完成「理解概念 → 查询术语 → 阅读双语语法 → 运行示例 → 请求 AI 解释 → 记录掌握状态」的完整过程。
 
-- 当前版本：**v2.9.5**（Flutter 跨端版 `flutter_app/`，`version: 2.9.5+20905`）
-- 文档版本：v2.9.5
+- 当前版本：**v3.2.2**（Flutter 跨端版 `flutter_app/`，`version: 3.2.2+30202`）
+- 文档版本：v3.2.2
 - 知识内容：离线知识包目录索引收录 **564 套知识包**（另有内置种子包 `core.seed`），共 1,692 个主题、4,984 条术语、1,692 个双语示例、1,128 条关系、564 条学习路径（数据来自 `flutter_app/assets/data/catalog-index.json` 的 `totals`，该快照由根仓库 `python3 scripts/generate_catalog_index.py` 重新生成并与 `content/seed/core.seed/` 同步）
 - 交付平台：Android 手机（APK）；Flutter 工程同时保留跨端扩展空间
 - 首个里程碑：可离线使用的学习 MVP
@@ -14,7 +14,7 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| `flutter_app/` | Flutter 跨端重构版（v2.9.5）：学习 / 词典 / 终端 / AI / 我的 / 科技热点 / 知识包目录 7 个页面，经典 iOS 分组列表 + 底部悬浮半透明胶囊 Tab 栏，玄猫黑白主色、宣纸浅色 / 玄墨深色两套水墨应用图标与「墨迹 Inky」陪伴卡片 |
+| `flutter_app/` | Flutter 跨端重构版（v3.2.2）：学习 / 词典 / 终端 / AI / 我的 / 科技热点 / 知识包目录 7 个页面，经典 iOS 分组列表 + 底部悬浮半透明胶囊 Tab 栏，玄猫黑白主色、宣纸浅色 / 玄墨深色两套水墨应用图标与「墨迹 Inky」陪伴卡片 |
 | `app/`、`core/`、`feature/`、`settings.gradle.kts` 等 | 原生 Android 多模块工程（10 模块：`app`、`core:model`、`core:common`、`core:data`、`core:database`、`core:network`、`feature:learn`、`feature:packs`、`feature:ai`、`feature:ui`），构建规范见 `docs/13-AGENT-APK-BUILD-GUIDE.md` |
 | `content/packs/` | 离线知识包源数据（每个包含 `manifest.json`、`live-feed.json` 与 `content/` 下的主题、术语、示例、关系、路径） |
 | `content/schemas/` | 知识包数据结构定义（topic / term / syntax-example / topic-edge / learning-path / manifest / live-sync-feed 共 7 份 JSON Schema） |
@@ -37,11 +37,14 @@
 - `lib/data/ai_chat_service.dart` — OpenAI 兼容 AI 助手（SSE 流式输出、非流式 JSON 自动回退、连通性测试）
 - `lib/data/code_workbench_engine.dart` — 代码工作台本地运行与规则判题、AI 诊断
 - `lib/data/review_scheduler.dart` — FSRS 启发式间隔复习调度与四档间隔预览
+- `lib/data/remote_sandbox_runner_backend.dart` — 终端可插拔 Runner 后端：强制 `https://`、12s 超时、64 KiB 输出上限、`apiKey` 脱敏，未配置或请求异常自动回退本地规则后端并标注原因
+- `lib/widgets/review_queue_sheet.dart` — 今日复习队列底部抽屉（聚合到期微课节点与术语词条，一键聚焦节点或直达微课 / 词典）
+- `lib/widgets/code_symbol_bar.dart` — 终端编写区虚拟符号键盘（智能缩进、括号引号自动配对与选中包裹，48dp 触控高度）
 - `lib/widgets/knowledge_cloud_view.dart` — 确定性 BFS 径向知识云图（`CustomPainter`，两环展示、`+N` 溢出与快捷操作条、贝塞尔墨线 / 墨点流动 / 420ms 笔触生长切换动效，并补齐节点语义播报）
 - `lib/widgets/ink_heatmap_card.dart` — 水墨学习热力图（近 91 天 13×7 宣纸→焦墨单色格）与跨包待复习汇总（今日待复习微课节点 / 术语词条与预计耗时）
 - `lib/theme/` — 浅色（`#F2F2F7`）与 OLED 深色（`#000000`）主题及设计令牌
 - `assets/icons/` — 水墨应用图标：宣纸浅色主图标 `codetree-icon-{1024,512,192}.png`、玄墨深色伴生版 `codetree-icon-dark-*.png` 与透明底自适应前景 `codetree-icon-foreground(-dark).png`
-- `test/` — 模型解析、知识包下载与校验、AI 流式对话、判题引擎、备份恢复、FSRS 调度、换包及 v2.5–v2.9 特性与回归测试（共 104 项）
+- `test/` — 模型解析、知识包下载与校验、AI 流式对话、判题引擎、备份恢复、FSRS 调度、换包及 v2.5–v3.2 特性与回归测试（共 112 项）
 
 ## 构建 APK
 
@@ -64,7 +67,7 @@
 4. `dart run flutter_launcher_icons` 生成启动图标
 5. `flutter build apk --release` 与 `--split-per-abi` 构建 4 个 APK
 6. 用 `aapt2` 校验收包名 `io.github.zukushig.inkweave_codetree` 与应用名「玄猫格致」，再用 `apksigner` 校验 4 个 APK 的签名证书 SHA-256 与 upload keystore 一致，通过后才上传 Artifact
-7. 自动创建或更新对应版本 tag（当前为 `v2.9.5`）的 GitHub Release，并上传同一批 4 个 APK（说明取自 `flutter_app/CHANGELOG.md`）
+7. 自动创建或更新对应版本 tag（当前为 `v3.2.2`）的 GitHub Release，并上传同一批 4 个 APK（说明取自 `flutter_app/CHANGELOG.md`）
 
 正式签名（必需）：在仓库 **Settings → Secrets and variables → Actions** 配置 `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD` 四项。四项缺一不可——未配置或签名指纹不一致时，工作流会在签名校验步骤失败并拒绝上传调试签名包。**keystore 文件与密码绝不要提交到仓库，请离线备份。**
 

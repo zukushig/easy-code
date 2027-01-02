@@ -7,6 +7,7 @@ import '../models/lesson_v2_models.dart';
 import '../theme/ink_weave_tokens.dart';
 import '../widgets/grouped_card.dart';
 import '../widgets/ink_heatmap_card.dart';
+import '../widgets/review_queue_sheet.dart';
 import '../widgets/ink_motion.dart';
 import '../widgets/knowledge_cloud_view.dart';
 import '../widgets/text_input_dialog.dart';
@@ -31,6 +32,7 @@ class LearnScreen extends StatefulWidget {
     this.onRateReview,
     this.lessonsByTopicId = const {},
     this.onOpenLesson,
+    this.onOpenDictTab,
     this.externalFocusedTopicId,
     this.externalFocusToken = 0,
     this.reduceMotion = false,
@@ -53,6 +55,7 @@ class LearnScreen extends StatefulWidget {
   final void Function(String topicId, ReviewGrade grade)? onRateReview;
   final Map<String, LessonV2> lessonsByTopicId;
   final ValueChanged<LessonV2>? onOpenLesson;
+  final ValueChanged<String>? onOpenDictTab;
   final String? externalFocusedTopicId;
   final int externalFocusToken;
   final bool reduceMotion;
@@ -398,6 +401,21 @@ class _LearnScreenState extends State<LearnScreen> {
                 const SizedBox(height: 14),
                 InkHeatmapCard(
                   reviewStates: widget.reviewStates,
+                  onTapDueFilter: () => ReviewQueueSheet.show(
+                    context,
+                    reviewStates: widget.reviewStates,
+                    currentTopics: topics,
+                    lessonsByTopicId: widget.lessonsByTopicId,
+                    onFocusTopic: (id) {
+                      setState(() => _focusedTopicId = id);
+                      final hit = topics.where((t) => t.id == id);
+                      if (hit.isNotEmpty) {
+                        widget.onShowToast('已聚焦「${hit.first.titleZh}」');
+                      }
+                    },
+                    onOpenLesson: widget.onOpenLesson,
+                    onOpenTermReview: widget.onOpenDictTab,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 KnowledgeCloudView(
